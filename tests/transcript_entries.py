@@ -47,22 +47,7 @@ def agent(block: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def stop_block(reason: str) -> dict[str, Any]:
-    """A stop hook's refusal to let the turn end."""
-    return {
-        "type": "attachment",
-        "isSidechain": False,
-        "attachment": {
-            "type": "hook_blocking_error",
-            "hookName": "Stop",
-            "hookEvent": "Stop",
-            "blockingError": {"blockingError": reason, "command": "a command"},
-        },
-    }
-
-
 TEXT = agent({"type": "text", "text": "Here is the answer."})
-THINKING = agent({"type": "thinking", "thinking": "hmm"})
 TOOL_USE = agent({"type": "tool_use", "id": "t1", "name": "Bash", "input": {}})
 TOOL_RESULT: dict[str, Any] = {
     "type": "user",
@@ -89,16 +74,6 @@ TASK_NOTIFICATION: dict[str, Any] = {
     "turnOrigin": "task_notification",
     "origin": {"kind": "task-notification"},
     "message": {"role": "user", "content": "<task-notification>done"},
-}
-SLASH_COMMAND: dict[str, Any] = {
-    "type": "user",
-    "uuid": "slash-1",
-    "turnOrigin": "human",
-    "origin": {"kind": "human"},
-    "message": {
-        "role": "user",
-        "content": "<command-message>sq:summary</command-message>",
-    },
 }
 #: ``/sq:summary --restore`` as Claude Code wrote it on 2026-11-22: the command tags
 #: in one string, from the PM. The command's instructions follow in an ``isMeta`` entry.
@@ -140,15 +115,6 @@ def pm_prompt_from_the_ide(text: str, uuid: str) -> dict[str, Any]:
         {"type": "text", "text": text},
     ]
     return entry
-
-
-INTERRUPTED: dict[str, Any] = {
-    "type": "user",
-    "message": {
-        "role": "user",
-        "content": [{"type": "text", "text": "[Request interrupted by user]"}],
-    },
-}
 
 
 def transcript_lines(*entries: dict[str, Any]) -> list[str]:

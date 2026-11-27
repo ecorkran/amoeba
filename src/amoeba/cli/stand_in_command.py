@@ -25,11 +25,7 @@ from pathlib import Path
 from typing import Any, Final, cast
 
 from amoeba.config.home import claude_home, logs_dir, state_layout, user_home
-from amoeba.operations.answer_first import (
-    ANSWER_FIRST_PREFIX,
-    last_stop_block_reasons,
-    recent_pm_requests,
-)
+from amoeba.operations.pm_requests import recent_pm_requests
 from amoeba.operations.stand_in import (
     CHILD_ENV_VAR,
     PM_REQUESTS_SHOWN,
@@ -237,26 +233,11 @@ def _transcript_newest_first(hook_input: dict[str, Any]) -> list[str]:
     return lines
 
 
-def _kept_going_by_answer_first_alone(newest_first: list[str]) -> bool:
-    """Whether the turn was last kept going only so the PM could see a reply.
-
-    The answer-first hook keeps a turn going once after each PM message. That is not a
-    stand-in decision, so the end of the work that follows is still judged.
-    """
-    reasons = last_stop_block_reasons(newest_first)
-    return bool(reasons) and all(
-        reason.startswith(ANSWER_FIRST_PREFIX) and REASON_PREFIX not in reason
-        for reason in reasons
-    )
-
-
 def judge(hook_input: dict[str, Any]) -> Judgement | None:
     """The judgement for one turn's end, or ``None`` when there is nothing to judge."""
-    newest_first = _transcript_newest_first(hook_input)
-    if hook_input.get("stop_hook_active") and not _kept_going_by_answer_first_alone(
-        newest_first
-    ):
+    if hook_input.get("stop_hook_active"):
         return None  # one stand-in decision per stop: the agent's next end goes through
+    newest_first = _transcript_newest_first(hook_input)
     message = closing_message(hook_input)
     if not hands_off(message):
         return None

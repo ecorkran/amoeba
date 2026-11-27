@@ -92,7 +92,7 @@ are placeholders; `added <keys> to`; or `is already complete`), one line for the
 Exit 0. A config with a fault that adding keys does not fix (an unknown key, a bad
 value) is exit 3, naming the file and the key, and the file is left as it was.
 
-CLI-only, like `answer-first`: it has no MCP tool and no `-j`. Every other command that
+CLI-only, like `wake-run`: it has no MCP tool and no `-j`. Every other command that
 finds no config fails with exit 3 and says to run it.
 
 ## `amoeba add`
@@ -325,15 +325,6 @@ remove:
   `members` and `remove.members`, a pair under both `depends_on` and `remove.pairs`,
   and a removed member named as the end of a pair (in `remove.pairs` or as a
   `depends_on` provider). Any problem rejects the whole request.
-
-## `amoeba answer-first install|uninstall`
-
-Adds, or removes, the answer-first hook under `PreToolUse` and `Stop` in Claude Code's
-user settings (`~/.claude/settings.json`, or `$CLAUDE_CONFIG_DIR/settings.json`), always
-both together, leaving every other hook in place. It is CLI-only (no MCP tool, no `-j`),
-safe to repeat, and touches no Amoeba state. Exit 0 with a line saying what it wrote;
-exit 1 with `error: AnswerFirstInstallError: ...` when the settings file is not a JSON
-object it can edit, in which case the file is left as it was. See `docs/answer-first.md`.
 
 ## `amoeba wake-run WAKE_ID`
 

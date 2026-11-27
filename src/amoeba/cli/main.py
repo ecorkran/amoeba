@@ -13,11 +13,6 @@ import argparse
 import sys
 from collections.abc import Sequence
 
-from amoeba.cli.answer_first_install import (
-    ANSWER_FIRST_COMMAND,
-    AnswerFirstInstallError,
-    run_answer_first_install,
-)
 from amoeba.cli.commands import (
     RequestDocumentError,
     log_failed_call,
@@ -84,9 +79,6 @@ def _run(parser: argparse.ArgumentParser, arguments: argparse.Namespace) -> int:
         if getattr(arguments, "cli_only", None) == STAND_IN_COMMAND:
             # The end-of-turn hook: never touches the calls log or an operation.
             return run_stand_in()
-        if getattr(arguments, "cli_only", None) == ANSWER_FIRST_COMMAND:
-            # Edits Claude Code's settings only: no state home, no operation.
-            return run_answer_first_install(arguments.action)
         if getattr(arguments, "cli_only", None) == INIT_COMMAND:
             # Sets the machine up: must run before any config load, which would fail.
             return run_init()
@@ -113,7 +105,6 @@ def _run(parser: argparse.ArgumentParser, arguments: argparse.Namespace) -> int:
         sys.stderr.write(f"error: {type(error).__name__}: {error}\n")
         return EXIT_USAGE
     except (
-        AnswerFirstInstallError,
         WakeRunError,
         HubStartError,
         BackupError,

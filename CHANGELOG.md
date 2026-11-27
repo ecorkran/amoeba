@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- The answer-first hook: the `amoeba answer-first` command, the `amoeba-answer-first` script and `docs/answer-first.md`. It looped with the stand-in and was already uninstalled. The stand-in is unchanged.
+
 ## [0.2.10] - 2026-11-27
 
 ### Added
