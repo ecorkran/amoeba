@@ -32,7 +32,7 @@ Reordered again 20261122 by the PM, replacing the order and the no-kit decision 
 Each step runs and is useful before the next one exists, and the order is set by the one measure:
 
 1. The hub, so agents on every machine reach one Amoeba with one record of the PM's decisions (260).
-2. The stand-in, built on `agent-kit` (320). Its first piece, the turn-end hook, was built 20261121 and stays in use as a stopgap; it gets no new behaviour.
+2. The stand-in, built on `agent-kit` (320). Its first piece, the turn-end hook, was built 20261121 and stays in use.
 
 Initiatives 100 to 240 are built. They are not redone. Each new initiative says what it keeps, changes and deletes from them, using the code sort.
 
