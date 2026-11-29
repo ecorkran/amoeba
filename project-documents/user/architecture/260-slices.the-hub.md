@@ -6,9 +6,9 @@ parent: user/architecture/260-arch.the-hub.md
 archIndex: 260
 component: the-hub
 audience: [human, ai]
-description: Slice plan for Amoeba initiative 260. The hub process, its door and machines; then members known by name across machines; then the work that needs local files, run through the hub; then sessions across machines; then moving the PM's live store to the hub and deleting the local-store way; then members in several programs.
+description: Slice plan for Amoeba initiative 260. The hub process, its door and machines; then members known by name across machines; then the work that needs local files, run through the hub; then sessions across machines; then adoption, the command that moves a machine's store to a hub; then the release through the hub; then one switch between the two ways and the 228 state move deleted; then members in several programs.
 dateCreated: 20261120
-dateUpdated: 20261125
+dateUpdated: 20261127
 status: in_progress
 ---
 
@@ -22,9 +22,9 @@ status: in_progress
 
 Architecture-level. Initiatives 100 to 240 left a store, operations with two doors (CLI and MCP), an MCP server with push and presence, and waking, all on one machine. This plan puts the store behind one always-up process and makes every machine a client. Four things shape it:
 
-- **The PM's install keeps working on its local store until adoption (264).** Which way a machine runs is decided on every call by one thing: whether it has a client file (architecture, "How the build gets there"). The PM's laptop has none until the release that ships slice 264. Every slice before that is proven with fixtures: one hub and two client homes with different machine names on one computer.
+- **The PM's install keeps working on its local store until he runs `amoeba adopt` (264).** Which way a machine runs is decided on every call by one thing: whether it has a client file (architecture, "How the build gets there"). The PM's laptop has none until he adopts it. A machine with no hub never has one, and that way stays (architecture, amended 20261127). Every slice is proven with fixtures: one hub and two client homes with different machine names on one computer.
 - **Each slice widens what the door serves.** With a client file, an operation the door does not serve yet fails and says so. 260 serves the operations that name no member, 261 the ones that do, 262 the ones that need local files, 263 the session's own calls.
-- **Schema changes reach the local store at each release.** Each is an ordinary migration. The release's last step runs `scripts/update_live.py update`, which backs up the live store and config first; `scripts/update_live.py restore` is the restore path. Adoption in 264 migrates the laptop's store itself and then copies it.
+- **Schema changes reach the local store at each release.** Each is an ordinary migration. The release's last step runs `scripts/update_live.py update`, which backs up the live store and config first; `scripts/update_live.py restore` is the restore path. Adoption in 264 copies a store that is already at the current schema.
 - **The largest risk is third.** Pulling `handle_pause` and the resume apart needs machines and named members first, so it cannot go earlier.
 
 Slice numbers are execution order. The first slice takes the plan's index (260).
@@ -142,35 +142,73 @@ Slice numbers are execution order. The first slice takes the plan's index (260).
 
 ## Migration Work
 
-5. [ ] **(264) Adoption** — The PM's live store moves to the hub and the local-store way is deleted.
-   - **`amoeba adopt <join line>`,** with the six steps in the architecture: the checks, the adoption id, the copy under the local store's write lock, the load with row counts, the config, and the switch with the adopted mark. Running it again is safe. The slice design adds `amoeba discard-local`, which ends a handed-over store, migration 015 (the adoption row and the mark's reason) and `amoeba hub add-config-keys`.
-   - **The hub's config.** `config.yaml` arrives from the laptop, or is written from the shipped example on a fresh hub. It is read on each call.
-   - **Deleting.** The code path that runs operations on a local store, the mode switch, and the 228 state-move code. After this slice a command with no client file fails and says to run `amoeba join`.
-   - **Tests.** The unit tests that ran operations on a local store run against an in-process hub on a throwaway store.
-   - **The release.** The release skill and `scripts/update_live.py` update the hub first, then the client they run on, and list the others. Three shell scripts on the hub machine update it, restore or empty it, and print a join line.
-   - **Documents.** `docs/cli-contract.md`, `docs/config-contract.md`, `docs/store-contract.md`, `docs/mcp-server.md` and `docs/squadron-hook.md` are brought in line, with a set-up page for the hub: start, invite, join, adopt, move, undo.
-   - **The PM's install.** Not a task of the slice. The release that ships the slice sets the hub up on the LAN machine and adopts the laptop's store, through `update_live.py update`, which prints the dated backup's path. `live-update.yaml` names the three hub commands and `hub_address`, the address clients reach the hub at. The slice rehearses this on a copy of the live store.
+Slices 264, 265 and 266 were one slice, 264, until 20261127. Its design ran to 12 decisions and its task breakdown to 19 sections, and it was split before any code was written. On the same day the PM kept the no-hub way for a machine that is not joined (architecture, "One code path, run in two places"), which removed the reason the old 264 had to adopt the laptop inside a release. Each of the three can be released by itself.
 
-   **Value:** User value. The PM's decisions, messages and sessions are one store on every machine he works on.
+5. [ ] **(264) Adoption** — `amoeba adopt` copies a machine's local store and config into an empty hub and joins the machine.
+   - **`amoeba adopt <join line>`,** with the six steps in the architecture: the checks, the adoption id, the copy under the local store's write lock, the load with row counts, the config, and the switch with the adopted mark. Running it again is safe. It is run by the PM, once, when the hub is up; no release runs it.
+   - **The hub's side.** Migration 015 (the adoption row and the closed mark's reason), the check, the upload on its own route, the load that replaces the hub's store in one step under a loading mark, and the config write.
+   - **A store that was handed over** stays at its path, marked, and takes no writes. Nothing is backed up or copied aside, because nothing is deleted. `amoeba leave` clears the mark and puts the machine back on that store, as 260's `leave` already does for a marked store. `join` and `join --set-aside-local` are not changed.
+   - **The hub's config.** `config.yaml` arrives from the laptop. The laptop's own file stays where it is, and is read again after `leave`.
+   - **The stand-in hook on a joined machine** reads the PM's standing answers through the door. Today it opens the local store, which a joined machine does not have.
+   - **Documents.** `docs/cli-contract.md` and `docs/store-contract.md` get the new commands, errors and columns.
+
+   **Value:** User value. The PM's decisions, messages and sessions become one store on every machine he works on, by one command, with a way back that is one command.
    **Success Criteria:**
-   - A fixture laptop store with members, questions, requests, standing answers and wakes is adopted, and every row count matches on the hub.
+   - A fixture laptop store with members, questions, requests, standing answers and wakes is adopted, and every row count outside the hub's own tables matches on the hub.
    - Adoption never waits on a local session: it lists each one still open and whether it must be restarted. It is refused when the hub holds any record (sessions, reported runs and kept call results do not count).
-   - A connection opened before the adoption fails its next write naming the hub, and a hook from this release fails with the join message and opens no store.
-   - Adoption is cut off after the load and after the config: the same command run again finishes, with one copy of the data on the hub. If something was written locally between the attempts, the hub holds it.
-   - Moving the hub: a backup started on another state directory serves the same clients after `join --address`, with nothing lost.
-   - After the slice, no code opens a store outside the hub, its admin commands and the three hand-over commands (`adopt`, `join --set-aside-local`, `discard-local`), none of which creates one; a client with no client file fails with the join message.
-   - A fresh hub with `config.yaml` written from the example serves a new machine's `add` and `send`.
-   - A bad edit to the hub's `config.yaml` fails calls with the file and key named, and a fixed one takes effect on the next call.
-   - A copy of the PM's live store is adopted in a rehearsal, and `list` shows what the installed release shows. The live store itself is adopted by the release.
+   - A command that was waiting on the store when it was handed over fails its write naming the hub.
+   - Adoption is cut off after the load, after the config and after the mark: the same command run again finishes, with one copy of the data on the hub. If something was written locally between the attempts, the hub holds it.
+   - The hub and the laptop both changed between two attempts: refused, with neither store changed.
+   - `leave` puts the machine back on its own store, with every record it held at adoption, and `adopt` then adopts it again.
+   - `adopt` never creates a store, and no command deletes one.
+   - A machine that never runs `adopt` works exactly as before.
 
    **Dependencies:** 260, 261, 262, 263.
-   **Interfaces:** Provides the one mode. 300 builds on a hub that holds the PM's real data.
-   **Risk Level:** High. It moves the PM's live store and deletes the way back into the old code, so the restore path is `update_live.py restore --local-store`, which puts the pre-migration backup back under the previous release.
-   **Relative Effort:** 3
+   **Interfaces:** Provides `amoeba adopt`, the adopted mark's reason and the handover lock. 265's rehearsal and set-up page use the command.
+   **Risk Level:** High. It is the code that moves the PM's live store, and the load replaces a store that is being served.
+   **Relative Effort:** 4
+
+6. [ ] **(265) Release Through the Hub** — On a joined machine the release updates the hub first, then the client it runs on.
+   - **`scripts/update_live.py`.** On a joined machine `update` runs the hub's update command, waits for the hub to report the new version, installs the client, reads back and lists the machines and sessions that are behind. A hub that fails is put back; a client that fails is put back to the previous version. `restore --hub` puts the hub back too. On a machine that is not joined the script does what it does today. `live-update.yaml` names the hub's update and restore commands, and is read only on a joined machine.
+   - **On the hub machine.** `docker/hub-update.sh`, `hub-restore.sh` (restore, `--empty`, `--put-back`, `--discard`) and `hub-invite.sh`. `amoeba hub add-config-keys`. `hello` returns the hub's version.
+   - **Moving and a fresh hub,** tested on the fixture: a backup started on another state directory, and a hub whose `config.yaml` is written from the starter config.
+   - **Documents.** `docs/hub-setup.md` (start, invite, join, adopt, move, undo, and that one machine needs none of it), `docs/config-contract.md` for `live-update.yaml`, and the release skill's last step.
+   - **The PM's install.** Not a task of the slice. The PM sets the hub up and runs `amoeba adopt` from the set-up page. The slice rehearses that on a copy of the live store, against a hub in Docker on the laptop.
+
+   **Value:** User value. A release keeps a hub and its clients in step with one command, and puts back whichever side failed.
+   **Success Criteria:**
+   - `update` on a joined fixture machine, with fake hub commands, updates the hub before the client, puts the hub back when it never reports the new version, and reinstalls the previous version when the read-back fails.
+   - `update` on a machine that is not joined behaves as it does today, and its existing tests pass unchanged.
+   - Moving the hub: a backup started on another state directory serves the same clients after `join --address`, with nothing lost.
+   - A fresh hub with `config.yaml` written from the starter config serves a new machine's `add` and `send`. A bad edit to the hub's `config.yaml` fails calls with the file and key named, and a fixed one takes effect on the next call.
+   - The hub scripts are run against a hub in Docker on the laptop, each mode once.
+   - A copy of the PM's live store is adopted in a rehearsal, and `list` shows what the installed release shows. The live store is not written.
+
+   **Dependencies:** 260, 261, 262, 263, 264.
+   **Interfaces:** Provides `update_live.py` for a joined machine, which every later hub migration rides on at release, and the hub scripts, among them the command that empties a hub.
+   **Risk Level:** Medium. It is the update and restore path of the hub that will hold the PM's data. It no longer touches a local store.
+   **Relative Effort:** 4
+
+7. [ ] **(266) One Switch** — One function decides which way a call goes, and the 228 state move is deleted.
+   - **The switch.** Whether a machine is joined is asked in one place. Today it is repeated as file-exists tests and type checks in six modules.
+   - **Deleting.** The 228 state move, which is finished on the PM's install, with a message for a machine that still has state under `~/.config`. The local opener moves out of the state-move module. Code that only tests still call.
+   - **Import rule.** `Store.open` is called in two modules only: the hub's opener and the local opener.
+   - **Documents.** `docs/store-contract.md` loses its pre-228 section, and `docs/cli-contract.md` and `docs/mcp-server.md` say plainly what a machine with no hub does.
+
+   **Value:** Developer value. 267 and 300 add an operation or a step in one place, and nothing has to remember which way it is running on.
+   **Success Criteria:**
+   - A client file that appears or goes away between two calls changes the way at the next call, in a session, a hook and a detached run alike, tested through the one function.
+   - No test or source file names a deleted module or function.
+   - Every existing test of the local way and of the door passes with its assertions unchanged.
+
+   **Dependencies:** 260, 261, 262, 263. It does not need 264 or 265 and can be built before them.
+   **Interfaces:** Provides the one switch and the local opener's new home.
+   **Risk Level:** Low. It deletes finished code and moves a decision into one function; no behavior changes.
+   **Relative Effort:** 2
 
 ## Feature Slices After Adoption
 
-6. [ ] **(265) Members in Several Programs** — A member can be in more than one program at once. Added by the PM 20261120: a repo that two programs both depend on (the agent kit is the first) has to be a member of both.
+8. [ ] **(267) Members in Several Programs** — A member can be in more than one program at once. Added by the PM 20261120: a repo that two programs both depend on (the agent kit is the first) has to be a member of both.
    - **Schema.** A migration adds a membership table keyed by member and program, fills it with one row per member from today's `program_id` column, and drops the column. Rules, authorize lists and checkouts stay on the member. Dependency pairs already name their program and do not change.
    - **`add --program ID`** on a member that is already registered adds that program to it. It no longer moves the member and no longer refuses with `member_of_other_program`. `add` with no `--program` on a registered member changes no membership.
    - **`rm NAME --program ID`** takes the member out of that one program and deletes its pairs there. `rm NAME` with no `--program` removes the member from every program, as removal does today. Leaving the last program is removing the member.
@@ -189,22 +227,23 @@ Slice numbers are execution order. The first slice takes the plan's index (260).
    - After the migration every member has exactly the membership it had, with the row count checked, and the hub's before-migration backup path is in the slice notes.
    - No code reads a program from the member row.
 
-   **Dependencies:** 260, 261, 264.
+   **Dependencies:** 260, 261.
    **Interfaces:** Provides membership as its own record. 320's stand-in reads a member's programs from it.
-   **Risk Level:** Low. It is wide (about 150 references in 26 files) but mechanical, and it runs after adoption so there is one code path and one store to migrate.
+   **Risk Level:** Low. It is wide (about 150 references in 26 files) but mechanical. The migration is an ordinary one: the hub runs it at its start, and a machine that is not joined runs it on its next command.
    **Relative Effort:** 3
 
 ## Implementation Order
 
-`260 → 261 → 262 → 263 → 264 → 265`.
+`260 → 261 → 262 → 263 → 264 → 265 → 266 → 267`.
 
-- **Dependencies.** Each slice needs the ones before it. 261 needs machines for checkouts. 262 needs checkouts to know which machine work belongs to. 263 carries 262's work flag. 264 needs every operation served through the door before it can delete the local-store way. 265 is last so the membership change is made once, on the hub, and not also on the local-store way that 264 deletes.
+- **Dependencies.** Each slice needs the ones before it. 261 needs machines for checkouts. 262 needs checkouts to know which machine work belongs to. 263 carries 262's work flag. 264 needs every operation served through the door, so that a machine works the moment it is joined. 265 needs `adopt` for its rehearsal and its set-up page. 266 needs only 263 and can move earlier. 267 is last so it is written once, against the one switch.
 - **Risk.** 260 is first because everything trusts its access control. 262 is as early as its dependencies allow.
 
 ## Notes
 
 - **Fixtures, not real use.** No slice waits on the PM using the hub. The two-machine fixture is one hub and two client homes on one computer.
 - **Dated facts.** The Context Forge id format was read 20261120. 261 re-checks it, and 263 re-checks the Claude Code channel facts from 241.
+- **Numbers in earlier documents.** The designs and reviews of 260 to 263 say "264" for everything the old slice 264 held, and "265" for members in several programs. Read "264 deletes the local-store way" as superseded (the way is kept, 266 tidies it), 264's release and hub scripts as 265, and their "265" as 267.
 - **300 is next.** Waking a repo with no machine awake needs runs on the hub from a clone, which is 300's runner.
 
 ## Future Work
