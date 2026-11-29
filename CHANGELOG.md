@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `status` and `list` open with a **Here** line saying what the directory is: a member and its program, a project in no program (with `amoeba add` to register it), or no Context Forge project. The result gains `here`; door version 4, so joined machines and the hub upgrade together.
+
 ## [0.2.11] - 2026-11-29
 
 ### Fixed

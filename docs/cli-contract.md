@@ -634,6 +634,7 @@ nothing to show. After the result is built, `status` (and `list`'s default view)
 |---|---|
 | `outcome` | `listed` or `rejected` |
 | `rejection` | with `rejected`: `unknown_program` (`problems` lists the known ids) or `malformed` |
+| `here` | what the calling directory is, null when `rejected`: `{kind, member, program}`, `kind` one of `member` (with the member's name and program), `not_in_program` or `not_a_project`. The text opens with one **Here** line: `Here: <member>, a member of program <program>`, `Here: not in any program; amoeba add registers this repo` (with `amoeba add` in backticks), or `Here: not a Context Forge project` |
 | `notice` | the quoted-data notice (`QUOTED_DATA_NOTICE`), set when any member shows a request, a rejected call, a `waiting_on_request` run or a waiting question with a `request_id`, and null otherwise: those subjects, recipients and request reasons are other agents' text |
 | `programs` | per program, `members`: each `{id, name}` with `runs`, `waiting_on_pm`, `requests`, `rejected_calls`, `sessions` and `wake` |
 | `unplaced_runs` | paused runs no member could be found for: `run_id`, `status`, `reason`, `checkpoint_kind`, `detail` |

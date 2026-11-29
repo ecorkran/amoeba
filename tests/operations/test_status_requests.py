@@ -254,6 +254,8 @@ def test_the_status_keys_gain_only_the_notice_and_the_two_member_fields(
         # Slice 263 (D12): the hub's door version and each machine.
         "hub_door_version",
         "machines",
+        # What the calling directory is.
+        "here",
     }
     member = document["programs"][0]["members"][0]
     assert set(member) == {
@@ -285,7 +287,8 @@ def test_a_note_alone_changes_nothing_in_status_and_needs_no_notice(
 
     assert result.model_dump(mode="json") == empty.model_dump(mode="json")
     assert result.notice is None
-    assert render_waiting(result, now=clock.now) == f"{NOTHING_NEEDS_YOU}\n"
+    without_here = result.model_copy(update={"here": None})
+    assert render_waiting(without_here, now=clock.now) == f"{NOTHING_NEEDS_YOU}\n"
 
 
 def test_a_store_with_a_request_and_a_note_shows_the_request_only(

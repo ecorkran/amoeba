@@ -41,6 +41,8 @@ from amoeba.operations.calls_log import CallEntry
 from amoeba.operations.list_view import SettledEntry
 from amoeba.operations.pause_class import PauseClass
 from amoeba.operations.status_models import (
+    HereEntry,
+    HereKind,
     MemberStatus,
     RunEntry,
     StatusOutcome,
@@ -56,6 +58,12 @@ from amoeba.store.vocabulary import ClosedReason
 
 QUESTION_PREFIX: Final = indented("question: ", 2)
 NOTHING_NEEDS_YOU: Final = "Nothing needs you."
+HERE_TEXT: Final = {
+    HereKind.NOT_IN_PROGRAM: (
+        "Here: not in any program; `amoeba add` registers this repo"
+    ),
+    HereKind.NOT_A_PROJECT: "Here: not a Context Forge project",
+}
 
 #: What a run paused in each class that ``handle-pause`` acts on has come to.
 PAUSE_MEANING: Final = {
@@ -123,7 +131,16 @@ def render_waiting(
     ]
     if result.notice is not None:
         blocks.insert(0, result.notice)
+    if result.here is not None:
+        blocks.insert(0, _here_line(result.here))
     return "\n\n".join(blocks) + "\n"
+
+
+def _here_line(here: HereEntry) -> str:
+    """The line naming what the calling directory is."""
+    if here.kind is HereKind.MEMBER:
+        return f"Here: {here.member}, a member of program {here.program}"
+    return HERE_TEXT[here.kind]
 
 
 #: A section's lines, the first being its heading, and the tone that heading takes.

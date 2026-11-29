@@ -27,7 +27,7 @@ def test_the_version_and_the_times_equal_a_pinned_tuple() -> None:
         times.CALL_BOUND_SECONDS,
         times.CALL_RESULT_LIFETIME_SECONDS,
         times.MCP_CALL_DEADLINE_SECONDS,
-    ) == (3, 3, 10, 30, 0.5, 43, 600, 300)
+    ) == (4, 3, 10, 30, 0.5, 43, 600, 300)
 
 
 def test_door_times_default_to_the_constants() -> None:

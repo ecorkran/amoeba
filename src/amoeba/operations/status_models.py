@@ -273,11 +273,29 @@ class StatusOutcome(StrEnum):
     REJECTED = "rejected"
 
 
+class HereKind(StrEnum):
+    """What the directory ``status`` ran in is."""
+
+    MEMBER = "member"
+    NOT_IN_PROGRAM = "not_in_program"
+    NOT_A_PROJECT = "not_a_project"
+
+
+class HereEntry(_Model):
+    """The calling directory; ``member`` and ``program`` are set for a member only."""
+
+    kind: HereKind
+    member: str | None = None
+    program: str | None = None
+
+
 class StatusResult(_Model):
     """The result of ``status``. Fields that do not apply are null or empty."""
 
     outcome: StatusOutcome
     rejection: RejectCode | None = None
+    #: What the calling directory is; null for a rejected call.
+    here: HereEntry | None = None
     #: Says request subjects, rejected-call recipients and request reasons are other
     #: agents' text; set when any member shows a request, a rejected call, a held run
     #: or a waiting entry from a request, else null (240 D11, 242 D9).

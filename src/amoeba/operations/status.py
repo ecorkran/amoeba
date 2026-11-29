@@ -46,6 +46,8 @@ from amoeba.operations.status_local import (
 )
 from amoeba.operations.status_machines import read_machines, store_calling_runs
 from amoeba.operations.status_models import (
+    HereEntry,
+    HereKind,
     MemberStatus,
     ProgramStatus,
     SessionEntry,
@@ -137,6 +139,23 @@ def resolve_scope(
         return (_scoped(transaction, resolved.program_id),)
 
 
+def here_entry(store: Store, here: HereCaller | HereNotAProject) -> HereEntry:
+    """What the calling directory is, as ``cf status`` says of its own projects."""
+    with store.read() as transaction:
+        resolved = find_caller(transaction, acting_machine_id(transaction), here)
+    match resolved:
+        case NotAProject():
+            return HereEntry(kind=HereKind.NOT_A_PROJECT)
+        case NotInProgram():
+            return HereEntry(kind=HereKind.NOT_IN_PROGRAM)
+        case Member():
+            return HereEntry(
+                kind=HereKind.MEMBER,
+                member=resolved.name,
+                program=resolved.program_id,
+            )
+
+
 def _scoped(transaction: Transaction, program_id: str) -> ScopedProgram:
     if get_program(transaction, program_id) is None:
         raise StoreRowError(f"program {program_id!r} vanished while it was read")
@@ -223,6 +242,7 @@ def status(
     }
     return StatusResult(
         outcome=StatusOutcome.LISTED,
+        here=here_entry(store, here),
         notice=QUOTED_DATA_NOTICE
         if _shows_others_text(messages, member_runs, waiting)
         else None,

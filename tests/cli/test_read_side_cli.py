@@ -145,7 +145,9 @@ def test_status_prints_text_without_json(tmp_path: Path) -> None:
     )
 
     assert completed.returncode == EXIT_OK, completed.stderr
-    assert completed.stdout.startswith("Unplaced runs\n")
+    here, unplaced = completed.stdout.split("\n\n", 1)[:2]
+    assert here.startswith("Here: ")
+    assert unplaced.startswith("Unplaced runs\n")
     assert "awaits_human" not in completed.stdout  # the text names the reason instead
     assert not completed.stdout.lstrip().startswith("{")
 
