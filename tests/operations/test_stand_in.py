@@ -13,6 +13,7 @@ from amoeba.operations.stand_in import (
     build_prompt,
     hands_off,
     read_verdict,
+    reason_for,
 )
 
 
@@ -170,3 +171,28 @@ def test_a_first_message_is_shown_as_answering_nothing() -> None:
     )
 
     assert "(nothing: it was the first thing he said to this session)" in prompt
+
+
+def test_the_reason_is_the_stand_ins_own_word_and_never_the_pms() -> None:
+    reason = reason_for("Run it.")
+
+    assert reason.startswith("Amoeba's stand-in")
+    assert "not a message from the PM" in reason
+    assert "standing in for the PM" not in reason
+    assert "Run it." in reason
+    assert "work the PM did not ask you for" in reason
+
+
+def test_the_judge_is_told_to_speak_as_itself_and_name_what_settles_it() -> None:
+    prompt = build_prompt(
+        requests=["x"],
+        answered=None,
+        message="m",
+        rules="",
+        memory="",
+        standing="",
+        cwd="/r",
+    )
+
+    assert "You speak as yourself and never as him" in prompt
+    assert "name what settles it" in prompt

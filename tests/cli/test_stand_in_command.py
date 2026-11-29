@@ -23,7 +23,7 @@ from amoeba.cli.stand_in_command import (
     closing_message,
     run_stand_in,
 )
-from amoeba.operations.stand_in import CHILD_ENV_VAR, REASON_PREFIX, Judgement, Verdict
+from amoeba.operations.stand_in import CHILD_ENV_VAR, Judgement, Verdict, reason_for
 
 HANDOFF = "Want me to run the task review too?"
 #: The closing message of issue 46: a restored summary, with its next step.
@@ -77,7 +77,7 @@ def test_a_settled_handoff_blocks_the_stop_with_the_instruction(
         {**_asked(tmp_path), "last_assistant_message": HANDOFF},
     )
     assert code == 0
-    assert json.loads(out) == {"decision": "block", "reason": REASON_PREFIX + "Run it."}
+    assert json.loads(out) == {"decision": "block", "reason": reason_for("Run it.")}
 
 
 def test_a_question_for_the_pm_lets_the_turn_end(

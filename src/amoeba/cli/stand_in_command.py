@@ -32,13 +32,13 @@ from amoeba.operations.pm_requests import (
 from amoeba.operations.stand_in import (
     CHILD_ENV_VAR,
     PM_REQUESTS_SHOWN,
-    REASON_PREFIX,
     Judgement,
     Verdict,
     VerdictError,
     build_prompt,
     hands_off,
     read_verdict,
+    reason_for,
 )
 from amoeba.store.errors import StoreError
 from amoeba.store.standing import list_standing
@@ -283,6 +283,6 @@ def run_stand_in() -> int:
         sys.stderr.write(f"amoeba stand-in: {error}\n")
         return EXIT_FAILED
     if judgement is not None and judgement.verdict is Verdict.SETTLED:
-        decision = {"decision": "block", "reason": REASON_PREFIX + judgement.text}
+        decision = {"decision": "block", "reason": reason_for(judgement.text)}
         sys.stdout.write(json.dumps(decision))
     return EXIT_OK

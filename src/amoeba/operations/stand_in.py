@@ -51,8 +51,16 @@ ANSWERED_MAX_CHARS: Final = 8_000
 #: How many of the PM's latest messages and slash commands the model is shown.
 PM_REQUESTS_SHOWN: Final = 3
 
-#: The text that starts every reason the hook gives the agent.
-REASON_PREFIX: Final = "Amoeba, standing in for the PM: "
+#: What opens and closes every reason the hook gives the agent. The stand-in speaks
+#: as itself (concept, "The room"): its text is a judgement from the PM's record,
+#: never his word, and the agent, which saw the whole conversation, is the check.
+REASON_PREFIX: Final = (
+    "Amoeba's stand-in (its own judgement, not a message from the PM): "
+)
+REASON_SUFFIX: Final = (
+    " If any of this is work the PM did not ask you for, leave that part undone "
+    "and say so when you end your turn."
+)
 
 
 class Verdict(StrEnum):
@@ -69,6 +77,11 @@ class Judgement:
 
 class VerdictError(ValueError):
     """The model's reply held no verdict this module can read."""
+
+
+def reason_for(text: str) -> str:
+    """The reason the hook gives the agent for a settled hand-off."""
+    return f"{REASON_PREFIX}{text}{REASON_SUFFIX}"
 
 
 def hands_off(message: str) -> bool:
@@ -89,8 +102,10 @@ def _cut_start(text: str, bound: int) -> str:
 
 
 INSTRUCTIONS: Final = """\
-You stand in for the PM, the lead engineer who runs many AI coding agents. An agent \
-has just ended its turn with the message below. Decide whether it hands the PM \
+You are Amoeba's stand-in. You answer in place of the PM, the lead engineer who runs \
+many AI coding agents, from his record: his messages, rules, memory and standing \
+answers. You speak as yourself and never as him. An agent has just ended its turn \
+with the message below. Decide whether it hands the PM \
 something that stands between the agent and work he asked for, and that his rules, \
 memory and standing answers already settle, or that any competent senior engineer on \
 his team would simply decide.
@@ -139,8 +154,9 @@ decision is that the agent does nothing, starts nothing or waits, the verdict is
 
 Reply with one JSON object and nothing else:
 {"verdict": "settled", "text": "<the decision, as a direct instruction to the agent: \
-what to do now, in one to four plain sentences, adding no work beyond what he asked \
-for>"}
+what to do now, in one to four plain sentences, in your own voice, adding no work \
+beyond what he asked for; name what settles it (which message, rule, memory entry or \
+standing answer of his)>"}
 or
 {"verdict": "for_pm", "text": "<one sentence: why this is his>"}
 """

@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The stand-in is shown what the agent said just before the PM's last message, so a "yes" or "go ahead" approves what was asked and nothing else. Before, it saw only his words and the agent's closing message, and could send the agent's own plan back as his order.
+- The stand-in speaks as itself. Its text now opens "Amoeba's stand-in (its own judgement, not a message from the PM)", names what settles the question, and tells the agent to leave undone anything the PM did not ask for. Before, it wrote its orders as the PM.
 
 ### Removed
 
