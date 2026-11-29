@@ -7,12 +7,12 @@ component: the-hub
 initiative: the-hub
 parent: ../project-guides/001-initiative-plan.amoeba.md
 dependencies: [240-arch.agent-messaging]
-relatedSlices: [260, 261, 262, 263, 264, 265]
+relatedSlices: [260, 261, 262, 263, 264, 265, 266, 267]
 riskLevel: high
 audience: [human, ai]
-description: Architecture for Amoeba as one always-up process on a LAN machine, with every machine the PM works on as a client. The hub is the only thing that opens the store. Clients reach it over an authenticated network door, resolve their own repo locally, and do the work that needs local files. Members get a name that holds across machines, sessions are listed across machines, every record names its owner, and the PM's live store moves to the hub. Revised 20261120 from three architecture reviews.
+description: Architecture for Amoeba as one always-up process on a LAN machine, with every machine the PM works on as a client. On a joined machine the hub is the only thing that opens the store; a machine with no hub runs the same code on its own store. Clients reach it over an authenticated network door, resolve their own repo locally, and do the work that needs local files. Members get a name that holds across machines, sessions are listed across machines, every record names its owner, and the PM's live store moves to the hub. Revised 20261120 from three architecture reviews. Amended 20261127: the no-hub way is kept for a machine that is not joined.
 dateCreated: 20261120
-dateUpdated: 20261121
+dateUpdated: 20261127
 status: in_progress
 ---
 
@@ -34,7 +34,8 @@ The hub is Amoeba as one process that stays up on a LAN machine that does not sl
 
 - **One store, everywhere.** A decision, message or standing answer recorded from any machine is the same record on every machine, at once.
 - **Always there.** The hub starts at boot, restarts on failure, and backs its store up on its own.
-- **A client is thin and loud.** A client holds no store and no copy of one. If it cannot reach the hub it fails with an error that names the hub's address. It never falls back to anything local.
+- **A joined machine is thin and loud.** It holds no store in use and no copy of one. If it cannot reach the hub it fails with an error that names the hub's address. It never falls back to anything local.
+- **One laptop needs no hub.** A machine that is not joined runs on its own store, with nothing to install but Amoeba. The hub is for the second machine (PM, 20261127).
 - **Work happens where its files are.** Anything that reads a repo, a Squadron run file or starts a command runs on the machine that has them. The hub never reads a client's disk.
 - **Daily use does not change.** The operations, their names and their results stay as they are. Set-up is one command per machine, once, and still one command per repo. Two things do move to the hub machine: editing the config, and upgrading first.
 
@@ -43,21 +44,21 @@ The hub is Amoeba as one process that stays up on a LAN machine that does not sl
 | Earlier | Now |
 |---|---|
 | No Amoeba process stays running (220, 240) | One does: the hub. |
-| Many short-lived writers on one store file (220, 240) | Only the hub opens the store. |
+| Many short-lived writers on one store file (220, 240) | On a joined machine only the hub opens the store. A machine that is not joined still runs this way, on its own store. |
 | A member is a Context Forge project id (222) | A member has a name of its own. A Context Forge id belongs to one checkout on one machine. |
 | Every member lookup calls the local `cf` (222, 240) | A client asks `cf` only about its own directory. Every other member is found in the store. |
 | `wake_command` is a member setting, run in the member's one checkout (244) | A wake command belongs to a checkout, runs on the machine that has it, and can be set only from that machine. |
 | Identity is self-asserted, fine on one machine (240) | The machine is proven by a token. Which repo on that machine, and which door, are still self-asserted. |
 | `answer` resumes the run from wherever it is called (220) | The answer is recorded at once. The run's own machine does the resume. |
 | The resume's started mark can be written again while the outcome is open (228) | It becomes a real claim: one taker at a time. |
-| The config file is per user, on the machine (222) | One config, on the hub. A client's own file says how to reach the hub. |
-| A one-time move of state out of `~/.config` (228) | Deleted. The move to the hub replaces it. |
+| The config file is per user, on the machine (222) | For joined machines, one config, on the hub; a client's own file says how to reach the hub. A machine that is not joined keeps its own config file. |
+| A one-time move of state out of `~/.config` (228) | Deleted (266). It is finished on the PM's install, and a machine that still has old state is told which release moves it. |
 
 ## Architectural Principles
 
-- **Only the hub opens the store.** Clients, hooks and `amoeba-mcp` never do. The one exception is the hub's own admin commands, run on the hub machine. A client opens a store in one case only: handing its own local store over. `amoeba adopt`, `amoeba join --set-aside-local` and `amoeba discard-local` open that machine's local store, never the hub's, and never create one.
+- **Only hub code opens the store, and on a single machine that code runs in the command's process** (PM, 20261127). A machine is one of two things, decided by whether it has a client file. A joined machine never opens a store in use: its commands, hooks and `amoeba-mcp` call the hub. A machine that is not joined is its own hub: the same operation code runs in the command's process on that machine's own store, with no server, no token and no `join`. The hub's admin commands open the hub's store on the hub machine. A joined machine opens a store in one case only: handing its own local store over. `amoeba adopt`, `amoeba join --set-aside-local` and `amoeba leave` open that machine's local store, never the hub's, and never create one.
 - **One hub call is one whole transaction.** No transaction spans two network calls. Adoption holds the laptop's local write lock across its three hub calls, for at most 239 seconds; that is a lock on the store being handed over, not a hub transaction. Today's code already never holds a transaction across an outside call, so each existing transaction block becomes one hub call. A check that runs inside a transaction today, such as the answer limit in the answering settle, runs on the hub: the call carries the values and the hub applies the rule.
-- **One mode.** There is no hub-less mode and no local store to fall back to. A single-machine user runs the hub on that machine. Two modes would mean two sets of decisions the first time a setting was wrong. A local fallback may come back later, only if running the hub on a single machine proves painful (PM, 20261120). Nothing here is built for it.
+- **One code path, run in two places.** The hub part of every operation is one piece of code (`run_served` and `run_step`). A joined machine reaches it through the door, and a machine that is not joined runs it in the command's own process. A developer with one laptop installs Amoeba and uses it, and never sets up a hub (PM, 20261127; this replaces the 20261120 rule that a single-machine user runs a hub). A machine is never both at once: `join` refuses beside a local store that is in use, a store that was handed to a hub is marked and takes no writes, and a joined machine never falls back to anything local. So there is never a second set of decisions.
 - **Same operations, three doors.** The network door serves the operations the CLI and MCP doors already have, with the same documents in and out. The CLI and `amoeba-mcp` become clients of it.
 - **A repeated call is safe.** Every call carries an id the client makes. The hub keeps each writing call's result, written in the same transaction as the call's own work and kept under the calling machine and the call id, and gives that result to a repeat. So a lost reply never applies twice, and one machine can never be given another's result. The three adoption calls keep no result. Each is safe to repeat by what it carries: the adoption id, the content digest, the config text.
 - **A path means nothing without its machine.** Every stored path (a checkout, a run's directory, a session's directory, a log) is stored with the machine it is on, and is only ever opened there.
@@ -136,7 +137,7 @@ The door is HTTPS with JSON, on the LAN. One call is not JSON: the adoption uplo
 A machine is a name the PM chose, a token, a last-called time and the client version it last called with.
 
 - **Joining.** `amoeba hub invite desktop` on the hub prints one line holding the address, the certificate fingerprint and the token. `amoeba join <line>` on that machine writes the client file. That is the whole set-up for a machine with no Amoeba data of its own. The address should be a name that stays put, not a number the router hands out.
-- **A machine that already has a local store** is refused by `join`, which names the two ways on: `amoeba adopt <line>` to move that store to an empty hub (below), or `amoeba join <line> --set-aside-local` to mark the local store as handed over, where it is, with a dated backup beside it, and join without it.
+- **A machine that already has a local store** is refused by `join`, which names the two ways on: `amoeba adopt <line>` to move that store to an empty hub (below), or `amoeba join <line> --set-aside-local` to mark the local store as handed over, copy it to a dated `set-aside-` file beside the store path, delete the original, and join without it. `amoeba leave` puts the set-aside store back.
 - **The client file** lives in the config directory with owner-only permissions, beside the saved certificate. It holds exactly the hub's address, the machine's name and its token. A client with no client file fails and says to run `amoeba join`.
 - **A new address.** `amoeba join --address <address>` changes only the address in the client file. The token and certificate stay, so moving the hub or restoring it on a new box needs no new invites.
 - **A lost or leaked token.** `amoeba hub invite <machine>` for the existing machine gives it a new token and ends the old one. Its checkouts and records stay.
@@ -216,50 +217,50 @@ The hub creates one owner, the PM, when it first starts. Machines belong to an o
 
 The hub's side of every operation is today's operation code. During this initiative that code is reached two ways, and which one a machine uses is decided by one thing: whether it has a client file.
 
-- **No client file:** the command runs the client part and the hub part in one process on the local store, as today. The PM's install stays this way until adoption.
-- **A client file:** everything goes to the hub. An operation the door does not serve yet fails and says so. Only test fixtures run this way before the adoption slice (264).
+- **No client file:** the command runs the client part and the hub part in one process on the local store, as today. The PM's install stays this way until adoption, and a machine with no hub stays this way for good.
+- **A client file:** everything goes to the hub. An operation the door does not serve yet fails and says so. Only test fixtures run this way before adoption (264). After 263 the door serves every operation.
 
 Four rules keep this simple:
 
 - **Decided on every call,** never once per process. A session's `amoeba-mcp` that was started before the machine joined uses the hub from its next call.
-- **With a client file, no local store is ever opened or created.** The code that opens a local store is not reached, so a missing file can never be quietly recreated. After adoption one exception stays: `adopt` run again and `discard-local` open a handed-over store read-only to compare its digest. Nothing creates one.
+- **With a client file, no local store is ever opened or created.** The code that opens a local store is not reached, so a missing file can never be quietly recreated. After adoption one exception stays: `adopt` run again opens a handed-over store read-only, for its adoption id and its mark. Nothing creates one.
 - **One schema.** Every schema change in this initiative (member names, checkouts, machines, owner) is an ordinary migration that both ways run on. The local store gets one machine, standing for the install.
 - **One lookup.** Once members have names, both ways find a recipient in the store.
 
 **Naming the members that already exist.** The migration cannot ask `cf`, so the first `amoeba` call after the upgrade does, once, for every member in the store: it records each one's Context Forge name as its member name, its path as its checkout, and its `origin`. Two cases have a fixed answer. A member `cf` no longer knows keeps its id as its name. If two members have the same Context Forge name, the one registered first gets the name and the other keeps its id as its name. `list` shows any member still named by its id, and `amoeba add --name` renames it. Until this has run, every other call on that install runs it first, so no call ever sees a member without a name.
 
-The adoption slice (264) moves the PM's store to the hub and deletes the no-client-file way. After it there is one mode.
+Adoption (264) is the command that moves a machine's store to a hub. The no-client-file way is kept (amended 20261127). 266 tidies it, so that one function decides which way a call goes, and deletes the 228 state move.
 
 ### Moving the PM's live store
 
-The live store and config are designated for this move. `adopt` brings the laptop's store to the new schema and names its members first, so what is sent is a copy. It is one command, `amoeba adopt <join line>`, run on the laptop in place of `join`, by the release that ships it (`scripts/update_live.py update`), after review and the merge. The client file is written last, so there is no time when the laptop points at a hub that does not yet have its data.
+The live store and config are designated for this move. The laptop's store is already at the current schema with its members named, because every command on a machine that is not joined migrates and names on open, so what is sent is a copy. It is one command, `amoeba adopt <join line>`, run on the laptop in place of `join`, by the PM, once, when the hub is up (amended 20261127: no release runs it, because a release no longer takes the local way away). The client file is written last, so there is no time when the laptop points at a hub that does not yet have its data.
 
-1. **Checks.** It refuses unless the hub is empty, meaning it holds no record: nothing but its owner, its machines, and what the hub writes for them by itself (sessions, last reported runs, kept call results). This check is made before anything on the laptop changes. It then backs the store up, migrates it, and lists each session still open on the laptop with whether it must be restarted; the migration has already stopped those sessions writing, so none has to be closed and none holds adoption up. It refuses if any member is still unnamed.
+1. **Checks.** It refuses unless the hub is empty, meaning it holds no record: nothing but its owner, its machines, and what the hub writes for them by itself (sessions, last reported runs, kept call results). This check is made before anything on the laptop changes. It then lists each session still open on the laptop with whether it must be restarted. None has to be closed and none holds adoption up, because the lock in step 3 and the mark in step 6 stop every local write. It refuses if any member is still unnamed.
 2. **Name the adoption.** It writes an adoption id into the local store and commits it. Every later step carries that id.
 3. **Copy under lock.** It takes the local store's write lock and holds it until step 6, so no hook or command can write in between. It copies the store with SQLite's own backup call, which includes everything committed, and sends the copy.
 4. **Load.** The hub loads the copy, records the adoption id, renames the install's one machine to the name in the join line, and puts the join line's token on it. It checks the copy's row counts against counts the laptop took under the lock before it touches its own store, then replaces its store with the copy in one step. A mismatch refuses the load and leaves the hub as it was.
 5. **Config.** The laptop sends its config file. The hub validates it and writes it as its `config.yaml`. If the hub already has one, it keeps its own and the result says so. `hub.yaml` is untouched.
-6. **Switch.** In the transaction that holds the lock, the laptop marks its store as adopted, naming the hub and the copy's digest, and commits. It then writes the client file and prints the backup's path. The store stays at its path, marked; the dated backup was taken before the migration.
+6. **Switch.** In the transaction that holds the lock, the laptop marks its store as adopted, naming the hub, and commits. It then writes the client file. The store stays at its path, marked, and is the copy to go back to. Nothing is backed up and nothing is deleted.
 
 **The adopted mark** closes one gap. A hook that was already waiting on the lock decided to use the local store before the client file existed. When the lock is released it would write into the handed-over store, and that write would be lost without a word. Every local write checks the mark first, so that hook fails and names the hub, and its run shows on `list` as a paused run with no record.
 
 **Running it again is safe.** If a reply is lost, or the switch fails on the laptop, the hub may already hold the data while the laptop has no client file. The same command run again carries the same adoption id from the local store. A hub that already holds that adoption, and whose loaded content digest equals the laptop's now, skips the load and goes on to the config and the switch. If the laptop's digest differs, because something was written locally between the two attempts, and the hub's own has not moved, it loads the new copy in place of the old. If both moved, it refuses, because two stores are never merged. A hub that holds anything else refuses and says what it holds. The way to empty a hub is `docker/hub-restore.sh --empty`, which sets its store, certificate, key and backups aside and starts it new. The backups go too, because a hub does not start on an empty state directory while its `backup_dir` holds a backup.
 
-After this, no client reads a local store or a local `config.yaml`, and the 228 state-move code is deleted.
+After this the laptop reads no local store and no local `config.yaml`: it is a joined machine. A machine that never adopts carries on with both.
 
 ### Moving or undoing the hub
 
 A hub is its backup. To run it somewhere else, the laptop included: `amoeba hub backup` on the old box, `amoeba hub serve --from-backup <path>` on the new one, and `amoeba join --address` on each machine. Machines, tokens, the certificate and every record carry over, so nothing is lost and nothing is re-invited. This is also how to stop using the LAN box.
 
-If adoption went wrong in a way found later, there are two ways back. `amoeba leave`, empty the hub, and `amoeba adopt <line> --again` adopts the laptop's store, as it was at adoption, into the emptied hub. Or `scripts/update_live.py restore --local-store` puts the pre-migration backup and the config back under the previous release when `adopt` had migrated the store (a store the previous release still opens is left as it is). Both need the handed-over store or its backup, which `amoeba discard-local` deletes.
+If adoption went wrong in a way found later, there are two ways back. `amoeba leave` clears the mark and puts the laptop back on its own store, as it was at adoption; what the hub recorded since is not in it. Or keep a hub: `amoeba leave`, empty the hub, and `amoeba adopt <line>` adopts the laptop's store, as it was at adoption, into the emptied hub. Both need the handed-over store, which no command deletes.
 
 ## Operator walkthrough
 
 Done as the PM running it.
 
-1. **Start.** On the LAN machine: `docker/hub-update.sh --address <host:port> <commit>` writes `hub.yaml` from the example the image ships and starts the container; the release runs it. A missing or bad key stops the start and names it. `amoeba hub invite laptop` prints a join line. On the laptop: `amoeba adopt <line>`, which the release runs. On each other machine: an invite, a join, and `amoeba add` in each repo there.
-2. **Adoption is refused.** The hub is not empty: it says what it holds. A pause hook fires during the copy: it fails with the join message, and a command of an older release that was already running fails because the lock wait ran out or because it finds the store marked as adopted. Either way its run shows on `list` as a paused run with no record, with the command to handle it. A reply is lost or the switch fails: run the same command again.
-   - **A fresh hub, with no store to adopt** (a new user, or one machine). Write `hub.yaml` and `config.yaml` from the image's examples, start the hub, then an invite, a join and `amoeba add` in each repo.
+1. **Start.** On the LAN machine: `docker/hub-update.sh --address <host:port> <commit>` writes `hub.yaml` from the example the image ships and starts the container; later releases run it to update the hub. A missing or bad key stops the start and names it. `amoeba hub invite laptop` prints a join line. On the laptop: `amoeba adopt <line>`. On each other machine: an invite, a join, and `amoeba add` in each repo there.
+2. **Adoption is refused.** The hub is not empty: it says what it holds. A pause hook fires during the copy: it fails because the lock wait ran out or because it finds the store marked as adopted. Either way its run shows on `list` as a paused run with no record, with the command to handle it. A reply is lost or the switch fails: run the same command again.
+   - **A fresh hub, with no store to adopt** (a new user with more than one machine; one machine needs no hub). Write `hub.yaml` and `config.yaml` from the image's examples, start the hub, then an invite, a join and `amoeba add` in each repo.
 3. **Normal path.** A session on the desktop sends a request to `context-forge`. A session open in context-forge on the laptop gets the push within a tick and handles it. `list` on either machine shows the same requests, questions and sessions.
 4. **A run pauses on the laptop; the PM answers from the desktop.** The answer is recorded and `answer` says the run is on the laptop and when the laptop last called. The laptop resumes it at its next call. If the laptop is asleep, it resumes when the PM next opens a session there. Three sessions open on the laptop ask at once; one gets the resume.
 5. **A request to a repo whose only wakeable checkout is on a machine that is off.** `send` says the wake is waiting for that machine. The request waits for an agent or its expiry.
@@ -275,7 +276,7 @@ Done as the PM running it.
 12. **A machine is retired, or never comes back.** `amoeba hub rm-machine`. Its checkouts, wake commands and sessions go, its open questions close as `machine_removed`, and a wake running there is ended. Members that had a checkout elsewhere carry on. A member with no checkout left stays, with its mail, until `amoeba rm <name>` from any machine or a new `add`.
 13. **Two repos with one name.** The second `add` is refused with both remotes shown. The PM adds it with `--name`.
 14. **The hub's disk is lost.** Start a hub on a new box from the newest backup in `backup_dir`. If the address changed, `amoeba join --address` on each machine. The certificate and tokens came with the backup, so every client connects as before. What was recorded since that backup is lost; that is at most `backup_hours`.
-15. **Undo the whole thing.** Move the hub to the laptop, as under "Moving or undoing the hub".
+15. **Undo the whole thing.** `amoeba leave` on the laptop, as under "Moving or undoing the hub".
 
 Dead ends found: none. One limit, stated in the design: work for a machine waits until something on that machine calls the hub, and the call that caused it says so. Each such wait ends with its record.
 
@@ -294,7 +295,7 @@ Dead ends found: none. One limit, stated in the design: work for a machine waits
 
 ## Anticipated Slices
 
-Provisional. Each slice up to adoption leaves the PM's install working on its local store; the release that ships adoption moves it.
+Provisional. Every slice leaves the PM's install working on its local store; the PM moves it with `amoeba adopt` when the hub is up.
 
 - **Hub and door:** `amoeba hub serve`, the certificate, machines and tokens, invite and join, call ids and repeats, the door version, the owner, backups and the log, the container, and the whole-on-hub operations served through it.
 - **Members by name:** member names and naming the existing ones, checkouts, the `origin` rule, caller and recipient lookup, `rm` by name, registration cut down, and the wake command moved to the checkout.
@@ -304,8 +305,10 @@ Provisional. Each slice up to adoption leaves the PM's install working on its lo
   1. **Which transactions run a check or read a local value inside them?** List every one in the pause path and the answering settle before splitting anything. `settle_answered` in `store/answers.py`, which takes the answer-limit gate as a function, is the known case. Each moves to the hub with its values sent in the call.
   2. **Which store functions take the current time from their caller, and which sweeps compare a client's time with a store time?** `mark_resume_started`, `claim_held` and `claim_wake` take it today, and `operations/question_sweep.py` compares answer times. On the hub every one uses the hub's time, and a run's paused time from Squadron is only ever an identifier.
 - **Sessions across machines:** `amoeba-mcp` as a client, the single tick, presence with machines, and the directory in `list` and `status`.
-- **Adoption:** `amoeba adopt`, starting a hub from a backup, the hub's config, deleting the local-store way and the 228 state move, and the contract documents.
-- **Members in several programs** (added by the PM 20261120): membership becomes its own record keyed by member and program, so a repo two programs depend on is a member of both. Today a member row holds one program. It runs after adoption, as an ordinary migration on the hub.
+- **Adoption** (264): `amoeba adopt`, the hub's side of it, the hub's config, and `leave` as the way back to a store that was handed over.
+- **Release through the hub** (265): the release script updates the hub before a joined client, the scripts that update, restore and empty a hub, starting a hub from a backup, and the set-up page.
+- **One switch** (266): one function decides which way a call goes, and the 228 state move is deleted. Split from adoption on 20261127, when the local-store way was kept.
+- **Members in several programs** (267; added by the PM 20261120): membership becomes its own record keyed by member and program, so a repo two programs depend on is a member of both. Today a member row holds one program. It is an ordinary migration, run by the hub at its start and by a machine that is not joined on its next command.
 
 ## Related Work
 
