@@ -234,9 +234,32 @@ Slices 264, 265 and 266 were one slice, 264, until 20261127. Its design ran to 1
    **Risk Level:** Low. It is wide (about 150 references in 26 files) but mechanical. The migration is an ordinary one: the hub runs it at its start, and a machine that is not joined runs it on its next command.
    **Relative Effort:** 3
 
+9. [ ] **(268) Start Gate** — In an agent session, only the user's own words start work. Added by the PM 20261129, after the stand-in answered a question with "go" and a pipeline was started that he had not asked for.
+   - **The rule.** Starting work is running a start command: `sq run`, `sq review` and `cf build` as shipped. Resuming is not starting: `sq run --resume` and every read-only command stay free. The list and its free flags are fixed in code; changing it is a code change.
+   - **The marker.** When the stand-in keeps a session going at the end of a turn, it records for that session that the turn is continuing on the stand-in's word. The user's next message ends it: the check reads the session's transcript for a newer message of the user's own. No hook does the clearing, because the hook that fires on a user's message also fires for a finished background task (slice design, D1 and D2).
+   - **The check.** A hook that runs before a session's shell command refuses a start command while the marker is set. The refusal says that starting work takes the user's own words and tells the agent to end its turn. It is a yes or no from the marker and the list; no model is asked.
+   - **The stand-in's part.** It stays on, so that questions inside work already under way do not reach the user. Its prompt says it cannot grant a start. When the agent's closing message asks whether to start something, the stand-in says nothing and the turn ends with the offer standing.
+   - **Pronouns.** The stand-in's and the gate's texts say "the user", not "the PM", "he" or "his".
+   - **Set-up.** The gate's hook entry is pasted into `~/.claude/settings.json` beside the stand-in's, once per machine; the docs give the entry. No install command.
+   - **State.** The marker is one small file per session in the state directory. It stops counting at the user's next message and is deleted by the next start command; a session that never runs one leaves a file the existing prune removes after `prune_after_days`.
+
+   **Value:** User value. A session does the thing the user said and stops; it cannot roll into a pipeline, a review or a build on a hook's guess. The stand-in keeps answering what is only a question.
+   **Success Criteria:**
+   - With the marker set, `sq run p56 264` from the session is refused with the gate's message, and `sq run --resume <id>` and `cf status` run.
+   - After the user's next message, the same start command runs.
+   - A closing message that asks to start something gets no stand-in text, and the turn ends.
+   - A closing message that asks a question inside work under way is still answered by the stand-in.
+   - The stand-in's and the gate's texts say "the user", never "the PM", "he" or "his".
+   - A session with no marker, and a machine where the stand-in is off, behave exactly as before.
+
+   **Dependencies:** None in this plan. It builds on the turn-end hook (built 20261121). 264 changes how that hook reads standing answers; the two do not overlap and either can go first.
+   **Interfaces:** Provides the marker and the start-command list. 320's stand-in is held to the same rule: its answers settle questions and never start work.
+   **Risk Level:** Low. It adds a refusal on a short list of commands, and only on turns the stand-in continued.
+   **Relative Effort:** 2
+
 ## Implementation Order
 
-`260 → 261 → 262 → 263 → 264 → 265 → 266 → 267`.
+`260 → 261 → 262 → 263 → 264 → 265 → 266 → 267`. `268` needs none of them and can be built at any point.
 
 - **Dependencies.** Each slice needs the ones before it. 261 needs machines for checkouts. 262 needs checkouts to know which machine work belongs to. 263 carries 262's work flag. 264 needs every operation served through the door, so that a machine works the moment it is joined. 265 needs `adopt` and `hub empty` for its set-up page. 266 needs only 263 and can move earlier. 267 is last so it is written once, against the one switch.
 - **Risk.** 260 is first because everything trusts its access control. 262 is as early as its dependencies allow.
