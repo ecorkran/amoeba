@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from amoeba.operations.stand_in import (
+    ANSWERED_MAX_CHARS,
     MESSAGE_MAX_CHARS,
     REQUEST_MAX_CHARS,
     Verdict,
@@ -40,6 +41,7 @@ def test_a_report_of_finished_work_is_not_a_handoff(message: str) -> None:
 def test_the_prompt_holds_every_part_and_cuts_a_long_message() -> None:
     prompt = build_prompt(
         requests=["Implement slice 432."],
+        answered=None,
         message="x" * (MESSAGE_MAX_CHARS + 50),
         rules="RULES-TEXT",
         memory="",
@@ -80,6 +82,7 @@ def test_asking_the_pm_whether_to_ask_a_peer_is_a_handoff_the_judge_settles() ->
     assert hands_off(message)
     prompt = build_prompt(
         requests=["Get the guide released."],
+        answered=None,
         message=message,
         rules="",
         memory="",
@@ -93,6 +96,7 @@ def test_asking_the_pm_whether_to_ask_a_peer_is_a_handoff_the_judge_settles() ->
 def test_the_prompt_gives_the_pms_requests_in_order_and_never_cuts_the_last() -> None:
     prompt = build_prompt(
         requests=["y" * (REQUEST_MAX_CHARS + 50), "LAST-REQUEST"],
+        answered=None,
         message="Next step is the task breakdown. Want me to start?",
         rules="",
         memory="",
@@ -107,9 +111,62 @@ def test_the_prompt_gives_the_pms_requests_in_order_and_never_cuts_the_last() ->
 
 def test_the_judge_is_told_it_never_starts_work_the_pm_did_not_ask_for() -> None:
     prompt = build_prompt(
-        requests=["x"], message="m", rules="", memory="", standing="", cwd="/r"
+        requests=["x"],
+        answered=None,
+        message="m",
+        rules="",
+        memory="",
+        standing="",
+        cwd="/r",
     )
 
     assert "You never start work he did not ask for" in prompt
     assert "summary or context restore" in prompt
     assert "never a request from him" in prompt
+
+
+def test_the_judge_is_shown_what_the_pms_last_message_answered() -> None:
+    prompt = build_prompt(
+        requests=["yes, go ahead"],
+        answered="Next: fix 264, then write tasks. Want me to start on 264?",
+        message="264 is fixed. Next I write the task breakdowns.",
+        rules="",
+        memory="",
+        standing="",
+        cwd="/r",
+    )
+
+    answered = prompt.index("Want me to start on 264?")
+    assert prompt.index("yes, go ahead") < answered
+    assert answered < prompt.index("The agent's closing message")
+    assert "approves what that message asked him, and only that" in prompt
+    assert "is the agent's plan, never his request" in prompt
+
+
+def test_a_long_answered_message_keeps_its_end_where_the_question_is() -> None:
+    prompt = build_prompt(
+        requests=["yes"],
+        answered="x" * (ANSWERED_MAX_CHARS + 50) + " THE-QUESTION?",
+        message="m",
+        rules="",
+        memory="",
+        standing="",
+        cwd="/r",
+    )
+
+    assert "THE-QUESTION?" in prompt
+    assert "[... start cut for length ...]" in prompt
+
+
+def test_a_first_message_is_shown_as_answering_nothing() -> None:
+    prompt = build_prompt(
+        requests=["Implement slice 432."],
+        answered=None,
+        message="m",
+        rules="",
+        memory="",
+        standing="",
+        cwd="/r",
+    )
+
+    assert "(nothing: it was the first thing he said to this session)" in prompt

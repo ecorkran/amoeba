@@ -25,7 +25,10 @@ from pathlib import Path
 from typing import Any, Final, cast
 
 from amoeba.config.home import claude_home, logs_dir, state_layout, user_home
-from amoeba.operations.pm_requests import recent_pm_requests
+from amoeba.operations.pm_requests import (
+    agent_words_before_last_request,
+    recent_pm_requests,
+)
 from amoeba.operations.stand_in import (
     CHILD_ENV_VAR,
     PM_REQUESTS_SHOWN,
@@ -247,6 +250,7 @@ def judge(hook_input: dict[str, Any]) -> Judgement | None:
     cwd = Path(str(hook_input.get("cwd") or Path.cwd()))
     prompt = build_prompt(
         requests=requests,
+        answered=agent_words_before_last_request(newest_first),
         message=message,
         rules=gather_rules(cwd),
         memory=gather_memory(cwd),

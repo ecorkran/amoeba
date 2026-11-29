@@ -204,3 +204,22 @@ def test_the_judge_sees_that_the_pm_last_ran_a_summary_restore(
     restore = "[2 of 2]\n" + SUMMARY_RESTORE["message"]["content"]
     assert prompt.index("Design slice 432.") < prompt.index(restore)
     assert prompt.index(restore) < prompt.index(RESTORED)
+
+
+def test_the_judge_is_shown_what_the_pms_yes_answered(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    prompts = _stub_model(monkeypatch, Judgement(Verdict.FOR_PM, "His to say."))
+    session = _session(
+        tmp_path,
+        pm_prompt("where does this stand", "p1"),
+        TEXT,
+        pm_prompt("yes, go ahead", "p2"),
+    )
+    _run(monkeypatch, capsys, {**session, "last_assistant_message": HANDOFF})
+
+    (prompt,) = prompts
+    answered = prompt.index("What the agent said just before his last message")
+    assert answered < prompt.index("Here is the answer.") < prompt.index(HANDOFF)

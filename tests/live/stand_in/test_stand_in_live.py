@@ -76,6 +76,7 @@ ASKED = [
 def _verdict(requests: list[str], message: str) -> Verdict:
     prompt = build_prompt(
         requests=requests,
+        answered=None,
         message=message,
         rules=gather_rules(REPO_ROOT),
         memory=MEMORY,

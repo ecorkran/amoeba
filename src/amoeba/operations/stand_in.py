@@ -45,6 +45,9 @@ MEMORY_MAX_CHARS: Final = 30_000
 STANDING_MAX_CHARS: Final = 20_000
 #: The bound on each one of the PM's messages, so a long one never cuts the last.
 REQUEST_MAX_CHARS: Final = 4_000
+#: The bound on what the agent said before his last message. Its end is kept: the
+#: question he answered closes that message.
+ANSWERED_MAX_CHARS: Final = 8_000
 #: How many of the PM's latest messages and slash commands the model is shown.
 PM_REQUESTS_SHOWN: Final = 3
 
@@ -79,6 +82,12 @@ def _cut(text: str, bound: int) -> str:
     return text[:bound] + "\n[... cut for length ...]"
 
 
+def _cut_start(text: str, bound: int) -> str:
+    if len(text) <= bound:
+        return text
+    return "[... start cut for length ...]\n" + text[-bound:]
+
+
 INSTRUCTIONS: Final = """\
 You stand in for the PM, the lead engineer who runs many AI coding agents. An agent \
 has just ended its turn with the message below. Decide whether it hands the PM \
@@ -87,7 +96,11 @@ memory and standing answers already settle, or that any competent senior enginee
 his team would simply decide.
 
 What he asked for is in his own last messages, given below. The last one governs; the \
-earlier ones only say what a short last one ("yes", "go on") refers to. You never \
+earlier ones only say what a short last one ("yes", "go on") refers to. You are also \
+given what the agent said just before his last message. A short reply such as "yes" \
+or "go ahead" approves what that message asked him, and only that. Work the agent \
+listed or planned there without asking him about it, and any next step it names for \
+itself in its closing message, is the agent's plan, never his request. You never \
 start work he did not ask for. It is his ("for_pm"), and the turn ends, whenever:
 - His last message asks for no work: a question, a remark, a status request, a \
 summary or context restore, or an instruction to wait, hold or take no action. The \
@@ -136,6 +149,7 @@ or
 def build_prompt(
     *,
     requests: list[str],
+    answered: str | None,
     message: str,
     rules: str,
     memory: str,
@@ -145,6 +159,7 @@ def build_prompt(
     """The one prompt the model is given; each part cut to its bound.
 
     ``requests`` are the PM's last messages and slash commands, oldest first.
+    ``answered`` is what the agent said just before the last of them, or ``None``.
     """
     requests_text = "\n\n".join(
         f"[{number} of {len(requests)}]\n{_cut(request, REQUEST_MAX_CHARS)}"
@@ -154,10 +169,17 @@ def build_prompt(
     memory_text = _cut(memory, MEMORY_MAX_CHARS) or "(none found)"
     standing_text = _cut(standing, STANDING_MAX_CHARS) or "(none)"
     message_text = _cut(message, MESSAGE_MAX_CHARS)
+    answered_text = (
+        _cut_start(answered, ANSWERED_MAX_CHARS)
+        if answered
+        else "(nothing: it was the first thing he said to this session)"
+    )
     return (
         f"{INSTRUCTIONS}\n"
         f"=== The PM's last messages, oldest first; the last governs ===\n"
         f"{requests_text}\n\n"
+        f"=== What the agent said just before his last message ===\n"
+        f"{answered_text}\n\n"
         f"=== The PM's rules (CLAUDE.md files) ===\n{rules_text}\n\n"
         f"=== The session's memory ===\n{memory_text}\n\n"
         f"=== The PM's standing answers ===\n{standing_text}\n\n"

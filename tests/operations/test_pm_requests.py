@@ -15,13 +15,17 @@ from transcript_entries import (
     TEXT,
     TOOL_RESULT,
     TOOL_USE,
+    agent,
     newest_first,
     pm_mid_turn,
     pm_prompt,
     pm_prompt_from_the_ide,
 )
 
-from amoeba.operations.pm_requests import recent_pm_requests
+from amoeba.operations.pm_requests import (
+    agent_words_before_last_request,
+    recent_pm_requests,
+)
 
 
 def test_the_pms_requests_are_his_messages_and_commands_oldest_first() -> None:
@@ -59,3 +63,51 @@ def test_a_subagents_conversation_and_unreadable_lines_are_passed_over() -> None
     lines = ["{not json", *newest_first(pm_prompt("go", "p1"), sidechain)]
 
     assert recent_pm_requests(lines, limit=3) == ["go"]
+
+
+#: The 20261129 miss: a plan, then a question about its first step only.
+PLAN_THEN_QUESTION = agent(
+    {
+        "type": "text",
+        "text": "Next: fix 264, then write tasks. Want me to start on 264?",
+    }
+)
+
+
+def test_what_the_agent_said_before_the_pms_last_message_is_found() -> None:
+    lines = newest_first(
+        pm_prompt("where does this stand", "p1"),
+        TEXT,
+        TOOL_USE,
+        TOOL_RESULT,
+        PLAN_THEN_QUESTION,
+        pm_prompt("yes, go ahead", "p2"),
+        TOOL_USE,
+        TOOL_RESULT,
+        TEXT,
+    )
+
+    assert agent_words_before_last_request(lines) == (
+        "Next: fix 264, then write tasks. Want me to start on 264?"
+    )
+
+
+def test_two_pm_messages_in_a_row_answer_the_same_agent_words() -> None:
+    lines = newest_first(
+        PLAN_THEN_QUESTION,
+        pm_prompt("yes", "p1"),
+        HOOK_FEEDBACK,
+        pm_mid_turn("go ahead", "p2"),
+        TEXT,
+    )
+
+    assert agent_words_before_last_request(lines) == (
+        "Next: fix 264, then write tasks. Want me to start on 264?"
+    )
+
+
+def test_a_first_message_answers_nothing_the_agent_said() -> None:
+    assert agent_words_before_last_request(newest_first(TEXT)) is None
+    lines = newest_first(pm_prompt("Implement the slice.", "p1"), TOOL_USE, TEXT)
+
+    assert agent_words_before_last_request(lines) is None

@@ -1,6 +1,7 @@
 """What the PM last asked a session for, read from its transcript.
 
-The stand-in is shown these, so it settles only what blocks work the PM asked for.
+The stand-in is shown these, so it settles only what blocks work the PM asked for,
+and what the agent said just before his last message, so it knows what a "yes" answers.
 
 It reads the lines of a Claude Code session transcript (JSONL, one entry per line, each
 content block its own entry) and imports only the standard library, because the stand-in
@@ -14,6 +15,8 @@ contract, so an entry in any other shape is passed over:
 - A PM message sent while the agent works:
   ``{"type": "attachment", "uuid": ..., "attachment": {"type": "queued_command",
   "origin": {"kind": "human"}, ...}}``.
+- Text the agent wrote:
+  ``{"type": "assistant", "message": {"content": [{"type": "text", ...}]}}``.
 
 Not the PM's: tool results, hook feedback, task notifications and peer messages (their
 ``origin.kind`` is not ``human``, or they have no ``origin``), and text blocks the
@@ -29,6 +32,7 @@ from typing import Any, Final, cast
 
 ENTRY_USER: Final = "user"
 ENTRY_ATTACHMENT: Final = "attachment"
+ENTRY_ASSISTANT: Final = "assistant"
 ORIGIN_HUMAN: Final = "human"
 ATTACHMENT_QUEUED_MESSAGE: Final = "queued_command"
 BLOCK_TEXT: Final = "text"
@@ -103,3 +107,27 @@ def recent_pm_requests(newest_first: Iterable[str], limit: int) -> list[str]:
                 break
     requests.reverse()
     return requests
+
+
+def _agent_words(entry: dict[str, Any]) -> str | None:
+    """The text the agent wrote in this entry; ``None`` when it holds none."""
+    if entry.get("type") != ENTRY_ASSISTANT:
+        return None
+    content = _dict(entry.get("message")).get("content")
+    words = [text.strip() for text in _text_blocks(content) if text.strip()]
+    return "\n".join(words) or None
+
+
+def agent_words_before_last_request(newest_first: Iterable[str]) -> str | None:
+    """What the agent last said before the PM's last message: the thing a short
+    "yes" or "go ahead" answers. ``None`` when he has sent nothing, or the agent had
+    said nothing before it."""
+    past_last_request = False
+    for entry in _entries(newest_first):
+        if not past_last_request:
+            past_last_request = _pm_words(entry) is not None
+            continue
+        words = _agent_words(entry)
+        if words is not None:
+            return words
+    return None
