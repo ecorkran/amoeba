@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.11] - 2026-11-29
+
 ### Fixed
 
 - The stand-in is shown what the agent said just before the PM's last message, so a "yes" or "go ahead" approves what was asked and nothing else. Before, it saw only his words and the agent's closing message, and could send the agent's own plan back as his order.
@@ -21,7 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
-- The answer-first hook: the `amoeba answer-first` command, the `amoeba-answer-first` script and `docs/answer-first.md`. It looped with the stand-in and was already uninstalled. The stand-in is unchanged.
+- The answer-first hook: the `amoeba answer-first` command, the `amoeba-answer-first` script and `docs/answer-first.md`. It looped with the stand-in and was already uninstalled.
 
 ## [0.2.10] - 2026-11-27
 

@@ -3,12 +3,17 @@ docType: devlog
 project: amoeba
 layer: project
 dateCreated: 20261009
-dateUpdated: 20261127
+dateUpdated: 20261129
 ---
 
 # Development Log
 
 ---
+
+## 20261129
+
+### Release 0.2.11
+Stand-in fixes (it sees what a "yes" answered, and speaks as itself, not as the PM), and the answer-first hook removed.
 
 ## 20261127
 
