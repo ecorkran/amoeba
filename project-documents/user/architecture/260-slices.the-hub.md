@@ -6,9 +6,9 @@ parent: user/architecture/260-arch.the-hub.md
 archIndex: 260
 component: the-hub
 audience: [human, ai]
-description: Slice plan for Amoeba initiative 260. The hub process, its door and machines; then members known by name across machines; then the work that needs local files, run through the hub; then sessions across machines; then adoption, the command that moves a machine's store to a hub; then the release through the hub; then one switch between the two ways and the 228 state move deleted; then members in several programs.
+description: Slice plan for Amoeba initiative 260. The hub process, its door and machines; then members known by name across machines; then the work that needs local files, run through the hub; then sessions across machines; then adoption, the command that moves a machine's store to an empty hub; then hub basics, which set a hub up and keep it current; then one switch between the two ways and the 228 state move deleted; then members in several programs.
 dateCreated: 20261120
-dateUpdated: 20261127
+dateUpdated: 20261129
 status: in_progress
 ---
 
@@ -142,52 +142,54 @@ Slice numbers are execution order. The first slice takes the plan's index (260).
 
 ## Migration Work
 
-Slices 264, 265 and 266 were one slice, 264, until 20261127. Its design ran to 12 decisions and its task breakdown to 19 sections, and it was split before any code was written. On the same day the PM kept the no-hub way for a machine that is not joined (architecture, "One code path, run in two places"), which removed the reason the old 264 had to adopt the laptop inside a release. Each of the three can be released by itself.
+Slices 264, 265 and 266 were one slice, 264, until 20261127. Its design ran to 12 decisions and its task breakdown to 19 sections, and it was split before any code was written. On the same day the PM kept the no-hub way for a machine that is not joined (architecture, "One code path, run in two places"), which removed the reason the old 264 had to adopt the laptop inside a release. On 20261129 the PM cut 264 and 265 down again: adoption loads into an empty hub only, and the release through the hub became hub basics. Each of the three can be released by itself.
 
 5. [ ] **(264) Adoption** — `amoeba adopt` copies a machine's local store and config into an empty hub and joins the machine.
-   - **`amoeba adopt <join line>`,** with the six steps in the architecture: the checks, the adoption id, the copy under the local store's write lock, the load with row counts, the config, and the switch with the adopted mark. Running it again is safe. It is run by the PM, once, when the hub is up; no release runs it.
-   - **The hub's side.** Migration 015 (the adoption row and the closed mark's reason), the check, the upload on its own route, the load that replaces the hub's store in one step under a loading mark, and the config write.
+   - **`amoeba adopt <join line>`:** the checks, the config, the copy under the local store's write lock, the load with row counts, and the switch with the mark. It is run by the PM, once, when the hub is up; no release runs it. It loads into an empty hub and nothing else.
+   - **The hub's side.** Migration 015 (the adoption row and the closed mark's reason), `adopt_begin`, the upload on its own route, and the load that replaces the hub's store in one step under a loading mark.
+   - **`amoeba hub empty`** empties a hub that holds records, after a backup, keeping its machines and certificate. It is the way on from an adoption that reached the hub and was cut off before the laptop switched.
    - **A store that was handed over** stays at its path, marked, and takes no writes. Nothing is backed up or copied aside, because nothing is deleted. `amoeba leave` clears the mark and puts the machine back on that store, as 260's `leave` already does for a marked store. `join` and `join --set-aside-local` are not changed.
-   - **The hub's config.** `config.yaml` arrives from the laptop. The laptop's own file stays where it is, and is read again after `leave`.
+   - **The hub's config.** `config.yaml` arrives from the laptop and replaces the empty hub's. The laptop's own file stays where it is, and is read again after `leave`.
    - **The stand-in hook on a joined machine** reads the PM's standing answers through the door. Today it opens the local store, which a joined machine does not have.
    - **Documents.** `docs/cli-contract.md` and `docs/store-contract.md` get the new commands, errors and columns.
 
-   **Value:** User value. The PM's decisions, messages and sessions become one store on every machine he works on, by one command, with a way back that is one command.
+   **Value:** User value. The PM's decisions, messages and standing answers become one store on every machine he works on, by one command, with a way back that is one command.
    **Success Criteria:**
-   - A fixture laptop store with members, questions, requests, standing answers and wakes is adopted, and every row count outside the hub's own tables matches on the hub.
-   - Adoption never waits on a local session: it lists each one still open and whether it must be restarted. It is refused when the hub holds any record (sessions, reported runs and kept call results do not count).
+   - A fixture laptop store with members, questions, requests, standing answers and wakes is adopted, and every record table's row count matches on the hub.
+   - Adoption never waits on a local session. It is refused when the hub holds any record (sessions, reported runs and kept call results do not count), before the laptop's store is opened.
    - A command that was waiting on the store when it was handed over fails its write naming the hub.
-   - Adoption is cut off after the load, after the config and after the mark: the same command run again finishes, with one copy of the data on the hub. If something was written locally between the attempts, the hub holds it.
-   - The hub and the laptop both changed between two attempts: refused, with neither store changed.
-   - `leave` puts the machine back on its own store, with every record it held at adoption, and `adopt` then adopts it again.
-   - `adopt` never creates a store, and no command deletes one.
+   - A lost reply to the upload is finished by the client's own retry, with one copy of the data on the hub. An adoption killed after the hub loaded is refused when run again, and goes through after `amoeba hub empty --yes`.
+   - `hub empty` changes nothing without `--yes`, takes a backup first, and keeps every machine's token working.
+   - `leave` puts the machine back on its own store, with every record it held at adoption.
+   - `adopt` never creates a store, and no command deletes a laptop's store.
+   - The stand-in hook reads the hub's standing answers on a joined machine.
    - A machine that never runs `adopt` works exactly as before.
 
    **Dependencies:** 260, 261, 262, 263.
-   **Interfaces:** Provides `amoeba adopt`, the adopted mark's reason and the handover lock. 265's rehearsal and set-up page use the command.
+   **Interfaces:** Provides `amoeba adopt`, `amoeba hub empty` and the adopted mark's reason. 265's set-up page names the two commands.
    **Risk Level:** High. It is the code that moves the PM's live store, and the load replaces a store that is being served.
-   **Relative Effort:** 4
+   **Relative Effort:** 3
 
-6. [ ] **(265) Release Through the Hub** — On a joined machine the release updates the hub first, then the client it runs on.
-   - **`scripts/update_live.py`.** On a joined machine `update` runs the hub's update command, waits for the hub to report the new version, installs the client, reads back and lists the machines and sessions that are behind. A hub that fails is put back; a client that fails is put back to the previous version. `restore --hub` puts the hub back too. On a machine that is not joined the script does what it does today. `live-update.yaml` names the hub's update and restore commands, and is read only on a joined machine.
-   - **On the hub machine.** `docker/hub-update.sh`, `hub-restore.sh` (restore, `--empty`, `--put-back`, `--discard`) and `hub-invite.sh`. `amoeba hub add-config-keys`. `hello` returns the hub's version.
-   - **Moving and a fresh hub,** tested on the fixture: a backup started on another state directory, and a hub whose `config.yaml` is written from the starter config.
-   - **Documents.** `docs/hub-setup.md` (start, invite, join, adopt, move, undo, and that one machine needs none of it), `docs/config-contract.md` for `live-update.yaml`, and the release skill's last step.
-   - **The PM's install.** Not a task of the slice. The PM sets the hub up and runs `amoeba adopt` from the set-up page. The slice rehearses that on a copy of the live store, against a hub in Docker on the laptop.
+6. [ ] **(265) Hub Basics** — A hub is set up and updated with three commands, and every machine can see its version.
+   - **`amoeba hub init --address HOST:PORT`** writes a hub directory: `hub.yaml`, `config.yaml` from the starter config, a `compose.yaml` and a `Dockerfile`. Run again it keeps the two config files, adds config keys a release requires, and writes the new version into `compose.yaml`.
+   - **The image** installs `amoeba-ai` from PyPI at the version of the `amoeba` that ran `hub init`, so the hub machine needs no checkout. Updating a hub is `uv tool install --upgrade amoeba-ai`, `amoeba hub init`, `docker compose up -d --build`.
+   - **The hub's version.** `hello` returns it, and `amoeba --version` on a joined machine prints it on a second line, or says the hub is not reachable.
+   - **`scripts/update_live.py` on a joined machine** installs the client and checks it, takes no store backup, and says when the hub is on another version. On a machine that is not joined it does what it does today.
+   - **Documents.** `docs/hub-setup.md`: start, join, adopt, see what runs where, update, go back, move, undo, and that one machine needs none of it.
+   - **A run against Docker** on the laptop, with a client joined through the laptop's LAN address.
 
-   **Value:** User value. A release keeps a hub and its clients in step with one command, and puts back whichever side failed.
+   **Value:** User value. Setting a hub up and keeping it current takes no checkout, no script and no hand-written file.
    **Success Criteria:**
-   - `update` on a joined fixture machine, with fake hub commands, updates the hub before the client, puts the hub back when it never reports the new version, and reinstalls the previous version when the read-back fails.
-   - `update` on a machine that is not joined behaves as it does today, and its existing tests pass unchanged.
-   - Moving the hub: a backup started on another state directory serves the same clients after `join --address`, with nothing lost.
-   - A fresh hub with `config.yaml` written from the starter config serves a new machine's `add` and `send`. A bad edit to the hub's `config.yaml` fails calls with the file and key named, and a fixed one takes effect on the next call.
-   - The hub scripts are run against a hub in Docker on the laptop, each mode once.
-   - A copy of the PM's live store is adopted in a rehearsal, and `list` shows what the installed release shows. The live store is not written.
+   - `hub init` in an empty directory writes a hub that `docker compose up -d --build` starts, serving on the address's port.
+   - A second `hub init` keeps both config files, adds a missing config key and writes the new version.
+   - `amoeba --version` prints one line when not joined and the hub's version, or why it has none, when joined, with exit 0.
+   - The live update on a joined fixture machine installs, checks and puts the previous version back when the check fails. On a machine that is not joined its existing tests pass unchanged.
+   - The run against Docker passes with the client still joined after the hub was rebuilt and restarted.
 
    **Dependencies:** 260, 261, 262, 263, 264.
-   **Interfaces:** Provides `update_live.py` for a joined machine, which every later hub migration rides on at release, and the hub scripts, among them the command that empties a hub.
-   **Risk Level:** Medium. It is the update and restore path of the hub that will hold the PM's data. It no longer touches a local store.
-   **Relative Effort:** 4
+   **Interfaces:** Provides `hub init`, which every later slice that adds a config key relies on to reach a hub, and `hub_version` in `hello`.
+   **Risk Level:** Low. It writes files and adds one field; it changes no store and no existing call.
+   **Relative Effort:** 2
 
 7. [ ] **(266) One Switch** — One function decides which way a call goes, and the 228 state move is deleted.
    - **The switch.** Whether a machine is joined is asked in one place. Today it is repeated as file-exists tests and type checks in six modules.
@@ -236,14 +238,14 @@ Slices 264, 265 and 266 were one slice, 264, until 20261127. Its design ran to 1
 
 `260 → 261 → 262 → 263 → 264 → 265 → 266 → 267`.
 
-- **Dependencies.** Each slice needs the ones before it. 261 needs machines for checkouts. 262 needs checkouts to know which machine work belongs to. 263 carries 262's work flag. 264 needs every operation served through the door, so that a machine works the moment it is joined. 265 needs `adopt` for its rehearsal and its set-up page. 266 needs only 263 and can move earlier. 267 is last so it is written once, against the one switch.
+- **Dependencies.** Each slice needs the ones before it. 261 needs machines for checkouts. 262 needs checkouts to know which machine work belongs to. 263 carries 262's work flag. 264 needs every operation served through the door, so that a machine works the moment it is joined. 265 needs `adopt` and `hub empty` for its set-up page. 266 needs only 263 and can move earlier. 267 is last so it is written once, against the one switch.
 - **Risk.** 260 is first because everything trusts its access control. 262 is as early as its dependencies allow.
 
 ## Notes
 
 - **Fixtures, not real use.** No slice waits on the PM using the hub. The two-machine fixture is one hub and two client homes on one computer.
 - **Dated facts.** The Context Forge id format was read 20261120. 261 re-checks it, and 263 re-checks the Claude Code channel facts from 241.
-- **Numbers in earlier documents.** The designs and reviews of 260 to 263 say "264" for everything the old slice 264 held, and "265" for members in several programs. Read "264 deletes the local-store way" as superseded (the way is kept, 266 tidies it), 264's release and hub scripts as 265, and their "265" as 267.
+- **Numbers in earlier documents.** The designs and reviews of 260 to 263 say "264" for everything the old slice 264 held, and "265" for members in several programs. Read "264 deletes the local-store way" as superseded (the way is kept, 266 tidies it), 264's release and hub scripts as dropped (265 is hub basics, and emptying a hub is `amoeba hub empty` in 264), and their "265" as 267.
 - **300 is next.** Waking a repo with no machine awake needs runs on the hub from a clone, which is 300's runner.
 
 ## Future Work
