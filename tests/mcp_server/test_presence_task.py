@@ -71,7 +71,10 @@ def _replied(state: PresenceState) -> bool:
 
 
 def _row_in(store_path: Path) -> Callable[[PresenceState], bool]:
-    return lambda _state: bool(all_session_rows(store_path))
+    """The row is written and the loop knows it: the tick's thread writes the row
+    before the loop records the member, so a cancel between the two leaves the row to
+    go stale by design (D4, D8). A clean-exit test waits for both."""
+    return lambda state: state.told_member and bool(all_session_rows(store_path))
 
 
 def _exception_records(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:

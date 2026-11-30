@@ -69,6 +69,12 @@ def test_a_cf_that_fails_twice_then_answers_gives_a_row_at_the_third_tick(
 
     async def scenario() -> None:
         await eventually(lambda: bool(all_session_rows(store_path)), "the row")
+        # The row is written in the tick's thread; "tick recovered" is logged on the
+        # loop after it returns, so wait for that too before ending the run.
+        await eventually(
+            lambda: any(r.getMessage() == "tick recovered" for r in caplog.records),
+            "the recovery log",
+        )
 
     with caplog.at_level(logging.INFO):
         anyio.run(run_tick, deps, state, RecordingOutbound(), scenario)

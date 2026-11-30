@@ -30,6 +30,10 @@ from amoeba.wiring_steps import steps_for
 HUB = "hub.example:8443"
 
 
+#: Files SQLite keeps beside the store only while a connection is open.
+SQLITE_SIDECAR_SUFFIXES = ("-wal", "-shm")
+
+
 def _join_files(layout: StateLayout) -> None:
     write_client_file(
         layout.client_file, ClientFile(address=HUB, machine="alpha", token="t")
@@ -96,6 +100,17 @@ def test_a_running_mcp_server_that_is_then_joined_ticks_on_the_door_and_writes_n
             group.start_soon(run)
             await eventually(lambda: state.member_id is not None, "the member resolved")
             _join_files(layout)
+            # A local tick may still hold the store open (its -wal and -shm files);
+            # snapshot once it has closed, so the tree compares what joining changed.
+            await eventually(
+                lambda: (
+                    not any(
+                        name.endswith(SQLITE_SIDECAR_SUFFIXES)
+                        for name in _tree(layout.state_home)
+                    )
+                ),
+                "the local tick to close the store",
+            )
             before = _tree(layout.state_home)
             await eventually(
                 lambda: any(
