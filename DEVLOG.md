@@ -12,6 +12,9 @@ dateUpdated: 20261130
 
 ## 20261130
 
+### Release 0.2.13
+`amoeba init` installs the stand-in and start-gate hooks; the live update runs it; `--remove-hooks`; status warns on stale hooks.
+
 ### Release 0.2.12
 Slice 268 start gate, the status/list Here line, stand-in start-request handling and image-only message fix, guides v0.22.27.
 

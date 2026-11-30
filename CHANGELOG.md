@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.13] - 2026-11-30
+
 ### Fixed
 - `amoeba init` now adds Amoeba's Claude Code hooks (the stand-in and the start gate) to `~/.claude/settings.json`, keeping every other hook. It replaces an older Amoeba entry and never duplicates one. Updating the live install runs it, so a release that adds a hook turns it on. `amoeba init --remove-hooks` takes them out, and `amoeba status` warns when a hook is missing or out of date.
 
