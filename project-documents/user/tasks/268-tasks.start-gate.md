@@ -180,18 +180,19 @@ Each implementation task ends with `uv run ruff format`, `uv run ruff check`, `u
 
 **Commit**: `feat: stand-in says "the user" and leaves start requests to the user`
 
-- [ ] **Task 11: The stand-in writes the marker before its block, `cli/stand_in_command.py`** (effort 2)
-  - [ ] In `run_stand_in`, on a `settled` verdict and before printing the block: read `last_pm_entry_id` from the hook's `transcript_path` (after the model has replied, so a message the user sent while the stand-in judged is in it), then `write_marker(state_home(), session_id, pm_entry_id)`.
-  - [ ] No usable `session_id` (`MarkerError`), no transcript path, no user entry found, or the write fails (`OSError`): print nothing, one stderr line, exit 1, the turn ends. Extend the existing process-boundary `except` to cover `MarkerError` (or raise `StandInError` from it); do not add a second handler.
-  - [ ] Put the marker step in one helper; keep the file near 300 lines (Task 5 removed the CLI's transcript readers).
-  - [ ] Tests in `tests/cli/test_stand_in_command.py`:
-    - [ ] Settled: the marker file exists for the hook's `session_id`, holding the transcript's newest user uuid; the block is printed.
-    - [ ] The fake `ask_model` appends a newer `pm_mid_turn` entry to the transcript while "judging": the marker holds that newer uuid, so the gate would not treat it as newer (Success Criteria: a message written while judging does not clear the marker).
-    - [ ] Settled with no `session_id`, and with `session_id` `"../x"`: no block on stdout, exit 1, one stderr line, no marker file.
-    - [ ] Settled with the state home's `start-gate` path occupied by a plain file (write fails): no block, exit 1.
-    - [ ] `for_pm`: no marker written.
-  - [ ] Existing settled-verdict tests gain a `session_id` in their hook input (`_session` helper), per D1; note them under this task.
-  - [ ] All stand-in tests pass.
+- [x] **Task 11: The stand-in writes the marker before its block, `cli/stand_in_command.py`** (effort 2)
+  - [x] In `run_stand_in`, on a `settled` verdict and before printing the block: read `last_pm_entry_id` from the hook's `transcript_path` (after the model has replied, so a message the user sent while the stand-in judged is in it), then `write_marker(state_home(), session_id, pm_entry_id)`.
+  - [x] No usable `session_id` (`MarkerError`), no transcript path, no user entry found, or the write fails (`OSError`): print nothing, one stderr line, exit 1, the turn ends. Extend the existing process-boundary `except` to cover `MarkerError` (or raise `StandInError` from it); do not add a second handler.
+  - [x] Put the marker step in one helper; keep the file near 300 lines (Task 5 removed the CLI's transcript readers).
+  - [x] Tests in `tests/cli/test_stand_in_command.py`:
+    - [x] Settled: the marker file exists for the hook's `session_id`, holding the transcript's newest user uuid; the block is printed.
+    - [x] The fake `ask_model` appends a newer `pm_mid_turn` entry to the transcript while "judging": the marker holds that newer uuid, so the gate would not treat it as newer (Success Criteria: a message written while judging does not clear the marker).
+    - [x] Settled with no `session_id`, and with `session_id` `"../x"`: no block on stdout, exit 1, one stderr line, no marker file.
+    - [x] Settled with the state home's `start-gate` path occupied by a plain file (write fails): no block, exit 1.
+    - [x] `for_pm`: no marker written.
+  - [x] Existing settled-verdict tests gain a `session_id` in their hook input (`_session` helper), per D1; note them under this task.
+  - [x] All stand-in tests pass.
+  - Note (existing test changed per D1): the `_session` helper in `tests/cli/test_stand_in_command.py` now puts `session_id` in the hook input; the one settled-verdict test that depends on it is `test_a_settled_handoff_blocks_the_stop_with_the_instruction`. Its assertions are unchanged.
 
 **Commit**: `feat: stand-in writes the start-gate marker before keeping a turn going`
 
