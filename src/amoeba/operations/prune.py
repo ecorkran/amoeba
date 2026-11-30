@@ -1,4 +1,5 @@
-"""Pruning (slice 228, D9): settled scratch, logs and calls-log days older than a limit.
+"""Pruning (slice 228, D9): settled scratch, logs, calls-log days and start-gate
+markers (slice 268, D1) older than a limit.
 
 ``prune`` is called at the end of ``handle_pause`` and ``status`` (and after any other
 call, 262 D12), and does its walk at most once per ``PRUNE_INTERVAL`` (the mtime of
@@ -28,6 +29,7 @@ from amoeba.operations.answering_run import (
 from amoeba.operations.calls_log import DAY_FILE_SUFFIX, DAY_FORMAT
 from amoeba.operations.prune_models import PruneReport
 from amoeba.operations.resume_attempt import RESUME_LOG_DIRECTORY
+from amoeba.operations.start_marker import START_GATE_DIR_NAME
 from amoeba.operations.steps.models_runs import OpenRunsReply
 
 #: Directories under ``logs/`` that are never removed, even when empty.
@@ -65,6 +67,7 @@ class _Pass:
     def run(self, evidence: _Evidence) -> None:
         self._prune_scratch(evidence.answering_run_ids)
         self._prune_logs(evidence)
+        self._prune_start_markers()
 
     # --- answering scratch ---------------------------------------------------
 
@@ -119,6 +122,15 @@ class _Pass:
                 # either way it is not ours to remove.
                 return
             directory = directory.parent
+
+    # --- start-gate markers --------------------------------------------------
+
+    def _prune_start_markers(self) -> None:
+        """Old markers and the ``.tmp`` files killed writes left; the directory
+        stays."""
+        for entry in self._entries(self._layout.state_home / START_GATE_DIR_NAME):
+            if self._older(entry):
+                self._remove(entry)
 
     # --- shared --------------------------------------------------------------
 

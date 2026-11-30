@@ -24,6 +24,7 @@ from amoeba.operations.decisions import DecisionsOutcome, decisions
 from amoeba.operations.dismiss import dismiss
 from amoeba.operations.prune import PRUNE_MARKER_NAME, prune
 from amoeba.operations.prune_models import PruneReport
+from amoeba.operations.start_marker import START_GATE_DIR_NAME
 from amoeba.operations.steps.models_runs import OpenRunsReply
 from amoeba.operations.wake import WAKE_LOG_DIRECTORY
 from amoeba.store.answers import add_pm_answer, answers_of, record_resume
@@ -309,6 +310,33 @@ def test_a_set_aside_legacy_store_is_never_pruned(
     _prune(store, layout)
 
     assert aside.exists()
+
+
+def test_old_start_markers_and_their_temporary_files_go_and_young_ones_stay(
+    store: Store, layout: StateLayout
+) -> None:
+    markers = layout.state_home / START_GATE_DIR_NAME
+    old = _file(markers / "session-old.json", OLD)
+    leftover = _file(markers / "session-killed.json.tmp", OLD)
+    young = _file(markers / "session-young.json", YOUNG)
+
+    report = _prune(store, layout)
+
+    assert not old.exists()
+    assert not leftover.exists()
+    assert young.exists()
+    assert report == PruneReport(removed=2, problems=())
+
+
+def test_an_emptied_start_gate_directory_stays(
+    store: Store, layout: StateLayout
+) -> None:
+    old = _file(layout.state_home / START_GATE_DIR_NAME / "session-old.json", OLD)
+
+    _prune(store, layout)
+
+    assert not old.exists()
+    assert old.parent.is_dir()
 
 
 def test_a_missing_state_directory_is_nothing_to_prune(

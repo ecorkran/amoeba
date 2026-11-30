@@ -130,10 +130,10 @@ Each implementation task ends with `uv run ruff format`, `uv run ruff check`, `u
 
 **Commit**: `refactor: read transcripts through one newline-only reader with last_pm_entry_id`
 
-- [ ] **Task 7: Prune old markers, `operations/prune.py`** (effort 1)
-  - [ ] `_Pass.run` also prunes `layout.state_home / START_GATE_DIR_NAME` (imported from `operations.start_marker`): every file there older than the cutoff is removed with `_entries`, `_older`, `_remove`, so `.json.tmp` leftovers go too. The directory itself stays. A missing directory is nothing to prune (`_entries` already handles it).
-  - [ ] Update the module docstring's list of what is pruned.
-  - [ ] In `tests/operations/test_prune.py`, using its `_file` and `_prune` helpers: an old marker and an old `.json.tmp` are removed and counted; a young marker stays; no `start-gate` directory is no problem. All prune tests pass.
+- [x] **Task 7: Prune old markers, `operations/prune.py`** (effort 1)
+  - [x] `_Pass.run` also prunes `layout.state_home / START_GATE_DIR_NAME` (imported from `operations.start_marker`): every file there older than the cutoff is removed with `_entries`, `_older`, `_remove`, so `.json.tmp` leftovers go too. The directory itself stays. A missing directory is nothing to prune (`_entries` already handles it).
+  - [x] Update the module docstring's list of what is pruned.
+  - [x] In `tests/operations/test_prune.py`, using its `_file` and `_prune` helpers: an old marker and an old `.json.tmp` are removed and counted; a young marker stays; no `start-gate` directory is no problem. All prune tests pass.
 
 **Commit**: `feat: prune start-gate markers past prune_after_days`
 
