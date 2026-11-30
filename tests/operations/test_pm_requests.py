@@ -32,6 +32,7 @@ from transcript_entries import (
 )
 
 from amoeba.operations.pm_requests import (
+    IMAGE_ONLY_WORDS,
     agent_words_before_last_request,
     last_agent_words,
     last_pm_entry_id,
@@ -112,6 +113,21 @@ def test_two_pm_messages_in_a_row_answer_the_same_agent_words() -> None:
         TEXT,
     )
 
+    assert agent_words_before_last_request(lines) == (
+        "Next: fix 264, then write tasks. Want me to start on 264?"
+    )
+
+
+def test_an_image_only_message_is_the_pms_newest_request() -> None:
+    lines = newest_first(
+        pm_prompt("start on 264", "p1"),
+        TEXT,
+        PLAN_THEN_QUESTION,
+        pm_image_only("p2"),
+        TEXT,
+    )
+
+    assert recent_pm_requests(lines, limit=2) == ["start on 264", IMAGE_ONLY_WORDS]
     assert agent_words_before_last_request(lines) == (
         "Next: fix 264, then write tasks. Want me to start on 264?"
     )

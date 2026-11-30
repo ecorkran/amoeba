@@ -45,6 +45,9 @@ ATTACHMENT_QUEUED_MESSAGE: Final = "queued_command"
 BLOCK_TEXT: Final = "text"
 BLOCK_IMAGE: Final = "image"
 LINE_END: Final = b"\n"
+#: Shown to the stand-in for a message that is an image and no text, so it knows the
+#: user sent something after their last typed request.
+IMAGE_ONLY_WORDS: Final = "[an image, no text]"
 #: A text block that opens with a tag the harness wrote (an opened file, a reminder,
 #: tool instructions) and not a command the PM ran: not his words.
 HARNESS_BLOCK: Final = re.compile(r"\s*<(?!command-)[a-z][a-z_-]*[\s>]")
@@ -133,8 +136,13 @@ def _holds_image(content: object) -> bool:
 
 
 def _pm_words(entry: dict[str, Any]) -> str | None:
-    """What the PM typed or ran in this entry; ``None`` when the entry is not his."""
-    return "\n".join(_typed_texts(_human_content(entry))) or None
+    """What the PM typed or ran in this entry, ``IMAGE_ONLY_WORDS`` for an image with
+    no text; ``None`` when the entry is not his."""
+    content = _human_content(entry)
+    typed = "\n".join(_typed_texts(content))
+    if typed:
+        return typed
+    return IMAGE_ONLY_WORDS if _holds_image(content) else None
 
 
 def last_pm_entry_id(path: Path) -> str | None:
@@ -147,8 +155,7 @@ def last_pm_entry_id(path: Path) -> str | None:
         OSError: The file could not be read.
     """
     for entry in _entries(transcript_newest_first(path)):
-        content = _human_content(entry)
-        if _holds_image(content) or _typed_texts(content):
+        if _pm_words(entry) is not None:
             uuid = entry.get("uuid")
             return uuid if isinstance(uuid, str) else None
     return None
