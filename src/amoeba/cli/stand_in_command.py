@@ -22,12 +22,14 @@ import sys
 import tempfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any, Final, cast
+from typing import Any, Final
 
 from amoeba.config.home import claude_home, logs_dir, state_layout, user_home
 from amoeba.operations.pm_requests import (
     agent_words_before_last_request,
+    last_agent_words,
     recent_pm_requests,
+    transcript_newest_first,
 )
 from amoeba.operations.stand_in import (
     CHILD_ENV_VAR,
@@ -75,44 +77,10 @@ def register_stand_in(commands: Any) -> argparse.ArgumentParser:
     return parser
 
 
-def _text_blocks(entry: object) -> list[str]:
-    """The text blocks of one transcript entry's message; none for any other shape."""
-    if not isinstance(entry, dict):
-        return []
-    message = cast("dict[str, Any]", entry).get("message")
-    content = (
-        cast("dict[str, Any]", message).get("content")
-        if isinstance(message, dict)
-        else None
-    )
-    if not isinstance(content, list):
-        return []
-    texts: list[str] = []
-    for block in cast("list[Any]", content):
-        if isinstance(block, dict):
-            typed = cast("dict[str, Any]", block)
-            if typed.get("type") == "text" and isinstance(typed.get("text"), str):
-                texts.append(typed["text"])
-    return texts
-
-
-def _last_message_from_transcript(transcript_path: str) -> str:
-    """The text of the last assistant entry in a session transcript (JSONL)."""
-    last = ""
-    with Path(transcript_path).open(encoding="utf-8") as transcript:
-        for line in transcript:
-            try:
-                entry = json.loads(line)
-            except json.JSONDecodeError:
-                continue  # a partly written last line; earlier entries still count
-            if not isinstance(entry, dict):
-                continue
-            if cast("dict[str, Any]", entry).get("type") != "assistant":
-                continue
-            texts = _text_blocks(cast("object", entry))
-            if any(texts):
-                last = "\n".join(texts)
-    return last
+def _transcript_path(hook_input: dict[str, Any]) -> Path | None:
+    """The session transcript the hook names, or ``None`` when it names none."""
+    transcript_path = hook_input.get("transcript_path")
+    return Path(transcript_path) if isinstance(transcript_path, str) else None
 
 
 def closing_message(hook_input: dict[str, Any]) -> str:
@@ -120,10 +88,10 @@ def closing_message(hook_input: dict[str, Any]) -> str:
     direct = hook_input.get("last_assistant_message")
     if isinstance(direct, str) and direct.strip():
         return direct
-    transcript_path = hook_input.get("transcript_path")
-    if not isinstance(transcript_path, str):
+    path = _transcript_path(hook_input)
+    if path is None:
         raise StandInError("the hook gave no closing message and no transcript path")
-    return _last_message_from_transcript(transcript_path)
+    return last_agent_words(transcript_newest_first(path)) or ""
 
 
 def _read_if_file(path: Path) -> str:
@@ -226,21 +194,12 @@ def write_log(record: dict[str, Any]) -> None:
             old.unlink(missing_ok=True)
 
 
-def _transcript_newest_first(hook_input: dict[str, Any]) -> list[str]:
-    """The session transcript's lines, newest first; none when the hook names none."""
-    transcript_path = hook_input.get("transcript_path")
-    if not isinstance(transcript_path, str):
-        return []
-    lines = Path(transcript_path).read_text(encoding="utf-8").splitlines()
-    lines.reverse()
-    return lines
-
-
 def judge(hook_input: dict[str, Any]) -> Judgement | None:
     """The judgement for one turn's end, or ``None`` when there is nothing to judge."""
     if hook_input.get("stop_hook_active"):
         return None  # one stand-in decision per stop: the agent's next end goes through
-    newest_first = _transcript_newest_first(hook_input)
+    path = _transcript_path(hook_input)
+    newest_first = [] if path is None else transcript_newest_first(path)
     message = closing_message(hook_input)
     if not hands_off(message):
         return None

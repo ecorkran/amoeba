@@ -102,31 +102,31 @@ Each implementation task ends with `uv run ruff format`, `uv run ruff check`, `u
 
 **Commit**: `feat: add the start-gate marker file`
 
-- [ ] **Task 5: One transcript reader and `last_pm_entry_id`, `operations/pm_requests.py`** (effort 3)
-  - [ ] Add `transcript_newest_first(path: Path) -> list[str]`: read the file as bytes, split on `b"\n"`, decode each line as UTF-8, and drop a line that fails to decode (`UnicodeDecodeError`: a last line cut inside a multi-byte character); return the lines reversed. Never `splitlines()` (it breaks on U+2028 inside a JSON string). A last line cut elsewhere is skipped by the existing `_entries` JSON decode guard. Say both in the docstring.
-  - [ ] Add `last_pm_entry_id(path: Path) -> str | None`: the `uuid` of the newest main-conversation entry whose origin is `{"kind": "human"}` (a `user` entry's own `origin`, or a `queued_command` attachment's `attachment.origin`, D1) and whose content holds an `image` block or a text block that is not harness text (`HARNESS_BLOCK`). So an image-only message counts and an entry holding only harness text does not. Share the origin check with `_pm_words` through the existing `_from_human` and one content helper (DRY); `recent_pm_requests` behavior is unchanged.
-  - [ ] Add `last_agent_words(newest_first: Iterable[str]) -> str | None` in `pm_requests.py`: the text of the newest assistant entry that has text, walking past tool-only entries as `agent_words_before_last_request` does, through the existing `_entries` and `_agent_words`. Claude Code writes each content block as its own entry, so the newest assistant entry is often a `tool_use`.
-  - [ ] In `cli/stand_in_command.py`: delete `_transcript_newest_first`, `_text_blocks` and `_last_message_from_transcript`. `judge` calls `transcript_newest_first` (no transcript path still means no lines); `closing_message` falls back to `last_agent_words(transcript_newest_first(path))`, so the transcript has one reader and one JSON reading of it. Behavior change, stated: the fallback closing message is now stripped and skips sidechain entries, as `_agent_words` does; a transcript with no assistant text gives `""` as today (map `None` to `""`). Update callers and tests mechanically.
-  - [ ] Update the `pm_requests.py` module docstring to name the new functions and the `\n`-only rule.
-  - [ ] Extend `tests/transcript_entries.py`:
-    - [ ] `pm_image_only(uuid)`: a human-origin `user` entry whose content is one `image` block (base64 source), no text.
-    - [ ] `pm_harness_only(uuid)`: a human-origin `user` entry whose only content is an `<ide_opened_file>` text block.
-    - [ ] `transcript_lines` writes with `ensure_ascii=False`, as Claude Code does, so a U+2028 in text is the raw character in the file.
-    - [ ] `CUT_SHORT_LINE` (bytes): the first part of a `user` entry's JSON, cut mid-string; `CUT_MID_CHARACTER` (bytes): a `user` entry's JSON written with `ensure_ascii=False` (so the em dash is three raw UTF-8 bytes, not the escape `\u2014`), cut after the em dash's first byte.
-    - [ ] `write_transcript(path, *entries, tail=b"")`: writes the lines UTF-8 encoded and joined by `b"\n"`; a non-empty `tail` follows after one more `b"\n"`.
+- [x] **Task 5: One transcript reader and `last_pm_entry_id`, `operations/pm_requests.py`** (effort 3)
+  - [x] Add `transcript_newest_first(path: Path) -> list[str]`: read the file as bytes, split on `b"\n"`, decode each line as UTF-8, and drop a line that fails to decode (`UnicodeDecodeError`: a last line cut inside a multi-byte character); return the lines reversed. Never `splitlines()` (it breaks on U+2028 inside a JSON string). A last line cut elsewhere is skipped by the existing `_entries` JSON decode guard. Say both in the docstring.
+  - [x] Add `last_pm_entry_id(path: Path) -> str | None`: the `uuid` of the newest main-conversation entry whose origin is `{"kind": "human"}` (a `user` entry's own `origin`, or a `queued_command` attachment's `attachment.origin`, D1) and whose content holds an `image` block or a text block that is not harness text (`HARNESS_BLOCK`). So an image-only message counts and an entry holding only harness text does not. Share the origin check with `_pm_words` through the existing `_from_human` and one content helper (DRY); `recent_pm_requests` behavior is unchanged.
+  - [x] Add `last_agent_words(newest_first: Iterable[str]) -> str | None` in `pm_requests.py`: the text of the newest assistant entry that has text, walking past tool-only entries as `agent_words_before_last_request` does, through the existing `_entries` and `_agent_words`. Claude Code writes each content block as its own entry, so the newest assistant entry is often a `tool_use`.
+  - [x] In `cli/stand_in_command.py`: delete `_transcript_newest_first`, `_text_blocks` and `_last_message_from_transcript`. `judge` calls `transcript_newest_first` (no transcript path still means no lines); `closing_message` falls back to `last_agent_words(transcript_newest_first(path))`, so the transcript has one reader and one JSON reading of it. Behavior change, stated: the fallback closing message is now stripped and skips sidechain entries, as `_agent_words` does; a transcript with no assistant text gives `""` as today (map `None` to `""`). Update callers and tests mechanically.
+  - [x] Update the `pm_requests.py` module docstring to name the new functions and the `\n`-only rule.
+  - [x] Extend `tests/transcript_entries.py`:
+    - [x] `pm_image_only(uuid)`: a human-origin `user` entry whose content is one `image` block (base64 source), no text.
+    - [x] `pm_harness_only(uuid)`: a human-origin `user` entry whose only content is an `<ide_opened_file>` text block.
+    - [x] `transcript_lines` writes with `ensure_ascii=False`, as Claude Code does, so a U+2028 in text is the raw character in the file.
+    - [x] `CUT_SHORT_LINE` (bytes): the first part of a `user` entry's JSON, cut mid-string; `CUT_MID_CHARACTER` (bytes): a `user` entry's JSON written with `ensure_ascii=False` (so the em dash is three raw UTF-8 bytes, not the escape `\u2014`), cut after the em dash's first byte.
+    - [x] `write_transcript(path, *entries, tail=b"")`: writes the lines UTF-8 encoded and joined by `b"\n"`; a non-empty `tail` follows after one more `b"\n"`.
 
-- [ ] **Task 6: Tests for the reader** (effort 2)
-  - [ ] In `tests/operations/test_pm_requests.py`, `last_pm_entry_id` returns:
-    - [ ] the newest typed message's uuid (`pm_prompt`);
-    - [ ] a queued message's uuid when it is newest (`pm_mid_turn`);
-    - [ ] an image-only message's uuid;
-    - [ ] the uuid of a message whose text holds U+2028 written raw, when it is newest;
-    - [ ] the older human entry's uuid when `TASK_NOTIFICATION`, `PEER_MESSAGE`, `HOOK_FEEDBACK`, `TOOL_RESULT`, `pm_harness_only` or a sidechain user entry with human origin (`{**pm_prompt(...), "isSidechain": True}`, as `test_pm_requests.py` already builds one) is newer;
-    - [ ] the newest complete entry's uuid when `CUT_SHORT_LINE` ends the file, and when `CUT_MID_CHARACTER` ends it;
-    - [ ] `None` for a transcript with no human entry.
-  - [ ] A guard test asserts the U+2028 fixture file has more `splitlines()` parts than `split("\n")` parts, so the U+2028 case would fail against a `splitlines()` reader. A second guard asserts `CUT_MID_CHARACTER.decode("utf-8")` raises `UnicodeDecodeError`, so its case goes through the decode path, not the JSON one.
-  - [ ] `last_agent_words` returns the newest assistant text, returns that text when a `TOOL_USE` entry is newer than it (`TEXT`, `TOOL_USE`), and returns `None` when there is none.
-  - [ ] `recent_pm_requests` and `agent_words_before_last_request` tests still pass unchanged; `tests/cli/test_stand_in_command.py` passes (closing message from the transcript included).
+- [x] **Task 6: Tests for the reader** (effort 2)
+  - [x] In `tests/operations/test_pm_requests.py`, `last_pm_entry_id` returns:
+    - [x] the newest typed message's uuid (`pm_prompt`);
+    - [x] a queued message's uuid when it is newest (`pm_mid_turn`);
+    - [x] an image-only message's uuid;
+    - [x] the uuid of a message whose text holds U+2028 written raw, when it is newest;
+    - [x] the older human entry's uuid when `TASK_NOTIFICATION`, `PEER_MESSAGE`, `HOOK_FEEDBACK`, `TOOL_RESULT`, `pm_harness_only` or a sidechain user entry with human origin (`{**pm_prompt(...), "isSidechain": True}`, as `test_pm_requests.py` already builds one) is newer;
+    - [x] the newest complete entry's uuid when `CUT_SHORT_LINE` ends the file, and when `CUT_MID_CHARACTER` ends it;
+    - [x] `None` for a transcript with no human entry.
+  - [x] A guard test asserts the U+2028 fixture file has more `splitlines()` parts than `split("\n")` parts, so the U+2028 case would fail against a `splitlines()` reader. A second guard asserts `CUT_MID_CHARACTER.decode("utf-8")` raises `UnicodeDecodeError`, so its case goes through the decode path, not the JSON one.
+  - [x] `last_agent_words` returns the newest assistant text, returns that text when a `TOOL_USE` entry is newer than it (`TEXT`, `TOOL_USE`), and returns `None` when there is none.
+  - [x] `recent_pm_requests` and `agent_words_before_last_request` tests still pass unchanged; `tests/cli/test_stand_in_command.py` passes (closing message from the transcript included).
 
 **Commit**: `refactor: read transcripts through one newline-only reader with last_pm_entry_id`
 
