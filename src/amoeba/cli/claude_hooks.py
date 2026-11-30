@@ -1,0 +1,158 @@
+"""Amoeba's Claude Code hooks: write them into the settings, check them, remove them.
+
+Amoeba has two hooks: the stand-in (``Stop``) and the start gate (``PreToolUse`` on
+``Bash``). ``amoeba init`` writes both; ``amoeba init --remove-hooks`` takes them out.
+Only Amoeba's own hook entries are touched: every other hook, and every other setting,
+is left exactly as it was. Amoeba's entries are recognised by their command, so an
+entry added by hand or by an older release is replaced, not duplicated.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+from pathlib import Path
+from typing import Any, Final
+
+#: Where ``uv tool install`` puts the executables. Hooks name the full path because
+#: a hook's ``PATH`` is not always the login shell's.
+HOOK_BIN: Final = "$HOME/.local/bin"
+HOOKS_KEY: Final = "hooks"
+#: Kept beside the settings file: the copy taken before the last change Amoeba made.
+#: One file, overwritten each time, so it never grows.
+BACKUP_SUFFIX: Final = ".amoeba-backup"
+
+#: Each hook event Amoeba uses, with the one entry it wants there.
+WANTED_ENTRIES: Final[dict[str, dict[str, Any]]] = {
+    "Stop": {
+        "hooks": [
+            {
+                "type": "command",
+                "command": f'"{HOOK_BIN}/amoeba" stand-in',
+                "timeout": 120,
+            }
+        ]
+    },
+    "PreToolUse": {
+        "matcher": "Bash",
+        "hooks": [
+            {
+                "type": "command",
+                "command": f'"{HOOK_BIN}/amoeba-start-gate"',
+                "timeout": 10,
+            }
+        ],
+    },
+}
+
+#: A hook command that is Amoeba's, however it was written (full path or bare name).
+_AMOEBA_COMMAND: Final = re.compile(r'amoeba"?\s+stand-in\b|amoeba-start-gate\b')
+
+
+class ClaudeSettingsError(Exception):
+    """The Claude Code settings file cannot be read or is not the expected shape."""
+
+
+def _is_amoeba_hook(hook: Any) -> bool:
+    return isinstance(hook, dict) and bool(
+        _AMOEBA_COMMAND.search(str(hook.get("command", "")))  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+    )
+
+
+def read_settings(path: Path) -> dict[str, Any]:
+    """The settings document; an empty one when the file does not exist."""
+    if not path.exists():
+        return {}
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise ClaudeSettingsError(f"{path} is not valid JSON: {error}") from error
+    if not isinstance(document, dict):
+        raise ClaudeSettingsError(f"{path} does not hold a JSON object")
+    return document  # pyright: ignore[reportUnknownVariableType]
+
+
+def _event_groups(settings: dict[str, Any], event: str, path: Path) -> list[Any]:
+    hooks = settings.get(HOOKS_KEY, {})
+    if not isinstance(hooks, dict):
+        raise ClaudeSettingsError(f'{path}: "{HOOKS_KEY}" is not an object')
+    groups = hooks.get(event, [])  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
+    if not isinstance(groups, list):
+        raise ClaudeSettingsError(f'{path}: "{HOOKS_KEY}.{event}" is not a list')
+    return groups  # pyright: ignore[reportUnknownVariableType]
+
+
+def _without_amoeba(groups: list[Any]) -> list[Any]:
+    """The groups with Amoeba's hooks taken out; a group left empty is dropped."""
+    kept: list[Any] = []
+    for group in groups:
+        if not isinstance(group, dict) or not isinstance(group.get("hooks"), list):  # pyright: ignore[reportUnknownMemberType]
+            kept.append(group)
+            continue
+        hooks = [hook for hook in group["hooks"] if not _is_amoeba_hook(hook)]  # pyright: ignore[reportUnknownVariableType]
+        if hooks:
+            kept.append({**group, "hooks": hooks})
+    return kept
+
+
+def _changed(settings: dict[str, Any], path: Path, *, install: bool) -> dict[str, Any]:
+    """The settings with Amoeba's entries rewritten (install) or removed."""
+    hooks = dict(settings.get(HOOKS_KEY, {}))
+    for event, wanted in WANTED_ENTRIES.items():
+        groups = _without_amoeba(_event_groups(settings, event, path))
+        if install:
+            groups.append(wanted)
+        if groups:
+            hooks[event] = groups
+        else:
+            hooks.pop(event, None)
+    result = dict(settings)
+    if hooks:
+        result[HOOKS_KEY] = hooks
+    else:
+        result.pop(HOOKS_KEY, None)
+    return result
+
+
+def stale_events(path: Path) -> list[str]:
+    """The hook events whose Amoeba entry is missing or differs from the wanted one."""
+    settings = read_settings(path)
+    return [
+        event
+        for event, wanted in WANTED_ENTRIES.items()
+        if [g for g in _event_groups(settings, event, path) if _is_amoeba_group(g)]
+        != [wanted]
+    ]
+
+
+def _is_amoeba_group(group: Any) -> bool:
+    return isinstance(group, dict) and any(
+        _is_amoeba_hook(hook)
+        for hook in group.get("hooks", [])  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
+    )
+
+
+def _write(path: Path, settings: dict[str, Any]) -> None:
+    """Back the old file up, then replace it in one step."""
+    if path.exists():
+        shutil.copy2(path, path.with_name(path.name + BACKUP_SUFFIX))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".amoeba-tmp")
+    temporary.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
+    os.replace(temporary, path)
+
+
+def apply_hooks(path: Path, *, install: bool) -> bool:
+    """Install or remove Amoeba's hooks in ``path``; whether the file changed.
+
+    Raises:
+        ClaudeSettingsError: the file is not valid JSON or not the expected shape.
+    """
+    settings = read_settings(path)
+    updated = _changed(settings, path, install=install)
+    if updated == settings:
+        return False
+    _write(path, updated)
+    return True

@@ -85,10 +85,25 @@ machine, and it is safe to repeat.
   comments gets every key. A config that is a link is written through the link.
 - **Store.** It creates the store in the state home, or brings an existing one up to
   date.
+- **Hooks.** It writes Amoeba's two Claude Code hooks into `~/.claude/settings.json`:
+  the stand-in on `Stop` (`"$HOME/.local/bin/amoeba" stand-in`, timeout 120) and the
+  start gate on `PreToolUse` for `Bash` (`"$HOME/.local/bin/amoeba-start-gate"`,
+  timeout 10). Every other hook and setting is kept as it was. An Amoeba entry already
+  there (recognised by its command, whether a full path or a bare name) is replaced,
+  never duplicated. Before a change it copies the old file to
+  `settings.json.amoeba-backup`, one file overwritten each time. With `AMOEBA_HOME` set,
+  or from a development build, it writes `claude-settings.json` in the config home
+  instead, so a sandbox never edits the real settings. A settings file that is not
+  valid JSON, or not the expected shape, is exit 1 and the file is left as it was.
+  `amoeba status` warns on stderr when either hook is missing or out of date.
+
+`amoeba init --remove-hooks` takes Amoeba's hook entries out, leaves everything else,
+and does nothing to the config or the store.
 
 It prints what it did to the config (`wrote`, with a note that the two model aliases
 are placeholders; `added <keys> to`; or `is already complete`), one line for the store
-(`created` or `is already there`), and the next step.
+(`created` or `is already there`), one for the hooks (`added or updated in`, or
+`already in`), and the next step.
 Exit 0. A config with a fault that adding keys does not fix (an unknown key, a bad
 value) is exit 3, naming the file and the key, and the file is left as it was.
 
@@ -555,20 +570,10 @@ command yourself with `!`, or open a new session.
 **Failure:** bad hook input, or an unreadable marker or transcript, is one line on
 stderr and exit 1; Claude Code shows it and runs the command.
 
-**Set-up:** add this entry under `hooks.PreToolUse` in `~/.claude/settings.json`:
-
-```json
-{"matcher": "Bash", "hooks": [{"type": "command", "command": "amoeba-start-gate", "timeout": 10}]}
-```
-
-Removing the gate is deleting that entry. A timed-out `PreToolUse` hook does not block
+**Set-up:** `amoeba init` adds the gate (see `amoeba init`, Hooks). A release turns it
+on through `scripts/update_live.py`, which runs the released `amoeba init`.
+`amoeba init --remove-hooks` takes it out. A timed-out `PreToolUse` hook does not block
 the command.
-
-**Check that it is live:** `command -v amoeba-start-gate` must print a path in the shell
-Claude Code starts from. If it prints nothing, the hook fails with "command not found"
-(exit 127, a non-blocking hook error Claude Code shows) and start commands run ungated.
-Install amoeba (`uv tool install amoeba-ai`), or give the script's full path in the
-entry.
 
 ## `amoeba answer RUN_ID [--paused-at TIMESTAMP] --text ANSWER`
 

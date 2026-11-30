@@ -13,6 +13,7 @@ import argparse
 import sys
 from collections.abc import Sequence
 
+from amoeba.cli.claude_hooks import ClaudeSettingsError
 from amoeba.cli.commands import (
     RequestDocumentError,
     log_failed_call,
@@ -81,7 +82,7 @@ def _run(parser: argparse.ArgumentParser, arguments: argparse.Namespace) -> int:
             return run_stand_in()
         if getattr(arguments, "cli_only", None) == INIT_COMMAND:
             # Sets the machine up: must run before any config load, which would fail.
-            return run_init()
+            return run_init(remove_hooks=arguments.remove_hooks)
         if getattr(arguments, "cli_only", None) == WAKE_RUN_COMMAND:
             return run_wake_run(state_layout(), arguments.wake_id)
         if getattr(arguments, "cli_only", None) == RESUME_RUN_COMMAND:
@@ -108,6 +109,7 @@ def _run(parser: argparse.ArgumentParser, arguments: argparse.Namespace) -> int:
         WakeRunError,
         HubStartError,
         BackupError,
+        ClaudeSettingsError,
         *OPERATIONAL_ERRORS,
     ) as error:
         # The process boundary: these are the expected failures, reported once. With

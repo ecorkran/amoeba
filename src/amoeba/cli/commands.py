@@ -19,6 +19,7 @@ from typing import Final
 
 import yaml
 
+from amoeba.cli.claude_hooks import ClaudeSettingsError, stale_events
 from amoeba.cli.exit_codes import EXIT_OK, EXIT_REJECTED
 from amoeba.cli.registration_arguments import add_document, list_document, rm_document
 from amoeba.cli.registration_messages import (
@@ -30,7 +31,7 @@ from amoeba.cli.registration_messages import (
 from amoeba.cli.render.dispatch import render_result
 from amoeba.cli.render.simple import render_handle_pause
 from amoeba.cli.render.style import painter_for
-from amoeba.config.home import StateLayout
+from amoeba.config.home import StateLayout, claude_settings_path
 from amoeba.operations.calls_log import append_call, error_entry, result_entry
 from amoeba.operations.names import Door, OperationName
 from amoeba.operations.report_release_models import ReportMode
@@ -189,7 +190,25 @@ def run_invoked(name: OperationName, arguments: argparse.Namespace) -> int:
         _print_json(result_document(result))
     else:
         sys.stdout.write(_text_of(result, removing=name is OperationName.RM))
+    if name is OperationName.STATUS:
+        _warn_stale_hooks()
     return EXIT_REJECTED if is_rejected(result) else EXIT_OK
+
+
+def _warn_stale_hooks() -> None:
+    """Say on stderr when Amoeba's Claude Code hooks are missing or out of date."""
+    path = claude_settings_path()
+    try:
+        stale = stale_events(path)
+    except ClaudeSettingsError as error:
+        # status still reports; the settings fault is the warning itself
+        sys.stderr.write(f"warning: cannot check Amoeba's hooks: {error}\n")
+        return
+    if stale:
+        sys.stderr.write(
+            f"warning: Amoeba's {', '.join(stale)} hook missing or out of date in "
+            f"{path}; run `amoeba init`\n"
+        )
 
 
 def _text_of(result: OperationResult, *, removing: bool) -> str:

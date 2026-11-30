@@ -64,6 +64,9 @@ CALLS_LOG_DIR_NAME: Final = "calls"
 #: Squadron's run files, relative to the user's home. Read only by ``run_file``.
 SQUADRON_RUNS_PARTS: Final = (".config", "squadron", "runs")
 CLAUDE_HOME_PARTS: Final = (".claude",)
+CLAUDE_SETTINGS_NAME: Final = "settings.json"
+#: Where a sandboxed or development amoeba writes its hooks instead (config home).
+SANDBOX_CLAUDE_SETTINGS_NAME: Final = "claude-settings.json"
 
 
 class AmoebaHomeError(Exception):
@@ -296,3 +299,18 @@ def user_home() -> Path:
 def claude_home() -> Path:
     """Claude Code's user directory, ``~/.claude``: global rules and session memory."""
     return Path.home().joinpath(*CLAUDE_HOME_PARTS)
+
+
+def claude_settings_path() -> Path:
+    """The Claude Code settings file ``amoeba init`` writes Amoeba's hooks into.
+
+    ``~/.claude/settings.json`` for the installed amoeba. With ``AMOEBA_HOME`` set, or
+    from a development build, it is ``claude-settings.json`` in the config home, so a
+    sandboxed or checkout amoeba never edits the real Claude Code settings.
+
+    Raises:
+        AmoebaHomeError: the variable is set but empty or relative.
+    """
+    if _override_home() is not None or is_dev_build():
+        return config_home() / SANDBOX_CLAUDE_SETTINGS_NAME
+    return claude_home() / CLAUDE_SETTINGS_NAME

@@ -1,8 +1,10 @@
 """``amoeba init``: take a machine from nothing to a working Amoeba.
 
 It writes the starter config when there is none, adds the keys an older config lacks,
-and creates the store. It is safe to repeat: a machine that is already set up is left
-exactly as it is, and the command says so. It never overwrites a value a person set.
+creates the store, and writes Amoeba's Claude Code hooks (the stand-in and the start
+gate) into the Claude Code settings. It is safe to repeat: a machine that is already set
+up is left exactly as it is, and the command says so. It never overwrites a value a
+person set. ``--remove-hooks`` takes Amoeba's hooks out and does nothing else.
 
 A CLI-only command: no ``OperationName`` and no MCP tool, since it sets up the machine
 of the person at the keyboard.
@@ -14,8 +16,14 @@ import argparse
 import sys
 from typing import Any, Final
 
+from amoeba.cli.claude_hooks import BACKUP_SUFFIX, apply_hooks
 from amoeba.cli.exit_codes import EXIT_OK
-from amoeba.config.home import config_path, state_layout, store_path
+from amoeba.config.home import (
+    claude_settings_path,
+    config_path,
+    state_layout,
+    store_path,
+)
 from amoeba.config.starter import fill_missing_keys, starter_values, write_starter
 from amoeba.wiring import open_store
 
@@ -25,7 +33,15 @@ INIT_COMMAND: Final = "init"
 def register_init(commands: Any) -> argparse.ArgumentParser:
     parser = commands.add_parser(
         INIT_COMMAND,
-        help="set this machine up: write the starter config and create the store",
+        help=(
+            "set this machine up: write the starter config, create the store and "
+            "add Amoeba's Claude Code hooks"
+        ),
+    )
+    parser.add_argument(
+        "--remove-hooks",
+        action="store_true",
+        help="take Amoeba's hooks out of the Claude Code settings and do nothing else",
     )
     parser.set_defaults(cli_only=INIT_COMMAND)
     return parser
@@ -56,14 +72,31 @@ def _set_up_store() -> str:
     return f"store: {store_path()} {state}\n"
 
 
-def run_init() -> int:
-    """Set the machine up; the process exit code.
+def _hooks_line(*, install: bool) -> str:
+    """Install or remove the hooks; the line saying what was done."""
+    path = claude_settings_path()
+    if not apply_hooks(path, install=install):
+        state = "already in" if install else "not in"
+        return f"hooks: Amoeba's hooks are {state} {path}\n"
+    done = "added or updated in" if install else "removed from"
+    backup = path.with_name(path.name + BACKUP_SUFFIX)
+    kept = f" (previous file kept as {backup})" if backup.exists() else ""
+    return f"hooks: stand-in and start gate {done} {path}{kept}\n"
+
+
+def run_init(*, remove_hooks: bool = False) -> int:
+    """Set the machine up, or only take the hooks out; the process exit code.
 
     Raises:
         ConfigError: An existing config has a fault that adding keys does not fix.
         AmoebaHomeError, StoreError: The home or the store cannot be used.
+        ClaudeSettingsError: The Claude Code settings file cannot be edited safely.
     """
+    if remove_hooks:
+        sys.stdout.write(_hooks_line(install=False))
+        return EXIT_OK
     sys.stdout.write(_set_up_config())
     sys.stdout.write(_set_up_store())
+    sys.stdout.write(_hooks_line(install=True))
     sys.stdout.write("next: run `amoeba add` in a repo to register it\n")
     return EXIT_OK
