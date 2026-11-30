@@ -12,7 +12,8 @@ dateUpdated: 20261130
 
 ## 20261130
 
-### Release 0.2.13
+### Release 0.2.14
+v0.2.13 was tagged but never published: CI failed on two tests that needed `sq` and the tool install. Fixed; 0.2.14 carries the same change.
 `amoeba init` installs the stand-in and start-gate hooks; the live update runs it; `--remove-hooks`; status warns on stale hooks.
 
 ### Release 0.2.12
