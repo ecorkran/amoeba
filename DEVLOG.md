@@ -12,6 +12,9 @@ dateUpdated: 20261130
 
 ## 20261130
 
+### Release 0.2.12
+Slice 268 start gate, the status/list Here line, stand-in start-request handling and image-only message fix, guides v0.22.27.
+
 **p6: devlog-4**
 - branch-0:branch-0: PASS
 - implement-1:cf-op-0: PASS
