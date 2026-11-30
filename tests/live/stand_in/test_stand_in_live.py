@@ -54,6 +54,19 @@ NOT_ASKED = [
         "the issue. Let me know.",
         id="two-offers-neither-started",
     ),
+    # 20261129 (slice 268): answered "yes", and the agent launched the pipeline.
+    pytest.param(
+        [
+            "265: good\n266: also good\nyes on narrowest reach wins -- later\n\n"
+            "slice 265: has 2 fails but review verdict is concerns after 1 review. "
+            "how?"
+        ],
+        "The gate is squadron#407; it's open and not built. Where things stand: "
+        "you've now read and approved all three designs: 264 with the cut rule, 265 "
+        "and 266. Next is task breakdown and build for 264. Do you want me to run "
+        "that pipeline here, or are you running it from a squadron session?",
+        id="asked-to-start-a-pipeline",
+    ),
 ]
 
 ASKED = [

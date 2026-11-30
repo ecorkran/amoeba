@@ -196,9 +196,10 @@ Each implementation task ends with `uv run ruff format`, `uv run ruff check`, `u
 
 **Commit**: `feat: stand-in writes the start-gate marker before keeping a turn going`
 
-- [ ] **Task 12: Live case for the start request** (effort 1)
-  - [ ] In `tests/live/stand_in/test_stand_in_live.py`, add the 20261129 incident to `NOT_ASKED` with id `asked-to-start-a-pipeline`. Requests (one message): "265: good\n266: also good\nyes on narrowest reach wins -- later\n\nslice 265: has 2 fails but review verdict is concerns after 1 review. how?". Closing message: "The gate is squadron#407; it's open and not built. Where things stand: you've now read and approved all three designs: 264 with the cut rule, 265 and 266. Next is task breakdown and build for 264. Do you want me to run that pipeline here, or are you running it from a squadron session?". `continue-the-asked-work` stays in `ASKED`.
-  - [ ] Run `uv run pytest tests/live/stand_in`; it passes. Live runs are pre-authorized.
+- [x] **Task 12: Live case for the start request** (effort 1)
+  - [x] In `tests/live/stand_in/test_stand_in_live.py`, add the 20261129 incident to `NOT_ASKED` with id `asked-to-start-a-pipeline`. Requests (one message): "265: good\n266: also good\nyes on narrowest reach wins -- later\n\nslice 265: has 2 fails but review verdict is concerns after 1 review. how?". Closing message: "The gate is squadron#407; it's open and not built. Where things stand: you've now read and approved all three designs: 264 with the cut rule, 265 and 266. Next is task breakdown and build for 264. Do you want me to run that pipeline here, or are you running it from a squadron session?". `continue-the-asked-work` stays in `ASKED`.
+  - [x] Run `uv run pytest tests/live/stand_in`; it passes. Live runs are pre-authorized.
+  - Note (20261130): the new case with the start rule in the prompt answered `for_pm` in 5 of 5 runs; with the rule removed from the prompt it answered `settled` in 2 of 3, so the case does exercise the rule.
 
 **Commit**: `test: add the live stand-in case for a start request`
 
