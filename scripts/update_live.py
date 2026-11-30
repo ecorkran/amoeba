@@ -573,6 +573,12 @@ PRODUCTION = Steps(
 )
 
 
+def install_hooks() -> None:
+    """Run the released `amoeba init`: it turns on any hook the release added (the
+    store and config are already done, so only its hooks line does work)."""
+    subprocess.run([tool_command("amoeba"), "init"], check=True)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Update the installed amoeba to the release just made."
@@ -589,9 +595,7 @@ def main(argv: list[str] | None = None) -> int:
             previous = args.previous or recorded_version() or installed_version()
             added = update(version, previous, PRODUCTION, datetime.now(UTC))
             print(f"updated to {version}; config keys added: {added or 'none'}")
-            # The released `amoeba init` turns on any hook the release added (the
-            # store and config are already done, so only its hooks line does work).
-            subprocess.run([tool_command("amoeba"), "init"], check=True)
+            install_hooks()
         else:
             backup = newest_backup()
             print(f"restored {backup.name}; reinstalled {restore(backup, PRODUCTION)}")

@@ -714,6 +714,7 @@ def test_the_previous_version_is_the_recorded_one_before_the_installed_one(
     monkeypatch.setattr(update_live, "check_checkout", lambda: VERSION)
     monkeypatch.setattr(update_live, "installed_version", lambda: VERSION)
     monkeypatch.setattr(update_live, "running_servers", list)
+    monkeypatch.setattr(update_live, "install_hooks", lambda: None)
 
     assert update_live.main(["update"]) == 0
     assert update_live.main(["update", "--previous", "0.0.1"]) == 0

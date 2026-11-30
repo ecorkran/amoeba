@@ -191,11 +191,11 @@ def run_invoked(name: OperationName, arguments: argparse.Namespace) -> int:
     else:
         sys.stdout.write(_text_of(result, removing=name is OperationName.RM))
     if name is OperationName.STATUS:
-        _warn_stale_hooks()
+        warn_stale_hooks()
     return EXIT_REJECTED if is_rejected(result) else EXIT_OK
 
 
-def _warn_stale_hooks() -> None:
+def warn_stale_hooks() -> None:
     """Say on stderr when Amoeba's Claude Code hooks are missing or out of date."""
     path = claude_settings_path()
     try:

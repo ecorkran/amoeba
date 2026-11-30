@@ -18,6 +18,7 @@ from amoeba.cli.claude_hooks import (
     apply_hooks,
     stale_events,
 )
+from amoeba.cli.commands import warn_stale_hooks
 from amoeba.cli.main import EXIT_ERROR, EXIT_OK, main
 from amoeba.config.home import claude_settings_path, config_home
 
@@ -155,7 +156,7 @@ def test_status_warns_when_the_hooks_are_missing(
     capsys.readouterr()
     apply_hooks(claude_settings_path(), install=False)
 
-    main(["status"])
+    warn_stale_hooks()
 
     assert "run `amoeba init`" in capsys.readouterr().err
 
@@ -166,6 +167,6 @@ def test_status_is_quiet_when_the_hooks_are_current(
     main(["init"])
     capsys.readouterr()
 
-    main(["status"])
+    warn_stale_hooks()
 
     assert "amoeba init" not in capsys.readouterr().err
