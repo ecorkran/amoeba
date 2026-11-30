@@ -137,34 +137,34 @@ Each implementation task ends with `uv run ruff format`, `uv run ruff check`, `u
 
 **Commit**: `feat: prune start-gate markers past prune_after_days`
 
-- [ ] **Task 8: The gate, `amoeba-start-gate`** (effort 3)
-  - [ ] Create `src/amoeba/cli/start_gate_command.py` with `main() -> int` returning the exit code, as `amoeba.cli.main:main` does (the console-script wrapper exits with it). It imports only the standard library, `amoeba.config.home`, `amoeba.wire.atomic_file`, `amoeba.operations.start_gate`, `amoeba.operations.start_marker` and `amoeba.operations.pm_requests`, all at module top.
-  - [ ] Steps, per D3:
-    - [ ] Read stdin JSON; require an object with string `session_id`, string `transcript_path`, and string `tool_input.command`.
-    - [ ] `marker_path(state_home(), session_id)`; `read_marker`. `None`: exit 0.
-    - [ ] `is_start_command(command)` false: exit 0.
-    - [ ] `last_pm_entry_id(Path(transcript_path))`. A found id that differs from the marker's `pm_entry_id`: `delete_marker`, exit 0. No id found counts as no newer entry (the D1 stated dead end: the marker refuses until prune or `!`).
-    - [ ] Otherwise print `{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": <text>}}` and exit 0. The text is D3's, verbatim, with `<command>` replaced by the command; keep it as one module-level constant template.
-  - [ ] Failures, at the process boundary in `main`: bad input (`json.JSONDecodeError`, missing or wrong-typed fields, `MarkerError` from a bad `session_id`) or `OSError` reading the marker or transcript: one stderr line `amoeba-start-gate: <reason>`, exit 1, Claude Code runs the command. A bad marker file (`MarkerError` from `read_marker`): delete it, one stderr line, exit 1.
-  - [ ] Constants for exit codes and the hook field names, defined once in this module.
-  - [ ] `pyproject.toml` `[project.scripts]`: add `amoeba-start-gate = "amoeba.cli.start_gate_command:main"`; run `uv sync` so the script exists in `.venv/bin`.
-  - [ ] `tests/test_wheel_contents.py`: also assert the `amoeba-start-gate` entry point is in the wheel's `entry_points.txt`.
-  - [ ] `tests/test_import_boundaries.py` passes (cli → operations → wire is allowed).
+- [x] **Task 8: The gate, `amoeba-start-gate`** (effort 3)
+  - [x] Create `src/amoeba/cli/start_gate_command.py` with `main() -> int` returning the exit code, as `amoeba.cli.main:main` does (the console-script wrapper exits with it). It imports only the standard library, `amoeba.config.home`, `amoeba.wire.atomic_file`, `amoeba.operations.start_gate`, `amoeba.operations.start_marker` and `amoeba.operations.pm_requests`, all at module top.
+  - [x] Steps, per D3:
+    - [x] Read stdin JSON; require an object with string `session_id`, string `transcript_path`, and string `tool_input.command`.
+    - [x] `marker_path(state_home(), session_id)`; `read_marker`. `None`: exit 0.
+    - [x] `is_start_command(command)` false: exit 0.
+    - [x] `last_pm_entry_id(Path(transcript_path))`. A found id that differs from the marker's `pm_entry_id`: `delete_marker`, exit 0. No id found counts as no newer entry (the D1 stated dead end: the marker refuses until prune or `!`).
+    - [x] Otherwise print `{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": <text>}}` and exit 0. The text is D3's, verbatim, with `<command>` replaced by the command; keep it as one module-level constant template.
+  - [x] Failures, at the process boundary in `main`: bad input (`json.JSONDecodeError`, missing or wrong-typed fields, `MarkerError` from a bad `session_id`) or `OSError` reading the marker or transcript: one stderr line `amoeba-start-gate: <reason>`, exit 1, Claude Code runs the command. A bad marker file (`MarkerError` from `read_marker`): delete it, one stderr line, exit 1.
+  - [x] Constants for exit codes and the hook field names, defined once in this module.
+  - [x] `pyproject.toml` `[project.scripts]`: add `amoeba-start-gate = "amoeba.cli.start_gate_command:main"`; run `uv sync` so the script exists in `.venv/bin`.
+  - [x] `tests/test_wheel_contents.py`: also assert the `amoeba-start-gate` entry point is in the wheel's `entry_points.txt`.
+  - [x] `tests/test_import_boundaries.py` passes (cli → operations → wire is allowed).
 
-- [ ] **Task 9: Tests for the gate** (effort 3)
-  - [ ] Create `tests/cli/test_start_gate_command.py`, calling `main()` with stdin monkeypatched and transcripts written with `write_transcript` (Task 5). Markers are written with `write_marker` under the test's `AMOEBA_HOME` state home.
-  - [ ] Cases:
-    - [ ] No marker: `sq run p56 264` exits 0 with no output.
-    - [ ] Marker set, transcript's newest user entry equals the marker's: `sq run p56 264` prints the deny JSON (parse it; the reason contains the command and "Only the user's own words start work"); exit 0; the marker remains.
-    - [ ] Marker set: `sq run --resume id`, `sq review list`, `cf status`, `ls` exit 0 with no output, marker remains.
-    - [ ] A newer typed, queued, image-only, and U+2028 user entry each: the start command exits 0 with no output, and the marker is gone.
-    - [ ] A newer `TASK_NOTIFICATION`, `PEER_MESSAGE`, `HOOK_FEEDBACK` or `pm_harness_only` only: still denied.
-    - [ ] A transcript ending in `CUT_MID_CHARACTER` with no newer complete user entry: still denied, no traceback.
-    - [ ] A transcript with no human entry at all: denied (step 4 rule).
-    - [ ] Bad marker file (not JSON): exit 1, one stderr line, marker deleted.
-    - [ ] Not-JSON stdin, missing `tool_input.command`, an unusable `session_id`, a missing transcript file with a marker set and a start command: exit 1, one stderr line, no stdout.
-  - [ ] Import test: through `contained_popen` with `process_environment(os.environ, AMOEBA_HOME=<tmp>)`, run `sys.executable -c` code that imports `amoeba.cli.start_gate_command`, runs `main()` on a no-marker hook input from stdin, then prints whether `pydantic`, `yaml` or `sqlite3` is in `sys.modules`. Assert none is.
-  - [ ] All pass.
+- [x] **Task 9: Tests for the gate** (effort 3)
+  - [x] Create `tests/cli/test_start_gate_command.py`, calling `main()` with stdin monkeypatched and transcripts written with `write_transcript` (Task 5). Markers are written with `write_marker` under the test's `AMOEBA_HOME` state home.
+  - [x] Cases:
+    - [x] No marker: `sq run p56 264` exits 0 with no output.
+    - [x] Marker set, transcript's newest user entry equals the marker's: `sq run p56 264` prints the deny JSON (parse it; the reason contains the command and "Only the user's own words start work"); exit 0; the marker remains.
+    - [x] Marker set: `sq run --resume id`, `sq review list`, `cf status`, `ls` exit 0 with no output, marker remains.
+    - [x] A newer typed, queued, image-only, and U+2028 user entry each: the start command exits 0 with no output, and the marker is gone.
+    - [x] A newer `TASK_NOTIFICATION`, `PEER_MESSAGE`, `HOOK_FEEDBACK` or `pm_harness_only` only: still denied.
+    - [x] A transcript ending in `CUT_MID_CHARACTER` with no newer complete user entry: still denied, no traceback.
+    - [x] A transcript with no human entry at all: denied (step 4 rule).
+    - [x] Bad marker file (not JSON): exit 1, one stderr line, marker deleted.
+    - [x] Not-JSON stdin, missing `tool_input.command`, an unusable `session_id`, a missing transcript file with a marker set and a start command: exit 1, one stderr line, no stdout.
+  - [x] Import test: through `contained_popen` with `process_environment(os.environ, AMOEBA_HOME=<tmp>)`, run `sys.executable -c` code that imports `amoeba.cli.start_gate_command`, runs `main()` on a no-marker hook input from stdin, then prints whether `pydantic`, `yaml` or `sqlite3` is in `sys.modules`. Assert none is.
+  - [x] All pass.
 
 **Commit**: `feat: add the amoeba-start-gate PreToolUse hook`
 

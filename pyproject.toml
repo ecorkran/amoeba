@@ -18,6 +18,7 @@ dependencies = [
 [project.scripts]
 amoeba = "amoeba.cli.main:main"
 amoeba-mcp = "amoeba.mcp.server:main"
+amoeba-start-gate = "amoeba.cli.start_gate_command:main"
 
 [build-system]
 requires = ["hatchling"]
