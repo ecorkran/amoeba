@@ -19,7 +19,7 @@ from transcript_entries import (
     write_transcript,
 )
 
-from amoeba.cli import stand_in_command
+from amoeba.cli import stand_in_command, start_gate_command
 from amoeba.cli.stand_in_command import (
     StandInError,
     closing_message,
@@ -294,6 +294,31 @@ def test_a_message_sent_while_judging_is_in_the_marker(
 
     assert code == 0
     assert _marker() == StartMarker(session_id=SESSION, pm_entry_id="while-judging")
+
+
+def test_a_message_written_after_the_marker_lets_the_gate_pass_a_start(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    """However early it was typed: only what the transcript held counts as seen."""
+    _stub_model(monkeypatch, Judgement(Verdict.SETTLED, "Run it."))
+    asked = pm_prompt("Implement the slice.", "p1")
+    session = _session(tmp_path, asked, TEXT)
+    _run(monkeypatch, capsys, {**session, "last_assistant_message": HANDOFF})
+    write_transcript(
+        Path(session["transcript_path"]),
+        asked,
+        TEXT,
+        pm_mid_turn("and the review", "written-late"),
+    )
+    call = {**session, "tool_input": {"command": "sq run p56 264"}}
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(call)))
+
+    code = start_gate_command.main()
+
+    assert (code, capsys.readouterr().out) == (0, "")
+    assert _marker() is None
 
 
 @pytest.mark.parametrize("session_id", [None, "../x"])

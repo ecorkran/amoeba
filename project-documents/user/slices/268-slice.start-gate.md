@@ -39,7 +39,7 @@ Excluded:
 
 ## D1 — The marker
 
-`<state home>/start-gate/<session_id>.json` holds `session_id` and `pm_entry_id`: the `uuid` of the newest user entry in the transcript, read after the model replies. The stand-in writes it on a `settled` verdict, through `wire/atomic_file.write_through_rename` (which makes the directory), and only then prints its `block`. If there is no usable `session_id` (letters, digits, `-`, up to 64) or no user entry, or the write fails, it prints nothing, writes one stderr line, exits 1, and the turn ends.
+`<state home>/start-gate/<session_id>.json` holds `session_id` and `pm_entry_id`: the `uuid` of the newest user entry in the transcript, read after the model replies. That entry is the baseline: a message already in the transcript then, even one typed while the model judged, does not end the marker (the user sends another), and one written to it later does, whenever it was typed. The stand-in writes it on a `settled` verdict, through `wire/atomic_file.write_through_rename` (which makes the directory), and only then prints its `block`. If there is no usable `session_id` (letters, digits, `-`, up to 64) or no user entry with a `uuid`, or the write fails, it prints nothing, writes one stderr line, exits 1, and the turn ends.
 
 A user entry is a main-conversation (`isSidechain` false) entry whose `origin` is `{"kind": "human"}`: a `user` entry's own `origin`, or a `queued_command` attachment's `attachment.origin`. Background-task notices, messages from other sessions and the stand-in's own hook feedback have no human origin, so they never count. This is why the clearing reads the transcript instead of using a `UserPromptSubmit` hook, which also fires for background tasks. Checked on 20261130: prompts typed in the editor extension or the terminal carry this origin. A prompt passed as a headless `claude -p` argument has none: it never ends a marker, and a session holding only such prompts is never judged. `operations/pm_requests.py` already reads `origin`; it gains `last_pm_entry_id(path)`. Its reader splits on `\n` only (not `splitlines()`, which breaks on U+2028 inside JSON strings) and skips a cut-short last line. It is the one transcript reader: it replaces `_transcript_newest_first` in `cli/stand_in_command.py`, so the stand-in, `recent_pm_requests` and the gate all read the same way.
 
@@ -50,7 +50,7 @@ How a marker ends:
 - **Age.** `operations/prune.py` deletes markers older than `prune_after_days`.
 - **A bad file** (not JSON, missing fields) is deleted by the gate, with one stderr line.
 
-Dead end, stated: if Claude Code changes its transcript format so user entries are no longer found, a marker refuses start commands in its session until prune removes it. The user runs the command with `!` or opens a new session.
+Dead end, stated: a newest user entry with no `uuid` counts as nothing newer. So if Claude Code changes its transcript format so user entries are no longer found, or carry no `uuid`, a marker refuses start commands in its session until prune removes it. The user runs the command with `!` or opens a new session.
 
 ## D2 — What a start command is
 
@@ -83,7 +83,7 @@ Any failure of the gate (bad input, unreadable marker or transcript) writes one 
 ## D4 — The stand-in
 
 - **Prompt rule:** starting work takes the user's own words and the stand-in cannot give them. When the closing message asks whether to start something, the verdict is `for_pm`. A question inside work under way, a resume included, is still the stand-in's to settle.
-- **Pronouns:** every text the stand-in sends an agent or its model says "the user" where it says "the PM", "he", "his" or "him" today. "PM decision" stays matched as the phrase agents write. A test asserts none of those words is left in the rendered texts, rendered with neutral rules and memory (the user's own AGENTS.md text says "PM"). The existing tests in `tests/operations/test_stand_in.py` and `tests/cli/test_stand_in_command.py` that quote the old wording are updated with it.
+- **Pronouns:** every text the stand-in sends an agent or its model says "the user" where it says "the PM", "he", "his" or "him" today. "PM decision" stays matched as the phrase agents write. A test asserts none of those words is left in the rendered texts, rendered with neutral rules and memory (the user's own AGENTS.md text says "PM"). The test is meant to fail on any later use of those words too: these texts speak of no other person. The existing tests in `tests/operations/test_stand_in.py` and `tests/cli/test_stand_in_command.py` that quote the old wording are updated with it.
 - **Live case:** the 20261129 incident ("want me to run 264 here?") is added to `tests/live/stand_in/` as `for_pm`, beside `continue-the-asked-work`, which stays `settled`.
 - **No loop:** the gate never blocks a `Stop`. The stand-in blocks one `Stop`; the refused agent ends its turn; that `Stop` has `stop_hook_active` true, so the stand-in returns without judging.
 
@@ -103,7 +103,7 @@ Removing the gate is deleting that entry. A timed-out `PreToolUse` hook does not
 - With a marker set, `sq run x || echo --help`, `sq run x & echo --help` and `sq run x` followed by `ls --help` on the next line are refused.
 - With a marker set, `sq run --resume id`, `sq run --status latest`, `sq review list`, `cf status` and `ls` run.
 - After a newer user entry (typed, queued, image-only, or holding U+2028) the start command runs and the marker is gone. A background-task notice, a message from another session or the stand-in's own feedback does not clear it.
-- A user message written while the stand-in was judging does not clear the marker.
+- A user message written while the stand-in was judging does not clear the marker; one written after the marker does.
 - No marker: every command runs. A settled verdict with no usable `session_id` writes nothing and prints no block.
 - A closing message asking to start something gets no stand-in text; a question inside work under way is still answered.
 - The stand-in's texts contain no "PM", "he", "his" or "him", except the quoted phrase "PM decision".
@@ -133,7 +133,7 @@ uv run pytest tests/operations/test_start_gate.py tests/operations/test_start_ma
   tests/test_contract_docs.py
 ```
 
-Expected: `207 passed`. The default tier, `uv run pytest`, gave `6033 passed` (about 14 minutes).
+Expected: `210 passed`. The default tier, `uv run pytest`, gave `6033 passed` (about 14 minutes) before the code review's three tests were added.
 
 ### 2. The gate by hand, in a throwaway home
 
@@ -174,7 +174,7 @@ Expected (the temp path differs):
 --- sq run p56 264
  [exit 0] marker: 
 --- ls
-amoeba-start-gate: <temp>/home/start-gate/walk-1.json is not JSON: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+amoeba-start-gate: <temp>/home/start-gate/walk-1.json is not JSON: Expecting property name enclosed in double quotes: line 1 column 2 (char 1); the file was deleted
  [exit 1] marker: 
 --- sq run p56 264
  [exit 0] marker: 

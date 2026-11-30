@@ -243,18 +243,22 @@ def judge(hook_input: dict[str, Any]) -> Judgement | None:
 def _mark_continued_turn(hook_input: dict[str, Any]) -> None:
     """Write the start gate's marker for the session whose turn is being kept going.
 
-    The transcript is read now, after the model has replied, so the marker holds a
-    message the user sent while it judged, and that message does not end the marker.
+    The transcript is read now, after the model has replied, and its newest message of
+    the user's is the marker's baseline. A message already in it, one sent while the
+    model judged included, does not end the marker; one written to it later does.
 
     Raises:
-        StandInError: No transcript path, or no message of the user's in it.
+        StandInError: No transcript path, or no newest message of the user's with an
+            id in it.
         MarkerError: The hook gave no usable session id.
         OSError: The transcript could not be read, or the marker written.
     """
     path = _transcript_path(hook_input)
     entry_id = None if path is None else last_pm_entry_id(path)
     if entry_id is None:
-        raise StandInError("no message of the user's to mark the start gate with")
+        raise StandInError(
+            "no message of the user's with an id to mark the start gate with"
+        )
     write_marker(state_home(), hook_input.get("session_id"), entry_id)
 
 

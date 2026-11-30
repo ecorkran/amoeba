@@ -14,9 +14,10 @@ recipeComplete: true
 status: complete
 dateCreated: 20261130
 dateUpdated: 20261130
-reviewedSha: 87650d4800419cbbae46f4e1eb7de698f948e374
-reviewedBlob: c4ac0f25b4c4609f39f57ea951b77147d883dc62
-reviewedBlobCurrent: true
+reviewedSha: 4ee83549d6534f63eeef50b60b6af876f72acd61
+reviewedBlob: d06f4024bda7ded342d46ca22507faa4eade4e71
+reviewedBlobCurrent: false
+revision_number: 1
 injected:
   - key: conventions
     path: "AGENTS.md"
@@ -24,145 +25,106 @@ injected:
     sha256: 2387512002bb2a73aa247bc36bc98d7162c5b5110ded41f56319d098d282ddbc
     whole: true
 filesRead:
-  - "src/amoeba/operations/start_gate.py"
-  - "src/amoeba/cli/start_gate_command.py"
-  - "src/amoeba/operations/start_marker.py"
   - "src/amoeba/cli/stand_in_command.py"
+  - "src/amoeba/cli/start_gate_command.py"
   - "src/amoeba/operations/pm_requests.py"
+  - "src/amoeba/operations/start_gate.py"
+  - "src/amoeba/operations/start_marker.py"
   - "src/amoeba/operations/prune.py"
-  - "src/amoeba/wire/atomic_file.py"
   - "src/amoeba/config/home.py"
-  - "docs/cli-contract.md"
-  - "pyproject.toml"
-  - "project-documents/user/slices/268-slice.start-gate.md"
-  - "CHANGELOG.md"
-  - "tests/cli/test_stand_in_command.py"
-  - "tests/cli/test_start_gate_command.py"
+  - "src/amoeba/wire/atomic_file.py"
+  - "tests/conftest.py"
+  - "src/amoeba/cli/__init__.py"
+  - "src/amoeba/operations/__init__.py"
+  - "src/amoeba/config/__init__.py"
+  - "src/amoeba/wire/__init__.py"
+  - "src/amoeba/__init__.py"
+  - "tests/transcript_entries.py"
 searches:
-  - "grep def write_through_rename|PRIVATE_FILE_MODE|def state_home|class AmoebaHomeError|HOME_VARIABLE\\s*[:=] in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep start-gate|start_gate|amoeba-start-gate in /Users/manta/source/repos/manta/amoeba"
-  - "grep ^(import|from)  in /Users/manta/source/repos/manta/amoeba/src/amoeba/__init__.py"
-  - "grep \\[project\\.scripts\\]|amoeba\\s*=\\s*\"amoeba\\.cli|amoeba-start|start_gate_command in /Users/manta/source/repos/manta/amoeba"
-  - "list_files tests/**/{process_containment,live_environment,conftest,transcript_entries}.py in /Users/manta/source/repos/manta/amoeba"
-  - "list_files src/amoeba/**/__init__.py in /Users/manta/source/repos/manta/amoeba"
-  - "grep HOME_VARIABLE|AMOEBA_HOME|def state_home|def layout|mkdir in /Users/manta/source/repos/manta/amoeba/tests/conftest.py"
-  - "grep ^from live\\.|AUTOUPDATER_OFF\\s*[:=]|^from live in /Users/manta/source/repos/manta/amoeba/tests"
-  - "grep \\b(pm|PM|his|him|he)\\b in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/stand_in.py"
-  - "grep \\b(PM|his|him|he)\\b|PM's|pm_|_pm in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/stand_in_command.py"
-  - "grep .{89,} in /Users/manta/source/repos/manta/amoeba"
-  - "grep line-length|E501|\\[tool\\.ruff|extend-select|ignore\\s*= in /Users/manta/source/repos/manta/amoeba/pyproject.toml"
-  - "grep start.gate|start_gate|stand-in|stand_in in /Users/manta/source/repos/manta/amoeba/project-documents/user/slices"
-  - "grep ^#{1,4} |^\\*\\*D\\d|^- \\*\\*D\\d|^### D\\d|^## D\\d in /Users/manta/source/repos/manta/amoeba/project-documents/user/slices/268-slice.start-gate.md"
-  - "grep ^(import|from) |^    from  in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep prune_after_days.*default|default.*prune_after_days|prune_after_days:\\s*\\d+ in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep sq run[^\\n]{0,60}--[a-z-]+ in /Users/manta/source/repos/manta/amoeba/docs"
-  - "grep def process_environment|def contained_popen in /Users/manta/source/repos/manta/amoeba/tests"
-  - "grep . in /Users/manta/.claude/projects/-Users-manta-source-repos-manta-amoeba"
-  - "list_files **/python3.12/shlex.py in /Users/manta/.local/share/uv/python"
-  - "list_files **/lib/python3.1[2-4]/shlex.py in /Library/Frameworks/Python.framework"
-  - "grep elif self\\.whitespace_split:|elif nextchar in self\\.quotes:|if not self\\.posix:|elif self\\.posix and nextchar in self\\.escape|No closing quotation in /Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/shlex.py"
-  - "grep whitespace_split and|nextchar not in self\\.punctuation_chars in /Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/shlex.py"
-  - "grep .{80,} in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-turns: 41
-promptTokens: 2501629
-cachedTokens: 2227874
-cacheWriteTokens: 273721
-completionTokens: 121892
-durationSeconds: 538.7
-costUsd: 0.486235
+  - "grep amoeba-start-gate|amoeba-stand-in|\\[project\\.scripts\\] in /Users/manta/source/repos/manta/amoeba"
+  - "list_files src/amoeba/{__init__.py,cli/__init__.py,config/__init__.py,wire/__init__.py,operations/__init__.py} in /Users/manta/source/repos/manta/amoeba"
+  - "list_files tests/**/conftest.py in /Users/manta/source/repos/manta/amoeba"
+  - "grep \\b(PM|pm|PMs|his|him|he)\\b|\\bPM's\\b|pms_|the_pm|pm_ in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+  - "grep \\b(PM|pm|PM's|his|him|he)\\b in /Users/manta/source/repos/manta/amoeba/tests"
+  - "grep PLAN_THEN_QUESTION|^from transcript_entries|TOOL_RESULT,|SUMMARY_RESTORE,|TASK_NOTIFICATION, in /Users/manta/source/repos/manta/amoeba/tests/operations/test_pm_requests.py"
+  - "grep def process_environment|^AUTOUPDATER_OFF|def contained_popen|def reap_orphans in /Users/manta/source/repos/manta/amoeba/tests"
+  - "grep ^.{89,}$ in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+  - "grep ^.{89,}$ in /Users/manta/source/repos/manta/amoeba/tests"
+turns: 27
+promptTokens: 835313
+cachedTokens: 642565
+cacheWriteTokens: 192732
+completionTokens: 115481
+durationSeconds: 486.0
+costUsd: 0.318178
 runId: run-20261130-p6-a6f92228
 squadronVersion: 0.24.43
 findings:
   - id: F001
     severity: concern
-    category: error-handling-observability
-    summary: "Cleanup-and-re-raise in the gate skips the required ERROR log"
-    location: "src/amoeba/cli/start_gate_command.py:108-112"
+    category: correctness
+    summary: "The matcher misses shell escapes and quotes inside a program word"
+    location: "src/amoeba/operations/start_gate.py:153-158"
   - id: F002
     severity: concern
-    category: correctness
-    summary: "A go-ahead typed while the judge runs can be refused, depending on write timing"
-    location: "src/amoeba/cli/stand_in_command.py:243-258"
+    category: error-handling-observability
+    summary: "Two process boundaries let common failures escape as tracebacks"
+    location: "src/amoeba/cli/stand_in_command.py:275"
   - id: F003
-    severity: concern
-    category: error-handling-observability
-    summary: "`_refuses` deletes a bad marker file before re-raising, which hides the bad state from the next read"
-    location: "src/amoeba/cli/start_gate_command.py#_refuses"
-  - id: F004
-    severity: concern
-    category: correctness
-    summary: "Start-gate refusal depends on `last_pm_entry_id` returning `None` as \"nothing newer\""
-    location: "src/amoeba/cli/start_gate_command.py#_refuses"
-  - id: F005
-    severity: concern
-    category: consistency-rot
-    summary: "Stand-in prompt text was rewritten from \"PM\" to \"user\" across a large surface, with a test that enforces absence by regex"
-    location: "tests/operations/test_stand_in.py#test_the_stand_ins_texts_say_the_user"
-  - id: F006
-    severity: note
-    category: documentation-drift
-    summary: "Bad-marker stderr line does not say the file was deleted"
-    location: "docs/cli-contract.md:544"
-  - id: F007
-    severity: note
-    category: correctness
-    summary: "Forcing flags are a denylist next to `--resume`"
-    location: "src/amoeba/operations/start_gate.py:144-150"
-  - id: F008
-    severity: note
-    category: correctness
-    summary: "A backslash on the program word hides the command"
-    location: "src/amoeba/operations/start_gate.py:153-162"
-  - id: F009
-    severity: note
-    category: error-handling-observability
-    summary: "A newest user message with no uuid is treated as \"nothing newer\""
-    location: "src/amoeba/operations/pm_requests.py:140-154"
-  - id: F010
-    severity: note
-    category: error-handling-observability
-    summary: "Hook failures fail open; a start command runs ungated"
-    location: "src/amoeba/cli/start_gate_command.py:136-142"
-  - id: F011
     severity: note
     category: performance-resource
-    summary: "Transcript reads repeat, and `state_home()` runs on every Bash call"
+    summary: "The transcript is read whole, and home resolution runs on every Bash call"
     location: "src/amoeba/operations/pm_requests.py:58-75"
-  - id: F012
+  - id: F004
+    severity: note
+    category: error-handling-observability
+    summary: "The gate fails open on every error"
+    location: "src/amoeba/cli/start_gate_command.py:156"
+  - id: F005
+    severity: note
+    category: correctness
+    summary: "A message that opens with a tag is not counted as the user's"
+    location: "src/amoeba/operations/pm_requests.py:119-125"
+  - id: F006
+    severity: note
+    category: consistency-rot
+    summary: "The PM-to-user rename is partial"
+    location: "src/amoeba/cli/stand_in_command.py:84"
+  - id: F007
     severity: note
     category: architectural-decay
-    summary: "Duplicated constants and validators across the two hook CLIs"
-    location: "src/amoeba/cli/stand_in_command.py:73-74"
+    summary: "Constants that must stay in step are defined twice"
+    location: "src/amoeba/operations/start_gate.py:18-19"
+  - id: F008
+    severity: pass
+    category: security-hygiene
+    summary: "The marker path cannot escape the state directory"
+    location: "src/amoeba/operations/start_marker.py:38-46"
+  - id: F009
+    severity: pass
+    category: security-hygiene
+    summary: "Marker writes are atomic and private"
+    location: "src/amoeba/operations/start_marker.py:49-60"
+  - id: F010
+    severity: pass
+    category: test-debt
+    summary: "Tests cannot reach the real state home"
+    location: "tests/conftest.py:19-30"
+  - id: F011
+    severity: note
+    category: consistency-rot
+    summary: "Test names still say \"pm\" after the assertions moved to \"user\" wording"
+    location: "tests/operations/test_stand_in.py#test_the_judge_is_told_it_never_starts_work_the_pm_did_not_ask_for"
+  - id: F012
+    severity: note
+    category: performance-resource
+    summary: "Whole transcript is read and decoded on each start-command check"
+    location: "src/amoeba/operations/pm_requests.py#transcript_newest_first"
   - id: F013
     severity: note
     category: consistency-rot
-    summary: "The PM → user rename is partial outside model-facing text"
-    location: "src/amoeba/cli/stand_in_command.py:84"
-  - id: F014
-    severity: note
-    category: correctness
-    summary: "A heuristic can refuse the user's own typed words"
-    location: "src/amoeba/operations/pm_requests.py:119-125"
-  - id: F015
-    severity: pass
-    category: dependency-config-debt
-    summary: "The entry point and the wheel test agree"
-    location: "pyproject.toml:21"
-  - id: F016
-    severity: pass
-    category: correctness
-    summary: "The marker write is atomic, private, and precedes the block"
-    location: "src/amoeba/operations/start_marker.py:49-60"
-  - id: F017
-    severity: note
-    category: correctness
-    summary: "Marker is written before the block decision is emitted, and the write failure path is covered"
-    location: "src/amoeba/cli/stand_in_command.py#run_stand_in"
-  - id: F018
-    severity: note
-    category: test-debt
-    summary: "Live test for the start gate depends on a real `claude` CLI and a pre-authorized spend"
-    location: "tests/live/start_gate/test_start_gate_live.py#test_the_gate_refuses_a_start_command_and_the_refusal_reaches_the_model"
+    summary: "Tests hard-code the home variable name instead of the constant"
+    location: "tests/cli/test_start_gate_command.py#test_the_gate_imports_no_heavy_module"
 ---
 
 # Review: code — slice 268
@@ -176,129 +138,101 @@ Recipe `haiku-line-pass`; complete: yes.
 
 | Stage | Kind | Alias | Answering model | Outcome | Findings | Cost |
 |---|---|---|---|---|---|---|
-| review haiku-xhigh | review | haiku-xhigh | claude-haiku-5-5 | ok | 13 findings | $0.4690 |
-| review haiku | review | haiku | claude-haiku-5-5 | ok | 7 findings | $0.0172 |
+| review haiku-xhigh | review | haiku-xhigh | claude-haiku-5-5 | ok | 10 findings | $0.2937 |
+| review haiku | review | haiku | claude-haiku-5-5 | ok | 5 findings | $0.0245 |
 
 ### Not gating
 
 | Reviewer | Category | Severity | Location | Title |
 |---|---|---|---|---|
-| haiku | architectural-decay | CONCERN | tests/live/start_gate/seed_marker_hook.py\#start_command | Hardcoded session-start command list duplicates `start_gate.py` knowledge in test and live fixtures |
-| haiku | performance-resource | CONCERN | src/amoeba/operations/pm_requests.py\#transcript_newest_first | `transcript_newest_first` reads the whole transcript into memory on every gate invocation |
+| haiku | dependency-config-debt | CONCERN | tests/test_wheel_contents.py | New `amoeba-start-gate` entry point is asserted but not declared in the diff |
+| haiku | test-debt | CONCERN | tests/operations/test_pm_requests.py\#test_an_entry_that_is_not_his_does_not_count | Sidechain case depends on filtering that is not in the hunk |
 
 ## Findings
 
-### [CONCERN] Cleanup-and-re-raise in the gate skips the required ERROR log
+### [CONCERN] The matcher misses shell escapes and quotes inside a program word
 
-`_refuses` catches `MarkerError`, deletes the bad marker, and re-raises. The module has no logger, and nothing is logged at ERROR. Project rule (a) for try/except requires `logger.exception` before a re-raise. This block is not a logged re-raise, a justified swallow, or a process-boundary handler. `main()` (lines 139-142) prints the parse error once but never says a marker was deleted. Fix: log the deletion with `logger.exception` here, or move the deletion into `main()`. Translation re-raises such as `start_marker.py:76-77` and the existing `ask_model` pattern raise the same question, so the PM may want to settle it project-wide.
-
-Reviewer: haiku-xhigh
-
-### [CONCERN] A go-ahead typed while the judge runs can be refused, depending on write timing
-
-`_mark_continued_turn` reads the transcript after the model replies and stores the newest user entry as the marker's baseline. The comment says a message typed during judging "does not end the marker". That holds only if Claude Code has already written the message to the transcript when the marker is written. If the entry lands later, it is newer than the baseline, and the next start command lifts the gate. Whether the user's message is honored therefore depends on flush timing. `test_a_message_sent_while_judging_is_in_the_marker` (tests/cli/test_stand_in_command.py:270) writes the message synchronously inside the stubbed judge, so it covers only the in-time ordering. Make the baseline timing-independent or document the race, and add a test for the late-write ordering.
+`_line_starts_work` compares `PurePosixPath(word).name` with the rule's program name. Words come from `_split` (start_gate.py:72-80), which runs shlex in non-POSIX mode, so a backslash or an inner quote stays in the word. `_unquoted` (lines 109-112) strips only quotes that wrap the whole word. So `\sq run p56 264`, `s\q run p56 264`, and `s""q run p56 264` each produce a program name other than `sq`, and the gate lets them through. The module docstring says the list "errs toward refusing." I traced this by reading shlex and the helpers; I did not execute it. Realistic forms (`"sq" run`, `./sq run`, `env sq run`, `bash -c "sq run"`) are caught. Fix by unescaping the program word before comparing, and add these three strings to `STARTS` in `tests/operations/test_start_gate.py`.
 
 Reviewer: haiku-xhigh
 
-### [CONCERN] `_refuses` deletes a bad marker file before re-raising, which hides the bad state from the next read
+### [CONCERN] Two process boundaries let common failures escape as tracebacks
 
-The `except MarkerError:` branch calls `delete_marker(path)` and then re-raises. The re-raise is correct under the exception-handling rule. The concern is that the deletion itself can raise `OSError` inside the handler, which would replace the `MarkerError` with an unrelated `OSError` and lose the original cause. Chaining is not visible in the diff. Consider `raise ... from` or a comment explaining the ordering.
+The stand-in's boundary catches `StandInError, MarkerError, OSError, json.JSONDecodeError`. It does not catch `AmoebaHomeError` (config/home.py:69), which `_override_home` raises for a relative or empty `AMOEBA_HOME`. `judge()` reaches that through `gather_standing()` → `state_layout()` (stand_in_command.py:143) before any marker code runs. Also, `is_dev_build()` (config/home.py:107) can raise `PackageNotFoundError` when `AMOEBA_HOME` is unset and the package is not installed. The module docstring (lines 10-12) promises one stderr line and exit 1. The except tuple is the one this diff edited, so the gap is on changed code even though the path predates it.
+
+The gate has the same problem. `main()` catches `AmoebaHomeError` (start_gate_command.py:156), but `state_home()` at line 149 can also raise `PackageNotFoundError`, which that handler does not catch. Both cases still exit 1, so the impact is the message format rather than the gate's outcome. Fix by catching `AmoebaHomeError` in the stand-in and handling the metadata lookup at both boundaries.
+
+Reviewer: haiku-xhigh
+
+### [NOTE] The transcript is read whole, and home resolution runs on every Bash call
+
+`transcript_newest_first` reads and decodes every line to find the newest user entry, which is near the end. The stand-in can call it up to three times per settled turn (stand_in_command.py:212, 104, 257). The gate calls it only for start commands while a marker stands, which is acceptable. `main()` resolves `state_home()` before it knows whether a marker exists (start_gate_command.py:149). With `AMOEBA_HOME` unset, that runs an `importlib.metadata` lookup on every Bash call. The cost per call is small, but the module docstring says the gate "must start fast." Reading backward from the end of the file would cut the transcript cost.
+
+Reviewer: haiku-xhigh
+
+### [NOTE] The gate fails open on every error
+
+As designed (D3), any failure exits 1 and Claude Code runs the command. That covers bad input, an unreadable marker or transcript, a failed `delete_marker`, and a missing `amoeba-start-gate` on PATH (exit 127). The failure reaches stderr, so it is not silent. It is the one case where a standing marker does not stop a start. The design relies on Claude Code treating exit 1 as non-blocking, which I did not verify. This is recorded so the PM can decide whether an unreadable transcript should refuse instead.
+
+Reviewer: haiku-xhigh
+
+### [NOTE] A message that opens with a tag is not counted as the user's
+
+`HARNESS_BLOCK` (line 50) treats any text block that opens with a tag such as `<config>` as harness output. The gate now uses that same filter to decide whether the user has typed since the marker. A user who pastes `<config>…</config> run it` is not counted, so the marker holds and start commands stay refused until the user types something that does not open with a tag. The failure is closed, and the user can clear it. The filter was written for the stand-in's view of requests, so it is worth a gate-specific test or a separate rule.
+
+Reviewer: haiku-xhigh
+
+### [NOTE] The PM-to-user rename is partial
+
+The model prompt and reason text now say "the user," and `test_stand_in.py` asserts it. Other places still say PM: the CLI help text at line 84, which `amoeba --help` shows; the comment at line 218 ("nothing of his to settle"); and the `pm_requests` module and function docstrings (lines 1-4, 49, 136, 141, 191-197). Some test names also still say "pm" or "his" while asserting "user" text. Either finish the rename or state that "PM" stays in code and only the agent-facing text changes.
+
+Reviewer: haiku-xhigh
+
+### [NOTE] Constants that must stay in step are defined twice
+
+`SEPARATOR_CHARACTERS` is `PUNCTUATION` minus `<` and `>`, written out a second time. `EXIT_OK` and `EXIT_FAILED` are defined in both `start_gate_command.py:35-37` and `stand_in_command.py:73-74`. Derive the first from the second, and move the exit codes to one shared place. These are small, but the project rules say such values should be defined once.
+
+Reviewer: haiku-xhigh
+
+### [PASS] The marker path cannot escape the state directory
+
+`marker_path` accepts only `[A-Za-z0-9-]{1,64}`, checked with `fullmatch` (lines 21 and 44), so a `../` session id or a trailing newline fails before any path is built. `tests/operations/test_start_marker.py` covers `../x`, `a/b`, `a.json`, and `a\n`, and asserts that no directory is created.
+
+Reviewer: haiku-xhigh
+
+### [PASS] Marker writes are atomic and private
+
+`write_marker` goes through `write_through_rename` (wire/atomic_file.py:22-35), which sets mode 0600 before writing and then renames into place. A killed write leaves `<id>.json.tmp`, which prune removes by age, as the module docstring says.
+
+Reviewer: haiku-xhigh
+
+### [PASS] Tests cannot reach the real state home
+
+The autouse `amoeba_home` fixture points `AMOEBA_HOME` at a fresh temporary directory for every test. The marker tests, including the one that puts a file where the `start-gate` directory should be, therefore cannot touch `~/.local/state/amoeba`. The `__init__.py` files on the gate's import path (for example src/amoeba/cli/__init__.py) are docstring-only, so the import-weight test reflects the real import graph.
+
+Reviewer: haiku-xhigh
+
+### [NOTE] Test names still say "pm" after the assertions moved to "user" wording
+
+Related: `tests/operations/test_stand_in.py#test_the_reason_is_the_stand_ins_own_word_and_never_the_pms` and `tests/cli/test_stand_in_command.py#test_the_judge_is_shown_what_the_pms_yes_answered`. The prompt and reason wording was changed from PM/he/his to user/they/their, but these test names were not updated. Either the names or the vocabulary should be made consistent.
 
 Reviewer: haiku
 
-### [CONCERN] Start-gate refusal depends on `last_pm_entry_id` returning `None` as "nothing newer"
+### [NOTE] Whole transcript is read and decoded on each start-command check
 
-`_refuses` treats `newest is None` as "no newer message, so the marker holds." `last_pm_entry_id` also returns `None` when the newest PM message has no `uuid`. In that case the gate keeps refusing even though the user may have typed something after the marker. The code comment acknowledges the first case, but the second case silently collapses into it. This is a fail-open-to-refuse decision that should be stated explicitly, or the `uuid`-less case should be distinguished.
-
-Reviewer: haiku
-
-### [CONCERN] Stand-in prompt text was rewritten from "PM" to "user" across a large surface, with a test that enforces absence by regex
-
-The change renames the persona terminology throughout `INSTRUCTIONS`, reason text and prompt headers. The new test scans for `pm|he|his|him` and fails on any match, with the exception of the literal phrase "PM decision". The word "PM" appears in other places in the rest of the codebase, and the regex will also match a legitimate pronoun in future prose. This is a brittle guard. It is not wrong today, but it will generate false failures when the instructions are edited.
+`last_pm_entry_id` calls `transcript_newest_first`, which reads and decodes the entire transcript before the generator can stop early. The gate reads it only after `is_start_command` matches, so the cost is bounded to start commands. Still, the module docstring promises that the PreToolUse path "must start fast", and long sessions make this a full-file read on each such call. Consider reading from the end.
 
 Reviewer: haiku
 
-### [NOTE] Bad-marker stderr line does not say the file was deleted
+### [NOTE] Tests hard-code the home variable name instead of the constant
 
-The docs say a bad marker is deleted and the gate "says so on stderr". `_refuses` deletes it and re-raises, and `main()` prints only the parse error. `test_a_bad_marker_file_is_removed_and_reported` (tests/cli/test_start_gate_command.py:209) checks that the file is gone and that stderr is one prefixed line. It does not check that the line reports the deletion. Add the fact to the message, or correct the doc.
-
-Reviewer: haiku-xhigh
-
-### [NOTE] Forcing flags are a denylist next to `--resume`
-
-`_starts_work` treats a command as free when a free flag such as `--resume` is present and no listed forcing flag is. Any `sq run --resume` flag missing from `forcing_flags` runs ungated, for example a future `--force` or `--rerun`. That cuts against D2's "errs toward refusing". I could not check sq's flag list from this repo. If the list is complete, say so in a comment. Otherwise, allow only known-free flag combinations after `--resume`.
-
-Reviewer: haiku-xhigh
-
-### [NOTE] A backslash on the program word hides the command
-
-In the stdlib `shlex.py` for Python 3.12, backslash is an escape only when `self.posix` is true. With `whitespace_split` set, a leading `\` stays in the token. So `\sq run p56 264` yields the word `\sq`. `PurePosixPath('\\sq').name` is `\sq`, which does not match `sq`, so the command is not refused. Bash runs `sq` here, since a backslash suppresses alias expansion. `s""q run x` has the same gap. Strip a leading backslash and empty quote pairs before the program comparison, and add `\sq run x` to `STARTS`.
-
-Reviewer: haiku-xhigh
-
-### [NOTE] A newest user message with no uuid is treated as "nothing newer"
-
-`last_pm_entry_id` returns `None` both when no user message exists and when the newest one has no `uuid`. The gate reads `None` as "nothing newer" and keeps refusing. No later message can lift the marker. The stand-in then reports "no message of the user's" (`stand_in_command.py:256-257`), which names the wrong cause. The docs' dead-end paragraph covers only the case where user entries are not found. Return a distinct result, or fail explicitly on a message without a uuid, and document the choice.
-
-Reviewer: haiku-xhigh
-
-### [NOTE] Hook failures fail open; a start command runs ungated
-
-Any gate failure exits 1, and Claude Code then runs the command. The causes include bad input, an unreadable transcript, and a missing `amoeba-start-gate` on the hook's PATH. This is the documented choice (design D3; docs/cli-contract.md:550 and 562-564). I record it so the residual case is visible: a start command is not refused when the gate cannot read its transcript.
-
-Reviewer: haiku-xhigh
-
-### [NOTE] Transcript reads repeat, and `state_home()` runs on every Bash call
-
-`transcript_newest_first` reads and decodes every line eagerly. Each judged Stop reads the transcript in `judge`. `closing_message` reads it again when the hook omits `last_assistant_message` (`stand_in_command.py:104`). A settled turn adds a third read in `_mark_continued_turn` (`:255`). The gate reads it on each start command while a marker stands. One session file here has 1,955 lines, so this matters for long sessions. Separately, `_refuses` calls `state_home()` (`start_gate_command.py:107`) before any cheap check. When `AMOEBA_HOME` is unset, `is_dev_build()` reads the install record through `importlib.metadata` (`config/home.py:104-108`) on every Bash call. I could not measure timings. Read the transcript once per turn and pass the lines along. Checking `is_start_command` before `state_home()` would also change when a bad marker is removed, so decide which behavior you want.
-
-Reviewer: haiku-xhigh
-
-### [NOTE] Duplicated constants and validators across the two hook CLIs
-
-`EXIT_OK` and `EXIT_FAILED` are defined here and again in `start_gate_command.py:35-37`. Hook field names are literals in `stand_in_command.py` (`_transcript_path`, line 92) but named constants in `start_gate_command.py:40-41`. The `_object`/`_string` validators (`start_gate_command.py:70-80`) overlap `_dict` in `pm_requests.py:53-55`. Move the exit codes and hook field names into one small module that both CLIs import.
-
-Reviewer: haiku-xhigh
-
-### [NOTE] The PM → user rename is partial outside model-facing text
-
-Design D4 renamed the model-facing texts. This file still says "the PM" in the argparse help (line 84), a docstring (line 141), and a comment (line 218). A test name in `tests/operations/test_pm_requests.py` still uses the old pronoun form. Pick one term for the non-model-facing text. If identifiers such as `last_pm_entry_id` and `pm_entry_id` keep the PM name on purpose, say so.
-
-Reviewer: haiku-xhigh
-
-### [NOTE] A heuristic can refuse the user's own typed words
-
-`_typed_texts` drops any text block that opens with a lowercase tag (`HARNESS_BLOCK`). That rule was written to keep harness text out of the stand-in's prompt. `last_pm_entry_id` now uses it too. A typed message whose first block is `<b>…` or `<div …>` therefore does not count as the user's newest message. The gate does not lift, and a start command is refused right after the user spoke. Messages that open with other text are unaffected. Give the gate its own check, or add a test for a typed message that opens with a lowercase tag.
-
-Reviewer: haiku-xhigh
-
-### [PASS] The entry point and the wheel test agree
-
-`amoeba-start-gate = "amoeba.cli.start_gate_command:main"` matches what `tests/test_wheel_contents.py` expects, and the docs' set-up entry names the same script.
-
-Reviewer: haiku-xhigh
-
-### [PASS] The marker write is atomic, private, and precedes the block
-
-`write_marker` writes through `<name>.tmp` and renames it into place with mode 0600 (`wire/atomic_file.py:22-35`). `run_stand_in` writes the marker before it prints the `block` (`stand_in_command.py:270`), so a failed write ends the turn. Prune removes old markers and leftover `.tmp` files (`prune.py:128-133`).
-
-Reviewer: haiku-xhigh
-
-### [NOTE] Marker is written before the block decision is emitted, and the write failure path is covered
-
-The ordering (marker write before the `block` output) is intentional and tested by `test_a_marker_that_cannot_be_written_ends_the_turn`. The stand-in returns `EXIT_FAILED` when the marker write fails, so the turn ends ungated. This matches the stated design. No action required.
-
-Reviewer: haiku
-
-### [NOTE] Live test for the start gate depends on a real `claude` CLI and a pre-authorized spend
-
-The live test is gated by the project's live-test convention, which pre-authorizes this spend. It asserts on the refusal reaching the model and on the marker count. It does not assert on latency or resource bounds, which the load-tier rule applies only to simulation, network, concurrency or environment paths. Informational only.
+This test and `tests/live/start_gate/test_start_gate_live.py` pass `AMOEBA_HOME=` as a literal, while `test_an_unusable_home_is_reported_and_the_command_runs` uses `HOME_VARIABLE`. Using the constant in all three places keeps the name defined once. I could not confirm that `HOME_VARIABLE` equals `"AMOEBA_HOME"` from the diff (unverified).
 
 Reviewer: haiku
 
 ### Run Digest
 
-- Response length: 11088 chars
+- Response length: 8415 chars
 - Response is newline-free: no
 - Tool calls made: not offered
 - Tool calls failed: not computed
@@ -308,10 +242,10 @@ Reviewer: haiku
 - Settings sources: not computed
 - Reasoning characters: not computed
 - Effort: backend default
-- Turns: 41
-- Tokens — prompt / cached / cache write / completion / reasoning: 2501629 / 2227874 / 273721 / 121892 / not computed
-- Duration: 538.7 s
-- Cost: $0.49
+- Turns: 27
+- Tokens — prompt / cached / cache write / completion / reasoning: 835313 / 642565 / 192732 / 115481 / not computed
+- Duration: 486.0 s
+- Cost: $0.32
 - `## Summary` located: not computed
 - `## Findings` located: not computed
 - Finding-shaped matches — whole response: not computed

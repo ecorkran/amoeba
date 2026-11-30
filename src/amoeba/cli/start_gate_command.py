@@ -95,25 +95,20 @@ def _read_call(raw: str) -> _ShellCall:
     )
 
 
-def _refuses(call: _ShellCall) -> bool:
-    """Whether the call is refused. Ends the marker when the user has typed since it
-    was written.
+def _refuses(call: _ShellCall, path: Path) -> bool:
+    """Whether the call is refused under the marker at ``path``. Ends the marker when
+    the user has typed since it was written.
 
     Raises:
-        ValueError: The session id cannot name a marker, or the marker file is bad.
+        MarkerError: The marker file is bad.
         OSError: The marker or the transcript could not be read or removed.
-        AmoebaHomeError: ``AMOEBA_HOME`` cannot name the state home.
     """
-    path = marker_path(state_home(), call.session_id)
-    try:
-        marker = read_marker(path)
-    except MarkerError:
-        delete_marker(path)  # a bad file is removed; the boundary still reports it
-        raise
+    marker = read_marker(path)
     if marker is None or not is_start_command(call.command):
         return False
     newest = last_pm_entry_id(Path(call.transcript_path))
-    # No message found counts as nothing newer: the marker holds (D1's dead end).
+    # No message found, or a newest one with no uuid, counts as nothing newer: the
+    # marker holds (D1's dead end).
     if newest is not None and newest != marker.pm_entry_id:
         delete_marker(path)
         return False
@@ -131,15 +126,36 @@ def _refusal(command: str) -> dict[str, object]:
     }
 
 
+def _remove_bad_marker(path: Path, bad: MarkerError) -> str:
+    """Remove a file that is not a marker; what to report about it."""
+    try:
+        delete_marker(path)
+    except OSError as error:
+        # Handled: both causes go on the one line, so neither hides the other.
+        return f"{bad}; the file could not be deleted: {error}"
+    return f"{bad}; the file was deleted"
+
+
+def _failed(reason: object) -> int:
+    """Report the gate's failure on stderr; the exit code that lets the command run."""
+    sys.stderr.write(f"{PROGRAM_NAME}: {reason}\n")
+    return EXIT_FAILED
+
+
 def main() -> int:
     """Read the hook's input and refuse or pass the command; the process exit code."""
     try:
         call = _read_call(sys.stdin.read())
-        refused = _refuses(call)
+        path = marker_path(state_home(), call.session_id)
+        try:
+            refused = _refuses(call, path)
+        except MarkerError as bad:
+            # Handled, not re-raised: a file that is not a marker gates nothing, so
+            # it is removed (no later call fails on it) and reported once.
+            return _failed(_remove_bad_marker(path, bad))
     except (ValueError, OSError, AmoebaHomeError) as error:
         # The process boundary: report once; Claude Code then runs the command.
-        sys.stderr.write(f"{PROGRAM_NAME}: {error}\n")
-        return EXIT_FAILED
+        return _failed(error)
     if refused:
         sys.stdout.write(json.dumps(_refusal(call.command)))
     return EXIT_OK

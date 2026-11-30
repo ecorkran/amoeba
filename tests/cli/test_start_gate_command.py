@@ -214,8 +214,46 @@ def test_a_bad_marker_file_is_removed_and_reported(
     marker = _mark()
     marker.write_text("{not json", encoding="utf-8")
 
-    _assert_failed(_ask(monkeypatch, capsys, _transcript(tmp_path)))
+    result = _ask(monkeypatch, capsys, _transcript(tmp_path))
+
+    _assert_failed(result)
+    assert "is not JSON" in result[2]
+    assert "the file was deleted" in result[2]
     assert not marker.exists()
+
+
+def test_a_bad_marker_that_cannot_be_removed_is_reported_with_both_causes(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    marker = _mark()
+    marker.write_text("{not json", encoding="utf-8")
+
+    def refuse_to_delete(path: Path) -> None:
+        raise PermissionError("not permitted")
+
+    monkeypatch.setattr("amoeba.cli.start_gate_command.delete_marker", refuse_to_delete)
+
+    result = _ask(monkeypatch, capsys, _transcript(tmp_path))
+
+    _assert_failed(result)
+    assert "is not JSON" in result[2]
+    assert "could not be deleted: not permitted" in result[2]
+    assert marker.exists()
+
+
+def test_a_newest_message_with_no_uuid_leaves_the_refusal_standing(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    marker = _mark()
+    newer = pm_prompt("run it", "new")
+    del newer["uuid"]
+
+    _assert_denied(_ask(monkeypatch, capsys, _transcript(tmp_path, newer)))
+    assert marker.exists()
 
 
 def _without(hook_input: dict[str, Any], name: str) -> str:

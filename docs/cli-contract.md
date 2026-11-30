@@ -532,8 +532,8 @@ to run. A command that is not refused prints nothing and exits 0.
 user entry is a main-conversation entry whose `origin` is `{"kind": "human"}`, so
 background-task notices, messages from other sessions and the stand-in's own feedback
 never count; a prompt passed as a `claude -p` argument has no such origin. If the
-stand-in cannot write the marker (no usable `session_id`, no user entry, or the write
-fails), it sends the agent nothing and the turn ends.
+stand-in cannot write the marker (no usable `session_id`, no user entry with a `uuid`
+to name, or the write fails), it sends the agent nothing and the turn ends.
 
 A marker ends in one of four ways:
 
@@ -543,9 +543,14 @@ A marker ends in one of four ways:
 - age: pruning removes it after `prune_after_days`;
 - a bad file (not JSON, or a field missing): the gate deletes it and says so on stderr.
 
-Dead end: if Claude Code changes its transcript format so that user entries are no
-longer found, a marker refuses start commands in its session until pruning removes it.
-Run the command yourself with `!`, or open a new session.
+"Next" means written to the transcript after the marker. A message already there when
+the marker is written does not end it, even one typed while the stand-in was judging:
+send another. One written later ends it, whenever it was typed.
+
+Dead end: a newest user message with no `uuid` counts as nothing newer. So if Claude
+Code changes its transcript format so that user entries are no longer found, or carry no
+`uuid`, a marker refuses start commands in its session until pruning removes it. Run the
+command yourself with `!`, or open a new session.
 
 **Failure:** bad hook input, or an unreadable marker or transcript, is one line on
 stderr and exit 1; Claude Code shows it and runs the command.
