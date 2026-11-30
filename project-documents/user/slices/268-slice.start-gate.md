@@ -6,8 +6,8 @@ parent: user/architecture/260-slices.the-hub.md
 dependencies: []
 interfaces: [320]
 dateCreated: 20261129
-dateUpdated: 20261129
-status: not_started
+dateUpdated: 20261130
+status: complete
 ---
 
 # Slice Design: start-gate
@@ -118,3 +118,89 @@ Removing the gate is deleting that entry. A timed-out `PreToolUse` hook does not
 3. `amoeba-start-gate` and its import test.
 4. The stand-in: pronouns, prompt rule, marker write before the block.
 5. Prune, docs, the live test.
+
+## Verification Walkthrough
+
+Run from the repository root. Every step was run on 20261130.
+
+### 1. The slice's tests
+
+```bash
+uv run pytest tests/operations/test_start_gate.py tests/operations/test_start_marker.py \
+  tests/operations/test_pm_requests.py tests/operations/test_prune.py \
+  tests/operations/test_stand_in.py tests/cli/test_start_gate_command.py \
+  tests/cli/test_stand_in_command.py tests/test_wheel_contents.py \
+  tests/test_contract_docs.py
+```
+
+Expected: `207 passed`. The default tier, `uv run pytest`, gave `6033 passed` (about 14 minutes).
+
+### 2. The gate by hand, in a throwaway home
+
+Nothing here touches the real homes or `~/.claude`: `AMOEBA_HOME` points into a new temp directory. The marker is written with the stand-in's own function.
+
+```bash
+WALK=$(mktemp -d)
+export AMOEBA_HOME="$WALK/home"
+T="$WALK/session.jsonl"
+said() { printf '{"type":"user","uuid":"%s","isSidechain":false,"origin":{"kind":"human"},"message":{"role":"user","content":"%s"}}\n' "$1" "$2" >> "$T"; }
+ask() {
+  echo "--- $1"
+  printf '{"session_id":"walk-1","transcript_path":"%s","tool_input":{"command":"%s"}}' "$T" "$1" | uv run amoeba-start-gate
+  echo " [exit $?] marker: $(ls "$AMOEBA_HOME/start-gate" 2>/dev/null)"
+}
+said asked "Design slice 264."
+uv run python -c 'from amoeba.config.home import state_home; from amoeba.operations.start_marker import write_marker; write_marker(state_home(), "walk-1", "asked")'
+ask "sq run p56 264"
+ask "sq run --resume id"
+ask "ls"
+said next "run it"
+ask "sq run p56 264"
+echo '{not json' > "$AMOEBA_HOME/start-gate/walk-1.json"
+ask "ls"
+ask "sq run p56 264"
+rm -rf "$WALK"; unset AMOEBA_HOME
+```
+
+Expected (the temp path differs):
+
+```text
+--- sq run p56 264
+{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": "Amoeba's start gate: `sq run p56 264` starts new work, and this turn is continuing on the stand-in's answer, not on the user's own words. Only the user's own words start work. Do not retry it or reach it another way. End your turn and say which command you were about to run."}} [exit 0] marker: walk-1.json
+--- sq run --resume id
+ [exit 0] marker: walk-1.json
+--- ls
+ [exit 0] marker: walk-1.json
+--- sq run p56 264
+ [exit 0] marker: 
+--- ls
+amoeba-start-gate: <temp>/home/start-gate/walk-1.json is not JSON: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+ [exit 1] marker: 
+--- sq run p56 264
+ [exit 0] marker: 
+```
+
+In order: a start command is refused; a plain resume and `ls` run; the user's next message lets the start command run and ends the marker; a bad file is removed and reported once; with no marker everything runs. The other exit, age, is `tests/operations/test_prune.py`.
+
+### 3. Live tests (real models)
+
+```bash
+uv run pytest tests/live/stand_in tests/live/start_gate
+```
+
+Expected: `8 passed` (about 45 seconds). The stand-in's seven cases include `asked-to-start-a-pipeline` (`for_pm`) and `continue-the-asked-work` (`settled`). The gate's test shows a deny reaching a headless session in `bypassPermissions` mode and the fake `sq` never running.
+
+### 4. Set-up on a machine
+
+After a release holding this slice is installed:
+
+1. `command -v amoeba-start-gate` prints a path.
+2. Add D5's entry under `hooks.PreToolUse` in `~/.claude/settings.json`.
+3. To remove the gate, delete the entry.
+
+### Caveats
+
+- On 20261130 `command -v amoeba-start-gate` printed nothing: the installed amoeba predates this slice. An entry added before the script is installed gates nothing and shows a hook error. `docs/cli-contract.md` has the check and its fix. Step 4 was not run beyond that check.
+- A prompt passed as a `claude -p` argument is recorded without `origin` (Claude Code 2.1.325). The live gate test therefore sends a stream-json message with `origin: human`.
+- The matcher errs toward refusing: `echo "sq run x"` is refused while a marker stands.
+- The dead end in D1 stands: a changed transcript format leaves a marker refusing until pruned; the user runs the command with `!` or opens a new session.

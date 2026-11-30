@@ -10,7 +10,7 @@ projectState: The stand-in (Stop hook, `amoeba stand-in`) settles agents' hand-o
   it. Nothing gates start commands.
 dateCreated: 20261130
 dateUpdated: 20261130
-status: in_progress
+status: complete
 turns: 44
 promptTokens: 3800450
 cachedTokens: 3668396
@@ -226,6 +226,6 @@ If the probe shows a `-p` prompt entry has no human origin, or a Stop `block` do
   - [x] `CHANGELOG.md` `[Unreleased]`: one line for the gate (Added), one for the stand-in's start rule and "the user" wording (Changed).
   - [x] Full pass: `uv run ruff format`, `uv run ruff check`, `uv run pyright`, `uv run pytest` (default tier), all clean. Fix anything found in the task that owns it.
   - [x] Every design Success Criteria line is covered by a passing test from Tasks 2, 4, 6, 7, 9, 10, 11, 12 or 13.
-  - Note (20261130): also named start-gate markers in the pruning text of docs/store-contract.md and docs/config-contract.md; in tests/cli/test_start_gate_command.py (Task 6's file) the raw U+2028 byte is now written as the ` ` escape (same string).
+  - Note (20261130): also named start-gate markers in the pruning text of docs/store-contract.md and docs/config-contract.md; in tests/cli/test_start_gate_command.py (Task 6's file) the raw U+2028 byte is now written as the `\u2028` escape (same string).
 
 **Commit**: `docs: document the start gate hook entry and changelog`

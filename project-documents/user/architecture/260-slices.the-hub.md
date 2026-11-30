@@ -8,7 +8,7 @@ component: the-hub
 audience: [human, ai]
 description: Slice plan for Amoeba initiative 260. The hub process, its door and machines; then members known by name across machines; then the work that needs local files, run through the hub; then sessions across machines; then adoption, the command that moves a machine's store to an empty hub; then hub basics, which set a hub up and keep it current; then one switch between the two ways and the 228 state move deleted; then members in several programs.
 dateCreated: 20261120
-dateUpdated: 20261129
+dateUpdated: 20261130
 status: in_progress
 ---
 
@@ -234,7 +234,7 @@ Slices 264, 265 and 266 were one slice, 264, until 20261127. Its design ran to 1
    **Risk Level:** Low. It is wide (about 150 references in 26 files) but mechanical. The migration is an ordinary one: the hub runs it at its start, and a machine that is not joined runs it on its next command.
    **Relative Effort:** 3
 
-9. [ ] **(268) Start Gate** — In an agent session, only the user's own words start work. Added by the PM 20261129, after the stand-in answered a question with "go" and a pipeline was started that he had not asked for.
+9. [x] **(268) Start Gate** — In an agent session, only the user's own words start work. Added by the PM 20261129, after the stand-in answered a question with "go" and a pipeline was started that he had not asked for.
    - **The rule.** Starting work is running a start command: `sq run`, `sq review` and `cf build` as shipped. Resuming is not starting: `sq run --resume` and every read-only command stay free. The list and its free flags are fixed in code; changing it is a code change.
    - **The marker.** When the stand-in keeps a session going at the end of a turn, it records for that session that the turn is continuing on the stand-in's word. The user's next message ends it: the check reads the session's transcript for a newer message of the user's own. No hook does the clearing, because the hook that fires on a user's message also fires for a finished background task (slice design, D1 and D2).
    - **The check.** A hook that runs before a session's shell command refuses a start command while the marker is set. The refusal says that starting work takes the user's own words and tells the agent to end its turn. It is a yes or no from the marker and the list; no model is asked.
