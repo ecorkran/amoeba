@@ -221,5 +221,5 @@ def test_the_judge_is_shown_what_the_pms_yes_answered(
     _run(monkeypatch, capsys, {**session, "last_assistant_message": HANDOFF})
 
     (prompt,) = prompts
-    answered = prompt.index("What the agent said just before his last message")
+    answered = prompt.index("What the agent said just before their last message")
     assert answered < prompt.index("Here is the answer.") < prompt.index(HANDOFF)

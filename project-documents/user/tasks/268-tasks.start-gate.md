@@ -168,14 +168,15 @@ Each implementation task ends with `uv run ruff format`, `uv run ruff check`, `u
 
 **Commit**: `feat: add the amoeba-start-gate PreToolUse hook`
 
-- [ ] **Task 10: Stand-in wording and the start rule, `operations/stand_in.py`** (effort 2)
-  - [ ] Rewrite every text sent to an agent or the model, `INSTRUCTIONS`, the section headings and fallbacks in `build_prompt`, `REASON_PREFIX` and `REASON_SUFFIX`, so "the PM", "he", "his", "him" become "the user"/"their"/"them". The quoted phrase "PM decision" stays as agents write it. `HANDOFF_PATTERN` and the `Verdict` values (`for_pm`) are unchanged.
-  - [ ] Add the D4 prompt rule to the `for_pm` list in `INSTRUCTIONS`: starting work takes the user's own words and the stand-in cannot give them; when the closing message asks whether to start something (run a pipeline, a review, a build), the verdict is `for_pm`. A question inside work already under way, a resume included, is still the stand-in's to settle.
-  - [ ] Update the module docstring wording to match.
-  - [ ] Update `tests/operations/test_stand_in.py` and `tests/cli/test_stand_in_command.py` assertions that quote the old wording (D4 reverses them; note each under this task).
-  - [ ] Add a test: `build_prompt` rendered twice with empty rules, memory and standing and a two-item `requests` list (so the `[n of N]` headings render), once with `answered=None` (so its "(nothing: …)" fallback renders) and once with a real `answered`, plus `reason_for("x")`; with every "PM decision" removed, none has a match for `\b(pm|he|his|him)\b` (case-insensitive).
-  - [ ] Add a test that `INSTRUCTIONS` holds the start rule (assert a short distinctive phrase from it).
-  - [ ] All stand-in tests pass.
+- [x] **Task 10: Stand-in wording and the start rule, `operations/stand_in.py`** (effort 2)
+  - [x] Rewrite every text sent to an agent or the model, `INSTRUCTIONS`, the section headings and fallbacks in `build_prompt`, `REASON_PREFIX` and `REASON_SUFFIX`, so "the PM", "he", "his", "him" become "the user"/"their"/"them". The quoted phrase "PM decision" stays as agents write it. `HANDOFF_PATTERN` and the `Verdict` values (`for_pm`) are unchanged.
+  - [x] Add the D4 prompt rule to the `for_pm` list in `INSTRUCTIONS`: starting work takes the user's own words and the stand-in cannot give them; when the closing message asks whether to start something (run a pipeline, a review, a build), the verdict is `for_pm`. A question inside work already under way, a resume included, is still the stand-in's to settle.
+  - [x] Update the module docstring wording to match.
+  - [x] Update `tests/operations/test_stand_in.py` and `tests/cli/test_stand_in_command.py` assertions that quote the old wording (D4 reverses them; note each under this task).
+  - [x] Add a test: `build_prompt` rendered twice with empty rules, memory and standing and a two-item `requests` list (so the `[n of N]` headings render), once with `answered=None` (so its "(nothing: …)" fallback renders) and once with a real `answered`, plus `reason_for("x")`; with every "PM decision" removed, none has a match for `\b(pm|he|his|him)\b` (case-insensitive).
+  - [x] Add a test that `INSTRUCTIONS` holds the start rule (assert a short distinctive phrase from it).
+  - [x] All stand-in tests pass.
+  - Note (tests whose assertions D4 reverses): in `tests/operations/test_stand_in.py` — `test_the_judge_is_told_it_never_starts_work_the_pm_did_not_ask_for`, `test_the_judge_is_shown_what_the_pms_last_message_answered`, `test_a_first_message_is_shown_as_answering_nothing`, `test_the_reason_is_the_stand_ins_own_word_and_never_the_pms`, `test_the_judge_is_told_to_speak_as_itself_and_name_what_settles_it`; in `tests/cli/test_stand_in_command.py` — `test_the_judge_is_shown_what_the_pms_yes_answered` (the section heading).
 
 **Commit**: `feat: stand-in says "the user" and leaves start requests to the user`
 
