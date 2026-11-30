@@ -497,6 +497,79 @@ log write puts one line on stderr and changes neither the result nor the exit co
 `AmoebaHomeError` about the state home has nowhere to be logged and goes to stderr only.
 Day files older than `prune_after_days` are deleted.
 
+## `amoeba-start-gate` (the start gate hook, slice 268)
+
+A Claude Code `PreToolUse` hook on `Bash`: only the user's own words start work. When
+the stand-in keeps a turn going, it writes a marker for that session. While the marker
+stands and the user has typed nothing since, the gate refuses a command that starts new
+work. It reads no config, makes no hub call, and never blocks a `Stop`. It covers
+Claude Code's `Bash` tool only; a command the user runs with `!` is not gated. It stops
+an agent rolling on and is not a security boundary.
+
+**What it refuses:**
+
+| Command | Free (not a start) when the line has |
+|---|---|
+| `sq run` | `--resume`/`-r`, `--status`, `--dry-run`, `--validate`, `--explain`, `--help`; but `--instructions`, `--decision`, `--item`, `--flagged`, `--from` or `--replay` makes it a start even with `--resume` |
+| `sq review` | `list` as the next word, or `--help` |
+| `cf build` | `--help`, `-h` |
+
+The list is fixed in code. The pair is matched anywhere on a line, the first word by its
+last path part, so `uv run sq run`, `cd x && sq run`, `bash -c "sq run x"`,
+`$(sq run x)` and a full path to `sq` are caught. Flags count from the match to the next
+separator (`;`, `&`, `&&`, `|`, `||`, `(`, `)`, newline; a redirection such as `2>&1`
+is not one) and are compared by the part before any `=`. A comment (an unquoted word
+starting with `#`) is ignored. A command with `\` line continuations is a start if it is
+one read line by line or with the lines joined. It errs toward refusing:
+`echo "sq run x"` is refused.
+
+A refusal is a `deny` decision on stdout (exit 0) whose reason names the command and
+tells the agent not to retry it, to end its turn and to say which command it was about
+to run. A command that is not refused prints nothing and exits 0.
+
+**The marker** is `<state home>/start-gate/<session_id>.json` (`session_id` and
+`pm_entry_id`, the uuid of the user's newest transcript entry when it was written). A
+user entry is a main-conversation entry whose `origin` is `{"kind": "human"}`, so
+background-task notices, messages from other sessions and the stand-in's own feedback
+never count; a prompt passed as a `claude -p` argument has no such origin. If the
+stand-in cannot write the marker (no usable `session_id`, no user entry with a `uuid`
+to name, or the write fails), it sends the agent nothing and the turn ends.
+
+A marker ends in one of four ways:
+
+- the user's next message: at the next start command the gate sees it, deletes the
+  marker and lets the command run;
+- the stand-in's next answer that keeps the turn going, which replaces it;
+- age: pruning removes it after `prune_after_days`;
+- a bad file (not JSON, or a field missing): the gate deletes it and says so on stderr.
+
+"Next" means written to the transcript after the marker. A message already there when
+the marker is written does not end it, even one typed while the stand-in was judging:
+send another. One written later ends it, whenever it was typed.
+
+Dead end: a newest user message with no `uuid` counts as nothing newer. So if Claude
+Code changes its transcript format so that user entries are no longer found, or carry no
+`uuid`, a marker refuses start commands in its session until pruning removes it. Run the
+command yourself with `!`, or open a new session.
+
+**Failure:** bad hook input, or an unreadable marker or transcript, is one line on
+stderr and exit 1; Claude Code shows it and runs the command.
+
+**Set-up:** add this entry under `hooks.PreToolUse` in `~/.claude/settings.json`:
+
+```json
+{"matcher": "Bash", "hooks": [{"type": "command", "command": "amoeba-start-gate", "timeout": 10}]}
+```
+
+Removing the gate is deleting that entry. A timed-out `PreToolUse` hook does not block
+the command.
+
+**Check that it is live:** `command -v amoeba-start-gate` must print a path in the shell
+Claude Code starts from. If it prints nothing, the hook fails with "command not found"
+(exit 127, a non-blocking hook error Claude Code shows) and start commands run ungated.
+Install amoeba (`uv tool install amoeba-ai`), or give the script's full path in the
+entry.
+
 ## `amoeba answer RUN_ID [--paused-at TIMESTAMP] --text ANSWER`
 
 Records the PM's answer to the question, then resumes the run. `--paused-at` is the

@@ -1,13 +1,15 @@
 """``amoeba stand-in``: the Claude Code ``Stop`` hook's command line.
 
 Claude Code runs it at the end of every agent turn, with the hook's JSON on stdin. When
-the closing message hands the PM something his rules settle, it prints a ``block``
-decision whose reason is the stand-in's instruction, and the agent keeps working.
-Otherwise it prints nothing and the turn ends. Every judgement is a line in
+the closing message hands the user something their rules settle, it writes the start
+gate's marker for the session (slice 268, D1), then prints a ``block`` decision whose
+reason is the stand-in's instruction, and the agent keeps working. Otherwise it prints
+nothing and the turn ends. Every judgement is a line in
 ``<logs>/stand-in/<day>.jsonl``.
 
-A failure (no model, a timeout, an unreadable reply) is one line on stderr and exit 1,
-which Claude Code shows without stopping the session; the turn ends as it would have.
+A failure (no model, a timeout, an unreadable reply, a marker that cannot be written)
+is one line on stderr and exit 1, which Claude Code shows without stopping the session;
+the turn ends as it would have.
 CLI-only: no ``OperationName``, no tool, no ``-j``.
 """
 
@@ -21,13 +23,24 @@ import subprocess
 import sys
 import tempfile
 from datetime import UTC, datetime, timedelta
+from importlib.metadata import PackageNotFoundError
 from pathlib import Path
-from typing import Any, Final, cast
+from typing import Any, Final
 
-from amoeba.config.home import claude_home, logs_dir, state_layout, user_home
+from amoeba.config.home import (
+    AmoebaHomeError,
+    claude_home,
+    logs_dir,
+    state_home,
+    state_layout,
+    user_home,
+)
 from amoeba.operations.pm_requests import (
     agent_words_before_last_request,
+    last_agent_words,
+    last_pm_entry_id,
     recent_pm_requests,
+    transcript_newest_first,
 )
 from amoeba.operations.stand_in import (
     CHILD_ENV_VAR,
@@ -40,6 +53,7 @@ from amoeba.operations.stand_in import (
     read_verdict,
     reason_for,
 )
+from amoeba.operations.start_marker import MarkerError, write_marker
 from amoeba.store.errors import StoreError
 from amoeba.store.standing import list_standing
 from amoeba.wiring import open_store
@@ -75,44 +89,10 @@ def register_stand_in(commands: Any) -> argparse.ArgumentParser:
     return parser
 
 
-def _text_blocks(entry: object) -> list[str]:
-    """The text blocks of one transcript entry's message; none for any other shape."""
-    if not isinstance(entry, dict):
-        return []
-    message = cast("dict[str, Any]", entry).get("message")
-    content = (
-        cast("dict[str, Any]", message).get("content")
-        if isinstance(message, dict)
-        else None
-    )
-    if not isinstance(content, list):
-        return []
-    texts: list[str] = []
-    for block in cast("list[Any]", content):
-        if isinstance(block, dict):
-            typed = cast("dict[str, Any]", block)
-            if typed.get("type") == "text" and isinstance(typed.get("text"), str):
-                texts.append(typed["text"])
-    return texts
-
-
-def _last_message_from_transcript(transcript_path: str) -> str:
-    """The text of the last assistant entry in a session transcript (JSONL)."""
-    last = ""
-    with Path(transcript_path).open(encoding="utf-8") as transcript:
-        for line in transcript:
-            try:
-                entry = json.loads(line)
-            except json.JSONDecodeError:
-                continue  # a partly written last line; earlier entries still count
-            if not isinstance(entry, dict):
-                continue
-            if cast("dict[str, Any]", entry).get("type") != "assistant":
-                continue
-            texts = _text_blocks(cast("object", entry))
-            if any(texts):
-                last = "\n".join(texts)
-    return last
+def _transcript_path(hook_input: dict[str, Any]) -> Path | None:
+    """The session transcript the hook names, or ``None`` when it names none."""
+    transcript_path = hook_input.get("transcript_path")
+    return Path(transcript_path) if isinstance(transcript_path, str) else None
 
 
 def closing_message(hook_input: dict[str, Any]) -> str:
@@ -120,10 +100,10 @@ def closing_message(hook_input: dict[str, Any]) -> str:
     direct = hook_input.get("last_assistant_message")
     if isinstance(direct, str) and direct.strip():
         return direct
-    transcript_path = hook_input.get("transcript_path")
-    if not isinstance(transcript_path, str):
+    path = _transcript_path(hook_input)
+    if path is None:
         raise StandInError("the hook gave no closing message and no transcript path")
-    return _last_message_from_transcript(transcript_path)
+    return last_agent_words(transcript_newest_first(path)) or ""
 
 
 def _read_if_file(path: Path) -> str:
@@ -226,21 +206,12 @@ def write_log(record: dict[str, Any]) -> None:
             old.unlink(missing_ok=True)
 
 
-def _transcript_newest_first(hook_input: dict[str, Any]) -> list[str]:
-    """The session transcript's lines, newest first; none when the hook names none."""
-    transcript_path = hook_input.get("transcript_path")
-    if not isinstance(transcript_path, str):
-        return []
-    lines = Path(transcript_path).read_text(encoding="utf-8").splitlines()
-    lines.reverse()
-    return lines
-
-
 def judge(hook_input: dict[str, Any]) -> Judgement | None:
     """The judgement for one turn's end, or ``None`` when there is nothing to judge."""
     if hook_input.get("stop_hook_active"):
         return None  # one stand-in decision per stop: the agent's next end goes through
-    newest_first = _transcript_newest_first(hook_input)
+    path = _transcript_path(hook_input)
+    newest_first = [] if path is None else transcript_newest_first(path)
     message = closing_message(hook_input)
     if not hands_off(message):
         return None
@@ -271,6 +242,28 @@ def judge(hook_input: dict[str, Any]) -> Judgement | None:
     return judgement
 
 
+def _mark_continued_turn(hook_input: dict[str, Any]) -> None:
+    """Write the start gate's marker for the session whose turn is being kept going.
+
+    The transcript is read now, after the model has replied, and its newest message of
+    the user's is the marker's baseline. A message already in it, one sent while the
+    model judged included, does not end the marker; one written to it later does.
+
+    Raises:
+        StandInError: No transcript path, or no newest message of the user's with an
+            id in it.
+        MarkerError: The hook gave no usable session id.
+        OSError: The transcript could not be read, or the marker written.
+    """
+    path = _transcript_path(hook_input)
+    entry_id = None if path is None else last_pm_entry_id(path)
+    if entry_id is None:
+        raise StandInError(
+            "no message of the user's with an id to mark the start gate with"
+        )
+    write_marker(state_home(), hook_input.get("session_id"), entry_id)
+
+
 def run_stand_in() -> int:
     """Read the hook's input, judge, print the decision; the process exit code."""
     if os.environ.get(CHILD_ENV_VAR):
@@ -278,11 +271,20 @@ def run_stand_in() -> int:
     try:
         hook_input = json.loads(sys.stdin.read())
         judgement = judge(hook_input)
-    except (StandInError, OSError, json.JSONDecodeError) as error:
+        if judgement is None or judgement.verdict is not Verdict.SETTLED:
+            return EXIT_OK
+        _mark_continued_turn(hook_input)  # before the block: no ungated continuing
+    except (
+        StandInError,
+        MarkerError,
+        AmoebaHomeError,
+        PackageNotFoundError,  # no install record to choose the default home by
+        OSError,
+        json.JSONDecodeError,
+    ) as error:
         # The process boundary: report once, and let the turn end as it would have.
         sys.stderr.write(f"amoeba stand-in: {error}\n")
         return EXIT_FAILED
-    if judgement is not None and judgement.verdict is Verdict.SETTLED:
-        decision = {"decision": "block", "reason": reason_for(judgement.text)}
-        sys.stdout.write(json.dumps(decision))
+    decision = {"decision": "block", "reason": reason_for(judgement.text)}
+    sys.stdout.write(json.dumps(decision))
     return EXIT_OK

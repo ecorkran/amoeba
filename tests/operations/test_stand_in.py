@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
 
 from amoeba.operations.stand_in import (
     ANSWERED_MAX_CHARS,
+    INSTRUCTIONS,
     MESSAGE_MAX_CHARS,
     REQUEST_MAX_CHARS,
     Verdict,
@@ -121,9 +124,9 @@ def test_the_judge_is_told_it_never_starts_work_the_pm_did_not_ask_for() -> None
         cwd="/r",
     )
 
-    assert "You never start work he did not ask for" in prompt
+    assert "You never start work they did not ask for" in prompt
     assert "summary or context restore" in prompt
-    assert "never a request from him" in prompt
+    assert "never a request from them" in prompt
 
 
 def test_the_judge_is_shown_what_the_pms_last_message_answered() -> None:
@@ -140,8 +143,8 @@ def test_the_judge_is_shown_what_the_pms_last_message_answered() -> None:
     answered = prompt.index("Want me to start on 264?")
     assert prompt.index("yes, go ahead") < answered
     assert answered < prompt.index("The agent's closing message")
-    assert "approves what that message asked him, and only that" in prompt
-    assert "is the agent's plan, never his request" in prompt
+    assert "approves what that message asked them, and only that" in prompt
+    assert "is the agent's plan, never their request" in prompt
 
 
 def test_a_long_answered_message_keeps_its_end_where_the_question_is() -> None:
@@ -170,17 +173,17 @@ def test_a_first_message_is_shown_as_answering_nothing() -> None:
         cwd="/r",
     )
 
-    assert "(nothing: it was the first thing he said to this session)" in prompt
+    assert "(nothing: it was the first thing the user said to this session)" in prompt
 
 
 def test_the_reason_is_the_stand_ins_own_word_and_never_the_pms() -> None:
     reason = reason_for("Run it.")
 
     assert reason.startswith("Amoeba's stand-in")
-    assert "not a message from the PM" in reason
-    assert "standing in for the PM" not in reason
+    assert "not a message from the user" in reason
+    assert "standing in for the user" not in reason
     assert "Run it." in reason
-    assert "work the PM did not ask you for" in reason
+    assert "work the user did not ask you for" in reason
 
 
 def test_the_judge_is_told_to_speak_as_itself_and_name_what_settles_it() -> None:
@@ -194,5 +197,28 @@ def test_the_judge_is_told_to_speak_as_itself_and_name_what_settles_it() -> None
         cwd="/r",
     )
 
-    assert "You speak as yourself and never as him" in prompt
+    assert "You speak as yourself and never as them" in prompt
     assert "name what settles it" in prompt
+
+
+@pytest.mark.parametrize("answered", [None, "Want me to start on 264?"])
+def test_the_stand_ins_texts_say_the_user(answered: str | None) -> None:
+    prompt = build_prompt(
+        requests=["first", "second"],
+        answered=answered,
+        message="m",
+        rules="",
+        memory="",
+        standing="",
+        cwd="/r",
+    )
+
+    for text in (prompt, reason_for("x")):
+        # The phrase agents write stays: the instructions quote it.
+        rest = text.replace("PM decision", "")
+        assert re.findall(r"\b(pm|he|his|him)\b", rest, re.IGNORECASE) == []
+
+
+def test_the_judge_is_told_that_starting_work_is_the_users() -> None:
+    assert "asks whether to start something" in INSTRUCTIONS
+    assert "a resume included, is still yours to settle" in INSTRUCTIONS

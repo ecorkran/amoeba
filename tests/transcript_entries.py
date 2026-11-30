@@ -7,6 +7,7 @@ Each carries the fields Claude Code wrote in a real session transcript on 2026-1
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Any
 
 
@@ -117,11 +118,56 @@ def pm_prompt_from_the_ide(text: str, uuid: str) -> dict[str, Any]:
     return entry
 
 
+def pm_image_only(uuid: str) -> dict[str, Any]:
+    """A message from the PM that is a pasted image and no text."""
+    entry = pm_prompt("", uuid)
+    entry["message"]["content"] = [
+        {
+            "type": "image",
+            "source": {"type": "base64", "media_type": "image/png", "data": "iVBORw0K"},
+        }
+    ]
+    return entry
+
+
+def pm_harness_only(uuid: str) -> dict[str, Any]:
+    """An entry with human origin that holds only a block the IDE wrote."""
+    return pm_prompt(
+        "<ide_opened_file>The user opened /a/b.toml in the IDE.</ide_opened_file>",
+        uuid,
+    )
+
+
 def transcript_lines(*entries: dict[str, Any]) -> list[str]:
-    """``entries`` as transcript lines, oldest first, in Claude Code's compact form."""
-    return [json.dumps(entry, separators=(",", ":")) for entry in entries]
+    """``entries`` as transcript lines, oldest first, in Claude Code's compact form:
+    characters outside ASCII are written raw."""
+    return [
+        json.dumps(entry, separators=(",", ":"), ensure_ascii=False)
+        for entry in entries
+    ]
 
 
 def newest_first(*entries: dict[str, Any]) -> list[str]:
     """``entries`` (given oldest first) as transcript lines, newest first."""
     return list(reversed(transcript_lines(*entries)))
+
+
+def write_transcript(path: Path, *entries: dict[str, Any], tail: bytes = b"") -> Path:
+    """Write ``entries`` (oldest first) as the transcript file at ``path``; ``tail`` is
+    a last line still being written."""
+    lines = [line.encode("utf-8") for line in transcript_lines(*entries)]
+    path.write_bytes(b"\n".join([*lines, tail] if tail else lines))
+    return path
+
+
+def _cut_line(text: str, before: str, keep: int) -> bytes:
+    """A PM prompt's line cut ``keep`` bytes into ``before``, part of its ``text``."""
+    [line] = transcript_lines(pm_prompt(text, "cut-1"))
+    raw = line.encode("utf-8")
+    return raw[: raw.index(before.encode("utf-8")) + keep]
+
+
+#: A PM message's line cut short in the middle of its text.
+CUT_SHORT_LINE: bytes = _cut_line("run the whole review", "whole", 2)
+#: The same, cut after the first of the three bytes of an em dash.
+CUT_MID_CHARACTER: bytes = _cut_line("go \u2014 now", "\u2014", 1)
