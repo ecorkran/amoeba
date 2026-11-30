@@ -220,11 +220,12 @@ If the probe shows a `-p` prompt entry has no human origin, or a Stop `block` do
 
 **Commit**: `test: add the live start-gate test`
 
-- [ ] **Task 14: Docs, changelog and full validation** (effort 1)
-  - [ ] `docs/cli-contract.md`: add a section `## amoeba-start-gate (the start gate hook, slice 268)`: what it refuses (the D2 table), the marker path and how it ends (D1's four ways and the stated dead end), the failure behavior (exit 1, command runs), and the entry to add under `hooks.PreToolUse` in `~/.claude/settings.json`, exactly D5's JSON, with "Removing the gate is deleting that entry" and that a timed-out hook does not block the command.
-  - [ ] In the same section, the check that the gate is live and its silent-off failure: `command -v amoeba-start-gate` must print a path in the shell Claude Code starts from. If it does not, the hook fails with "command not found" (exit 127, a non-blocking hook error Claude Code shows) and start commands run ungated; clear it by installing amoeba (`uv tool install amoeba-ai`) or by giving the script's full path in the entry.
-  - [ ] `CHANGELOG.md` `[Unreleased]`: one line for the gate (Added), one for the stand-in's start rule and "the user" wording (Changed).
-  - [ ] Full pass: `uv run ruff format`, `uv run ruff check`, `uv run pyright`, `uv run pytest` (default tier), all clean. Fix anything found in the task that owns it.
-  - [ ] Every design Success Criteria line is covered by a passing test from Tasks 2, 4, 6, 7, 9, 10, 11, 12 or 13.
+- [x] **Task 14: Docs, changelog and full validation** (effort 1)
+  - [x] `docs/cli-contract.md`: add a section `## amoeba-start-gate (the start gate hook, slice 268)`: what it refuses (the D2 table), the marker path and how it ends (D1's four ways and the stated dead end), the failure behavior (exit 1, command runs), and the entry to add under `hooks.PreToolUse` in `~/.claude/settings.json`, exactly D5's JSON, with "Removing the gate is deleting that entry" and that a timed-out hook does not block the command.
+  - [x] In the same section, the check that the gate is live and its silent-off failure: `command -v amoeba-start-gate` must print a path in the shell Claude Code starts from. If it does not, the hook fails with "command not found" (exit 127, a non-blocking hook error Claude Code shows) and start commands run ungated; clear it by installing amoeba (`uv tool install amoeba-ai`) or by giving the script's full path in the entry.
+  - [x] `CHANGELOG.md` `[Unreleased]`: one line for the gate (Added), one for the stand-in's start rule and "the user" wording (Changed).
+  - [x] Full pass: `uv run ruff format`, `uv run ruff check`, `uv run pyright`, `uv run pytest` (default tier), all clean. Fix anything found in the task that owns it.
+  - [x] Every design Success Criteria line is covered by a passing test from Tasks 2, 4, 6, 7, 9, 10, 11, 12 or 13.
+  - Note (20261130): also named start-gate markers in the pruning text of docs/store-contract.md and docs/config-contract.md; in tests/cli/test_start_gate_command.py (Task 6's file) the raw U+2028 byte is now written as the ` ` escape (same string).
 
 **Commit**: `docs: document the start gate hook entry and changelog`

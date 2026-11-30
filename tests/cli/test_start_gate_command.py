@@ -139,7 +139,7 @@ def test_another_command_runs_and_the_marker_stands(
         pm_prompt("run it", "new"),
         pm_mid_turn("run it", "new"),
         pm_image_only("new"),
-        pm_prompt("run it", "new"),
+        pm_prompt("run\u2028it", "new"),
     ],
     ids=["typed", "queued", "image-only", "u2028"],
 )

@@ -569,7 +569,8 @@ no longer counts, so the next `send` wakes again.
 
 Pruning (`prune_after_days`, run by `handle_pause` and `status`) removes only files:
 answering scratch and logs of settled or orphaned answering runs, resume logs of runs
-with no open question, calls-log day files, and other old files under `logs/`. Anything
+with no open question, calls-log day files, other old files under `logs/`, and old
+start-gate markers under `start-gate/` (see `cli-contract.md`). Anything
 tied to an open question is kept at any age. Store rows are never pruned: they are the
 record, and the sweep, `dismiss` and set-up removal bound how many are open.
 

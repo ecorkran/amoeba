@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - `status` and `list` open with a **Here** line saying what the directory is: a member and its program, a project in no program (with `amoeba add` to register it), or no Context Forge project. The result gains `here`; door version 4, so joined machines and the hub upgrade together.
+- Slice 268: the start gate, `amoeba-start-gate`. While a turn is continuing on the stand-in's answer, this `Bash` hook refuses `sq run`, `sq review` and `cf build` until the user types again. Add it by hand to `~/.claude/settings.json`; see `docs/cli-contract.md`.
+
+### Changed
+
+- The stand-in never answers "should I start this?": starting work takes the user's own words. Its texts say "the user" instead of "the PM" and "he".
 
 ## [0.2.11] - 2026-11-29
 
