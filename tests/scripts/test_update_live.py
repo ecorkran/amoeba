@@ -300,9 +300,32 @@ def test_a_version_not_on_pypi_is_an_update_error_not_a_traceback(
         raise subprocess.CalledProcessError(1, command)
 
     monkeypatch.setattr(update_live.subprocess, "run", uv_fails)
+    waits: list[float] = []
+    monkeypatch.setattr(update_live.time, "sleep", waits.append)
 
     with pytest.raises(update_live.UpdateError, match="on PyPI yet"):
         update_live._uv_install(update_live.install_spec(VERSION))  # pyright: ignore[reportPrivateUsage]
+    assert len(waits) == update_live.INSTALL_ATTEMPTS - 1
+
+
+def test_an_index_that_lags_the_release_is_retried_until_it_installs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    tries: list[list[str]] = []
+
+    def uv_lags_twice(command: list[str], **_: object) -> None:
+        tries.append(command)
+        if len(tries) <= 2:
+            raise subprocess.CalledProcessError(1, command)
+
+    monkeypatch.setattr(update_live.subprocess, "run", uv_lags_twice)
+    waits: list[float] = []
+    monkeypatch.setattr(update_live.time, "sleep", waits.append)
+
+    update_live._uv_install(update_live.install_spec(VERSION))  # pyright: ignore[reportPrivateUsage]
+
+    assert len(tries) == 3
+    assert waits == [update_live.INSTALL_RETRY_SECONDS] * 2
 
 
 def _schema_ten_store(path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

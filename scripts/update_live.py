@@ -46,6 +46,7 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import time
 import tomllib
 from collections.abc import Callable
 from contextlib import closing
@@ -108,6 +109,12 @@ SELECT_MACHINE_RUNS_NAMES = (
     "SELECT machines.name FROM machine_runs "
     "JOIN machines ON machines.machine_id = machine_runs.machine_id"
 )
+
+
+#: Tries at ``uv tool install`` before the update gives up, and the wait between them:
+#: two minutes in all, longer than the index lag seen after a release.
+INSTALL_ATTEMPTS = 7
+INSTALL_RETRY_SECONDS = 20
 
 
 class UpdateError(Exception):
@@ -464,16 +471,32 @@ def update(version: str, previous: str, steps: Steps, now: datetime) -> list[str
 
 
 def _uv_install(spec: str) -> None:
-    # --refresh: right after a release the index can lag a cached listing.
-    try:
-        subprocess.run(
-            ["uv", "tool", "install", "--force", "--reinstall", "--refresh", spec],
-            check=True,
-        )
-    except subprocess.CalledProcessError as error:
-        raise UpdateError(
-            f"uv could not install {spec} (is it on PyPI yet?): exit {error.returncode}"
-        ) from error
+    """Install ``spec``, retrying while PyPI's index catches up with a new release.
+
+    Right after a release the JSON API can show the version before the simple index
+    lists it, so the first install fails though the release is out (seen on 0.2.12 and
+    0.2.14). After ``INSTALL_ATTEMPTS`` failures it is an ``UpdateError``.
+    """
+    for attempt in range(1, INSTALL_ATTEMPTS + 1):
+        try:
+            # --refresh: never trust a cached listing of the index.
+            subprocess.run(
+                ["uv", "tool", "install", "--force", "--reinstall", "--refresh", spec],
+                check=True,
+            )
+            return
+        except subprocess.CalledProcessError as error:
+            if attempt == INSTALL_ATTEMPTS:
+                raise UpdateError(
+                    f"uv could not install {spec} after {attempt} tries "
+                    f"(is it on PyPI yet?): exit {error.returncode}"
+                ) from error
+            # Not swallowed: the loop tries again, and the last failure raises.
+            print(
+                f"install failed (try {attempt} of {INSTALL_ATTEMPTS}); the index may "
+                f"lag the release, trying again in {INSTALL_RETRY_SECONDS}s"
+            )
+            time.sleep(INSTALL_RETRY_SECONDS)
 
 
 def tool_command(name: str) -> str:
