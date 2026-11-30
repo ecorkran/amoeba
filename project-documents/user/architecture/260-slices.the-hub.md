@@ -260,26 +260,26 @@ Slices 264, 265 and 266 were one slice, 264, until 20261127. Its design ran to 1
 10. [ ] **(269) Readable Status and List** — `status` and `list` print aligned tables the way `cf` does, say what they cover, and stop waiting on other tools one at a time. Added by the PM 20261130, after `amoeba status` and `amoeba list` in a member checkout each took about four seconds and printed the same hard-to-read block. Closes `ecorkran/amoeba#44` and `ecorkran/amoeba#40`.
    - **Tables.** Every section whose rows share fields prints a header, a rule and one aligned row per item, modelled on `cf list slices`: live sessions, requests, runs on other machines, and the `list members`, `list programs`, `list dependencies` and `list standing` views. Paths are shortened with `~`. A value that is the same on every row (default rules) is said once under the table. Status marks and color follow `cf`, and color is off when output is not a terminal.
    - **Scope is named.** The **Here** line stays first. Each section title says what it covers: one program by id, or every program. A reader never has to know the scope rule to tell which sessions they are looking at.
-   - **Behind the hub folds in.** A session's client version is a column in the sessions table, marked when it is behind the hub's door. The separate section becomes one line under the table giving the upgrade command and the restart. Unplaced runs stay one line with the count and the command that lists them.
-   - **Bare `list` is a list.** `amoeba list` with no subject prints the members table for the scope. "What needs you" belongs to `status` alone. `list --all` keeps adding what settled recently, as a table.
-   - **Speed.** `status` and `list` make their `sq` and `cf` calls at the same time, not one after another, and make no `cf` call whose answer another call already gave. Measured 20261130 in a member checkout: 3.5s, of which one `sq runs list --json` call is 1.4s, seven `cf` calls are 1.2s and Amoeba's imports are 0.3s. Squadron's own start-up time (1.3s for `sq --version`) is Squadron's to change and is not part of this slice.
+   - **Behind the hub folds in.** A session's client version is a column in the sessions table, marked when it is behind the hub's door. The separate section becomes one line under the table giving the upgrade command and the restart. Unplaced runs stay one line with the count and the command that lists them, `amoeba status --all`.
+   - **Bare `list` is a list.** `amoeba list` with no subject prints the members table for the scope. "What needs you" belongs to `status` alone, and so do the sweeps and the run report that bare `list` used to make. `list --all` keeps adding what settled recently, as a table. Each unplaced run and the other runs, which `list --all` used to print, move to `status --all` (slice design, D6).
+   - **Speed.** `status` makes its `sq` and `cf` calls at the same time where one does not need another's answer, and makes no `cf` call whose answer another call already gave. The run-directory lookups need the `sq` listing first, so the time is the listing plus one lookup (slice design, D7). Bare `list` no longer calls `sq`. Measured 20261130 in a member checkout: 3.5s, of which one `sq runs list --json` call is 1.4s, seven `cf` calls are 1.2s and Amoeba's imports are 0.3s. Squadron's own start-up time (1.3s for `sq --version`) is Squadron's to change and is not part of this slice.
    - **Help.** `amoeba --help` and every subcommand's `--help` follow `cf --help`: a usage line, a one-line description, an options block, and one aligned line per command.
-   - **JSON.** `-j/--json` output is unchanged for every command except bare `list`, whose result becomes the members view. Exit codes are unchanged.
+   - **JSON.** `-j/--json` output is unchanged for every command except bare `list`, whose result becomes the members view. Because that reply changes, the door version is raised. Exit codes are unchanged.
    - **Documents.** `docs/cli-contract.md` is brought in line.
 
-   **Value:** User value. One look at `status` or `list` tells the user what is live and what needs them, and the answer comes back in well under half the time.
+   **Value:** User value. One look at `status` or `list` tells the user what is live and what needs them, and `status` comes back in about two thirds of the time; what is left is Squadron's own start-up.
    **Success Criteria:**
    - `amoeba status` in a fixture member checkout prints the Here line, then sections whose titles name the program, with sessions in one aligned table that has a client version column.
    - A fixture session on an older door version is marked in that column, and one line under the table gives the upgrade command. No **Behind the hub** section is printed.
    - `amoeba list` with no subject prints the members table, and `amoeba list members`, `programs`, `dependencies` and `standing` each print one row per item under a header.
-   - With fixture `sq` and `cf` executables that each sleep a fixed time, `status` finishes in about the time of the slowest one, not the sum, and the count of `cf` calls is asserted.
+   - With fixture `sq` and `cf` executables that each sleep a fixed time, `status` finishes in about the `sq` time plus one `cf` time, not the sum, and the count of `cf` calls is asserted.
    - A call that fails or times out is reported as it is today while the others still finish.
    - `-j` output of `status` and of every `list` subject is byte-for-byte what it was before the slice.
    - Piped output carries no color codes.
    - `amoeba --help` and each subcommand's help match the `cf` layout.
 
    **Dependencies:** 263 (the sessions and behind-the-hub sections it reshapes). None of 264 to 267. 267 adds a programs column to the members table; whichever of the two is built second makes that change.
-   **Interfaces:** Changes the text output of `status` and `list` and the JSON of bare `list`. Nothing else reads either.
+   **Interfaces:** Changes the text output of `status` and `list`, the JSON of bare `list` and the door version. Nothing else reads either.
    **Risk Level:** Low. Rendering and call order change; the store, the door and the operations' results do not.
    **Relative Effort:** 3
 
