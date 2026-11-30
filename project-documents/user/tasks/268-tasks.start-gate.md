@@ -10,7 +10,7 @@ projectState: The stand-in (Stop hook, `amoeba stand-in`) settles agents' hand-o
   it. Nothing gates start commands.
 dateCreated: 20261130
 dateUpdated: 20261130
-status: not_started
+status: in_progress
 turns: 44
 promptTokens: 3800450
 cachedTokens: 3668396
@@ -60,28 +60,29 @@ Each implementation task ends with `uv run ruff format`, `uv run ruff check`, `u
 
 ## Tasks
 
-- [ ] **Task 1: Start-command matching, `operations/start_gate.py`** (effort 3)
-  - [ ] Create `src/amoeba/operations/start_gate.py`, standard library only. Module docstring states the purpose and that it errs toward refusing.
-  - [ ] Define the D2 table once, as module-level constants: one frozen dataclass per rule (`program`, `subcommand`, free flags, flags that force a start, and for `sq review` the free next word `list`). A start-forcing flag wins over a free flag. Rules:
-    - [ ] `sq run`: free with `--resume`, `-r`, `--status`, `--dry-run`, `--validate`, `--explain`, `--help`; a start whenever `--instructions`, `--decision`, `--item`, `--flagged`, `--from` or `--replay` is present, even with `--resume`. A plain resume stays free on D2's stated basis: it is squadron's retry of the stopped step, continuing a run the user already started. `--producer-only`, `--max-cost`, `--param`, `--step-done` and `--verdict` were checked against squadron on 20261130 and pick no new work on a resume (`--producer-only` is ignored there: the stored run's setting applies): not in the list.
-    - [ ] `sq review`: free when the word after `review` is `list`, or `--help` is present.
-    - [ ] `cf build`: free with `--help` or `-h`.
-  - [ ] Public function `is_start_command(command: str) -> bool`, per D2:
-    - [ ] Split the command on `\n` into lines.
-    - [ ] Split each line into words with `lexer = shlex.shlex(line, posix=False, punctuation_chars="();<>|&`")`, then `lexer.whitespace_split = True` and `lexer.commenters = ""`. These settings are required: without `whitespace_split`, `fix#12` splits at `#`; `posix=False` keeps the quotes so step 3 can see them; the backtick in `punctuation_chars` keeps `` `sq run x` `` split. On `ValueError` (broken quoting) fall back to `line.split()`.
-    - [ ] Drop a comment: a word that starts with `#` (a quoted word starts with its quote, so it never counts) and everything after it on that line. Then strip the surrounding quotes from each remaining word.
-    - [ ] A quoted word holding spaces is split once more with the same splitter, so `bash -c "sq run p56 264"` is seen.
-    - [ ] Separators: `;`, `&`, `&&`, `|`, `||`, `(`, `)`, `` ` `` and the line end.
-    - [ ] A match is a word whose last path part (`PurePosixPath(word).name`) equals a rule's program, followed by the rule's subcommand. Matched anywhere in the line (`uv run sq run`, `cd x && sq run`, `/path/to/sq run`).
-    - [ ] Flags count only from the match to the next separator. A flag is compared by its part before any `=` (`--instructions=x`, `--resume=id`).
-    - [ ] The command is a start if any match on any line is a start.
-  - [ ] Keep functions under ~50 lines; split the splitter, comment removal and rule evaluation into helpers.
+- [x] **Task 1: Start-command matching, `operations/start_gate.py`** (effort 3)
+  - [x] Create `src/amoeba/operations/start_gate.py`, standard library only. Module docstring states the purpose and that it errs toward refusing.
+  - [x] Define the D2 table once, as module-level constants: one frozen dataclass per rule (`program`, `subcommand`, free flags, flags that force a start, and for `sq review` the free next word `list`). A start-forcing flag wins over a free flag. Rules:
+    - [x] `sq run`: free with `--resume`, `-r`, `--status`, `--dry-run`, `--validate`, `--explain`, `--help`; a start whenever `--instructions`, `--decision`, `--item`, `--flagged`, `--from` or `--replay` is present, even with `--resume`. A plain resume stays free on D2's stated basis: it is squadron's retry of the stopped step, continuing a run the user already started. `--producer-only`, `--max-cost`, `--param`, `--step-done` and `--verdict` were checked against squadron on 20261130 and pick no new work on a resume (`--producer-only` is ignored there: the stored run's setting applies): not in the list.
+    - [x] `sq review`: free when the word after `review` is `list`, or `--help` is present.
+    - [x] `cf build`: free with `--help` or `-h`.
+  - [x] Public function `is_start_command(command: str) -> bool`, per D2:
+    - [x] Split the command on `\n` into lines.
+    - [x] Split each line into words with `lexer = shlex.shlex(line, posix=False, punctuation_chars="();<>|&`")`, then `lexer.whitespace_split = True` and `lexer.commenters = ""`. These settings are required: without `whitespace_split`, `fix#12` splits at `#`; `posix=False` keeps the quotes so step 3 can see them; the backtick in `punctuation_chars` keeps `` `sq run x` `` split. On `ValueError` (broken quoting) fall back to `line.split()`.
+    - [x] Drop a comment: a word that starts with `#` (a quoted word starts with its quote, so it never counts) and everything after it on that line. Then strip the surrounding quotes from each remaining word.
+    - [x] A quoted word holding spaces is split once more with the same splitter, so `bash -c "sq run p56 264"` is seen.
+    - [x] Separators: `;`, `&`, `&&`, `|`, `||`, `(`, `)`, `` ` `` and the line end.
+    - [x] A match is a word whose last path part (`PurePosixPath(word).name`) equals a rule's program, followed by the rule's subcommand. Matched anywhere in the line (`uv run sq run`, `cd x && sq run`, `/path/to/sq run`).
+    - [x] Flags count only from the match to the next separator. A flag is compared by its part before any `=` (`--instructions=x`, `--resume=id`).
+    - [x] The command is a start if any match on any line is a start.
+  - [x] Keep functions under ~50 lines; split the splitter, comment removal and rule evaluation into helpers.
+  - Note: three small additions beyond the text above, each so a start is not missed (design D2 updated to match): (1) a `#` word inside a quote opened mid-word (`--grep="see # 12"`) is not a comment, found by tracking open quotes along the line; (2) a redirection (`2>&1`, `&>`) is not a separator, while a punctuation run such as `);` still is; (3) a command with `\` line continuations is also read with each joined, and is a start if either reading is.
 
-- [ ] **Task 2: Tests for start-command matching** (effort 2)
-  - [ ] Create `tests/operations/test_start_gate.py`, parametrized.
-  - [ ] Starts (each from the design's Success Criteria and D2): `sq run p56 264`, `uv run sq run p56 264`, `cd x && sq run p56 264`, `bash -c "sq run p56 264"`, `$(sq run p56 264)`, `` echo `sq run x` ``, `/path/to/sq run p56 264`, `sq run x # --help`, `git commit -m "# fix" && sq run x`, `git commit -m fix#12 && sq run x`, `sq review code 268`, `sq run --resume id --instructions "x"`, `sq run --resume id --instructions=x`, `sq run --resume id --item 3`, `sq run x || echo --help`, `sq run x & echo --help`, `"sq run x\nls --help"`, `echo "sq run x"`, `cf build`, and a command with broken quoting holding `sq run`.
-  - [ ] Free: `sq run --resume id`, `sq run --resume=id`, `sq run -r id`, `sq run --resume id --producer-only`, `sq run --status latest`, `sq run --dry-run p56 264`, `sq run --help`, `sq review list`, `sq review --help`, `cf build --help`, `cf build -h`, `cf status`, `ls`, `echo fix#12`, an empty string.
-  - [ ] All pass.
+- [x] **Task 2: Tests for start-command matching** (effort 2)
+  - [x] Create `tests/operations/test_start_gate.py`, parametrized.
+  - [x] Starts (each from the design's Success Criteria and D2): `sq run p56 264`, `uv run sq run p56 264`, `cd x && sq run p56 264`, `bash -c "sq run p56 264"`, `$(sq run p56 264)`, `` echo `sq run x` ``, `/path/to/sq run p56 264`, `sq run x # --help`, `git commit -m "# fix" && sq run x`, `git commit -m fix#12 && sq run x`, `sq review code 268`, `sq run --resume id --instructions "x"`, `sq run --resume id --instructions=x`, `sq run --resume id --item 3`, `sq run x || echo --help`, `sq run x & echo --help`, `"sq run x\nls --help"`, `echo "sq run x"`, `cf build`, and a command with broken quoting holding `sq run`.
+  - [x] Free: `sq run --resume id`, `sq run --resume=id`, `sq run -r id`, `sq run --resume id --producer-only`, `sq run --status latest`, `sq run --dry-run p56 264`, `sq run --help`, `sq review list`, `sq review --help`, `cf build --help`, `cf build -h`, `cf status`, `ls`, `echo fix#12`, an empty string.
+  - [x] All pass.
 
 **Commit**: `feat: add start-command matching for the start gate`
 
