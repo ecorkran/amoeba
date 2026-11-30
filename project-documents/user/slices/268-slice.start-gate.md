@@ -101,6 +101,8 @@ Removing the gate is deleting that entry. A timed-out `PreToolUse` hook does not
 
 - With a marker set, `sq run p56 264` is refused with the gate's text; so are `uv run sq run …`, `cd x && sq run …`, `bash -c "sq run …"`, `$(sq run …)`, a full path to `sq`, `sq run x # --help`, `git commit -m "# fix" && sq run x`, `git commit -m fix#12 && sq run x`, `sq review code 268`, `sq run --resume id --instructions "x"`, `sq run --resume id --instructions=x` and `sq run --resume id --item 3`.
 - With a marker set, `sq run x || echo --help`, `sq run x & echo --help` and `sq run x` followed by `ls --help` on the next line are refused.
+- With a marker set, `\sq run x`, `s\q run x`, `s""q run x` and `"s"q run x` are refused.
+- A state home that cannot be found (a relative `AMOEBA_HOME`, no package metadata) gives the stand-in and the gate one stderr line and exit 1.
 - With a marker set, `sq run --resume id`, `sq run --status latest`, `sq review list`, `cf status` and `ls` run.
 - After a newer user entry (typed, queued, image-only, or holding U+2028) the start command runs and the marker is gone. A background-task notice, a message from another session or the stand-in's own feedback does not clear it.
 - A user message written while the stand-in was judging does not clear the marker; one written after the marker does.
@@ -133,7 +135,7 @@ uv run pytest tests/operations/test_start_gate.py tests/operations/test_start_ma
   tests/test_contract_docs.py
 ```
 
-Expected: `210 passed`. The default tier, `uv run pytest`, gave `6033 passed` (about 14 minutes) before the code review's three tests were added.
+Expected: `217 passed`. The default tier, `uv run pytest` (about 14 minutes), holds `6045` tests; all passed.
 
 ### 2. The gate by hand, in a throwaway home
 

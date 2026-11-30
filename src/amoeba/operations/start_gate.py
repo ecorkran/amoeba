@@ -23,6 +23,8 @@ QUOTES: Final = ("'", '"')
 ESCAPE: Final = "\\"
 CONTINUED_LINE: Final = "\\\n"
 FLAG_VALUE_MARK: Final = "="
+#: Deletes what the shell removes from a word: ``\sq`` and ``s""q`` both run ``sq``.
+WITHOUT_QUOTING: Final = str.maketrans("", "", "".join((*QUOTES, ESCAPE)))
 
 
 @dataclass(frozen=True)
@@ -167,9 +169,11 @@ def is_start_command(command: str) -> bool:
 
     A command with continued lines is read both ways, line by line and with each
     ``\\`` line end joined, so a flag on a continued line counts and a comment ending
-    in ``\\`` hides nothing.
+    in ``\\`` hides nothing. The joined reading is also read with every quote and
+    backslash removed, so a program word written ``s\\q`` or ``s""q`` counts.
     """
-    readings = (command, command.replace(CONTINUED_LINE, " "))
+    joined = command.replace(CONTINUED_LINE, " ")
+    readings = (command, joined, joined.translate(WITHOUT_QUOTING))
     return any(
         _line_starts_work(_line_words(line))
         for reading in dict.fromkeys(readings)

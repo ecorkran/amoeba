@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from broken_homes import BROKEN_HOMES
 from live_environment import process_environment
 from process_containment import contained_popen
 from transcript_entries import (
@@ -29,7 +30,7 @@ from transcript_entries import (
 )
 
 from amoeba.cli.start_gate_command import main
-from amoeba.config.home import HOME_VARIABLE, state_home
+from amoeba.config.home import state_home
 from amoeba.operations.start_marker import write_marker
 
 SESSION = "3f2a9c1e-0000-4000-8000-000000000001"
@@ -296,14 +297,17 @@ def test_a_missing_transcript_is_reported_and_the_marker_stands(
     assert marker.exists()
 
 
+@pytest.mark.parametrize("broken", BROKEN_HOMES)
 def test_an_unusable_home_is_reported_and_the_command_runs(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
+    broken: str,
 ) -> None:
-    monkeypatch.setenv(HOME_VARIABLE, "relative/home")
+    transcript = _transcript(tmp_path)
+    BROKEN_HOMES[broken](monkeypatch)
 
-    _assert_failed(_ask(monkeypatch, capsys, _transcript(tmp_path)))
+    _assert_failed(_ask(monkeypatch, capsys, transcript))
 
 
 #: Runs the gate on stdin, then names the heavy modules the process imported.

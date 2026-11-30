@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from broken_homes import BROKEN_HOMES
 from transcript_entries import (
     PEER_MESSAGE,
     SLASH_COMMAND_INSTRUCTIONS,
@@ -354,6 +355,27 @@ def test_a_marker_that_cannot_be_written_ends_the_turn(
     )
 
     assert (code, out) == (1, "")
+    assert len(err.splitlines()) == 1
+
+
+@pytest.mark.parametrize("broken", BROKEN_HOMES)
+def test_a_home_that_cannot_be_found_is_one_stderr_line(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+    broken: str,
+) -> None:
+    def never(prompt: str) -> Judgement:
+        raise AssertionError("the home fails before the model is asked")
+
+    monkeypatch.setattr(stand_in_command, "ask_model", never)
+    hook_input = {**_asked(tmp_path), "last_assistant_message": HANDOFF}
+    BROKEN_HOMES[broken](monkeypatch)
+
+    code, out, err = _run(monkeypatch, capsys, hook_input)
+
+    assert (code, out) == (1, "")
+    assert err.startswith("amoeba stand-in: ")
     assert len(err.splitlines()) == 1
 
 

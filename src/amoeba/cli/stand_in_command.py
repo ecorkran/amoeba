@@ -23,10 +23,12 @@ import subprocess
 import sys
 import tempfile
 from datetime import UTC, datetime, timedelta
+from importlib.metadata import PackageNotFoundError
 from pathlib import Path
 from typing import Any, Final
 
 from amoeba.config.home import (
+    AmoebaHomeError,
     claude_home,
     logs_dir,
     state_home,
@@ -272,7 +274,14 @@ def run_stand_in() -> int:
         if judgement is None or judgement.verdict is not Verdict.SETTLED:
             return EXIT_OK
         _mark_continued_turn(hook_input)  # before the block: no ungated continuing
-    except (StandInError, MarkerError, OSError, json.JSONDecodeError) as error:
+    except (
+        StandInError,
+        MarkerError,
+        AmoebaHomeError,
+        PackageNotFoundError,  # no install record to choose the default home by
+        OSError,
+        json.JSONDecodeError,
+    ) as error:
         # The process boundary: report once, and let the turn end as it would have.
         sys.stderr.write(f"amoeba stand-in: {error}\n")
         return EXIT_FAILED

@@ -14,6 +14,11 @@ STARTS = (
     "$(sq run p56 264)",
     "echo `sq run x`",
     "/path/to/sq run p56 264",
+    # The shell drops these quotes and backslashes and runs ``sq``.
+    "\\sq run p56 264",
+    "s\\q run p56 264",
+    's""q run p56 264',
+    '"s"q run p56 264',
     "sq run x # --help",
     'git commit -m "# fix" && sq run x',
     "git commit -m fix#12 && sq run x",

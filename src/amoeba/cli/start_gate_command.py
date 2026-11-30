@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import sys
 from dataclasses import dataclass
+from importlib.metadata import PackageNotFoundError
 from pathlib import Path
 from typing import Final, cast
 
@@ -153,7 +154,7 @@ def main() -> int:
             # Handled, not re-raised: a file that is not a marker gates nothing, so
             # it is removed (no later call fails on it) and reported once.
             return _failed(_remove_bad_marker(path, bad))
-    except (ValueError, OSError, AmoebaHomeError) as error:
+    except (ValueError, OSError, AmoebaHomeError, PackageNotFoundError) as error:
         # The process boundary: report once; Claude Code then runs the command.
         return _failed(error)
     if refused:
