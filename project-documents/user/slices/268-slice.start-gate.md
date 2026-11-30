@@ -64,7 +64,7 @@ Fixed in `operations/start_gate.py`:
 
 The command is first split on newlines, then each line into words with `shlex` (`punctuation_chars=True`, `commenters=''`), falling back to whitespace if the quoting is broken. Separators are `;`, `&`, `&&`, `|`, `||`, `(`, `)` and the newline. A comment is an unquoted word that starts with `#` and runs to the end of the line; a `#` inside a word (`fix#12`, a URL) is not one. A quoted word holding spaces is split once more, so `bash -c "sq run p56 264"` is seen. The pair is matched anywhere on the line, with the first word compared by its last path part, so `uv run sq run`, `cd x && sq run` and `/path/to/sq run` are caught. Flags count from the match to the next separator. It errs toward refusing: `echo "sq run x"` is refused. A flag is compared by the part before any `=`, so `--instructions=x` and `--resume=id` count; `sq` rejects abbreviated flags, so nothing else is needed.
 
-The slice plan says `sq run --resume` stays free. That holds for a plain resume; a resume that names new or redone work spends money the user did not ask for, so it is a start.
+The slice plan says `sq run --resume` stays free. That holds for a plain resume, which is squadron's retry of the stopped step: it continues a run the user already started, and on 20261129 the user said "start work is not the same as resume work". A resume that names new or redone work (instructions, a decision, chosen items) spends money the user did not ask for, so it is a start.
 
 ## D3 — The gate
 
