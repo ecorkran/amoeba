@@ -86,19 +86,19 @@ Each implementation task ends with `uv run ruff format`, `uv run ruff check`, `u
 
 **Commit**: `feat: add start-command matching for the start gate`
 
-- [ ] **Task 3: The marker, `operations/start_marker.py`** (effort 2)
-  - [ ] Create `src/amoeba/operations/start_marker.py`; imports only the standard library and `amoeba.wire.atomic_file`.
-  - [ ] Constants: `START_GATE_DIR_NAME = "start-gate"`, the session-id pattern (letters, digits, `-`, 1 to 64 characters), the marker suffix `.json`, the two field names (`session_id`, `pm_entry_id`).
-  - [ ] `StartMarker` frozen dataclass (`session_id`, `pm_entry_id`) and `MarkerError(ValueError)`.
-  - [ ] `marker_path(state_home: Path, session_id: object) -> Path`: `<state_home>/start-gate/<session_id>.json`; raises `MarkerError` when `session_id` is not a string that fully matches the pattern (`fullmatch`).
-  - [ ] `write_marker(state_home, session_id, pm_entry_id) -> Path`: JSON through `write_through_rename` with `PRIVATE_FILE_MODE` (it makes the directory). Raises `MarkerError` for a bad id; `OSError` passes up.
-  - [ ] `read_marker(path) -> StartMarker | None`: `None` when the file does not exist; `MarkerError` when it is not JSON, not an object, or a field is missing or not a string.
-  - [ ] `delete_marker(path)`: `unlink(missing_ok=True)`.
-  - [ ] Leftover state: a killed write leaves `<id>.json.tmp`; the next write of that session replaces it and prune removes it by age (Task 7). The gate never reads `.tmp` files.
+- [x] **Task 3: The marker, `operations/start_marker.py`** (effort 2)
+  - [x] Create `src/amoeba/operations/start_marker.py`; imports only the standard library and `amoeba.wire.atomic_file`.
+  - [x] Constants: `START_GATE_DIR_NAME = "start-gate"`, the session-id pattern (letters, digits, `-`, 1 to 64 characters), the marker suffix `.json`, the two field names (`session_id`, `pm_entry_id`).
+  - [x] `StartMarker` frozen dataclass (`session_id`, `pm_entry_id`) and `MarkerError(ValueError)`.
+  - [x] `marker_path(state_home: Path, session_id: object) -> Path`: `<state_home>/start-gate/<session_id>.json`; raises `MarkerError` when `session_id` is not a string that fully matches the pattern (`fullmatch`).
+  - [x] `write_marker(state_home, session_id, pm_entry_id) -> Path`: JSON through `write_through_rename` with `PRIVATE_FILE_MODE` (it makes the directory). Raises `MarkerError` for a bad id; `OSError` passes up.
+  - [x] `read_marker(path) -> StartMarker | None`: `None` when the file does not exist; `MarkerError` when it is not JSON, not an object, or a field is missing or not a string.
+  - [x] `delete_marker(path)`: `unlink(missing_ok=True)`.
+  - [x] Leftover state: a killed write leaves `<id>.json.tmp`; the next write of that session replaces it and prune removes it by age (Task 7). The gate never reads `.tmp` files.
 
-- [ ] **Task 4: Tests for the marker** (effort 1)
-  - [ ] Create `tests/operations/test_start_marker.py`: write then read round-trips; the directory is made; the file mode is `0o600`; a missing file reads `None`; not-JSON, a JSON list, and a missing field each raise `MarkerError`; `marker_path` rejects `None`, `""`, a 65-character id, `../x` and `a/b`; `delete_marker` on a missing file is silent.
-  - [ ] All pass.
+- [x] **Task 4: Tests for the marker** (effort 1)
+  - [x] Create `tests/operations/test_start_marker.py`: write then read round-trips; the directory is made; the file mode is `0o600`; a missing file reads `None`; not-JSON, a JSON list, and a missing field each raise `MarkerError`; `marker_path` rejects `None`, `""`, a 65-character id, `../x` and `a/b`; `delete_marker` on a missing file is silent.
+  - [x] All pass.
 
 **Commit**: `feat: add the start-gate marker file`
 
