@@ -20,6 +20,7 @@ from operations.status_placed import status
 from operations.status_support import CfAnswer, FakeCf, status_deps
 
 NOW = datetime(2026, 11, 29, 12, 0, tzinfo=UTC)
+HOME = Path("/home/pm")
 
 
 @pytest.fixture
@@ -82,4 +83,4 @@ def test_a_directory_outside_every_project_says_so(
 def test_the_text_opens_with_the_here_line(entry: HereEntry, expected: str) -> None:
     result = StatusResult.model_validate({"outcome": "listed", "here": entry})
 
-    assert render_waiting(result, now=NOW).splitlines()[0] == expected
+    assert render_waiting(result, now=NOW, home=HOME).splitlines()[0] == expected

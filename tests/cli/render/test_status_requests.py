@@ -1,9 +1,10 @@
-"""Requests and rejected calls in the text of ``list`` and ``status`` (slice 240,
+"""Requests and rejected calls in the text of ``status`` (slice 240,
 D11, D12)."""
 
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 from amoeba.cli.render.messages import REJECTED_CALLS_SHOWN
 from amoeba.cli.render.text import COLUMNS
@@ -23,6 +24,7 @@ from amoeba.operations.status_models import (
 from amoeba.store.vocabulary import ClosedReason, RequestState
 
 NOW = datetime(2026, 11, 14, 12, 0, tzinfo=UTC)
+HOME = Path("/home/pm")
 MEMBER = MemberName(id="id-core", name="core")
 
 
@@ -73,7 +75,7 @@ def _text(
         "notice": QUOTED_DATA_NOTICE if requests or rejected else None,
     }
     result = StatusResult.model_validate({**values, **fields})
-    return render_waiting(result, now=NOW)
+    return render_waiting(result, now=NOW, home=HOME)
 
 
 def _headings(text: str) -> list[str]:
@@ -90,7 +92,7 @@ def test_a_request_shows_age_state_direction_and_subject_below_the_notice() -> N
     assert text == (
         f"{QUOTED_DATA_NOTICE}\n\n"
         f"{NOTHING_NEEDS_YOU}\n\n"
-        "Requests\n"
+        "Requests: program trading\n"
         "  core\n"
         "    ask · to lint · open · 3h 5m\n"
         "      subject: Please add the flag\n"
@@ -129,7 +131,7 @@ def test_rejected_calls_show_the_code_and_detail() -> None:
     assert text == (
         f"{QUOTED_DATA_NOTICE}\n\n"
         f"{NOTHING_NEEDS_YOU}\n\n"
-        "Rejected calls\n"
+        "Rejected calls: program trading\n"
         "  core\n"
         "    2026-11-14 12:00 · send · unknown_recipient\n"
         "      detail: no such member 0\n"
@@ -160,8 +162,8 @@ def test_the_notice_is_once_and_first() -> None:
     assert _headings(text) == [
         QUOTED_DATA_NOTICE,
         NOTHING_NEEDS_YOU,
-        "Requests",
-        "Rejected calls",
+        "Requests: program trading",
+        "Rejected calls: program trading",
     ]
 
 
@@ -178,7 +180,9 @@ def test_the_message_sections_follow_what_this_call_closed() -> None:
 
     headings = _headings(_text(requests=(_request(),), closed_now=(closed,)))
 
-    assert headings.index("Closed by this check") < headings.index("Requests")
+    assert headings.index("Closed by this check: program trading") < headings.index(
+        "Requests: program trading"
+    )
 
 
 def test_long_prose_is_cut_inside_the_line_width() -> None:

@@ -6,6 +6,8 @@ import re
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import pytest
+
 from amoeba.answering.values import DeclineReason
 from amoeba.cli.render.style import Painter, Tone
 from amoeba.cli.render.text import COLUMNS
@@ -18,24 +20,33 @@ from amoeba.operations.decisions_models import MemberName
 from amoeba.operations.pause_class import PauseClass
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
 from amoeba.operations.reject_codes import RejectCode
+from amoeba.operations.status_machine_models import MachineEntry
 from amoeba.operations.status_models import (
     ClosedNowEntry,
+    HereEntry,
+    HereKind,
     MemberStatus,
     NextAction,
     NextOperation,
     ProgramStatus,
+    RejectedCall,
+    RequestDirection,
+    RequestEntry,
     RunEntry,
+    SessionEntry,
     StatusOutcome,
     StatusResult,
     UnplacedReason,
     UnplacedRunEntry,
     WaitingEntry,
     WaitingRunState,
+    WakeStatus,
 )
-from amoeba.store.vocabulary import ClosedReason
+from amoeba.store.vocabulary import ClosedReason, RequestState
 
 ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]*m")
 NOW = datetime(2026, 11, 14, 12, 0, tzinfo=UTC)
+HOME = Path("/home/pm")
 CHECKOUT = Path("/work/core")
 PAUSED_AT = "2026-11-14T06:48:00+00:00"
 NO_RECORD = (
@@ -102,7 +113,7 @@ def _status(
 
 
 def _text(result: StatusResult, *, expand: bool = False) -> str:
-    return render_waiting(result, now=NOW, expand=expand)
+    return render_waiting(result, now=NOW, home=HOME, expand=expand)
 
 
 ANSWER = f'      amoeba answer run-1 --paused-at {PAUSED_AT} --text "<your answer>"'
@@ -120,7 +131,7 @@ def test_a_waiting_question_alone() -> None:
     text = _text(_status(waiting=(_waiting(),)))
 
     assert text == (
-        "Waiting on you\n"
+        "Waiting on you: program trading\n"
         "  core · run-1 · 5h 12m\n"
         "    reason: answer_limit_reached: limit 3\n"
         "    question: Which limit?\n"
@@ -169,7 +180,7 @@ def test_paused_runs_the_hook_missed_show_the_last_call_and_the_command() -> Non
     text = _text(_status(runs=(run,)))
 
     assert text == (
-        "Paused, not handled\n"
+        "Paused, not handled: program trading\n"
         "  core · run-9 · the hook did not run\n"
         "    last call: 2026-11-14 11:00 skipped (not_agent_question) the pause was "
         "a gate\n"
@@ -199,7 +210,7 @@ def test_an_answer_not_delivered_has_the_command_but_no_last_call() -> None:
     text = _text(_status(runs=(run,)))
 
     assert text == (
-        "Paused, not handled\n"
+        "Paused, not handled: program trading\n"
         "  core · run-7 · an answer was recorded but not delivered\n"
         "    run it in the run's checkout:\n"
         "      cd /work/core && amoeba handle-pause run-7\n"
@@ -231,7 +242,7 @@ def test_unplaced_runs_say_how_each_clears() -> None:
     text = _text(_status(unplaced_runs=runs), expand=True)
 
     assert text == (
-        "Unplaced runs\n"
+        "Unplaced runs: this machine\n"
         "  run-a · lookup_failed\n"
         "    detail: cf exited 1\n"
         "    clears once `cf` answers; run this again:\n"
@@ -268,7 +279,7 @@ def test_unplaced_runs_with_no_record_collapse_to_a_count_by_default() -> None:
     text = _text(_status(unplaced_runs=runs))
 
     assert text == (
-        "Unplaced runs\n"
+        "Unplaced runs: this machine\n"
         "  run-a · lookup_failed\n"
         "    detail: cf exited 1\n"
         "    clears once `cf` answers; run this again:\n"
@@ -317,12 +328,12 @@ def test_sections_come_in_order_separated_by_a_blank_line() -> None:
 
     headings = [line for line in text.splitlines() if line and not line.startswith(" ")]
     assert headings == [
-        "Waiting on you",
-        "Paused, not handled",
-        "Unplaced runs",
+        "Waiting on you: program trading",
+        "Paused, not handled: program trading",
+        "Unplaced runs: this machine",
         "Problems",
     ]
-    assert "\n\nPaused, not handled\n" in text
+    assert "\n\nPaused, not handled: program trading\n" in text
 
 
 def test_what_this_call_closed_is_listed_after_the_sections() -> None:
@@ -340,7 +351,7 @@ def test_what_this_call_closed_is_listed_after_the_sections() -> None:
 
     assert text == (
         f"{NOTHING_NEEDS_YOU}\n\n"
-        "Closed by this check\n"
+        "Closed by this check: program trading\n"
         "  core · run-4 · run_moved_on: completed\n"
     )
 
@@ -356,7 +367,7 @@ def test_expand_adds_every_other_run() -> None:
 
     text = _text(result, expand=True)
 
-    assert text.split("\n\nOther runs\n")[1] == (
+    assert text.split("\n\nOther runs: program trading\n")[1] == (
         "  core\n    run-3 · running\n    run-5 · paused · waiting_on_pm\n"
     )
 
@@ -384,7 +395,7 @@ def test_the_notice_comes_first_when_a_waiting_reason_is_another_repos_text() ->
 
     text = _text(_status(waiting=(entry,), notice=QUOTED_DATA_NOTICE))
 
-    assert text.startswith(f"{QUOTED_DATA_NOTICE}\n\nWaiting on you\n")
+    assert text.startswith(f"{QUOTED_DATA_NOTICE}\n\nWaiting on you: program trading\n")
     assert text.count(QUOTED_DATA_NOTICE) == 1
 
 
@@ -392,8 +403,8 @@ def test_the_waiting_view_paints_headings_and_keeps_the_text() -> None:
     result = _status(waiting=(_waiting(),))
     painter = Painter(enabled=True)
 
-    painted = render_waiting(result, now=NOW, paint=painter)
-    plain = render_waiting(result, now=NOW)
+    painted = render_waiting(result, now=NOW, home=HOME, paint=painter)
+    plain = render_waiting(result, now=NOW, home=HOME)
 
     assert painted != plain
     assert ANSI_ESCAPE.sub("", painted) == plain
@@ -401,6 +412,122 @@ def test_the_waiting_view_paints_headings_and_keeps_the_text() -> None:
 
 
 def test_nothing_needs_you_is_painted_as_ok() -> None:
-    painted = render_waiting(_status(), now=NOW, paint=Painter(enabled=True))
+    painted = render_waiting(_status(), now=NOW, home=HOME, paint=Painter(enabled=True))
 
     assert painted == Painter(enabled=True)(NOTHING_NEEDS_YOU, Tone.OK) + "\n"
+
+
+def _full_member() -> MemberStatus:
+    """A member with something in every section about members."""
+    request = RequestEntry(
+        id="ask",
+        direction=RequestDirection.SENT,
+        other_member="id-lint",
+        other_name="lint",
+        subject="Please add the flag",
+        state=RequestState.OPEN,
+        created_at=NOW,
+        state_changed_at=NOW,
+        parent_id=None,
+        child_ids=(),
+    )
+    rejected = RejectedCall(
+        operation="send",
+        code="unknown_recipient",
+        to_ref="nobody",
+        message_id="id-1",
+        parent_id=None,
+        detail="no such member",
+        created_at=NOW,
+    )
+    session = SessionEntry(
+        client="claude-code",
+        machine="local",
+        client_version="0.2.14",
+        door_version=5,
+        behind=False,
+        directory="/work/core",
+        started_at=NOW,
+        heartbeat_at=NOW,
+        push_confirmed_at=None,
+    )
+    wake = WakeStatus(command="wake", running=None, stopped=None, last_problem=None)
+    return MemberStatus(
+        member=MEMBER,
+        runs=(_run("run-9", PauseClass.UNHANDLED), _run("run-3", None)),
+        waiting_on_pm=(_waiting(),),
+        requests=(request,),
+        rejected_calls=(rejected,),
+        sessions=(session,),
+        wake=wake,
+    )
+
+
+def _everything(*programs: str) -> StatusResult:
+    first, *rest = programs
+    entries = (
+        ProgramStatus(program=first, members=(_full_member(),)),
+        *(ProgramStatus(program=name, members=()) for name in rest),
+    )
+    closed = ClosedNowEntry(
+        program=first,
+        member=MEMBER,
+        run_id="run-4",
+        paused_at=PAUSED_AT,
+        question="Which?",
+        closed_reason=ClosedReason.RUN_MOVED_ON,
+        closed_detail="completed",
+    )
+    unplaced = UnplacedRunEntry(
+        run_id="run-b",
+        status="paused",
+        reason=UnplacedReason.NO_DIRECTORY,
+        checkpoint_kind=None,
+    )
+    machine = MachineEntry(
+        name="other",
+        last_called_at=NOW,
+        client_version="0.2.14",
+        door_version=5,
+        behind=False,
+    )
+    return StatusResult(
+        outcome=StatusOutcome.LISTED,
+        programs=entries,
+        closed_now=(closed,),
+        unplaced_runs=(unplaced,),
+        sweep_problem="busy",
+        machines=(machine,),
+        hub_door_version=5,
+        here=HereEntry(kind=HereKind.NOT_A_PROJECT),
+    )
+
+
+@pytest.mark.parametrize(
+    ("programs", "scope"),
+    [
+        (("trading",), "program trading"),
+        (("trading", "empty"), "every program"),
+    ],
+)
+def test_each_section_title_says_what_it_covers(
+    programs: tuple[str, ...], scope: str
+) -> None:
+    text = _text(_everything(*programs), expand=True)
+
+    lines = text.splitlines()
+    headings = [line for line in lines if line and not line.startswith(" ")]
+    assert headings[0].startswith("Here: ")
+    assert headings[1:] == [
+        f"Waiting on you: {scope}",
+        f"Paused, not handled: {scope}",
+        "Unplaced runs: this machine",
+        "Problems",
+        f"Closed by this check: {scope}",
+        f"Requests: {scope}",
+        f"Rejected calls: {scope}",
+        f"Live sessions: {scope}",
+        "Runs on other machines: every program",
+        f"Waking: {scope}",
+        f"Other runs: {scope}",
+    ]

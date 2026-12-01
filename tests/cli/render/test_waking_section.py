@@ -1,8 +1,9 @@
-"""The Waking section of the text of ``list`` and ``status`` (slice 244, D9)."""
+"""The Waking section of the text of ``status`` (slice 244, D9)."""
 
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 from amoeba.cli.render.waiting import NOTHING_NEEDS_YOU, render_waiting
 from amoeba.cli.render.waking import WAKING
@@ -20,6 +21,7 @@ from amoeba.operations.status_models import (
 from amoeba.store.vocabulary import WakeOutcome
 
 NOW = datetime(2026, 11, 16, 12, 0, tzinfo=UTC)
+HOME = Path("/home/pm")
 CORE = MemberName(id="id-core", name="core")
 LINT = MemberName(id="id-lint", name="lint")
 COMMAND = "wake-agent --max-seconds 60"
@@ -73,12 +75,12 @@ def _text(*members: tuple[MemberName, WakeStatus | None]) -> str:
         outcome=StatusOutcome.LISTED,
         programs=(ProgramStatus(program="trading", members=statuses),),
     )
-    return render_waiting(result, now=NOW)
+    return render_waiting(result, now=NOW, home=HOME)
 
 
 def _section(text: str) -> list[str]:
     lines = text.splitlines()
-    start = lines.index(WAKING)
+    start = lines.index(f"{WAKING}: program trading")
     end = next(
         (index for index in range(start, len(lines)) if lines[index] == ""),
         len(lines),

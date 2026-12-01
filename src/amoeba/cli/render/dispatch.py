@@ -83,7 +83,9 @@ def render_result(
         case DefaultListView():
             return render_default_list(result, program=program, home=home, paint=paint)
         case StatusResult():
-            return render_waiting(result, now=now, expand=show_all, paint=paint)
+            return render_waiting(
+                result, now=now, home=home, expand=show_all, paint=paint
+            )
         case ProgramsView():
             return render_programs(result, program=program, paint=paint)
         case MembersView():

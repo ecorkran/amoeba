@@ -1,97 +1,157 @@
-"""The **Runs on other machines** and **Behind the hub** sections of ``status``
-(slice 263, D12).
+"""Machines in the text of ``status`` (slice 263, D12; slice 269, D2, D4): the **Runs
+on other machines** section, and how a door version other than the hub's is shown.
 
-Another machine's runs are shown as that machine last reported them, under its own
-heading with the age. A machine or session whose door version differs from the hub's
-is listed with the command that brings it level. Neither section is something the PM
-must answer, so neither sets a notice or changes ``Nothing needs you.``
+Another machine's runs are shown as that machine last reported them, in a table with
+the age of the report. A session or machine on another door version has ``behind`` or
+``ahead`` in its Version cell, and the lines under the table say what to do. Neither is
+something the PM must answer, so neither sets a notice or changes ``Nothing needs
+you.``
 """
 
 from __future__ import annotations
 
 from datetime import datetime
+from enum import StrEnum
 from typing import Final
 
-from amoeba.cli.render.sessions import FIELD_GAP
-from amoeba.cli.render.text import command_line, how_long, indented
+from amoeba.cli.render.style import Painter, Tone
+from amoeba.cli.render.table import Cell, table
+from amoeba.cli.render.text import EVERY_PROGRAM, how_long, indented
 from amoeba.operations.status_machine_models import MachineEntry, MachineRunLine
 from amoeba.operations.status_machines import is_ahead_of_hub
-from amoeba.operations.status_models import MemberStatus, StatusResult
-from amoeba.wire.protocol import AHEAD_OF_THE_HUB, UPGRADE_COMMAND
+from amoeba.operations.status_models import SessionEntry, StatusResult
+from amoeba.wire.protocol import UPGRADE_COMMAND
 
-RUNS_ON_OTHER_MACHINES: Final = "Runs on other machines"
-BEHIND_THE_HUB: Final = "Behind the hub"
-NOT_REPORTED: Final = "nothing reported"
-RESTART_NOTE: Final = "Restart the sessions listed after the upgrade."
-UPGRADE_HUB_NOTE: Final = (
-    "A version above the hub's means the hub is the one to upgrade."
+#: Machines and their runs are not a program's, so they are every program's (269 D3).
+RUNS_ON_OTHER_MACHINES: Final = f"Runs on other machines: {EVERY_PROGRAM}"
+MACHINE_HEADERS: Final = (
+    "Machine",
+    "Version",
+    "Reported",
+    "Run",
+    "Pipeline",
+    "Status",
+    "Directory",
 )
-UPGRADE_NOTE: Final = "Upgrade the machines listed:"
+#: The Reported cell of a machine that has sent no run list.
+NEVER_REPORTED: Final = "never"
+RUNS_UNREADABLE: Final = "runs unreadable"
+#: The run cells of a machine with no runs: each empty, so each prints the empty mark.
+_NO_RUN_CELLS: Final = ("", "", "", "")
+#: What to do when a session, or only a machine, is behind. The command follows each,
+#: last on its line so it can be selected to the end.
+RESTART_SESSIONS_ADVICE: Final = "Upgrade, then restart the sessions marked"
+UPGRADE_MACHINES_ADVICE: Final = "Upgrade the machines marked"
+UPGRADE_HUB_NOTE: Final = "A version marked ahead means the hub is the one to upgrade."
 
 
-def runs_on_other_machines_section(result: StatusResult, now: datetime) -> list[str]:
-    """One heading per other machine, with a line per run it reported."""
-    lines: list[str] = []
-    for machine in result.machines:
-        if machine.calling:
-            continue
-        lines.append(indented(_heading(machine, now)))
-        lines.extend(indented(_run_line(run), 2) for run in machine.runs)
-    return [RUNS_ON_OTHER_MACHINES, *lines] if lines else []
+class VersionMark(StrEnum):
+    """How a door version differs from the hub's."""
+
+    BEHIND = "behind"
+    AHEAD = "ahead"
 
 
-def _heading(machine: MachineEntry, now: datetime) -> str:
-    if machine.runs_reported_at is None:
-        return f"{machine.name}, {NOT_REPORTED}"
-    reported = f"{machine.name}, reported {how_long(machine.runs_reported_at, now)} ago"
-    if machine.runs_problem is None:
-        return reported
-    return f"{reported}, runs unreadable: {machine.runs_problem}"
+def version_mark(
+    door_version: int | None, differs: bool | None, hub_door_version: int | None
+) -> VersionMark | None:
+    """The mark for a session or machine; ``differs`` is its entry's ``behind``, true
+    for any door version other than the hub's."""
+    if not differs:
+        return None
+    if is_ahead_of_hub(door_version, hub_door_version):
+        return VersionMark.AHEAD
+    return VersionMark.BEHIND
 
 
-def _run_line(run: MachineRunLine) -> str:
-    return FIELD_GAP.join(
-        (run.run_id, run.pipeline, run.status, run.directory or "no directory")
-    )
+def version_cell(client_version: str | None, mark: VersionMark | None) -> Cell:
+    """The Version cell: the client version, with its mark in the attention tone."""
+    text = " ".join(part for part in (client_version, mark) if part)
+    return Cell(text, None if mark is None else Tone.ATTENTION)
 
 
-def behind_the_hub_section(
-    result: StatusResult, members: list[MemberStatus]
-) -> list[str]:
-    """Each machine and session on another door version than the hub's, or nothing."""
+def upgrade_lines(result: StatusResult) -> list[str]:
+    """The lines under the last table with a marked version (269 D4), or nothing."""
     hub = result.hub_door_version
-    found = [
-        (f"{machine.name}", machine.client_version, machine.door_version)
-        for machine in result.machines
-        if machine.behind
-    ]
-    found.extend(
-        (
-            f"{session.client}  {session.machine}  {session.directory}",
-            session.client_version,
-            session.door_version,
-        )
-        for member in members
-        for session in member.sessions
-        if session.behind
+    sessions = {
+        version_mark(entry.door_version, entry.behind, hub)
+        for entry in _sessions(result)
+    }
+    machines = {
+        version_mark(entry.door_version, entry.behind, hub)
+        for entry in other_machines(result)
+    }
+    lines: list[str] = []
+    if VersionMark.BEHIND in sessions:
+        lines.append(_behind_line(hub, RESTART_SESSIONS_ADVICE))
+    elif VersionMark.BEHIND in machines:
+        lines.append(_behind_line(hub, UPGRADE_MACHINES_ADVICE))
+    if VersionMark.AHEAD in sessions | machines:
+        lines.append(indented(UPGRADE_HUB_NOTE))
+    return lines
+
+
+def _behind_line(hub_door_version: int | None, advice: str) -> str:
+    # An entry is marked only against the hub's version, so the result has it.
+    assert hub_door_version is not None
+    return indented(
+        f"Behind the hub's door {hub_door_version}. {advice}: {UPGRADE_COMMAND}"
     )
-    if not found:
-        return []
-    lines = [
-        indented(f"{who}  {_versions(client, door, hub)}")
-        for who, client, door in found
+
+
+def _sessions(result: StatusResult) -> list[SessionEntry]:
+    return [
+        session
+        for program in result.programs
+        for member in program.members
+        for session in member.sessions
     ]
-    notes = [indented(f"The hub serves door version {hub}.")]
-    if any(not is_ahead_of_hub(door, hub) for _, _, door in found):
-        notes += [indented(UPGRADE_NOTE), command_line(UPGRADE_COMMAND)]
-        notes.append(indented(RESTART_NOTE))
-    if any(is_ahead_of_hub(door, hub) for _, _, door in found):
-        notes.append(indented(UPGRADE_HUB_NOTE))
-    return [BEHIND_THE_HUB, *lines, *notes]
 
 
-def _versions(
-    client_version: str | None, door_version: int | None, hub: int | None
-) -> str:
-    text = f"client {client_version}, door {door_version}"
-    return f"{text}, {AHEAD_OF_THE_HUB}" if is_ahead_of_hub(door_version, hub) else text
+def other_machines(result: StatusResult) -> list[MachineEntry]:
+    """Every machine but the one that made the call."""
+    return [machine for machine in result.machines if not machine.calling]
+
+
+def runs_on_other_machines_section(
+    result: StatusResult, now: datetime, paint: Painter
+) -> list[str]:
+    """One row per run another machine reported, or one for a machine with none, then
+    a line for each machine whose report cannot be read."""
+    machines = other_machines(result)
+    if not machines:
+        return []
+    hub = result.hub_door_version
+    rows = [row for machine in machines for row in _machine_rows(machine, hub, now)]
+    problems = [
+        indented(f"{machine.name}: {RUNS_UNREADABLE}: {machine.runs_problem}")
+        for machine in machines
+        if machine.runs_problem is not None
+    ]
+    lines = table(MACHINE_HEADERS, rows, paint).lines
+    return [RUNS_ON_OTHER_MACHINES, *lines, *problems]
+
+
+def _machine_rows(
+    machine: MachineEntry, hub_door_version: int | None, now: datetime
+) -> list[list[str | Cell]]:
+    mark = version_mark(machine.door_version, machine.behind, hub_door_version)
+    reported = (
+        NEVER_REPORTED
+        if machine.runs_reported_at is None
+        else f"{how_long(machine.runs_reported_at, now)} ago"
+    )
+    first: list[str | Cell] = [
+        machine.name,
+        version_cell(machine.client_version, mark),
+        reported,
+    ]
+    if not machine.runs:
+        # The machine is still shown, with when it reported.
+        return [[*first, *_NO_RUN_CELLS]]
+    return [[*first, *_run_cells(run)] for run in machine.runs]
+
+
+def _run_cells(run: MachineRunLine) -> tuple[str, str, str, str]:
+    """Run, Pipeline, Status and Directory, which is that machine's and so whole."""
+    return (run.run_id, run.pipeline, run.status, run.directory or "")

@@ -29,6 +29,9 @@ from operations.status_placed import status
 from operations.status_support import CfAnswer, status_deps
 from operations.wake_run_support import local_steps
 
+HOME = Path("/home/pm")
+
+
 ELSEWHERE = Path("/work/elsewhere")
 PROJECTS = [project_entry(CORE, "core-name"), project_entry(LINT, "lint-name")]
 CONFIG = user_config().model_copy(update={"max_wakes_per_day": 3})
@@ -235,7 +238,7 @@ def test_a_running_wake_leaves_nothing_needs_you(
     result = _status(store, deps)
 
     assert result.notice is None
-    assert NOTHING_NEEDS_YOU in render_waiting(result, now=clock.now)
+    assert NOTHING_NEEDS_YOU in render_waiting(result, now=clock.now, home=HOME)
 
 
 def test_no_command_text_reaches_the_document_beyond_the_command_field(

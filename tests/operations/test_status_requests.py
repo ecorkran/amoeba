@@ -31,6 +31,9 @@ from operations.release_support import SettableClock
 from operations.status_placed import status
 from operations.status_support import CfAnswer, status_deps
 
+HOME = Path("/home/pm")
+
+
 ELSEWHERE = Path("/work/elsewhere")
 PROJECTS = [project_entry(CORE, "core-name"), project_entry(LINT, "lint-name")]
 CONFIG = user_config()
@@ -288,7 +291,10 @@ def test_a_note_alone_changes_nothing_in_status_and_needs_no_notice(
     assert result.model_dump(mode="json") == empty.model_dump(mode="json")
     assert result.notice is None
     without_here = result.model_copy(update={"here": None})
-    assert render_waiting(without_here, now=clock.now) == f"{NOTHING_NEEDS_YOU}\n"
+    assert (
+        render_waiting(without_here, now=clock.now, home=HOME)
+        == f"{NOTHING_NEEDS_YOU}\n"
+    )
 
 
 def test_a_store_with_a_request_and_a_note_shows_the_request_only(

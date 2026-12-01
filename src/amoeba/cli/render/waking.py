@@ -12,9 +12,9 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Final
 
+from amoeba.cli.render.scope import StatusScope
 from amoeba.cli.render.text import command_line, how_long, indented
 from amoeba.operations.status_models import (
-    MemberStatus,
     WakeLastProblem,
     WakeRunning,
     WakeStatus,
@@ -31,15 +31,15 @@ SECONDS_PER_HOUR: Final = 3600
 WINDOW_HOURS: Final = int(WAKE_WINDOW.total_seconds() // SECONDS_PER_HOUR)
 
 
-def waking_section(members: list[MemberStatus], now: datetime) -> list[str]:
+def waking_section(scope: StatusScope, now: datetime) -> list[str]:
     """The section, or nothing when no member has a wake command."""
     lines: list[str] = []
-    for member in members:
-        if member.wake is None:
+    for placed in scope.members:
+        if placed.status.wake is None:
             continue
-        lines.append(indented(member.member.name))
-        lines.extend(_member_lines(member.wake, now))
-    return [WAKING, *lines] if lines else []
+        lines.append(indented(placed.status.member.name))
+        lines.extend(_member_lines(placed.status.wake, now))
+    return [scope.title(WAKING), *lines] if lines else []
 
 
 def _member_lines(wake: WakeStatus, now: datetime) -> list[str]:

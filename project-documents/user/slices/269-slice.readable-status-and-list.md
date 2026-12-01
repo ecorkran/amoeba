@@ -156,8 +156,9 @@ The Version cell is the client version; with a door version below the hub's it r
 
 Under the last table that has a marked row, one line each, as needed:
 
-- `Behind the hub's door 5. Upgrade, then restart the sessions marked: uv tool install --force amoeba-ai`
-- `A version marked ahead means the hub is the one to upgrade.`
+- `Behind the hub's door 5. Upgrade, then restart the sessions marked: uv tool install --force amoeba-ai` when a session row is behind
+- `Behind the hub's door 5. Upgrade the machines marked: uv tool install --force amoeba-ai` when only machine rows are behind (there is no session to restart)
+- `A version marked ahead means the hub is the one to upgrade.` when any row is ahead
 
 The command is last on its line so it can be selected to the end. The **Behind the hub** section and its heading are deleted.
 

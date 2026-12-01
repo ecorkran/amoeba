@@ -16,6 +16,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Final
 
+from amoeba.cli.render.scope import StatusScope
 from amoeba.cli.render.text import (
     SEPARATOR,
     command_line,
@@ -36,12 +37,13 @@ from amoeba.operations.message_results import (
 from amoeba.operations.names import OperationName
 from amoeba.operations.reject_codes import RejectCode
 from amoeba.operations.status_models import (
-    MemberStatus,
     RejectedCall,
     RequestDirection,
     RequestEntry,
 )
 
+REQUESTS: Final = "Requests"
+REJECTED_CALLS: Final = "Rejected calls"
 #: How many of a member's rejected calls the text shows; ``-j`` has them all.
 REJECTED_CALLS_SHOWN: Final = 5
 #: How deep ``inbox`` indents a note.
@@ -55,25 +57,25 @@ _DIRECTION_WORD: Final = {
 }
 
 
-def message_sections(members: list[MemberStatus], now: datetime) -> list[list[str]]:
+def message_sections(scope: StatusScope, now: datetime) -> list[list[str]]:
     """The **Requests** and **Rejected calls** sections. The quoted-data notice is
     not here: ``render_waiting`` prints ``StatusResult.notice`` once, first."""
     return [
         section
-        for section in (_requests(members, now), _rejected_calls(members))
+        for section in (_requests(scope, now), _rejected_calls(scope))
         if section
     ]
 
 
-def _requests(members: list[MemberStatus], now: datetime) -> list[str]:
+def _requests(scope: StatusScope, now: datetime) -> list[str]:
     lines: list[str] = []
-    for member in members:
-        if not member.requests:
+    for placed in scope.members:
+        if not placed.status.requests:
             continue
-        lines.append(indented(member.member.name))
-        for entry in member.requests:
+        lines.append(indented(placed.status.member.name))
+        for entry in placed.status.requests:
             lines.extend(_request_lines(entry, now))
-    return ["Requests", *lines] if lines else []
+    return [scope.title(REQUESTS), *lines] if lines else []
 
 
 def _request_lines(entry: RequestEntry, now: datetime) -> list[str]:
@@ -93,18 +95,19 @@ def _request_lines(entry: RequestEntry, now: datetime) -> list[str]:
     return lines
 
 
-def _rejected_calls(members: list[MemberStatus]) -> list[str]:
+def _rejected_calls(scope: StatusScope) -> list[str]:
     lines: list[str] = []
-    for member in members:
-        if not member.rejected_calls:
+    for placed in scope.members:
+        calls = placed.status.rejected_calls
+        if not calls:
             continue
-        lines.append(indented(member.member.name))
-        for call in member.rejected_calls[:REJECTED_CALLS_SHOWN]:
+        lines.append(indented(placed.status.member.name))
+        for call in calls[:REJECTED_CALLS_SHOWN]:
             lines.extend(_rejected_call_lines(call))
-        hidden = len(member.rejected_calls) - REJECTED_CALLS_SHOWN
+        hidden = len(calls) - REJECTED_CALLS_SHOWN
         if hidden > 0:
             lines.append(indented(f"and {hidden} more (see -j)", 2))
-    return ["Rejected calls", *lines] if lines else []
+    return [scope.title(REJECTED_CALLS), *lines] if lines else []
 
 
 def _rejected_call_lines(call: RejectedCall) -> list[str]:
