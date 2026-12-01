@@ -82,19 +82,20 @@ Each implementation task ends with `uv run ruff format`, `uv run ruff check`, `u
 
 **Commit**: `fix: name the side to upgrade when door versions differ`
 
-- [ ] **Task 3: The table renderer (D1)** (effort 3)
-  - [ ] Create `cli/render/table.py`, pure (no I/O): `table(headers, rows, paint, wrap_last=False) -> list[str]`. A cell is text and an optional `Tone`. Layout per D1: two-space indent, two spaces between columns, header row, a rule of `─` as wide as each column, no trailing spaces; widths from the plain text with `len()`, tone applied after padding.
-  - [ ] Define once here: the marks `✓`, `○`, `—` (the empty-cell value), the prose minimum (20), and `short_path(path, home)` (a path under `home` starts with `~`; others unchanged). Reuse `text.COLUMNS` (100) and `text.ELLIPSIS`.
-  - [ ] Prose: at most one prose column, always last, never with a path column. Its width is `COLUMNS` minus the other columns and gaps, at least the minimum; cut with `…` (`text.cut`), or with `wrap_last` wrapped to that width with continuation lines indented to the column's start. A path column is last and never cut. The function also reports whether it cut a cell (return a small result value, or a second function), so a caller can add the `-j` line.
-  - [ ] `cli/render/style.py`: add tones `TABLE_HEADER` (bold, `1`) and `RULE` (dim, `2`); section-title tones unchanged. Update `tests/cli/render/test_style.py` if it pins the tone set.
-  - [ ] Keep functions under ~50 lines (width, cut and wrap in helpers).
-- [ ] **Task 3 tests: `tests/cli/render/test_table.py`**
-  - [ ] Header, rule widths and two-space gaps match a hand-written expected block; no line has trailing spaces.
-  - [ ] An empty cell prints `—`.
-  - [ ] A path under the home directory starts with `~`; the same text passed as another machine's (no shortening) is whole.
-  - [ ] A subject longer than its column ends in `…`, every line is at most 100 columns, and the cut is reported.
-  - [ ] A 300-character text with `wrap_last` is printed whole on wrapped lines starting at its column.
-  - [ ] With `Painter(enabled=True)`, removing the ANSI escapes gives exactly the `PLAIN` output.
+- [x] **Task 3: The table renderer (D1)** (effort 3)
+  - [x] Create `cli/render/table.py`, pure (no I/O): `table(headers, rows, paint, wrap_last=False) -> list[str]`. A cell is text and an optional `Tone`. Layout per D1: two-space indent, two spaces between columns, header row, a rule of `─` as wide as each column, no trailing spaces; widths from the plain text with `len()`, tone applied after padding.
+  - [x] Define once here: the marks `✓`, `○`, `—` (the empty-cell value), the prose minimum (20), and `short_path(path, home)` (a path under `home` starts with `~`; others unchanged). Reuse `text.COLUMNS` (100) and `text.ELLIPSIS`.
+  - [x] Prose: at most one prose column, always last, never with a path column. Its width is `COLUMNS` minus the other columns and gaps, at least the minimum; cut with `…` (`text.cut`), or with `wrap_last` wrapped to that width with continuation lines indented to the column's start. A path column is last and never cut. The function also reports whether it cut a cell (return a small result value, or a second function), so a caller can add the `-j` line.
+  - [x] `cli/render/style.py`: add tones `TABLE_HEADER` (bold, `1`) and `RULE` (dim, `2`); section-title tones unchanged. Update `tests/cli/render/test_style.py` if it pins the tone set.
+  - [x] Keep functions under ~50 lines (width, cut and wrap in helpers).
+  - Note: `table` also takes `prose_last` (the last column is prose to cut; without it a long path could not be told from prose) and returns `Table(lines, was_cut)`; design D1 and its component row updated.
+- [x] **Task 3 tests: `tests/cli/render/test_table.py`**
+  - [x] Header, rule widths and two-space gaps match a hand-written expected block; no line has trailing spaces.
+  - [x] An empty cell prints `—`.
+  - [x] A path under the home directory starts with `~`; the same text passed as another machine's (no shortening) is whole.
+  - [x] A subject longer than its column ends in `…`, every line is at most 100 columns, and the cut is reported.
+  - [x] A 300-character text with `wrap_last` is printed whole on wrapped lines starting at its column.
+  - [x] With `Painter(enabled=True)`, removing the ANSI escapes gives exactly the `PLAIN` output.
 
 **Commit**: `feat: add the table renderer and the header and rule tones`
 

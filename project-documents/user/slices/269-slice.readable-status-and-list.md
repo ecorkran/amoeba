@@ -77,7 +77,7 @@ The programs column for a member in several programs belongs to whichever of 267
 
 | Module | Change |
 |---|---|
-| `cli/render/table.py` (new) | `table(headers, rows, paint, wrap_last=False)` returns lines. The marks (`✓`, `○`, `—`) and the path shortener live here, each defined once. |
+| `cli/render/table.py` (new) | `table(headers, rows, paint, prose_last=False, wrap_last=False)` returns the lines and whether a cell was cut. The marks (`✓`, `○`, `—`) and the path shortener live here, each defined once. |
 | `cli/render/style.py` | Gains two tones: a table header (bold) and a rule (dim). Section titles keep the tones they have. |
 | `cli/render/sessions.py`, `machines.py`, `messages.py`, `registry.py` | Each section builds rows and calls `table`. `behind_the_hub_section` is deleted; `machines.py` gains the one behind line. |
 | `cli/render/waiting.py` | Titles carry the scope. `settled` rendering moves out to the list renderer. `expand` comes from `status --all`. |
@@ -101,7 +101,7 @@ None added. Bare `list` stops doing two things `status` still does: the message 
 ### D1 — One table function
 Status: decided
 
-`table(headers, rows, paint, wrap_last=False)` takes rows of cells; a cell is text and an optional tone, and `paint` is the `Painter` the renderers already take. Layout, copied from `cf list slices`: two-space indent, two spaces between columns, a header row, a rule of `─` as wide as each column, no trailing spaces. Widths are computed from the plain text with `len()` and the tone is applied after padding.
+`table(headers, rows, paint, prose_last=False, wrap_last=False)` takes rows of cells; a cell is text and an optional tone, and `paint` is the `Painter` the renderers already take. It returns the lines and whether it cut a cell. `prose_last` says the last column is prose to cut; `wrap_last` says it is prose to wrap. Layout, copied from `cf list slices`: two-space indent, two spaces between columns, a header row, a rule of `─` as wide as each column, no trailing spaces. Widths are computed from the plain text with `len()` and the tone is applied after padding.
 
 - **A row is one line**, except in the one table made with `wrap_last` (`list standing`): its last cell wraps, and continuation lines are indented to that column's start.
 - **A path** is never cut and is the last column. A table with a path column is as wide as its longest path. A path on the calling machine under the home directory starts with `~`; a path on another machine is printed whole. The home directory is passed in by the CLI; renderers stay free of I/O.
