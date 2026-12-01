@@ -147,7 +147,7 @@ def test_status_prints_text_without_json(tmp_path: Path) -> None:
     assert completed.returncode == EXIT_OK, completed.stderr
     here, unplaced = completed.stdout.split("\n\n", 1)[:2]
     assert here.startswith("Here: ")
-    assert unplaced.startswith("Unplaced runs\n")
+    assert unplaced.startswith("Unplaced runs: this machine\n")
     assert "awaits_human" not in completed.stdout  # the text names the reason instead
     assert not completed.stdout.lstrip().startswith("{")
 
@@ -281,4 +281,4 @@ def test_the_help_texts_print_usage(tmp_path: Path) -> None:
         completed = _run(tmp_path, command, "--help", listing=None)
 
         assert completed.returncode == EXIT_OK
-        assert completed.stdout.startswith(f"usage: amoeba {command}")
+        assert completed.stdout.startswith(f"Usage: amoeba {command} ")

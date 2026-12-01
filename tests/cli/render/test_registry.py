@@ -1,17 +1,20 @@
-"""The text of the registered views, exact (slice 229, D3, task 8.4)."""
+"""The text of the registered views, exact (slice 229, D3; slice 269, D2, D3)."""
 
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
 
 from amoeba.cli.render.registry import (
-    NAMED_BY_ID,
-    NO_CHECKOUT,
+    DEFAULT_RULES_NOTE,
+    MEMBERS_IN_JSON_NOTE,
     NO_DEPENDENCIES,
     NO_MEMBERS,
     NO_PROGRAMS,
+    NO_STANDING,
+    WITHDRAW_REASONS_NOTE,
     render_dependencies,
     render_members,
     render_programs,
@@ -31,26 +34,34 @@ from amoeba.operations.list_registry import (
     StandingRow,
     StandingView,
 )
+from amoeba.operations.names import OperationName
+from amoeba.operations.served import result_document, result_from_document
 from amoeba.store.vocabulary import ConsumedMode, RulesFrom, StandingReach
 
-LONG_PATH = "/Users/someone/" + "deeply/nested/" * 12 + "repo"
+HOME = Path("/Users/someone")
+LONG_PATH = f"{HOME}/" + "deeply/nested/" * 12 + "repo"
+GIVEN = datetime(2026, 11, 20, 12, 0, tzinfo=UTC)
+WITHDRAWN = datetime(2026, 11, 20, 13, 0, tzinfo=UTC)
+
+
+def _checkout(machine: str, path: str, wake_command: str | None = None) -> CheckoutRow:
+    return CheckoutRow(
+        machine=machine,
+        path=path,
+        cf_project_id=f"cf-{machine}",
+        wake_command=wake_command,
+    )
 
 
 def _member(project_id: str, **fields: object) -> MemberRow:
+    name = project_id.removeprefix("id-")
     values: dict[str, object] = {
         "project_id": project_id,
-        "name": project_id.removeprefix("id-"),
-        "path": f"/work/{project_id.removeprefix('id-')}",
+        "name": name,
+        "path": f"/work/{name}",
         "in_context_forge": True,
         "origin": None,
-        "checkouts": (
-            CheckoutRow(
-                machine="local",
-                path=f"/work/{project_id.removeprefix('id-')}",
-                cf_project_id=f"cf-{project_id}",
-                wake_command=None,
-            ),
-        ),
+        "checkouts": (_checkout("local", f"/work/{name}"),),
         "program": "trading",
         "rules_from": RulesFrom.CONFIG_DEFAULT,
         "rules_paths": ("CLAUDE.md", "AGENTS.md"),
@@ -62,7 +73,11 @@ def _member(project_id: str, **fields: object) -> MemberRow:
     return MemberRow.model_validate({**values, **fields})
 
 
-def test_programs_with_a_concept_and_without_members() -> None:
+def _members_text(*rows: MemberRow, program: str | None = None) -> str:
+    return render_members(MembersView(members=rows), program=program, home=HOME)
+
+
+def _programs(program: str | None = None) -> str:
     view = ProgramsView(
         programs=(
             ProgramRow(
@@ -74,155 +89,10 @@ def test_programs_with_a_concept_and_without_members() -> None:
             ProgramRow(program="hollow", concept=None, members=(), names={}),
         )
     )
-
-    assert render_programs(view) == (
-        "trading\n"
-        "  concept: core (docs/concept.md)\n"
-        "  members:\n"
-        "    core\n"
-        "    lint\n"
-        "    gone\n"
-        "hollow\n"
-        "  members: none\n"
-    )
+    return render_programs(view, program=program)
 
 
-def test_no_programs() -> None:
-    assert render_programs(ProgramsView(programs=())) == NO_PROGRAMS + "\n"
-
-
-def test_a_default_member_and_a_named_member() -> None:
-    view = MembersView(
-        members=(
-            _member("id-core"),
-            _member(
-                "id-lint",
-                rules_from=RulesFrom.NAMED,
-                rules_paths=("CLAUDE.md", "docs/*.md"),
-                authorize_allow=("push",),
-                authorize_deny=("deploy", "release"),
-                depends_on=(
-                    DependencyRef(
-                        provider="id-core", consumed=ConsumedMode.FROM_RELEASE
-                    ),
-                ),
-            ),
-        )
-    )
-
-    assert render_members(view) == (
-        "core · program trading\n"
-        "  id: id-core\n"
-        "  origin: none\n"
-        "  rules: default (CLAUDE.md, AGENTS.md)\n"
-        "  checkouts:\n"
-        "    local, Context Forge id cf-id-core\n"
-        "      /work/core\n"
-        "\n"
-        "lint · program trading\n"
-        "  id: id-lint\n"
-        "  origin: none\n"
-        "  rules: CLAUDE.md, docs/*.md\n"
-        "  allow: push\n"
-        "  deny: deploy, release\n"
-        "  depends on: core (from_release)\n"
-        "  checkouts:\n"
-        "    local, Context Forge id cf-id-lint\n"
-        "      /work/lint\n"
-    )
-
-
-def test_named_empty_rules_say_none() -> None:
-    view = MembersView(
-        members=(_member("id-core", rules_from=RulesFrom.NAMED, rules_paths=()),)
-    )
-
-    assert "  rules: none\n" in render_members(view)
-
-
-def test_an_origin_and_a_checkout_on_each_machine_are_listed() -> None:
-    row = _member(
-        "id-core",
-        origin="github.com/org/core",
-        checkouts=(
-            CheckoutRow(
-                machine="alpha",
-                path="/a/core",
-                cf_project_id="cf-a",
-                wake_command="wake-it",
-            ),
-            CheckoutRow(
-                machine="beta", path="/b/core", cf_project_id="cf-b", wake_command=None
-            ),
-        ),
-    )
-
-    text = render_members(MembersView(members=(row,)))
-
-    assert "  origin: github.com/org/core\n" in text
-    assert (
-        "  checkouts:\n"
-        "    alpha, Context Forge id cf-a\n"
-        "      /a/core\n"
-        "      wake command:\n"
-        "        wake-it\n"
-        "    beta, Context Forge id cf-b\n"
-        "      /b/core\n"
-    ) in text
-
-
-def test_a_member_with_no_checkout_is_marked() -> None:
-    bare = _member("id-core", path=None, in_context_forge=False, checkouts=())
-
-    text = render_members(MembersView(members=(bare,)))
-
-    assert text.splitlines()[0] == f"core {NO_CHECKOUT} · program trading"
-    assert "  checkouts: none\n" in text
-
-
-def test_a_member_named_by_its_id_says_how_to_rename_it() -> None:
-    by_id = _member("5f0c1e", name="5f0c1e")
-
-    text = render_members(MembersView(members=(by_id,)))
-
-    assert text.splitlines()[0] == f"5f0c1e {NAMED_BY_ID} · program trading"
-    assert "  to give it a name:\n    amoeba add --project 5f0c1e --name NAME\n" in text
-
-
-def test_a_long_path_is_whole_on_its_own_line() -> None:
-    long = CheckoutRow(
-        machine="local", path=LONG_PATH, cf_project_id="cf", wake_command=None
-    )
-    text = render_members(MembersView(members=(_member("id-core", checkouts=(long,)),)))
-
-    assert f"      {LONG_PATH}\n" in text
-    assert len(LONG_PATH) > COLUMNS
-
-
-def test_no_member_line_but_the_path_is_wider_than_the_limit() -> None:
-    long = CheckoutRow(
-        machine="local", path=LONG_PATH, cf_project_id="cf", wake_command=None
-    )
-    view = MembersView(
-        members=(
-            _member(
-                "id-core",
-                checkouts=(long,),
-                authorize_allow=tuple(f"key-{n}" for n in range(60)),
-            ),
-        )
-    )
-
-    lines = render_members(view).splitlines()
-
-    assert [line for line in lines if len(line) > COLUMNS] == [f"      {LONG_PATH}"]
-
-
-def test_no_members() -> None:
-    assert render_members(MembersView(members=())) == NO_MEMBERS + "\n"
-
-
-def test_dependencies_use_names() -> None:
+def _dependencies(program: str | None = None) -> str:
     view = DependenciesView(
         dependencies=(
             DependencyRow(
@@ -241,58 +111,205 @@ def test_dependencies_use_names() -> None:
             ),
         )
     )
+    return render_dependencies(view, program=program)
 
-    assert render_dependencies(view) == (
-        "core -> lint (from_source)\ngone -> lint (from_release)\n"
+
+def test_programs_with_a_concept_and_without_members() -> None:
+    assert _programs() == (
+        "Programs: every program\n"
+        "  Program  Members           Concept\n"
+        "  ───────  ────────────────  ──────────────────────\n"
+        "  trading  core, lint, gone  core (docs/concept.md)\n"
+        "  hollow   —                 —\n"
     )
 
 
-def test_no_dependencies() -> None:
-    assert render_dependencies(DependenciesView(dependencies=())) == (
+def test_a_default_member_and_a_named_member() -> None:
+    lint = _member(
+        "id-lint",
+        rules_from=RulesFrom.NAMED,
+        rules_paths=("CLAUDE.md", "docs/*.md"),
+        authorize_allow=("push",),
+        authorize_deny=("deploy", "release"),
+        depends_on=(
+            DependencyRef(provider="id-core", consumed=ConsumedMode.FROM_RELEASE),
+        ),
+    )
+
+    assert _members_text(_member("id-core"), lint) == (
+        "Members: every program\n"
+        "  Member  Program  Rules                 Machines  Path\n"
+        "  ──────  ───────  ────────────────────  ────────  ──────────\n"
+        "  core    trading  default               local     /work/core\n"
+        "  lint    trading  CLAUDE.md, docs/*.md  local     /work/lint\n"
+        "  Default rules: CLAUDE.md, AGENTS.md\n"
+        f"  {MEMBERS_IN_JSON_NOTE}\n"
+    )
+
+
+def test_the_members_note_names_the_json_command() -> None:
+    assert MEMBERS_IN_JSON_NOTE.endswith(": amoeba list members -j")
+
+
+def test_every_member_on_named_rules_has_no_default_rules_line() -> None:
+    row = _member("id-core", rules_from=RulesFrom.NAMED, rules_paths=())
+
+    text = _members_text(row)
+
+    assert text.splitlines()[3].split() == [
+        "core",
+        "trading",
+        "none",
+        "local",
+        "/work/core",
+    ]
+    assert DEFAULT_RULES_NOTE not in text
+
+
+def test_every_machine_is_named_and_the_other_fields_are_left_to_json() -> None:
+    row = _member(
+        "id-core",
+        origin="github.com/org/core",
+        wake_command="wake-agent --max-seconds 60",
+        checkouts=(
+            _checkout("alpha", "/a/core", "wake-it"),
+            _checkout("beta", "/b/core"),
+        ),
+    )
+
+    text = _members_text(row)
+
+    assert " alpha, beta " in text
+    for left_out in ("id-core", "github.com", "wake-", "/a/core", "/b/core"):
+        assert left_out not in text
+
+
+def test_a_member_with_no_checkout_here_has_a_dash_for_its_path() -> None:
+    bare = _member("id-core", path=None, in_context_forge=False, checkouts=())
+
+    row = _members_text(bare).splitlines()[3]
+
+    assert row.split() == ["core", "trading", "default", "—", "—"]
+
+
+def test_a_member_named_by_its_id_has_the_rename_command_under_the_table() -> None:
+    text = _members_text(_member("5f0c1e", name="5f0c1e"), _member("id-lint"))
+
+    renames = [line for line in text.splitlines() if "--name NAME" in line]
+    assert len(renames) == 1
+    assert renames[0].endswith(": amoeba add --project 5f0c1e --name NAME")
+
+
+def test_a_long_path_under_home_is_shortened_and_never_cut() -> None:
+    text = _members_text(_member("id-core", path=LONG_PATH))
+
+    shortened = "~" + LONG_PATH.removeprefix(str(HOME))
+    assert text.splitlines()[3].endswith(f"  {shortened}")
+    assert len(shortened) > COLUMNS
+    assert ELLIPSIS not in text
+
+
+def test_no_programs_no_members_no_dependencies_no_standing_print_one_line() -> None:
+    assert render_programs(ProgramsView(programs=()), program="x") == (
+        NO_PROGRAMS + "\n"
+    )
+    assert _members_text(program="x") == NO_MEMBERS + "\n"
+    assert render_dependencies(DependenciesView(dependencies=()), program="x") == (
         NO_DEPENDENCIES + "\n"
     )
-
-
-def test_a_wake_command_is_on_its_own_line_and_a_member_without_one_has_none() -> None:
-    with_command = _member("id-core", wake_command="wake-agent --max-seconds 60")
-    without = _member("id-lint")
-
-    text = render_members(MembersView(members=(with_command, without)))
-
-    assert "  wake command:\n    wake-agent --max-seconds 60\n" in text
-    assert text.count("wake command") == 1
-
-
-def _standing_row(text: str) -> StandingRow:
-    return StandingRow(
-        standing_id=1,
-        reach=StandingReach.ALL,
-        program=None,
-        member=None,
-        member_name=None,
-        given_at=datetime(2026, 11, 20, 12, 0, tzinfo=UTC),
-        text=text,
-        withdrawn_at=None,
-        withdraw_reason=None,
+    assert render_standing_view(StandingView(standing=()), show_all=True) == (
+        NO_STANDING + "\n"
     )
 
 
-def test_a_long_ruling_is_wrapped_to_the_width_and_never_cut() -> None:
+@pytest.mark.parametrize(
+    ("program", "scope"), [(None, "every program"), ("trading", "program trading")]
+)
+def test_each_title_names_what_program_asked_for(
+    program: str | None, scope: str
+) -> None:
+    members = _members_text(_member("id-core"), program=program)
+
+    assert _programs(program).splitlines()[0] == f"Programs: {scope}"
+    assert members.splitlines()[0] == f"Members: {scope}"
+    assert _dependencies(program).splitlines()[0] == f"Dependencies: {scope}"
+
+
+def test_dependencies_use_names() -> None:
+    assert _dependencies() == (
+        "Dependencies: every program\n"
+        "  Provider  Consumer  Consumed\n"
+        "  ────────  ────────  ────────────\n"
+        "  core      lint      from_source\n"
+        "  gone      lint      from_release\n"
+    )
+
+
+def test_a_joined_client_prints_the_default_rules_of_the_reply() -> None:
+    row = _member("id-core", rules_paths=("HUB.md",))
+    reply = result_document(MembersView(members=(row,)))
+
+    view = result_from_document(OperationName.LIST, reply, {"subject": "members"})
+
+    assert isinstance(view, MembersView)
+    text = render_members(view, program=None, home=HOME)
+    assert f"  {DEFAULT_RULES_NOTE}: HUB.md\n" in text
+
+
+def _standing_row(standing_id: int, text: str, **fields: object) -> StandingRow:
+    values: dict[str, object] = {
+        "standing_id": standing_id,
+        "reach": StandingReach.ALL,
+        "program": None,
+        "member": None,
+        "member_name": None,
+        "given_at": GIVEN,
+        "text": text,
+        "withdrawn_at": None,
+        "withdraw_reason": None,
+    }
+    return StandingRow.model_validate({**values, **fields})
+
+
+def test_a_long_ruling_is_wrapped_under_its_column_and_never_cut() -> None:
     ruling = " ".join(["word"] * 60) + "\n\nSecond paragraph."
+    view = StandingView(standing=(_standing_row(1, ruling),))
 
-    text = render_standing_view(StandingView(standing=(_standing_row(ruling),)))
+    text = render_standing_view(view, show_all=False)
 
-    body = text.splitlines()[1:]
-    assert all(len(line) <= COLUMNS for line in body)
+    lines = text.splitlines()
+    assert lines[0] == "Standing answers: every program"
+    column = lines[1].index("Text")
+    body = [line[column:] for line in lines[3:]]
+    assert all(len(line) <= COLUMNS for line in lines)
+    assert all(not line[:column].strip() for line in lines[4:])
     assert " ".join(" ".join(body).split()) == " ".join(ruling.split())
     assert "" in body
     assert ELLIPSIS not in text
 
 
-def test_a_withdrawn_row_without_a_reason_is_an_error() -> None:
-    row = _standing_row("rule").model_copy(
-        update={"withdrawn_at": datetime(2026, 11, 20, 13, 0, tzinfo=UTC)}
+def test_all_adds_the_withdrawn_column_and_says_where_the_reasons_are() -> None:
+    view = StandingView(
+        standing=(
+            _standing_row(2, "keep"),
+            _standing_row(1, "drop", withdrawn_at=WITHDRAWN, withdraw_reason="broad"),
+        )
     )
 
-    with pytest.raises(ValueError, match="no withdraw reason"):
-        render_standing_view(StandingView(standing=(row,)))
+    assert render_standing_view(view, show_all=True) == (
+        "Standing answers: every program\n"
+        "  #  Reach       Given             Withdrawn         Text\n"
+        "  ─  ──────────  ────────────────  ────────────────  ────\n"
+        "  2  everything  2026-11-20 12:00  —                 keep\n"
+        "  1  everything  2026-11-20 12:00  2026-11-20 13:00  drop\n"
+        f"  {WITHDRAW_REASONS_NOTE}\n"
+    )
+
+
+def test_without_all_there_is_no_withdrawn_column_or_reasons_line() -> None:
+    view = StandingView(standing=(_standing_row(2, "keep"),))
+
+    text = render_standing_view(view, show_all=False)
+
+    assert "Withdrawn" not in text
+    assert WITHDRAW_REASONS_NOTE not in text

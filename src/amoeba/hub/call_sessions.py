@@ -5,7 +5,7 @@ A session's ``session_tick`` and ``session_end`` set ``last_called_at`` and noth
 else of the machine's row, so an old session ticking never writes old versions onto a
 machine an upgraded ``amoeba`` command has just touched. A ``session_tick`` refused
 for its door version still leaves its row, with the versions the caller sent, so
-``list`` can show the session as behind. The four session headers are read here and
+``status`` can show the session as behind. The four session headers are read here and
 nothing from them is stored unless every one has its shape.
 """
 

@@ -1,0 +1,16 @@
+{
+  "outcome": "rejected",
+  "rejection": "unknown_program",
+  "here": null,
+  "notice": null,
+  "programs": [],
+  "unplaced_runs": [],
+  "closed_now": [],
+  "sweep_problem": null,
+  "file_problems": [],
+  "problems": [
+    "unknown program 'nope'; known programs: tools, trading"
+  ],
+  "hub_door_version": null,
+  "machines": []
+}

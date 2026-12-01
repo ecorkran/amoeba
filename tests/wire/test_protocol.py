@@ -51,8 +51,8 @@ def test_every_writing_call_has_advice() -> None:
 
 
 def test_the_new_writing_calls_are_the_ones_that_write_and_the_reads_are_not() -> None:
-    """261 D12: ``inbox`` and ``changes`` read; ``list`` and ``status`` write only the
-    message expiry, which is safe to run twice, so they keep no result."""
+    """261 D12: ``inbox``, ``changes`` and ``list`` read; ``status`` writes only what is
+    safe to write twice, so it keeps no result."""
     new_writes = {"add", "rm", "send", "reply", "cancel", "report_release"}
     reads = {"inbox", "changes", "list", "status"}
 
@@ -61,6 +61,13 @@ def test_the_new_writing_calls_are_the_ones_that_write_and_the_reads_are_not() -
     assert (new_writes | reads) <= set(SERVED_OPERATIONS)
     for name in new_writes:
         assert UNKNOWN_ADVICE[name]
+
+
+@pytest.mark.parametrize("name", ["send", "reply", "cancel", "answer"])
+def test_the_advice_sends_the_reader_to_status_not_bare_list(name: str) -> None:
+    """269 D6: requests and questions are in ``status``; bare ``list`` shows members."""
+    assert "`amoeba status`" in UNKNOWN_ADVICE[name]
+    assert "amoeba list" not in UNKNOWN_ADVICE[name]
 
 
 def test_the_body_keys_are_the_ones_the_hub_part_reads() -> None:

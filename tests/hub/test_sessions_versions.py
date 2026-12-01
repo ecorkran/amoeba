@@ -1,7 +1,8 @@
 """A session on another door version than the hub's, seen from an up-to-date machine
-(slice 263, 8.3, D6, D12): the refusal names both versions, the row is behind in
-``status`` and ``list`` and under **Behind the hub**, a behind session does not hold
-off a wake, and an old session never makes its upgraded machine look behind.
+(slice 263, 8.3, D6, D12; slice 269, D4): the refusal names both versions, the row is
+behind in ``status`` and marked so in its table with the line saying what to do, a
+behind session does not hold off a wake, and an old session never makes its upgraded
+machine look behind.
 
 A hub "one version up" is a client one version down: the hub serves ``DOOR_VERSION``.
 """
@@ -15,6 +16,12 @@ import pytest
 from store.decision_support import CORE
 from user_configs import user_config
 
+from amoeba.cli.render.machines import (
+    RESTART_SESSIONS_ADVICE,
+    UPGRADE_HUB_NOTE,
+    UPGRADE_MACHINES_ADVICE,
+    VersionMark,
+)
 from amoeba.cli.render.waiting import render_waiting
 from amoeba.operations.here_document import HereCaller
 from amoeba.operations.runs_document import RunsDocument, runs_to_document
@@ -28,6 +35,7 @@ from amoeba.wire.protocol import (
     HEADER_SESSION_DIRECTORY,
     HEADER_SESSION_ID,
     HEADER_SESSION_PROJECT,
+    UPGRADE_COMMAND,
     DoneReply,
     RefusalCode,
     RefusedReply,
@@ -35,6 +43,7 @@ from amoeba.wire.protocol import (
 from amoeba.wire.times import DOOR_VERSION
 from hub.call_support import BETA_TOKEN, NOW, HubRig, build_rig, result_of
 
+HOME = Path("/home/pm")
 OLD = DOOR_VERSION - 1
 AHEAD = DOOR_VERSION + 1
 STALE = user_config().session_stale_seconds
@@ -115,7 +124,7 @@ def test_the_refusal_names_both_versions(rig: HubRig) -> None:
     assert str(DOOR_VERSION) in refused.message
 
 
-def test_an_old_session_is_behind_in_status_and_in_the_section_and_so_is_a_later_one(
+def test_an_old_session_is_behind_in_status_and_in_its_row_and_so_is_a_later_one(
     rig: HubRig,
 ) -> None:
     _tick(rig, FIRST_SESSION, OLD)
@@ -127,10 +136,10 @@ def test_an_old_session_is_behind_in_status_and_in_the_section_and_so_is_a_later
     assert len(sessions) == 2
     assert all(s.behind and s.door_version == OLD for s in sessions)
     assert all(s.machine == "alpha" for s in sessions)
-    text = render_waiting(result, now=NOW)
-    assert "Behind the hub" in text
-    assert f"door {OLD}" in text
-    assert "uv tool install --force amoeba-ai" in text
+    text = render_waiting(result, now=NOW, home=HOME)
+    assert sum(f" {VersionMark.BEHIND} " in line for line in text.splitlines()) == 2
+    assert f"Behind the hub's door {DOOR_VERSION}. {RESTART_SESSIONS_ADVICE}" in text
+    assert UPGRADE_COMMAND in text
 
 
 def test_an_old_session_leaves_its_upgraded_machine_not_behind(rig: HubRig) -> None:
@@ -142,7 +151,8 @@ def test_an_old_session_leaves_its_upgraded_machine_not_behind(rig: HubRig) -> N
     (alpha,) = [m for m in result.machines if m.name == "alpha"]
     assert alpha.door_version == DOOR_VERSION
     assert alpha.behind is False
-    assert "Behind the hub\n  alpha  client" not in render_waiting(result, now=NOW)
+    text = render_waiting(result, now=NOW, home=HOME)
+    assert UPGRADE_MACHINES_ADVICE not in text
 
 
 def test_an_old_machine_is_listed_behind_after_a_call_of_its_own(rig: HubRig) -> None:
@@ -158,9 +168,10 @@ def test_an_old_machine_is_listed_behind_after_a_call_of_its_own(rig: HubRig) ->
 
     (beta,) = [m for m in result.machines if m.name == "beta"]
     assert (beta.door_version, beta.behind) == (OLD, True)
-    text = render_waiting(result, now=NOW)
-    assert "Behind the hub" in text
-    assert f"beta  client 0.1.0, door {OLD}" in text
+    text = render_waiting(result, now=NOW, home=HOME)
+    (row,) = [line for line in text.splitlines() if line.startswith("  beta ")]
+    assert f" 0.1.0 {VersionMark.BEHIND} " in row
+    assert f"Behind the hub's door {DOOR_VERSION}. {UPGRADE_MACHINES_ADVICE}" in text
 
 
 def test_a_behind_session_does_not_hold_off_a_wake(rig: HubRig) -> None:
@@ -185,9 +196,8 @@ def test_a_door_version_above_the_hubs_is_ahead_of_the_hub_with_no_client_comman
 ) -> None:
     _tick(rig, FIRST_SESSION, AHEAD)
 
-    text = render_waiting(_status(rig), now=NOW)
+    text = render_waiting(_status(rig), now=NOW, home=HOME)
 
-    assert "Behind the hub" in text
-    assert "ahead of the hub" in text
-    assert "hub is the one to upgrade" in text
-    assert "uv tool install" not in text
+    assert f" {VersionMark.AHEAD} " in text
+    assert UPGRADE_HUB_NOTE in text
+    assert UPGRADE_COMMAND not in text

@@ -1,4 +1,4 @@
-"""The live sessions ``status`` and ``list`` show under a member (slice 241, D8).
+"""The live sessions ``status`` shows under a member (slice 241, D8).
 
 One read of ``live_sessions``, the stale rule's one reader for display, kept to the
 members in scope: active members only, so a removed member's session never shows.

@@ -7,10 +7,11 @@ without raising its constant fails here. Slice 262 adds the after-step term: eve
 operation (``inbox`` included) is followed by the after-step, whose worst case is
 ``AFTER_STEP_BOUND_SECONDS``. The operations that are not message operations have
 their worst cases in ``OTHER_START_WORST_CASE_SECONDS`` (261 D10, D11): ``rm``
-makes at most one gather, ``add`` at most one ``cf`` call and one ``git`` call, and
-``status`` and ``list`` make one ``cf get`` per distinct run directory, bounded by time
-and not by count (the listing, the shared gather time, and one call that starts just
-before it ends). ``MCP_CALL_DEADLINE_SECONDS`` is still their cap (242 D6).
+makes at most one gather, ``add`` at most one ``cf`` call and one ``git`` call,
+``list`` one ``cf get`` (269 D5), and ``status`` one ``cf get`` per distinct run
+directory, bounded by time and not by count (the listing, the shared gather time, and
+one call that starts just before it ends). ``MCP_CALL_DEADLINE_SECONDS`` is still
+their cap (242 D6).
 """
 
 from __future__ import annotations
@@ -34,7 +35,7 @@ from operations.set_up_support import DIRECTORY, FakeCf
 from amoeba.operations.deps import RUN_POLL_TIMEOUT_SECONDS, Deps
 from amoeba.operations.here import ORIGIN_READ_TIMEOUT_SECONDS
 from amoeba.operations.names import OperationName
-from amoeba.operations.run_gather import RUNS_GATHER_SECONDS
+from amoeba.operations.run_lookups import RUNS_GATHER_SECONDS
 from amoeba.operations.wake import WAKE_BOUND_SECONDS
 from amoeba.store.store import BUSY_TIMEOUT_SECONDS, Store
 from amoeba.store.vocabulary import Door
@@ -52,8 +53,8 @@ from amoeba.wiring_steps import AFTER_STEP_BOUND_SECONDS
 #: The worst case of each start operation that is not a message operation, from the
 #: constants that bound its client part, plus the start trigger (see the docstring).
 _RUNS_VIEW_SECONDS = (
-    CF_GET_TIMEOUT_SECONDS  # the caller's directory
-    + RUN_POLL_TIMEOUT_SECONDS  # the sq listing
+    # The caller's directory and the sq listing run at the same time (269 D7).
+    max(CF_GET_TIMEOUT_SECONDS, RUN_POLL_TIMEOUT_SECONDS)
     + RUNS_GATHER_SECONDS  # every directory lookup shares this
     + CF_GET_TIMEOUT_SECONDS  # one lookup that starts just before it ends
 )
@@ -63,7 +64,7 @@ OTHER_START_WORST_CASE_SECONDS: dict[OperationName, float] = {
         CF_GET_TIMEOUT_SECONDS + ORIGIN_READ_TIMEOUT_SECONDS + AFTER_STEP_BOUND_SECONDS
     ),
     OperationName.STATUS: _RUNS_VIEW_SECONDS + AFTER_STEP_BOUND_SECONDS,
-    OperationName.LIST: _RUNS_VIEW_SECONDS + AFTER_STEP_BOUND_SECONDS,
+    OperationName.LIST: CF_GET_TIMEOUT_SECONDS + AFTER_STEP_BOUND_SECONDS,
 }
 
 #: Each operation run with an explicit ``member`` through its placement, which runs
@@ -211,16 +212,11 @@ def test_the_other_operations_with_a_worst_case_here_are_no_message_operation() 
     assert not set(RUNS) & set(OTHER_START_WORST_CASE_SECONDS)
 
 
-def test_the_runs_views_are_bounded_by_time_not_by_directory_count() -> None:
+def test_the_runs_view_is_bounded_by_time_not_by_directory_count() -> None:
     """One more run directory adds no time: the gather's own limit is in the figure."""
     assert OTHER_START_WORST_CASE_SECONDS[OperationName.STATUS] == (
-        CF_GET_TIMEOUT_SECONDS
-        + RUN_POLL_TIMEOUT_SECONDS
+        max(CF_GET_TIMEOUT_SECONDS, RUN_POLL_TIMEOUT_SECONDS)
         + RUNS_GATHER_SECONDS
         + CF_GET_TIMEOUT_SECONDS
         + AFTER_STEP_BOUND_SECONDS
-    )
-    assert (
-        OTHER_START_WORST_CASE_SECONDS[OperationName.LIST]
-        == OTHER_START_WORST_CASE_SECONDS[OperationName.STATUS]
     )

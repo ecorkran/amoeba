@@ -94,7 +94,7 @@ def test_session_one_push_reaches_the_agent_and_confirms(
             lambda: any(
                 s["push_confirmed_at"] for s in sessions_of(channel_world, FORGE)
             ),
-            "push_confirmed_at in list -j",
+            "push_confirmed_at in status -j",
             HEARTBEAT_WAIT,
         )
     finally:

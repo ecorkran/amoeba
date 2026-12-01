@@ -15,6 +15,7 @@ import argparse
 from collections.abc import Callable
 from typing import Any, Final
 
+from amoeba.cli.help_format import add_command
 from amoeba.operations.list_view import ALL_NOT_ACCEPTED, SUBJECT_ALIASES, ListSubject
 from amoeba.operations.names import OperationName
 from amoeba.store.vocabulary import ConsumedMode
@@ -47,9 +48,9 @@ WAKE_COMMAND_HELP: Final = (
     "the command Amoeba starts, unattended and with your privileges, in this repo's "
     "checkout when a request arrives for it and no agent is live there. It runs "
     "without a shell and sees only a fixed set of environment variables. It is "
-    "shown in plain text by list, so it must carry no secret (put the secret in a "
-    "script that loads it), and it must carry its own cost or time cap, which Amoeba "
-    "cannot check"
+    "shown in plain text by status and list members -j, so it must carry no secret "
+    "(put the secret in a script that loads it), and it must carry its own cost or "
+    "time cap, which Amoeba cannot check"
 )
 
 
@@ -87,10 +88,11 @@ def pair_argument(text: str) -> str:
 def register_add(
     commands: Any, json_parent: argparse.ArgumentParser
 ) -> argparse.ArgumentParser:
-    parser = commands.add_parser(
+    parser = add_command(
+        commands,
         OperationName.ADD.cli_name,
+        "register this repo (or --project) as a member of a program",
         parents=[json_parent],
-        help="register this repo (or --project) as a member of a program",
     )
     parser.set_defaults(operation=OperationName.ADD)
     parser.add_argument(
@@ -176,11 +178,12 @@ def register_add(
 def register_rm(
     commands: Any, json_parent: argparse.ArgumentParser
 ) -> argparse.ArgumentParser:
-    parser = commands.add_parser(
+    parser = add_command(
+        commands,
         OperationName.RM.cli_name,
+        "remove members, dependency pairs or the concept (default: this repo)",
         aliases=["remove"],
         parents=[json_parent],
-        help="remove members, dependency pairs or the concept (default: this repo)",
     )
     parser.set_defaults(operation=OperationName.RM)
     parser.add_argument(
@@ -204,7 +207,7 @@ def register_rm(
         "--checkout",
         metavar="PATH",
         help="remove this machine's checkout stored at PATH (absolute, as list "
-        "members shows it) and leave the member",
+        "members -j shows it) and leave the member",
     )
     return parser
 
@@ -212,10 +215,11 @@ def register_rm(
 def register_list(
     commands: Any, json_parent: argparse.ArgumentParser
 ) -> argparse.ArgumentParser:
-    parser = commands.add_parser(
+    parser = add_command(
+        commands,
         OperationName.LIST.cli_name,
+        "list the members in scope (default), or what is registered",
         parents=[json_parent],
-        help="what needs you (default), or what is registered",
     )
     parser.set_defaults(operation=OperationName.LIST)
     subjects = [*(subject.value for subject in ListSubject), *SUBJECT_ALIASES]
@@ -224,13 +228,13 @@ def register_list(
         nargs="?",
         choices=subjects,
         metavar="SUBJECT",
-        help=f"one of {', '.join(subjects)} (default: what needs you)",
+        help=f"one of {', '.join(subjects)} (default: the members in scope)",
     )
     parser.add_argument(
         "--all",
         action="store_true",
         help=(
-            "also show what settled recently, programs with no members, or "
+            "also show settled questions, programs with no members and "
             "withdrawn standing answers"
         ),
     )

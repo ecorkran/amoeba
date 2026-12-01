@@ -135,6 +135,7 @@ def run_amoeba(  # noqa: PLR0913 - the fakes a subprocess run can be given
     routing: Sequence[RoutedProject] | None = None,
     real_git: bool = False,
     stderr_terminal: bool = False,
+    cf_delay_seconds: float = 0.0,
 ) -> subprocess.CompletedProcess[str]:
     """Run ``amoeba``; ``as_json`` adds ``-j`` after the command name.
 
@@ -143,12 +144,13 @@ def run_amoeba(  # noqa: PLR0913 - the fakes a subprocess run can be given
     replaces the recorded ``cf`` with one that knows those projects, for a test that
     needs several members. ``stderr_terminal`` gives the command a terminal for
     stderr, as when a person runs it; the default is a pipe, as when a hook does.
+    ``cf_delay_seconds`` slows each ``cf get`` of the ``routing`` script.
     """
     if as_json and arguments and not arguments[0].startswith("-"):
         arguments = (arguments[0], "-j", *arguments[1:])
     bin_dir = tmp_path / "bin"
     if routing is not None:
-        write_routing_cf(bin_dir, routing)
+        write_routing_cf(bin_dir, routing, delay_seconds=cf_delay_seconds)
     elif projects and cf_fixture is not None:
         write_fake_cf_with_projects(bin_dir, cf_fixture)
     else:

@@ -134,5 +134,5 @@ def test_a_rejection_by_the_hub_part_is_shown_and_recorded_on_the_hub(
     )
 
     assert rejected["rejection"] == "unknown_recipient"
-    listed = chain.run(chain.forge, "list")
+    listed = chain.run(chain.forge, "status")
     assert listed["notice"] is not None

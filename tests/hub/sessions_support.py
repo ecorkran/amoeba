@@ -37,9 +37,9 @@ class Machines:
     woke: Path
 
     def sessions_by_member(self, viewer: ClientHome) -> dict[str, list[dict[str, Any]]]:
-        """The live sessions ``list -j`` from ``viewer`` shows, under each member's name
-        (a member with none is left out)."""
-        done = viewer.run("list", "-j")
+        """The live sessions ``status -j`` from ``viewer`` shows, under each member's
+        name (a member with none is left out)."""
+        done = viewer.run("status", "-j")
         assert done.code == 0, done.err
         listed = json.loads(done.out)
         return {
@@ -50,7 +50,7 @@ class Machines:
         }
 
     def sessions(self, viewer: ClientHome) -> list[dict[str, Any]]:
-        """The live sessions ``list -j`` from ``viewer`` shows, over every member."""
+        """The live sessions ``status -j`` from ``viewer`` shows, over every member."""
         return [
             session
             for sessions in self.sessions_by_member(viewer).values()

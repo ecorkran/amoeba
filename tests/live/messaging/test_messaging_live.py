@@ -84,7 +84,7 @@ def test_the_store_amoeba_uses_is_the_throwaway_one(
 
     assert resolved.is_relative_to(amoeba_home)
     assert not resolved.is_relative_to(LIVE_STATE)
-    listed = _amoeba(toolchain.squadron, "list")
+    listed = _amoeba(toolchain.squadron, "status")
     assert toolchain.squadron.store == resolved
     assert resolved.exists()
     assert set(_members(listed)) == {SQUADRON_NAME, FORGE_NAME, GUIDE_NAME}
@@ -158,7 +158,7 @@ def test_the_chain_from_send_to_done_through_the_cli(
     )
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
-    listed = _amoeba(squadron, "list", cwd=elsewhere)
+    listed = _amoeba(squadron, "status", cwd=elsewhere)
     assert all(not entry["requests"] for entry in _members(listed).values())
     # The refused second accept of step 4 is still held, shown under cf-s: that is
     # message text, so the notice is set while no request is.

@@ -37,8 +37,9 @@ SERVED_OPERATIONS: Final[tuple[str, ...]] = (
     "answer",
 )
 #: Served operations that write, so their results are kept for a repeated call (D9).
-#: ``inbox`` and ``changes`` read. ``list`` and ``status`` write only the message
-#: expiry, which is safe to run twice, so they keep no result (261 D12).
+#: ``inbox``, ``changes`` and ``list`` read. ``status`` writes only the message
+#: expiry and the run report, which are safe to write twice, so it keeps no result
+#: (261 D12).
 WRITING_CALLS: Final[frozenset[str]] = frozenset(
     {
         "mark_read",
@@ -234,15 +235,15 @@ _OPERATION_ADVICE: Final[dict[str, str]] = {
     ),
     "withdraw": "Run it again; `unchanged` means it is already withdrawn.",
     "send": (
-        "Run `amoeba inbox` or `amoeba list` and look for the request before "
+        "Run `amoeba inbox` or `amoeba status` and look for the request before "
         "sending again."
     ),
     "reply": (
-        "Run `amoeba inbox` or `amoeba list` and look for the request before "
+        "Run `amoeba inbox` or `amoeba status` and look for the request before "
         "replying again."
     ),
     "cancel": (
-        "Run `amoeba inbox` or `amoeba list` and look for the request before "
+        "Run `amoeba inbox` or `amoeba status` and look for the request before "
         "cancelling again."
     ),
     "add": "Run `amoeba list members` and look for the member and its checkout.",
@@ -253,7 +254,7 @@ _OPERATION_ADVICE: Final[dict[str, str]] = {
         "neither writes. A correction that was applied is applied again with the "
         "same text."
     ),
-    "answer": ("Run `amoeba list` and look at the question before answering again."),
+    "answer": ("Run `amoeba status` and look at the question before answering again."),
 }
 #: The one advice for every writing step (262 D11): the command stopped there, and the
 #: store says what happens next.

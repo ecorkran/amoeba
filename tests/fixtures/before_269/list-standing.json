@@ -1,0 +1,15 @@
+{
+  "standing": [
+    {
+      "standing_id": 1,
+      "reach": "all",
+      "program": null,
+      "member": null,
+      "member_name": null,
+      "given_at": "2026-11-28T12:00:00Z",
+      "text": "Keep the public API as it is.",
+      "withdrawn_at": null,
+      "withdraw_reason": null
+    }
+  ]
+}

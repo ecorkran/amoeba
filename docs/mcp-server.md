@@ -5,7 +5,7 @@ project: amoeba
 audience: [human, ai]
 description: Installing and registering amoeba-mcp, the MCP server that gives an agent session the amoeba commands, and what its tools, timeouts and start-up checks do.
 dateCreated: 20261112
-dateUpdated: 20261122
+dateUpdated: 20261130
 status: complete
 ---
 
@@ -85,7 +85,7 @@ on the CLI; it is not an error.
 |---|---|
 | `add` | Registers a repo in a program. Takes `directory` (the caller's checkout, an absolute path) and the single-member fields (`program`, `project` (an existing member's name or id), `name`, `attach_to`, `new_member`, `rules_paths`, `rules_default`, `authorize_allow`, `authorize_deny`, `depends_on`, `concept`) or `bulk`, a whole multi-member request, never both. It does not take `wake_command` (the command Amoeba starts for a request when no agent is live in a repo): that is the PM's CLI setting, `amoeba add --wake-command`, and a call that passes it is rejected as an unknown field. |
 | `rm` | Removes members (each by name or id, from any directory), pairs (`PROVIDER:CONSUMER`) or the concept (`concept: true`), or, with `checkout` (an absolute path), one of this machine's checkouts and leaves its member. Also takes `directory`, which is read only when nothing says which program or checkout is meant: with nothing named it removes that repo's member. |
-| `list` | What needs the PM: with no `subject`, the same document as `status` (and `all` adds `settled`); `programs`, `members` and `dependencies` show what is registered, and `standing` the standing answers (`all` adds withdrawn ones). Also takes `directory`. Like `status`, it then starts `handle_pause` for each held question whose request has ended (slice 242). |
+| `list` | With no `subject`, the members in scope (`outcome`, `here`, `programs`, `members`, and with `all` the questions that settled recently as `settled`; `cli-contract.md`, `DefaultListView`); `programs`, `members` and `dependencies` show what is registered, and `standing` the standing answers (`all` adds withdrawn ones). Also takes `directory`. What needs the PM, runs, sessions and waking are `status`'s. |
 | `status` | Also takes `directory`. Its listing gives each run's `run_id` and `directory` for `handle_pause`, and the question key for `answer`. After its listing it starts `handle_pause` for each held question whose request has ended (slice 242); the result does not change, and a held run (`waiting_on_request`) needs no call from you. A member with a wake command also has a `wake` object (slice 244: `command`, `running`, `stopped`, `last_problem`; `cli-contract.md`), shown in plain text. |
 | `decisions` | `read_through` goes to `mark_read`. Each record shows `via`, the door that carried a PM answer (`cli` or `mcp`). |
 | `mark_read` | |
@@ -198,7 +198,7 @@ What each client waits for a tool by default, checked on 20261112:
 
 A Claude Code session started with the development-channels flag hears from its own
 `amoeba-mcp` when its repo gets mail, and acts on it without waiting for its next
-rules-file moment. Every serving server also keeps a session row, so `list` shows which
+rules-file moment. Every serving server also keeps a session row, so `status` shows which
 repos have a live agent (`cli-contract.md`, `sessions`). Push is a hint: polling `inbox`
 at the rules-file moments still delivers everything, with or without it.
 
@@ -297,7 +297,7 @@ A session row means "an `amoeba-mcp` is serving here", not "push works": Claude 
 gives the server no signal either way. So when the agent answers a channel event with an
 `inbox` call within 300 seconds, the session becomes **push confirmed** for the rest of
 the process, and its next heartbeat writes `push_confirmed_at`. Waking (slice 244) holds
-off only for repos with a fresh, push-confirmed session; `list` shows every live session
+off only for repos with a fresh, push-confirmed session; `status` shows every live session
 and whether it is confirmed. A session without the flag, under `claude -p`, or not yet
 sent an event never confirms, so its repo can still be woken.
 
@@ -305,7 +305,8 @@ A clean exit deletes the row (one attempt, `session_end`). A killed or crashed s
 row stops counting after `session_stale_seconds`, judged on the hub's clock, and the next
 tick of any server deletes it; a computer that slept re-creates its row at its next tick.
 A session on another machine is listed with its machine, and one whose door version
-differs from the hub's is listed as behind (`cli-contract.md`).
+differs from the hub's has `behind` or `ahead` in its Version column
+(`cli-contract.md`).
 
 ### Log lines
 

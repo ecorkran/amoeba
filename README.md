@@ -4,11 +4,11 @@ Amoeba is a tool that agents and pipelines call. When a Squadron run pauses on a
 
 ## For agents
 
-If you are an agent session, use the `amoeba-mcp` server (`docs/mcp-server.md`) or the `amoeba` command with `-j`. You want it when the PM asks what is waiting, wants to answer a waiting question, wants to know what was decided while away, or wants a repo registered. Start with `list` (what needs the PM), then `answer` with a decision the PM actually gave, never one you composed. The server's own instructions carry the same map of tools.
+If you are an agent session, use the `amoeba-mcp` server (`docs/mcp-server.md`) or the `amoeba` command with `-j`. You want it when the PM asks what is waiting, wants to answer a waiting question, wants to know what was decided while away, or wants a repo registered. Start with `status` (what needs the PM), then `answer` with a decision the PM actually gave, never one you composed. The server's own instructions carry the same map of tools.
 
 ## What exists now
 
-The `amoeba` command, backed by one SQLite store. Its commands (`docs/cli-contract.md`) are `add`, `rm`, `list`, `handle-pause`, `answer`, `dismiss`, `retract`, `status`, `decisions`, `mark-read`, `report-release` and `changes`. Each prints text for a person and, with `-j`, the JSON result an agent reads. `amoeba add` registers a repo with no other flag; `amoeba list` shows what needs you and what is registered. A member reads rules files with no setup (`docs/rules.md`). There is no resident process: each command is a short run, and Squadron never needs Amoeba.
+The `amoeba` command, backed by one SQLite store. Its commands (`docs/cli-contract.md`) are `add`, `rm`, `list`, `handle-pause`, `answer`, `dismiss`, `retract`, `status`, `decisions`, `mark-read`, `report-release` and `changes`. Each prints text for a person and, with `-j`, the JSON result an agent reads. `amoeba add` registers a repo with no other flag; `amoeba status` shows what needs you, and `amoeba list` the members in scope and what is registered. A member reads rules files with no setup (`docs/rules.md`). There is no resident process: each command is a short run, and Squadron never needs Amoeba.
 
 - `amoeba.answering`: the answering pipeline (`answering.yaml`), the passage cutting and citation check, the six-check decision on whether an answer stands, and the answer screen.
 - `amoeba.upstream`: bounded readers of what other tools say (`cf`, `git`, `sq`), and the argv for starting and resuming an `sq` run.

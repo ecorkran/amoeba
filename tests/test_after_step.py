@@ -15,7 +15,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 import anyio
 import pytest
@@ -23,6 +23,7 @@ import yaml
 from cf_fixtures import DEFAULT_WORKTREE, fake_cf_run
 from mcp_server.presence_rig import eventually, idle_presence
 from operations.pause_support import FakeChild, SpawnRecorder
+from operations.status_support import CfAnswer, FakeCf
 from store.message_support import send_request
 from store.question_support import (
     MEMBER_ID,
@@ -40,10 +41,15 @@ from amoeba.mcp.after_runner import AfterRunner
 from amoeba.mcp.presence import PresenceDeps
 from amoeba.operations.answer import AnswerOutcome, AnswerResult
 from amoeba.operations.deps import Deps
+from amoeba.operations.list_registry import MembersView
+from amoeba.operations.list_view import DefaultListView
 from amoeba.operations.message_models import ReplyOutcome
 from amoeba.operations.message_results import ReplyResult
 from amoeba.operations.names import Door, OperationName
+from amoeba.operations.prune import PRUNE_MARKER_NAME
 from amoeba.operations.prune_models import PruneReport
+from amoeba.operations.steps.models import OPEN_RUNS, Step, StepModel
+from amoeba.operations.store_steps import LocalSteps
 from amoeba.store.errors import StoreBusyError
 from amoeba.store.message_transitions import StateFields, change_state
 from amoeba.store.messages import get_message
@@ -334,16 +340,15 @@ def test_a_reply_with_no_work_keys_leaves_the_holder_empty() -> None:
 
 
 @pytest.mark.parametrize(
-    ("name", "document", "prunes"),
+    ("name", "prunes"),
     [
-        (OperationName.STATUS, {}, False),
-        (OperationName.LIST, {}, False),
-        (OperationName.LIST, {"subject": "members"}, True),
-        (OperationName.DECISIONS, {}, True),
+        (OperationName.STATUS, False),
+        (OperationName.LIST, True),
+        (OperationName.DECISIONS, True),
     ],
 )
 def test_the_after_step_prunes_unless_the_operation_pruned_in_its_placement(
-    monkeypatch: pytest.MonkeyPatch, name: OperationName, document: object, prunes: bool
+    monkeypatch: pytest.MonkeyPatch, name: OperationName, prunes: bool
 ) -> None:
     seen: list[bool] = []
 
@@ -352,12 +357,68 @@ def test_the_after_step_prunes_unless_the_operation_pruned_in_its_placement(
 
     monkeypatch.setattr(wiring_steps, "after_call", record)
 
-    wiring_steps.after_operation(
-        name, document, None, LastReply(), lambda: _unused_deps()
-    )
+    wiring_steps.after_operation(name, None, LastReply(), lambda: _unused_deps())
 
     assert seen == [prunes]
 
 
 def _unused_deps() -> Deps:
     raise AssertionError("the recorder reads no deps")
+
+
+def _no_sq() -> NoReturn:
+    raise AssertionError("the default list view never calls sq")
+
+
+@pytest.mark.parametrize(
+    ("document", "result_type"),
+    [
+        ({}, DefaultListView),
+        ({"all": True}, DefaultListView),
+        ({"subject": "members"}, MembersView),
+    ],
+    ids=["bare", "all", "members"],
+)
+@pytest.mark.parametrize(
+    ("walked_just_now", "steps_asked"),
+    [(False, 1), (True, 0)],
+    ids=["prune-due", "prune-not-due"],
+)
+def test_a_list_asks_open_runs_only_for_a_prune_that_is_due(  # noqa: PLR0913
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    walked_just_now: bool,
+    steps_asked: int,
+    document: dict[str, object],
+    result_type: type[object],
+) -> None:
+    """269 D5: it gathers no run, so only the after-step's prune can ask."""
+    real_deps = wiring.default_deps
+
+    def list_deps(layout: StateLayout) -> Deps:
+        return replace(
+            real_deps(layout),
+            cf_run=FakeCf({tmp_path: CfAnswer.NOT_A_PROJECT}),
+            list_runs=_no_sq,
+        )
+
+    monkeypatch.setattr(wiring, "default_deps", list_deps)
+    asked: list[str] = []
+    real_run = LocalSteps.run
+
+    def recording_run[Request: StepModel, Reply: StepModel](
+        self: LocalSteps, step: Step[Request, Reply], request: Request
+    ) -> Reply:
+        asked.append(step.name)
+        return real_run(self, step, request)
+
+    monkeypatch.setattr(LocalSteps, "run", recording_run)
+    if walked_just_now:
+        state_home = state_layout().state_home
+        state_home.mkdir(parents=True, exist_ok=True)
+        (state_home / PRUNE_MARKER_NAME).touch()
+
+    result = wiring.invoke(OperationName.LIST, document, tmp_path, Door.CLI)
+
+    assert isinstance(result, result_type)
+    assert asked.count(OPEN_RUNS.name) == steps_asked

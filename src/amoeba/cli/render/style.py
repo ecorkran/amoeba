@@ -28,6 +28,10 @@ class Tone(StrEnum):
     ATTENTION = "1;33"
     #: Nothing is wrong.
     OK = "32"
+    #: A table's column names.
+    TABLE_HEADER = "1"
+    #: The line under a table's column names.
+    RULE = "2"
 
 
 @dataclass(frozen=True)

@@ -1,4 +1,4 @@
-"""The text of ``list`` and ``status``, exact (slice 229, D3, task 8.3)."""
+"""The text of ``status``, exact (slice 229, D3, task 8.3)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,10 @@ import re
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from amoeba.answering.values import AnsweredBy, DeclineReason
+import pytest
+
+from amoeba.answering.values import DeclineReason
+from amoeba.cli.render.commands import CUT_TEXT_NOTE
 from amoeba.cli.render.style import Painter, Tone
 from amoeba.cli.render.text import COLUMNS
 from amoeba.cli.render.waiting import (
@@ -15,32 +18,42 @@ from amoeba.cli.render.waiting import (
 )
 from amoeba.operations.calls_log import CallEntry
 from amoeba.operations.decisions_models import MemberName
-from amoeba.operations.list_view import SettledEntry
 from amoeba.operations.pause_class import PauseClass
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
 from amoeba.operations.reject_codes import RejectCode
+from amoeba.operations.status_machine_models import MachineEntry
 from amoeba.operations.status_models import (
     ClosedNowEntry,
+    HereEntry,
+    HereKind,
     MemberStatus,
     NextAction,
     NextOperation,
     ProgramStatus,
+    RejectedCall,
+    RequestDirection,
+    RequestEntry,
     RunEntry,
+    SessionEntry,
     StatusOutcome,
     StatusResult,
     UnplacedReason,
     UnplacedRunEntry,
     WaitingEntry,
     WaitingRunState,
+    WakeStatus,
 )
-from amoeba.store.vocabulary import ClosedReason
+from amoeba.store.vocabulary import ClosedReason, RequestState
 
 ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]*m")
 NOW = datetime(2026, 11, 14, 12, 0, tzinfo=UTC)
+HOME = Path("/home/pm")
 CHECKOUT = Path("/work/core")
 PAUSED_AT = "2026-11-14T06:48:00+00:00"
+LOOKUP_NOTE = "lookup_failed: clears once `cf` answers; run this again:"
 NO_RECORD = (
-    "Amoeba has no record of it; it leaves the list when Squadron stops listing it"
+    "no_directory, directory_missing: no Amoeba record; leaves when Squadron stops "
+    "listing it"
 )
 MEMBER = MemberName(id="id-core", name="core")
 
@@ -102,8 +115,8 @@ def _status(
     return StatusResult.model_validate({**values, **fields})
 
 
-def _text(result: StatusResult, settled: tuple[SettledEntry, ...] | None = None) -> str:
-    return render_waiting(result, now=NOW, settled=settled)
+def _text(result: StatusResult, *, expand: bool = False) -> str:
+    return render_waiting(result, now=NOW, home=HOME, expand=expand)
 
 
 ANSWER = f'      amoeba answer run-1 --paused-at {PAUSED_AT} --text "<your answer>"'
@@ -121,7 +134,7 @@ def test_a_waiting_question_alone() -> None:
     text = _text(_status(waiting=(_waiting(),)))
 
     assert text == (
-        "Waiting on you\n"
+        "Waiting on you: program trading\n"
         "  core · run-1 · 5h 12m\n"
         "    reason: answer_limit_reached: limit 3\n"
         "    question: Which limit?\n"
@@ -147,7 +160,7 @@ def test_a_300_character_question_is_cut_and_the_commands_are_whole() -> None:
     assert question.endswith("…")
     assert ANSWER in text.splitlines()
     assert "…" not in ANSWER
-    assert "  A question cut with … is whole in:\n    amoeba list --json\n" in text
+    assert "  A question cut with … is whole in:\n    amoeba status -j\n" in text
 
 
 def test_a_question_that_fits_has_no_pointer_to_the_full_text() -> None:
@@ -170,7 +183,7 @@ def test_paused_runs_the_hook_missed_show_the_last_call_and_the_command() -> Non
     text = _text(_status(runs=(run,)))
 
     assert text == (
-        "Paused, not handled\n"
+        "Paused, not handled: program trading\n"
         "  core · run-9 · the hook did not run\n"
         "    last call: 2026-11-14 11:00 skipped (not_agent_question) the pause was "
         "a gate\n"
@@ -200,7 +213,7 @@ def test_an_answer_not_delivered_has_the_command_but_no_last_call() -> None:
     text = _text(_status(runs=(run,)))
 
     assert text == (
-        "Paused, not handled\n"
+        "Paused, not handled: program trading\n"
         "  core · run-7 · an answer was recorded but not delivered\n"
         "    run it in the run's checkout:\n"
         "      cd /work/core && amoeba handle-pause run-7\n"
@@ -229,19 +242,58 @@ def test_unplaced_runs_say_how_each_clears() -> None:
             checkpoint_kind=None,
         ),
     )
-    text = _text(_status(unplaced_runs=runs), settled=())
+    text = _text(_status(unplaced_runs=runs), expand=True)
 
     assert text == (
-        "Unplaced runs\n"
-        "  run-a · lookup_failed\n"
-        "    detail: cf exited 1\n"
-        "    clears once `cf` answers; run this again:\n"
-        "      amoeba list\n"
-        "  run-b · no_directory\n"
-        f"    {NO_RECORD}\n"
-        "  run-c · directory_missing\n"
-        f"    {NO_RECORD}\n"
+        "Unplaced runs: this machine\n"
+        "  Run    Status  Reason             Detail\n"
+        "  ─────  ──────  ─────────────────  ───────────\n"
+        "  run-a  paused  lookup_failed      cf exited 1\n"
+        "  run-b  paused  no_directory       —\n"
+        "  run-c  paused  directory_missing  —\n"
+        "  lookup_failed: clears once `cf` answers; run this again:\n"
+        "    amoeba status\n"
+        f"  {NO_RECORD}\n"
     )
+
+
+@pytest.mark.parametrize(
+    ("reason", "present", "absent"),
+    [
+        (UnplacedReason.LOOKUP_FAILED, LOOKUP_NOTE, NO_RECORD),
+        (UnplacedReason.NO_DIRECTORY, NO_RECORD, LOOKUP_NOTE),
+        (UnplacedReason.DIRECTORY_MISSING, NO_RECORD, LOOKUP_NOTE),
+    ],
+)
+def test_the_all_table_says_how_only_its_own_reasons_clear(
+    reason: UnplacedReason, present: str, absent: str
+) -> None:
+    run = UnplacedRunEntry(
+        run_id="run-a", status="paused", reason=reason, checkpoint_kind=None
+    )
+
+    text = _text(_status(unplaced_runs=(run,)), expand=True)
+
+    assert f"  run-a  paused  {reason.value}" in text
+    assert present in text
+    assert absent not in text
+
+
+def test_a_long_unplaced_detail_is_cut_and_says_where_it_is_whole() -> None:
+    run = UnplacedRunEntry(
+        run_id="run-a",
+        status="paused",
+        reason=UnplacedReason.LOOKUP_FAILED,
+        checkpoint_kind=None,
+        detail="cf said " + "x" * 300,
+    )
+
+    lines = _text(_status(unplaced_runs=(run,)), expand=True).splitlines()
+
+    (row,) = [line for line in lines if line.startswith("  run-a")]
+    assert row.endswith("…")
+    assert len(row) <= COLUMNS
+    assert lines[lines.index(row) + 1] == f"  {CUT_TEXT_NOTE}"
 
 
 def test_unplaced_runs_with_no_record_collapse_to_a_count_by_default() -> None:
@@ -269,14 +321,14 @@ def test_unplaced_runs_with_no_record_collapse_to_a_count_by_default() -> None:
     text = _text(_status(unplaced_runs=runs))
 
     assert text == (
-        "Unplaced runs\n"
+        "Unplaced runs: this machine\n"
         "  run-a · lookup_failed\n"
         "    detail: cf exited 1\n"
         "    clears once `cf` answers; run this again:\n"
-        "      amoeba list\n"
+        "      amoeba status\n"
         "  2 runs Amoeba has no record of; each leaves when Squadron stops listing it\n"
         "    to see each one:\n"
-        "      amoeba list --all\n"
+        "      amoeba status --all\n"
     )
 
 
@@ -318,12 +370,12 @@ def test_sections_come_in_order_separated_by_a_blank_line() -> None:
 
     headings = [line for line in text.splitlines() if line and not line.startswith(" ")]
     assert headings == [
-        "Waiting on you",
-        "Paused, not handled",
-        "Unplaced runs",
+        "Waiting on you: program trading",
+        "Paused, not handled: program trading",
+        "Unplaced runs: this machine",
         "Problems",
     ]
-    assert "\n\nPaused, not handled\n" in text
+    assert "\n\nPaused, not handled: program trading\n" in text
 
 
 def test_what_this_call_closed_is_listed_after_the_sections() -> None:
@@ -341,26 +393,12 @@ def test_what_this_call_closed_is_listed_after_the_sections() -> None:
 
     assert text == (
         f"{NOTHING_NEEDS_YOU}\n\n"
-        "Closed by this check\n"
+        "Closed by this check: program trading\n"
         "  core · run-4 · run_moved_on: completed\n"
     )
 
 
-def _settled(**fields: object) -> SettledEntry:
-    values: dict[str, object] = {
-        "program": "trading",
-        "member_id": "id-core",
-        "member_name": "core",
-        "run_id": "run-2",
-        "paused_at": PAUSED_AT,
-        "question": "Which branch?",
-        "ended": AnsweredBy.PM,
-        "settled_at": NOW - timedelta(days=2),
-    }
-    return SettledEntry.model_validate({**values, **fields})
-
-
-def test_all_adds_every_other_run_then_settled() -> None:
+def test_expand_adds_every_other_run() -> None:
     result = _status(
         runs=(
             _run("run-9", PauseClass.UNHANDLED),
@@ -369,33 +407,51 @@ def test_all_adds_every_other_run_then_settled() -> None:
         )
     )
 
-    text = _text(result, (_settled(), _settled(ended=ClosedReason.DISMISSED)))
+    text = _text(result, expand=True)
 
-    assert text.split("\n\nOther runs\n")[1] == (
-        "  core\n"
-        "    run-3 · running\n"
-        "    run-5 · paused · waiting_on_pm\n"
-        "\n"
-        "Settled\n"
-        "  2026-11-12 · core · answered by you\n"
-        "    question: Which branch?\n"
-        "  2026-11-12 · core · dismissed\n"
-        "    question: Which branch?\n"
+    assert text.split("\n\nOther runs: program trading\n")[1] == (
+        "  Member  Run    Pipeline  Status   Pause\n"
+        "  ──────  ─────  ────────  ───────  ─────────────\n"
+        "  core    run-3  p6        running  —\n"
+        "  core    run-5  p6        paused   waiting_on_pm\n"
     )
-    assert "run-9 · running" not in text.split("Other runs")[1]
 
 
-def test_settled_names_a_member_cf_no_longer_lists_by_its_id() -> None:
-    text = _text(_status(), (_settled(member_name=None),))
+def test_other_runs_of_two_programs_have_a_program_column() -> None:
+    programs = tuple(
+        ProgramStatus(
+            program=program,
+            members=(
+                MemberStatus(
+                    member=MemberName(id=f"id-{program}", name=f"{program}-core"),
+                    runs=(_run(f"run-{program}", None),),
+                    waiting_on_pm=(),
+                ),
+            ),
+        )
+        for program in ("trading", "tools")
+    )
 
-    assert "  2026-11-12 · id-core (not in Context Forge) · answered by you\n" in text
+    text = _text(_status(programs=programs), expand=True)
+
+    assert text.split("\n\nOther runs: every program\n")[1].splitlines() == [
+        "  Member        Program  Run          Pipeline  Status   Pause",
+        "  ────────────  ───────  ───────────  ────────  ───────  ─────",
+        "  trading-core  trading  run-trading  p6        running  —",
+        "  tools-core    tools    run-tools    p6        running  —",
+    ]
 
 
-def test_without_settled_there_is_no_other_runs_or_settled_section() -> None:
+def test_a_member_with_nothing_has_no_empty_sections() -> None:
+    text = _text(_status(), expand=True)
+
+    assert text == f"{NOTHING_NEEDS_YOU}\n"
+
+
+def test_without_expand_there_is_no_other_runs_section() -> None:
     text = _text(_status(runs=(_run("run-3", None),)))
 
     assert "Other runs" not in text
-    assert "Settled" not in text
 
 
 def test_a_rejected_result_prints_its_problems() -> None:
@@ -415,7 +471,7 @@ def test_the_notice_comes_first_when_a_waiting_reason_is_another_repos_text() ->
 
     text = _text(_status(waiting=(entry,), notice=QUOTED_DATA_NOTICE))
 
-    assert text.startswith(f"{QUOTED_DATA_NOTICE}\n\nWaiting on you\n")
+    assert text.startswith(f"{QUOTED_DATA_NOTICE}\n\nWaiting on you: program trading\n")
     assert text.count(QUOTED_DATA_NOTICE) == 1
 
 
@@ -423,8 +479,8 @@ def test_the_waiting_view_paints_headings_and_keeps_the_text() -> None:
     result = _status(waiting=(_waiting(),))
     painter = Painter(enabled=True)
 
-    painted = render_waiting(result, now=NOW, paint=painter)
-    plain = render_waiting(result, now=NOW)
+    painted = render_waiting(result, now=NOW, home=HOME, paint=painter)
+    plain = render_waiting(result, now=NOW, home=HOME)
 
     assert painted != plain
     assert ANSI_ESCAPE.sub("", painted) == plain
@@ -432,6 +488,134 @@ def test_the_waiting_view_paints_headings_and_keeps_the_text() -> None:
 
 
 def test_nothing_needs_you_is_painted_as_ok() -> None:
-    painted = render_waiting(_status(), now=NOW, paint=Painter(enabled=True))
+    painted = render_waiting(_status(), now=NOW, home=HOME, paint=Painter(enabled=True))
 
     assert painted == Painter(enabled=True)(NOTHING_NEEDS_YOU, Tone.OK) + "\n"
+
+
+def _full_member() -> MemberStatus:
+    """A member with something in every section about members."""
+    request = RequestEntry(
+        id="ask",
+        direction=RequestDirection.SENT,
+        other_member="id-lint",
+        other_name="lint",
+        subject="Please add the flag",
+        state=RequestState.OPEN,
+        created_at=NOW,
+        state_changed_at=NOW,
+        parent_id=None,
+        child_ids=(),
+    )
+    rejected = RejectedCall(
+        operation="send",
+        code="unknown_recipient",
+        to_ref="nobody",
+        message_id="id-1",
+        parent_id=None,
+        detail="no such member",
+        created_at=NOW,
+    )
+    session = SessionEntry(
+        client="claude-code",
+        machine="local",
+        client_version="0.2.14",
+        door_version=5,
+        behind=False,
+        directory="/work/core",
+        started_at=NOW,
+        heartbeat_at=NOW,
+        push_confirmed_at=None,
+    )
+    wake = WakeStatus(command="wake", running=None, stopped=None, last_problem=None)
+    return MemberStatus(
+        member=MEMBER,
+        runs=(_run("run-9", PauseClass.UNHANDLED), _run("run-3", None)),
+        waiting_on_pm=(_waiting(),),
+        requests=(request,),
+        rejected_calls=(rejected,),
+        sessions=(session,),
+        wake=wake,
+    )
+
+
+def _everything(*programs: str) -> StatusResult:
+    first, *rest = programs
+    entries = (
+        ProgramStatus(program=first, members=(_full_member(),)),
+        *(ProgramStatus(program=name, members=()) for name in rest),
+    )
+    closed = ClosedNowEntry(
+        program=first,
+        member=MEMBER,
+        run_id="run-4",
+        paused_at=PAUSED_AT,
+        question="Which?",
+        closed_reason=ClosedReason.RUN_MOVED_ON,
+        closed_detail="completed",
+    )
+    unplaced = UnplacedRunEntry(
+        run_id="run-b",
+        status="paused",
+        reason=UnplacedReason.NO_DIRECTORY,
+        checkpoint_kind=None,
+    )
+    machine = MachineEntry(
+        name="other",
+        last_called_at=NOW,
+        client_version="0.2.14",
+        door_version=5,
+        behind=False,
+    )
+    return StatusResult(
+        outcome=StatusOutcome.LISTED,
+        programs=entries,
+        closed_now=(closed,),
+        unplaced_runs=(unplaced,),
+        sweep_problem="busy",
+        machines=(machine,),
+        hub_door_version=5,
+        here=HereEntry(kind=HereKind.NOT_A_PROJECT),
+    )
+
+
+def test_color_changes_nothing_but_color_in_the_whole_view() -> None:
+    result = _everything("trading", "empty")
+
+    painted = render_waiting(
+        result, now=NOW, home=HOME, expand=True, paint=Painter(enabled=True)
+    )
+    plain = _text(result, expand=True)
+
+    assert painted != plain
+    assert ANSI_ESCAPE.sub("", painted) == plain
+
+
+@pytest.mark.parametrize(
+    ("programs", "scope"),
+    [
+        (("trading",), "program trading"),
+        (("trading", "empty"), "every program"),
+    ],
+)
+def test_each_section_title_says_what_it_covers(
+    programs: tuple[str, ...], scope: str
+) -> None:
+    text = _text(_everything(*programs), expand=True)
+
+    lines = text.splitlines()
+    headings = [line for line in lines if line and not line.startswith(" ")]
+    assert headings[0].startswith("Here: ")
+    assert headings[1:] == [
+        f"Waiting on you: {scope}",
+        f"Paused, not handled: {scope}",
+        "Unplaced runs: this machine",
+        "Problems",
+        f"Closed by this check: {scope}",
+        f"Requests: {scope}",
+        f"Rejected calls: {scope}",
+        f"Live sessions: {scope}",
+        "Runs on other machines: every program",
+        f"Waking: {scope}",
+        f"Other runs: {scope}",
+    ]

@@ -1,12 +1,21 @@
-"""Live sessions in the text of ``list`` and ``status`` (slice 241, D8, 10.2)."""
+"""Live sessions in the text of ``status`` (slice 241, D8; slice 269, D2, D4)."""
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
+from amoeba.cli.render.machines import (
+    RESTART_SESSIONS_ADVICE,
+    UPGRADE_HUB_NOTE,
+    VersionMark,
+)
 from amoeba.cli.render.sessions import LIVE_SESSIONS, PUSH_CONFIRMED, PUSH_UNCONFIRMED
+from amoeba.cli.render.style import Painter, Tone
 from amoeba.cli.render.waiting import NOTHING_NEEDS_YOU, render_waiting
 from amoeba.operations.decisions_models import MemberName
+from amoeba.operations.status_machine_models import MachineEntry
 from amoeba.operations.status_models import (
     MemberStatus,
     ProgramStatus,
@@ -14,25 +23,33 @@ from amoeba.operations.status_models import (
     StatusOutcome,
     StatusResult,
 )
+from amoeba.wire.protocol import UPGRADE_COMMAND
 
 NOW = datetime(2026, 11, 16, 12, 0, tzinfo=UTC)
+HOME = Path("/home/pm")
+HUB = 5
 CORE = MemberName(id="id-core", name="core")
 LINT = MemberName(id="id-lint", name="lint")
+HERE = "alpha"
+CHECKOUT = "/home/pm/repos/core"
+UPGRADE_LINE = (
+    f"  Behind the hub's door {HUB}. {RESTART_SESSIONS_ADVICE}: {UPGRADE_COMMAND}"
+)
 
 
 def _session(
     *,
-    confirmed: bool,
-    directory: str = "/work/core",
-    machine: str = "alpha",
-    behind: bool = False,
+    confirmed: bool = False,
+    directory: str = CHECKOUT,
+    machine: str = HERE,
+    door: int = HUB,
 ) -> SessionEntry:
     return SessionEntry(
         client="claude-code",
         machine=machine,
-        client_version="0.2.3",
-        door_version=3,
-        behind=behind,
+        client_version="0.2.14",
+        door_version=door,
+        behind=door != HUB,
         directory=directory,
         started_at=NOW - timedelta(hours=2, minutes=5),
         heartbeat_at=NOW - timedelta(minutes=1),
@@ -40,42 +57,94 @@ def _session(
     )
 
 
-def _text(*members: tuple[MemberName, tuple[SessionEntry, ...]]) -> str:
+def _result(
+    *members: tuple[MemberName, tuple[SessionEntry, ...]],
+    programs: tuple[str, ...] = (),
+) -> StatusResult:
+    """``members`` in program ``trading``, ``programs`` empty beside it, from a call
+    made on :data:`HERE`."""
     statuses = tuple(
         MemberStatus(member=name, runs=(), waiting_on_pm=(), sessions=sessions)
         for name, sessions in members
     )
-    result = StatusResult(
+    calling = MachineEntry(
+        name=HERE,
+        last_called_at=NOW,
+        client_version="0.2.14",
+        door_version=HUB,
+        behind=False,
+        calling=True,
+    )
+    return StatusResult(
         outcome=StatusOutcome.LISTED,
-        programs=(ProgramStatus(program="trading", members=statuses),),
-    )
-    return render_waiting(result, now=NOW)
-
-
-def test_a_session_renders_as_one_line_under_its_member() -> None:
-    text = _text((CORE, (_session(confirmed=True),)))
-
-    lines = text.splitlines()
-    start = lines.index(LIVE_SESSIONS)
-    assert lines[start + 1].strip() == "core"
-    assert lines[start + 2].strip() == (
-        "claude-code  alpha  /work/core  up 2h 5m  last beat 1m ago  push confirmed"
+        programs=(
+            ProgramStatus(program="trading", members=statuses),
+            *(ProgramStatus(program=name, members=()) for name in programs),
+        ),
+        machines=(calling,),
+        hub_door_version=HUB,
     )
 
 
-def test_confirmed_and_unconfirmed_render_differently() -> None:
-    confirmed = _text((CORE, (_session(confirmed=True),)))
-    unconfirmed = _text((CORE, (_session(confirmed=False),)))
-
-    assert confirmed.rstrip().endswith(PUSH_CONFIRMED)
-    assert unconfirmed.rstrip().endswith(PUSH_UNCONFIRMED)
+def _text(*members: tuple[MemberName, tuple[SessionEntry, ...]]) -> str:
+    return render_waiting(_result(*members), now=NOW, home=HOME)
 
 
-def test_a_member_with_no_sessions_has_no_lines_and_none_means_no_section() -> None:
-    some = _text((CORE, (_session(confirmed=False),)), (LINT, ()))
+def _section(text: str, title: str = f"{LIVE_SESSIONS}: program trading") -> list[str]:
+    """The lines under ``title``, up to the next blank line."""
+    lines = text.rstrip("\n").splitlines()
+    start = lines.index(title)
+    end = next(
+        (index for index in range(start, len(lines)) if lines[index] == ""),
+        len(lines),
+    )
+    return lines[start + 1 : end]
+
+
+def _cells(line: str) -> list[str]:
+    return re.split(r" {2,}", line.strip())
+
+
+def test_each_session_is_a_row_naming_its_member() -> None:
+    text = _text((CORE, (_session(confirmed=True),)), (LINT, (_session(),)))
+
+    header, _rule, core, lint = _section(text)
+    assert _cells(header) == [
+        "Member",
+        "Client",
+        "Machine",
+        "Up",
+        "Last beat",
+        "Push",
+        "Version",
+        "Directory",
+    ]
+    assert _cells(core) == [
+        "core",
+        "claude-code",
+        HERE,
+        "2h 5m",
+        "1m ago",
+        PUSH_CONFIRMED,
+        "0.2.14",
+        "~/repos/core",
+    ]
+    assert _cells(lint)[0] == "lint"
+    assert PUSH_UNCONFIRMED in lint
+    assert "Behind the hub" not in text
+
+
+def test_a_directory_on_another_machine_is_whole() -> None:
+    text = _text((CORE, (_session(machine="beta"),)))
+
+    assert _section(text)[-1].endswith(f"  {CHECKOUT}")
+
+
+def test_a_member_with_no_sessions_has_no_row_and_none_means_no_section() -> None:
+    some = _text((CORE, (_session(),)), (LINT, ()))
     none = _text((CORE, ()), (LINT, ()))
 
-    section = some.split(LIVE_SESSIONS, 1)[1]
+    section = "\n".join(_section(some))
     assert "core" in section and "lint" not in section
     assert LIVE_SESSIONS not in none
 
@@ -85,3 +154,52 @@ def test_nothing_needs_you_still_prints_with_only_sessions_present() -> None:
 
     assert text.splitlines()[0] == NOTHING_NEEDS_YOU
     assert LIVE_SESSIONS in text
+
+
+def test_a_session_behind_is_marked_and_told_to_upgrade_and_restart() -> None:
+    text = _text((CORE, (_session(door=HUB - 1), _session())))
+
+    _header, _rule, behind, current, line = _section(text)
+    assert f"0.2.14 {VersionMark.BEHIND}" in behind
+    assert VersionMark.BEHIND not in current
+    assert line == UPGRADE_LINE
+    assert UPGRADE_HUB_NOTE not in text
+
+
+def test_a_session_ahead_says_to_upgrade_the_hub_and_gives_no_command() -> None:
+    text = _text((CORE, (_session(door=HUB + 1),)))
+
+    _header, _rule, row, note = _section(text)
+    assert f"0.2.14 {VersionMark.AHEAD}" in row
+    assert note.strip() == UPGRADE_HUB_NOTE
+    assert UPGRADE_COMMAND not in text
+
+
+def test_sessions_behind_and_ahead_get_both_lines() -> None:
+    text = _text((CORE, (_session(door=HUB - 1), _session(door=HUB + 1))))
+
+    *_, behind, ahead = _section(text)
+    assert behind == UPGRADE_LINE
+    assert ahead.strip() == UPGRADE_HUB_NOTE
+
+
+def test_two_programs_in_scope_add_a_program_column() -> None:
+    result = _result((CORE, (_session(),)), programs=("empty",))
+
+    text = render_waiting(result, now=NOW, home=HOME)
+
+    header, _rule, row = _section(text, f"{LIVE_SESSIONS}: every program")
+    assert _cells(header)[:3] == ["Member", "Program", "Client"]
+    assert _cells(row)[:3] == ["core", "trading", "claude-code"]
+
+
+def test_confirmed_push_and_marks_are_colored_and_the_text_is_unchanged() -> None:
+    result = _result((CORE, (_session(confirmed=True, door=HUB - 1),)))
+    paint = Painter(enabled=True)
+
+    painted = render_waiting(result, now=NOW, home=HOME, paint=paint)
+    plain = render_waiting(result, now=NOW, home=HOME)
+
+    assert paint(PUSH_CONFIRMED, Tone.OK) in painted
+    assert paint(f"0.2.14 {VersionMark.BEHIND}", Tone.ATTENTION) in painted
+    assert re.sub(r"\x1b\[[0-9;]*m", "", painted) == plain

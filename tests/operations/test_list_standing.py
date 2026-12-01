@@ -10,9 +10,10 @@ import pytest
 from user_configs import user_config
 
 from amoeba.operations.list_registry import StandingView
-from amoeba.operations.list_view import ListOutcome, ListResult
+from amoeba.operations.list_view import DefaultListView, ListOutcome
 from amoeba.operations.reject_codes import RejectCode
 from amoeba.operations.standing import standing
+from amoeba.operations.status_models import StatusResult
 from amoeba.operations.withdraw import withdraw
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import StandingReach
@@ -104,7 +105,7 @@ def test_the_default_list_has_no_standing_entries(store: Store, tmp_path: Path) 
 
     default = _list(store, tmp_path, {})
 
-    assert isinstance(default, ListResult)
+    assert isinstance(default, DefaultListView)
     assert "standing" not in default.document()
 
 
@@ -135,6 +136,6 @@ def test_a_member_reach_row_carries_the_members_name_from_the_store(
 def test_program_does_not_apply_to_standing(store: Store, tmp_path: Path) -> None:
     rejected = _list(store, tmp_path, {"subject": "standing", "program": "demo"})
 
-    assert isinstance(rejected, ListResult)
-    assert rejected.status.rejection is RejectCode.MALFORMED
-    assert rejected.status.problems == ("program does not apply to standing",)
+    assert isinstance(rejected, StatusResult)
+    assert rejected.rejection is RejectCode.MALFORMED
+    assert rejected.problems == ("program does not apply to standing",)

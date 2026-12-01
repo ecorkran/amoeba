@@ -37,7 +37,7 @@ from amoeba.operations.list_registry import (
     ProgramsView,
     StandingView,
 )
-from amoeba.operations.list_view import ListRequest, ListResult, ListSubject
+from amoeba.operations.list_view import DefaultListView, ListRequest, ListSubject
 from amoeba.operations.mark_read import MarkReadResult
 from amoeba.operations.message_results import (
     CancelResult,
@@ -88,7 +88,7 @@ from amoeba.operations.served_types import (
 )
 from amoeba.operations.set_up_models import SetUpResult
 from amoeba.operations.standing_models import StandingResult, WithdrawResult
-from amoeba.operations.status import StatusResult
+from amoeba.operations.status import StatusOutcome, StatusResult
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import Door
 
@@ -130,7 +130,7 @@ SERVED: Final[dict[str, ServedOperation]] = {
         run_rm, SetUpResult, needs_config=True, gathers=gather_rm
     ),
     OperationName.LIST: ServedOperation(
-        run_list, ListResult, needs_config=True, gathers=gather_list
+        run_list, DefaultListView, needs_config=True, gathers=gather_list
     ),
     OperationName.STATUS: ServedOperation(
         run_status, StatusResult, needs_config=True, gathers=gather_status
@@ -258,16 +258,18 @@ _LIST_VIEWS: Final[dict[ListSubject, type[ServedResult]]] = {
 
 
 def _list_result(document: dict[str, object], request: object) -> ServedResult:
-    parsed = ListRequest.model_validate(request)
-    view = None if parsed.subject is None else _LIST_VIEWS[parsed.subject]
-    if view is None:
-        return ListResult.from_document(document)
+    """A rejected ``list`` is a rejected ``status`` result, whatever was asked (and the
+    request may be what was rejected); any other reply follows the request's subject."""
+    if document.get("outcome") == StatusOutcome.REJECTED:
+        return StatusResult.model_validate(document)
+    subject = ListRequest.model_validate(request).subject
+    view = DefaultListView if subject is None else _LIST_VIEWS[subject]
     return TypeAdapter(view).validate_python(document)
 
 
 def result_document(result: object) -> dict[str, object]:
     """``result`` as the JSON document both doors give: enums are strings."""
-    if isinstance(result, ListResult):
+    if isinstance(result, DefaultListView):
         return result.document()
     if isinstance(result, BaseModel):
         return result.model_dump(mode="json")

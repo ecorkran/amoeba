@@ -1,5 +1,5 @@
-"""``status``'s client part asks ``open_runs`` first, and stops there when it fails
-(slice 262, D9)."""
+"""``status``'s client part asks ``open_runs`` once its directory's lookup has
+answered, and stops when it fails (slice 262, D9; slice 269, D7)."""
 
 from __future__ import annotations
 
@@ -29,9 +29,8 @@ class _DeadHub:
         raise HubUnreachableError("no reply")
 
 
-@pytest.mark.parametrize("name", [OperationName.STATUS, OperationName.LIST])
 def test_an_open_runs_that_fails_stops_the_call_with_no_further_call(
-    tmp_path: Path, name: OperationName
+    tmp_path: Path,
 ) -> None:
     directory = tmp_path / "core"
     directory.mkdir()
@@ -39,6 +38,6 @@ def test_an_open_runs_that_fails_stops_the_call_with_no_further_call(
     hub = _DeadHub()
 
     with pytest.raises(HubUnreachableError):
-        gather_values(name, {}, directory, Door.CLI, deps, hub)
+        gather_values(OperationName.STATUS, {}, directory, Door.CLI, deps, hub)
 
     assert hub.asked == ["open_runs"]

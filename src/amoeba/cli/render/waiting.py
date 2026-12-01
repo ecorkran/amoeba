@@ -1,35 +1,43 @@
-"""The text of ``list`` and ``status`` (slice 229, D2, D3): what needs the PM.
+"""The text of ``status`` (slice 229, D2, D3): what needs the PM.
 
 Sections, in this order, each left out when empty: **Waiting on you**, **Paused, not
 handled**, **Unplaced runs**, **Problems**. With nothing in any of them it prints
 ``Nothing needs you.``. What this call closed comes next (the status document carries
 it once), then **Requests** and **Rejected calls** (``cli/render/messages``), which are
-not things that need the PM. With ``settled`` given (``list --all``) every other run
-follows under its member, then **Settled**. ``status`` uses this same renderer without
-``settled``.
+not things that need the PM. With ``--all`` each unplaced run is listed and a table of
+every other run comes last (``cli/render/runs``, 269 D6).
 """
 
 from __future__ import annotations
 
 from datetime import datetime
+from pathlib import Path
 from typing import Final
 
-from amoeba.answering.values import AnsweredBy
 from amoeba.cli.render.commands import (
     answer_command,
     dismiss_command,
     handle_pause_command,
-    list_command,
+    status_command,
 )
+from amoeba.cli.render.here import here_line
 from amoeba.cli.render.machines import (
-    behind_the_hub_section,
+    other_machines,
     runs_on_other_machines_section,
+    upgrade_lines,
 )
 from amoeba.cli.render.messages import message_sections
+from amoeba.cli.render.runs import (
+    is_unhandled,
+    other_runs_section,
+    unplaced_section,
+)
+from amoeba.cli.render.scope import StatusScope, status_scope
 from amoeba.cli.render.sessions import sessions_section
 from amoeba.cli.render.style import PLAIN, Painter, Tone
 from amoeba.cli.render.text import (
     SEPARATOR,
+    TIME_FORMAT,
     command_line,
     how_long,
     indented,
@@ -38,33 +46,23 @@ from amoeba.cli.render.text import (
 )
 from amoeba.cli.render.waking import waking_section
 from amoeba.operations.calls_log import CallEntry
-from amoeba.operations.list_view import SettledEntry
 from amoeba.operations.pause_class import PauseClass
 from amoeba.operations.status_models import (
-    HereEntry,
-    HereKind,
-    MemberStatus,
     RunEntry,
     StatusOutcome,
     StatusResult,
-    UnplacedReason,
-    UnplacedRunEntry,
     WaitingEntry,
     WaitingRunState,
 )
-from amoeba.operations.status_runs import HANDLED_BY_HANDLE_PAUSE
 from amoeba.store.models import QuestionKey
-from amoeba.store.vocabulary import ClosedReason
 
+#: Section titles. Each that is about members ends in what it covers (269 D3).
+WAITING_ON_YOU: Final = "Waiting on you"
+PAUSED_NOT_HANDLED: Final = "Paused, not handled"
+CLOSED_BY_THIS_CHECK: Final = "Closed by this check"
+PROBLEMS: Final = "Problems"
 QUESTION_PREFIX: Final = indented("question: ", 2)
 NOTHING_NEEDS_YOU: Final = "Nothing needs you."
-HERE_TEXT: Final = {
-    HereKind.NOT_IN_PROGRAM: (
-        "Here: not in any program; `amoeba add` registers this repo"
-    ),
-    HereKind.NOT_A_PROJECT: "Here: not a Context Forge project",
-}
-
 #: What a run paused in each class that ``handle-pause`` acts on has come to.
 PAUSE_MEANING: Final = {
     PauseClass.UNHANDLED: "the hook did not run",
@@ -73,32 +71,11 @@ PAUSE_MEANING: Final = {
 }
 #: Classes whose newest calls-log line shows why a hook missed.
 SHOWS_LAST_CALL: Final = frozenset({PauseClass.UNHANDLED, PauseClass.CLAIM_STALE})
-#: One line on how an unplaced run leaves the list; short enough not to be cut.
-NO_AMOEBA_RECORD: Final = (
-    "Amoeba has no record of it; it leaves the list when Squadron stops listing it"
-)
-#: The count line for those runs in the default view.
-NO_RECORD_COUNT_TEXT: Final = (
-    "Amoeba has no record of; each leaves when Squadron stops listing it"
-)
-CLEARS_ON_LISTING: Final = {
-    UnplacedReason.LOOKUP_FAILED: "clears once `cf` answers; run this again:",
-    UnplacedReason.NO_DIRECTORY: NO_AMOEBA_RECORD,
-    UnplacedReason.DIRECTORY_MISSING: NO_AMOEBA_RECORD,
-}
 RUN_STATE_TEXT: Final = {
     WaitingRunState.AT_PAUSE: None,
     WaitingRunState.MOVED_ON: "the run has moved on",
     WaitingRunState.NOT_LISTED: "Squadron no longer lists the run",
     WaitingRunState.OTHER_MACHINE: "the run is on another machine",
-}
-ENDED_TEXT: Final = {
-    AnsweredBy.PM: "answered by you",
-    AnsweredBy.ANSWERER: "answered automatically",
-    ClosedReason.DISMISSED: "dismissed",
-    ClosedReason.RUN_MOVED_ON: "closed: the run moved on",
-    ClosedReason.RUN_GONE: "closed: Squadron no longer knows the run",
-    ClosedReason.MACHINE_REMOVED: "closed: its machine was removed",
 }
 WAITING_NOTES: Final = (
     "A fixed rules file or a raised size cap helps the next question, not these.",
@@ -111,36 +88,33 @@ def render_waiting(
     result: StatusResult,
     *,
     now: datetime,
-    settled: tuple[SettledEntry, ...] | None = None,
+    home: Path,
+    expand: bool = False,
     paint: Painter = PLAIN,
 ) -> str:
-    """The text of a ``status`` result, and of ``list`` with ``settled`` for ``all``.
+    """The text of a ``status`` result, and of a rejected ``list``.
 
-    ``paint`` colors each section's heading (its first line); the plain text is
-    otherwise the same.
+    ``home`` is the calling user's, for the paths on this machine. ``expand``
+    (``--all``) prints each unplaced run and the other runs. ``paint`` colors each
+    section's heading (its first line) and the tables; the plain text is otherwise the
+    same.
     """
     if result.outcome is StatusOutcome.REJECTED:
         code = "" if result.rejection is None else result.rejection.value
         lines = [prose_line(f"rejected: {code}: ", p) for p in result.problems]
         return "\n".join(lines) + "\n"
-    members = [member for entry in result.programs for member in entry.members]
-    sections = _needs(result, members, now, expand=settled is not None)
-    sections.extend(_others(result, members, now, settled))
+    scope = status_scope(result)
+    sections = _needs(result, scope, now, expand=expand, paint=paint)
+    versioned = _version_sections(result, scope, now=now, home=home, paint=paint)
+    sections.extend(_others(result, scope, now, versioned, expand=expand, paint=paint))
     blocks = [
         "\n".join([paint(section[0], tone), *section[1:]]) for section, tone in sections
     ]
     if result.notice is not None:
         blocks.insert(0, result.notice)
     if result.here is not None:
-        blocks.insert(0, _here_line(result.here))
+        blocks.insert(0, here_line(result.here))
     return "\n\n".join(blocks) + "\n"
-
-
-def _here_line(here: HereEntry) -> str:
-    """The line naming what the calling directory is."""
-    if here.kind is HereKind.MEMBER:
-        return f"Here: {here.member}, a member of program {here.program}"
-    return HERE_TEXT[here.kind]
 
 
 #: A section's lines, the first being its heading, and the tone that heading takes.
@@ -148,13 +122,19 @@ Section = tuple[list[str], Tone]
 
 
 def _needs(
-    result: StatusResult, members: list[MemberStatus], now: datetime, *, expand: bool
+    result: StatusResult,
+    scope: StatusScope,
+    now: datetime,
+    *,
+    expand: bool,
+    paint: Painter,
 ) -> list[Section]:
     """What needs the PM; ``Nothing needs you.`` when there is none."""
+    unplaced = unplaced_section(result.unplaced_runs, expand=expand, paint=paint)
     needs = [
-        (_waiting(members, now), Tone.ATTENTION),
-        (_paused(members), Tone.ATTENTION),
-        (_unplaced(result.unplaced_runs, expand=expand), Tone.HEADING),
+        (_waiting(scope, now), Tone.ATTENTION),
+        (_paused(scope), Tone.ATTENTION),
+        (unplaced, Tone.HEADING),
         (_problems(result), Tone.ATTENTION),
     ]
     sections = [(section, tone) for section, tone in needs if section]
@@ -163,37 +143,59 @@ def _needs(
 
 def _others(
     result: StatusResult,
-    members: list[MemberStatus],
+    scope: StatusScope,
     now: datetime,
-    settled: tuple[SettledEntry, ...] | None,
+    versioned: list[list[str]],
+    *,
+    expand: bool,
+    paint: Painter,
 ) -> list[Section]:
     """The sections after what needs the PM, in order."""
     found = [
-        _closed_now(result),
-        *message_sections(members, now),
-        sessions_section(members, now),
-        runs_on_other_machines_section(result, now),
-        behind_the_hub_section(result, members),
-        waking_section(members, now),
+        _closed_now(result, scope),
+        *message_sections(scope, now, paint),
+        *versioned,
+        waking_section(scope, now),
     ]
-    if settled is not None:
-        found.extend((_other_runs(members), _settled(settled)))
+    if expand:
+        found.append(other_runs_section(scope, paint))
     return [(section, Tone.HEADING) for section in found if section]
 
 
-def _waiting(members: list[MemberStatus], now: datetime) -> list[str]:
+def _version_sections(
+    result: StatusResult,
+    scope: StatusScope,
+    *,
+    now: datetime,
+    home: Path,
+    paint: Painter,
+) -> list[list[str]]:
+    """The two sections that show versions, with the lines about a version other than
+    the hub's under the last of them that has one marked (269 D4)."""
+    sessions = sessions_section(result, scope, now=now, home=home, paint=paint)
+    elsewhere = runs_on_other_machines_section(result, now, paint)
+    # There are lines only when a row is marked, so they never follow an empty section.
+    notes = upgrade_lines(result)
+    if any(machine.behind for machine in other_machines(result)):
+        return [sessions, [*elsewhere, *notes]]
+    return [[*sessions, *notes], elsewhere]
+
+
+def _waiting(scope: StatusScope, now: datetime) -> list[str]:
     lines: list[str] = []
     cut_question = False
-    for member in members:
-        for entry in member.waiting_on_pm:
-            lines.extend(_waiting_entry(member.member.name, entry, now))
+    for placed in scope.members:
+        name = placed.status.member.name
+        for entry in placed.status.waiting_on_pm:
+            lines.extend(_waiting_entry(name, entry, now))
             cut_question |= was_cut(QUESTION_PREFIX, entry.question)
     if not lines:
         return []
-    section = ["Waiting on you", *lines, *(indented(note) for note in WAITING_NOTES)]
+    notes = (indented(note) for note in WAITING_NOTES)
+    section = [scope.title(WAITING_ON_YOU), *lines, *notes]
     if cut_question:
         section.append(indented("A question cut with … is whole in:"))
-        section.append(command_line(list_command(as_json=True)))
+        section.append(command_line(status_command(as_json=True)))
     return section
 
 
@@ -235,17 +237,13 @@ def _machine_text(entry: WaitingEntry) -> str:
     return f"machine: {entry.machine} (last called the hub at {called})"
 
 
-def _paused(members: list[MemberStatus]) -> list[str]:
+def _paused(scope: StatusScope) -> list[str]:
     lines: list[str] = []
-    for member in members:
-        for run in member.runs:
-            if _is_unhandled(run):
-                lines.extend(_paused_entry(member.member.name, run))
-    return ["Paused, not handled", *lines] if lines else []
-
-
-def _is_unhandled(run: RunEntry) -> bool:
-    return isinstance(run.pause, PauseClass) and run.pause in HANDLED_BY_HANDLE_PAUSE
+    for placed in scope.members:
+        for run in placed.status.runs:
+            if is_unhandled(run):
+                lines.extend(_paused_entry(placed.status.member.name, run))
+    return [scope.title(PAUSED_NOT_HANDLED), *lines] if lines else []
 
 
 def _paused_entry(name: str, run: RunEntry) -> list[str]:
@@ -262,35 +260,12 @@ def _paused_entry(name: str, run: RunEntry) -> list[str]:
 
 
 def _call_text(call: CallEntry) -> str:
-    when = call.at.strftime("%Y-%m-%d %H:%M")
+    when = call.at.strftime(TIME_FORMAT)
     if call.error is not None:
         what = f"error {call.error}"
     else:
         what = (call.outcome or "") + (f" ({call.reason})" if call.reason else "")
     return " ".join(part for part in (when, what, call.detail) if part)
-
-
-def _unplaced(runs: tuple[UnplacedRunEntry, ...], *, expand: bool) -> list[str]:
-    """Each run on its own, except runs Amoeba has no record of: with ``expand`` false
-    (the default view) those are one count, as nothing can be done about them."""
-    lines: list[str] = []
-    no_record = 0
-    for run in runs:
-        if not expand and run.reason is not UnplacedReason.LOOKUP_FAILED:
-            no_record += 1
-            continue
-        lines.append(indented(SEPARATOR.join((run.run_id, run.reason.value))))
-        if run.detail:
-            lines.append(prose_line(indented("detail: ", 2), run.detail))
-        lines.append(prose_line(indented("", 2), CLEARS_ON_LISTING[run.reason]))
-        if run.reason is UnplacedReason.LOOKUP_FAILED:
-            lines.append(command_line(list_command(), 3))
-    if no_record:
-        noun = "run" if no_record == 1 else "runs"
-        lines.append(indented(f"{no_record} {noun} {NO_RECORD_COUNT_TEXT}"))
-        lines.append(indented("to see each one:", 2))
-        lines.append(command_line(list_command(show_all=True), 3))
-    return ["Unplaced runs", *lines] if lines else []
 
 
 def _problems(result: StatusResult) -> list[str]:
@@ -299,10 +274,10 @@ def _problems(result: StatusResult) -> list[str]:
         *result.file_problems,
         *result.problems,
     ]
-    return ["Problems", *(prose_line(indented(""), p) for p in found)] if found else []
+    return [PROBLEMS, *(prose_line(indented(""), p) for p in found)] if found else []
 
 
-def _closed_now(result: StatusResult) -> list[str]:
+def _closed_now(result: StatusResult, scope: StatusScope) -> list[str]:
     lines: list[str] = []
     for item in result.closed_now:
         how = item.closed_reason.value if item.closed_reason else "answer not delivered"
@@ -312,35 +287,4 @@ def _closed_now(result: StatusResult) -> list[str]:
                 f"{how}: {item.closed_detail}",
             )
         )
-    return ["Closed by this check", *lines] if lines else []
-
-
-def _other_runs(members: list[MemberStatus]) -> list[str]:
-    lines: list[str] = []
-    for member in members:
-        others = [run for run in member.runs if not _is_unhandled(run)]
-        if not others:
-            continue
-        lines.append(indented(member.member.name))
-        lines.extend(_run_line(run) for run in others)
-    return ["Other runs", *lines] if lines else []
-
-
-def _run_line(run: RunEntry) -> str:
-    pause = run.pause.value if run.pause is not None else None
-    parts = [run.run_id, run.status, *([pause] if pause else [])]
-    return prose_line(indented("", 2), SEPARATOR.join(parts))
-
-
-def _settled(entries: tuple[SettledEntry, ...]) -> list[str]:
-    lines = [line for entry in entries for line in _settled_entry(entry)]
-    return ["Settled", *lines] if lines else []
-
-
-def _settled_entry(entry: SettledEntry) -> list[str]:
-    name = entry.member_name or f"{entry.member_id} (not in Context Forge)"
-    when = entry.settled_at.strftime("%Y-%m-%d")
-    return [
-        indented(SEPARATOR.join((when, name, ENDED_TEXT[entry.ended]))),
-        prose_line(indented("question: ", 2), entry.question),
-    ]
+    return [scope.title(CLOSED_BY_THIS_CHECK), *lines] if lines else []

@@ -208,7 +208,7 @@ def invoke(
             # After the operation's own transactions closed, on both paths and every
             # path, a raise included, as in ``handle_pause``; never raises (262 D10).
             if after_step:
-                after_operation(name, document, steps, last, deps)
+                after_operation(name, steps, last, deps)
 
 
 def session_step_source(layout: StateLayout) -> StepSource:

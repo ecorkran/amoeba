@@ -21,6 +21,9 @@ SEPARATOR: Final = " · "
 #: The word for "no rules" and for "no members" in a list.
 NONE: Final = "none"
 DEFAULT_RULES_LABEL: Final = "default"
+EVERY_PROGRAM: Final = "every program"
+#: How a moment is written: the date and the minute.
+TIME_FORMAT: Final = "%Y-%m-%d %H:%M"
 
 _SECONDS_PER_MINUTE: Final = 60
 _MINUTES_PER_HOUR: Final = 60
@@ -89,6 +92,23 @@ def how_long(since: datetime, now: datetime) -> str:
     if hours:
         return f"{hours}h {minutes}m"
     return f"{minutes}m" if minutes else "<1m"
+
+
+def covered_program(programs: Sequence[str]) -> str | None:
+    """The one program covered, or ``None`` when it is not one (269 D3)."""
+    return programs[0] if len(programs) == 1 else None
+
+
+def scope_text(program: str | None) -> str:
+    """What a section covers, for its title (269 D3): ``program <id>``, or ``every
+    program`` when there is not one program to name."""
+    return EVERY_PROGRAM if program is None else f"program {program}"
+
+
+def section_title(heading: str, covered: str) -> str:
+    """A title that says what its section covers (269 D3). Plain: the renderer that
+    prints it applies the tone."""
+    return f"{heading}: {covered}"
 
 
 def rules_text(entries: Sequence[str] | None, *, default: bool) -> str:

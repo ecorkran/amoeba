@@ -238,12 +238,18 @@ CLIENT_PART_MODULES = (
     "amoeba.operations.here",
     "amoeba.operations.naming",
     "amoeba.operations.run_gather",
+    "amoeba.operations.run_lookups",
     "amoeba.operations.add_gather",
 )
 #: The functions that run ``cf``; only the client part's modules import them.
 CF_CALL_FUNCTIONS = frozenset({"project_of", "project_details"})
 CF_CALLERS = frozenset(
-    {"operations/here.py", "operations/naming.py", "operations/run_gather.py"}
+    {
+        "operations/here.py",
+        "operations/naming.py",
+        "operations/run_gather.py",
+        "operations/run_lookups.py",
+    }
 )
 
 

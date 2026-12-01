@@ -1,13 +1,11 @@
-"""Which renderer a result gets (slice 229, D2), chosen by the result's type.
-
-``status`` and the default view of ``list`` share one renderer, so what a person reads
-cannot disagree between them.
-"""
+"""Which renderer a result gets (slice 229, D2), chosen by the result's type."""
 
 from __future__ import annotations
 
 from datetime import datetime
+from pathlib import Path
 
+from amoeba.cli.render.listing import render_default_list
 from amoeba.cli.render.messages import (
     render_cancel,
     render_inbox,
@@ -42,7 +40,7 @@ from amoeba.operations.list_registry import (
     ProgramsView,
     StandingView,
 )
-from amoeba.operations.list_view import ListResult
+from amoeba.operations.list_view import DefaultListView
 from amoeba.operations.mark_read import MarkReadResult
 from amoeba.operations.message_results import (
     CancelResult,
@@ -63,34 +61,39 @@ def render_result(
     *,
     now: datetime,
     default_rules: tuple[str, ...] | None,
+    home: Path,
+    program: str | None,
+    show_all: bool,
     removing: bool = False,
     paint: Painter = PLAIN,
 ) -> str:
     """The text of ``result``.
 
     ``default_rules`` and ``removing`` are for ``add`` and ``rm`` (the config's default
-    rules, and whether it was ``rm``); the others ignore them. ``paint`` colors the
-    headings of ``list`` and ``status``.
+    rules, and whether it was ``rm``); the others ignore them. ``home`` (this machine's
+    home directory), ``program`` (``--program``, when given) and ``show_all``
+    (``--all``) are for the ``list`` views and ``status``. ``paint`` colors headings
+    and tables.
     """
     match result:
         case SetUpResult():
             return render_registration(
                 result, default_rules=default_rules, removing=removing
             )
-        case ListResult():
-            return render_waiting(
-                result.status, now=now, settled=result.settled, paint=paint
-            )
+        case DefaultListView():
+            return render_default_list(result, program=program, home=home, paint=paint)
         case StatusResult():
-            return render_waiting(result, now=now, paint=paint)
+            return render_waiting(
+                result, now=now, home=home, expand=show_all, paint=paint
+            )
         case ProgramsView():
-            return render_programs(result)
+            return render_programs(result, program=program, paint=paint)
         case MembersView():
-            return render_members(result)
+            return render_members(result, program=program, home=home, paint=paint)
         case DependenciesView():
-            return render_dependencies(result)
+            return render_dependencies(result, program=program, paint=paint)
         case StandingView():
-            return render_standing_view(result)
+            return render_standing_view(result, show_all=show_all, paint=paint)
         case AnswerResult():
             return render_answer(result)
         case DecisionsResult():

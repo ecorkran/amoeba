@@ -1,0 +1,86 @@
+{
+  "members": [
+    {
+      "project_id": "lint",
+      "name": "lint",
+      "path": "/home/fixture/lint",
+      "in_context_forge": true,
+      "program": "tools",
+      "rules_from": "named",
+      "rules_paths": [],
+      "authorize_allow": [],
+      "authorize_deny": [],
+      "wake_command": null,
+      "depends_on": [],
+      "origin": null,
+      "checkouts": [
+        {
+          "machine": "local",
+          "path": "/home/fixture/lint",
+          "cf_project_id": "lint",
+          "wake_command": null
+        },
+        {
+          "machine": "beta",
+          "path": "/home/beta/lint",
+          "cf_project_id": "lint",
+          "wake_command": null
+        }
+      ]
+    },
+    {
+      "project_id": "data",
+      "name": "trading-data",
+      "path": "/home/fixture/data",
+      "in_context_forge": true,
+      "program": "trading",
+      "rules_from": "config_default",
+      "rules_paths": [
+        "CLAUDE.md",
+        "AGENTS.md"
+      ],
+      "authorize_allow": [],
+      "authorize_deny": [],
+      "wake_command": "wake-data",
+      "depends_on": [],
+      "origin": "github.com/fixture/trading-data",
+      "checkouts": [
+        {
+          "machine": "local",
+          "path": "/home/fixture/data",
+          "cf_project_id": "data",
+          "wake_command": "wake-data"
+        }
+      ]
+    },
+    {
+      "project_id": "ui",
+      "name": "trading-ui",
+      "path": "/home/fixture/ui",
+      "in_context_forge": true,
+      "program": "trading",
+      "rules_from": "named",
+      "rules_paths": [
+        "RULES.md"
+      ],
+      "authorize_allow": [],
+      "authorize_deny": [],
+      "wake_command": null,
+      "depends_on": [
+        {
+          "provider": "data",
+          "consumed": "from_source"
+        }
+      ],
+      "origin": "github.com/fixture/trading-ui",
+      "checkouts": [
+        {
+          "machine": "local",
+          "path": "/home/fixture/ui",
+          "cf_project_id": "ui",
+          "wake_command": null
+        }
+      ]
+    }
+  ]
+}

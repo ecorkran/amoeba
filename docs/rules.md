@@ -5,7 +5,7 @@ project: amoeba
 audience: [human, ai]
 description: The rules files a member's questions are answered from, from the user's side: what is read, where it is set, defaults, duplicates, imports, missing files and the size cap.
 dateCreated: 20261114
-dateUpdated: 20261114
+dateUpdated: 20261130
 status: complete
 ---
 
@@ -44,8 +44,8 @@ With none of the three flags, an existing member keeps what it has. An entry is 
 repo-relative path; a `*` is allowed in the last segment only (`docs/rules-*.md`);
 never an absolute path or a `..`.
 
-`amoeba list members` shows what each member uses: `default (CLAUDE.md, AGENTS.md)` or
-the named entries.
+`amoeba list members` shows what each member uses in its Rules column: `default` (the
+default entries are on a line under the table), the named entries, or `none`.
 
 ## The default
 

@@ -32,3 +32,8 @@ def test_instructions_say_a_note_needs_no_reply_and_arrives_under_notes() -> Non
 
 def test_instructions_name_every_release_note_outcome() -> None:
     assert "recorded, versioned, corrected or withdrew" in INSTRUCTIONS
+
+
+def test_instructions_send_what_needs_the_pm_to_status_and_registry_to_list() -> None:
+    assert "What needs the PM: `status`." in INSTRUCTIONS
+    assert "What is registered: `list`." in INSTRUCTIONS

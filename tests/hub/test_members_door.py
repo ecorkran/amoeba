@@ -259,7 +259,7 @@ def test_two_worktrees_and_the_other_machines_clone_read_one_request(
     assert second["outcome"] == "rejected"
 
 
-def test_status_and_list_show_the_clients_runs_under_the_right_members(
+def test_status_shows_the_clients_runs_under_the_right_members(
     hub: FixtureHub,
 ) -> None:
     (alpha, on_alpha), (beta, on_beta) = _shared(hub)
@@ -277,13 +277,12 @@ def test_status_and_list_show_the_clients_runs_under_the_right_members(
         ]
     )
 
-    for command in ("status", "list"):
-        on_a = run(alpha, on_alpha, command)
-        member = on_a["programs"][0]["members"][0]
-        assert member["member"]["name"] == NAME
-        assert [r["run_id"] for r in member["runs"]] == ["alpha-run"]
-        on_b = run(beta, on_beta, command)
-        assert on_b["programs"][0]["members"][0]["runs"] == []
+    on_a = run(alpha, on_alpha, "status")
+    member = on_a["programs"][0]["members"][0]
+    assert member["member"]["name"] == NAME
+    assert [r["run_id"] for r in member["runs"]] == ["alpha-run"]
+    on_b = run(beta, on_beta, "status")
+    assert on_b["programs"][0]["members"][0]["runs"] == []
 
 
 SECRET = "s3cret-password"

@@ -5,7 +5,8 @@ which needs one from ai-project-guide. Three real checkouts in one program, a ro
 The chain: squadron sends, context-forge accepts and sends a child to ai-project-guide
 (``--parent``), ai-project-guide accepts and finishes it, context-forge finishes the
 parent. Each party's ``inbox`` (with ``--since`` and the ``as_of_seq`` it was last
-given) shows each change; ``list`` shows the chain while it is open and nothing after.
+given) shows each change; ``status`` shows the chain while it is open and nothing
+after.
 """
 
 from __future__ import annotations
@@ -93,8 +94,8 @@ def test_the_chain_from_send_to_done_is_seen_by_every_party(repos: Repos) -> Non
     assert requests_by_id(squadron_after_accept)[PARENT]["state"] == "accepted"
     squadron_seen = squadron_after_accept["as_of_seq"]
 
-    # While the chain is open, list shows the parent waiting on the child.
-    listed = repos.run(squadron, "list")
+    # While the chain is open, status shows the parent waiting on the child.
+    listed = repos.run(squadron, "status")
     assert listed["notice"] == QUOTED_DATA_NOTICE
     by_name = chain_members(listed)
     forge_requests = {r["id"]: r for r in by_name["context-forge"]["requests"]}
@@ -131,8 +132,8 @@ def test_the_chain_from_send_to_done_is_seen_by_every_party(repos: Repos) -> Non
         "v2.0.0",
     )
 
-    # Nothing is left open: list shows no request and no notice.
-    after = repos.run(squadron, "list")
+    # Nothing is left open: status shows no request and no notice.
+    after = repos.run(squadron, "status")
     assert after["notice"] is None
     assert all(not entry["requests"] for entry in chain_members(after).values())
     # Held until pruned, the finished chain is still in each inbox.
@@ -157,7 +158,7 @@ def test_a_rejection_in_the_chain_is_recorded_and_shown_under_its_member(
     )
     assert rejected["rejection"] == "unknown_recipient"
 
-    listed = repos.run(repos.squadron, "list")
+    listed = repos.run(repos.squadron, "status")
 
     assert listed["notice"] == QUOTED_DATA_NOTICE
     (call,) = chain_members(listed)["squadron"]["rejected_calls"]
@@ -168,7 +169,7 @@ def test_a_rejection_in_the_chain_is_recorded_and_shown_under_its_member(
     )
 
 
-def test_a_chain_too_deep_send_is_recorded_and_shown_in_list_under_the_sender(
+def test_a_chain_too_deep_send_is_recorded_and_shown_in_status_under_the_sender(
     repos: Repos,
 ) -> None:
     depth_limit = user_config().max_chain_depth
@@ -209,7 +210,7 @@ def test_a_chain_too_deep_send_is_recorded_and_shown_in_list_under_the_sender(
 
     assert too_deep["rejection"] == "chain_too_deep"
     assert str(depth_limit) in too_deep["problems"][0]
-    listed = repos.run(repos.squadron, "list")
+    listed = repos.run(repos.squadron, "status")
     calls = chain_members(listed)["squadron"]["rejected_calls"]
     assert [(call["code"], call["message_id"]) for call in calls] == [
         ("chain_too_deep", "one-more")
@@ -236,7 +237,7 @@ def test_a_reply_by_a_non_addressee_is_recorded_and_shown_under_the_caller(
     refused = repos.run(repos.guide, "reply", PARENT, "accept", expect=EXIT_REJECTED)
 
     assert refused["rejection"] == "not_addressee"
-    listed = repos.run(repos.squadron, "list")
+    listed = repos.run(repos.squadron, "status")
     (call,) = chain_members(listed)["ai-project-guide"]["rejected_calls"]
     assert (call["operation"], call["code"], call["message_id"]) == (
         "reply",
@@ -340,6 +341,6 @@ def test_notes_in_the_store_leave_the_request_chain_unchanged(repos: Repos) -> N
         "note-program",
         "note-direct",
     }
-    listed = repos.run(squadron, "list")
+    listed = repos.run(squadron, "status")
     assert listed["notice"] is None
     assert all(not entry["requests"] for entry in chain_members(listed).values())

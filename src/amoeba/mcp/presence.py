@@ -104,7 +104,7 @@ class FailureLog:
 
 
 def client_name(name: str | None) -> str:
-    """``name`` when ``list`` may show it, else the placeholder with one WARNING."""
+    """``name`` when ``status`` may show it, else the placeholder with one WARNING."""
     if name is not None and CLIENT_NAME_PATTERN.fullmatch(name):
         return name
     logger.warning(

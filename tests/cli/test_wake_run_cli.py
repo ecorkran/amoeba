@@ -115,12 +115,11 @@ def test_a_config_missing_the_new_keys_does_not_stop_the_wrapper(
     assert _row().outcome is WakeOutcome.EXITED
 
 
-def test_the_command_is_listed_in_help_as_internal(
+def test_the_internal_command_is_left_out_of_help(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
+    """269 D8: ``amoeba --help`` lists only commands meant for people."""
     with pytest.raises(SystemExit):
         main(["--help"])
 
-    help_text = capsys.readouterr().out
-    assert "wake-run" in help_text
-    assert "internal" in help_text
+    assert "wake-run" not in capsys.readouterr().out

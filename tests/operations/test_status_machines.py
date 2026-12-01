@@ -105,7 +105,7 @@ def test_beta_sees_alphas_paused_run_under_alpha(rig: HubRig) -> None:
     assert done.result["hub_door_version"] is not None
 
 
-def test_list_with_no_subject_stores_the_report_too(rig: HubRig) -> None:
+def test_list_with_no_subject_stores_no_report(rig: HubRig) -> None:
     _status(
         rig,
         ALPHA_TOKEN,
@@ -113,7 +113,7 @@ def test_list_with_no_subject_stores_the_report_too(rig: HubRig) -> None:
         name="list",
     )
 
-    assert _stored(rig, "alpha") is not None
+    assert _stored(rig, "alpha") is None
 
 
 def test_a_machine_that_stored_nothing_has_no_document(rig: HubRig) -> None:
@@ -301,15 +301,3 @@ def test_machines_are_behind_true_false_or_null(rig: HubRig) -> None:
         )
     unknown = _status(rig, ALPHA_TOKEN, RunsDocument(), call_id="call-2")
     assert _machine(unknown, "beta")["behind"] is None
-
-
-def test_list_document_equals_the_status_document(rig: HubRig) -> None:
-    _put_session(rig, BETA_TOKEN, "s-beta", 30, DOOR_VERSION)
-
-    listed = _status(rig, ALPHA_TOKEN, RunsDocument(), name="list")
-    status = _status(rig, ALPHA_TOKEN, RunsDocument(), call_id="call-2")
-
-    listed_status = cast("dict[str, Any]", listed.result.get("status", listed.result))
-    assert listed_status["machines"] == status.result["machines"]
-    assert listed_status["programs"] == status.result["programs"]
-    assert listed_status["hub_door_version"] == DOOR_VERSION

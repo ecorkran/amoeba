@@ -13,6 +13,7 @@ import argparse
 from typing import Any, Final
 
 from amoeba.cli.exit_codes import EXIT_ERROR, EXIT_OK, EXIT_REJECTED
+from amoeba.cli.help_format import add_command
 from amoeba.cli.hub_commands import HUB_COMMAND
 from amoeba.cli.init_command import INIT_COMMAND
 from amoeba.cli.join_command import JOIN_COMMAND, LEAVE_COMMAND
@@ -50,9 +51,11 @@ WAKE_EXIT_CODES: Final = {
 
 
 def register_wake_run(commands: Any) -> argparse.ArgumentParser:
-    parser = commands.add_parser(
+    parser = add_command(
+        commands,
         WAKE_RUN_COMMAND,
-        help="internal: run one wake's command (started by Amoeba, not for people)",
+        "internal: run one wake's command (started by Amoeba, not for people)",
+        listed=False,
     )
     parser.set_defaults(cli_only=WAKE_RUN_COMMAND)
     parser.add_argument("wake_id", help="the wake's id, from its row")

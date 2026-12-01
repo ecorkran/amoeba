@@ -5,7 +5,7 @@ project: amoeba
 audience: [human, ai]
 description: The user config file Amoeba reads from its home, key by key, with one complete example.
 dateCreated: 20261109
-dateUpdated: 20261122
+dateUpdated: 20261130
 status: complete
 ---
 
@@ -38,9 +38,9 @@ Later slices add keys; each is required too, so an old file fails naming the new
 | `max_chain_depth` | integer >= 1 | Deepest a chain of requests may go. A root request has depth 1; a `send` whose parent is already this deep is rejected `chain_too_deep` |
 | `notify_poll_seconds` | number > 0 | How often a serving `amoeba-mcp` checks its member's deliveries and pushes a channel event when one is new (`mcp-server.md`) |
 | `session_heartbeat_seconds` | number > 0, at least `notify_poll_seconds` | How often a serving `amoeba-mcp` is expected to write its session row. Since slice 263 the row is written by the tick, every `notify_poll_seconds`, and this value is the pace the stale check is built on, read from the hub's config when sessions go through the hub (`store-contract.md`) |
-| `session_stale_seconds` | number > 0, at least twice `session_heartbeat_seconds` and at least `session_heartbeat_seconds` plus twice `notify_poll_seconds` (a refused config names the three keys) | Age of a session's last heartbeat past which `list` and waking treat it as gone, judged on the hub's clock against the hub's value. The third check (slice 263) refuses a config where it is below `session_heartbeat_seconds` plus twice `notify_poll_seconds`, so a session's row never goes stale between two ticks |
+| `session_stale_seconds` | number > 0, at least twice `session_heartbeat_seconds` and at least `session_heartbeat_seconds` plus twice `notify_poll_seconds` (a refused config names the three keys) | Age of a session's last heartbeat past which `status` and waking treat it as gone, judged on the hub's clock against the hub's value. The third check (slice 263) refuses a config where it is below `session_heartbeat_seconds` plus twice `notify_poll_seconds`, so a session's row never goes stale between two ticks |
 | `wake_timeout_seconds` | number > 0 | Longest a woken agent's command may run. The wake's wrapper stops the command and its process group at this deadline, fixed when the wake is claimed, and the wake is recorded `timed_out`. If the wrapper itself is killed, the command's own cap is the bound (`cli-contract.md`, "The wake command") |
-| `max_wakes_per_day` | integer >= 1 | Most wakes started for one member in any rolling 24 hours, failed starts included. When it is hit no wake starts, the request stays `open` for the next agent until its TTL, and `list` says waking is stopped; the next `send` after the oldest counted wake is 24 hours old wakes again. Zero is not a way to turn waking off: clear the member's wake command (`amoeba add --no-wake-command`) |
+| `max_wakes_per_day` | integer >= 1 | Most wakes started for one member in any rolling 24 hours, failed starts included. When it is hit no wake starts, the request stays `open` for the next agent until its TTL, and `status` says waking is stopped; the next `send` after the oldest counted wake is 24 hours old wakes again. Zero is not a way to turn waking off: clear the member's wake command (`amoeba add --no-wake-command`) |
 | `default_rules_paths` | list of repo-relative paths, not empty | The rules files a member that names none reads. Each entry that matches no file at the pinned commit is skipped; when none is found the question waits (`rules.md`). A `*` is allowed in the last segment. Read when a question is answered, so an edit changes every default member |
 | `default_consumed` | `from_source` or `from_release` | Which of a provider's reports a `--depends-on` without `:MODE` consumes |
 | `authorize_items` | list, may be empty | Everything answers may be barred from authorizing |

@@ -16,7 +16,13 @@ from amoeba.client import call as call_module
 from amoeba.client.call import call
 from amoeba.client.client_file import ClientFile, load_client_file, write_client_file
 from amoeba.client.errors import HubRefusedError
-from amoeba.wire.protocol import DOCUMENT_KEY, RefusalCode, RefusedReply, parse_reply
+from amoeba.wire.protocol import (
+    DOCUMENT_KEY,
+    UPGRADE_COMMAND,
+    RefusalCode,
+    RefusedReply,
+    parse_reply,
+)
 from amoeba.wire.times import DOOR_VERSION, DoorTimes
 
 SHORT = DoorTimes(
@@ -116,7 +122,10 @@ def test_a_client_with_another_door_version_gets_both_versions_and_the_machine_s
         assert raised.value.code is RefusalCode.DOOR_VERSION
         assert str(DOOR_VERSION) in str(raised.value)
         assert str(DOOR_VERSION + 1) in str(raised.value)
-        assert "uv tool install --force amoeba-ai" in str(raised.value)
+        # This client is ahead, so the hub is the one to upgrade (269 D6).
+        assert "The hub is the one to upgrade" in str(raised.value)
+        assert hub.address in str(raised.value)
+        assert UPGRADE_COMMAND not in str(raised.value)
         monkeypatch.undo()
 
         machines = hub.run_in(hub.home, "hub", "machines", "-j")

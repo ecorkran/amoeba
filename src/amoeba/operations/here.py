@@ -43,18 +43,42 @@ NO_SUCH_REMOTE_EXIT_CODE: Final = 2
 GIT_ENTRY: Final = ".git"
 
 
+def _usable(
+    project: CFProject | CFProjectNotFound | CfCallFailed,
+) -> CFProject | HereNotAProject:
+    """A lookup's answer for the calling directory: its project, or why it has none.
+
+    Raises:
+        ContextForgeError: ``cf`` failed to give a usable answer.
+    """
+    if isinstance(project, CfCallFailed):
+        raise ContextForgeError(project.detail)
+    if isinstance(project, CFProjectNotFound):
+        return HereNotAProject(not_a_project=project.message)
+    return project
+
+
 def _project_in(directory: Path, run: CfRun) -> CFProject | HereNotAProject:
     """The directory's project, or why it has none.
 
     Raises:
         ContextForgeError: ``cf`` failed to give a usable answer.
     """
-    project = project_of(directory=directory, run=run)
-    if isinstance(project, CfCallFailed):
-        raise ContextForgeError(project.detail)
-    if isinstance(project, CFProjectNotFound):
-        return HereNotAProject(not_a_project=project.message)
-    return project
+    return _usable(project_of(directory=directory, run=run))
+
+
+def caller_of(
+    project: CFProject | CFProjectNotFound | CfCallFailed,
+) -> HereCaller | HereNotAProject:
+    """What the calling directory's lookup says about the caller.
+
+    Raises:
+        ContextForgeError: ``cf`` failed to give a usable answer.
+    """
+    found = _usable(project)
+    if isinstance(found, HereNotAProject):
+        return found
+    return HereCaller(project_id=found.id)
 
 
 def gather_caller(directory: Path, run: CfRun) -> HereCaller | HereNotAProject:
@@ -63,10 +87,7 @@ def gather_caller(directory: Path, run: CfRun) -> HereCaller | HereNotAProject:
     Raises:
         ContextForgeError: ``cf`` failed to give a usable answer.
     """
-    project = _project_in(directory, run)
-    if isinstance(project, HereNotAProject):
-        return project
-    return HereCaller(project_id=project.id)
+    return caller_of(project_of(directory=directory, run=run))
 
 
 def git_root(path: Path) -> Path | None:

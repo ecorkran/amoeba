@@ -17,7 +17,6 @@ from user_configs import user_config
 
 from amoeba.cli.render.waiting import NOTHING_NEEDS_YOU, render_waiting
 from amoeba.operations.deps import Deps
-from amoeba.operations.list_view import ListResult
 from amoeba.operations.status import StatusResult
 from amoeba.operations.status_models import MemberStatus, WakeStatus
 from amoeba.operations.wake_run import run_wake
@@ -26,9 +25,12 @@ from amoeba.store.vocabulary import WakeOutcome
 from amoeba.store.wakes import finish_wake
 from operations.list_support import ListCf, project_entry
 from operations.release_support import SettableClock
-from operations.status_placed import list_view, status
+from operations.status_placed import status
 from operations.status_support import CfAnswer, status_deps
 from operations.wake_run_support import local_steps
+
+HOME = Path("/home/pm")
+
 
 ELSEWHERE = Path("/work/elsewhere")
 PROJECTS = [project_entry(CORE, "core-name"), project_entry(LINT, "lint-name")]
@@ -228,18 +230,15 @@ def test_the_newest_ended_row_decides_and_a_clean_exit_clears_an_older_failure(
     assert problem.exit_code == 2
 
 
-def test_list_json_equals_status_and_a_running_wake_leaves_nothing_needs_you(
+def test_a_running_wake_leaves_nothing_needs_you(
     store: Store, deps: Deps, clock: SettableClock
 ) -> None:
     _claim(store, "w1", clock)
 
-    listed = list_view(store, CONFIG, {}, directory=ELSEWHERE, deps=deps)
-    expected = _status(store, deps)
+    result = _status(store, deps)
 
-    assert isinstance(listed, ListResult)
-    assert listed.document() == expected.model_dump(mode="json")
-    assert expected.notice is None
-    assert NOTHING_NEEDS_YOU in render_waiting(expected, now=clock.now)
+    assert result.notice is None
+    assert NOTHING_NEEDS_YOU in render_waiting(result, now=clock.now, home=HOME)
 
 
 def test_no_command_text_reaches_the_document_beyond_the_command_field(

@@ -42,7 +42,6 @@ from amoeba.config.home import (
     pinned_cert_path,
 )
 from amoeba.config.user_config import ConfigError, UserConfig
-from amoeba.operations import list_view
 from amoeba.operations.deps import Deps
 from amoeba.operations.names import OperationName
 from amoeba.operations.state_move import open_state_store
@@ -178,20 +177,15 @@ def steps_for(
         yield LocalSteps(store, StepEdges(lambda: datetime.now(UTC), load_config))
 
 
-def after_operation(  # noqa: PLR0913 - what the after-step is given
+def after_operation(
     name: OperationName,
-    document: object,
     steps: Steps | None,
     last: LastReply,
     deps: Callable[[], Deps],
 ) -> None:
-    """The after-step of ``wiring.invoke`` when its door runs one. ``status`` and the
-    default ``list`` view prune in their own placement, so the after-step does not prune
-    after them."""
-    pruned_already = name is OperationName.STATUS or (
-        name is OperationName.LIST and list_view.needs_here(document)
-    )
-    after_call(steps, deps, last, prunes=not pruned_already)
+    """The after-step of ``wiring.invoke`` when its door runs one. ``status`` prunes in
+    its own placement, so the after-step does not prune after it."""
+    after_call(steps, deps, last, prunes=name is not OperationName.STATUS)
 
 
 def after_call(  # noqa: PLR0913 - the pieces of one after-step

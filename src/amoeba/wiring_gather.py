@@ -20,7 +20,6 @@ from amoeba.operations.answer import AnswerRecorded, run_recorded_answer
 from amoeba.operations.deps import Deps
 from amoeba.operations.here import gather_caller
 from amoeba.operations.here_document import here_to_document
-from amoeba.operations.list_view import ListResult
 from amoeba.operations.message_results import SendResult
 from amoeba.operations.names import OperationName
 from amoeba.operations.run_gather import gather_machine_runs
@@ -88,13 +87,18 @@ def gather_values(
             return gathered
         return ClientValues(here=gathered)
     here = None
-    if needed.here is HereKind.CALLER:
-        here = gather_caller(_required(name, directory), deps.cf_run)
     runs = None
     open_runs = None
     if needed.runs:
-        open_runs = steps.run(OPEN_RUNS, OpenRunsRequest())
-        runs = gather_machine_runs(deps, open_runs.run_ids)
+        # It needs the caller too: those calls run at the same time (269 D7).
+        gathered = gather_machine_runs(
+            _required(name, directory),
+            deps,
+            lambda: steps.run(OPEN_RUNS, OpenRunsRequest()),
+        )
+        here, runs, open_runs = gathered.here, gathered.runs, gathered.open_runs
+    elif needed.here is HereKind.CALLER:
+        here = gather_caller(_required(name, directory), deps.cf_run)
     return ClientValues(
         here=here,
         runs=runs,
@@ -133,17 +137,14 @@ def finish_client_part(
 ) -> OperationResult:
     """What this machine does after the hub part, on either way: run the resume an
     ``answer`` claimed (262 D7), start the wake a ``send`` claimed (D8), and prune
-    after ``status`` and ``list`` with the ``open_runs`` reply the gather made (D12).
+    after ``status`` with the ``open_runs`` reply the gather made (D12).
     """
     if isinstance(result, AnswerRecorded):
         return run_recorded_answer(steps, result, deps)
     if isinstance(result, SendResult):
         return start_woken_wake(steps, deps, result)
-    if values.open_runs is not None:
-        if isinstance(result, StatusResult):
-            return pruned_status(result, deps, values.open_runs)
-        if isinstance(result, ListResult):
-            return pruned_list(result, deps, values.open_runs)
+    if values.open_runs is not None and isinstance(result, StatusResult):
+        return pruned_status(result, deps, values.open_runs)
     return result
 
 
@@ -154,13 +155,6 @@ def pruned_status(
     ``file_problems`` (262 D12). It reuses the ``open_runs`` reply the gather made."""
     report = deps.prune(lambda: open_runs, now=deps.clock())
     return _with_problems(result, report.problems)
-
-
-def pruned_list(result: ListResult, deps: Deps, open_runs: OpenRunsReply) -> ListResult:
-    """``pruned_status`` for the default ``list`` view, which is ``status``'s result."""
-    return result.model_copy(
-        update={"status": pruned_status(result.status, deps, open_runs)}
-    )
 
 
 def _with_problems(result: StatusResult, problems: tuple[str, ...]) -> StatusResult:

@@ -72,7 +72,7 @@ def _kept(rig: HubRig) -> int:
     ("name", "document", "extra"),
     [
         ("status", {}, BOTH),
-        ("list", {}, BOTH),
+        ("list", {}, {"here": CALLER}),
         ("list", {"subject": "members"}, {}),
         ("inbox", {}, {"here": CALLER}),
         ("changes", {}, {"here": CALLER}),

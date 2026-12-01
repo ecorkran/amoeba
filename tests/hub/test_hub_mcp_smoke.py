@@ -46,7 +46,7 @@ def test_a_session_on_beta_names_its_machine_and_shows_from_alpha(
             line = await run.wait_for_presence(SECOND)
 
             for _ in range(100):
-                done = await anyio.to_thread.run_sync(lambda: alpha.run("list", "-j"))
+                done = await anyio.to_thread.run_sync(lambda: alpha.run("status", "-j"))
                 assert done.code == 0, done.err
                 seen.extend(_sessions(json.loads(done.out)))
                 if seen:

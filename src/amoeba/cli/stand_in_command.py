@@ -27,6 +27,7 @@ from importlib.metadata import PackageNotFoundError
 from pathlib import Path
 from typing import Any, Final
 
+from amoeba.cli.help_format import add_command
 from amoeba.config.home import (
     AmoebaHomeError,
     claude_home,
@@ -81,9 +82,11 @@ class StandInError(Exception):
 
 
 def register_stand_in(commands: Any) -> argparse.ArgumentParser:
-    parser = commands.add_parser(
+    parser = add_command(
+        commands,
         STAND_IN_COMMAND,
-        help="internal: the end-of-turn hook that settles what agents hand the PM",
+        "internal: the end-of-turn hook that settles what agents hand the PM",
+        listed=False,
     )
     parser.set_defaults(cli_only=STAND_IN_COMMAND)
     return parser

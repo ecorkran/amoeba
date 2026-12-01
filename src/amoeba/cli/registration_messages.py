@@ -14,6 +14,7 @@ import argparse
 from collections.abc import Callable
 from typing import Any
 
+from amoeba.cli.help_format import add_command
 from amoeba.operations.message_models import ReplyAction
 from amoeba.operations.names import OperationName
 from amoeba.store.vocabulary import MessageKind
@@ -27,7 +28,7 @@ MEMBER_HELP = (
 def _command(
     commands: Any, json_parent: argparse.ArgumentParser, name: OperationName, help: str
 ) -> argparse.ArgumentParser:
-    parser = commands.add_parser(name.cli_name, parents=[json_parent], help=help)
+    parser = add_command(commands, name.cli_name, help, parents=[json_parent])
     parser.set_defaults(operation=name)
     return parser
 
@@ -88,10 +89,12 @@ def register_messages(commands: Any, json_parent: argparse.ArgumentParser) -> No
         "accept, decline or finish a request sent to this repo",
     )
     reply.add_argument("id", help="the request")
+    actions = [action.value for action in ReplyAction]
     reply.add_argument(
         "action",
-        choices=[action.value for action in ReplyAction],
-        help="what to do with it",
+        choices=actions,
+        metavar="action",
+        help=f"what to do with it: one of {', '.join(actions)}",
     )
     reply.add_argument("--text", help="the reason (decline) or the result (done)")
     reply.add_argument("--commit", help="done: the full hash of the commit")

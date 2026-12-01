@@ -9,7 +9,7 @@ interfaces:
 - 267
 dateCreated: 20261130
 dateUpdated: 20261130
-status: not_started
+status: complete
 turns: 26
 promptTokens: 2133250
 cachedTokens: 1978501
@@ -77,15 +77,17 @@ The programs column for a member in several programs belongs to whichever of 267
 
 | Module | Change |
 |---|---|
-| `cli/render/table.py` (new) | `table(headers, rows, paint, wrap_last=False)` returns lines. The marks (`✓`, `○`, `—`) and the path shortener live here, each defined once. |
+| `cli/render/table.py` (new) | `table(headers, rows, paint, prose_last=False, wrap_last=False)` returns the lines and whether a cell was cut. The marks (`✓`, `○`, `—`) and the path shortener live here, each defined once. |
 | `cli/render/style.py` | Gains two tones: a table header (bold) and a rule (dim). Section titles keep the tones they have. |
 | `cli/render/sessions.py`, `machines.py`, `messages.py`, `registry.py` | Each section builds rows and calls `table`. `behind_the_hub_section` is deleted; `machines.py` gains the one behind line. |
 | `cli/render/waiting.py` | Titles carry the scope. `settled` rendering moves out to the list renderer. `expand` comes from `status --all`. |
+| `cli/render/runs.py` (new) | **Unplaced runs** and **Other runs**, moved out of `waiting.py`. |
+| `cli/render/listing.py`, `here.py` (new) | The bare-`list` renderer (members table and Settled), and the `Here` line it shares with `status`. |
 | `operations/list_view.py` | The default view becomes `DefaultListView` (D5). It no longer calls `status`. `ListResult` is deleted. |
 | `operations/served.py`, `wiring_results.py`, `cli/render/dispatch.py`, `amoeba/wiring_gather.py`, `amoeba/wiring_steps.py` | The readers of `ListResult` (D5). |
-| `operations/run_gather.py`, `amoeba/wiring_gather.py` | The gather runs its calls on a thread pool (D7). |
+| `operations/run_gather.py`, `run_lookups.py` (new), `amoeba/wiring_gather.py` | The gather runs its calls on a thread pool (D7); the run directories' lookups moved to `run_lookups.py`. |
 | `client/call.py` | The door-version refusal names the side that is behind (D6). |
-| `cli/help_format.py` (new) | One `argparse.HelpFormatter` subclass and one helper every registration uses to make a parser (D8). |
+| `cli/help_format.py` (new) | One `argparse.HelpFormatter` subclass, and `top_parser`, `add_command` and `add_commands`, which make every parser (D8). |
 | `wire/times.py` | `DOOR_VERSION` 4 → 5 (D6). |
 
 ### Data Flow
@@ -101,7 +103,7 @@ None added. Bare `list` stops doing two things `status` still does: the message 
 ### D1 — One table function
 Status: decided
 
-`table(headers, rows, paint, wrap_last=False)` takes rows of cells; a cell is text and an optional tone, and `paint` is the `Painter` the renderers already take. Layout, copied from `cf list slices`: two-space indent, two spaces between columns, a header row, a rule of `─` as wide as each column, no trailing spaces. Widths are computed from the plain text with `len()` and the tone is applied after padding.
+`table(headers, rows, paint, prose_last=False, wrap_last=False)` takes rows of cells; a cell is text and an optional tone, and `paint` is the `Painter` the renderers already take. It returns the lines and whether it cut a cell. `prose_last` says the last column is prose to cut; `wrap_last` says it is prose to wrap. Layout, copied from `cf list slices`: two-space indent, two spaces between columns, a header row, a rule of `─` as wide as each column, no trailing spaces. Widths are computed from the plain text with `len()` and the tone is applied after padding.
 
 - **A row is one line**, except in the one table made with `wrap_last` (`list standing`): its last cell wraps, and continuation lines are indented to that column's start.
 - **A path** is never cut and is the last column. A table with a path column is as wide as its longest path. A path on the calling machine under the home directory starts with `~`; a path on another machine is printed whole. The home directory is passed in by the CLI; renderers stay free of I/O.
@@ -131,7 +133,11 @@ Status: decided
 
 When a `status` table covers several programs, a Program column follows Member.
 
+**Unplaced runs under `--all`.** The table has no column for how a run leaves it, so one line under it says so for each kind of row present: for `lookup_failed`, that it clears once `cf` answers, with `amoeba status` as the command to run again; for `no_directory` and `directory_missing`, that Amoeba has no record and the run leaves when Squadron stops listing it.
+
 **Ages** (Up, Last beat, Age, Reported) are worked out as today, from the times in the document and the clock of the machine printing them. They are display only: staleness and expiry are judged on the hub before the document is made, so the document does not change.
+
+**Standing answers.** A withdraw reason has no column: it is prose, and Text is already the table's one prose column. When any row is withdrawn, one line under the table says where the reasons are: `Withdraw reasons: amoeba list standing --all -j`.
 
 **Push** is `✓ confirmed` (OK tone) or `○ unconfirmed`. **A machine with no runs** gets one row, so the reader still sees it and when it reported; one whose stored runs do not validate gets that row and one line under the table with the problem.
 
@@ -153,8 +159,9 @@ The Version cell is the client version; with a door version below the hub's it r
 
 Under the last table that has a marked row, one line each, as needed:
 
-- `Behind the hub's door 5. Upgrade, then restart the sessions marked: uv tool install --force amoeba-ai`
-- `A version marked ahead means the hub is the one to upgrade.`
+- `Behind the hub's door 5. Upgrade, then restart the sessions marked: uv tool install --force amoeba-ai` when a session row is behind
+- `Behind the hub's door 5. Upgrade the machines marked: uv tool install --force amoeba-ai` when only machine rows are behind (there is no session to restart)
+- `A version marked ahead means the hub is the one to upgrade.` when any row is ahead
 
 The command is last on its line so it can be selected to the end. The **Behind the hub** section and its heading are deleted.
 
@@ -201,9 +208,9 @@ Rejected: resolving run directories from one `cf list projects --json` call, whi
 ### D8 — Help follows `cf --help`
 Status: decided
 
-Every parser prints, in order: `Usage: amoeba <command> [options] ...`, a blank line, a one-line description, `Arguments:` when it has positionals, `Options:` with `-h, --help` last, and, for `amoeba` and `amoeba hub`, `Commands:` with one aligned line per command and wrapped text continuing in the description column. No `{add,rm,...}` list is printed.
+Every parser prints, in order: its `Usage:` line (`Usage: amoeba [options] [command]` for `amoeba`, `Usage: amoeba hub [options] [command]` for `amoeba hub`, `Usage: amoeba <command> [options] ...` with its own arguments for every other command), a blank line, a one-line description, `Arguments:` when it has positionals, `Options:` with `-h, --help` last, and, for `amoeba` and `amoeba hub`, `Commands:` with one aligned line per command and wrapped text continuing in the description column. No `{add,rm,...}` list is printed; a positional with fixed values is shown by its name, and its help names the values.
 
-- One `HelpFormatter` subclass and one parser-making helper in `cli/help_format.py`; every `add_parser` call in `cli/` goes through the helper, so a new command cannot miss the layout.
+- One `HelpFormatter` subclass in `cli/help_format.py`, beside the one helper that calls `add_parser` (`add_command`); every registration goes through it, so a new command cannot miss the layout.
 - The three internal commands (`wake-run`, `resume-run`, `stand-in`) are left out of `Commands:`. They still run and still answer `--help`.
 - `-v, --version` stays on `amoeba` only. Exit codes do not change: `amoeba` with no command is still a usage error, exit 2.
 
@@ -315,7 +322,7 @@ Color at a terminal: section titles as today, table headers bold, rules dim, `�
 
 ### Technical Requirements
 
-- `-j` output of `status` and of `list members`, `programs`, `dependencies` and `standing` is byte-for-byte what it was, checked against documents captured before the first change. One value differs: `hub_door_version` reads 5, and the comparison substitutes it. The fixture's sessions and machines are written at `DOOR_VERSION`, so no `behind` value changes.
+- `-j` output of `status` and of `list members`, `programs`, `dependencies` and `standing` is byte-for-byte what it was, checked against documents captured before the first change. One value differs, the door version, which reads 5 in three places: `hub_door_version`, each session's `door_version` and each machine's `door_version`. The comparison substitutes those three by field path. The fixture's sessions and machines are written at `DOOR_VERSION`, so no `behind` value changes.
 - Every `add_parser` call in `cli/` goes through the help helper, asserted by a test that walks the parser tree.
 - Format, lint, typecheck and the full test suite pass. Source files stay near 300 lines; `waiting.py` (346 today) gets shorter as `settled` leaves it.
 
@@ -325,16 +332,73 @@ Color at a terminal: section titles as today, table headers bold, rules dim, `�
 
 ### Verification Walkthrough
 
-Run in a fixture home with two programs, one holding two members and one holding one, one live session behind the hub, and a `sq` stub listing runs in three directories. Nothing here exists until the slice is built.
+Run on 20261130 (macOS) from the repository root, after `uv sync`; step 5 needs `jq`. `tests/cli/test_readable_walkthrough.py` runs the same steps in `uv run pytest`.
 
-1. `amoeba status` in a member checkout — the Here line, then `Live sessions: program <id>` with a header, a rule and one row per session; the older session's Version reads `<version> behind`; the upgrade line is under the table; there is no **Behind the hub** heading.
-2. `amoeba status | cat -v` — no `^[` anywhere.
-3. `amoeba status --all` — the unplaced runs and other runs as tables. `diff <(amoeba status -j) <(amoeba status --all -j)` prints nothing.
-4. `amoeba list` — the Here line and `Members: program <id>` with one row per member of that program. From a directory that is no project: `Members: every program`, three rows.
-5. `amoeba list -j | jq 'keys'` — `["here", "members", "outcome", "programs"]`; with `--all`, also `settled`.
-6. `amoeba list members`, `list programs`, `list dependencies`, `list standing` — each a table.
-7. `time amoeba status` with the stubs sleeping one second each — about two seconds, and the `cf` stub's call log holds one line per distinct directory.
-8. `amoeba --help`, `amoeba list --help`, `amoeba hub --help` — `Usage:`, description, `Options:`, and `Commands:` where there are commands.
+**Setup.** `tests/readable_home.py` writes the fixture home into a directory that does not exist yet: programs `trading` (members `data` and `ui`) and `tools` (`lint`), a session behind the hub (client 0.2.11, one door version below) beside a current one, and stub `cf` and `sq` commands whose listing has runs in the three checkouts and one paused run with no directory. `<dir>/amoeba-here` runs this checkout's `amoeba` with `HOME`, `AMOEBA_HOME` and `PATH` inside `<dir>`.
+
+```sh
+T="$(mktemp -d)"
+uv run python tests/readable_home.py "$T/walk"
+uv run python tests/readable_home.py "$T/slow" --delay 1
+A="$T/walk/amoeba-here"
+cd "$T/walk/home/repos/trading-data"
+```
+
+1. `"$A" status` — the Here line, then (after the question waiting, the unplaced count line, and the Requests and Rejected calls tables, each followed by `Cut text is whole in: amoeba status -j`) the sessions. No line begins `Behind the hub`.
+
+   ```
+   Live sessions: program trading
+     Member        Client       Machine  Up     Last beat  Push           Version        Directory
+     ────────────  ───────────  ───────  ─────  ─────────  ─────────────  ─────────────  ────────────────────
+     trading-data  claude-code  local    2h 0m  <1m ago    ○ unconfirmed  0.2.11 behind  ~/repos/trading-data
+     trading-ui    claude-code  local    2h 0m  <1m ago    ✓ confirmed    0.2.14         ~/repos/trading-ui
+     Behind the hub's door 5. Upgrade, then restart the sessions marked: uv tool install --force amoeba-ai
+   ```
+
+2. `"$A" status | cat -v | grep -c '\^\['` — prints `0`.
+3. `"$A" status --all` — both run sections as tables. `diff <("$A" status -j) <("$A" status --all -j)` prints nothing.
+
+   ```
+   Unplaced runs: this machine
+     Run          Status  Reason        Detail
+     ───────────  ──────  ────────────  ──────
+     run-nowhere  paused  no_directory  —
+     no_directory, directory_missing: no Amoeba record; leaves when Squadron stops listing it
+
+   Other runs: program trading
+     Member        Run          Pipeline  Status   Pause
+     ────────────  ───────────  ────────  ───────  ─────────────
+     trading-data  run-data     p6        running  —
+     trading-ui    run-waiting  p6        paused   waiting_on_pm
+     trading-ui    run-ui       p6        running  —
+   ```
+
+   (The sessions section sits between the two.)
+4. `"$A" list`, then `(cd "$T/walk/elsewhere" && "$A" list)`. The second prints `Here: not a Context Forge project` and `Members: every program` with all three members (`linter`, `trading-data`, `trading-ui`). The first:
+
+   ```
+   Here: trading-data, a member of program trading
+
+   Members: program trading
+     Member        Program  Rules     Machines  Path
+     ────────────  ───────  ────────  ────────  ────────────────────
+     trading-data  trading  default   local     ~/repos/trading-data
+     trading-ui    trading  RULES.md  local     ~/repos/trading-ui
+     Default rules: CLAUDE.md, AGENTS.md
+     Ids, origins, wake commands and every checkout: amoeba list members -j
+   ```
+
+5. `"$A" list -j | jq -c keys` — `["here","members","outcome","programs"]`; `"$A" list --all -j | jq -c keys` — `["here","members","outcome","programs","settled"]`.
+6. `for s in members programs dependencies standing; do "$A" list $s; done` — each starts with its title ending `every program`, then a header row and a rule: `Member Program Rules Machines Path`, `Program Members Concept`, `Provider Consumer Consumed`, `# Reach Given Text`.
+7. `cd "$T/slow/home/repos/trading-data" && time "$T/slow/amoeba-here" status >/dev/null` — 2.4 s here, and under 3 s is the bound (about two seconds of delay and the process start-up; one call after another would take about five). `cat "$T/slow/bin/cf_get_directories.txt"` — three lines, the three checkouts, each once.
+8. `"$A" --help`, `"$A" list --help`, `"$A" hub --help`. They start `Usage: amoeba [options] [command]`, `Usage: amoeba list [options] [SUBJECT]` and `Usage: amoeba hub [options] [command]`, then the description and `Options:`; the first and third list `Commands:`. `"$A" wake-run --help` prints the same layout, and `wake-run` is not in `"$A" --help`.
+
+Caveats:
+
+- `status` in this home warns on stderr that Amoeba's hooks are missing: the home has none. Expected.
+- Up and Last beat count from when the home was written. Its sessions stay live for a day (`session_stale_seconds: 86400` in its config); after that, write a new home.
+- The `cf` log appends: delete it before timing a second run in the same home.
+- Step 7's time depends on the machine's load; the stubs are Python scripts with their own start-up.
 
 **Operator walkthrough (done for this design).** Stepping through as the person at the terminal found these dead ends, each closed above:
 
@@ -389,6 +453,23 @@ Each step changes the existing tests it makes false, named here, in the same com
 6. The concurrent gather, with the sleeping stubs. `tests/operations/test_run_gather.py`'s budget test runs with one worker; fakes for `cf_run` that assert an order of calls assert the set instead.
 7. Help. Changes the tests that pin argparse's usage text.
 8. Documents.
+
+### Operator Walkthrough, Implementation (20261130)
+
+Run by the implementing agent in the home `tests/readable_home.py` writes, from `data`'s checkout unless said otherwise.
+
+Steps: `status`, `status --all`, `list`, `list --all`, `list members`, `list programs --all`, `list dependencies`, `list standing`, `list standing --all`; `status --program tools`, `list --program tools`, `list --program nope` (exit 1, naming the known programs); `list` from the directory that is no project; `amoeba` alone (exit 2) and `--help` of `amoeba`, `list`, `hub`, `status` and `reply`. Then three changes to the home: a paused run in a directory where `cf` fails, a machine behind the hub with no session and nothing reported, and the waiting question's run taken out of the listing.
+
+Each dead end of the design's walkthrough, checked:
+
+- **Unplaced runs:** the count line names `amoeba status --all` and the failed lookup `amoeba status`, both plain and with `--all`.
+- **Unknown `send`, `reply`, `cancel`, `answer`:** the advice names `amoeba status` (read in `wire/protocol.py`; pinned by tests).
+- **A machine behind with no session:** it keeps a row reading `0.2.11 behind` and `never`. When it is the only row marked (`status --program tools`), the line says to upgrade the machines marked.
+- **Cut text:** a cut Subject and Detail are followed by `amoeba status -j`, which has the subject whole.
+- **Door versions:** the refusal naming the side to upgrade is covered by `tests/hub/test_access.py` and `tests/hub/test_call.py`; one checkout has only one door version, so it was not run by hand.
+- **Sweeps:** bare `list --all` left open the question whose run had left the listing; the next `status` closed it under **Closed by this check**, and `list --all` then showed it settled.
+
+Dead ends found: none.
 
 ### Special Considerations
 

@@ -18,6 +18,7 @@ from typing import Any, Final
 
 from amoeba.cli.claude_hooks import BACKUP_SUFFIX, apply_hooks
 from amoeba.cli.exit_codes import EXIT_OK
+from amoeba.cli.help_format import add_command
 from amoeba.config.home import (
     claude_settings_path,
     config_path,
@@ -31,12 +32,11 @@ INIT_COMMAND: Final = "init"
 
 
 def register_init(commands: Any) -> argparse.ArgumentParser:
-    parser = commands.add_parser(
+    parser = add_command(
+        commands,
         INIT_COMMAND,
-        help=(
-            "set this machine up: write the starter config, create the store and "
-            "add Amoeba's Claude Code hooks"
-        ),
+        "set this machine up: write the starter config, create the store and "
+        "add Amoeba's Claude Code hooks",
     )
     parser.add_argument(
         "--remove-hooks",

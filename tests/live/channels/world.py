@@ -130,8 +130,8 @@ def wait_for_log(session: ClaudeSession, log: Path, text: str, timeout: float) -
 
 
 def sessions_of(world: ChannelWorld, member: str) -> list[dict[str, Any]]:
-    """``amoeba list -j``'s sessions under the member named ``member``."""
-    listed = run_amoeba(world.forge, "list")
+    """``amoeba status -j``'s sessions under the member named ``member``."""
+    listed = run_amoeba(world.forge, "status")
     assert listed.returncode == 0, listed.stderr + listed.stdout
     document = json.loads(listed.stdout)
     for program in document["programs"]:
@@ -139,11 +139,11 @@ def sessions_of(world: ChannelWorld, member: str) -> list[dict[str, Any]]:
             if entry["member"]["name"] == member:
                 sessions: list[dict[str, Any]] = entry["sessions"]
                 return sessions
-    raise AssertionError(f"list shows no member named {member}")
+    raise AssertionError(f"status shows no member named {member}")
 
 
 def all_sessions(world: ChannelWorld) -> list[dict[str, Any]]:
-    listed = run_amoeba(world.forge, "list")
+    listed = run_amoeba(world.forge, "status")
     assert listed.returncode == 0, listed.stderr + listed.stdout
     document = json.loads(listed.stdout)
     return [

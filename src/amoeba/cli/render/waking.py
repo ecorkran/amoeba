@@ -1,4 +1,4 @@
-"""The **Waking** section of ``status`` and ``list`` (slice 244, D9).
+"""The **Waking** section of ``status`` (slice 244, D9).
 
 Under each member that has a wake command: the command (plain text, on its own line),
 what is running, why waking is stopped, and the last wake that went wrong.
@@ -12,9 +12,9 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Final
 
-from amoeba.cli.render.text import command_line, how_long, indented
+from amoeba.cli.render.scope import StatusScope
+from amoeba.cli.render.text import TIME_FORMAT, command_line, how_long, indented
 from amoeba.operations.status_models import (
-    MemberStatus,
     WakeLastProblem,
     WakeRunning,
     WakeStatus,
@@ -24,22 +24,20 @@ from amoeba.store.vocabulary import WakeOutcome
 from amoeba.store.wakes import WAKE_WINDOW
 
 WAKING: Final = "Waking"
-#: How a time is shown in a line.
-TIME_FORMAT: Final = "%Y-%m-%d %H:%M"
 SECONDS_PER_HOUR: Final = 3600
 #: The limit's window in whole hours, from the one definition in the store.
 WINDOW_HOURS: Final = int(WAKE_WINDOW.total_seconds() // SECONDS_PER_HOUR)
 
 
-def waking_section(members: list[MemberStatus], now: datetime) -> list[str]:
+def waking_section(scope: StatusScope, now: datetime) -> list[str]:
     """The section, or nothing when no member has a wake command."""
     lines: list[str] = []
-    for member in members:
-        if member.wake is None:
+    for placed in scope.members:
+        if placed.status.wake is None:
             continue
-        lines.append(indented(member.member.name))
-        lines.extend(_member_lines(member.wake, now))
-    return [WAKING, *lines] if lines else []
+        lines.append(indented(placed.status.member.name))
+        lines.extend(_member_lines(placed.status.wake, now))
+    return [scope.title(WAKING), *lines] if lines else []
 
 
 def _member_lines(wake: WakeStatus, now: datetime) -> list[str]:

@@ -85,12 +85,12 @@ TOOLS: Final = (
         takes_directory=True,
         mode=RunMode.IN_PROCESS,
         description=(
-            "With no `subject`, what needs the PM: the same result as `status`, and "
-            "with `all` also what settled recently. `programs`, `members` or "
+            "With no `subject`, the members in scope, and with `all` also the "
+            "questions that settled recently. `programs`, `members` or "
             "`dependencies` show what is registered; `standing` shows the standing "
-            "answers (with `all`, withdrawn ones too). Requests and rejected calls "
-            f"appear under each member. {QUOTED_DATA_NOTICE} Same request and result "
-            "as `amoeba list -j`."
+            "answers (with `all`, withdrawn ones too). What needs the PM is "
+            f"`status`. {QUOTED_DATA_NOTICE} Same request and result as "
+            "`amoeba list -j`."
         ),
         timeout_advice=READ_ADVICE,
     ),

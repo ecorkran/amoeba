@@ -55,7 +55,7 @@ def start_claimed(steps: Steps, deps: Deps, items: Sequence[WorkItem]) -> None:
         script = deps.amoeba_script()
     except AmoebaScriptMissing as error:
         # Not re-raised: the call this follows has committed. Each item is recorded as
-        # a failed start where its kind records one, so ``list`` shows why.
+        # a failed start where its kind records one, so ``status`` shows why.
         logger.exception("the amoeba script is missing; claimed work not started")
         for item in items:
             _record_failed_start(steps, deps, item, str(error))

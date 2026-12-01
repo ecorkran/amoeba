@@ -176,7 +176,8 @@ def test_the_mcp_walkthrough(
     assert status == _amoeba(world, "status", cwd=workdir)
     assert status["outcome"] == "listed"
     listed_view = _tool(world, workdir, "list", {"directory": str(workdir)})
-    assert listed_view == status == _amoeba(world, "list", cwd=workdir)
+    assert listed_view == _amoeba(world, "list", cwd=workdir)
+    assert set(listed_view) == {"outcome", "here", "programs", "members"}
     members = _tool(
         world, workdir, "list", {"subject": "members", "directory": str(workdir)}
     )

@@ -197,8 +197,8 @@ def wait_for_end(world: WakingWorld, index: int = 0) -> WakeRow:
 
 
 def member_wake(world: WakingWorld) -> dict[str, Any] | None:
-    """The woken member's ``wake`` object in ``list -j``."""
-    listed = amoeba(world.sender, "list")
+    """The woken member's ``wake`` object in ``status -j``."""
+    listed = amoeba(world.sender, "status")
     members = [
         member
         for program in listed["programs"]

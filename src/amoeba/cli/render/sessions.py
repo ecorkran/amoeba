@@ -1,52 +1,89 @@
-"""The **Live sessions** section of ``status`` and ``list`` (slice 241, D8).
+"""The **Live sessions** section of ``status`` (slice 241, D8; slice 269, D2).
 
-One line per live ``amoeba-mcp`` session, under its member: client, machine,
-directory, how long it has served, how long since its last beat, and whether push is
-confirmed, so the PM can see which sessions hold off waking. Left out when no member
+One row per live ``amoeba-mcp`` session: its member, client, machine, how long it has
+served, how long since its last beat, whether push is confirmed, so the PM can see
+which sessions hold off waking, its version and its directory. Left out when no member
 has one. Sessions are not other agents' text and wait on nobody: they set no
 notice and do not change ``Nothing needs you.``
+
+A directory on the calling machine is written from ``~``; another machine's is whole.
 """
 
 from __future__ import annotations
 
 from datetime import datetime
+from pathlib import Path
 from typing import Final
 
-from amoeba.cli.render.text import how_long, indented
-from amoeba.operations.status_models import MemberStatus, SessionEntry
+from amoeba.cli.render.machines import version_cell, version_mark
+from amoeba.cli.render.scope import PlacedMember, StatusScope
+from amoeba.cli.render.style import Painter, Tone
+from amoeba.cli.render.table import OPEN_MARK, YES_MARK, Cell, short_path, table
+from amoeba.cli.render.text import how_long
+from amoeba.operations.status_models import SessionEntry, StatusResult
 
 LIVE_SESSIONS: Final = "Live sessions"
-PUSH_CONFIRMED: Final = "push confirmed"
-PUSH_UNCONFIRMED: Final = "push unconfirmed"
-#: Ends the line of a session on another door version than the hub's (263 D12).
-BEHIND: Final = "behind"
-#: Between a session line's fields.
-FIELD_GAP: Final = "  "
+#: The columns after the member's (and its program's).
+SESSION_HEADERS: Final = (
+    "Client",
+    "Machine",
+    "Up",
+    "Last beat",
+    "Push",
+    "Version",
+    "Directory",
+)
+PUSH_CONFIRMED: Final = f"{YES_MARK} confirmed"
+PUSH_UNCONFIRMED: Final = f"{OPEN_MARK} unconfirmed"
 
 
-def sessions_section(members: list[MemberStatus], now: datetime) -> list[str]:
+def sessions_section(
+    result: StatusResult,
+    scope: StatusScope,
+    *,
+    now: datetime,
+    home: Path,
+    paint: Painter,
+) -> list[str]:
     """The section, or nothing when no member has a live session."""
-    lines: list[str] = []
-    for member in members:
-        if not member.sessions:
-            continue
-        lines.append(indented(member.member.name))
-        lines.extend(
-            indented(_session_line(entry, now), 2) for entry in member.sessions
-        )
-    return [LIVE_SESSIONS, *lines] if lines else []
+    calling = {machine.name for machine in result.machines if machine.calling}
+    rows = [
+        [
+            *scope.member_cells(placed),
+            *_session_cells(entry, result.hub_door_version, now),
+            short_path(entry.directory, home)
+            if entry.machine in calling
+            else entry.directory,
+        ]
+        for placed, entry in _sessions(scope)
+    ]
+    if not rows:
+        return []
+    headers = [*scope.member_headers(), *SESSION_HEADERS]
+    return [scope.title(LIVE_SESSIONS), *table(headers, rows, paint).lines]
 
 
-def _session_line(entry: SessionEntry, now: datetime) -> str:
-    push = PUSH_UNCONFIRMED if entry.push_confirmed_at is None else PUSH_CONFIRMED
-    fields = [
+def _sessions(scope: StatusScope) -> list[tuple[PlacedMember, SessionEntry]]:
+    return [
+        (placed, entry) for placed in scope.members for entry in placed.status.sessions
+    ]
+
+
+def _session_cells(
+    entry: SessionEntry, hub_door_version: int | None, now: datetime
+) -> list[str | Cell]:
+    """The columns from Client to Version."""
+    push = (
+        Cell(PUSH_UNCONFIRMED)
+        if entry.push_confirmed_at is None
+        else Cell(PUSH_CONFIRMED, Tone.OK)
+    )
+    mark = version_mark(entry.door_version, entry.behind, hub_door_version)
+    return [
         entry.client,
         entry.machine,
-        entry.directory,
-        f"up {how_long(entry.started_at, now)}",
-        f"last beat {how_long(entry.heartbeat_at, now)} ago",
+        how_long(entry.started_at, now),
+        f"{how_long(entry.heartbeat_at, now)} ago",
         push,
+        version_cell(entry.client_version, mark),
     ]
-    if entry.behind:
-        fields.append(BEHIND)
-    return FIELD_GAP.join(fields)

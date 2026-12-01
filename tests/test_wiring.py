@@ -37,7 +37,6 @@ from amoeba.operations.decisions import DecisionsResult
 from amoeba.operations.dismiss import DismissResult
 from amoeba.operations.errors import ContextForgeError, DeadlineError
 from amoeba.operations.here_document import HereCaller, HereNotAProject
-from amoeba.operations.list_view import ListResult
 from amoeba.operations.mark_read import MarkReadOutcome, MarkReadResult
 from amoeba.operations.message_models import (
     CancelOutcome,
@@ -71,7 +70,7 @@ from amoeba.wiring_steps import StepReplyError
 REFUSED: dict[OperationName, tuple[object, type]] = {
     OperationName.ADD: ({"bogus": 1}, SetUpResult),
     OperationName.RM: ({"bogus": 1}, SetUpResult),
-    OperationName.LIST: ({"bogus": 1}, ListResult),
+    OperationName.LIST: ({"bogus": 1}, StatusResult),
     OperationName.ANSWER: ({}, AnswerResult),
     OperationName.STATUS: ({"bogus": 1}, StatusResult),
     OperationName.DECISIONS: ({"since": "not a time"}, DecisionsResult),

@@ -18,7 +18,6 @@ from store_open import open_local_store
 from user_configs import user_config
 
 from amoeba.operations.deps import Deps
-from amoeba.operations.list_view import ListResult
 from amoeba.operations.status import StatusResult
 from amoeba.operations.status_models import MemberStatus
 from amoeba.store.models import Session
@@ -28,7 +27,7 @@ from amoeba.store.store import Store
 from amoeba.wire.times import DOOR_VERSION
 from operations.list_support import ListCf, project_entry
 from operations.release_support import SettableClock
-from operations.status_placed import list_view, status
+from operations.status_placed import status
 from operations.status_support import CfAnswer, status_deps
 
 ELSEWHERE = Path("/work/elsewhere")
@@ -150,19 +149,6 @@ def test_sessions_alone_set_no_notice(
 
     assert result.notice is None
     assert _members(result)[CORE].sessions
-
-
-def test_list_document_equals_status_with_sessions(
-    store: Store, deps: Deps, clock: SettableClock
-) -> None:
-    _write(store, _session("s1", CORE, clock.now, confirmed=True))
-
-    listed = list_view(store, CONFIG, {}, directory=ELSEWHERE, deps=deps)
-    expected = _status(store, deps)
-
-    assert isinstance(listed, ListResult)
-    assert listed.document() == expected.model_dump(mode="json")
-    assert _members(expected)[CORE].sessions
 
 
 def test_live_member_ids_matches_the_confirmed_fresh_sessions_status_shows(

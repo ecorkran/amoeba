@@ -109,7 +109,7 @@ def test_the_chain_through_the_tools_and_every_result_carries_the_notice(
     assert {result["notice"] for result in results} == {QUOTED_DATA_NOTICE}
 
 
-def test_list_and_status_through_the_tools_show_the_open_chain(repos: Repos) -> None:
+def test_status_through_the_tool_shows_the_open_chain(repos: Repos) -> None:
     squadron, forge = str(repos.squadron.path), str(repos.forge.path)
     _call(
         "send",
@@ -134,10 +134,8 @@ def test_list_and_status_through_the_tools_show_the_open_chain(repos: Repos) -> 
         },
     )
 
-    listed = _call("list", {"directory": squadron})
-    status = _call("status", {"directory": squadron})
+    listed = _call("status", {"directory": squadron})
 
-    assert listed == status
     assert listed["notice"] == QUOTED_DATA_NOTICE
     forge_member = chain_members(listed)["context-forge"]
     parent = {r["id"]: r for r in forge_member["requests"]}[PARENT]

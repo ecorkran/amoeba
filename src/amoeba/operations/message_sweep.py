@@ -1,6 +1,6 @@
 """The message sweep for callers that only read (slice 240, D6).
 
-``status``, ``list`` and ``handle_pause`` call this. It reads first and opens a write
+``status`` and ``handle_pause`` call this. It reads first and opens a write
 transaction only when something is due, so a poll of a quiet store never write-locks
 it. ``send``, ``reply`` and ``cancel`` call the store's ``sweep`` inside their own
 write transaction instead.

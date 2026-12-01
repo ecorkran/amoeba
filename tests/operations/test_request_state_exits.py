@@ -42,7 +42,7 @@ from operations.message_support import (
 from operations.release_support import SettableClock
 from operations.rm_placed import rm
 from operations.set_up_support import DIRECTORY, FakeCf, run_set_up
-from operations.status_placed import list_view
+from operations.status_placed import status
 from operations.status_support import CfAnswer, status_deps
 
 TTL = timedelta(hours=CONFIG.request_open_ttl_hours)
@@ -205,14 +205,14 @@ def _list_deps(tmp_path: Path, clock: SettableClock) -> Deps:
     return replace(base, clock=clock)
 
 
-def test_open_exits_by_expiry_which_list_records_and_tells_both_repos(
+def test_open_exits_by_expiry_which_status_records_and_tells_both_repos(
     listing_store: Store, tmp_path: Path, clock: SettableClock
 ) -> None:
     with listing_store.write() as transaction:
         send_request(transaction, ASK, from_member=CORE, to_member=LINT, now=clock.now)
     clock.now += timedelta(hours=72)
 
-    list_view(
+    status(
         listing_store,
         user_config(),
         {},
