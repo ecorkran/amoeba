@@ -6,7 +6,7 @@ parent: user/architecture/260-arch.the-hub.md
 archIndex: 260
 component: the-hub
 audience: [human, ai]
-description: Slice plan for Amoeba initiative 260. The hub process, its door and machines; then members known by name across machines; then the work that needs local files, run through the hub; then sessions across machines; then adoption, the command that moves a machine's store to an empty hub; then hub basics, which set a hub up and keep it current; then one switch between the two ways and the 228 state move deleted; then members in several programs; and, at any point, the start gate, readable status and list output, and clearing blocks that need nobody.
+description: Slice plan for Amoeba initiative 260. The hub process, its door and machines; then members known by name across machines; then the work that needs local files, run through the hub; then sessions across machines; then adoption, the command that moves a machine's store to an empty hub; then hub basics, which set a hub up and keep it current; then one switch between the two ways and the 228 state move deleted; then members in several programs; and, at any point, the start gate and readable status and list output.
 dateCreated: 20261120
 dateUpdated: 20261201
 status: in_progress
@@ -283,30 +283,9 @@ Slices 264, 265 and 266 were one slice, 264, until 20261127. Its design ran to 1
    **Risk Level:** Low. Rendering and call order change; the store, the door and the operations' results do not.
    **Relative Effort:** 3
 
-11. [ ] **(270) Blocks That Need Nobody** — Amoeba checks every stop that would reach the user, clears the ones that are not the user's call, and resumes the run. Added by the PM 20261201, after paused runs in five of five projects in one day waited on the PM for answers the agents already had, and design sessions park 10-20 already-decided items a day on him as `pending-pm` lists. Closes `ecorkran/amoeba#49` and `ecorkran/amoeba#50`.
-   - **What counts as a stop.** A pause on an agent's question, as today. That now includes a writer step that ends with text and no artifact: Squadron 0.24.46 pauses it itself (squadron#406, read 20261201), so Amoeba reads no failed run; what Amoeba adds is judging the step's full reply, not the 400-character tail (slice design, D1 and D3). A `BLOCKED:` line in a task file, which Squadron pauses as `awaits_human` when it matches a reason by keyword. A session's closing message that hands the user a list, a design's `pending-pm` items included. A pipeline paused on pending decisions before an implement step is recorded and shown but not cleared, because no agent runs when that step resumes (slice design, D7).
-   - **The rule.** A stop is the user's only when it names one of: spending beyond what is authorized, credentials or access this machine does not have, a deploy, release, or merge or push to the default branch nobody authorized, an action that cannot be undone, or a change of scope or of another slice's or repo's contract. That is the repo's `BLOCKED` list. A correction that makes a slice's own design or task text match its code or its measurements is not a change of scope. Neither is an edit to a parent document that a design has already decided, nor a precondition this machine cannot run.
-   - **Clearing a stop.** When the stop is not the user's and the asking agent or the monitor names an option, Amoeba takes it. With no named option, Amoeba's answering pair picks one from the slice's own documents and cites them, as answers do today. The answer goes back as the pause's answer and Amoeba resumes the run. Resuming is not starting (268). The run's agent makes the change, updates the design or task text to match, and writes one line under the task saying what was decided and why. A design session gets the same answer as its next instruction, so it edits the parent documents itself and the `pending-pm` list is gone.
-   - **A stop that is the user's.** It still reaches the user, but only that step waits. Steps that do not depend on it run first: the fetch and code review in #49's case 5 run, and the run pauses at the merge.
-   - **The monitor.** Amoeba's answer is the answer, and Amoeba resumes the run itself. A monitoring session passes its recommendation with `amoeba handle-pause <run_id> --recommend`, once per question, and the answering pair may take it (slice design, D8). Squadron's monitor command lost its instruction against resuming on 20261130 and is not changed by this slice.
-   - **The user hears afterwards.** Every cleared stop is recorded with its question, the option taken and why: a cleared pause as its answer, a hand-off settled in a session as a new store row. `amoeba status` lists both under **Decided without you** until `amoeba mark-read`, so nothing is decided out of sight.
-
-   **Value:** User value. The user stops being the relay between two agents that already agree. A run whose stop needed nobody keeps going, and the user reads what was decided instead of answering it.
-   **Success Criteria:**
-   - Replays of #49's five cases: the D5 question resumes with option 1, the slice 102 Copilot step resumes with step 7 checked off, the D6 tag correction resumes, the aeon walkthrough resumes with the reworded character, and trading-data 925 fetches, restores the note, runs the review, and pauses only at the merge. None sends the user a message.
-   - A writer's question longer than 400 characters is judged from its full reply.
-   - A replay of #50's D11 through the stand-in: the ghe.com precondition and the five pointer amendments are cleared, and the design session is told to edit the parent documents.
-   - A fixture stop for each item on the rule's list (spending, credentials, deploy, irreversible, scope or contract) still reaches the user, and work before it that does not depend on it has run.
-   - Every cleared stop appears in `amoeba status` with its question, the option and the reason.
-
-   **Dependencies:** None in this plan. It builds on the answering pair (144), the pause handling and the turn-end stand-in (built 20261121), and the start gate (268), whose resume rule it relies on.
-   **Interfaces:** Reads Squadron's run outcome, the paused step's reply in the run file, and the slice's task files. Uses `sq run --resume`. Adds `handle-pause --recommend`, a second number on `mark-read`, session hand-offs in the store and a `cleared` field in `status -j`; the door version is raised to 6. One migration. No change to Squadron.
-   **Risk Level:** Medium. A wrong call on what is the user's resumes work the user would have stopped. The rule is a fixed list, and every cleared stop is recorded where the user will see it.
-   **Relative Effort:** 4
-
 ## Implementation Order
 
-`260 → 261 → 262 → 263 → 264 → 265 → 266 → 267`. `268`, `269` and `270` need none of the unbuilt ones and can be built at any point.
+`260 → 261 → 262 → 263 → 264 → 265 → 266 → 267`. `268` and `269` need none of the unbuilt ones and can be built at any point.
 
 - **Dependencies.** Each slice needs the ones before it. 261 needs machines for checkouts. 262 needs checkouts to know which machine work belongs to. 263 carries 262's work flag. 264 needs every operation served through the door, so that a machine works the moment it is joined. 265 needs `adopt` and `hub empty` for its set-up page. 266 needs only 263 and can move earlier. 267 is last so it is written once, against the one switch.
 - **Risk.** 260 is first because everything trusts its access control. 262 is as early as its dependencies allow.
