@@ -53,6 +53,9 @@ def hub_setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     monkeypatch.setenv("FAKE_DOCKER_SERVING", "yes")
     module = _load()
     monkeypatch.setattr(module, "SERVE_POLL_SECONDS", 0.0)
+    # On Linux the owner check compares against the container's uid; the test's own
+    # uid owns the throwaway folders, so it stands in for the container's.
+    monkeypatch.setattr(module, "CONTAINER_UID", os.getuid())
     return module
 
 
