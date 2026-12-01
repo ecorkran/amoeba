@@ -281,4 +281,4 @@ def test_the_help_texts_print_usage(tmp_path: Path) -> None:
         completed = _run(tmp_path, command, "--help", listing=None)
 
         assert completed.returncode == EXIT_OK
-        assert completed.stdout.startswith(f"usage: amoeba {command}")
+        assert completed.stdout.startswith(f"Usage: amoeba {command} ")

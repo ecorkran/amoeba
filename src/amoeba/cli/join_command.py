@@ -12,6 +12,7 @@ import argparse
 from typing import Any
 
 from amoeba.cli.exit_codes import EXIT_OK
+from amoeba.cli.help_format import add_command
 from amoeba.cli.output import print_text_or_json
 from amoeba.wiring_door import (
     JOIN_COMMAND,
@@ -25,10 +26,11 @@ from amoeba.wiring_door import (
 
 
 def register_join(commands: Any, json_parent: argparse.ArgumentParser) -> None:
-    parser = commands.add_parser(
+    parser = add_command(
+        commands,
         JOIN_COMMAND,
+        "join a hub with the line `amoeba hub invite` printed",
         parents=[json_parent],
-        help="join a hub with the line `amoeba hub invite` printed",
     )
     parser.set_defaults(cli_only=JOIN_COMMAND)
     parser.add_argument(
@@ -47,10 +49,11 @@ def register_join(commands: Any, json_parent: argparse.ArgumentParser) -> None:
 
 
 def register_leave(commands: Any, json_parent: argparse.ArgumentParser) -> None:
-    parser = commands.add_parser(
+    parser = add_command(
+        commands,
         LEAVE_COMMAND,
+        "leave the hub: put a set-aside local store back and forget the hub",
         parents=[json_parent],
-        help="leave the hub: put a set-aside local store back and forget the hub",
     )
     parser.set_defaults(cli_only=LEAVE_COMMAND)
 

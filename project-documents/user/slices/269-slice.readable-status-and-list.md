@@ -87,7 +87,7 @@ The programs column for a member in several programs belongs to whichever of 267
 | `operations/served.py`, `wiring_results.py`, `cli/render/dispatch.py`, `amoeba/wiring_gather.py`, `amoeba/wiring_steps.py` | The readers of `ListResult` (D5). |
 | `operations/run_gather.py`, `run_lookups.py` (new), `amoeba/wiring_gather.py` | The gather runs its calls on a thread pool (D7); the run directories' lookups moved to `run_lookups.py`. |
 | `client/call.py` | The door-version refusal names the side that is behind (D6). |
-| `cli/help_format.py` (new) | One `argparse.HelpFormatter` subclass and one helper every registration uses to make a parser (D8). |
+| `cli/help_format.py` (new) | One `argparse.HelpFormatter` subclass, and `top_parser`, `add_command` and `add_commands`, which make every parser (D8). |
 | `wire/times.py` | `DOOR_VERSION` 4 → 5 (D6). |
 
 ### Data Flow
@@ -208,9 +208,9 @@ Rejected: resolving run directories from one `cf list projects --json` call, whi
 ### D8 — Help follows `cf --help`
 Status: decided
 
-Every parser prints, in order: `Usage: amoeba <command> [options] ...`, a blank line, a one-line description, `Arguments:` when it has positionals, `Options:` with `-h, --help` last, and, for `amoeba` and `amoeba hub`, `Commands:` with one aligned line per command and wrapped text continuing in the description column. No `{add,rm,...}` list is printed.
+Every parser prints, in order: its `Usage:` line (`Usage: amoeba [options] [command]` for `amoeba`, `Usage: amoeba hub [options] [command]` for `amoeba hub`, `Usage: amoeba <command> [options] ...` with its own arguments for every other command), a blank line, a one-line description, `Arguments:` when it has positionals, `Options:` with `-h, --help` last, and, for `amoeba` and `amoeba hub`, `Commands:` with one aligned line per command and wrapped text continuing in the description column. No `{add,rm,...}` list is printed; a positional with fixed values is shown by its name, and its help names the values.
 
-- One `HelpFormatter` subclass and one parser-making helper in `cli/help_format.py`; every `add_parser` call in `cli/` goes through the helper, so a new command cannot miss the layout.
+- One `HelpFormatter` subclass in `cli/help_format.py`, beside the one helper that calls `add_parser` (`add_command`); every registration goes through it, so a new command cannot miss the layout.
 - The three internal commands (`wake-run`, `resume-run`, `stand-in`) are left out of `Commands:`. They still run and still answer `--help`.
 - `-v, --version` stays on `amoeba` only. Exit codes do not change: `amoeba` with no command is still a usage error, exit 2.
 

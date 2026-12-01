@@ -15,6 +15,7 @@ import argparse
 from collections.abc import Callable
 from typing import Any, Final
 
+from amoeba.cli.help_format import add_command
 from amoeba.operations.list_view import ALL_NOT_ACCEPTED, SUBJECT_ALIASES, ListSubject
 from amoeba.operations.names import OperationName
 from amoeba.store.vocabulary import ConsumedMode
@@ -87,10 +88,11 @@ def pair_argument(text: str) -> str:
 def register_add(
     commands: Any, json_parent: argparse.ArgumentParser
 ) -> argparse.ArgumentParser:
-    parser = commands.add_parser(
+    parser = add_command(
+        commands,
         OperationName.ADD.cli_name,
+        "register this repo (or --project) as a member of a program",
         parents=[json_parent],
-        help="register this repo (or --project) as a member of a program",
     )
     parser.set_defaults(operation=OperationName.ADD)
     parser.add_argument(
@@ -176,11 +178,12 @@ def register_add(
 def register_rm(
     commands: Any, json_parent: argparse.ArgumentParser
 ) -> argparse.ArgumentParser:
-    parser = commands.add_parser(
+    parser = add_command(
+        commands,
         OperationName.RM.cli_name,
+        "remove members, dependency pairs or the concept (default: this repo)",
         aliases=["remove"],
         parents=[json_parent],
-        help="remove members, dependency pairs or the concept (default: this repo)",
     )
     parser.set_defaults(operation=OperationName.RM)
     parser.add_argument(
@@ -212,10 +215,11 @@ def register_rm(
 def register_list(
     commands: Any, json_parent: argparse.ArgumentParser
 ) -> argparse.ArgumentParser:
-    parser = commands.add_parser(
+    parser = add_command(
+        commands,
         OperationName.LIST.cli_name,
+        "list the members in scope (default), or what is registered",
         parents=[json_parent],
-        help="list the members in scope (default), or what is registered",
     )
     parser.set_defaults(operation=OperationName.LIST)
     subjects = [*(subject.value for subject in ListSubject), *SUBJECT_ALIASES]

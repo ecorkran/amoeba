@@ -286,7 +286,7 @@ def test_a_usage_error_exits_two(tmp_path: Path, arguments: tuple[str, ...]) -> 
 
     assert completed.returncode == EXIT_USAGE
     assert completed.stdout == ""
-    assert "usage:" in completed.stderr
+    assert "Usage:" in completed.stderr
 
 
 def test_help_prints_usage_for_both_commands(tmp_path: Path) -> None:
@@ -294,7 +294,7 @@ def test_help_prints_usage_for_both_commands(tmp_path: Path) -> None:
         completed = _run(tmp_path, command, "--help")
 
         assert completed.returncode == EXIT_OK
-        assert completed.stdout.startswith("usage: amoeba " + command)
+        assert completed.stdout.startswith("Usage: amoeba " + command)
 
 
 def test_main_in_process_rejects_an_answer_with_no_question(

@@ -12,6 +12,7 @@ import argparse
 from importlib.metadata import version
 from typing import Any
 
+from amoeba.cli.help_format import add_command, add_commands, top_parser
 from amoeba.cli.hub_commands import register_hub
 from amoeba.cli.init_command import register_init
 from amoeba.cli.join_command import register_join, register_leave
@@ -45,7 +46,7 @@ def _json_parent() -> argparse.ArgumentParser:
 def _command(
     commands: Any, json_parent: argparse.ArgumentParser, name: OperationName, help: str
 ) -> argparse.ArgumentParser:
-    parser = commands.add_parser(name.cli_name, parents=[json_parent], help=help)
+    parser = add_command(commands, name.cli_name, help, parents=[json_parent])
     parser.set_defaults(operation=name)
     return parser
 
@@ -60,9 +61,7 @@ def _add_paused_at(parser: argparse.ArgumentParser) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     """The command's parser; one subcommand per ``OperationName``."""
-    parser = argparse.ArgumentParser(
-        prog="amoeba", description="Amoeba: the program tool."
-    )
+    parser = top_parser("Amoeba: the program tool.")
     parser.add_argument(
         "-v",
         "--version",
@@ -70,7 +69,7 @@ def build_parser() -> argparse.ArgumentParser:
         version=version(PACKAGE_NAME),
         help="print the installed version and exit",
     )
-    commands = parser.add_subparsers(dest="command", required=True)
+    commands = add_commands(parser, dest="command")
     parent = _json_parent()
     register_add(commands, parent)
     register_rm(commands, parent)

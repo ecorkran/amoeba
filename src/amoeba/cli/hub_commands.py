@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any, Final
 
 from amoeba.cli.exit_codes import EXIT_OK, EXIT_REJECTED
+from amoeba.cli.help_format import add_command, add_commands
 from amoeba.cli.output import print_text_or_json
 from amoeba.config.home import CONFIG_FILE_NAME, StateLayout, state_layout
 from amoeba.config.user_config import UserConfig, load_user_config
@@ -49,10 +50,10 @@ BACKUP: Final = "backup"
 
 
 def register_hub(commands: Any, json_parent: argparse.ArgumentParser) -> None:
-    hub = commands.add_parser(HUB_COMMAND, help="run the hub, and manage its machines")
+    hub = add_command(commands, HUB_COMMAND, "run the hub, and manage its machines")
     hub.set_defaults(cli_only=HUB_COMMAND)
-    actions = hub.add_subparsers(dest=ACTION, required=True, metavar="ACTION")
-    serve = actions.add_parser(SERVE, help="serve the store over the network door")
+    actions = add_commands(hub, dest=ACTION, metavar="ACTION")
+    serve = add_command(actions, SERVE, "serve the store over the network door")
     serve.add_argument(
         FROM_BACKUP_FLAG,
         dest="from_backup",
@@ -60,18 +61,21 @@ def register_hub(commands: Any, json_parent: argparse.ArgumentParser) -> None:
         metavar="DIR",
         help="restore this backup into the state directory first (one start only)",
     )
-    invite = actions.add_parser(
-        INVITE, parents=[json_parent], help="make a machine and print its join line"
+    invite = add_command(
+        actions,
+        INVITE,
+        "make a machine and print its join line",
+        parents=[json_parent],
     )
     invite.add_argument("machine", help="the machine's name")
-    actions.add_parser(
-        MACHINES, parents=[json_parent], help="list the machines that may call"
+    add_command(
+        actions, MACHINES, "list the machines that may call", parents=[json_parent]
     )
-    remove = actions.add_parser(
-        RM_MACHINE, parents=[json_parent], help="end a machine's access"
+    remove = add_command(
+        actions, RM_MACHINE, "end a machine's access", parents=[json_parent]
     )
     remove.add_argument("machine", help="the machine's name")
-    actions.add_parser(BACKUP, parents=[json_parent], help="take a timed backup now")
+    add_command(actions, BACKUP, "take a timed backup now", parents=[json_parent])
 
 
 def _now() -> datetime:

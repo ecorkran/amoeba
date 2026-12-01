@@ -7,6 +7,7 @@ import argparse
 from typing import Any
 
 from amoeba.cli.exit_codes import EXIT_OK, EXIT_REJECTED
+from amoeba.cli.help_format import add_command
 from amoeba.config.home import StateLayout
 from amoeba.operations.resume_run import RESUME_RUN_COMMAND, run_resume
 from amoeba.store.vocabulary import ResumeOutcome
@@ -15,9 +16,11 @@ from amoeba.wiring_steps import LastReply, steps_for
 
 
 def register_resume_run(commands: Any) -> argparse.ArgumentParser:
-    parser = commands.add_parser(
+    parser = add_command(
+        commands,
         RESUME_RUN_COMMAND,
-        help="internal: resume one answered run (started by Amoeba, not for people)",
+        "internal: resume one answered run (started by Amoeba, not for people)",
+        listed=False,
     )
     parser.set_defaults(cli_only=RESUME_RUN_COMMAND)
     parser.add_argument("answer_seq", type=int, help="the answer's number")
