@@ -59,7 +59,7 @@ def handle_pause_command(run_id: str, directory: Path | None) -> str:
 
 def add_project_command() -> str:
     """``add`` aimed at a named Context Forge project, for a directory with none."""
-    return _command(OperationName.ADD, "--project NAME")
+    return _command(OperationName.ADD, "--project", "NAME")
 
 
 def rm_member_command() -> str:
@@ -74,7 +74,7 @@ def clear_concept_command() -> str:
 def name_member_command(project_id: str) -> str:
     """``add`` giving a member that is named by its id a name."""
     return _command(
-        OperationName.ADD, "--project", shlex.quote(project_id), "--name NAME"
+        OperationName.ADD, "--project", shlex.quote(project_id), "--name", "NAME"
     )
 
 

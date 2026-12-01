@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final
 
-from amoeba.cli.render.text import covered_program, scope_text
+from amoeba.cli.render.text import covered_program, scope_text, section_title
 from amoeba.operations.status_models import MemberStatus, StatusResult
 
 MEMBER_HEADER: Final = "Member"
@@ -37,7 +37,7 @@ class StatusScope:
 
     def title(self, heading: str) -> str:
         """``heading``, saying what its section covers."""
-        return f"{heading}: {self.text}"
+        return section_title(heading, self.text)
 
     def member_headers(self) -> list[str]:
         """The first headers of a table of members (269 D2)."""

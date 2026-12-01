@@ -41,6 +41,7 @@ from amoeba.mcp.after_runner import AfterRunner
 from amoeba.mcp.presence import PresenceDeps
 from amoeba.operations.answer import AnswerOutcome, AnswerResult
 from amoeba.operations.deps import Deps
+from amoeba.operations.list_registry import MembersView
 from amoeba.operations.list_view import DefaultListView
 from amoeba.operations.message_models import ReplyOutcome
 from amoeba.operations.message_results import ReplyResult
@@ -370,15 +371,26 @@ def _no_sq() -> NoReturn:
 
 
 @pytest.mark.parametrize(
+    ("document", "result_type"),
+    [
+        ({}, DefaultListView),
+        ({"all": True}, DefaultListView),
+        ({"subject": "members"}, MembersView),
+    ],
+    ids=["bare", "all", "members"],
+)
+@pytest.mark.parametrize(
     ("walked_just_now", "steps_asked"),
     [(False, 1), (True, 0)],
     ids=["prune-due", "prune-not-due"],
 )
-def test_a_bare_list_asks_open_runs_only_for_a_prune_that_is_due(
+def test_a_list_asks_open_runs_only_for_a_prune_that_is_due(  # noqa: PLR0913
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     walked_just_now: bool,
     steps_asked: int,
+    document: dict[str, object],
+    result_type: type[object],
 ) -> None:
     """269 D5: it gathers no run, so only the after-step's prune can ask."""
     real_deps = wiring.default_deps
@@ -406,7 +418,7 @@ def test_a_bare_list_asks_open_runs_only_for_a_prune_that_is_due(
         state_home.mkdir(parents=True, exist_ok=True)
         (state_home / PRUNE_MARKER_NAME).touch()
 
-    result = wiring.invoke(OperationName.LIST, {}, tmp_path, Door.CLI)
+    result = wiring.invoke(OperationName.LIST, document, tmp_path, Door.CLI)
 
-    assert isinstance(result, DefaultListView)
+    assert isinstance(result, result_type)
     assert asked.count(OPEN_RUNS.name) == steps_asked

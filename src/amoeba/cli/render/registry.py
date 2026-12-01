@@ -26,6 +26,7 @@ from amoeba.cli.render.text import (
     indented,
     rules_text,
     scope_text,
+    section_title,
 )
 from amoeba.operations.list_registry import (
     DependenciesView,
@@ -192,7 +193,7 @@ def _standing_row(row: StandingRow, *, show_all: bool) -> list[str]:
 
 
 def _title(heading: str, program: str | None, paint: Painter) -> str:
-    return paint(f"{heading}: {scope_text(program)}", Tone.HEADING)
+    return paint(section_title(heading, scope_text(program)), Tone.HEADING)
 
 
 def _text(lines: Sequence[str]) -> str:

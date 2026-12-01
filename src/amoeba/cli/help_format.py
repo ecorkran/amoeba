@@ -14,7 +14,8 @@ import argparse
 from collections.abc import Iterable, Sequence
 from typing import Any, Final
 
-PROG: Final = "amoeba"
+from amoeba.operations.names import PROGRAM_NAME
+
 USAGE_PREFIX: Final = "Usage: "
 OPTIONS_TERM: Final = "[options]"
 COMMAND_TERM: Final = "[command]"
@@ -94,7 +95,7 @@ class CommandHelp(argparse.HelpFormatter):
 def top_parser(description: str) -> argparse.ArgumentParser:
     """The ``amoeba`` parser itself."""
     return argparse.ArgumentParser(
-        prog=PROG, description=description, formatter_class=CommandHelp
+        prog=PROGRAM_NAME, description=description, formatter_class=CommandHelp
     )
 
 

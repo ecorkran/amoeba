@@ -7,6 +7,8 @@ import re
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import pytest
+
 from amoeba.cli.render.machines import (
     MACHINE_HEADERS,
     NEVER_REPORTED,
@@ -68,6 +70,7 @@ def _text(
     machines: tuple[MachineEntry, ...],
     sessions: tuple[SessionEntry, ...] = (),
     waiting: tuple[WaitingEntry, ...] = (),
+    hub: int | None = HUB,
 ) -> str:
     member = MemberStatus(
         member=CORE, runs=(), waiting_on_pm=waiting, sessions=sessions
@@ -75,7 +78,7 @@ def _text(
     result = StatusResult(
         outcome=StatusOutcome.LISTED,
         programs=(ProgramStatus(program="trading", members=(member,)),),
-        hub_door_version=HUB,
+        hub_door_version=hub,
         machines=machines,
     )
     return render_waiting(result, now=NOW, home=HOME)
@@ -186,6 +189,25 @@ def test_an_ahead_only_machine_gives_no_client_command() -> None:
 
     assert UPGRADE_HUB_NOTE in text
     assert UPGRADE_COMMAND not in text
+
+
+def test_no_upgrade_line_stands_alone_with_neither_version_table() -> None:
+    local = _machine("local", calling=True, door_version=HUB - 1, behind=True)
+
+    assert _text((local,)).strip() == "Nothing needs you."
+
+
+def test_a_machine_with_no_recorded_door_version_is_not_marked() -> None:
+    text = _text((_machine("unknown", door_version=None, behind=None),))
+
+    assert _rows(text)["unknown"][0][1] == "0.2.3"
+    assert UPGRADE_COMMAND not in text
+    assert UPGRADE_HUB_NOTE not in text
+
+
+def test_a_behind_row_with_no_hub_door_version_is_an_error() -> None:
+    with pytest.raises(ValueError, match="no hub door version"):
+        _text((_machine("old", door_version=HUB - 1, behind=True),), hub=None)
 
 
 def test_the_lines_follow_the_last_table_with_a_marked_row() -> None:

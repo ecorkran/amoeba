@@ -14,7 +14,12 @@ from amoeba.cli.render.here import here_line
 from amoeba.cli.render.registry import members_lines
 from amoeba.cli.render.style import PLAIN, Painter, Tone
 from amoeba.cli.render.table import table
-from amoeba.cli.render.text import covered_program, indented, scope_text
+from amoeba.cli.render.text import (
+    covered_program,
+    indented,
+    scope_text,
+    section_title,
+)
 from amoeba.operations.list_view import DefaultListView, SettledEntry
 from amoeba.store.vocabulary import ClosedReason
 
@@ -66,6 +71,6 @@ def _settled_lines(
         for entry in entries
     ]
     shown = table(SETTLED_HEADERS, rows, paint, prose_last=True)
-    title = paint(f"{SETTLED_TITLE}: {scope_text(program)}", Tone.HEADING)
+    title = paint(section_title(SETTLED_TITLE, scope_text(program)), Tone.HEADING)
     note = [indented(CUT_QUESTION_NOTE)] if shown.was_cut else []
     return [title, *shown.lines, *note]

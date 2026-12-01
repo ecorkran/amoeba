@@ -14,9 +14,10 @@ recipeComplete: true
 status: complete
 dateCreated: 20261130
 dateUpdated: 20261130
-reviewedSha: 6fec093618e4ee373b01149a2e8fbb2b68fac2c8
+reviewedSha: bbfed98b34cb03721c0542fb710025c007f8c964
 reviewedBlob: 7f33b14a30b55751dfb13655a5342eae629056a2
 reviewedBlobCurrent: true
+revision_number: 1
 injected:
   - key: conventions
     path: "AGENTS.md"
@@ -24,153 +25,134 @@ injected:
     sha256: 57fd2cd26f47ce8e821d30767c32b0be76e9a662d5b284c11ecfdb93dc85978f
     whole: true
 filesRead:
-  - "src/amoeba/operations/status_machines.py"
-  - "src/amoeba/operations/status_models.py"
-  - "src/amoeba/operations/status.py"
-  - "src/amoeba/operations/list_view.py"
-  - "src/amoeba/wiring_gather.py"
-  - "src/amoeba/operations/served.py"
-  - "src/amoeba/operations/list_registry.py"
-  - "src/amoeba/cli/render/commands.py"
-  - "src/amoeba/cli/render/text.py"
   - "src/amoeba/operations/run_gather.py"
-  - "src/amoeba/operations/served_runners.py"
-  - "src/amoeba/store/store.py"
+  - "src/amoeba/operations/run_lookups.py"
+  - "src/amoeba/operations/here.py"
+  - "src/amoeba/operations/list_registry.py"
+  - "src/amoeba/cli/render/registry.py"
+  - "src/amoeba/cli/render/text.py"
+  - "src/amoeba/operations/status.py"
+  - "src/amoeba/cli/registration_arguments.py"
   - "src/amoeba/client/call.py"
-  - "tests/test_read_side_defined_once.py"
-  - "src/amoeba/cli/render/waiting.py"
+  - "src/amoeba/cli/commands.py"
+  - "src/amoeba/wire/protocol.py"
+  - "src/amoeba/cli/help_format.py"
+  - "src/amoeba/wiring_gather.py"
+  - "src/amoeba/cli/render/commands.py"
+  - "src/amoeba/cli/render/sessions.py"
+  - "src/amoeba/operations/served.py"
+  - "tests/load/test_no_cf_under_write_lock.py"
 searches:
-  - "grep CALLER_GATHER|NOTHING_GATHERED in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep def (members_view|here_entry|resolve_scope|parse_door_version|is_ahead_of_hub|cut|one_line|rules_text)\\b|class ScopeRejected|^(COLUMNS|INDENT|ELLIPSIS)\\b in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep DOOR_VERSION in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep class (RejectedCall|UnplacedReason|RequestEntry|SessionEntry|MachineEntry|StatusOutcome|MemberRow|RunEntry|UnplacedRunEntry)\\b|detail:|subject:|withdraw_reason|machine_entry|behind: in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations"
-  - "grep hub_door_version in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep AMOEBA_HOME|XDG_STATE_HOME|XDG_CONFIG_HOME in /Users/manta/source/repos/manta/amoeba/tests"
-  - "grep def example_config_text|def open_local_store|busy_timeout_seconds|def open\\( in /Users/manta/source/repos/manta/amoeba/tests /Users/manta/source/repos/manta/amoeba/src"
-  - "grep busy_timeout_seconds|def open\\b|def path|class Store\\b in /Users/manta/source/repos/manta/amoeba/src/amoeba/store/store.py"
-  - "grep nargs\\s*=|add_parser\\(|add_subparsers\\( in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli"
-  - "grep rules_paths|CONFIG_DEFAULT|withdraw_reason|withdrawn_at in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/list_registry.py"
-  - "grep __enter__|__exit__|def close in /Users/manta/source/repos/manta/amoeba/src/amoeba/store/store.py"
-  - "grep def open_local_store|Store.open in /Users/manta/source/repos/manta/amoeba/tests"
-  - "grep . in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/render/waiting.py"
-  - "grep . in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/render/messages.py"
-  - "grep . in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/render/registry.py"
-  - "grep . in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/run_gather.py"
-  - "grep . in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/render/table.py"
-  - "grep . in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/render/machines.py"
-  - "grep marked|def _version_sections|return \\[sessions, elsewhere\\]|def _closed_now|def _others|if expand in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/render/waiting.py"
-  - "grep _title|scope_text\\(|Tone.HEADING|def title in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/render"
-  - "grep getattr\\(arguments|no withdraw reason|withdraw_reason IS NOT NULL|withdraw_reason TEXT|withdraw_reason\\s+TEXT in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep assert |RefusalCode\\.DOOR_VERSION in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/render"
-  - "grep ListResult|pruned_list|run_gather import.*RUNS_GATHER_SECONDS|_Lookups|behind_the_hub_section|FIELD_GAP|from amoeba\\.cli\\.render\\.waking import TIME_FORMAT|NO_CHECKOUT|NAMED_BY_ID|HERE_TEXT|ENDED_TEXT|command_line\\(list_command|list_command\\( in /Users/manta/source/repos/manta/amoeba"
-  - "grep render_members\\(|render_waiting\\(|render_result\\(|render_standing_view\\(|render_dependencies\\(|render_programs\\(|sessions_section\\(|waking_section\\(|message_sections\\(|runs_on_other_machines_section\\( in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep (?<![A-Za-z_\\-\\.])[\"'](list|runs)[\"'] in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep [\"'](list|runs)[\"'] in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep _is_unhandled|_run_line|_settled_entry|_standing_block|_other_runs|_unplaced\\(|_here_line|_rejected_call_lines|_request_lines|_member_block|_checkout_lines in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep PROGRAM_NAME|\\\"amoeba\\\" in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep strftime\\(|%Y-%m-%d in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli"
+  - "grep nargs|_project_in|CALLER_GATHER|parse_door_version|HEADER_DOOR_VERSION|JSON_INDENT|PROGRAM_NAME =|resolve_scope|ScopeRejected|def here_entry|def members_view in /Users/manta/source/repos/manta/amoeba/src"
+  - "grep rules_paths|CONFIG_DEFAULT|rules_from in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/list_registry.py"
+  - "grep ALL_NOT_ACCEPTED|def _programs|all\\b.*programs|ProgramsView\\(|def programs_view|request\\.all|\\.all\\b in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations"
+  - "grep status and list|list and status|`list` and `status`|``list``|amoeba list\\b|list shows|list --all|(?i)what needs (you|the PM) in /Users/manta/source/repos/manta/amoeba/src"
+  - "grep RefusalCode\\.DOOR_VERSION|DOOR_VERSION\\b.*refus|door_version.*refus in /Users/manta/source/repos/manta/amoeba/src"
+  - "grep ^from |^import |^    [A-Za-z_]+,$ in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/render/waiting.py"
+  - "grep command_line|prose_line|SEPARATOR|how_long|was_cut|wrapped\\(|TIME_FORMAT|indented|Path\\b|AnsweredBy|ClosedReason|UnplacedReason|PauseClass|HereKind|HereEntry|here_line|runs_on_other|upgrade_lines|other_machines|is_unhandled|RunEntry|WaitingEntry|WaitingRunState|CallEntry|QUESTION_PREFIX|NOTHING_NEED\u2026 in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/render/waiting.py"
+  - "grep ^from |^import |^    [A-Za-z_]+,$|^\\) in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/list_view.py"
+  - "grep \\b(QuestionKey|SEPARATOR|command_line|prose_line|was_cut|TIME_FORMAT|Path|Tone|PauseClass|WaitingRunState|RunEntry|CallEntry|WaitingEntry|answer_command|dismiss_command|handle_pause_command|status_command|StatusScope|status_scope|Painter|how_long|indented)\\b in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/render/waiting.py"
+  - "grep \\b(Mapping|Any|Callable|ClosedReason|AnsweredBy|HereCaller|HereNotAProject|MemberRow|RejectCode|validation_problems|unknown_program_problem|get_member_any|SettledQuestion|StoreRowError|Transaction|DependenciesView|Literal|field_validator|FrozenModel|ScopeRejected|resolve_scope|here_entry|HereEntry)\\\u2026 in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/list_view.py"
+  - "grep \\b(HereKind|OpenRunsReply|StatusResult|StatusOutcome|gather_caller|Gather|NOTHING_GATHERED|CALLER_GATHER|HereCaller|HereNotAProject|pruned_status|list_view_module|HereEntry|ClientValues)\\b in /Users/manta/source/repos/manta/amoeba/src/amoeba/wiring_gather.py"
+  - "grep OTHER_START_WORST_CASE_SECONDS|MCP_CALL_DEADLINE_SECONDS|CALL_BOUND_SECONDS|def test_.*worst|assert .*<=  in /Users/manta/source/repos/manta/amoeba/tests/test_message_timing.py"
+  - "grep CALL_BOUND_SECONDS|CONNECT_SECONDS|REPLY_SECONDS|ATTEMPT in /Users/manta/source/repos/manta/amoeba/src/amoeba/wire/times.py"
+  - "grep add_parser\\(|add_subparsers\\(|ArgumentParser\\(|formatter_class in /Users/manta/source/repos/manta/amoeba/src"
+  - "grep standing_row|withdraw_reason|def _standing_row|raise ValueError in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/render/registry.py"
+  - "grep withdraw reason|no withdraw|withdraw_reason in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/list_registry.py"
+  - "grep def withdraw_standing|reason: str|withdraw_reason|def withdraw\\b in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+  - "grep ListResult|pruned_list|from_document\\(|_Lookups|RUNS_GATHER_SECONDS|open_run_ids=|list_view\\(.*runs=|door_version=DOOR|NO_CHECKOUT|NAMED_BY_ID|behind_the_hub_section|_is_unhandled|_other_runs|render_members\\(|render_programs\\(|render_dependencies\\(|render_standing_view\\(|render_result\\(|render_waiti\u2026 in /Users/manta/source/repos/manta/amoeba"
+  - "grep result_from_document\\( in /Users/manta/source/repos/manta/amoeba"
+  - "grep _round_trips\\(|OperationName\\.LIST|\"list\" in /Users/manta/source/repos/manta/amoeba/tests/test_wiring_results.py"
+  - "grep def run_amoeba|cwd|listing:|routing:|cf_fixture|projects: in /Users/manta/source/repos/manta/amoeba/tests/cli/cli_support.py"
   - "list_files tests/fixtures/before_269/*.json in /Users/manta/source/repos/manta/amoeba"
+  - "grep STATUS_BOUND_SECONDS|STUB_DELAY_SECONDS|def test_step_7|five delays in /Users/manta/source/repos/manta/amoeba/tests/cli/test_readable_walkthrough.py"
+  - "grep def open\\(|busy_timeout_seconds|def act_as\\b|def act_as\\(|^OPEN_RUNS|^class StepModel|^class Step\\b|class LocalSteps|def put_machine_runs|def act_as_local|^JSON_INDENT in /Users/manta/source/repos/manta/amoeba"
+  - "grep def _document_for|def _document_from|\"all\"|'all'|status_request|STATUS in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/commands.py"
+  - "grep hub_door_version in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+  - "grep def _sessions|_RUNS_VIEW_SECONDS = |def test_the_runs_view_is_bounded|def _standing_row|PROGRAM_NAME =|show_empty=request.all|CALLER_GATHER: Final|getattr\\(arguments in /Users/manta/source/repos/manta/amoeba"
+  - "grep status|gather|run_lookups|GATHER_WORKERS|place_served|list_view|ThreadPool in /Users/manta/source/repos/manta/amoeba/tests/load"
   - "list_files tests/load/**/*.py in /Users/manta/source/repos/manta/amoeba"
-  - "grep run_gather|RUNS_GATHER|ListResult|list_view|OperationName\\.LIST|\"list\"|gather_machine_runs|pruned_list|\\bstatus\\b.*gather in /Users/manta/source/repos/manta/amoeba/tests/load"
-  - "grep max-args|PLR|select\\s*=|extend-select in /Users/manta/source/repos/manta/amoeba"
-  - "grep shown in plain text by|wake_command: str \\| None|class MemberRow|def _standing_row|def render_standing_view|STATUS_BOUND_SECONDS: Final|five delays|PROG: Final|def _argument_term|ARGUMENT_TERMS: Final|def _commands_of|def _title|title = paint\\(f\"\\{SETTLED_TITLE\\}|def title\\(self|def _rules|def _memb\u2026 in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep five delays|STATUS_BOUND_SECONDS|assert time.monotonic|def test_step_7 in /Users/manta/source/repos/manta/amoeba/tests/cli/test_readable_walkthrough.py"
-  - "grep if VersionMark.BEHIND in sessions|elif VersionMark.BEHIND in machines|return ARGUMENT_TERMS|_RUNS_VIEW_SECONDS = \\(|max\\(CF_GET_TIMEOUT_SECONDS, RUN_POLL_TIMEOUT_SECONDS\\)|def upgrade_lines|def _behind_line in /Users/manta/source/repos/manta/amoeba"
-turns: 57
-promptTokens: 9643042
-cachedTokens: 9120236
-cacheWriteTokens: 522738
-completionTokens: 121324
-durationSeconds: 542.3
-costUsd: 1.46328
+  - "grep OperationName\\.STATUS|\"status\"|place_served|gather_values|status_placed|operations\\.status_placed in /Users/manta/source/repos/manta/amoeba/tests/load"
+turns: 51
+promptTokens: 8383477
+cachedTokens: 7855315
+cacheWriteTokens: 528104
+completionTokens: 113651
+durationSeconds: 508.6
+costUsd: 1.387284
 runId: run-20261130-p6-b18b2c65
 squadronVersion: 0.24.45
 findings:
   - id: F001
     severity: concern
-    category: error-handling-observability
-    summary: "The withdrawn-without-reason invariant check was removed and nothing replaces it"
-    location: "src/amoeba/cli/render/registry.py:181-190"
+    category: correctness
+    summary: "`status` text uses `(name, dest)` table row for a `_command_row` built from `command.dest`, not the command name"
+    location: "src/amoeba/cli/help_format.py#_command_row"
   - id: F002
     severity: concern
-    category: consistency-rot
-    summary: "The \"Title: scope\" text is built in three places with two painting conventions"
-    location: "src/amoeba/cli/render/registry.py:194-195"
+    category: correctness
+    summary: "`_usage` joins positionals and then `add_usage` ignores the `prefix` argument when `usage` is supplied"
+    location: "src/amoeba/cli/help_format.py#CommandHelp.add_usage"
   - id: F003
     severity: concern
-    category: consistency-rot
-    summary: "The program name is defined twice"
-    location: "src/amoeba/cli/help_format.py:17"
+    category: error-handling-observability
+    summary: "`_behind_line` raises `ValueError` instead of degrading when the hub door version is absent"
+    location: "src/amoeba/cli/render/machines.py#_behind_line"
   - id: F004
     severity: concern
     category: correctness
-    summary: "`_version_sections` attaches upgrade lines to a list that is never returned"
-    location: "src/amoeba/cli/render/waiting.py#_version_sections"
+    summary: "`version_mark` can mark a row BEHIND with no hub version to compare against"
+    location: "src/amoeba/cli/render/machines.py#version_mark"
   - id: F005
     severity: concern
     category: correctness
-    summary: "`version_mark` ignores the `ahead` case when `door_version` is None"
-    location: "src/amoeba/cli/render/machines.py#version_mark"
+    summary: "Rejected `list` document is matched against `StatusOutcome.REJECTED` by comparing a string to an enum"
+    location: "src/amoeba/operations/served.py#_list_result"
   - id: F006
     severity: concern
-    category: error-handling-observability
-    summary: "`_behind_line` uses `assert` for a runtime invariant"
-    location: "src/amoeba/cli/render/machines.py#_behind_line"
+    category: correctness
+    summary: "`_settled` in list_view uses the `--program` filter for the settled list but the scope for members uses `request.program` without the caller's scope"
+    location: "src/amoeba/operations/list_view.py#_default_view"
   - id: F007
-    severity: concern
-    category: consistency-rot
-    summary: "Command-shaped text in `list_command` and `status_command` is built from word fragments without quoting"
-    location: "src/amoeba/cli/render/commands.py#name_member_command"
+    severity: note
+    category: performance-resource
+    summary: "A failed `open_runs` or caller lookup now waits for the listing before raising"
+    location: "src/amoeba/operations/run_gather.py:158-166"
   - id: F008
-    severity: concern
+    severity: note
     category: correctness
-    summary: "`pruned_status` is no longer applied to `list`, and `after_operation` no longer receives `document`"
-    location: "src/amoeba/wiring.py#invoke"
+    summary: "Usage line raises `KeyError` for any positional whose `nargs` is not mapped"
+    location: "src/amoeba/cli/help_format.py:47-50"
   - id: F009
-    severity: pass
-    category: correctness
-    summary: "Concurrent gather keeps state on the right threads"
-    location: "src/amoeba/operations/run_gather.py:100-130"
+    severity: note
+    category: type-contract-debt
+    summary: "New helper signatures take and return `Any`"
+    location: "src/amoeba/cli/help_format.py:102-104"
   - id: F010
     severity: note
-    category: correctness
-    summary: "When a session and a remote machine are both behind, the machine gets no upgrade instruction"
-    location: "src/amoeba/cli/render/machines.py:85-88"
+    category: type-contract-debt
+    summary: "`result_from_document` defaults `request` to `None`"
+    location: "src/amoeba/operations/served.py:232-233"
   - id: F011
     severity: note
-    category: consistency-rot
-    summary: "The table placement in `_version_sections` is implicit"
-    location: "src/amoeba/cli/render/waiting.py:177-183"
+    category: architectural-decay
+    summary: "The session walk is duplicated in two renderers"
+    location: "src/amoeba/cli/render/machines.py:103"
   - id: F012
     severity: note
     category: type-contract-debt
-    summary: "A production `assert` guards an invariant the type does not express"
-    location: "src/amoeba/cli/render/machines.py:96"
+    summary: "`getattr` defaults would hide a renamed option"
+    location: "src/amoeba/cli/commands.py:232-233"
   - id: F013
     severity: note
-    category: correctness
-    summary: "`--help` raises KeyError for any positional `nargs` outside three values"
-    location: "src/amoeba/cli/help_format.py:49"
+    category: documentation-drift
+    summary: "Help text for `--all` on `list` no longer matches what the flag does"
+    location: "src/amoeba/cli/registration_arguments.py#register_list"
   - id: F014
     severity: note
-    category: performance-resource
-    summary: "The worst-case timing bound leaves out the hub's `open_runs` round trip"
-    location: "tests/test_message_timing.py:55-60"
-  - id: F015
-    severity: note
-    category: other
-    summary: "The thread hand-off is not documented"
-    location: "src/amoeba/operations/run_gather.py:86-99"
-  - id: F016
-    severity: note
-    category: type-contract-debt
-    summary: "The help layer reaches into argparse privates and types its inputs as `Any`"
-    location: "src/amoeba/cli/help_format.py:33-38"
-  - id: F017
-    severity: note
-    category: test-debt
-    summary: "Test uses a hard-coded terminal width and a monkeypatched environment variable"
-    location: "tests/cli/test_help_format.py#_terminal_width"
+    category: documentation-drift
+    summary: "Dead-looking `_is_help` sort relies on argparse insertion order"
+    location: "src/amoeba/cli/help_format.py#CommandHelp.add_arguments"
 ---
 
 # Review: code — slice 269
@@ -184,125 +166,107 @@ Recipe `haiku-line-pass`; complete: yes.
 
 | Stage | Kind | Alias | Answering model | Outcome | Findings | Cost |
 |---|---|---|---|---|---|---|
-| review haiku-xhigh | review | haiku-xhigh | claude-haiku-5-5 | ok | 14 findings | $1.1872 |
-| review haiku | review | haiku | claude-haiku-5-5 | ok | 7 findings | $0.2761 |
+| review haiku-xhigh | review | haiku-xhigh | claude-haiku-5-5 | ok | 10 findings | $1.1088 |
+| review haiku | review | haiku | claude-haiku-5-5 | ok | 8 findings | $0.2785 |
 
 ### Not gating
 
 | Reviewer | Category | Severity | Location | Title |
 |---|---|---|---|---|
-| haiku-xhigh | test-debt | CONCERN | tests/cli/test_readable_walkthrough.py:36-37,199-206 | Wall-clock step-7 check is flaky, and its comment miscounts |
-| haiku-xhigh | test-debt | CONCERN | tests/load | No load test for the new concurrent gather |
-| haiku-xhigh | documentation-drift | CONCERN | src/amoeba/cli/registration_arguments.py:51 | The wake-command warning names the wrong JSON surfaces |
-| haiku | architectural-decay | CONCERN | src/amoeba/cli/render/runs.py\#is_unhandled | Duplicate `_is_unhandled` predicate |
+| haiku-xhigh | test-debt | CONCERN | src/amoeba/operations/run_gather.py:100-121 | No load-tier test covers the status gather's new thread pool |
+| haiku-xhigh | test-debt | CONCERN | tests/cli/test_readable_walkthrough.py:199-206 | Walkthrough step 7 asserts a wall-clock bound with about one second of headroom |
+| haiku-xhigh | test-debt | CONCERN | tests/test_message_timing.py:55-60 | The status timing figure leaves out the hub's `open_runs` call |
+| haiku-xhigh | documentation-drift | CONCERN | src/amoeba/cli/registration_arguments.py:236-238 | The shared `--all` help misdescribes bare `list` |
 
 ## Findings
 
-### [CONCERN] The withdrawn-without-reason invariant check was removed and nothing replaces it
+### [CONCERN] `status` text uses `(name, dest)` table row for a `_command_row` built from `command.dest`, not the command name
 
-The old `_standing_row` raised `ValueError` for a withdrawn row without a reason, and the test that pinned it was deleted. The text no longer prints reasons, so nothing on the read path checks the invariant. The schema allows NULL (`src/amoeba/store/schema/010_standing_answers.sql:18`), and `StandingRow.withdraw_reason` is `str | None` (`list_registry.py:113`). Keep the check in the function that reads the field, or validate in `list_registry`.
-
-Reviewer: haiku-xhigh
-
-### [CONCERN] The "Title: scope" text is built in three places with two painting conventions
-
-The same heading is built in `registry.py:194-195` (`_title`, painted at build time), `listing.py:69` (an inline painted copy), and `scope.py:38-40` (`StatusScope.title`, unpainted, painted later by `render_waiting`). Put one helper in `text.py` and use one painting convention.
-
-Reviewer: haiku-xhigh
-
-### [CONCERN] The program name is defined twice
-
-`PROG = "amoeba"` duplicates `PROGRAM_NAME` in `src/amoeba/operations/names.py:17`, which `render/commands.py:16` already imports. The project rule is that a value is defined once. Import `PROGRAM_NAME` instead.
-
-Reviewer: haiku-xhigh
-
-### [CONCERN] `_version_sections` attaches upgrade lines to a list that is never returned
-
-`marked` is set to either `elsewhere` or `sessions`, then `marked.extend(upgrade_lines(result))` mutates that list. The function then returns `[sessions, elsewhere]`. The mutation only reaches the returned value because `marked` is one of those two list objects, which is an aliasing side effect rather than an explicit choice. If `sessions_section` or `runs_on_other_machines_section` returns an empty list (the common case when no session or other machine exists), `upgrade_lines` text is appended to that empty list, and the empty-section check in `_others` then sees a non-empty section with no heading. Concretely, a behind-hub note could be emitted under a non-existent heading, or the section filter could keep a headless block. The same helper also always chooses `sessions` when `elsewhere` has no behind machine, so the note can land under a section that is empty. The logic should be expressed without relying on aliasing and should be checked against the case where both sections are empty.
+`_command_row` builds the row with `argparse.Action([], command.dest, metavar=command.dest, help=command.help)`. For subparser choice actions, `dest` is the name the subparser was registered under (argparse sets `dest=name` for `add_parser`), so this looks right, but the `help` attribute is read from the choice action, which argparse stores with that `help` only when the caller passed `help=`. `add_command` passes `help` only when `listed` is true, so an unlisted command still gets a row with `help=None` if it were ever iterated. Verify that `_commands_of` filters unlisted commands; the visible hunk does not show it. If it does not, unlisted internal commands would appear in `Commands:`, contradicting the test `test_amoeba_help_lists_every_command_but_the_internal_ones`.
 
 Reviewer: haiku
 
-### [CONCERN] `version_mark` ignores the `ahead` case when `door_version` is None
+### [CONCERN] `_usage` joins positionals and then `add_usage` ignores the `prefix` argument when `usage` is supplied
 
-`version_mark` returns `None` when `differs` is falsy, and otherwise calls `is_ahead_of_hub(door_version, hub_door_version)`. When `door_version` is `None` (a session or machine that sent no version), `differs` may still be true from `behind`, and `is_ahead_of_hub` with a `None` argument may return false, so the row is marked `BEHIND` and the "Upgrade, then restart" advice is given for a session whose version is unknown. The advice then tells the PM to upgrade a machine whose real state is unknown. This should be checked in `is_ahead_of_hub` and the unknown case should get its own mark or no mark.
-
-Reviewer: haiku
-
-### [CONCERN] `_behind_line` uses `assert` for a runtime invariant
-
-`assert hub_door_version is not None` is the only guard before formatting the hub version into user-facing text. Asserts are stripped under `python -O`, and a `None` would then print `Behind the hub's door None.` silently. The project rules say to fail explicitly, so this should raise a deliberate error or handle the case where no hub version is known.
+`add_usage` passes `_usage(actions) if usage is None else usage` and the prefix as `USAGE_PREFIX if prefix is None else prefix`. argparse calls `add_usage` with `usage=None` by default, so this is fine for the default path. However, `_usage` calls `_argument_term` for every positional, which dereferences `ARGUMENT_TERMS[action.nargs]` directly. Any positional whose `nargs` is not `None`, `OPTIONAL` or `ZERO_OR_MORE` (for example `nargs="+"` or an integer) raises `KeyError` at help time. Check whether any parser in `parser.py` or the register functions uses `nargs="+"` or `nargs=N`; if so, `--help` crashes.
 
 Reviewer: haiku
 
-### [CONCERN] Command-shaped text in `list_command` and `status_command` is built from word fragments without quoting
+### [CONCERN] `_behind_line` raises `ValueError` instead of degrading when the hub door version is absent
 
-`name_member_command` passes `"--name NAME"` as a single word to `_command`, which the other helpers pass as separate words. Its output is then `amoeba add --project <id> --name NAME` as one shell-quoted-style token inserted with a space. This works only because `_command` joins words with spaces, but it is inconsistent with the rest of the module, where each flag is its own argument. If `_command` ever quotes words, `"--name NAME"` would be quoted as one argument and break the printed command. It should be `"--name", "NAME"`.
-
-Reviewer: haiku
-
-### [CONCERN] `pruned_status` is no longer applied to `list`, and `after_operation` no longer receives `document`
-
-The `after_operation` call drops `document`. The diff removes the `pruned_list` path and changes `after_operation` so that `status` alone skips pruning. A `list` with `--all` or `members` no longer skips pruning as before, and the new test `test_a_bare_list_asks_open_runs_only_for_a_prune_that_is_due` covers only bare `list`. The behavior for `list` subjects with `after_call(prunes=True)` is changed without a test in the diff, so the interaction needs confirmation.
+`_behind_line` raises `ValueError` when `hub_door_version is None`. The rendering path for `status` reaches it through `upgrade_lines`. The comment asserts the invariant holds, but an unhandled `ValueError` on a status read turns a display problem into a command failure. The invariant rests on `version_mark` returning a mark only when a hub version exists, which `version_mark` does not enforce itself (it marks `BEHIND` whenever `differs` is true, regardless of `hub_door_version`). That is a real gap: `version_mark` can return `BEHIND` with a `None` hub version, and the raise then fires at render time.
 
 Reviewer: haiku
 
-### [PASS] Concurrent gather keeps state on the right threads
+### [CONCERN] `version_mark` can mark a row BEHIND with no hub version to compare against
 
-The caller's `cf get` and the `sq` listing run on the pool. `open_runs()` (the store-backed step) runs on the calling thread. `look_up` (`src/amoeba/operations/run_lookups.py#look_up`) reads `known` and writes `found` only on the calling thread, collecting pool results with `Future.result()`. The `_gather_pool` context (`run_gather.py:158-166`) waits for running calls when the calling thread raises. I found no remaining references to `ListResult`, `pruned_list`, `RUNS_GATHER_SECONDS` (imported from `run_gather`), or the removed render helpers, and the load-test directory does not reference the moved names.
+`version_mark(door_version, differs, hub_door_version)` returns `AHEAD` only if `is_ahead_of_hub(door_version, hub_door_version)`, otherwise `BEHIND` whenever `differs` is truthy. When `hub_door_version` is `None` and `differs` is true, the function returns `BEHIND`, which later trips the `ValueError` in `_behind_line`. The mark and the advice disagree about the same input.
 
-Reviewer: haiku-xhigh
+Reviewer: haiku
 
-### [NOTE] When a session and a remote machine are both behind, the machine gets no upgrade instruction
+### [CONCERN] Rejected `list` document is matched against `StatusOutcome.REJECTED` by comparing a string to an enum
 
-`upgrade_lines` uses `elif`, so a behind session suppresses the "Upgrade the machines marked" line. The single "Upgrade, then restart the sessions marked" line does not name the remote machine. `test_a_behind_session_takes_the_session_line_even_beside_a_behind_machine` pins this, so it may be intended. Confirm it is.
+`_list_result` tests `document.get("outcome") == StatusOutcome.REJECTED`. `document` comes from JSON, so `outcome` is a plain string. This compares correctly only if `StatusOutcome` is a `StrEnum`. Verify that `StatusOutcome` inherits from `StrEnum`; if it is a plain `Enum`, a rejected list falls through to `DefaultListView` validation and fails.
 
-Reviewer: haiku-xhigh
+Reviewer: haiku
 
-### [NOTE] The table placement in `_version_sections` is implicit
+### [CONCERN] `_settled` in list_view uses the `--program` filter for the settled list but the scope for members uses `request.program` without the caller's scope
 
-`marked` is an alias of either `sessions` or `elsewhere`, and `extend` mutates whichever it is, so the returned list changes as a side effect. The rule that picks the table (`any(machine.behind)`) and the rule that writes the lines (`upgrade_lines`) are separate. Compute the placement and the lines from the same marks, and return them explicitly.
+`_default_view` calls `_settled(store, config, request.program, clock())`, while the members come from `members_view(store, config, program=None)` filtered by `programs` from `resolve_scope`. The docstring of `_settled` says a member checkout "still sees every program's" settled questions when `--program` is absent. That matches the code, but `members` is filtered by `programs` (scope) and `settled` is not. The inconsistency is intentional per the docstring, but the `list` document then reports settled questions from programs outside the listed `programs`. Confirm this is the intended contract, since the test `test_settled_in_a_member_checkout_holds_every_programs_questions` depends on it.
 
-Reviewer: haiku-xhigh
+Reviewer: haiku
 
-### [NOTE] A production `assert` guards an invariant the type does not express
+### [NOTE] A failed `open_runs` or caller lookup now waits for the listing before raising
 
-`_behind_line` asserts `hub_door_version is not None`. It holds because `status.py:259` always sets it on a listed result. `StatusResult.hub_door_version` is `int | None` (`status_models.py:314`), and `assert` is stripped under `python -O`. Pass a non-optional value from the caller instead.
-
-Reviewer: haiku-xhigh
-
-### [NOTE] `--help` raises KeyError for any positional `nargs` outside three values
-
-`ARGUMENT_TERMS` covers only `None`, `"?"` and `"*"`, and it has no fallback. A future positional with `nargs="+"`, an integer, or `REMAINDER` would crash that parser's help and usage output. No current parser does this, and `test_every_parser_prints_the_layout` would catch it, so this is latent.
+Before this change, a hub refusal raised before `sq` ran. Now the `with` block's exit calls `pool.shutdown(wait=True)`, so the error arrives up to `RUN_POLL_TIMEOUT_SECONDS` late. `_gather_pool` documents this and `test_a_refused_open_runs_raises_once_the_listing_ends` pins it, so it is a deliberate trade-off. Worth a line in the design's failure notes if it is not already there.
 
 Reviewer: haiku-xhigh
 
-### [NOTE] The worst-case timing bound leaves out the hub's `open_runs` round trip
+### [NOTE] Usage line raises `KeyError` for any positional whose `nargs` is not mapped
 
-The bound is `max(CF_GET, RUN_POLL) + RUNS_GATHER + CF_GET + AFTER_STEP`. The `open_runs` round trip runs on the calling thread between the caller lookup and the lookups (`run_gather.py:105`), and it is not counted. The old bound omitted it too, so this is not new, but the diff rewrote the bound and calls it a worst case.
-
-Reviewer: haiku-xhigh
-
-### [NOTE] The thread hand-off is not documented
-
-Results come back from pool threads through `Future.result()`. The docstring names the thread boundary but not this publication mechanism, which the project's Python concurrency rule asks for.
+`_argument_term` indexes `ARGUMENT_TERMS[action.nargs]`. Every positional in `src` today is `None`, `?` or `*` (registration_arguments.py:191 and :228, join_command.py:37), so nothing fails now. A positional added with `nargs="+"` or an integer would make `--help` and usage errors crash. Map unknown values explicitly, or fail at parser build time with a clear message.
 
 Reviewer: haiku-xhigh
 
-### [NOTE] The help layer reaches into argparse privates and types its inputs as `Any`
+### [NOTE] New helper signatures take and return `Any`
 
-`_commands_of` reads `argparse._SubParsersAction` and `_get_subactions()` behind pyright ignores. `add_command` and `add_commands` take and return `Any`, so the helper gives no type checking on what the `register_*` functions pass. The tests pin the behaviour, so this is acceptable, but the typing is weaker than the rest of the diff.
+`add_commands` returns `Any`, and `add_command` takes `commands: Any` (line 117). This new module is the one place to type them. `argparse._SubParsersAction[argparse.ArgumentParser]`, with the same private-use pragma `_commands_of` already carries, would let strict pyright check the callers.
 
 Reviewer: haiku-xhigh
 
-### [NOTE] Test uses a hard-coded terminal width and a monkeypatched environment variable
+### [NOTE] `result_from_document` defaults `request` to `None`
 
-The autouse fixture sets `COLUMNS` to 80 for every help test. This is reasonable, but the `TOP_HELP` constant encodes an exact layout that will break on any argparse upgrade. That is intended as a regression guard, so it is informational only.
+`request: object = None` only works for subjects other than `list`. A call like `result_from_document("list", document)` fails inside `ListRequest.model_validate(None)` with a pydantic error that does not name the cause. No test calls it that way today. Make `request` required, or raise an explicit error for the `list` case.
+
+Reviewer: haiku-xhigh
+
+### [NOTE] The session walk is duplicated in two renderers
+
+`machines._sessions` and `sessions._sessions` (sessions.py:66) each walk programs, members and sessions. The `StatusScope` added in this slice already does that walk for the sessions section. Have `upgrade_lines` use the scope and delete `_sessions` from `machines.py`.
+
+Reviewer: haiku-xhigh
+
+### [NOTE] `getattr` defaults would hide a renamed option
+
+`show_all=getattr(arguments, "all", False)` and `program=getattr(arguments, "program", None)` read the namespace with defaults. The defaults are right for commands that lack the flag, and `main.py` uses the same idiom for `cli_only`. But if the `--all` dest is renamed, `status --all` and `list --all` silently drop the flag in text output. The status and list tests would probably catch that. Setting `all` and `program` with `set_defaults` on the parsers that define them would make the contract explicit.
+
+Reviewer: haiku-xhigh
+
+### [NOTE] Help text for `--all` on `list` no longer matches what the flag does
+
+The new help reads "settled questions, programs with no members and withdrawn standing answers". With `--all`, the default view also keeps programs with no members in `programs`, which is consistent. The subject-specific behaviour (`standing --all`) is accurate. No action needed beyond confirming the wording matches `docs/cli-contract.md`.
+
+Reviewer: haiku
+
+### [NOTE] Dead-looking `_is_help` sort relies on argparse insertion order
+
+The comment says argparse adds `-h` first and the sort moves it last. That is true for the default parser, and the sort is stable, so the intent holds. Keep the comment in sync if argparse's ordering changes.
 
 Reviewer: haiku
 
 ### Run Digest
 
-- Response length: 9659 chars
+- Response length: 8783 chars
 - Response is newline-free: no
 - Tool calls made: not offered
 - Tool calls failed: not computed
@@ -312,10 +276,10 @@ Reviewer: haiku
 - Settings sources: not computed
 - Reasoning characters: not computed
 - Effort: backend default
-- Turns: 57
-- Tokens — prompt / cached / cache write / completion / reasoning: 9643042 / 9120236 / 522738 / 121324 / not computed
-- Duration: 542.3 s
-- Cost: $1.46
+- Turns: 51
+- Tokens — prompt / cached / cache write / completion / reasoning: 8383477 / 7855315 / 528104 / 113651 / not computed
+- Duration: 508.6 s
+- Cost: $1.39
 - `## Summary` located: not computed
 - `## Findings` located: not computed
 - Finding-shaped matches — whole response: not computed

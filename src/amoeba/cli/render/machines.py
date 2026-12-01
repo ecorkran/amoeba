@@ -16,14 +16,14 @@ from typing import Final
 
 from amoeba.cli.render.style import Painter, Tone
 from amoeba.cli.render.table import Cell, table
-from amoeba.cli.render.text import EVERY_PROGRAM, how_long, indented
+from amoeba.cli.render.text import EVERY_PROGRAM, how_long, indented, section_title
 from amoeba.operations.status_machine_models import MachineEntry, MachineRunLine
 from amoeba.operations.status_machines import is_ahead_of_hub
 from amoeba.operations.status_models import SessionEntry, StatusResult
 from amoeba.wire.protocol import UPGRADE_COMMAND
 
 #: Machines and their runs are not a program's, so they are every program's (269 D3).
-RUNS_ON_OTHER_MACHINES: Final = f"Runs on other machines: {EVERY_PROGRAM}"
+RUNS_ON_OTHER_MACHINES: Final = section_title("Runs on other machines", EVERY_PROGRAM)
 MACHINE_HEADERS: Final = (
     "Machine",
     "Version",
@@ -92,8 +92,9 @@ def upgrade_lines(result: StatusResult) -> list[str]:
 
 
 def _behind_line(hub_door_version: int | None, advice: str) -> str:
-    # An entry is marked only against the hub's version, so the result has it.
-    assert hub_door_version is not None
+    if hub_door_version is None:
+        # An entry is marked only against the hub's version, so the result must have it.
+        raise ValueError("a version is marked behind with no hub door version")
     return indented(
         f"Behind the hub's door {hub_door_version}. {advice}: {UPGRADE_COMMAND}"
     )

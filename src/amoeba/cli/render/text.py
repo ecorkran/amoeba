@@ -105,6 +105,12 @@ def scope_text(program: str | None) -> str:
     return EVERY_PROGRAM if program is None else f"program {program}"
 
 
+def section_title(heading: str, covered: str) -> str:
+    """A title that says what its section covers (269 D3). Plain: the renderer that
+    prints it applies the tone."""
+    return f"{heading}: {covered}"
+
+
 def rules_text(entries: Sequence[str] | None, *, default: bool) -> str:
     """A member's rules: ``default (A, B)`` for the config default, else the named
     entries, or ``none`` when there are none. ``entries`` is ``None`` when the config

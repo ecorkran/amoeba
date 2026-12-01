@@ -174,13 +174,11 @@ def _version_sections(
     the hub's under the last of them that has one marked (269 D4)."""
     sessions = sessions_section(result, scope, now=now, home=home, paint=paint)
     elsewhere = runs_on_other_machines_section(result, now, paint)
-    marked = (
-        elsewhere
-        if any(machine.behind for machine in other_machines(result))
-        else sessions
-    )
-    marked.extend(upgrade_lines(result))
-    return [sessions, elsewhere]
+    # There are lines only when a row is marked, so they never follow an empty section.
+    notes = upgrade_lines(result)
+    if any(machine.behind for machine in other_machines(result)):
+        return [sessions, [*elsewhere, *notes]]
+    return [[*sessions, *notes], elsewhere]
 
 
 def _waiting(scope: StatusScope, now: datetime) -> list[str]:
