@@ -34,13 +34,13 @@ class _StartRule:
     program: str
     subcommand: str
     free_flags: frozenset[str]
-    #: Flags that pick new or redone work: a start even beside a free flag.
-    forcing_flags: frozenset[str] = frozenset()
     #: A next word that makes the command free.
     free_next_word: str | None = None
 
 
 START_RULES: Final = (
+    # A resume is never a start, whatever comes with it (instructions, a decision,
+    # chosen items): it continues a run the user already started.
     _StartRule(
         "sq",
         "run",
@@ -53,16 +53,6 @@ START_RULES: Final = (
                 "--validate",
                 "--explain",
                 "--help",
-            }
-        ),
-        forcing_flags=frozenset(
-            {
-                "--instructions",
-                "--decision",
-                "--item",
-                "--flagged",
-                "--from",
-                "--replay",
             }
         ),
     ),
@@ -145,8 +135,6 @@ def _arguments(words: Sequence[str]) -> list[str]:
 
 def _starts_work(rule: _StartRule, arguments: list[str]) -> bool:
     flags = {argument.split(FLAG_VALUE_MARK, 1)[0] for argument in arguments}
-    if flags & rule.forcing_flags:
-        return True
     if flags & rule.free_flags:
         return False
     return rule.free_next_word is None or arguments[:1] != [rule.free_next_word]

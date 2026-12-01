@@ -556,7 +556,7 @@ an agent rolling on and is not a security boundary.
 
 | Command | Free (not a start) when the line has |
 |---|---|
-| `sq run` | `--resume`/`-r`, `--status`, `--dry-run`, `--validate`, `--explain`, `--help`; but `--instructions`, `--decision`, `--item`, `--flagged`, `--from` or `--replay` makes it a start even with `--resume` |
+| `sq run` | `--resume`/`-r`, `--status`, `--dry-run`, `--validate`, `--explain`, `--help`. A resume is free whatever comes with it (`--instructions`, `--decision`, `--item`, `--flagged`, `--from`, `--replay`) |
 | `sq review` | `list` as the next word, or `--help` |
 | `cf build` | `--help`, `-h` |
 

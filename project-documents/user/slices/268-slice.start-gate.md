@@ -6,7 +6,7 @@ parent: user/architecture/260-slices.the-hub.md
 dependencies: []
 interfaces: [320]
 dateCreated: 20261129
-dateUpdated: 20261130
+dateUpdated: 20261201
 status: complete
 ---
 
@@ -58,13 +58,13 @@ Fixed in `operations/start_gate.py`:
 
 | Command | Free (not a start) when the line has |
 |---|---|
-| `sq run` | `--resume`/`-r`, `--status`, `--dry-run`, `--validate`, `--explain`, `--help`; but any option that picks new or redone work (`--instructions`, `--decision`, `--item`, `--flagged`, `--from`, `--replay`) makes it a start even with `--resume` |
+| `sq run` | `--resume`/`-r`, `--status`, `--dry-run`, `--validate`, `--explain`, `--help`. A resume is free whatever comes with it (`--instructions`, `--decision`, `--item`, `--flagged`, `--from`, `--replay`) |
 | `sq review` | `list` as the next word, or `--help` |
 | `cf build` | `--help`, `-h` |
 
 The command is first split on newlines, then each line into words with `shlex` (`punctuation_chars=True`, `commenters=''`), falling back to whitespace if the quoting is broken. Separators are `;`, `&`, `&&`, `|`, `||`, `(`, `)` and the newline. A comment is an unquoted word that starts with `#` and runs to the end of the line; a `#` inside a word (`fix#12`, a URL) or inside a quote opened mid-word (`--grep="see # 12"`) is not one. A redirection (`2>&1`, `&>log`) is not a separator. A command with `\` line continuations is also read with each one joined, and is a start if either reading is, so a flag on a continued line counts. A quoted word holding spaces is split once more, so `bash -c "sq run p56 264"` is seen. The pair is matched anywhere on the line, with the first word compared by its last path part, so `uv run sq run`, `cd x && sq run` and `/path/to/sq run` are caught. Flags count from the match to the next separator. It errs toward refusing: `echo "sq run x"` is refused. A flag is compared by the part before any `=`, so `--instructions=x` and `--resume=id` count; `sq` rejects abbreviated flags, so nothing else is needed.
 
-The slice plan says `sq run --resume` stays free. That holds for a plain resume, which is squadron's retry of the stopped step: it continues a run the user already started, and on 20261129 the user said "start work is not the same as resume work". A resume that names new or redone work (instructions, a decision, chosen items) spends money the user did not ask for, so it is a start.
+The slice plan says `sq run --resume` stays free. That holds for every resume, with or without instructions, a decision or chosen items: it continues a run the user already started, and on 20261129 the user said "start work is not the same as resume work". Amended 20261201: this section first made a resume with `--instructions`, `--decision`, `--item`, `--flagged`, `--from` or `--replay` a start, on the reasoning that it spends money the user did not ask for. That was wrong. Pipeline runs and LLM spend are pre-authorized, and those flags are the only way to clear a pause, so the gate refused the resume the stand-in had just settled.
 
 ## D3 — The gate
 
@@ -99,7 +99,7 @@ Removing the gate is deleting that entry. A timed-out `PreToolUse` hook does not
 
 ## Success Criteria
 
-- With a marker set, `sq run p56 264` is refused with the gate's text; so are `uv run sq run …`, `cd x && sq run …`, `bash -c "sq run …"`, `$(sq run …)`, a full path to `sq`, `sq run x # --help`, `git commit -m "# fix" && sq run x`, `git commit -m fix#12 && sq run x`, `sq review code 268`, `sq run --resume id --instructions "x"`, `sq run --resume id --instructions=x` and `sq run --resume id --item 3`.
+- With a marker set, `sq run p56 264` is refused with the gate's text; so are `uv run sq run …`, `cd x && sq run …`, `bash -c "sq run …"`, `$(sq run …)`, a full path to `sq`, `sq run x # --help`, `git commit -m "# fix" && sq run x`, `git commit -m fix#12 && sq run x` and `sq review code 268`. `sq run --resume id --instructions "x"`, `sq run --resume id --instructions=x`, `sq run --resume id --item 3` and `sq run --resume id --decision retry` run.
 - With a marker set, `sq run x || echo --help`, `sq run x & echo --help` and `sq run x` followed by `ls --help` on the next line are refused.
 - With a marker set, `\sq run x`, `s\q run x`, `s""q run x` and `"s"q run x` are refused.
 - A state home that cannot be found (a relative `AMOEBA_HOME`, no package metadata) gives the stand-in and the gate one stderr line and exit 1.
