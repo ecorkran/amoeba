@@ -9,7 +9,7 @@ interfaces:
 - 267
 dateCreated: 20261130
 dateUpdated: 20261130
-status: not_started
+status: complete
 turns: 26
 promptTokens: 2133250
 cachedTokens: 1978501
@@ -340,7 +340,7 @@ Run in a fixture home with two programs, one holding two members and one holding
 4. `amoeba list` — the Here line and `Members: program <id>` with one row per member of that program. From a directory that is no project: `Members: every program`, three rows.
 5. `amoeba list -j | jq 'keys'` — `["here", "members", "outcome", "programs"]`; with `--all`, also `settled`.
 6. `amoeba list members`, `list programs`, `list dependencies`, `list standing` — each a table.
-7. `time amoeba status` with the stubs sleeping one second each — about two seconds, and the `cf` stub's call log holds one line per distinct directory.
+7. `time amoeba status` with the stubs sleeping one second each — under 3 seconds (about two of delay and the process start-up; one call after another would take about five here), and the `cf` stub's call log holds one line per distinct directory.
 8. `amoeba --help`, `amoeba list --help`, `amoeba hub --help` — `Usage:`, description, `Options:`, and `Commands:` where there are commands.
 
 **Operator walkthrough (done for this design).** Stepping through as the person at the terminal found these dead ends, each closed above:
@@ -396,6 +396,23 @@ Each step changes the existing tests it makes false, named here, in the same com
 6. The concurrent gather, with the sleeping stubs. `tests/operations/test_run_gather.py`'s budget test runs with one worker; fakes for `cf_run` that assert an order of calls assert the set instead.
 7. Help. Changes the tests that pin argparse's usage text.
 8. Documents.
+
+### Operator Walkthrough, Implementation (20261130)
+
+Run by the implementing agent in the home `tests/readable_home.py` writes, from `data`'s checkout unless said otherwise.
+
+Steps: `status`, `status --all`, `list`, `list --all`, `list members`, `list programs --all`, `list dependencies`, `list standing`, `list standing --all`; `status --program tools`, `list --program tools`, `list --program nope` (exit 1, naming the known programs); `list` from the directory that is no project; `amoeba` alone (exit 2) and `--help` of `amoeba`, `list`, `hub`, `status` and `reply`. Then three changes to the home: a paused run in a directory where `cf` fails, a machine behind the hub with no session and nothing reported, and the waiting question's run taken out of the listing.
+
+Each dead end of the design's walkthrough, checked:
+
+- **Unplaced runs:** the count line names `amoeba status --all` and the failed lookup `amoeba status`, both plain and with `--all`.
+- **Unknown `send`, `reply`, `cancel`, `answer`:** the advice names `amoeba status` (read in `wire/protocol.py`; pinned by tests).
+- **A machine behind with no session:** it keeps a row reading `0.2.11 behind` and `never`. When it is the only row marked (`status --program tools`), the line says to upgrade the machines marked.
+- **Cut text:** a cut Subject and Detail are followed by `amoeba status -j`, which has the subject whole.
+- **Door versions:** the refusal naming the side to upgrade is covered by `tests/hub/test_access.py` and `tests/hub/test_call.py`; one checkout has only one door version, so it was not run by hand.
+- **Sweeps:** bare `list --all` left open the question whose run had left the listing; the next `status` closed it under **Closed by this check**, and `list --all` then showed it settled.
+
+Dead ends found: none.
 
 ### Special Considerations
 

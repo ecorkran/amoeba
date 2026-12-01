@@ -11,7 +11,7 @@
 - ``sq runs list ...`` appends its argv to its own record (so a test can see whether
   ``--all`` was passed) and replays the registered listing: its stdout, its stderr and
   its exit code. With no listing registered it exits 2, as an ``sq`` without the
-  command does (slice 224).
+  command does (slice 224). A listing may be made to take a set time (slice 269).
 - Anything else exits 2.
 
 The documents are the recordings in ``tests/fixtures/squadron``. A test registers a
@@ -66,6 +66,7 @@ _SCRIPT = textwrap.dedent(
     #!{python}
     import json
     import sys
+    import time
     from pathlib import Path
 
     here = Path(__file__).resolve().parent
@@ -87,6 +88,7 @@ _SCRIPT = textwrap.dedent(
         if listing is None:
             print("fake sq: no such command", arguments, file=sys.stderr)
             sys.exit({usage})
+        time.sleep(listing["delay_seconds"])
         stdout = listing["stdout"]
         if "--all" not in arguments:
             # As the real sq: the default listing leaves out completed runs.
@@ -127,6 +129,7 @@ class FakeListing:
     stdout: str
     stderr: str
     exit_code: int
+    delay_seconds: float = 0.0
 
 
 def recorded_listing(

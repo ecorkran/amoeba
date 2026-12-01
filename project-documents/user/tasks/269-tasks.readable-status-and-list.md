@@ -12,7 +12,7 @@ projectState: amoeba 0.2.14. `status` and bare `list` share one renderer (`cli/r
   and has not merged.
 dateCreated: 20261130
 dateUpdated: 20261130
-status: in_progress
+status: complete
 turns: 78
 promptTokens: 9024145
 cachedTokens: 8841547
@@ -254,18 +254,19 @@ Each implementation task ends with `uv run ruff format`, `uv run ruff check`, `u
 
 **Commit**: `docs: describe the members list, status --all, tables and help layout`
 
-- [ ] **Task 18: Verification walkthrough and final validation** (effort 3)
-  - [ ] Automate the design's Verification Walkthrough as `tests/cli/test_readable_walkthrough.py` through `run_amoeba` in a fixture home: two programs (two members and one), one live session behind the hub (door version below `DOOR_VERSION`), and a fake `sq` listing runs in three directories. Add a delay setting to `tests/fake_sq.py` (`runs list`) and `tests/cf_stub.py` (`get`) if none exists. This test runs in `uv run pytest`, which CI runs, and step 7 is the slice's latency check.
-    1. [ ] Step 1: Here line, `Live sessions: program <id>`, header, rule, a row per session, `<version> behind`, the upgrade line, no `Behind the hub`.
-    2. [ ] Step 2: `status` piped has no `\x1b`.
-    3. [ ] Step 3: `status --all` prints the unplaced and other runs as tables; `status -j` equals `status --all -j`.
-    4. [ ] Step 4: `list` in a member checkout and from a non-project directory (`Members: every program`, three rows).
-    5. [ ] Step 5: `list -j` keys `here`, `members`, `outcome`, `programs`; with `--all` also `settled`.
-    6. [ ] Step 6: each subject view is a table.
-    7. [ ] Step 7: with each stub delayed 1 s, `status` takes under 3 s (the design's "about two seconds" plus process start-up; sequential calls take about 7 s), and the `cf` log holds one line per distinct directory. Update the design's step 7 to state the 3 s bound and note it here.
-    8. [ ] Step 8: `--help` of `amoeba`, `amoeba list`, `amoeba hub` per D8.
-  - [ ] Operator walkthrough by the implementing agent: run `status`, `status --all`, `list`, `list --all` and each subject in that fixture home and read the output as the person at the terminal; check each dead end in the design's operator-walkthrough list is closed. Record the steps and `Dead ends found: <list or none>` in the design's Implementation Notes.
-  - [ ] Confirm the checks of Tasks 1–17 passed; `uv run ruff format`, `uv run ruff check`, `uv run pyright` and `uv run pytest` pass; the live files changed in Task 8 pass. Set the design's and this file's `status` to `complete`.
+- [x] **Task 18: Verification walkthrough and final validation** (effort 3)
+  - [x] Automate the design's Verification Walkthrough as `tests/cli/test_readable_walkthrough.py` through `run_amoeba` in a fixture home: two programs (two members and one), one live session behind the hub (door version below `DOOR_VERSION`), and a fake `sq` listing runs in three directories. Add a delay setting to `tests/fake_sq.py` (`runs list`) and `tests/cf_stub.py` (`get`) if none exists. This test runs in `uv run pytest`, which CI runs, and step 7 is the slice's latency check.
+    1. [x] Step 1: Here line, `Live sessions: program <id>`, header, rule, a row per session, `<version> behind`, the upgrade line, no `Behind the hub`.
+    2. [x] Step 2: `status` piped has no `\x1b`.
+    3. [x] Step 3: `status --all` prints the unplaced and other runs as tables; `status -j` equals `status --all -j`.
+    4. [x] Step 4: `list` in a member checkout and from a non-project directory (`Members: every program`, three rows).
+    5. [x] Step 5: `list -j` keys `here`, `members`, `outcome`, `programs`; with `--all` also `settled`.
+    6. [x] Step 6: each subject view is a table.
+    7. [x] Step 7: with each stub delayed 1 s, `status` takes under 3 s (the design's "about two seconds" plus process start-up; sequential calls take about 7 s), and the `cf` log holds one line per distinct directory. Update the design's step 7 to state the 3 s bound and note it here.
+    8. [x] Step 8: `--help` of `amoeba`, `amoeba list`, `amoeba hub` per D8.
+  - [x] Operator walkthrough by the implementing agent: run `status`, `status --all`, `list`, `list --all` and each subject in that fixture home and read the output as the person at the terminal; check each dead end in the design's operator-walkthrough list is closed. Record the steps and `Dead ends found: <list or none>` in the design's Implementation Notes.
+  - [x] Confirm the checks of Tasks 1–17 passed; `uv run ruff format`, `uv run ruff check`, `uv run pyright` and `uv run pytest` pass; the live files changed in Task 8 pass. Set the design's and this file's `status` to `complete`.
+  - Note: `tests/cf_stub.py` answers no `cf get`, so the delay and a call record went into `tests/cf_routing.py`, the stub that does (and `cf_delay_seconds` into `run_amoeba`). The fixture home is `tests/readable_home.py`, which also writes it for a walkthrough by hand. Its three run directories make one call after another about five delays, not seven; the design's step 7 states the 3 s bound.
 
 **Commit**: `test: add the slice 269 walkthrough and record its results`
 
