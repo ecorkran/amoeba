@@ -31,7 +31,7 @@ from amoeba.cli.registration_messages import (
 from amoeba.cli.render.dispatch import render_result
 from amoeba.cli.render.simple import render_handle_pause
 from amoeba.cli.render.style import painter_for
-from amoeba.config.home import StateLayout, claude_settings_path
+from amoeba.config.home import StateLayout, claude_settings_path, user_home
 from amoeba.operations.calls_log import append_call, error_entry, result_entry
 from amoeba.operations.names import Door, OperationName
 from amoeba.operations.report_release_models import ReportMode
@@ -227,7 +227,7 @@ def _text_of(
         result,
         now=datetime.now(UTC),
         default_rules=default_rules,
-        home=Path.home(),
+        home=user_home(),
         # Only some commands have these two options.
         program=getattr(arguments, "program", None),
         show_all=getattr(arguments, "all", False),

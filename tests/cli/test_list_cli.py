@@ -7,7 +7,8 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from fake_sq import recorded_listing, recorded_warning
+from cf_fixtures import OUTSIDE_ANY_PROJECT
+from fake_sq import FakeListing, recorded_listing, recorded_warning
 
 from amoeba.cli.exit_codes import EXIT_OK, EXIT_USAGE
 from amoeba.cli.main import main
@@ -32,87 +33,116 @@ def _registered(tmp_path: Path) -> None:
     assert run_amoeba(tmp_path, "add").returncode == EXIT_OK
 
 
-def test_list_json_is_the_status_document(tmp_path: Path) -> None:
+def test_list_json_is_the_members_document(tmp_path: Path) -> None:
     _registered(tmp_path)
 
-    listed = run_amoeba(tmp_path, "list", listing=LISTING, as_json=True)
-    status = run_amoeba(tmp_path, "status", listing=LISTING, as_json=True)
+    listed = run_amoeba(tmp_path, "list", as_json=True)
+    members = result_of(run_amoeba(tmp_path, "list", "members", as_json=True))
 
-    assert listed.returncode == status.returncode == EXIT_OK
-    assert result_of(listed) == result_of(status)
-    assert "settled" not in result_of(listed)
+    assert listed.returncode == EXIT_OK, listed.stderr
+    document = result_of(listed)
+    assert set(document) == {"outcome", "here", "programs", "members"}
+    assert document["programs"] == [PROJECT_NAME]
+    assert document["members"] == members["members"]
 
 
 def test_list_all_json_adds_only_settled(tmp_path: Path) -> None:
     _registered(tmp_path)
 
-    plain = result_of(run_amoeba(tmp_path, "list", listing=LISTING, as_json=True))
-    everything = result_of(
-        run_amoeba(tmp_path, "list", "--all", listing=LISTING, as_json=True)
-    )
+    plain = result_of(run_amoeba(tmp_path, "list", as_json=True))
+    everything = result_of(run_amoeba(tmp_path, "list", "--all", as_json=True))
 
     assert everything.pop("settled") == []
     assert everything == plain
 
 
-def test_list_and_status_print_the_same_document_with_requests_and_the_notice(
-    tmp_path: Path,
-) -> None:
+def test_status_prints_the_requests_and_the_notice(tmp_path: Path) -> None:
     _registered(tmp_path)
     assert send_request(tmp_path, "ask-1").returncode == EXIT_OK
 
-    listed = run_amoeba(tmp_path, "list", listing=LISTING, as_json=True)
     status = run_amoeba(tmp_path, "status", listing=LISTING, as_json=True)
 
-    assert listed.returncode == status.returncode == EXIT_OK
-    document = result_of(listed)
-    assert document == result_of(status)
+    assert status.returncode == EXIT_OK
+    document = result_of(status)
     assert document["notice"] == QUOTED_DATA_NOTICE
     (member,) = document["programs"][0]["members"]
     assert [request["id"] for request in member["requests"]] == ["ask-1"]
     assert member["rejected_calls"] == []
 
 
-def test_list_text_is_the_status_text(tmp_path: Path) -> None:
-    _registered(tmp_path)
-
-    listed = run_amoeba(tmp_path, "list", listing=LISTING)
-    status = run_amoeba(tmp_path, "status", listing=LISTING)
-
-    assert listed.returncode == EXIT_OK, listed.stderr
-    assert listed.stdout == status.stdout
-    assert not listed.stdout.lstrip().startswith("{")
-
-
-def _without_unplaced(text: str) -> str:
-    """``text`` minus its **Unplaced runs** section (blocks split by a blank line)."""
-    blocks = text.split("\n\n")
-    return "\n\n".join(b for b in blocks if not b.startswith("Unplaced runs\n"))
-
-
-def test_list_all_text_adds_the_other_runs_after_the_sections_of_plain_list(
+def test_list_text_in_a_member_checkout_names_it_and_its_program(
     tmp_path: Path,
 ) -> None:
     _registered(tmp_path)
-    # The recording's runs name the recording machine's checkout; a run whose
-    # directory is missing is never placed, so point them at one that exists here.
-    listing = replace(
-        LISTING, stdout=LISTING.stdout.replace(RECORDED_CHECKOUT, str(tmp_path))
-    )
 
-    plain = run_amoeba(tmp_path, "list", listing=listing).stdout
-    everything = run_amoeba(tmp_path, "list", "--all", listing=listing).stdout
+    listed = run_amoeba(tmp_path, "list")
 
-    # --all lists each unplaced run that plain list counts, so compare without them.
-    plain = _without_unplaced(plain)
-    everything = _without_unplaced(everything)
-    assert everything.startswith(plain)
-    extra = everything.removeprefix(plain)
-    assert extra.lstrip("\n").startswith("Other runs\n")
+    assert listed.returncode == EXIT_OK, listed.stderr
+    lines = listed.stdout.splitlines()
+    assert lines[:3] == [
+        f"Here: {PROJECT_NAME}, a member of program {PROJECT_NAME}",
+        "",
+        f"Members: program {PROJECT_NAME}",
+    ]
+    assert lines[5].split()[:2] == [PROJECT_NAME, PROJECT_NAME]
+    assert "Settled" not in listed.stdout
+
+
+def test_list_outside_any_project_names_the_one_program_there_is(
+    tmp_path: Path,
+) -> None:
+    _registered(tmp_path)
+
+    listed = run_amoeba(tmp_path, "list", cf_fixture=OUTSIDE_ANY_PROJECT)
+
+    assert listed.returncode == EXIT_OK, listed.stderr
+    lines = listed.stdout.splitlines()
+    assert lines[0] == "Here: not a Context Forge project"
+    assert lines[2] == f"Members: program {PROJECT_NAME}"
+
+
+def test_list_with_no_programs_says_there_are_no_members(tmp_path: Path) -> None:
+    write_config()
+
+    listed = run_amoeba(tmp_path, "list", cf_fixture=OUTSIDE_ANY_PROJECT)
+
+    assert listed.returncode == EXIT_OK, listed.stderr
+    assert listed.stdout == "Here: not a Context Forge project\n\nNo members.\n"
+
+
+def _in_this_checkout(tmp_path: Path) -> FakeListing:
+    """The recording's runs name the recording machine's checkout; a run whose
+    directory is missing is never placed, so point them at one that exists here."""
+    stdout = LISTING.stdout.replace(RECORDED_CHECKOUT, str(tmp_path))
+    return replace(LISTING, stdout=stdout)
+
+
+def test_status_all_json_is_the_status_json(tmp_path: Path) -> None:
+    _registered(tmp_path)
+
+    plain = run_amoeba(tmp_path, "status", listing=LISTING, as_json=True)
+    everything = run_amoeba(tmp_path, "status", "--all", listing=LISTING, as_json=True)
+
+    assert everything.returncode == plain.returncode == EXIT_OK
+    assert result_of(everything) == result_of(plain)
+
+
+def test_status_all_text_adds_the_other_runs_and_each_unplaced_run(
+    tmp_path: Path,
+) -> None:
+    _registered(tmp_path)
+    listing = _in_this_checkout(tmp_path)
+
+    plain = run_amoeba(tmp_path, "status", listing=listing).stdout
+    everything = run_amoeba(tmp_path, "status", "--all", listing=listing).stdout
+
+    assert "Other runs" not in plain
+    assert "amoeba status --all\n" in plain
+    assert "amoeba status --all\n" not in everything
+    extra = everything.split("\n\nOther runs", 1)[1]
     # Paused runs come first in the runs document (261 D11), then the other runs.
     assert f"  {PROJECT_NAME}\n    demo-" in extra
     assert "\n    run-" in extra
-    assert "Settled" not in extra  # nothing settled yet
 
 
 def test_list_programs_text_and_json(tmp_path: Path) -> None:

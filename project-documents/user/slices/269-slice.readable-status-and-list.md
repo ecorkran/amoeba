@@ -81,6 +81,7 @@ The programs column for a member in several programs belongs to whichever of 267
 | `cli/render/style.py` | Gains two tones: a table header (bold) and a rule (dim). Section titles keep the tones they have. |
 | `cli/render/sessions.py`, `machines.py`, `messages.py`, `registry.py` | Each section builds rows and calls `table`. `behind_the_hub_section` is deleted; `machines.py` gains the one behind line. |
 | `cli/render/waiting.py` | Titles carry the scope. `settled` rendering moves out to the list renderer. `expand` comes from `status --all`. |
+| `cli/render/listing.py`, `here.py` (new) | The bare-`list` renderer (members table and Settled), and the `Here` line it shares with `status`. |
 | `operations/list_view.py` | The default view becomes `DefaultListView` (D5). It no longer calls `status`. `ListResult` is deleted. |
 | `operations/served.py`, `wiring_results.py`, `cli/render/dispatch.py`, `amoeba/wiring_gather.py`, `amoeba/wiring_steps.py` | The readers of `ListResult` (D5). |
 | `operations/run_gather.py`, `amoeba/wiring_gather.py` | The gather runs its calls on a thread pool (D7). |

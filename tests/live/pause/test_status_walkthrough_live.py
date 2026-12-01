@@ -139,15 +139,8 @@ def test_the_walkthrough(
         "paused_at": waiting_pause,
         "directory": None,
     }
-    # ``list`` is the same view for a person: ``-j`` is the status document, the text
-    # names the question and the command that answers it.
-    # (Runs from earlier steps may still be moving, so the waiting question, not the
-    # whole document, is compared; the documents' equality is the CLI tests'.)
-    assert (
-        _member(_amoeba(world, "list"))["waiting_on_pm"]
-        == (_member(shown)["waiting_on_pm"])
-    )
-    text = run_amoeba(world, "list", as_json=False).stdout
+    # The text a person reads names the question and the command that answers it.
+    text = run_amoeba(world, "status", as_json=False).stdout
     assert "Waiting on you" in text, text
     assert f"amoeba answer {waiting_run} --paused-at {waiting_pause}" in text, text
     answered = _amoeba(world, "answer", waiting_run, "--text", "Use teal.")

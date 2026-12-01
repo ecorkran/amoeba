@@ -76,7 +76,7 @@ def _launcher(hub: FixtureHub, beta: ClientHome, scratch: Path) -> tuple[Path, P
 
 
 def _sessions(alpha: ClientHome) -> list[dict[str, Any]]:
-    done = alpha.run("list", "-j")
+    done = alpha.run("status", "-j")
     assert done.code == 0, done.err + done.out
     listed = json.loads(done.out)
     return [
@@ -116,7 +116,7 @@ def test_a_request_from_alpha_reaches_a_real_session_on_beta_and_confirms_push(
         wait_until(
             session,
             lambda: any(s["machine"] == SECOND for s in _sessions(alpha)),
-            "the session on beta in list -j from alpha",
+            "the session on beta in status -j from alpha",
             STARTUP_SCREEN_WAIT_SECONDS,
         )
         wait_for_log(session, log, f"machine {SECOND}", STARTUP_SCREEN_WAIT_SECONDS)
@@ -140,7 +140,7 @@ def test_a_request_from_alpha_reaches_a_real_session_on_beta_and_confirms_push(
         wait_until(
             session,
             lambda: any(s["push_confirmed_at"] for s in _sessions(alpha)),
-            "push_confirmed_at in list -j from the sending machine",
+            "push_confirmed_at in status -j from the sending machine",
             HEARTBEAT_WAIT,
         )
     finally:

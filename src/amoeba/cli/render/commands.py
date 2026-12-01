@@ -19,6 +19,8 @@ from amoeba.store.models import QuestionKey
 CF_INIT_COMMAND: Final = "cf init"
 ANSWER_PLACEHOLDER: Final = '"<your answer>"'
 REASON_PLACEHOLDER: Final = '"<why it is closed>"'
+JSON_FLAG: Final = "-j"
+ALL_FLAG: Final = "--all"
 
 
 def _command(name: OperationName, *words: str) -> str:
@@ -76,9 +78,14 @@ def name_member_command(project_id: str) -> str:
     )
 
 
-def list_command(*, as_json: bool = False, show_all: bool = False) -> str:
-    flags = [*(["--json"] if as_json else []), *(["--all"] if show_all else [])]
-    return _command(OperationName.LIST, *flags)
+def status_command(*, as_json: bool = False, show_all: bool = False) -> str:
+    flags = [*([ALL_FLAG] if show_all else []), *([JSON_FLAG] if as_json else [])]
+    return _command(OperationName.STATUS, *flags)
+
+
+def list_command(subject: ListSubject | None = None, *, as_json: bool = False) -> str:
+    words = [*([] if subject is None else [subject]), *([JSON_FLAG] if as_json else [])]
+    return _command(OperationName.LIST, *words)
 
 
 def mark_read_command(through: int) -> str:
@@ -86,9 +93,10 @@ def mark_read_command(through: int) -> str:
 
 
 #: The ``-j`` documents that hold what a table leaves out.
-MEMBERS_JSON_COMMAND: Final = _command(OperationName.LIST, ListSubject.MEMBERS, "-j")
+MEMBERS_JSON_COMMAND: Final = list_command(ListSubject.MEMBERS, as_json=True)
 STANDING_JSON_COMMAND: Final = _command(
-    OperationName.LIST, ListSubject.STANDING, "--all", "-j"
+    OperationName.LIST, ListSubject.STANDING, ALL_FLAG, JSON_FLAG
 )
+SETTLED_JSON_COMMAND: Final = _command(OperationName.LIST, ALL_FLAG, JSON_FLAG)
 #: What to run when the working directory is no Context Forge project.
 NOT_A_PROJECT_FIXES: Final = (CF_INIT_COMMAND, add_project_command())

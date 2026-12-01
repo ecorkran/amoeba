@@ -27,7 +27,7 @@ from amoeba.hub.calls import DoorHooks
 from amoeba.operations.deps import Deps
 from amoeba.operations.errors import ContextForgeError
 from amoeba.operations.list_registry import MembersView
-from amoeba.operations.list_view import ListResult
+from amoeba.operations.list_view import DefaultListView
 from amoeba.operations.message_results import InboxResult, SendResult
 from amoeba.operations.names import Door, OperationName
 from amoeba.operations.set_up_models import SetUpResult
@@ -79,7 +79,7 @@ def _use_deps(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     cf: object,
-) -> None:
+) -> Deps:
     deps = replace(
         build_deps(tmp_path / "client", polls={}, spawns=[]).deps,
         cf_run=cf,  # pyright: ignore[reportArgumentType]
@@ -90,6 +90,7 @@ def _use_deps(
         return deps
 
     monkeypatch.setattr(wiring, "default_deps", stub)
+    return deps
 
 
 def _directory(tmp_path: Path) -> Path:
@@ -105,22 +106,38 @@ def _caller(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return directory
 
 
-def test_status_and_the_default_list_go_through_the_door_with_here_and_runs(
+def test_status_and_the_default_list_go_through_the_door(
     layout: StateLayout,
     counter: _Counter,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    directory = _caller(tmp_path, monkeypatch)
+    real_prune = wiring.default_deps(layout).prune
+    directory = _directory(tmp_path)
+    deps = _use_deps(monkeypatch, tmp_path, FakeCf({directory: CORE}))
 
+    def with_the_real_prune(_layout: StateLayout) -> Deps:
+        return replace(deps, prune=real_prune)
+
+    monkeypatch.setattr(wiring, "default_deps", with_the_real_prune)
+
+    # ``status`` goes first: its prune writes the marker, so the bare ``list`` after it
+    # has no prune due and its after-step asks the hub nothing.
     status = wiring.invoke(OperationName.STATUS, {}, directory, Door.CLI)
     listed = wiring.invoke(OperationName.LIST, {}, directory, Door.CLI)
 
     assert isinstance(status, StatusResult)
     assert [m.member.name for p in status.programs for m in p.members] == [NAMES[CORE]]
-    assert isinstance(listed, ListResult)
-    # Each asks ``open_runs`` first, for the runs document (262 D9).
-    assert counter.calls == 4
+    assert isinstance(listed, DefaultListView)
+    assert [row.name for row in listed.members] == [NAMES[CORE]]
+    # ``status`` asks ``open_runs`` for the runs document (262 D9), then makes its
+    # call; ``list`` gathers no run, so it makes its call only (269 D5).
+    assert counter.calls == 3
+
+    everything = wiring.invoke(OperationName.LIST, {"all": True}, directory, Door.CLI)
+
+    assert isinstance(everything, DefaultListView)
+    assert everything.settled == ()
 
 
 def test_list_members_sends_no_here_and_makes_no_cf_call(

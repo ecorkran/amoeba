@@ -26,7 +26,7 @@ from amoeba.operations.list_registry import (
     ProgramsView,
     StandingView,
 )
-from amoeba.operations.list_view import ListResult
+from amoeba.operations.list_view import DefaultListView
 from amoeba.operations.mark_read import MarkReadResult
 from amoeba.operations.message_results import (
     CancelResult,
@@ -51,7 +51,7 @@ type ServedResult = (
     | StandingResult
     | WithdrawResult
     | SetUpResult
-    | ListResult
+    | DefaultListView
     | ProgramsView
     | MembersView
     | DependenciesView

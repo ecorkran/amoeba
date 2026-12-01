@@ -25,6 +25,7 @@ from store_open import open_local_store
 from amoeba.operations.wake_environment import WAKE_ENV_NAMES
 from amoeba.store.message_sweep import sweep
 from amoeba.store.row_values import encode_timestamp
+from amoeba.wire.times import DOOR_VERSION
 from live.waking.world import (
     MAX_WAKES_PER_DAY,
     RECIPIENT_NAME,
@@ -92,7 +93,7 @@ def test_a_request_wakes_the_fixture_once_and_a_second_is_in_its_inbox(
     assert (after["running"], after["last_problem"]) == (None, None)
 
 
-def test_list_shows_a_live_wake_as_running(waking: WakingWorld) -> None:
+def test_status_shows_a_live_wake_as_running(waking: WakingWorld) -> None:
     gate = waking.sender.repo.parent / "never-opened"
     command = agent_command(waking, "--gate-file", str(gate))
     set_wake_command(waking, command)
@@ -192,11 +193,12 @@ def _write_session(world: WakingWorld, *, confirmed: bool) -> None:
         connection.execute("DELETE FROM sessions")
         connection.execute(
             "INSERT INTO sessions (session_id, member_id, client, directory, "
-            "started_at, heartbeat_at, push_confirmed_at, owner_id, machine_id) "
-            "VALUES ('fixture-session', ?, 'fixture', '/work', ?, ?, ?, "
+            "started_at, heartbeat_at, push_confirmed_at, client_version, "
+            "door_version, owner_id, machine_id) "
+            "VALUES ('fixture-session', ?, 'fixture', '/work', ?, ?, ?, 'fixture', ?, "
             "(SELECT owner_id FROM owners), "
             "(SELECT machine_id FROM machines WHERE name = 'local'))",
-            (_member_id(world), now, now, now if confirmed else None),
+            (_member_id(world), now, now, now if confirmed else None, DOOR_VERSION),
         )
 
 

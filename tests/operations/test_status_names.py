@@ -11,7 +11,7 @@ from store.decision_support import CORE, LINT, NAMES, seed_programs
 from store_open import open_local_store
 from user_configs import user_config
 
-from amoeba.operations.list_view import ListResult
+from amoeba.operations.list_view import DefaultListView
 from amoeba.store.store import Store
 from operations.status_placed import list_view, status
 from operations.status_support import CfAnswer, FakeCf, status_deps
@@ -49,10 +49,5 @@ def test_list_names_the_members_from_the_store(store: Store, tmp_path: Path) -> 
 
     result = list_view(store, user_config(), {}, directory=directory, deps=deps)
 
-    assert isinstance(result, ListResult)
-    names = {
-        member.member.id: member.member.name
-        for program in result.status.programs
-        for member in program.members
-    }
-    assert names == NAMES
+    assert isinstance(result, DefaultListView)
+    assert {row.project_id: row.name for row in result.members} == NAMES

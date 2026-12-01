@@ -92,6 +92,11 @@ def how_long(since: datetime, now: datetime) -> str:
     return f"{minutes}m" if minutes else "<1m"
 
 
+def covered_program(programs: Sequence[str]) -> str | None:
+    """The one program covered, or ``None`` when it is not one (269 D3)."""
+    return programs[0] if len(programs) == 1 else None
+
+
 def scope_text(program: str | None) -> str:
     """What a section covers, for its title (269 D3): ``program <id>``, or ``every
     program`` when there is not one program to name."""

@@ -77,9 +77,7 @@ def gather_rm(document: object) -> Gather:
 
 
 def gather_list(document: object) -> Gather:
-    if not list_view_module.needs_here(document):
-        return NOTHING_GATHERED
-    return Gather(here=HereKind.CALLER, runs=True)
+    return CALLER_GATHER if list_view_module.needs_here(document) else NOTHING_GATHERED
 
 
 type Runner = Callable[[Store, object, ServedEdges, ClientValues], ServedResult]
@@ -163,15 +161,7 @@ def run_list(
     here = values.here
     if here is not None and not isinstance(here, HereCaller | HereNotAProject):
         raise AssertionError("list was given a checkout, not the caller")
-    return list_view(
-        store,
-        edges.load_config(),
-        document,
-        here=here,
-        runs=values.runs,
-        clock=edges.clock,
-        door_version=edges.door_version,
-    )
+    return list_view(store, edges.load_config(), document, here=here, clock=edges.clock)
 
 
 def run_status(

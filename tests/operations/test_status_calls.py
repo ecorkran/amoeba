@@ -16,7 +16,6 @@ from user_configs import user_config
 
 from amoeba.answering.values import DeclineReason
 from amoeba.operations.calls_log import append_call, day_file, result_entry
-from amoeba.operations.list_view import ListResult
 from amoeba.operations.pause_class import PauseClass
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
 from amoeba.operations.status import StatusResult
@@ -29,7 +28,7 @@ from amoeba.store.store import Store
 from amoeba.store.vocabulary import QuestionState, RequestState
 from operations.held_support import seed_request
 from operations.pause_support import START
-from operations.status_placed import list_view, status
+from operations.status_placed import status
 from operations.status_support import (
     FakeCf,
     in_directory,
@@ -253,16 +252,13 @@ def test_a_question_released_to_the_pm_by_a_decline_carries_the_request_and_noti
     assert _entry(result, PAUSED).pause is PauseClass.WAITING_ON_PM
 
 
-def test_list_gives_the_status_result_unchanged_with_a_held_run(
+def test_a_held_run_waits_on_its_accepted_request(
     store: Store, tmp_path: Path, core_dir: Path
 ) -> None:
     _hold(store, core_dir, RequestState.ACCEPTED)
     runs = [in_directory(recorded_run(PAUSED), core_dir)]
     deps = status_deps(tmp_path, cf=FakeCf({core_dir: CORE}), runs=runs)
 
-    listed = list_view(store, user_config(), {}, directory=core_dir, deps=deps)
-    expected = status(store, user_config(), {}, directory=core_dir, deps=deps)
+    result = status(store, user_config(), {}, directory=core_dir, deps=deps)
 
-    assert isinstance(listed, ListResult)
-    assert listed.document() == expected.model_dump(mode="json")
-    assert _entry(expected, PAUSED).pause is PauseClass.WAITING_ON_REQUEST
+    assert _entry(result, PAUSED).pause is PauseClass.WAITING_ON_REQUEST

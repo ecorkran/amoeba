@@ -1,11 +1,11 @@
-"""``list``: what needs the PM, and what is registered (slice 229, D3).
+"""``list``: what is registered (slice 229, D3; slice 269, D5).
 
-With no subject it is the ``status`` operation, same code and same sweep: the
-:class:`ListResult` holds ``status``'s result unchanged. ``all`` adds the questions
-that settled within ``prune_after_days`` (``settled``); the run lists the person's
-view also needs are already in the status document. The subjects ``programs``,
-``members`` and ``dependencies`` give the registered views of ``list_registry``, and
-``standing`` the standing answers (slice 230, D4), with ``all`` adding withdrawn ones.
+With no subject it is the members in scope, the scope resolved as ``status`` resolves
+it, with the caller's place; ``all`` adds the questions that settled within
+``prune_after_days`` (``settled``). It reads no run and sweeps nothing. The subjects
+``programs``, ``members`` and ``dependencies`` give the registered views of
+``list_registry``, and ``standing`` the standing answers (slice 230, D4), with ``all``
+adding withdrawn ones. A rejected ``list`` is a rejected ``status`` result.
 """
 
 from __future__ import annotations
@@ -13,15 +13,16 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from datetime import datetime, timedelta
 from enum import StrEnum
-from typing import Any, Final
+from typing import Any, Final, Literal
 
-from pydantic import TypeAdapter, ValidationError, field_validator
+from pydantic import ValidationError, field_validator
 
 from amoeba.answering.values import AnsweredBy
 from amoeba.config.user_config import NonBlank, UserConfig
 from amoeba.operations.here_document import HereCaller, HereNotAProject
 from amoeba.operations.list_registry import (
     DependenciesView,
+    MemberRow,
     MembersView,
     ProgramsView,
     StandingView,
@@ -35,10 +36,9 @@ from amoeba.operations.reject_codes import (
     unknown_program_problem,
     validation_problems,
 )
-from amoeba.operations.runs_document import RunsDocument
 from amoeba.operations.set_up_models import FrozenModel
-from amoeba.operations.status import status
-from amoeba.operations.status_models import StatusOutcome, StatusResult
+from amoeba.operations.status import ScopeRejected, here_entry, resolve_scope
+from amoeba.operations.status_models import HereEntry, StatusOutcome, StatusResult
 from amoeba.store.errors import StoreRowError
 from amoeba.store.programs import get_member_any
 from amoeba.store.settled import SettledQuestion, settled_since
@@ -97,43 +97,36 @@ class SettledEntry(FrozenModel):
     settled_at: datetime
 
 
-class ListResult(FrozenModel):
-    """The default view: ``status``'s result, and ``settled`` when ``all`` was given."""
+class DefaultListView(FrozenModel):
+    """``list`` with no subject: where the caller is, and the members in scope."""
 
-    status: StatusResult
+    outcome: Literal[StatusOutcome.LISTED]
+    here: HereEntry
+    #: Every program in scope, those with no members included.
+    programs: tuple[str, ...]
+    members: tuple[MemberRow, ...]
     #: ``None`` when ``all`` was not given.
     settled: tuple[SettledEntry, ...] | None = None
 
-    @classmethod
-    def from_document(cls, document: Mapping[str, object]) -> ListResult:
-        """The result a ``document()`` was made from (the door's reply)."""
-        status_part = dict(document)
-        settled = status_part.pop("settled", None)
-        return cls(
-            status=StatusResult.model_validate(status_part),
-            settled=None
-            if settled is None
-            else TypeAdapter(tuple[SettledEntry, ...]).validate_python(settled),
-        )
-
     def document(self) -> dict[str, object]:
-        """``status``'s document; with ``all``, plus one top-level ``settled``."""
-        document = self.status.model_dump(mode="json")
-        if self.settled is not None:
-            document["settled"] = [e.model_dump(mode="json") for e in self.settled]
-        return document
+        """The JSON document; ``settled`` is in it only with ``all``."""
+        absent = {"settled"} if self.settled is None else set[str]()
+        return self.model_dump(mode="json", exclude=absent)
 
 
 type ListOutcome = (
-    ListResult | ProgramsView | MembersView | DependenciesView | StandingView
+    DefaultListView
+    | StatusResult
+    | ProgramsView
+    | MembersView
+    | DependenciesView
+    | StandingView
 )
 
 
-def _rejected(code: RejectCode, problems: tuple[str, ...]) -> ListResult:
-    return ListResult(
-        status=StatusResult(
-            outcome=StatusOutcome.REJECTED, rejection=code, problems=problems
-        )
+def _rejected(code: RejectCode, problems: tuple[str, ...]) -> StatusResult:
+    return StatusResult(
+        outcome=StatusOutcome.REJECTED, rejection=code, problems=problems
     )
 
 
@@ -143,18 +136,14 @@ def list_view(
     document: object,
     *,
     here: HereCaller | HereNotAProject | None,
-    runs: RunsDocument | None,
     clock: Callable[[], datetime],
-    door_version: int,
 ) -> ListOutcome:
     """Apply the ``list`` request ``document``, which is validated here.
 
-    ``here`` is the caller's gathered project and ``runs`` the machine's gathered runs,
-    both needed by the default view only (``needs_here`` says when).
+    ``here`` is the caller's gathered project, needed by the default view only
+    (``needs_here`` says when).
 
     Raises:
-        SquadronError: The runs document says ``sq runs list --json`` gave no usable
-            listing (default view).
         StoreError: The store cannot be used.
     """
     try:
@@ -162,7 +151,7 @@ def list_view(
     except ValidationError as error:
         return _rejected(RejectCode.MALFORMED, validation_problems(error))
     if request.subject is None:
-        return _default_view(store, config, request, here, runs, clock, door_version)
+        return _default_view(store, config, request, here, clock)
     if request.all and request.subject in ALL_NOT_ACCEPTED:
         return _rejected(
             RejectCode.MALFORMED,
@@ -194,36 +183,39 @@ def _default_view(
     config: UserConfig,
     request: ListRequest,
     here: HereCaller | HereNotAProject | None,
-    runs: RunsDocument | None,
     clock: Callable[[], datetime],
-    door_version: int,
-) -> ListResult:
-    if here is None or runs is None:
-        raise ValueError("the default list view needs the gathered caller and runs")
-    result = status(
-        store,
-        config,
-        {} if request.program is None else {"program": request.program},
-        here=here,
-        runs=runs,
-        clock=clock,
-        door_version=door_version,
+) -> DefaultListView | StatusResult:
+    if here is None:
+        raise ValueError("the default list view needs the gathered caller")
+    scope = resolve_scope(store, here, request.program)
+    if isinstance(scope, ScopeRejected):
+        return _rejected(scope.code, scope.problems)
+    programs = tuple(entry.program_id for entry in scope)
+    rows = members_view(store, config, program=None).members
+    return DefaultListView(
+        outcome=StatusOutcome.LISTED,
+        here=here_entry(store, here),
+        programs=programs,
+        members=tuple(row for row in rows if row.program in programs),
+        settled=_settled(store, config, request.program, clock())
+        if request.all
+        else None,
     )
-    if not request.all or result.outcome is StatusOutcome.REJECTED:
-        return ListResult(status=result)
-    since = clock() - timedelta(days=config.prune_after_days)
+
+
+def _settled(
+    store: Store, config: UserConfig, program: str | None, now: datetime
+) -> tuple[SettledEntry, ...]:
+    """What settled within ``prune_after_days``; ``program`` (``--program``) alone
+    narrows it, so a member checkout still sees every program's."""
+    since = now - timedelta(days=config.prune_after_days)
     with store.read() as transaction:
         settled = settled_since(transaction, since)
         names = {
             item.member_id: _stored_name(transaction, item.member_id)
             for item in settled
         }
-    return ListResult(
-        status=result,
-        settled=tuple(
-            _entry(item, names) for item in settled if _in_scope(item, request.program)
-        ),
-    )
+    return tuple(_entry(item, names) for item in settled if _in_scope(item, program))
 
 
 def _stored_name(transaction: Transaction, member_id: str) -> str:
@@ -235,8 +227,7 @@ def _stored_name(transaction: Transaction, member_id: str) -> str:
 
 
 def needs_here(document: object) -> bool:
-    """Whether the gathered caller and runs are needed: the default view (no subject)
-    only.
+    """Whether the gathered caller is needed: the default view (no subject) only.
 
     A document that does not parse needs nothing; ``list_view`` rejects it."""
     try:

@@ -14,7 +14,7 @@ from amoeba.operations.list_registry import (
     ProgramsView,
     StandingView,
 )
-from amoeba.operations.list_view import ListResult
+from amoeba.operations.list_view import DefaultListView
 from amoeba.operations.mark_read import MarkReadOutcome, MarkReadResult
 from amoeba.operations.message_models import (
     CancelOutcome,
@@ -49,7 +49,7 @@ __all__ = ["OperationResult", "is_rejected", "result_document", "result_from_doc
 #: What ``invoke`` returns: the in-process operations' results.
 type OperationResult = (
     SetUpResult
-    | ListResult
+    | DefaultListView
     | ProgramsView
     | MembersView
     | DependenciesView
@@ -73,7 +73,7 @@ type OperationResult = (
 
 def result_document(result: OperationResult) -> dict[str, object]:
     """``result`` as the JSON document both doors give: enums are strings."""
-    if isinstance(result, ListResult):
+    if isinstance(result, DefaultListView):
         return result.document()
     return json_document(result)
 
@@ -83,7 +83,6 @@ def is_rejected(result: OperationResult) -> bool:
     match result:
         case (
             SetUpResult(outcome=SetUpOutcome.REJECTED)
-            | ListResult(status=StatusResult(outcome=StatusOutcome.REJECTED))
             | AnswerResult(outcome=AnswerOutcome.REJECTED)
             | StatusResult(outcome=StatusOutcome.REJECTED)
             | DecisionsResult(outcome=DecisionsOutcome.REJECTED)

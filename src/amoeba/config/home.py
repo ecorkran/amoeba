@@ -292,7 +292,8 @@ def squadron_runs_dir() -> Path:
 
 
 def user_home() -> Path:
-    """The user's home directory: where the stand-in stops walking up for rules."""
+    """The user's home directory: where the stand-in stops walking up for rules, and
+    what a table path is shortened under (269 D1)."""
     return Path.home()
 
 

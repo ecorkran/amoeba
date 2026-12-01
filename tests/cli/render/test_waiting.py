@@ -1,4 +1,4 @@
-"""The text of ``list`` and ``status``, exact (slice 229, D3, task 8.3)."""
+"""The text of ``status``, exact (slice 229, D3, task 8.3)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import re
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from amoeba.answering.values import AnsweredBy, DeclineReason
+from amoeba.answering.values import DeclineReason
 from amoeba.cli.render.style import Painter, Tone
 from amoeba.cli.render.text import COLUMNS
 from amoeba.cli.render.waiting import (
@@ -15,7 +15,6 @@ from amoeba.cli.render.waiting import (
 )
 from amoeba.operations.calls_log import CallEntry
 from amoeba.operations.decisions_models import MemberName
-from amoeba.operations.list_view import SettledEntry
 from amoeba.operations.pause_class import PauseClass
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
 from amoeba.operations.reject_codes import RejectCode
@@ -102,8 +101,8 @@ def _status(
     return StatusResult.model_validate({**values, **fields})
 
 
-def _text(result: StatusResult, settled: tuple[SettledEntry, ...] | None = None) -> str:
-    return render_waiting(result, now=NOW, settled=settled)
+def _text(result: StatusResult, *, expand: bool = False) -> str:
+    return render_waiting(result, now=NOW, expand=expand)
 
 
 ANSWER = f'      amoeba answer run-1 --paused-at {PAUSED_AT} --text "<your answer>"'
@@ -147,7 +146,7 @@ def test_a_300_character_question_is_cut_and_the_commands_are_whole() -> None:
     assert question.endswith("…")
     assert ANSWER in text.splitlines()
     assert "…" not in ANSWER
-    assert "  A question cut with … is whole in:\n    amoeba list --json\n" in text
+    assert "  A question cut with … is whole in:\n    amoeba status -j\n" in text
 
 
 def test_a_question_that_fits_has_no_pointer_to_the_full_text() -> None:
@@ -229,14 +228,14 @@ def test_unplaced_runs_say_how_each_clears() -> None:
             checkpoint_kind=None,
         ),
     )
-    text = _text(_status(unplaced_runs=runs), settled=())
+    text = _text(_status(unplaced_runs=runs), expand=True)
 
     assert text == (
         "Unplaced runs\n"
         "  run-a · lookup_failed\n"
         "    detail: cf exited 1\n"
         "    clears once `cf` answers; run this again:\n"
-        "      amoeba list\n"
+        "      amoeba status\n"
         "  run-b · no_directory\n"
         f"    {NO_RECORD}\n"
         "  run-c · directory_missing\n"
@@ -273,10 +272,10 @@ def test_unplaced_runs_with_no_record_collapse_to_a_count_by_default() -> None:
         "  run-a · lookup_failed\n"
         "    detail: cf exited 1\n"
         "    clears once `cf` answers; run this again:\n"
-        "      amoeba list\n"
+        "      amoeba status\n"
         "  2 runs Amoeba has no record of; each leaves when Squadron stops listing it\n"
         "    to see each one:\n"
-        "      amoeba list --all\n"
+        "      amoeba status --all\n"
     )
 
 
@@ -346,21 +345,7 @@ def test_what_this_call_closed_is_listed_after_the_sections() -> None:
     )
 
 
-def _settled(**fields: object) -> SettledEntry:
-    values: dict[str, object] = {
-        "program": "trading",
-        "member_id": "id-core",
-        "member_name": "core",
-        "run_id": "run-2",
-        "paused_at": PAUSED_AT,
-        "question": "Which branch?",
-        "ended": AnsweredBy.PM,
-        "settled_at": NOW - timedelta(days=2),
-    }
-    return SettledEntry.model_validate({**values, **fields})
-
-
-def test_all_adds_every_other_run_then_settled() -> None:
+def test_expand_adds_every_other_run() -> None:
     result = _status(
         runs=(
             _run("run-9", PauseClass.UNHANDLED),
@@ -369,33 +354,17 @@ def test_all_adds_every_other_run_then_settled() -> None:
         )
     )
 
-    text = _text(result, (_settled(), _settled(ended=ClosedReason.DISMISSED)))
+    text = _text(result, expand=True)
 
     assert text.split("\n\nOther runs\n")[1] == (
-        "  core\n"
-        "    run-3 · running\n"
-        "    run-5 · paused · waiting_on_pm\n"
-        "\n"
-        "Settled\n"
-        "  2026-11-12 · core · answered by you\n"
-        "    question: Which branch?\n"
-        "  2026-11-12 · core · dismissed\n"
-        "    question: Which branch?\n"
+        "  core\n    run-3 · running\n    run-5 · paused · waiting_on_pm\n"
     )
-    assert "run-9 · running" not in text.split("Other runs")[1]
 
 
-def test_settled_names_a_member_cf_no_longer_lists_by_its_id() -> None:
-    text = _text(_status(), (_settled(member_name=None),))
-
-    assert "  2026-11-12 · id-core (not in Context Forge) · answered by you\n" in text
-
-
-def test_without_settled_there_is_no_other_runs_or_settled_section() -> None:
+def test_without_expand_there_is_no_other_runs_section() -> None:
     text = _text(_status(runs=(_run("run-3", None),)))
 
     assert "Other runs" not in text
-    assert "Settled" not in text
 
 
 def test_a_rejected_result_prints_its_problems() -> None:

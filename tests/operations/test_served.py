@@ -35,7 +35,7 @@ from amoeba.operations.here_document import (
     HereNotAProject,
 )
 from amoeba.operations.list_registry import MembersView
-from amoeba.operations.list_view import ListResult
+from amoeba.operations.list_view import DefaultListView
 from amoeba.operations.mark_read import MarkReadOutcome, MarkReadResult
 from amoeba.operations.message_results import InboxResult
 from amoeba.operations.retract import RetractOutcome, RetractResult
@@ -366,7 +366,7 @@ CHECKOUT_DOCUMENT = {
     ("name", "document", "here", "runs"),
     [
         ("status", {}, HereKind.CALLER, True),
-        ("list", {}, HereKind.CALLER, True),
+        ("list", {}, HereKind.CALLER, False),
         ("list", {"subject": "members"}, None, False),
         ("list", {"subject": "programs"}, None, False),
         ("list", {"subject": "dependencies"}, None, False),
@@ -473,7 +473,7 @@ def test_status_and_list_run_on_a_seeded_store_with_hand_built_values(
     members = run_served("list", store, {"subject": "members"}, edges, ClientValues())
 
     assert _is(status, StatusResult).outcome is StatusOutcome.LISTED
-    assert _is(listed, ListResult).status.outcome is StatusOutcome.LISTED
+    assert _is(listed, DefaultListView).outcome is StatusOutcome.LISTED
     assert len(_is(members, MembersView).members) == 2
 
 
@@ -507,3 +507,24 @@ def test_a_list_result_is_rebuilt_from_its_document_by_the_request_subject(
         rebuilt = result_from_document("list", result_document(shown), request)
 
         assert rebuilt == shown
+
+
+@pytest.mark.parametrize(
+    "request_document",
+    [
+        {"subject": "members", "program": "typo"},
+        {"program": "typo"},
+        {"subject": "everything"},
+    ],
+    ids=["subject", "default", "malformed"],
+)
+def test_a_rejected_list_document_reads_as_a_rejected_status_result(
+    store: Store, request_document: dict[str, object]
+) -> None:
+    values = ClientValues(here=HereNotAProject(not_a_project="x"))
+    shown = run_served("list", store, request_document, _edges(store), values)
+
+    rebuilt = result_from_document("list", result_document(shown), request_document)
+
+    assert _is(rebuilt, StatusResult).outcome is StatusOutcome.REJECTED
+    assert rebuilt == shown

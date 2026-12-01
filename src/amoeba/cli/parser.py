@@ -100,6 +100,11 @@ def build_parser() -> argparse.ArgumentParser:
     status_parser.add_argument(
         "--program", metavar="ID", help="only this program (default: see the contract)"
     )
+    status_parser.add_argument(
+        "--all",
+        action="store_true",
+        help="also show each unplaced run and the other runs",
+    )
     decisions_parser = _command(
         commands,
         parent,
