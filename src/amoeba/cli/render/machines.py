@@ -56,8 +56,9 @@ def version_mark(
     door_version: int | None, differs: bool | None, hub_door_version: int | None
 ) -> VersionMark | None:
     """The mark for a session or machine; ``differs`` is its entry's ``behind``, true
-    for any door version other than the hub's."""
-    if not differs:
+    for any door version other than the hub's. With no hub version there is nothing to
+    compare against, so there is no mark."""
+    if not differs or hub_door_version is None:
         return None
     if is_ahead_of_hub(door_version, hub_door_version):
         return VersionMark.AHEAD
@@ -73,6 +74,8 @@ def version_cell(client_version: str | None, mark: VersionMark | None) -> Cell:
 def upgrade_lines(result: StatusResult) -> list[str]:
     """The lines under the last table with a marked version (269 D4), or nothing."""
     hub = result.hub_door_version
+    if hub is None:
+        return []  # no row is marked without the hub's version
     sessions = {
         version_mark(entry.door_version, entry.behind, hub)
         for entry in _sessions(result)
@@ -91,10 +94,7 @@ def upgrade_lines(result: StatusResult) -> list[str]:
     return lines
 
 
-def _behind_line(hub_door_version: int | None, advice: str) -> str:
-    if hub_door_version is None:
-        # An entry is marked only against the hub's version, so the result must have it.
-        raise ValueError("a version is marked behind with no hub door version")
+def _behind_line(hub_door_version: int, advice: str) -> str:
     return indented(
         f"Behind the hub's door {hub_door_version}. {advice}: {UPGRADE_COMMAND}"
     )
