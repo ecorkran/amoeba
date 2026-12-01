@@ -4,8 +4,8 @@ Sections, in this order, each left out when empty: **Waiting on you**, **Paused,
 handled**, **Unplaced runs**, **Problems**. With nothing in any of them it prints
 ``Nothing needs you.``. What this call closed comes next (the status document carries
 it once), then **Requests** and **Rejected calls** (``cli/render/messages``), which are
-not things that need the PM. With ``--all`` each unplaced run is printed and every
-other run follows under its member (269 D6).
+not things that need the PM. With ``--all`` each unplaced run is listed and a table of
+every other run comes last (``cli/render/runs``, 269 D6).
 """
 
 from __future__ import annotations
@@ -27,11 +27,17 @@ from amoeba.cli.render.machines import (
     upgrade_lines,
 )
 from amoeba.cli.render.messages import message_sections
+from amoeba.cli.render.runs import (
+    is_unhandled,
+    other_runs_section,
+    unplaced_section,
+)
 from amoeba.cli.render.scope import StatusScope, status_scope
 from amoeba.cli.render.sessions import sessions_section
 from amoeba.cli.render.style import PLAIN, Painter, Tone
 from amoeba.cli.render.text import (
     SEPARATOR,
+    TIME_FORMAT,
     command_line,
     how_long,
     indented,
@@ -45,21 +51,15 @@ from amoeba.operations.status_models import (
     RunEntry,
     StatusOutcome,
     StatusResult,
-    UnplacedReason,
-    UnplacedRunEntry,
     WaitingEntry,
     WaitingRunState,
 )
-from amoeba.operations.status_runs import HANDLED_BY_HANDLE_PAUSE
 from amoeba.store.models import QuestionKey
 
 #: Section titles. Each that is about members ends in what it covers (269 D3).
 WAITING_ON_YOU: Final = "Waiting on you"
 PAUSED_NOT_HANDLED: Final = "Paused, not handled"
 CLOSED_BY_THIS_CHECK: Final = "Closed by this check"
-OTHER_RUNS: Final = "Other runs"
-#: Unplaced runs are the calling machine's, whatever programs are asked for.
-UNPLACED_RUNS: Final = "Unplaced runs: this machine"
 PROBLEMS: Final = "Problems"
 QUESTION_PREFIX: Final = indented("question: ", 2)
 NOTHING_NEEDS_YOU: Final = "Nothing needs you."
@@ -71,19 +71,6 @@ PAUSE_MEANING: Final = {
 }
 #: Classes whose newest calls-log line shows why a hook missed.
 SHOWS_LAST_CALL: Final = frozenset({PauseClass.UNHANDLED, PauseClass.CLAIM_STALE})
-#: One line on how an unplaced run leaves the list; short enough not to be cut.
-NO_AMOEBA_RECORD: Final = (
-    "Amoeba has no record of it; it leaves the list when Squadron stops listing it"
-)
-#: The count line for those runs in the default view.
-NO_RECORD_COUNT_TEXT: Final = (
-    "Amoeba has no record of; each leaves when Squadron stops listing it"
-)
-CLEARS_ON_LISTING: Final = {
-    UnplacedReason.LOOKUP_FAILED: "clears once `cf` answers; run this again:",
-    UnplacedReason.NO_DIRECTORY: NO_AMOEBA_RECORD,
-    UnplacedReason.DIRECTORY_MISSING: NO_AMOEBA_RECORD,
-}
 RUN_STATE_TEXT: Final = {
     WaitingRunState.AT_PAUSE: None,
     WaitingRunState.MOVED_ON: "the run has moved on",
@@ -117,9 +104,9 @@ def render_waiting(
         lines = [prose_line(f"rejected: {code}: ", p) for p in result.problems]
         return "\n".join(lines) + "\n"
     scope = status_scope(result)
-    sections = _needs(result, scope, now, expand=expand)
+    sections = _needs(result, scope, now, expand=expand, paint=paint)
     versioned = _version_sections(result, scope, now=now, home=home, paint=paint)
-    sections.extend(_others(result, scope, now, versioned, expand=expand))
+    sections.extend(_others(result, scope, now, versioned, expand=expand, paint=paint))
     blocks = [
         "\n".join([paint(section[0], tone), *section[1:]]) for section, tone in sections
     ]
@@ -135,13 +122,19 @@ Section = tuple[list[str], Tone]
 
 
 def _needs(
-    result: StatusResult, scope: StatusScope, now: datetime, *, expand: bool
+    result: StatusResult,
+    scope: StatusScope,
+    now: datetime,
+    *,
+    expand: bool,
+    paint: Painter,
 ) -> list[Section]:
     """What needs the PM; ``Nothing needs you.`` when there is none."""
+    unplaced = unplaced_section(result.unplaced_runs, expand=expand, paint=paint)
     needs = [
         (_waiting(scope, now), Tone.ATTENTION),
         (_paused(scope), Tone.ATTENTION),
-        (_unplaced(result.unplaced_runs, expand=expand), Tone.HEADING),
+        (unplaced, Tone.HEADING),
         (_problems(result), Tone.ATTENTION),
     ]
     sections = [(section, tone) for section, tone in needs if section]
@@ -155,16 +148,17 @@ def _others(
     versioned: list[list[str]],
     *,
     expand: bool,
+    paint: Painter,
 ) -> list[Section]:
     """The sections after what needs the PM, in order."""
     found = [
         _closed_now(result, scope),
-        *message_sections(scope, now),
+        *message_sections(scope, now, paint),
         *versioned,
         waking_section(scope, now),
     ]
     if expand:
-        found.append(_other_runs(scope))
+        found.append(other_runs_section(scope, paint))
     return [(section, Tone.HEADING) for section in found if section]
 
 
@@ -249,13 +243,9 @@ def _paused(scope: StatusScope) -> list[str]:
     lines: list[str] = []
     for placed in scope.members:
         for run in placed.status.runs:
-            if _is_unhandled(run):
+            if is_unhandled(run):
                 lines.extend(_paused_entry(placed.status.member.name, run))
     return [scope.title(PAUSED_NOT_HANDLED), *lines] if lines else []
-
-
-def _is_unhandled(run: RunEntry) -> bool:
-    return isinstance(run.pause, PauseClass) and run.pause in HANDLED_BY_HANDLE_PAUSE
 
 
 def _paused_entry(name: str, run: RunEntry) -> list[str]:
@@ -272,35 +262,12 @@ def _paused_entry(name: str, run: RunEntry) -> list[str]:
 
 
 def _call_text(call: CallEntry) -> str:
-    when = call.at.strftime("%Y-%m-%d %H:%M")
+    when = call.at.strftime(TIME_FORMAT)
     if call.error is not None:
         what = f"error {call.error}"
     else:
         what = (call.outcome or "") + (f" ({call.reason})" if call.reason else "")
     return " ".join(part for part in (when, what, call.detail) if part)
-
-
-def _unplaced(runs: tuple[UnplacedRunEntry, ...], *, expand: bool) -> list[str]:
-    """Each run on its own, except runs Amoeba has no record of: with ``expand`` false
-    (the default view) those are one count, as nothing can be done about them."""
-    lines: list[str] = []
-    no_record = 0
-    for run in runs:
-        if not expand and run.reason is not UnplacedReason.LOOKUP_FAILED:
-            no_record += 1
-            continue
-        lines.append(indented(SEPARATOR.join((run.run_id, run.reason.value))))
-        if run.detail:
-            lines.append(prose_line(indented("detail: ", 2), run.detail))
-        lines.append(prose_line(indented("", 2), CLEARS_ON_LISTING[run.reason]))
-        if run.reason is UnplacedReason.LOOKUP_FAILED:
-            lines.append(command_line(status_command(), 3))
-    if no_record:
-        noun = "run" if no_record == 1 else "runs"
-        lines.append(indented(f"{no_record} {noun} {NO_RECORD_COUNT_TEXT}"))
-        lines.append(indented("to see each one:", 2))
-        lines.append(command_line(status_command(show_all=True), 3))
-    return [UNPLACED_RUNS, *lines] if lines else []
 
 
 def _problems(result: StatusResult) -> list[str]:
@@ -323,20 +290,3 @@ def _closed_now(result: StatusResult, scope: StatusScope) -> list[str]:
             )
         )
     return [scope.title(CLOSED_BY_THIS_CHECK), *lines] if lines else []
-
-
-def _other_runs(scope: StatusScope) -> list[str]:
-    lines: list[str] = []
-    for placed in scope.members:
-        others = [run for run in placed.status.runs if not _is_unhandled(run)]
-        if not others:
-            continue
-        lines.append(indented(placed.status.member.name))
-        lines.extend(_run_line(run) for run in others)
-    return [scope.title(OTHER_RUNS), *lines] if lines else []
-
-
-def _run_line(run: RunEntry) -> str:
-    pause = run.pause.value if run.pause is not None else None
-    parts = [run.run_id, run.status, *([pause] if pause else [])]
-    return prose_line(indented("", 2), SEPARATOR.join(parts))

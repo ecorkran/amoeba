@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from amoeba.answering.values import DeclineReason
+from amoeba.cli.render.commands import CUT_TEXT_NOTE
 from amoeba.cli.render.style import Painter, Tone
 from amoeba.cli.render.text import COLUMNS
 from amoeba.cli.render.waiting import (
@@ -49,8 +50,10 @@ NOW = datetime(2026, 11, 14, 12, 0, tzinfo=UTC)
 HOME = Path("/home/pm")
 CHECKOUT = Path("/work/core")
 PAUSED_AT = "2026-11-14T06:48:00+00:00"
+LOOKUP_NOTE = "lookup_failed: clears once `cf` answers; run this again:"
 NO_RECORD = (
-    "Amoeba has no record of it; it leaves the list when Squadron stops listing it"
+    "no_directory, directory_missing: no Amoeba record; leaves when Squadron stops "
+    "listing it"
 )
 MEMBER = MemberName(id="id-core", name="core")
 
@@ -243,15 +246,54 @@ def test_unplaced_runs_say_how_each_clears() -> None:
 
     assert text == (
         "Unplaced runs: this machine\n"
-        "  run-a · lookup_failed\n"
-        "    detail: cf exited 1\n"
-        "    clears once `cf` answers; run this again:\n"
-        "      amoeba status\n"
-        "  run-b · no_directory\n"
-        f"    {NO_RECORD}\n"
-        "  run-c · directory_missing\n"
-        f"    {NO_RECORD}\n"
+        "  Run    Status  Reason             Detail\n"
+        "  ─────  ──────  ─────────────────  ───────────\n"
+        "  run-a  paused  lookup_failed      cf exited 1\n"
+        "  run-b  paused  no_directory       —\n"
+        "  run-c  paused  directory_missing  —\n"
+        "  lookup_failed: clears once `cf` answers; run this again:\n"
+        "    amoeba status\n"
+        f"  {NO_RECORD}\n"
     )
+
+
+@pytest.mark.parametrize(
+    ("reason", "present", "absent"),
+    [
+        (UnplacedReason.LOOKUP_FAILED, LOOKUP_NOTE, NO_RECORD),
+        (UnplacedReason.NO_DIRECTORY, NO_RECORD, LOOKUP_NOTE),
+        (UnplacedReason.DIRECTORY_MISSING, NO_RECORD, LOOKUP_NOTE),
+    ],
+)
+def test_the_all_table_says_how_only_its_own_reasons_clear(
+    reason: UnplacedReason, present: str, absent: str
+) -> None:
+    run = UnplacedRunEntry(
+        run_id="run-a", status="paused", reason=reason, checkpoint_kind=None
+    )
+
+    text = _text(_status(unplaced_runs=(run,)), expand=True)
+
+    assert f"  run-a  paused  {reason.value}" in text
+    assert present in text
+    assert absent not in text
+
+
+def test_a_long_unplaced_detail_is_cut_and_says_where_it_is_whole() -> None:
+    run = UnplacedRunEntry(
+        run_id="run-a",
+        status="paused",
+        reason=UnplacedReason.LOOKUP_FAILED,
+        checkpoint_kind=None,
+        detail="cf said " + "x" * 300,
+    )
+
+    lines = _text(_status(unplaced_runs=(run,)), expand=True).splitlines()
+
+    (row,) = [line for line in lines if line.startswith("  run-a")]
+    assert row.endswith("…")
+    assert len(row) <= COLUMNS
+    assert lines[lines.index(row) + 1] == f"  {CUT_TEXT_NOTE}"
 
 
 def test_unplaced_runs_with_no_record_collapse_to_a_count_by_default() -> None:
@@ -368,8 +410,42 @@ def test_expand_adds_every_other_run() -> None:
     text = _text(result, expand=True)
 
     assert text.split("\n\nOther runs: program trading\n")[1] == (
-        "  core\n    run-3 · running\n    run-5 · paused · waiting_on_pm\n"
+        "  Member  Run    Pipeline  Status   Pause\n"
+        "  ──────  ─────  ────────  ───────  ─────────────\n"
+        "  core    run-3  p6        running  —\n"
+        "  core    run-5  p6        paused   waiting_on_pm\n"
     )
+
+
+def test_other_runs_of_two_programs_have_a_program_column() -> None:
+    programs = tuple(
+        ProgramStatus(
+            program=program,
+            members=(
+                MemberStatus(
+                    member=MemberName(id=f"id-{program}", name=f"{program}-core"),
+                    runs=(_run(f"run-{program}", None),),
+                    waiting_on_pm=(),
+                ),
+            ),
+        )
+        for program in ("trading", "tools")
+    )
+
+    text = _text(_status(programs=programs), expand=True)
+
+    assert text.split("\n\nOther runs: every program\n")[1].splitlines() == [
+        "  Member        Program  Run          Pipeline  Status   Pause",
+        "  ────────────  ───────  ───────────  ────────  ───────  ─────",
+        "  trading-core  trading  run-trading  p6        running  —",
+        "  tools-core    tools    run-tools    p6        running  —",
+    ]
+
+
+def test_a_member_with_nothing_has_no_empty_sections() -> None:
+    text = _text(_status(), expand=True)
+
+    assert text == f"{NOTHING_NEEDS_YOU}\n"
 
 
 def test_without_expand_there_is_no_other_runs_section() -> None:
@@ -501,6 +577,18 @@ def _everything(*programs: str) -> StatusResult:
         hub_door_version=5,
         here=HereEntry(kind=HereKind.NOT_A_PROJECT),
     )
+
+
+def test_color_changes_nothing_but_color_in_the_whole_view() -> None:
+    result = _everything("trading", "empty")
+
+    painted = render_waiting(
+        result, now=NOW, home=HOME, expand=True, paint=Painter(enabled=True)
+    )
+    plain = _text(result, expand=True)
+
+    assert painted != plain
+    assert ANSI_ESCAPE.sub("", painted) == plain
 
 
 @pytest.mark.parametrize(

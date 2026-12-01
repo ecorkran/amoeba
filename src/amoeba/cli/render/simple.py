@@ -11,7 +11,13 @@ from collections.abc import Sequence
 
 from amoeba.answering.values import AnsweredBy
 from amoeba.cli.render.commands import mark_read_command
-from amoeba.cli.render.text import SEPARATOR, command_line, indented, prose_line
+from amoeba.cli.render.text import (
+    SEPARATOR,
+    TIME_FORMAT,
+    command_line,
+    indented,
+    prose_line,
+)
 from amoeba.operations.answer import AnswerOutcome, AnswerResult
 from amoeba.operations.decisions_models import (
     DecisionsOutcome,
@@ -111,7 +117,7 @@ def render_decisions(result: DecisionsResult) -> str:
 
 def _record(record: DecisionsRecord) -> list[str]:
     who = "you" if record.answered_by is AnsweredBy.PM else "the answerer"
-    when = record.recorded_at.strftime("%Y-%m-%d %H:%M")
+    when = record.recorded_at.strftime(TIME_FORMAT)
     head = SEPARATOR.join(
         (f"#{record.seq}", when, record.member.name, f"answered by {who}")
     )

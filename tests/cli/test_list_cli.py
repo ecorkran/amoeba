@@ -141,8 +141,10 @@ def test_status_all_text_adds_the_other_runs_and_each_unplaced_run(
     assert "amoeba status --all\n" not in everything
     extra = everything.split("\n\nOther runs", 1)[1]
     # Paused runs come first in the runs document (261 D11), then the other runs.
-    assert f"  {PROJECT_NAME}\n    demo-" in extra
-    assert "\n    run-" in extra
+    rows = [line.split() for line in extra.splitlines()[3:]]
+    assert [row[0] for row in rows] == [PROJECT_NAME] * len(rows)
+    assert rows[0][1].startswith("demo-")
+    assert any(row[1].startswith("run-") for row in rows)
 
 
 def test_list_programs_text_and_json(tmp_path: Path) -> None:

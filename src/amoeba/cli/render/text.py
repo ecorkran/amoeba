@@ -22,6 +22,8 @@ SEPARATOR: Final = " · "
 NONE: Final = "none"
 DEFAULT_RULES_LABEL: Final = "default"
 EVERY_PROGRAM: Final = "every program"
+#: How a moment is written: the date and the minute.
+TIME_FORMAT: Final = "%Y-%m-%d %H:%M"
 
 _SECONDS_PER_MINUTE: Final = 60
 _MINUTES_PER_HOUR: Final = 60

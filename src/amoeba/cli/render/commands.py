@@ -92,6 +92,8 @@ def mark_read_command(through: int) -> str:
     return _command(OperationName.MARK_READ, "--through", str(through))
 
 
+#: The line under a ``status`` table that cut a cell short (269 D1).
+CUT_TEXT_NOTE: Final = f"Cut text is whole in: {status_command(as_json=True)}"
 #: The ``-j`` documents that hold what a table leaves out.
 MEMBERS_JSON_COMMAND: Final = list_command(ListSubject.MEMBERS, as_json=True)
 STANDING_JSON_COMMAND: Final = _command(

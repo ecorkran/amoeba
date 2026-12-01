@@ -1,10 +1,10 @@
 """The text of requests and notes (slice 240, D7, D11, D12; slice 243).
 
-Under each member in ``status``: **Requests** (age, state, and what a
-request is "waiting on") and **Rejected calls** (the newest few), each left out when
-empty. Both hold other agents' text, so the quoted-data notice is the first line of
-whichever comes first. Requests are not things that wait on the PM: nothing here
-changes ``Nothing needs you.``
+In ``status``, two tables (269 D2): **Requests** (age, state, and what a request is
+"waiting on") and **Rejected calls** (each member's newest few), each left out when
+empty. Both hold other agents' text, so ``status`` prints the quoted-data notice
+first. Requests are not things that wait on the PM: nothing here changes ``Nothing
+needs you.``
 
 And the text of the four message operations' results: a rejection prints
 ``rejected: <code>`` and a line per problem; anything else prints the notice first,
@@ -16,9 +16,13 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Final
 
+from amoeba.cli.render.commands import CUT_TEXT_NOTE, status_command
 from amoeba.cli.render.scope import StatusScope
+from amoeba.cli.render.style import Painter
+from amoeba.cli.render.table import table
 from amoeba.cli.render.text import (
     SEPARATOR,
+    TIME_FORMAT,
     command_line,
     how_long,
     indented,
@@ -46,6 +50,9 @@ REQUESTS: Final = "Requests"
 REJECTED_CALLS: Final = "Rejected calls"
 #: How many of a member's rejected calls the text shows; ``-j`` has them all.
 REJECTED_CALLS_SHOWN: Final = 5
+#: The columns after the member's (and its program's).
+REQUEST_HEADERS: Final = ("Id", "With", "State", "Age", "Waiting on", "Subject")
+REJECTED_CALL_HEADERS: Final = ("When", "Operation", "Code", "Detail")
 #: How deep ``inbox`` indents a note.
 INBOX_NOTE_DEPTH: Final = 1
 #: Where a note cut in the text is whole.
@@ -57,64 +64,75 @@ _DIRECTION_WORD: Final = {
 }
 
 
-def message_sections(scope: StatusScope, now: datetime) -> list[list[str]]:
+def message_sections(
+    scope: StatusScope, now: datetime, paint: Painter
+) -> list[list[str]]:
     """The **Requests** and **Rejected calls** sections. The quoted-data notice is
     not here: ``render_waiting`` prints ``StatusResult.notice`` once, first."""
     return [
         section
-        for section in (_requests(scope, now), _rejected_calls(scope))
+        for section in (_requests(scope, now, paint), _rejected_calls(scope, paint))
         if section
     ]
 
 
-def _requests(scope: StatusScope, now: datetime) -> list[str]:
-    lines: list[str] = []
-    for placed in scope.members:
-        if not placed.status.requests:
-            continue
-        lines.append(indented(placed.status.member.name))
-        for entry in placed.status.requests:
-            lines.extend(_request_lines(entry, now))
-    return [scope.title(REQUESTS), *lines] if lines else []
+def _requests(scope: StatusScope, now: datetime, paint: Painter) -> list[str]:
+    rows = [
+        [*scope.member_cells(placed), *_request_cells(entry, now)]
+        for placed in scope.members
+        for entry in placed.status.requests
+    ]
+    if not rows:
+        return []
+    headers = [*scope.member_headers(), *REQUEST_HEADERS]
+    shown = table(headers, rows, paint, prose_last=True)
+    note = [indented(CUT_TEXT_NOTE)] if shown.was_cut else []
+    return [scope.title(REQUESTS), *shown.lines, *note]
 
 
-def _request_lines(entry: RequestEntry, now: datetime) -> list[str]:
-    other = entry.other_name
-    parts = (
+def _request_cells(entry: RequestEntry, now: datetime) -> list[str]:
+    """The columns from Id to Subject."""
+    return [
         entry.id,
-        f"{_DIRECTION_WORD[entry.direction]} {other}",
+        f"{_DIRECTION_WORD[entry.direction]} {entry.other_name}",
         entry.state.value,
         how_long(entry.created_at, now),
-    )
-    lines = [
-        prose_line(indented("", 2), SEPARATOR.join(parts)),
-        prose_line(indented("subject: ", 3), entry.subject),
+        ", ".join(entry.child_ids),
+        entry.subject,
     ]
-    if entry.child_ids:
-        lines.append(prose_line(indented("waiting on ", 3), ", ".join(entry.child_ids)))
-    return lines
 
 
-def _rejected_calls(scope: StatusScope) -> list[str]:
-    lines: list[str] = []
-    for placed in scope.members:
-        calls = placed.status.rejected_calls
-        if not calls:
-            continue
-        lines.append(indented(placed.status.member.name))
-        for call in calls[:REJECTED_CALLS_SHOWN]:
-            lines.extend(_rejected_call_lines(call))
-        hidden = len(calls) - REJECTED_CALLS_SHOWN
-        if hidden > 0:
-            lines.append(indented(f"and {hidden} more (see -j)", 2))
-    return [scope.title(REJECTED_CALLS), *lines] if lines else []
+def _rejected_calls(scope: StatusScope, paint: Painter) -> list[str]:
+    """Each member's newest :data:`REJECTED_CALLS_SHOWN`, with one line counting
+    those held back."""
+    rows = [
+        [*scope.member_cells(placed), *_rejected_call_cells(call)]
+        for placed in scope.members
+        for call in placed.status.rejected_calls[:REJECTED_CALLS_SHOWN]
+    ]
+    if not rows:
+        return []
+    headers = [*scope.member_headers(), *REJECTED_CALL_HEADERS]
+    shown = table(headers, rows, paint, prose_last=True)
+    held_back = sum(
+        len(placed.status.rejected_calls[REJECTED_CALLS_SHOWN:])
+        for placed in scope.members
+    )
+    notes: list[str] = []
+    if held_back:
+        notes.append(indented(f"{held_back} more in {status_command(as_json=True)}"))
+    if shown.was_cut:
+        notes.append(indented(CUT_TEXT_NOTE))
+    return [scope.title(REJECTED_CALLS), *shown.lines, *notes]
 
 
-def _rejected_call_lines(call: RejectedCall) -> list[str]:
-    when = call.created_at.strftime("%Y-%m-%d %H:%M")
+def _rejected_call_cells(call: RejectedCall) -> list[str]:
+    """The columns from When to Detail."""
     return [
-        prose_line(indented("", 2), SEPARATOR.join((when, call.operation, call.code))),
-        prose_line(indented("detail: ", 3), call.detail),
+        call.created_at.strftime(TIME_FORMAT),
+        call.operation,
+        call.code,
+        call.detail,
     ]
 
 
@@ -258,6 +276,6 @@ def _note_was_cut(view: NoteView, now: datetime, depth: int = 0) -> bool:
 
 
 def _delivery_line(item: DeliveryView) -> str:
-    when = item.created_at.strftime("%Y-%m-%d %H:%M")
+    when = item.created_at.strftime(TIME_FORMAT)
     parts = (str(item.seq), item.event.value, item.message_id, when)
     return prose_line(indented("", 1), SEPARATOR.join(parts))

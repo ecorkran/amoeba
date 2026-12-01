@@ -81,6 +81,7 @@ The programs column for a member in several programs belongs to whichever of 267
 | `cli/render/style.py` | Gains two tones: a table header (bold) and a rule (dim). Section titles keep the tones they have. |
 | `cli/render/sessions.py`, `machines.py`, `messages.py`, `registry.py` | Each section builds rows and calls `table`. `behind_the_hub_section` is deleted; `machines.py` gains the one behind line. |
 | `cli/render/waiting.py` | Titles carry the scope. `settled` rendering moves out to the list renderer. `expand` comes from `status --all`. |
+| `cli/render/runs.py` (new) | **Unplaced runs** and **Other runs**, moved out of `waiting.py`. |
 | `cli/render/listing.py`, `here.py` (new) | The bare-`list` renderer (members table and Settled), and the `Here` line it shares with `status`. |
 | `operations/list_view.py` | The default view becomes `DefaultListView` (D5). It no longer calls `status`. `ListResult` is deleted. |
 | `operations/served.py`, `wiring_results.py`, `cli/render/dispatch.py`, `amoeba/wiring_gather.py`, `amoeba/wiring_steps.py` | The readers of `ListResult` (D5). |
@@ -131,6 +132,8 @@ Status: decided
 | `list --all`: Settled | table | When, Member, Ended, Question (cut) |
 
 When a `status` table covers several programs, a Program column follows Member.
+
+**Unplaced runs under `--all`.** The table has no column for how a run leaves it, so one line under it says so for each kind of row present: for `lookup_failed`, that it clears once `cf` answers, with `amoeba status` as the command to run again; for `no_directory` and `directory_missing`, that Amoeba has no record and the run leaves when Squadron stops listing it.
 
 **Ages** (Up, Last beat, Age, Reported) are worked out as today, from the times in the document and the clock of the machine printing them. They are display only: staleness and expiry are judged on the hub before the document is made, so the document does not change.
 

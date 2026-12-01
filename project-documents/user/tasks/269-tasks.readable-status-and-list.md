@@ -191,16 +191,19 @@ Each implementation task ends with `uv run ruff format`, `uv run ruff check`, `u
 
 **Commit**: `feat: show sessions and other machines as tables with a version column`
 
-- [ ] **Task 13: Requests and Rejected calls tables (D2)** (effort 2)
-  - [ ] `cli/render/messages.py` `message_sections`: Requests table Member, (Program), Id, With (`to X`/`from X`), State, Age, Waiting on (child ids or `—`), Subject (cut). Rejected calls table Member, (Program), When, Operation, Code, Detail (cut), five per member as today; under it, `<n> more in amoeba status -j` when any were held back. A table that cut a cell is followed by `Cut text is whole in: amoeba status -j` (one constant). Program appears when `result.programs` has more than one entry.
-  - [ ] Tests: update `tests/cli/render/test_status_requests.py` mechanically; a long subject ends in `…`, the line is ≤ 100 columns and the `-j` line follows; six rejected calls show five and the more line.
+- [x] **Task 13: Requests and Rejected calls tables (D2)** (effort 2)
+  - [x] `cli/render/messages.py` `message_sections`: Requests table Member, (Program), Id, With (`to X`/`from X`), State, Age, Waiting on (child ids or `—`), Subject (cut). Rejected calls table Member, (Program), When, Operation, Code, Detail (cut), five per member as today; under it, `<n> more in amoeba status -j` when any were held back. A table that cut a cell is followed by `Cut text is whole in: amoeba status -j` (one constant). Program appears when `result.programs` has more than one entry.
+  - [x] Tests: update `tests/cli/render/test_status_requests.py` mechanically; a long subject ends in `…`, the line is ≤ 100 columns and the `-j` line follows; six rejected calls show five and the more line.
+  - Note: reversed by D2: the request and rejected-call line assertions in `tests/cli/render/test_status_requests.py` (now table rows; only Subject and Detail are cut, so child ids in Waiting on are whole). `TIME_FORMAT` moved to `cli/render/text.py`.
 
-- [ ] **Task 14: `status --all` tables (D2)** (effort 2)
-  - [ ] Plain `status` keeps Unplaced runs as lines (count line, and a failed lookup's own lines with `amoeba status`). With `expand`: Unplaced runs table Run, Status, Reason, Detail (cut, followed by the Task 13 `-j` line when cut); Other runs table Member, (Program), Run, Pipeline, Status, Pause.
-  - [ ] Waiting on you, Paused not handled, Problems, Closed by this check and Waking stay as they are. A section with no rows is left out.
-  - [ ] If `waiting.py` is still over ~300 lines, move Unplaced and Other runs to `cli/render/runs.py`. `waiting.py` must end shorter than 346 lines.
-  - [ ] Tests: `status --all` with each unplaced reason; Other runs under two programs has the Program column; a member with no requests, sessions or runs gives no empty Requests, Live sessions or Other runs section; plain output at a terminal with escapes removed equals the piped output (whole `status` text).
-  - [ ] `tests/test_json_unchanged_269.py` passes.
+- [x] **Task 14: `status --all` tables (D2)** (effort 2)
+  - [x] Plain `status` keeps Unplaced runs as lines (count line, and a failed lookup's own lines with `amoeba status`). With `expand`: Unplaced runs table Run, Status, Reason, Detail (cut, followed by the Task 13 `-j` line when cut); Other runs table Member, (Program), Run, Pipeline, Status, Pause.
+  - [x] Waiting on you, Paused not handled, Problems, Closed by this check and Waking stay as they are. A section with no rows is left out.
+  - [x] If `waiting.py` is still over ~300 lines, move Unplaced and Other runs to `cli/render/runs.py`. `waiting.py` must end shorter than 346 lines.
+  - [x] Tests: `status --all` with each unplaced reason; Other runs under two programs has the Program column; a member with no requests, sessions or runs gives no empty Requests, Live sessions or Other runs section; plain output at a terminal with escapes removed equals the piped output (whole `status` text).
+  - [x] `tests/test_json_unchanged_269.py` passes.
+  - Note: under the `--all` Unplaced table, one line per kind of row says how it leaves (the table has no column for it); design D2 and its component table updated.
+  - Note: reversed by D2: the `--all` unplaced-run and Other runs line assertions in `tests/cli/render/test_waiting.py` and `tests/cli/test_list_cli.py` (now table rows).
 
 **Commit**: `feat: print the requests, rejected calls and status --all views as tables`
 

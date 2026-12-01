@@ -20,8 +20,13 @@ from amoeba.cli.render.commands import (
 from amoeba.cli.render.standing import reach_text
 from amoeba.cli.render.style import PLAIN, Painter, Tone
 from amoeba.cli.render.table import short_path, table
-from amoeba.cli.render.text import NONE, indented, rules_text, scope_text
-from amoeba.cli.render.waking import TIME_FORMAT
+from amoeba.cli.render.text import (
+    NONE,
+    TIME_FORMAT,
+    indented,
+    rules_text,
+    scope_text,
+)
 from amoeba.operations.list_registry import (
     DependenciesView,
     MemberRow,

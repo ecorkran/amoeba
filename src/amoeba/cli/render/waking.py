@@ -13,7 +13,7 @@ from datetime import datetime
 from typing import Final
 
 from amoeba.cli.render.scope import StatusScope
-from amoeba.cli.render.text import command_line, how_long, indented
+from amoeba.cli.render.text import TIME_FORMAT, command_line, how_long, indented
 from amoeba.operations.status_models import (
     WakeLastProblem,
     WakeRunning,
@@ -24,8 +24,6 @@ from amoeba.store.vocabulary import WakeOutcome
 from amoeba.store.wakes import WAKE_WINDOW
 
 WAKING: Final = "Waking"
-#: How a time is shown in a line.
-TIME_FORMAT: Final = "%Y-%m-%d %H:%M"
 SECONDS_PER_HOUR: Final = 3600
 #: The limit's window in whole hours, from the one definition in the store.
 WINDOW_HOURS: Final = int(WAKE_WINDOW.total_seconds() // SECONDS_PER_HOUR)
