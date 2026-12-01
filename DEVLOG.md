@@ -10,10 +10,12 @@ dateUpdated: 20261130
 
 ---
 
-## 20261130
+## 20261201
 
-### Release 0.2.15
-Slice 269 (readable status and list, door version 5) and the hub setup script and runbook.
+### Release 0.2.16
+Slice 269 (readable status and list, door version 5) and the hub setup script and runbook. The v0.2.15 tag failed CI (hub setup tests on Linux) and was never published.
+
+## 20261130
 
 
 **p6: devlog-4**
