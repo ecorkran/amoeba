@@ -29,7 +29,7 @@ from amoeba.operations.list_registry import (
     MemberRow,
     ProgramRow,
 )
-from amoeba.operations.list_view import ListRequest, SettledEntry
+from amoeba.operations.list_view import DefaultListView, ListRequest, SettledEntry
 from amoeba.operations.mark_read import MarkReadOutcome
 from amoeba.operations.message_models import (
     MAX_BODY_LENGTH,
@@ -259,6 +259,25 @@ def test_the_cli_contract_names_every_flag_of_add_rm_and_list() -> None:
 
     assert not missing, f"cli-contract.md does not name {missing}"
     assert "`-j`" in text and "`--json`" in text
+
+
+def _command_section(text: str, command: str) -> str:
+    """The contract's section about ``command``, from its heading to the next one."""
+    start = text.index(f"## `amoeba {command}")
+    return text[start:].split("\n## ", 1)[0]
+
+
+def test_the_cli_contract_names_the_default_list_view_and_status_all() -> None:
+    text = CLI_CONTRACT.read_text(encoding="utf-8")
+    listing = _command_section(text, "list`")
+
+    missing = [
+        name for name in DefaultListView.model_fields if f"`{name}`" not in listing
+    ]
+
+    assert not missing, f"cli-contract.md's list section does not name {missing}"
+    assert "--all" in _option_flags(OperationName.STATUS.cli_name)
+    assert "`--all`" in _command_section(text, "status ")
 
 
 def _shape(text: str, anchor: str) -> str:

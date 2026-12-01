@@ -5,7 +5,7 @@ project: amoeba
 audience: [human, ai]
 description: The Amoeba store contract: the home, every table and column of the schema with its vocabulary and the operation that writes it, and the migration rule.
 dateCreated: 20261109
-dateUpdated: 20261124
+dateUpdated: 20261130
 status: complete
 ---
 
@@ -295,8 +295,7 @@ deliveries and the foreign-key check.
 ### `message_rejections` (migration `006`)
 
 A `send`, `reply` or `cancel` rejected once its caller was known leaves one row, so a
-call that cannot be applied does not vanish. `list` and `status` show a member's rows
-under it.
+call that cannot be applied does not vanish. `status` shows a member's rows under it.
 
 | Column | Meaning |
 |---|---|
@@ -321,7 +320,7 @@ confirmation.
 |---|---|
 | `session_id` | Key; a random hex id the server makes once at start. |
 | `member_id` | The member it serves; references `members`. |
-| `client` | The client's `clientInfo.name` when it matches `[A-Za-z0-9._ -]{1,64}`, otherwise `unrecognized`. Shown by `list`, so never free text. |
+| `client` | The client's `clientInfo.name` when it matches `[A-Za-z0-9._ -]{1,64}`, otherwise `unrecognized`. Shown by `status`, so never free text. |
 | `directory` | The server process's working directory. |
 | `started_at` | UTC time the server started; kept when a pruned row is re-created. |
 | `heartbeat_at` | UTC time of the last beat. |
@@ -350,7 +349,7 @@ retention.
 | `started_at` | UTC time of the claim. |
 | `deadline_at` | `started_at` plus `wake_timeout_seconds`, fixed at the claim. |
 | `log_stem` | The log files' path without the `.stdout.log` and `.stderr.log` suffix; null when nothing was started. |
-| `command_pid` | The command's pid, also its process group id; written by the wrapper right after the command starts, null until then. It is a compare-and-set: only the first run of a wake records one, and a second `wake-run` of the same id stops its own command. Shown by `list` for an overdue row; Amoeba never signals it. |
+| `command_pid` | The command's pid, also its process group id; written by the wrapper right after the command starts, null until then. It is a compare-and-set: only the first run of a wake records one, and a second `wake-run` of the same id stops its own command. Shown by `status` for an overdue row; Amoeba never signals it. |
 | `ended_at` | UTC time the wake was recorded as ended; null while it has not. |
 | `outcome` | `WakeOutcome` (a `CHECK`): `exited` (the command ran and exited), `timed_out` (it ran past `deadline_at` and its group was stopped), `start_failed` (it could not be started), `wrapper_failed` (the wrapper hit an unexpected error after the start), `machine_removed` (migration `013`: `rm-machine` ended a row of the removed machine). Null until `ended_at` is set. |
 | `exit_code` | The command's exit code; set only for `exited`. |
@@ -410,7 +409,7 @@ one per machine invited with `amoeba hub invite` on a hub. The migration makes n
 
 ### `machine_runs` (migration `014`, slice 263)
 
-One row per machine: the `runs` document that machine last sent with `status` or `list`, so other machines can show its runs. The hub replaces it, with the hub's own time, in the call's transaction. A machine's removal deletes it (`remove_machine`).
+One row per machine: the `runs` document that machine last sent with `status`, so other machines can show its runs. The hub replaces it, with the hub's own time, in the call's transaction. A machine's removal deletes it (`remove_machine`).
 
 | Column | Meaning |
 |---|---|
@@ -520,7 +519,7 @@ are never read as Context Forge's or git's current state.
 
 - **ownership**: who owns each record and which machine wrote it, the machines that may call the hub, and the kept results and closed mark of the door (slice 260). Amoeba is the only place this exists. Columns: `answers.owner_id`, `call_results.call_id`, `call_results.machine_id`, `call_results.operation`, `call_results.recorded_at`, `call_results.reply`, `call_results.request_hash`, `checkouts.owner_id`, `closed_mark.closed_at`, `closed_mark.hub_address`, `closed_mark.mark_key`, `deliveries.owner_id`, `dependency_pairs.owner_id`, `machines.client_version`, `machines.door_version`, `machines.created_at`, `machines.last_called_at`, `machines.machine_id`, `machines.name`, `machines.owner_id`, `machines.token_hash`, `members.owner_id`, `message_rejections.owner_id`, `messages.owner_id`, `owners.created_at`, `owners.name`, `owners.owner_id`, `programs.owner_id`, `questions.owner_id`, `releases.owner_id`, `sessions.machine_id`, `sessions.owner_id`, `standing_answers.owner_id`, `wakes.owner_id`.
 
-- **presence**: which `amoeba-mcp` processes are serving now, as their own heartbeats say, and what each machine last said its runs were (`machine_runs`, replaced by each `status` or `list` call of that machine, shown with when it was reported). Nothing else knows this, and a row that stops beating stops counting. Columns: `machine_runs.document`, `machine_runs.machine_id`, `machine_runs.owner_id`, `machine_runs.reported_at`, `sessions.client`, `sessions.client_version`, `sessions.directory`, `sessions.door_version`, `sessions.heartbeat_at`, `sessions.member_id`, `sessions.push_confirmed_at`, `sessions.session_id`, `sessions.started_at`.
+- **presence**: which `amoeba-mcp` processes are serving now, as their own heartbeats say, and what each machine last said its runs were (`machine_runs`, replaced by each `status` call of that machine, shown with when it was reported). Nothing else knows this, and a row that stops beating stops counting. Columns: `machine_runs.document`, `machine_runs.machine_id`, `machine_runs.owner_id`, `machine_runs.reported_at`, `sessions.client`, `sessions.client_version`, `sessions.directory`, `sessions.door_version`, `sessions.heartbeat_at`, `sessions.member_id`, `sessions.push_confirmed_at`, `sessions.session_id`, `sessions.started_at`.
 
 ## Question lifecycle and who writes it (slices 223 and 228)
 
@@ -618,7 +617,7 @@ unknown.
 
 **Effective state.** Every read goes through `effective_state`: an `open` request whose
 `expires_at` has passed reads `expired`, whether or not the sweep has recorded it yet.
-`inbox`, `list`, `status` and the checks of `reply` and `cancel` all use it, so nobody
+`inbox`, `status` and the checks of `reply` and `cancel` all use it, so nobody
 sees a stale `open`. An `accepted` request never expires: the work can take days, and it
 leaves by `done`, `decline` or `cancel`.
 
@@ -636,10 +635,10 @@ rejected `beyond_last_record`. Nothing is marked read: two readers with differen
 `since` values each see every delivery after their own.
 
 **The sweep.** `send`, `reply` and `cancel` run it at the start of their own write
-transaction. `status`, `list` and `handle-pause` run it through a wrapper that reads
+transaction. `status` and `handle-pause` run it through a wrapper that reads
 first and takes the write lock only when something is due, so a quiet store is never
 write-locked by a poll; a store that stays locked for the busy timeout is reported as a
-problem in `status` and `list` (`sweep_problem`) and as a note in `handle-pause`'s
+problem in `status` (`sweep_problem`) and as a note in `handle-pause`'s
 `detail`, and the call still returns.
 
 **Caps.** Retention is also by count. `send` keeps a sender within 200 requests: before
@@ -649,7 +648,7 @@ dropping nothing in that case. `send` and `report-release` keep a sender within 
 notes the same way, deleting its oldest notes (deliveries first) to make room and
 refusing nothing. Each rejection row written trims its member to the newest
 100 rows, and cuts the text the caller gave to 500 characters (`…` marks a cut). So the
-rows `inbox`, `status` and `list` read are bounded by these caps times the members.
+rows `inbox` and `status` read are bounded by these caps times the members.
 
 **Retention.** The prune deletes terminal requests (`done`, `declined`, `cancelled`,
 `expired`) whose `state_changed_at` is older than `prune_after_days`, their deliveries
@@ -702,8 +701,8 @@ reads the mark first, so a store that is set aside takes no more writes
 
 Only a serving `amoeba-mcp` writes `sessions`, and only for its own row, from its
 tick (slice 263: the `session_tick` and `session_end` steps, a door call on a joined
-machine, so the row carries the calling machine and the hub's clock); `list` and
-`status` read it. `amoeba hub rm-machine` deletes a removed machine's rows with its
+machine, so the row carries the calling machine and the hub's clock); `status`
+reads it. `amoeba hub rm-machine` deletes a removed machine's rows with its
 stored runs. Nothing else touches the table. Migration `014` adds the two version
 columns and the `machine_runs` table (below).
 
@@ -757,7 +756,7 @@ columns and the `machine_runs` table (below).
 - **Live.** A wake is live while its row is not ended and `deadline_at` is later than
   now. It is one predicate (`LIVE_WAKE` in `store/sql_wakes.py`), used by the claim and
   every read. A row whose wrapper was killed stays unended, reads as gone once its
-  deadline passes, and `list` shows it as overdue.
+  deadline passes, and `status` shows it as overdue.
 - **The day's count is read, not stored:** every row of the member with `started_at` in
   the last 24 hours, whatever its outcome (`WAKE_WINDOW`). The limit is
   `max_wakes_per_day`; a start failure counts like any wake.

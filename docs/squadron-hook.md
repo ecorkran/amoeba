@@ -5,7 +5,7 @@ project: amoeba
 audience: [human, ai]
 description: How Squadron's pause command is wired to amoeba handle-pause, and what the hook needs.
 dateCreated: 20261110
-dateUpdated: 20261122
+dateUpdated: 20261130
 status: complete
 ---
 
@@ -58,7 +58,7 @@ waiting on the PM. This file says what the wiring must satisfy. The CLI is in
 
 ## What a missed hook looks like
 
-A pause for which the hook never ran leaves no row. `amoeba list` (and `status`) shows such
+A pause for which the hook never ran leaves no row. `amoeba status` shows such
 pauses under **Paused, not handled**, with the command to run in the run's checkout:
 `amoeba handle-pause <run_id>` handles one late.
 

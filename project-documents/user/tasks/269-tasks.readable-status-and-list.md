@@ -245,11 +245,12 @@ Each implementation task ends with `uv run ruff format`, `uv run ruff check`, `u
 
 **Commit**: `feat: print every command's help in cf's layout`
 
-- [ ] **Task 17: Documents (Technical Scope)** (effort 2)
-  - [ ] `docs/cli-contract.md`: the `amoeba list` section (bare `list` is the members view, the `DefaultListView` fields `outcome`, `here`, `programs`, `members`, `settled`, a rejection is `status`'s rejected document); `amoeba status` gains `--all` (render only, not in `-j`); the table layout and colors (header bold, rule dim, `✓` green, `behind`/`ahead` yellow); the `status` section's Live sessions line and **Behind the hub** paragraph (lines 747–775) rewritten for the Version column and the under-table lines (D4); door version 5 and the refusal text; the help layout. Every sentence that says bare `list` shows what needs the PM, sessions, runs, waking or the sweep now says `status` (`grep -n '`list`' docs/cli-contract.md`).
-  - [ ] `docs/mcp-server.md` (the `list` row, and lines saying `list` shows sessions), `docs/squadron-hook.md` (line 61), `docs/store-contract.md` (the `machine_runs` paragraph, the sweep paragraph, and other lines saying `list` shows sessions or wakes), `docs/config-contract.md` (`session_stale_seconds` and `max_wakes_per_day` say `list`; they now say `status`), `README.md`.
-  - [ ] `tests/test_contract_docs.py`: add a check that `cli-contract.md` names each `DefaultListView` field in backticks and `status`'s `--all`.
-  - [ ] Success: `uv run pytest tests/test_contract_docs.py` passes; no doc sends a reader to bare `amoeba list` for requests, questions, sessions, runs or waking.
+- [x] **Task 17: Documents (Technical Scope)** (effort 2)
+  - [x] `docs/cli-contract.md`: the `amoeba list` section (bare `list` is the members view, the `DefaultListView` fields `outcome`, `here`, `programs`, `members`, `settled`, a rejection is `status`'s rejected document); `amoeba status` gains `--all` (render only, not in `-j`); the table layout and colors (header bold, rule dim, `✓` green, `behind`/`ahead` yellow); the `status` section's Live sessions line and **Behind the hub** paragraph (lines 747–775) rewritten for the Version column and the under-table lines (D4); door version 5 and the refusal text; the help layout. Every sentence that says bare `list` shows what needs the PM, sessions, runs, waking or the sweep now says `status` (`grep -n '`list`' docs/cli-contract.md`).
+  - [x] `docs/mcp-server.md` (the `list` row, and lines saying `list` shows sessions), `docs/squadron-hook.md` (line 61), `docs/store-contract.md` (the `machine_runs` paragraph, the sweep paragraph, and other lines saying `list` shows sessions or wakes), `docs/config-contract.md` (`session_stale_seconds` and `max_wakes_per_day` say `list`; they now say `status`), `README.md`.
+  - [x] `tests/test_contract_docs.py`: add a check that `cli-contract.md` names each `DefaultListView` field in backticks and `status`'s `--all`.
+  - [x] Success: `uv run pytest tests/test_contract_docs.py` passes; no doc sends a reader to bare `amoeba list` for requests, questions, sessions, runs or waking.
+  - Note: also updated `docs/rules.md`, which described the old `list members` text.
 
 **Commit**: `docs: describe the members list, status --all, tables and help layout`
 

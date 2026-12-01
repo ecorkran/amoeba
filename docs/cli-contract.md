@@ -5,7 +5,7 @@ project: amoeba
 audience: [human, ai]
 description: The amoeba command line: each command's arguments, its text and `-j` JSON output and the exit-code table.
 dateCreated: 20261110
-dateUpdated: 20261122
+dateUpdated: 20261130
 status: complete
 ---
 
@@ -22,16 +22,25 @@ JSON** with `-j` (or `--json`), placed after the command name: `amoeba list -j`.
 JSON is the result document both doors give (the MCP tool returns the same document),
 and it is what the sections below describe field by field.
 
-`list` and `status` color their section headings (cyan; yellow for a section that
-needs you; green for `Nothing needs you.`) when stdout is a terminal. A pipe, a file
-and `-j` get plain text, and `NO_COLOR` or `TERM=dumb` turns color off.
+`status` and the `list` views color their section headings (cyan; yellow for a section
+that needs you; green for `Nothing needs you.`) and their tables (the header row bold,
+the rule dim, `✓` green, `behind` and `ahead` yellow) when stdout is a terminal. A
+pipe, a file and `-j` get plain text, and `NO_COLOR` or `TERM=dumb` turns color off.
+Removing the color gives exactly the plain text.
 
 - The first line of the text says what happened: `added`, `removed`, `changed`,
   `unchanged`, `recorded`, `dismissed`..., or `rejected: <code>: <detail>`.
 - Prose (a question, an answer, a reason) is cut to 100 columns with `…` and kept on
   one line; the full text is in `-j`. A command or a path is never cut: it sits on its
   own indented line, so it can be pasted.
-- No colour and no table wider than 100 columns.
+- A **table** has a two-space indent, two spaces between columns, a header row, a rule
+  of `─` as wide as each column and no trailing spaces. A cell with no value is `—`. A
+  path is the last column and is never cut; one under the home directory of the machine
+  printing it, for a path on that machine, starts with `~`, and another machine's path
+  is whole. Prose in a table (a subject, a detail, a question) is the last column, cut
+  with `…` to what is left of 100 columns (never fewer than 20), and a line under the
+  table names the `-j` command that has it whole; a standing answer's text is wrapped
+  instead. No table is wider than 100 columns, except where its path makes it so.
 - Errors are `error: <ExceptionName>: <message>` on stderr, with the exit codes below,
   in both forms.
 - `handle-pause` prints one line (`answered`, `waiting_on_pm: <reason>`,
@@ -46,6 +55,14 @@ stay snake_case (`handle_pause`, `mark_read`), and so does the `operation` in JS
 `next` entries. There is no alias for an old command name (`set_up`, `handle_pause`,
 `mark_read`): it is argparse's invalid-choice error, which lists the valid names, exit
 2. `set_up` is gone: `add` and `rm` replace it on both doors.
+
+`--help` (or `-h`) on any command prints the layout of `cf --help`: a `Usage:` line
+(`amoeba [options] [command]`, `amoeba hub [options] [command]`, else
+`amoeba <command> [options]` and the command's arguments, `<required>` or
+`[optional]`), the description, `Arguments:` when the command takes any, `Options:`
+with `-h, --help` last, and, for `amoeba` and `amoeba hub`, `Commands:`. The internal
+commands `wake-run`, `resume-run` and `stand-in` are not listed there but answer
+`--help`. A usage error prints the `Usage:` line and exits 2.
 
 `amoeba --version` (or `-v`) prints the installed `amoeba-ai` version, read from the
 package metadata, and exits 0 before any config or state is touched. `amoeba-mcp` has
@@ -234,29 +251,42 @@ of "Which member"), in its old program unless `--program` names another.
 amoeba list [SUBJECT] [--all] [--program ID] [-j]
 ```
 
-One view of what needs the PM, and what is registered. `SUBJECT` is `programs`,
-`members` or `dependencies` (the singular forms work too), or `standing`; with none it
-is the default view. The MCP `list` tool takes the same as `subject`, `all` and `program`, plus
-`directory`.
+The members in scope, or what is registered. `SUBJECT` is `programs`, `members` or
+`dependencies` (the singular forms work too), or `standing`; with none it is the default
+view. The MCP `list` tool takes the same as `subject`, `all` and `program`, plus
+`directory`. What needs the PM, runs, sessions, requests and waking are in `status`.
 
-**The default view** runs `status` (same code, same sweep): `list -j` is the `status`
-document, nothing more, and the text is the same as `status`'s. The text has these
-sections, in order, each left out when empty: **Waiting on you** (member, run, how long,
-reason, the question on one line, and the `amoeba answer` and `amoeba dismiss`
-commands), **Paused, not handled** (runs the hook missed, each with `amoeba handle-pause
-RUN_ID` to run in the run's checkout and, for a missed hook or a dead claim, the newest
-calls-log line), **Unplaced runs** (each says how it clears; runs Amoeba has no record of are one count, and `--all` lists each), **Problems**, then what
-this call closed. `Nothing needs you.` when nothing waits. With `--all` the document
-gains one top-level `settled` (the questions answered or closed within
-`prune_after_days`: `program`, `member_id`, `member_name`, `run_id`, `paused_at`,
-`question`, `ended`, `settled_at`), and the text adds **Other runs** under their members
-and **Settled**. `--program ID` narrows the view.
+**The default view** (slice 269) is the members in scope. The scope is `status`'s:
+`--program ID` is that program; with no flag, run from a member's checkout it is that
+member's program, and from anywhere else it is every program. It makes one `cf get` for
+the working directory and reads the store: no `sq` call, no sweep and no run report.
+Result (`DefaultListView`):
+
+| Field | Meaning |
+|---|---|
+| `outcome` | `listed` |
+| `here` | what the calling directory is, as in the `status` result |
+| `programs` | the ids of the programs in scope, those with no members included |
+| `members` | the members of those programs, each as in `list members` |
+| `settled` | present only with `--all`: the questions answered or closed within `prune_after_days`, each `program`, `member_id`, `member_name`, `run_id`, `paused_at`, `question`, `ended` and `settled_at`. Only `--program` narrows it: without it, it holds every program's, even from a member's checkout |
+
+The text is the **Here** line, then the members table of `list members` (below), titled
+`Members: program <id>` or `Members: every program` for what `programs` holds (`No
+members.` when there is none), and with `--all` a **Settled** table (`When`, `Member`,
+`Ended`, `Question`), titled for `--program`. A rejected `list`, with or without a
+subject, is a rejected `status` result (`outcome` `rejected`, `rejection`,
+`problems`), exit 1.
+
+Each other view is one table under a title that ends in `program <id>` when
+`--program` was given and `every program` when not; an empty view prints its `No ...`
+line alone.
 
 **`programs`**: `{programs: [{program, concept: {member, path} | null, members:
 [project_id], names: {project_id: name}}]}`; `names` covers the members and the
 concept's member, from the store. A program with no active members and no concept is
 left out unless `--all` is given; the row cannot be deleted (it is the target of its removed members'
-records), and `add --program` refills it.
+records), and `add --program` refills it. The table is `Program`, `Members` and
+`Concept` (the member and its path).
 
 **`members`**: `{members: [{project_id, name, path, in_context_forge, program,
 rules_from, rules_paths, authorize_allow, authorize_deny, wake_command, depends_on:
@@ -269,26 +299,27 @@ machine's name and the Context Forge project id that machine knows it by. `origi
 the reduced remote (`host[:port]/path`) or null. `rules_paths` is the stored entries
 for `named` rules and the config's current `default_rules_paths` for `config_default`.
 `wake_command` is the command a wake claimed on the calling machine would run, in plain
-text, or null; the text shows it on a `wake command:` line, with the command on the next
-line, for a member that has one. The text shows, per member: the name, then `id:`,
-`origin:`, `rules:`, any `allow:` and `deny:`, `depends on:` and `checkouts:` (each with
-its machine, Context Forge id, path and wake command), and marks a member with no
-checkout `(no checkout)` and one named by its id `(named by its id)` with the
-`amoeba add --project ID --name NAME` command that renames it. A removed member is not
-listed.
+text, or null. The table is `Member`, `Program`, `Rules` (`default`, the named entries
+or `none`), `Machines` (those with a checkout) and `Path` (this machine's checkout).
+Under it: `Default rules: <entries>` when any member reads the default rules, for each
+member named by its id the `amoeba add --project ID --name NAME` command that renames
+it, and a line naming `amoeba list members -j`, which alone has the ids, origins, allow
+and deny keys, wake commands and every checkout. A removed member is not listed.
 
 **`dependencies`**: `{dependencies: [{provider_id, provider_name, consumer_id,
-consumer_name, consumed}]}`.
+consumer_name, consumed}]}`. The table is `Provider`, `Consumer` and `Consumed`.
 
 **`standing`**: `{standing: [{standing_id, reach, program, member, member_name,
 given_at, text, withdrawn_at, withdraw_reason}]}`, newest first (slice 230). Active
 standing answers only; `--all` adds withdrawn ones, whose `withdrawn_at` and
 `withdraw_reason` are set (null on an active one). `program` is set for reach
-`program`; `member` (the member's id) and `member_name` (its name) for reach `member`. The text shows one block per entry:
-the id, the reach (`everything`, `program <id>` or `member <name>`) and the date, then
-the text, wrapped to 100 columns and never cut, and for a withdrawn one its date and reason; `No standing
-answers.` when there are none. `--program` does not apply (a reach `all` entry reaches every program)
-and is `rejected`, `malformed`. It is not part of the default view.
+`program`; `member` (the member's id) and `member_name` (its name) for reach `member`.
+The table is `#`, `Reach` (`everything`, `program <id>` or `member <name>`), `Given`,
+`Withdrawn` (with `--all`) and `Text`, wrapped and never cut; when a withdrawn one is
+shown, a line under the table names `amoeba list standing --all -j`, which has the
+withdraw reasons. `No standing answers.` when there are none. `--program` does not
+apply (a reach `all` entry reaches every program) and is `rejected`, `malformed`. It is
+not part of the default view.
 
 `--all` with `members` or `dependencies` is a usage error, exit 2 (as an operation it
 is `rejected`, `malformed`). The registered views read the store and run no `cf`. An unknown `--program` is `rejected` with
@@ -396,7 +427,7 @@ has a command (a member with none here is not woken from here). Amoeba starts
 without waiting. The
 wake step never changes a request and never makes `send` fail: a store error in it is
 `wake_problem` in the result, and the request stays `open`. If the store also cannot
-record a start failure, the row stays unended: `list` shows it as `running` (with no
+record a start failure, the row stays unended: `status` shows it as `running` (with no
 pid) until its deadline and then as `overdue`, and it leaves by retention; `wake_problem`
 is the only sign that nothing started.
 
@@ -441,7 +472,7 @@ by their own exits, none of which needs a file edited:
 - A start failure or a held store leaves the request `open`, and the sender's same-id
   retry runs the wake step again once the cause is fixed.
 
-**What `list` shows** (the **Waking** section, per member with a command): the command;
+**What `status` shows** (the **Waking** section, per member with a command): the command;
 `running since <age>, stops <time>`; when no end was recorded by the deadline,
 `overdue since <time>: no end was recorded, so its wrapper is probably gone; the
 command's own cap ends it, or check and stop pid <pid>, log <path>` (Amoeba never signals that pid; the row stops counting as running at its
@@ -697,16 +728,18 @@ withdraws the standing answers whose reach is that member, with reason
 `member_removed`, in the same transaction as the removal; reach `program` and `all`
 are untouched, and registering the member again does not bring them back.
 
-## `amoeba status [--program ID]`
+## `amoeba status [--program ID] [--all]`
 
 What is running, paused and waiting on the PM. Needs the config (for
 `answering_wait_seconds`) and `sq runs list --json`. Scope: `--program ID` is that
 program; with no flag, run from a member's checkout it is that member's program, and
 from anywhere else it is every program. A failing `cf` while finding the checkout's
 project is exit 3, never a wider scope. Every member in scope is listed, even with
-nothing to show. After the result is built, `status` (and `list`'s default view) starts
-`handle-pause` for each held question whose request has ended, as `handle-pause`'s
-`held` describes; the result does not change. Result (`StatusResult`):
+nothing to show. After the result is built, the after-step (as after every call, "Work a
+machine has waiting") starts `handle-pause` for each held question whose request has
+ended, as `handle-pause`'s `held` describes; the result does not change. `--all`
+changes the text only: it is no field of the request, so the `-j` result and the MCP
+tool's are the same with and without it. Result (`StatusResult`):
 
 | Field | Meaning |
 |---|---|
@@ -730,6 +763,29 @@ later pause, or finished; `closed_detail` is the run's state) `run_gone` (Squadr
 longer knows the run) or `machine_removed` (`amoeba hub rm-machine` removed the machine the
 run paused on; `closed_detail` names it).
 
+**The text** opens with the **Here** line, then these sections, in order, each left out
+when empty: **Waiting on you** (member, run, how long, reason, the question on one
+line, and the `amoeba answer` and `amoeba dismiss` commands), **Paused, not handled**
+(runs the hook missed, each with `amoeba handle-pause RUN_ID` to run in the run's
+checkout and, for a missed hook or a dead claim, the newest calls-log line),
+**Unplaced runs: this machine**, **Problems** (`Nothing needs you.` when none of these
+four has anything), **Closed by this check**, **Requests**, **Rejected calls**, **Live
+sessions**, **Runs on other machines: every program**, **Waking** and, with `--all`,
+**Other runs**. A section about members ends its title with what the result covers,
+`program <id>` or `every program`, and its table has a `Program` column after `Member`
+when it covers several programs.
+
+- **Unplaced runs** by default: each run whose lookup failed on its own lines, with
+  `amoeba status` to run again, and the runs Amoeba has no record of as one count with
+  `amoeba status --all`. With `--all`: a table `Run`, `Status`, `Reason`, `Detail`,
+  and under it how each kind of run leaves.
+- **Requests**: `Member`, `Id`, `With` (`to <name>` or `from <name>`), `State`, `Age`,
+  `Waiting on` (the live requests it waits for) and `Subject`.
+- **Rejected calls**: `Member`, `When`, `Operation`, `Code` and `Detail`, the newest
+  five of each member; a line counts the rest, which are in `amoeba status -j`.
+- **Other runs** (`--all`): `Member`, `Run`, `Pipeline`, `Status` and `Pause`, every
+  run not under **Paused, not handled**.
+
 A member's `requests` are its open and accepted requests, sent and received, each
 `{id, direction, other_member, other_name, subject, state, created_at, state_changed_at,
 parent_id, child_ids}`. `state` is the effective state, `other_name` is the member's
@@ -749,9 +805,10 @@ its door version differs from the hub's, `heartbeat_at` its last beat, and `push
 answered a channel event with an `inbox` call (null while unconfirmed). A session
 whose last beat is older than `session_stale_seconds` is gone and not listed, and only
 active members show sessions. Sessions do not count as waiting on the PM and do not
-set the `notice`. The text adds a **Live sessions** section, one line per session:
-`<client>  <machine>  <directory>  up <age>  last beat <age> ago  push confirmed|push
-unconfirmed`, ending `behind` for a behind one.
+set the `notice`. The text shows them under **Live sessions**: `Member`, `Client`,
+`Machine`, `Up`, `Last beat`, `Push` (`✓ confirmed` or `○ unconfirmed`), `Version` and
+`Directory` (from `~` for one under the home directory of the calling machine, whole
+for another machine's).
 
 `status` also returns (slice 263) `hub_door_version`, the door version the hub serves,
 and `machines`: each machine with a token and the calling machine, by name, each
@@ -762,17 +819,22 @@ machine that made the call. For every other machine `runs_reported_at` is when i
 reported its runs (null when it never did), `runs` its runs not completed, each
 `{run_id, pipeline, status, directory, checkpoint}` (`checkpoint` for a paused run), and
 `runs_problem` the error text when its stored report does not validate, with no `runs`;
-the next `status` or `list` that machine makes replaces the report. The calling
-machine's own runs are in the other fields. Nothing on another machine is placed under
-a member, closed or swept by this call. The text adds **Runs on other machines**: one
-heading per other machine, `<machine>, reported <age> ago`, `<machine>, nothing
-reported` or `<machine>, reported <age> ago, runs unreadable: <runs_problem>`, with one
-line per run (id, pipeline, status, directory); and **Behind the hub**, when any machine
-or session is behind: each with its client and door version, `uv tool install --force
-amoeba-ai`, and a note to restart the sessions listed. One whose door version is above
-the hub's is marked `ahead of the hub`, and the section then says to upgrade the hub
-and gives no client command. Neither section counts as waiting on the PM or sets the
-`notice`.
+the next `status` that machine makes replaces the report. The calling machine's own
+runs are in the other fields. Nothing on another machine is placed under a member,
+closed or swept by this call. The text shows the other machines under **Runs on other
+machines: every program**: a table `Machine`, `Version`, `Reported` (`<age> ago` or
+`never`), `Run`, `Pipeline`, `Status` and `Directory`, one row per run reported and one,
+its run cells `—`, for a machine with none; a report that does not validate adds
+`<machine>: runs unreadable: <runs_problem>` under the table.
+
+**Versions.** In both tables **Version** is the client version, followed by `behind` for
+a door version below the hub's and `ahead` for one above it. Under the last of the two
+tables with a marked row come, as needed: `Behind the hub's door <n>. Upgrade, then
+restart the sessions marked: uv tool install --force amoeba-ai` when a session is
+behind; `Behind the hub's door <n>. Upgrade the machines marked: uv tool install
+--force amoeba-ai` when only machines are; and `A version marked ahead means the hub is
+the one to upgrade.` when anything is ahead. Neither section counts as waiting on the
+PM or sets the `notice`.
 
 A member's `wake` (slice 244) is present only for a member with a wake command, else
 null: `{command, machine, waiting_on, running, stopped, last_problem}`. `command` is the
@@ -1031,7 +1093,7 @@ never cut. `id` 64 characters (`[A-Za-z0-9][A-Za-z0-9._-]*`), `subject` 200, `bo
 4000, a `done` result and a `decline` text 4000, a cancel `reason` 1000, a `version` 128.
 `parent` follows the `id` rule. `commit` is a full hash (40 or 64 hex characters). A release note's body is composed by Amoeba and has its own bound, `MAX_RELEASE_NOTE_BODY_LENGTH` (14439 characters; see Release notes below).
 
-**Caps.** What `inbox`, `status` and `list` read is bounded by how it is written. A
+**Caps.** What `inbox` and `status` read is bounded by how it is written. A
 member keeps its newest 100 rejected calls: an older one is dropped as a new one
 arrives. A sender holds at most 200 requests: a `send` that would pass that first drops
 the sender's oldest finished requests (`done`, `declined`, `cancelled`, `expired`) with
@@ -1085,8 +1147,8 @@ active member with `--member`, and any caller that names a request id may `cance
 That is the architecture's stated trade: every agent on one machine acts for the same PM.
 
 **Rejections are recorded.** A `send`, `reply` or `cancel` rejected once its caller is
-known (a malformed or over-limit document included) leaves a row that `list` and
-`status` show under the caller; `not_a_member`, and a `cancel` by an unknown caller,
+known (a malformed or over-limit document included) leaves a row that `status` shows
+under the caller; `not_a_member`, and a `cancel` by an unknown caller,
 leave none. When a call times out or its response is lost, the work may have happened:
 a retried `send` is `unchanged` or `request_ended`, and a retried `reply` or `cancel` is
 rejected naming the state the first call reached. A rejection after a timeout means the
@@ -1167,7 +1229,7 @@ request. A `send` document carries `kind`, `request` (the default when absent) o
 - A note needs no reply and has no state. `reply` and `cancel` of a note's id are
   `unknown_request`, and a `--parent` that names one is `parent_unknown`, each saying
   the id is a note. A note leaves by age: it is pruned `prune_after_days` after it was
-  sent, read or not, with its deliveries. `list` and `status` show no note.
+  sent, read or not, with its deliveries. `status` shows no note.
 
 `send` gives `note` in its result, a note view or null (null for a request and on
 rejection). `inbox` gives `notes`, a list of note views, empty when there are none: the
@@ -1201,7 +1263,7 @@ of `handle-pause` on every path, a raise included, Amoeba runs one **after-step*
 never changes the call's result or exit code, and a failure in it is one log line.
 
 1. The file clean-up, when one is due (at most one walk an hour), except after
-   `handle-pause`, `status` and `list`, which run their own and report its problems.
+   `handle-pause` and `status`, which run their own and report its problems.
 2. If this machine has work waiting, one claim of up to five items, started detached:
    an answer to resume (`amoeba resume-run <answer seq> <claim id>`), a held question
    whose request ended or a claim that went stale (`amoeba handle-pause <run id>` in the
@@ -1237,6 +1299,11 @@ check is made on every call, before anything local is read or written.
 | `amoeba hub ...` | `LocalStoreClosedError` naming the hub, before `hub.yaml` is read or any file is written |
 | `amoeba join`, `amoeba leave` | Run (below) |
 
+A hub serves, and a client speaks, one **door version**, raised when the call format
+or a time changes; it is 5 since slice 269, which changed the reply of bare `list`.
+Neither accepts a call or a reply of another version, so a hub and its machines are
+upgraded together.
+
 **Commands that run here (slice 262).** `handle-pause`, `wake-run` and `resume-run` read
 this machine's run files, repos and scratch, so they run here; each store transaction
 they make is one door call (a step). A command decides once, when it starts, whether it
@@ -1256,8 +1323,7 @@ current directory) for `send`, `inbox`, `reply`, `cancel`, `changes`, `report-re
 `status`, `list` with no subject, and `rm` with nothing named; the checkout (the project's
 id, name and path and the repo's reduced `origin`, from `git remote get-url origin`) for
 `add` when an entry names no member; and the machine's Squadron runs (`sq runs list`, each
-run's directory's project, a paused run's run file and the calls log) for `status` and
-`list` with no subject. They travel beside the document as the body keys `here` and `runs`;
+run's directory's project, a paused run's run file and the calls log) for `status`. They travel beside the document as the body keys `here` and `runs`;
 a call that does not need one sends none, and the hub ignores one it is sent. A key the
 call needs that is missing or does not parse is refused as `malformed_call`, and so is an
 `origin` that is not in its reduced form: the raw address can hold a password and never
@@ -1265,7 +1331,7 @@ leaves the client. The hub does not start wakes yet (slice 262): a `send` to a m
 wake is due for on any machine is refused as `not_served`, naming the member and the
 machines with a wake command, with nothing written; remove the wake command
 (`amoeba add --no-wake-command` in that checkout) to send. The hub does not run the close
-sweep, pruning or run starts for `status` and `list`: they read the files of the machine
+sweep, pruning or run starts for `status`: they read the files of the machine
 that ran `sq`.
 
 On a **hub home** (the config home holds `hub.yaml`) every command that opens the
@@ -1308,7 +1374,7 @@ nothing. Where nothing is joined and nothing is set aside it does nothing and ex
 | `ClientFileError` | 3 | The client file is readable by others (the message gives `chmod 600`), has a missing or unknown key, or the saved certificate is missing (join again with a new line) |
 | `HubUnreachableError` | 3 | No reply within the retry time (30 s), or nothing at the address speaks TLS; a writing call adds that its outcome is unknown and what to run |
 | `HubCertificateError` | 3 | The hub did not present the saved certificate; never retried |
-| `HubRefusedError` | 3 | The hub refused the call; the message holds the hub's address, the code and its text. `door_version` adds the upgrade command and `bad_token` adds `hub invite` and `join` |
+| `HubRefusedError` | 3 | The hub refused the call; the message holds the hub's address, the code and its text. For another door version it holds both versions and names the side to upgrade: below the hub's, this client, with `uv tool install --force amoeba-ai`; above it, the hub; neither when the reply states no version. `bad_token` adds `hub invite` and `join` |
 | `NotServedError` | 3 | Removed in slice 263: every operation is served, so no entry point raises it. The hub still refuses a call name it does not know with `not_served` |
 | `StepReplyError` | 3 | A step's reply did not fit its model (slice 262): names the step and the field, and for a writing step says the hub applied it |
 | `LocalStoreClosedError` | 3 | A command found the machine joined, or a local store set aside for a hub |
