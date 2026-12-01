@@ -1,5 +1,4 @@
-"""The requests and rejected calls ``status`` and ``list`` show under a member (slice
-240, D12).
+"""The requests and rejected calls ``status`` shows under a member (slice 240, D12).
 
 One read transaction for every member in scope. Requests are the member's open and
 accepted ones, sent and received, each with its effective state and the live requests

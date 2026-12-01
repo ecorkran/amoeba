@@ -1,4 +1,4 @@
-"""Waking, as ``status`` and ``list`` show it for a member with a wake command
+"""Waking, as ``status`` shows it for a member with a wake command
 (slice 244, D9).
 
 One ``wake_summary`` read per member in scope: the unended row (live, or past its

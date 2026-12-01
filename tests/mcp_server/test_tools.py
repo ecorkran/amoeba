@@ -273,6 +273,15 @@ def test_the_send_and_inbox_descriptions_say_a_note_needs_no_reply() -> None:
     assert "`notes`" in inbox and "needs no reply" in inbox
 
 
+def test_the_list_description_says_no_subject_lists_the_members_in_scope() -> None:
+    """269 D5: ``list`` is no longer another name for ``status``."""
+    description = _spec(OperationName.LIST).description
+
+    assert description.startswith("With no `subject`, the members in scope")
+    assert "What needs the PM is `status`." in description
+    assert "same result as `status`" not in description
+
+
 def test_the_add_schema_has_no_wake_command_anywhere() -> None:
     """The wake command is the PM's CLI setting (244 D1): no field of the published
     schema, at the top or in a bulk member, offers it."""

@@ -1,4 +1,4 @@
-"""The **Waking** section of ``status`` and ``list`` (slice 244, D9).
+"""The **Waking** section of ``status`` (slice 244, D9).
 
 Under each member that has a wake command: the command (plain text, on its own line),
 what is running, why waking is stopped, and the last wake that went wrong.

@@ -1,11 +1,11 @@
 """The client part's read of the machine's runs (slice 261, D11).
 
-``status``, and ``list`` with no subject, need five facts from the machine they run
-on: the ``sq runs list`` listing, each run's directory's Context Forge project, a paused
-run's run file, the calls log, and (in the close sweep) whether a run missing from the
-listing still has a run file. :func:`gather_runs` makes the first four and returns a
-:class:`RunsDocument`; the hub part reads that and no disk. This is client-part code (it
-runs ``cf`` and ``sq`` and reads files), so the hub never imports it.
+``status`` needs five facts from the machine it runs on: the ``sq runs list`` listing,
+each run's directory's Context Forge project, a paused run's run file, the calls log,
+and (in the close sweep) whether a run missing from the listing still has a run file.
+:func:`gather_runs` makes the first four and returns a :class:`RunsDocument`; the hub
+part reads that and no disk. This is client-part code (it runs ``cf`` and ``sq`` and
+reads files), so the hub never imports it.
 
 Time: the listing is one ``sq`` call with its own timeout. The directory lookups are one
 ``cf get`` per distinct directory and share :data:`RUNS_GATHER_SECONDS`; once that is

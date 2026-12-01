@@ -1,6 +1,6 @@
 """The text of requests and notes (slice 240, D7, D11, D12; slice 243).
 
-Under each member in ``status`` and ``list``: **Requests** (age, state, and what a
+Under each member in ``status``: **Requests** (age, state, and what a
 request is "waiting on") and **Rejected calls** (the newest few), each left out when
 empty. Both hold other agents' text, so the quoted-data notice is the first line of
 whichever comes first. Requests are not things that wait on the PM: nothing here

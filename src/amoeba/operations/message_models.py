@@ -38,8 +38,8 @@ MAX_REASON_LENGTH: Final = 1000
 #: request's text, a rejection's is never read back as the message, only shown.
 MAX_RECORDED_LENGTH: Final = 500
 
-#: Retention caps, so what ``inbox``, ``status`` and ``list`` read is bounded by how
-#: it is written. A member keeps its newest ``MAX_REJECTIONS_PER_MEMBER`` rejection
+#: Retention caps, so what ``inbox`` and ``status`` read is bounded by how it is
+#: written. A member keeps its newest ``MAX_REJECTIONS_PER_MEMBER`` rejection
 #: rows (older ones are dropped as new ones arrive). A sender keeps at most
 #: ``MAX_REQUESTS_PER_SENDER`` requests: a ``send`` that would pass it first drops the
 #: sender's oldest finished requests, and is rejected ``too_many_open`` only when every

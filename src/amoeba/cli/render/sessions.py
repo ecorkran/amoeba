@@ -1,4 +1,4 @@
-"""The **Live sessions** section of ``status`` and ``list`` (slice 241, D8).
+"""The **Live sessions** section of ``status`` (slice 241, D8).
 
 One line per live ``amoeba-mcp`` session, under its member: client, machine,
 directory, how long it has served, how long since its last beat, and whether push is

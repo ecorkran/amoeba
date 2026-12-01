@@ -3,7 +3,7 @@
 
 The client part (``operations.run_gather``) reads ``sq runs list``, each run's
 directory, a paused run's run file and the calls log, and builds a
-:class:`RunsDocument`. The hub part of ``status`` and ``list`` parses it back with
+:class:`RunsDocument`. The hub part of ``status`` parses it back with
 :func:`parse_runs` and reads no disk. Everything here is plain data: this module
 imports nothing from ``upstream``, so the hub reaches it without reaching the code that
 runs ``cf`` or ``sq``.

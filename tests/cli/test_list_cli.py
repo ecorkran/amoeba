@@ -257,6 +257,20 @@ def test_an_unknown_subject_is_a_usage_error() -> None:
     assert raised.value.code == EXIT_USAGE
 
 
+def test_list_help_says_the_default_view_is_the_members_in_scope(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """269 D5: bare ``list`` no longer shows what needs you."""
+    with pytest.raises(SystemExit) as exited:
+        main(["list", "--help"])
+    shown = " ".join(capsys.readouterr().out.split())
+
+    assert exited.value.code == EXIT_OK
+    assert "(default: the members in scope)" in shown
+    assert "settled questions, programs with no members and withdrawn" in shown
+    assert "what needs you" not in shown
+
+
 @pytest.mark.parametrize("subject", ["programs", "members", "dependencies", "standing"])
 def test_the_registered_views_make_no_cf_call(tmp_path: Path, subject: str) -> None:
     _registered(tmp_path)

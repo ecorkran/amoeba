@@ -1,7 +1,7 @@
 """The ``runs`` document each machine last reported (slice 263, D11).
 
-One row per machine, replaced by each ``status`` or ``list`` call of that machine and
-shown by the others with when it was reported. The store holds the document as the
+One row per machine, replaced by each ``status`` call of that machine and shown by
+the others with when it was reported. The store holds the document as the
 text it was given; the operation that reads it validates it.
 """
 

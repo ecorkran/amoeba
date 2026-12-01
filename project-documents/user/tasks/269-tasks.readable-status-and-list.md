@@ -161,12 +161,13 @@ Each implementation task ends with `uv run ruff format`, `uv run ruff check`, `u
 
 **Commit**: `feat: make bare list the members view and move its run views to status --all`
 
-- [ ] **Task 9: Texts and docstrings that named bare `list` (D5, D6)** (effort 2)
-  - [ ] `wire/protocol.py` `UNKNOWN_ADVICE`: `send`, `reply`, `cancel` say `amoeba inbox` or `amoeba status`; `answer` says `amoeba status`. `mcp/server.py` instructions: what needs the PM is `status`; what is registered is `list`. `mcp/tools.py` `list` description: no `subject` lists the members in scope (with `all`, what settled); remove "the same result as `status`".
-  - [ ] `cli/registration_arguments.py` `register_list`: the command help says it lists the members in scope (default) or what is registered; the `SUBJECT` help ends `(default: the members in scope)`; the `--all` help names settled questions, programs with no members and withdrawn standing answers.
-  - [ ] Docstrings: `store/machine_runs.py`, `operations/message_sweep.py`, `wire/protocol.py`'s `WRITING_CALLS` comment, `run_gather.py`, and each touched module whose docstring says bare `list` shows status sections.
-- [ ] **Task 9 tests**
-  - [ ] Each `UNKNOWN_ADVICE` text, the MCP texts and `amoeba list --help` no longer describe bare `list` as what needs the PM (update their pins).
+- [x] **Task 9: Texts and docstrings that named bare `list` (D5, D6)** (effort 2)
+  - [x] `wire/protocol.py` `UNKNOWN_ADVICE`: `send`, `reply`, `cancel` say `amoeba inbox` or `amoeba status`; `answer` says `amoeba status`. `mcp/server.py` instructions: what needs the PM is `status`; what is registered is `list`. `mcp/tools.py` `list` description: no `subject` lists the members in scope (with `all`, what settled); remove "the same result as `status`".
+  - [x] `cli/registration_arguments.py` `register_list`: the command help says it lists the members in scope (default) or what is registered; the `SUBJECT` help ends `(default: the members in scope)`; the `--all` help names settled questions, programs with no members and withdrawn standing answers.
+  - [x] Docstrings: `store/machine_runs.py`, `operations/message_sweep.py`, `wire/protocol.py`'s `WRITING_CALLS` comment, `run_gather.py`, and each touched module whose docstring says bare `list` shows status sections.
+  - Note: the `--wake-command` help and the `rm --checkout` help also named `list` where the text view no longer shows the value; they now say `status` / `list members -j`.
+- [x] **Task 9 tests**
+  - [x] Each `UNKNOWN_ADVICE` text, the MCP texts and `amoeba list --help` no longer describe bare `list` as what needs the PM (update their pins).
 
 **Commit**: `feat: point every text that named bare list at status`
 

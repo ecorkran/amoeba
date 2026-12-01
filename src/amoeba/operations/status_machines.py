@@ -1,4 +1,4 @@
-"""The machines ``status`` and ``list`` show, and the runs each last reported
+"""The machines ``status`` shows, and the runs each last reported
 (slice 263, D11, D12).
 
 The hub part stores the calling machine's ``runs`` document, then reads every other

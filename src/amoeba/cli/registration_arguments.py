@@ -47,9 +47,9 @@ WAKE_COMMAND_HELP: Final = (
     "the command Amoeba starts, unattended and with your privileges, in this repo's "
     "checkout when a request arrives for it and no agent is live there. It runs "
     "without a shell and sees only a fixed set of environment variables. It is "
-    "shown in plain text by list, so it must carry no secret (put the secret in a "
-    "script that loads it), and it must carry its own cost or time cap, which Amoeba "
-    "cannot check"
+    "shown in plain text by status and list members -j, so it must carry no secret "
+    "(put the secret in a script that loads it), and it must carry its own cost or "
+    "time cap, which Amoeba cannot check"
 )
 
 
@@ -204,7 +204,7 @@ def register_rm(
         "--checkout",
         metavar="PATH",
         help="remove this machine's checkout stored at PATH (absolute, as list "
-        "members shows it) and leave the member",
+        "members -j shows it) and leave the member",
     )
     return parser
 
@@ -215,7 +215,7 @@ def register_list(
     parser = commands.add_parser(
         OperationName.LIST.cli_name,
         parents=[json_parent],
-        help="what needs you (default), or what is registered",
+        help="list the members in scope (default), or what is registered",
     )
     parser.set_defaults(operation=OperationName.LIST)
     subjects = [*(subject.value for subject in ListSubject), *SUBJECT_ALIASES]
@@ -224,13 +224,13 @@ def register_list(
         nargs="?",
         choices=subjects,
         metavar="SUBJECT",
-        help=f"one of {', '.join(subjects)} (default: what needs you)",
+        help=f"one of {', '.join(subjects)} (default: the members in scope)",
     )
     parser.add_argument(
         "--all",
         action="store_true",
         help=(
-            "also show what settled recently, programs with no members, or "
+            "also show settled questions, programs with no members and "
             "withdrawn standing answers"
         ),
     )

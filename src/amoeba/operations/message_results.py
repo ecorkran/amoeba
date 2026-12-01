@@ -34,7 +34,7 @@ class RequestDirection(StrEnum):
 
 class RequestView(FrozenModel):
     """A request as a member sees it (D7). Both members are ids: no message operation
-    looks names up (``list`` and ``status`` show names)."""
+    looks names up (``status`` shows names)."""
 
     id: str
     #: Null when the caller is neither party (a ``cancel`` from a session in no

@@ -1,5 +1,5 @@
-"""The **Runs on other machines** and **Behind the hub** sections of ``status`` and
-``list`` (slice 263, D12).
+"""The **Runs on other machines** and **Behind the hub** sections of ``status``
+(slice 263, D12).
 
 Another machine's runs are shown as that machine last reported them, under its own
 heading with the age. A machine or session whose door version differs from the hub's

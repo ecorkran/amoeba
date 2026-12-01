@@ -55,7 +55,7 @@ class WakeLimits:
 
 @dataclass(frozen=True)
 class WakeSummary:
-    """What ``list`` shows of a member's wakes (D9)."""
+    """What ``status`` shows of a member's wakes (D9)."""
 
     #: The member's unended row, live or past its deadline; ``None`` when none.
     unended: Wake | None
@@ -352,7 +352,7 @@ def finish_wake(
 def wake_summary(
     transaction: Transaction, member_id: str, now: datetime
 ) -> WakeSummary:
-    """The three things ``list`` shows of a member's wakes (D9)."""
+    """The three things ``status`` shows of a member's wakes (D9)."""
     unended = transaction.execute(
         sql_wakes.SELECT_UNENDED_WAKE, (encode_timestamp(now), member_id)
     ).fetchone()
