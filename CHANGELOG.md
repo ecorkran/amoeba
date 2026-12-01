@@ -14,6 +14,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Slice 269: `amoeba status --all` lists each unplaced run and the other runs, as `list --all` used to.
+
+### Changed
+
+- `status`, `list` and the `list` subjects print aligned tables like `cf list slices`, and section titles say what they cover. The **Behind the hub** section is now a Version column and one line with the upgrade command.
+- Bare `amoeba list` is the members view: the Here line and the members in scope, with `--all` adding settled questions. Requests, sessions, runs and waking are in `status`, and bare `list` no longer runs the sweeps or reports this machine's runs.
+- Door version 5: upgrade the hub and joined machines together. A refused call now names the side to upgrade; before, a client newer than its hub was told to upgrade itself.
+- `status` runs its `cf` and `sq` calls at the same time, so it takes about as long as the listing plus one lookup.
+- Every command's `--help` follows `cf --help`'s layout, and the internal commands (`wake-run`, `resume-run`, `stand-in`) are left out of the command list.
+
 ## [0.2.14] - 2026-11-30
 
 ### Fixed

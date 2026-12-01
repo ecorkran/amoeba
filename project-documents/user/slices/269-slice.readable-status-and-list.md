@@ -332,16 +332,73 @@ Color at a terminal: section titles as today, table headers bold, rules dim, `�
 
 ### Verification Walkthrough
 
-Run in a fixture home with two programs, one holding two members and one holding one, one live session behind the hub, and a `sq` stub listing runs in three directories. Nothing here exists until the slice is built.
+Run on 20261130 (macOS) from the repository root, after `uv sync`; step 5 needs `jq`. `tests/cli/test_readable_walkthrough.py` runs the same steps in `uv run pytest`.
 
-1. `amoeba status` in a member checkout — the Here line, then `Live sessions: program <id>` with a header, a rule and one row per session; the older session's Version reads `<version> behind`; the upgrade line is under the table; there is no **Behind the hub** heading.
-2. `amoeba status | cat -v` — no `^[` anywhere.
-3. `amoeba status --all` — the unplaced runs and other runs as tables. `diff <(amoeba status -j) <(amoeba status --all -j)` prints nothing.
-4. `amoeba list` — the Here line and `Members: program <id>` with one row per member of that program. From a directory that is no project: `Members: every program`, three rows.
-5. `amoeba list -j | jq 'keys'` — `["here", "members", "outcome", "programs"]`; with `--all`, also `settled`.
-6. `amoeba list members`, `list programs`, `list dependencies`, `list standing` — each a table.
-7. `time amoeba status` with the stubs sleeping one second each — under 3 seconds (about two of delay and the process start-up; one call after another would take about five here), and the `cf` stub's call log holds one line per distinct directory.
-8. `amoeba --help`, `amoeba list --help`, `amoeba hub --help` — `Usage:`, description, `Options:`, and `Commands:` where there are commands.
+**Setup.** `tests/readable_home.py` writes the fixture home into a directory that does not exist yet: programs `trading` (members `data` and `ui`) and `tools` (`lint`), a session behind the hub (client 0.2.11, one door version below) beside a current one, and stub `cf` and `sq` commands whose listing has runs in the three checkouts and one paused run with no directory. `<dir>/amoeba-here` runs this checkout's `amoeba` with `HOME`, `AMOEBA_HOME` and `PATH` inside `<dir>`.
+
+```sh
+T="$(mktemp -d)"
+uv run python tests/readable_home.py "$T/walk"
+uv run python tests/readable_home.py "$T/slow" --delay 1
+A="$T/walk/amoeba-here"
+cd "$T/walk/home/repos/trading-data"
+```
+
+1. `"$A" status` — the Here line, then (after the question waiting, the unplaced count line, and the Requests and Rejected calls tables, each followed by `Cut text is whole in: amoeba status -j`) the sessions. No line begins `Behind the hub`.
+
+   ```
+   Live sessions: program trading
+     Member        Client       Machine  Up     Last beat  Push           Version        Directory
+     ────────────  ───────────  ───────  ─────  ─────────  ─────────────  ─────────────  ────────────────────
+     trading-data  claude-code  local    2h 0m  <1m ago    ○ unconfirmed  0.2.11 behind  ~/repos/trading-data
+     trading-ui    claude-code  local    2h 0m  <1m ago    ✓ confirmed    0.2.14         ~/repos/trading-ui
+     Behind the hub's door 5. Upgrade, then restart the sessions marked: uv tool install --force amoeba-ai
+   ```
+
+2. `"$A" status | cat -v | grep -c '\^\['` — prints `0`.
+3. `"$A" status --all` — both run sections as tables. `diff <("$A" status -j) <("$A" status --all -j)` prints nothing.
+
+   ```
+   Unplaced runs: this machine
+     Run          Status  Reason        Detail
+     ───────────  ──────  ────────────  ──────
+     run-nowhere  paused  no_directory  —
+     no_directory, directory_missing: no Amoeba record; leaves when Squadron stops listing it
+
+   Other runs: program trading
+     Member        Run          Pipeline  Status   Pause
+     ────────────  ───────────  ────────  ───────  ─────────────
+     trading-data  run-data     p6        running  —
+     trading-ui    run-waiting  p6        paused   waiting_on_pm
+     trading-ui    run-ui       p6        running  —
+   ```
+
+   (The sessions section sits between the two.)
+4. `"$A" list`, then `(cd "$T/walk/elsewhere" && "$A" list)`. The second prints `Here: not a Context Forge project` and `Members: every program` with all three members (`linter`, `trading-data`, `trading-ui`). The first:
+
+   ```
+   Here: trading-data, a member of program trading
+
+   Members: program trading
+     Member        Program  Rules     Machines  Path
+     ────────────  ───────  ────────  ────────  ────────────────────
+     trading-data  trading  default   local     ~/repos/trading-data
+     trading-ui    trading  RULES.md  local     ~/repos/trading-ui
+     Default rules: CLAUDE.md, AGENTS.md
+     Ids, origins, wake commands and every checkout: amoeba list members -j
+   ```
+
+5. `"$A" list -j | jq -c keys` — `["here","members","outcome","programs"]`; `"$A" list --all -j | jq -c keys` — `["here","members","outcome","programs","settled"]`.
+6. `for s in members programs dependencies standing; do "$A" list $s; done` — each starts with its title ending `every program`, then a header row and a rule: `Member Program Rules Machines Path`, `Program Members Concept`, `Provider Consumer Consumed`, `# Reach Given Text`.
+7. `cd "$T/slow/home/repos/trading-data" && time "$T/slow/amoeba-here" status >/dev/null` — 2.4 s here, and under 3 s is the bound (about two seconds of delay and the process start-up; one call after another would take about five). `cat "$T/slow/bin/cf_get_directories.txt"` — three lines, the three checkouts, each once.
+8. `"$A" --help`, `"$A" list --help`, `"$A" hub --help`. They start `Usage: amoeba [options] [command]`, `Usage: amoeba list [options] [SUBJECT]` and `Usage: amoeba hub [options] [command]`, then the description and `Options:`; the first and third list `Commands:`. `"$A" wake-run --help` prints the same layout, and `wake-run` is not in `"$A" --help`.
+
+Caveats:
+
+- `status` in this home warns on stderr that Amoeba's hooks are missing: the home has none. Expected.
+- Up and Last beat count from when the home was written. Its sessions stay live for a day (`session_stale_seconds: 86400` in its config); after that, write a new home.
+- The `cf` log appends: delete it before timing a second run in the same home.
+- Step 7's time depends on the machine's load; the stubs are Python scripts with their own start-up.
 
 **Operator walkthrough (done for this design).** Stepping through as the person at the terminal found these dead ends, each closed above:
 
