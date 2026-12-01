@@ -4,7 +4,7 @@ layer: project
 project: amoeba
 source: user/project-guides/000-concept.amoeba.md
 dateCreated: 20260620
-dateUpdated: 20261122
+dateUpdated: 20261201
 status: in_progress
 ---
 
@@ -15,6 +15,8 @@ status: in_progress
 `000-concept.amoeba.md`, rewritten 20261120: Amoeba is an agent that stands in for the PM. Its defining purpose is taking questions off the PM's plate, measured by how many still reach him. The earlier versions of this plan are in git history. `notes/008-code-sort.amoeba.md` sorts today's code against the new concept.
 
 Reordered 20261121 by the PM: every initiative is judged by whether it reduces the questions that reach the PM. That measure stands.
+
+Changed 20261201 by the PM: **nothing waits on `agent-kit`.** The kit is building its review agent first, as a pattern, and a general kit may or may not follow. When Amoeba needs a part before something else provides it (a loop, a timer, a runner, memory), Amoeba builds it, as a module that can be lifted out or replaced if a better one appears. This replaces every line below that has 320 wait on the kit or be built on it, and the line that Amoeba builds no loop, timer, scheduler, runner, cost cap or memory curation.
 
 Reordered again 20261122 by the PM, replacing the order and the no-kit decision of 20261121:
 
@@ -56,7 +58,7 @@ Initiatives 100 to 240 are built. They are not redone. Each new initiative says 
     - **What reaches the PM,** as the concept lists it, and how each waiting item ends.
     - **Deleting the answering pipeline** (about 2,700 lines) and the rules that decided which pauses could be answered.
 
-    Dependencies: [220, 240, 260], and `agent-kit` (an outside project). Status: in_progress
+    Dependencies: [220, 240, 260]. Status: in_progress
 10. [ ] **(260) The Hub** — Amoeba on one machine on the PM's LAN that does not sleep, with every machine the PM works on as a client. First (20261122): sessions on every machine reach one Amoeba with one record of the PM's decisions, and the persistent agent later lives there. Its architecture and five slice designs (260 to 264) are written and reviewed, and 261's tasks are broken down. The stand-in's case record is carried to every machine by 320, when it is built. Scope:
     - **One process that stays up,** in a container, holding the store. It starts at boot and restarts on failure.
     - **A network door** over the existing operations, beside the CLI and MCP doors, with access control from the first slice.
@@ -75,7 +77,7 @@ Initiatives 100 to 240 are built. They are not redone. Each new initiative says 
 
 ## Cross-Initiative Dependencies
 
-- **320 depends on 220 and 240,** both built, on 260, and on `agent-kit`. It carries its case record to every machine through the hub. It widens 140's question record into the case record, keeps 220's standing answers as the PM's instructions, keeps 220's pause entry, and deletes 140's answering pipeline.
+- **320 depends on 220 and 240,** both built, and on 260. It carries its case record to every machine through the hub. It widens 140's question record into the case record, keeps 220's standing answers as the PM's instructions, keeps 220's pause entry, and deletes 140's answering pipeline.
 - **260 depends on 240.** It carries 240's messages, presence and waking across machines. It reverses "no process kept running" and changes member lookup, which goes through the local Context Forge for every call today.
 
 ## External Dependencies
@@ -87,7 +89,7 @@ Initiatives 100 to 240 are built. They are not redone. Each new initiative says 
 
 ## Sequencing
 
-`260 → 320`. 320 also waits for `agent-kit`'s substrate.
+`260 → 320`. 320 waits on nothing else (20261201).
 
 Within each initiative: architecture, then the slice plan, then slices. 320's first slice, the turn-end hook, was built ahead of its architecture on 20261121, and its architecture starts from what that hook did in use, including its misses.
 
