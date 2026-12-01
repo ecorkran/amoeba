@@ -12,6 +12,9 @@ dateUpdated: 20261130
 
 ## 20261201
 
+### Release 0.2.17
+The start gate no longer refuses a resume that carries flags. Slice 270 was added and deleted the same day; nothing of it shipped.
+
 ### Release 0.2.16
 Slice 269 (readable status and list, door version 5) and the hub setup script and runbook. The v0.2.15 tag failed CI (hub setup tests on Linux) and was never published.
 

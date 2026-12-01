@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.17] - 2026-12-01
+
 ### Fixed
 
 - The start gate no longer refuses a resume. `sq run --resume` is free whatever comes with it (`--instructions`, `--decision`, `--item`, `--flagged`, `--from`, `--replay`); before, those flags made it a start, so the gate refused the resume the stand-in had just settled.
