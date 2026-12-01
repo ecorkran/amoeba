@@ -133,6 +133,8 @@ When a `status` table covers several programs, a Program column follows Member.
 
 **Ages** (Up, Last beat, Age, Reported) are worked out as today, from the times in the document and the clock of the machine printing them. They are display only: staleness and expiry are judged on the hub before the document is made, so the document does not change.
 
+**Standing answers.** A withdraw reason has no column: it is prose, and Text is already the table's one prose column. When any row is withdrawn, one line under the table says where the reasons are: `Withdraw reasons: amoeba list standing --all -j`.
+
 **Push** is `✓ confirmed` (OK tone) or `○ unconfirmed`. **A machine with no runs** gets one row, so the reader still sees it and when it reported; one whose stored runs do not validate gets that row and one line under the table with the problem.
 
 **Members.** Rules is `default`, the named entries, or `none`; when any row says `default`, one line under the table gives the default entries, read from those rows' `rules_paths` (`Default rules: CLAUDE.md, AGENTS.md`). Machines names every machine with a checkout. Path is the calling machine's checkout. A member named by its id gets one line under the table with the rename command. The id, `origin`, allow and deny keys, wake commands and other machines' paths are in `-j` only, and one line under the table says so with the command. Rejected: a second, detailed text form behind a flag. It is a second layout to maintain for fields a person reads rarely and an agent reads from `-j`.

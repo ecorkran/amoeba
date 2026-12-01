@@ -1,26 +1,26 @@
-"""The text of ``list programs``, ``list members`` and ``list dependencies`` (229 D3),
-and ``list standing`` (230 D4).
+"""The text of ``list programs``, ``list members``, ``list dependencies`` (229 D3) and
+``list standing`` (230 D4): a title naming what is covered, then one table (269 D2, D3).
 
-Blocks and lines, no table: a path is never cut, so it sits on its own line, and every
-other line is held to 100 columns. A member shows its name, id, program, ``origin``,
-settings and checkouts (261 D13); one with no checkout is marked, and one named by its
-id says how to give it a name.
+An empty view prints its ``No ...`` line alone. The members table shows what a person
+reads often; ids, origins, allow and deny keys, wake commands and other machines' paths
+are in ``-j``, and a line under the table says so.
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+from pathlib import Path
 from typing import Final
 
-from amoeba.cli.render.standing import reach_text
-from amoeba.cli.render.text import (
-    NONE,
-    SEPARATOR,
-    command_line,
-    indented,
-    prose_line,
-    rules_text,
-    wrapped,
+from amoeba.cli.render.commands import (
+    MEMBERS_JSON_COMMAND,
+    STANDING_JSON_COMMAND,
+    name_member_command,
 )
+from amoeba.cli.render.standing import reach_text
+from amoeba.cli.render.style import PLAIN, Painter, Tone
+from amoeba.cli.render.table import short_path, table
+from amoeba.cli.render.text import NONE, indented, rules_text, scope_text
 from amoeba.cli.render.waking import TIME_FORMAT
 from amoeba.operations.list_registry import (
     DependenciesView,
@@ -32,143 +32,166 @@ from amoeba.operations.list_registry import (
 )
 from amoeba.store.vocabulary import RulesFrom
 
-NO_CHECKOUT: Final = "(no checkout)"
-NAMED_BY_ID: Final = "(named by its id)"
 NO_PROGRAMS: Final = "No programs."
 NO_MEMBERS: Final = "No members."
 NO_DEPENDENCIES: Final = "No dependencies."
 NO_STANDING: Final = "No standing answers."
 
+PROGRAMS_TITLE: Final = "Programs"
+MEMBERS_TITLE: Final = "Members"
+DEPENDENCIES_TITLE: Final = "Dependencies"
+STANDING_TITLE: Final = "Standing answers"
 
-def render_programs(view: ProgramsView) -> str:
+PROGRAMS_HEADERS: Final = ("Program", "Members", "Concept")
+MEMBERS_HEADERS: Final = ("Member", "Program", "Rules", "Machines", "Path")
+DEPENDENCIES_HEADERS: Final = ("Provider", "Consumer", "Consumed")
+STANDING_HEADERS: Final = ("#", "Reach", "Given")
+WITHDRAWN_HEADER: Final = "Withdrawn"
+TEXT_HEADER: Final = "Text"
+
+DEFAULT_RULES_NOTE: Final = "Default rules"
+NAMED_BY_ID_NOTE: Final = "A member is named by its id; to name it"
+MEMBERS_IN_JSON_NOTE: Final = (
+    f"Ids, origins, wake commands and every checkout: {MEMBERS_JSON_COMMAND}"
+)
+WITHDRAW_REASONS_NOTE: Final = f"Withdraw reasons: {STANDING_JSON_COMMAND}"
+
+
+def render_programs(
+    view: ProgramsView, *, program: str | None, paint: Painter = PLAIN
+) -> str:
+    """``program`` is the ``--program`` the view was asked for, if any."""
     if not view.programs:
         return NO_PROGRAMS + "\n"
-    lines: list[str] = []
+    rows: list[list[str]] = []
     for row in view.programs:
-        lines.append(row.program)
+        members = ", ".join(_end(row.names.get(each), each) for each in row.members)
+        concept = ""
         if row.concept is not None:
-            lines.append(
-                prose_line(
-                    indented("concept: "),
-                    f"{_end(row.names.get(row.concept.member), row.concept.member)}"
-                    f" ({row.concept.path})",
-                )
-            )
-        if not row.members:
-            lines.append(indented(f"members: {NONE}"))
-        else:
-            lines.append(indented("members:"))
-            lines.extend(
-                indented(_end(row.names.get(member), member), 2)
-                for member in row.members
-            )
-    return "\n".join(lines) + "\n"
+            member = row.concept.member
+            concept = f"{_end(row.names.get(member), member)} ({row.concept.path})"
+        rows.append([row.program, members, concept])
+    title = _title(PROGRAMS_TITLE, program, paint)
+    return _text([title, *table(PROGRAMS_HEADERS, rows, paint).lines])
 
 
-def render_members(view: MembersView) -> str:
-    if not view.members:
-        return NO_MEMBERS + "\n"
-    names = {row.project_id: row.name for row in view.members}
-    blocks = ["\n".join(_member_block(row, names)) for row in view.members]
-    return "\n\n".join(blocks) + "\n"
+def render_members(
+    view: MembersView, *, program: str | None, home: Path, paint: Painter = PLAIN
+) -> str:
+    return _text(members_lines(view.members, program=program, home=home, paint=paint))
 
 
-def _member_block(row: MemberRow, names: dict[str, str]) -> list[str]:
-    markers = [
-        marker
-        for marker, applies in (
-            (NO_CHECKOUT, not row.checkouts),
-            (NAMED_BY_ID, row.name == row.project_id),
-        )
-        if applies
+def members_lines(
+    members: Sequence[MemberRow],
+    *,
+    program: str | None,
+    home: Path,
+    paint: Painter,
+) -> list[str]:
+    """The ``Members`` title, table and the lines under it, or ``No members.`` alone.
+
+    ``home`` is this machine's home directory: a row's path is this machine's checkout.
+    """
+    if not members:
+        return [NO_MEMBERS]
+    rows = [
+        [
+            row.name,
+            row.program,
+            _rules(row),
+            ", ".join(dict.fromkeys(each.machine for each in row.checkouts)),
+            "" if row.path is None else short_path(row.path, home),
+        ]
+        for row in members
     ]
-    suffix = "".join(f" {marker}" for marker in markers)
-    lines = [prose_line("", f"{row.name}{suffix}{SEPARATOR}program {row.program}")]
-    lines.append(indented(f"id: {row.project_id}"))
-    lines.append(indented(f"origin: {row.origin if row.origin else NONE}"))
-    lines.append(
-        prose_line(
-            indented("rules: "),
-            rules_text(
-                row.rules_paths, default=row.rules_from is RulesFrom.CONFIG_DEFAULT
-            ),
-        )
+    return [
+        _title(MEMBERS_TITLE, program, paint),
+        *table(MEMBERS_HEADERS, rows, paint).lines,
+        *(indented(note) for note in _members_notes(members)),
+    ]
+
+
+def _rules(row: MemberRow) -> str:
+    """``default``, the named entries, or ``none``."""
+    default = row.rules_from is RulesFrom.CONFIG_DEFAULT
+    # The default entries are named once, under the table.
+    return rules_text(None if default else row.rules_paths, default=default)
+
+
+def _members_notes(members: Sequence[MemberRow]) -> list[str]:
+    notes: list[str] = []
+    defaulted = [row for row in members if row.rules_from is RulesFrom.CONFIG_DEFAULT]
+    if defaulted:
+        # Every default row holds the same entries: the config's.
+        entries = ", ".join(defaulted[0].rules_paths) or NONE
+        notes.append(f"{DEFAULT_RULES_NOTE}: {entries}")
+    notes.extend(
+        f"{NAMED_BY_ID_NOTE}: {name_member_command(row.project_id)}"
+        for row in members
+        if row.name == row.project_id
     )
-    for label, keys in (("allow", row.authorize_allow), ("deny", row.authorize_deny)):
-        if keys:
-            lines.append(prose_line(indented(f"{label}: "), ", ".join(keys)))
-    if row.wake_command is not None:
-        lines.extend([indented("wake command:"), command_line(row.wake_command)])
-    lines.extend(
-        prose_line(
-            indented("depends on: "),
-            f"{names.get(dep.provider, dep.provider)} ({dep.consumed.value})",
-        )
-        for dep in row.depends_on
-    )
-    lines.extend(_checkout_lines(row))
-    if row.name == row.project_id:
-        lines.append(indented("to give it a name:"))
-        lines.append(command_line(f"amoeba add --project {row.project_id} --name NAME"))
-    return lines
+    notes.append(MEMBERS_IN_JSON_NOTE)
+    return notes
 
 
-def _checkout_lines(row: MemberRow) -> list[str]:
-    if not row.checkouts:
-        return [indented(f"checkouts: {NONE}")]
-    lines = [indented("checkouts:")]
-    for checkout in row.checkouts:
-        lines.append(
-            indented(
-                f"{checkout.machine}, Context Forge id {checkout.cf_project_id}", 2
-            )
-        )
-        lines.append(command_line(checkout.path, 3))
-        if checkout.wake_command is not None:
-            lines.append(indented("wake command:", 3))
-            lines.append(command_line(checkout.wake_command, 4))
-    return lines
-
-
-def render_dependencies(view: DependenciesView) -> str:
+def render_dependencies(
+    view: DependenciesView, *, program: str | None, paint: Painter = PLAIN
+) -> str:
     if not view.dependencies:
         return NO_DEPENDENCIES + "\n"
-    lines = [
-        prose_line(
-            "",
-            f"{_end(row.provider_name, row.provider_id)} -> "
-            f"{_end(row.consumer_name, row.consumer_id)} ({row.consumed.value})",
-        )
+    rows = [
+        [
+            _end(row.provider_name, row.provider_id),
+            _end(row.consumer_name, row.consumer_id),
+            row.consumed.value,
+        ]
         for row in view.dependencies
     ]
-    return "\n".join(lines) + "\n"
+    title = _title(DEPENDENCIES_TITLE, program, paint)
+    return _text([title, *table(DEPENDENCIES_HEADERS, rows, paint).lines])
 
 
-def render_standing_view(view: StandingView) -> str:
-    """One block per standing answer, newest first; the text is wrapped to the
-    width, never cut."""
+def render_standing_view(
+    view: StandingView, *, show_all: bool, paint: Painter = PLAIN
+) -> str:
+    """One row per standing answer, newest first; the text is wrapped, never cut.
+
+    ``show_all`` adds the column that says when a row was withdrawn. The view takes no
+    ``--program``, so it covers every program.
+    """
     if not view.standing:
         return NO_STANDING + "\n"
-    blocks = ["\n".join(_standing_block(row)) for row in view.standing]
-    return "\n\n".join(blocks) + "\n"
+    withdrawn_header = [WITHDRAWN_HEADER] if show_all else []
+    headers = [*STANDING_HEADERS, *withdrawn_header, TEXT_HEADER]
+    rows = [_standing_row(row, show_all=show_all) for row in view.standing]
+    lines = [
+        _title(STANDING_TITLE, None, paint),
+        *table(headers, rows, paint, wrap_last=True).lines,
+    ]
+    if any(row.withdrawn_at is not None for row in view.standing):
+        lines.append(indented(WITHDRAW_REASONS_NOTE))
+    return _text(lines)
 
 
-def _standing_block(row: StandingRow) -> list[str]:
+def _standing_row(row: StandingRow, *, show_all: bool) -> list[str]:
     member = None if row.member is None else _end(row.member_name, row.member)
-    reach = reach_text(row.reach, row.program, member)
-    given = row.given_at.strftime(TIME_FORMAT)
-    lines = [f"#{row.standing_id}{SEPARATOR}{reach}{SEPARATOR}{given}"]
-    lines.extend(wrapped(row.text))
-    if row.withdrawn_at is not None:
-        if row.withdraw_reason is None:
-            raise ValueError(
-                f"standing answer {row.standing_id} has no withdraw reason"
-            )
-        withdrawn = row.withdrawn_at.strftime(TIME_FORMAT)
-        lines.append(
-            prose_line(indented(f"withdrawn {withdrawn}: "), row.withdraw_reason)
-        )
-    return lines
+    cells = [
+        str(row.standing_id),
+        reach_text(row.reach, row.program, member),
+        row.given_at.strftime(TIME_FORMAT),
+    ]
+    if show_all:
+        withdrawn = row.withdrawn_at
+        cells.append("" if withdrawn is None else withdrawn.strftime(TIME_FORMAT))
+    return [*cells, row.text]
+
+
+def _title(heading: str, program: str | None, paint: Painter) -> str:
+    return paint(f"{heading}: {scope_text(program)}", Tone.HEADING)
+
+
+def _text(lines: Sequence[str]) -> str:
+    return "\n".join(lines) + "\n"
 
 
 def _end(name: str | None, project_id: str) -> str:

@@ -12,6 +12,7 @@ import shlex
 from pathlib import Path
 from typing import Final
 
+from amoeba.operations.list_view import ListSubject
 from amoeba.operations.names import PROGRAM_NAME, OperationName
 from amoeba.store.models import QuestionKey
 
@@ -68,6 +69,13 @@ def clear_concept_command() -> str:
     return _command(OperationName.RM, "--concept")
 
 
+def name_member_command(project_id: str) -> str:
+    """``add`` giving a member that is named by its id a name."""
+    return _command(
+        OperationName.ADD, "--project", shlex.quote(project_id), "--name NAME"
+    )
+
+
 def list_command(*, as_json: bool = False, show_all: bool = False) -> str:
     flags = [*(["--json"] if as_json else []), *(["--all"] if show_all else [])]
     return _command(OperationName.LIST, *flags)
@@ -77,5 +85,10 @@ def mark_read_command(through: int) -> str:
     return _command(OperationName.MARK_READ, "--through", str(through))
 
 
+#: The ``-j`` documents that hold what a table leaves out.
+MEMBERS_JSON_COMMAND: Final = _command(OperationName.LIST, ListSubject.MEMBERS, "-j")
+STANDING_JSON_COMMAND: Final = _command(
+    OperationName.LIST, ListSubject.STANDING, "--all", "-j"
+)
 #: What to run when the working directory is no Context Forge project.
 NOT_A_PROJECT_FIXES: Final = (CF_INIT_COMMAND, add_project_command())

@@ -14,7 +14,7 @@ from user_configs import user_config
 
 from amoeba.cli.hub_commands import hub_config_loader
 from amoeba.cli.main import EXIT_ERROR, EXIT_OK, EXIT_REJECTED, main
-from amoeba.cli.render.registry import NO_CHECKOUT, render_members
+from amoeba.cli.render.registry import render_members
 from amoeba.config.home import StateLayout, layout_under, state_layout
 from amoeba.config.user_config import IMAGE_CONTRACT_DOC, ConfigError
 from amoeba.hub.admin import machines
@@ -378,4 +378,7 @@ def test_rm_machine_deletes_its_checkouts_keeps_the_members_and_marks_one_with_n
     assert set(by_name) == {NAMES[CORE], NAMES[LINT]}
     assert by_name[NAMES[LINT]].checkouts == ()
     assert [c.machine for c in by_name[NAMES[CORE]].checkouts] == ["beta"]
-    assert NO_CHECKOUT in render_members(view)
+    text = render_members(view, program=None, home=Path.home())
+    (row,) = [line for line in text.splitlines() if f" {NAMES[LINT]} " in line]
+    # No machine and no path: its only checkout left with the removed machine.
+    assert row.split()[-2:] == ["—", "—"]

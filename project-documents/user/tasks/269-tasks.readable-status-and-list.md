@@ -99,21 +99,22 @@ Each implementation task ends with `uv run ruff format`, `uv run ruff check`, `u
 
 **Commit**: `feat: add the table renderer and the header and rule tones`
 
-- [ ] **Task 4: The four subject views as tables (D2, D3)** (effort 3)
-  - [ ] In `cli/render/registry.py`, rewrite `render_programs`, `render_members`, `render_dependencies`, `render_standing_view` to a title line then `table(...)`, columns per D2. Headers, titles and under-table lines are module constants. Update the module docstring (it says "no table").
-  - [ ] Titles (D3): `Programs: `, `Members: `, `Dependencies: `, `Standing answers: ` followed by `program <id>` when `--program` was given and `every program` when not; standing takes no `--program`, so always `every program`. The renderer takes the `--program` value as an argument, never reads a title back. An empty view prints its `No ...` line alone, as today.
-  - [ ] Members (D2 Members): Member, Program, Rules (`default`, the named entries, or `none`), Machines (every machine with a checkout), Path (`MemberRow.path`, through `short_path`; `—` when none). Under the table, as applies: `Default rules: <entries>` from the `default` rows' `rules_paths`; one rename line per member named by its id (`amoeba add --project <id> --name NAME`, as today); always `Ids, origins, wake commands and every checkout: amoeba list members -j`. Make the members table a function the bare-`list` renderer reuses (Task 6).
-  - [ ] Programs: Program, Members (names, `, `-joined; `—` for none), Concept (`member (path)`, last; `—` for none). Dependencies: Provider, Consumer, Consumed (names, id when no name).
-  - [ ] Standing: #, Reach, Given, Withdrawn (only with `--all`), Text (`wrap_last`). The withdraw reason has no column in D2: when any row is withdrawn, one line under the table, `Withdraw reasons: amoeba list standing --all -j`. Update the design's D2 to say so and note it here.
-  - [ ] `render_result` (`cli/render/dispatch.py`) gains the home directory and the `--program` value; `cli/commands.run_invoked` passes `arguments` to `_text_of`, which passes `Path.home()` and `arguments.program` (when the command has it). Update the other `render_result` callers mechanically.
-  - [ ] If `registry.py` passes ~300 lines, move the members table to `cli/render/members.py`.
-- [ ] **Task 4 tests**
-  - [ ] Update `tests/cli/render/test_registry.py` and `tests/cli/test_list_cli.py` (programs and members text) to the tables (mechanical).
-  - [ ] Each view: title with and without `--program`; empty view prints `No ...` only.
-  - [ ] Every member on named rules: no `Default rules:` line. A member named by its id: the rename command under the table. A member with no checkout here: `—` in Path.
-  - [ ] A joined client: a `MembersView` read back from a door reply document (`result_from_document`) with `config_default` rows prints `Default rules:` with the reply's `rules_paths`.
-  - [ ] Standing with `--all`: Withdrawn column present and the reasons line printed; without `--all`: neither.
-  - [ ] `tests/test_json_unchanged_269.py` still passes.
+- [x] **Task 4: The four subject views as tables (D2, D3)** (effort 3)
+  - [x] In `cli/render/registry.py`, rewrite `render_programs`, `render_members`, `render_dependencies`, `render_standing_view` to a title line then `table(...)`, columns per D2. Headers, titles and under-table lines are module constants. Update the module docstring (it says "no table").
+  - [x] Titles (D3): `Programs: `, `Members: `, `Dependencies: `, `Standing answers: ` followed by `program <id>` when `--program` was given and `every program` when not; standing takes no `--program`, so always `every program`. The renderer takes the `--program` value as an argument, never reads a title back. An empty view prints its `No ...` line alone, as today.
+  - [x] Members (D2 Members): Member, Program, Rules (`default`, the named entries, or `none`), Machines (every machine with a checkout), Path (`MemberRow.path`, through `short_path`; `—` when none). Under the table, as applies: `Default rules: <entries>` from the `default` rows' `rules_paths`; one rename line per member named by its id (`amoeba add --project <id> --name NAME`, as today); always `Ids, origins, wake commands and every checkout: amoeba list members -j`. Make the members table a function the bare-`list` renderer reuses (Task 6).
+  - [x] Programs: Program, Members (names, `, `-joined; `—` for none), Concept (`member (path)`, last; `—` for none). Dependencies: Provider, Consumer, Consumed (names, id when no name).
+  - [x] Standing: #, Reach, Given, Withdrawn (only with `--all`), Text (`wrap_last`). The withdraw reason has no column in D2: when any row is withdrawn, one line under the table, `Withdraw reasons: amoeba list standing --all -j`. Update the design's D2 to say so and note it here.
+  - [x] `render_result` (`cli/render/dispatch.py`) gains the home directory and the `--program` value; `cli/commands.run_invoked` passes `arguments` to `_text_of`, which passes `Path.home()` and `arguments.program` (when the command has it). Update the other `render_result` callers mechanically.
+  - [x] If `registry.py` passes ~300 lines, move the members table to `cli/render/members.py`.
+  - Note: design D2 now says a withdrawn row adds the line `Withdraw reasons: amoeba list standing --all -j`; reversed by D2: the wake-command text assertions in `tests/cli/test_add_wake_command_cli.py` (the command is in `-j` only) and `test_a_withdrawn_row_without_a_reason_is_an_error` (removed: the text prints no reason).
+- [x] **Task 4 tests**
+  - [x] Update `tests/cli/render/test_registry.py` and `tests/cli/test_list_cli.py` (programs and members text) to the tables (mechanical).
+  - [x] Each view: title with and without `--program`; empty view prints `No ...` only.
+  - [x] Every member on named rules: no `Default rules:` line. A member named by its id: the rename command under the table. A member with no checkout here: `—` in Path.
+  - [x] A joined client: a `MembersView` read back from a door reply document (`result_from_document`) with `config_default` rows prints `Default rules:` with the reply's `rules_paths`.
+  - [x] Standing with `--all`: Withdrawn column present and the reasons line printed; without `--all`: neither.
+  - [x] `tests/test_json_unchanged_269.py` still passes.
 
 **Commit**: `feat: print the list subject views as tables`
 

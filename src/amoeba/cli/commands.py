@@ -189,7 +189,8 @@ def run_invoked(name: OperationName, arguments: argparse.Namespace) -> int:
     if arguments.json:
         _print_json(result_document(result))
     else:
-        sys.stdout.write(_text_of(result, removing=name is OperationName.RM))
+        removing = name is OperationName.RM
+        sys.stdout.write(_text_of(result, arguments, removing=removing))
     if name is OperationName.STATUS:
         warn_stale_hooks()
     return EXIT_REJECTED if is_rejected(result) else EXIT_OK
@@ -211,7 +212,9 @@ def warn_stale_hooks() -> None:
         )
 
 
-def _text_of(result: OperationResult, *, removing: bool) -> str:
+def _text_of(
+    result: OperationResult, arguments: argparse.Namespace, *, removing: bool
+) -> str:
     """The text of a result; ``add`` and ``rm`` also read the default rules."""
     default_rules: tuple[str, ...] | None = ()
     if isinstance(result, SetUpResult):
@@ -224,6 +227,10 @@ def _text_of(result: OperationResult, *, removing: bool) -> str:
         result,
         now=datetime.now(UTC),
         default_rules=default_rules,
+        home=Path.home(),
+        # Only some commands have these two options.
+        program=getattr(arguments, "program", None),
+        show_all=getattr(arguments, "all", False),
         removing=removing,
         paint=painter_for(sys.stdout, os.environ),
     )

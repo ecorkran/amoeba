@@ -121,7 +121,11 @@ def test_list_programs_text_and_json(tmp_path: Path) -> None:
     text = run_amoeba(tmp_path, "list", "programs").stdout
     document = result_of(run_amoeba(tmp_path, "list", "programs", as_json=True))
 
-    assert text == f"{PROJECT_NAME}\n  members:\n    {PROJECT_NAME}\n"
+    lines = text.splitlines()
+    assert lines[0] == "Programs: every program"
+    assert lines[1].split() == ["Program", "Members", "Concept"]
+    assert lines[3].split() == [PROJECT_NAME, PROJECT_NAME, "—"]
+    assert len(lines) == 4
     assert document == {
         "programs": [
             {
@@ -149,10 +153,14 @@ def test_list_members_text_and_json(tmp_path: Path) -> None:
     text = run_amoeba(tmp_path, "list", "members").stdout
     document = result_of(run_amoeba(tmp_path, "list", "members", as_json=True))
 
-    assert text.splitlines()[0] == f"{PROJECT_NAME} · program {PROJECT_NAME}"
-    assert "  origin: none\n" in text
-    assert f"  checkouts:\n    local, Context Forge id {PROJECT_ID}\n" in text
-    assert "  rules: default (CLAUDE.md, AGENTS.md)\n" in text
+    lines = text.splitlines()
+    assert lines[0] == "Members: every program"
+    assert lines[1].split() == ["Member", "Program", "Rules", "Machines", "Path"]
+    row = lines[3].split()
+    assert row[:4] == [PROJECT_NAME, PROJECT_NAME, "default", "local"]
+    assert "  Default rules: CLAUDE.md, AGENTS.md\n" in text
+    assert lines[-1].endswith(": amoeba list members -j")
+    assert PROJECT_ID not in text
     (member,) = document["members"]
     assert set(member) == {
         "project_id",
@@ -172,6 +180,20 @@ def test_list_members_text_and_json(tmp_path: Path) -> None:
     assert member["rules_from"] == "config_default"
     assert member["rules_paths"] == ["CLAUDE.md", "AGENTS.md"]
     assert member["name"] == PROJECT_NAME
+
+
+@pytest.mark.parametrize(
+    ("subject", "title"),
+    [("programs", "Programs"), ("members", "Members")],
+)
+def test_a_view_asked_for_one_program_is_titled_with_it(
+    tmp_path: Path, subject: str, title: str
+) -> None:
+    _registered(tmp_path)
+
+    text = run_amoeba(tmp_path, "list", subject, "--program", PROJECT_NAME).stdout
+
+    assert text.splitlines()[0] == f"{title}: program {PROJECT_NAME}"
 
 
 def test_list_dependencies_text_and_json(tmp_path: Path) -> None:
@@ -248,9 +270,21 @@ def test_list_standing_shows_active_rows_and_all_adds_withdrawn(
     every = run_amoeba(tmp_path, "list", "standing", "--all", as_json=True)
 
     assert active.returncode == EXIT_OK
-    assert active.stdout.splitlines()[0].startswith("#2 · everything · ")
+    lines = active.stdout.splitlines()
+    assert lines[0] == "Standing answers: every program"
+    assert lines[3].split()[:2] == ["2", "everything"]
     assert "Merge on CONCERNS." in active.stdout
     assert "Never bump fixtures." not in active.stdout
+    assert "Withdrawn" not in active.stdout
+    shown = run_amoeba(tmp_path, "list", "standing", "--all").stdout
+    assert shown.splitlines()[1].split() == [
+        "#",
+        "Reach",
+        "Given",
+        "Withdrawn",
+        "Text",
+    ]
+    assert shown.endswith("Withdraw reasons: amoeba list standing --all -j\n")
     rows = result_of(every)["standing"]
     assert [row["standing_id"] for row in rows] == [2, 1]
     assert (rows[1]["withdraw_reason"], rows[1]["reach"]) == ("too broad", "all")

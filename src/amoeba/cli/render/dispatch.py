@@ -7,6 +7,7 @@ cannot disagree between them.
 from __future__ import annotations
 
 from datetime import datetime
+from pathlib import Path
 
 from amoeba.cli.render.messages import (
     render_cancel,
@@ -63,14 +64,18 @@ def render_result(
     *,
     now: datetime,
     default_rules: tuple[str, ...] | None,
+    home: Path,
+    program: str | None,
+    show_all: bool,
     removing: bool = False,
     paint: Painter = PLAIN,
 ) -> str:
     """The text of ``result``.
 
     ``default_rules`` and ``removing`` are for ``add`` and ``rm`` (the config's default
-    rules, and whether it was ``rm``); the others ignore them. ``paint`` colors the
-    headings of ``list`` and ``status``.
+    rules, and whether it was ``rm``); the others ignore them. ``home`` (this machine's
+    home directory), ``program`` (``--program``, when given) and ``show_all``
+    (``--all``) are for the ``list`` views. ``paint`` colors headings and tables.
     """
     match result:
         case SetUpResult():
@@ -84,13 +89,13 @@ def render_result(
         case StatusResult():
             return render_waiting(result, now=now, paint=paint)
         case ProgramsView():
-            return render_programs(result)
+            return render_programs(result, program=program, paint=paint)
         case MembersView():
-            return render_members(result)
+            return render_members(result, program=program, home=home, paint=paint)
         case DependenciesView():
-            return render_dependencies(result)
+            return render_dependencies(result, program=program, paint=paint)
         case StandingView():
-            return render_standing_view(result)
+            return render_standing_view(result, show_all=show_all, paint=paint)
         case AnswerResult():
             return render_answer(result)
         case DecisionsResult():

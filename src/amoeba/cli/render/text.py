@@ -21,6 +21,7 @@ SEPARATOR: Final = " · "
 #: The word for "no rules" and for "no members" in a list.
 NONE: Final = "none"
 DEFAULT_RULES_LABEL: Final = "default"
+EVERY_PROGRAM: Final = "every program"
 
 _SECONDS_PER_MINUTE: Final = 60
 _MINUTES_PER_HOUR: Final = 60
@@ -89,6 +90,12 @@ def how_long(since: datetime, now: datetime) -> str:
     if hours:
         return f"{hours}h {minutes}m"
     return f"{minutes}m" if minutes else "<1m"
+
+
+def scope_text(program: str | None) -> str:
+    """What a section covers, for its title (269 D3): ``program <id>``, or ``every
+    program`` when there is not one program to name."""
+    return EVERY_PROGRAM if program is None else f"program {program}"
 
 
 def rules_text(entries: Sequence[str] | None, *, default: bool) -> str:
