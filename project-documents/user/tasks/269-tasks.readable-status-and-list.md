@@ -74,10 +74,11 @@ Each implementation task ends with `uv run ruff format`, `uv run ruff check`, `u
 
 **Commit**: `test: capture the -j documents of status and list before slice 269`
 
-- [ ] **Task 2: The door-version refusal names the side to upgrade (D6)** (effort 1)
-  - [ ] In `client/call.py`, `_version_mismatch` reads the hub's door version from the reply header: a client below it is told "Upgrade this client: `<UPGRADE_COMMAND>`"; a client above it is told the hub is the one to upgrade (name the hub's address). A missing or non-integer header gets a text that says the hub sent no usable door version and names neither side. Texts are module constants.
-  - [ ] `_refusal`: remove its `door_version` branch. It runs only when the reply header equals this client's version, where no side is behind, so the hub's own message is shown as for any other refusal code.
-  - [ ] Tests: a client below the hub (set the hub's version with `create_app(door_version=...)`) is told to upgrade this client with the command; a client above (the existing `call_module.DOOR_VERSION` patch in `tests/hub/test_access.py` and `tests/hub/test_call.py`) is told to upgrade the hub, and their upgrade-command assertions (`test_access.py:119`, `test_call.py:141`) are reversed by D6 (note them); a missing header names neither.
+- [x] **Task 2: The door-version refusal names the side to upgrade (D6)** (effort 1)
+  - [x] In `client/call.py`, `_version_mismatch` reads the hub's door version from the reply header: a client below it is told "Upgrade this client: `<UPGRADE_COMMAND>`"; a client above it is told the hub is the one to upgrade (name the hub's address). A missing or non-integer header gets a text that says the hub sent no usable door version and names neither side. Texts are module constants.
+  - [x] `_refusal`: remove its `door_version` branch. It runs only when the reply header equals this client's version, where no side is behind, so the hub's own message is shown as for any other refusal code.
+  - [x] Tests: a client below the hub (set the hub's version with `create_app(door_version=...)`) is told to upgrade this client with the command; a client above (the existing `call_module.DOOR_VERSION` patch in `tests/hub/test_access.py` and `tests/hub/test_call.py`) is told to upgrade the hub, and their upgrade-command assertions (`test_access.py:119`, `test_call.py:141`) are reversed by D6 (note them); a missing header names neither.
+  - Note: reversed by D6: the upgrade-command assertions in `tests/hub/test_access.py` and `test_a_client_ahead_of_the_hub_is_told_to_upgrade_the_hub` (was `..._gets_both_versions_and_the_upgrade`) in `tests/hub/test_call.py` now assert the hub-upgrade text and no command.
 
 **Commit**: `fix: name the side to upgrade when door versions differ`
 

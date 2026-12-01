@@ -46,6 +46,7 @@ from amoeba.wire.protocol import (
     RefusalCode,
     RefusedReply,
     SessionIdentity,
+    parse_door_version,
     parse_reply,
 )
 from amoeba.wire.times import DOOR_VERSION, DoorTimes
@@ -53,6 +54,10 @@ from amoeba.wire.times import DOOR_VERSION, DoorTimes
 JSON_TYPE: Final = "application/json"
 #: Where a refused ``bad_token`` names the machine before the hub has told it its name.
 MACHINE_PLACEHOLDER: Final = "<machine>"
+#: What a door-version refusal says, by the side that is behind (269 D6).
+UPGRADE_THIS_CLIENT: Final = f"Upgrade this client: `{UPGRADE_COMMAND}`"
+UPGRADE_THE_HUB: Final = "The hub is the one to upgrade"
+NO_HUB_DOOR_VERSION: Final = "sent no usable door version"
 
 
 def client_version() -> str:
@@ -72,8 +77,6 @@ def _refusal(client_file: ClientFile, reply: RefusedReply) -> HubRefusedError:
         f"the hub at {client_file.address} refused the call: "
         f"{reply.code.value}: {reply.message}"
     )
-    if reply.code is RefusalCode.DOOR_VERSION:
-        text += f". Upgrade this client: `{UPGRADE_COMMAND}`"
     if reply.code is RefusalCode.BAD_TOKEN:
         text += (
             f". This machine's token is not known to the hub: run "
@@ -84,10 +87,18 @@ def _refusal(client_file: ClientFile, reply: RefusedReply) -> HubRefusedError:
 
 
 def _version_mismatch(client_file: ClientFile, header: str | None) -> HubRefusedError:
-    text = (
-        f"the hub at {client_file.address} speaks door version {header}, this client "
-        f"speaks {DOOR_VERSION}. Upgrade this client: `{UPGRADE_COMMAND}`"
-    )
+    """The refusal for a reply whose door-version header is not this client's: it
+    names the side to upgrade, or neither when the header states no version."""
+    hub = f"the hub at {client_file.address}"
+    hub_version = parse_door_version(header)
+    if hub_version is None:
+        text = f"{hub} {NO_HUB_DOOR_VERSION}; this client speaks {DOOR_VERSION}"
+    else:
+        advice = UPGRADE_THIS_CLIENT if DOOR_VERSION < hub_version else UPGRADE_THE_HUB
+        text = (
+            f"{hub} speaks door version {hub_version}, this client speaks "
+            f"{DOOR_VERSION}. {advice}"
+        )
     return HubRefusedError(text, RefusalCode.DOOR_VERSION)
 
 
@@ -210,7 +221,7 @@ def call(  # noqa: PLR0913 - the file, the certificate, the call and how long to
         else:
             reply = parse_reply(reply_body)
         if reply is not None:
-            if version_header != str(DOOR_VERSION):
+            if parse_door_version(version_header) != DOOR_VERSION:
                 raise _version_mismatch(client_file, version_header)
             match reply:
                 case RefusedReply():
