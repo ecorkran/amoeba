@@ -267,6 +267,7 @@ Each implementation task ends with `uv run ruff format`, `uv run ruff check`, `u
   - [x] Operator walkthrough by the implementing agent: run `status`, `status --all`, `list`, `list --all` and each subject in that fixture home and read the output as the person at the terminal; check each dead end in the design's operator-walkthrough list is closed. Record the steps and `Dead ends found: <list or none>` in the design's Implementation Notes.
   - [x] Confirm the checks of Tasks 1–17 passed; `uv run ruff format`, `uv run ruff check`, `uv run pyright` and `uv run pytest` pass; the live files changed in Task 8 pass. Set the design's and this file's `status` to `complete`.
   - Note: `tests/cf_stub.py` answers no `cf get`, so the delay and a call record went into `tests/cf_routing.py`, the stub that does (and `cf_delay_seconds` into `run_amoeba`). The fixture home is `tests/readable_home.py`, which also writes it for a walkthrough by hand. Its three run directories make one call after another about five delays, not seven; the design's step 7 states the 3 s bound.
+  - Note (post-merge fix): the 3 s bound left 0.6 s of margin on a fast machine. The test now delays each stub 2 s and bounds `status` at 3.5 delays, and the design's step 7 says so.
 
 **Commit**: `test: add the slice 269 walkthrough and record its results`
 

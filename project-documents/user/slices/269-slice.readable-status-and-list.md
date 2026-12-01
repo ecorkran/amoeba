@@ -390,7 +390,7 @@ cd "$T/walk/home/repos/trading-data"
 
 5. `"$A" list -j | jq -c keys` — `["here","members","outcome","programs"]`; `"$A" list --all -j | jq -c keys` — `["here","members","outcome","programs","settled"]`.
 6. `for s in members programs dependencies standing; do "$A" list $s; done` — each starts with its title ending `every program`, then a header row and a rule: `Member Program Rules Machines Path`, `Program Members Concept`, `Provider Consumer Consumed`, `# Reach Given Text`.
-7. `cd "$T/slow/home/repos/trading-data" && time "$T/slow/amoeba-here" status >/dev/null` — 2.4 s here, and under 3 s is the bound (about two seconds of delay and the process start-up; one call after another would take about five). `cat "$T/slow/bin/cf_get_directories.txt"` — three lines, the three checkouts, each once.
+7. `cd "$T/slow/home/repos/trading-data" && time "$T/slow/amoeba-here" status >/dev/null` — 2.4 s here with 1 s delays. The test delays each stub 2 s and bounds `status` at 3.5 delays (7 s), halfway between two delays (together) and five (one after another), so a slow process start-up on a CI runner does not fail it. `cat "$T/slow/bin/cf_get_directories.txt"` — three lines, the three checkouts, each once.
 8. `"$A" --help`, `"$A" list --help`, `"$A" hub --help`. They start `Usage: amoeba [options] [command]`, `Usage: amoeba list [options] [SUBJECT]` and `Usage: amoeba hub [options] [command]`, then the description and `Options:`; the first and third list `Commands:`. `"$A" wake-run --help` prints the same layout, and `wake-run` is not in `"$A" --help`.
 
 Caveats:

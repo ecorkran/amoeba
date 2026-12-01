@@ -31,10 +31,11 @@ from amoeba.wire.times import DOOR_VERSION
 from cli.cli_support import result_of, run_amoeba
 
 #: What step 7 delays each ``cf get`` and the ``sq`` listing by.
-STUB_DELAY_SECONDS: Final = 1.0
+STUB_DELAY_SECONDS: Final = 2.0
 #: The listing and the first lookup overlap, then the other lookups run together: two
 #: delays and the process start-up. One call after another would take five delays.
-STATUS_BOUND_SECONDS: Final = 3.0
+#: The bound sits halfway, so a slow start-up on a CI runner does not fail it.
+STATUS_BOUND_SECONDS: Final = 3.5 * STUB_DELAY_SECONDS
 ESCAPE: Final = "\x1b"
 #: The character of the rule under a table's header (D1).
 RULE_CHARACTER: Final = "─"
