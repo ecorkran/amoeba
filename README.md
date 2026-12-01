@@ -56,6 +56,16 @@ puts the newest backup back later. Only the latest backup set is kept, in `~/.lo
 
 The first run needs `--previous <commit>`, because nothing has recorded which commit the installed amoeba was built from. Every later run reads it from its own record.
 
+## Hosting the hub
+
+To share one store across machines, run the hub on a Linux host with Docker and join the other machines to it. One script does the host side: it builds the image, writes the config, starts the hub and prints join lines. Run it again after `git pull` to upgrade.
+
+```
+python3 scripts/hub_setup.py --host <host-ip-or-name> --invite <machine>
+```
+
+The runbook covers joining, upgrades, backups and what to check when the hub won't start: `docs/hub-setup.md`.
+
 ## Where the design lives
 
 - Concept: `project-documents/user/project-guides/000-concept.amoeba.md`
