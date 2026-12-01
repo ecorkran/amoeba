@@ -12,7 +12,7 @@ projectState: amoeba 0.2.14. `status` and bare `list` share one renderer (`cli/r
   and has not merged.
 dateCreated: 20261130
 dateUpdated: 20261130
-status: not_started
+status: in_progress
 turns: 78
 promptTokens: 9024145
 cachedTokens: 8841547
@@ -65,11 +65,12 @@ Each implementation task ends with `uv run ruff format`, `uv run ruff check`, `u
 
 ## Tasks
 
-- [ ] **Task 1: Capture today's `-j` documents (test infrastructure)** (effort 3)
-  - [ ] Before any source change, add a deterministic fixture builder `tests/readable_baseline.py`: a store with two programs (one with two members, one with one), a concept, a dependency pair, two standing answers (one withdrawn), an open request and a rejected call, one live session per program, one other machine with a reported run list, all written with fixed ids and a fixed clock, and sessions and machines at `DOOR_VERSION`. Runs come from an in-process listing and `FakeCf` (`tests/operations/status_support.py`), not subprocesses.
-  - [ ] A capture script or function that runs, in process through `wiring_gather.place_served` with fixed-clock deps, `status`, `list members`, `list programs`, `list programs --all`, `list dependencies`, `list standing`, `list standing --all`, and the rejected `list --program nope`, and writes each result's `result_document` as the CLI prints it (`json.dumps(..., indent=JSON_INDENT, ensure_ascii=False)` plus newline) to `tests/fixtures/before_269/<name>.json`. Capture once now; commit the files.
-  - [ ] `tests/test_json_unchanged_269.py`: rebuilds each document and asserts it equals the captured text, with one substitution made by field path on the parsed captured document, never by text replacement: `hub_door_version` and each session's and machine's `door_version` that hold the captured door version (4) take the current `DOOR_VERSION`; the result is printed the same way and compared. The design names only `hub_door_version`; sessions written at `DOOR_VERSION` carry the same value, so update the design's Technical Requirements line to name all three fields and note it here.
-  - [ ] Success: the new test passes on the unchanged code; two runs of the capture produce identical files.
+- [x] **Task 1: Capture today's `-j` documents (test infrastructure)** (effort 3)
+  - [x] Before any source change, add a deterministic fixture builder `tests/readable_baseline.py`: a store with two programs (one with two members, one with one), a concept, a dependency pair, two standing answers (one withdrawn), an open request and a rejected call, one live session per program, one other machine with a reported run list, all written with fixed ids and a fixed clock, and sessions and machines at `DOOR_VERSION`. Runs come from an in-process listing and `FakeCf` (`tests/operations/status_support.py`), not subprocesses.
+  - [x] A capture script or function that runs, in process through `wiring_gather.place_served` with fixed-clock deps, `status`, `list members`, `list programs`, `list programs --all`, `list dependencies`, `list standing`, `list standing --all`, and the rejected `list --program nope`, and writes each result's `result_document` as the CLI prints it (`json.dumps(..., indent=JSON_INDENT, ensure_ascii=False)` plus newline) to `tests/fixtures/before_269/<name>.json`. Capture once now; commit the files.
+  - [x] `tests/test_json_unchanged_269.py`: rebuilds each document and asserts it equals the captured text, with one substitution made by field path on the parsed captured document, never by text replacement: `hub_door_version` and each session's and machine's `door_version` that hold the captured door version (4) take the current `DOOR_VERSION`; the result is printed the same way and compared. The design names only `hub_door_version`; sessions written at `DOOR_VERSION` carry the same value, so update the design's Technical Requirements line to name all three fields and note it here.
+  - [x] Success: the new test passes on the unchanged code; two runs of the capture produce identical files.
+  - Note: updated the design's Technical Requirements line to name `hub_door_version` and each session's and machine's `door_version`.
 
 **Commit**: `test: capture the -j documents of status and list before slice 269`
 

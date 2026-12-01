@@ -1,0 +1,29 @@
+{
+  "programs": [
+    {
+      "program": "tools",
+      "concept": null,
+      "members": [
+        "lint"
+      ],
+      "names": {
+        "lint": "lint"
+      }
+    },
+    {
+      "program": "trading",
+      "concept": {
+        "member": "data",
+        "path": "project-documents/user/000-concept.trading.md"
+      },
+      "members": [
+        "data",
+        "ui"
+      ],
+      "names": {
+        "data": "trading-data",
+        "ui": "trading-ui"
+      }
+    }
+  ]
+}

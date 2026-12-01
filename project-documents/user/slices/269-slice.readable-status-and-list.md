@@ -315,7 +315,7 @@ Color at a terminal: section titles as today, table headers bold, rules dim, `âœ
 
 ### Technical Requirements
 
-- `-j` output of `status` and of `list members`, `programs`, `dependencies` and `standing` is byte-for-byte what it was, checked against documents captured before the first change. One value differs: `hub_door_version` reads 5, and the comparison substitutes it. The fixture's sessions and machines are written at `DOOR_VERSION`, so no `behind` value changes.
+- `-j` output of `status` and of `list members`, `programs`, `dependencies` and `standing` is byte-for-byte what it was, checked against documents captured before the first change. One value differs, the door version, which reads 5 in three places: `hub_door_version`, each session's `door_version` and each machine's `door_version`. The comparison substitutes those three by field path. The fixture's sessions and machines are written at `DOOR_VERSION`, so no `behind` value changes.
 - Every `add_parser` call in `cli/` goes through the help helper, asserted by a test that walks the parser tree.
 - Format, lint, typecheck and the full test suite pass. Source files stay near 300 lines; `waiting.py` (346 today) gets shorter as `settled` leaves it.
 
