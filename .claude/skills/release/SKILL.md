@@ -35,7 +35,23 @@ For a patch, state the chosen version in one line and proceed.
 4. Run `uv run ruff check .`, `uv run ruff format --check .`, `uv run pyright`, `uv run pytest`. Any failure stops the release; CI would block the publish anyway. These only check: if formatting or lint fails, stop, fix it in its own commit, and start the release again.
 5. Commit: `package: bump version to X.Y.Z`.
 
-## 5. Tag and push
+## 5. Delete a failed release's tag
+
+A tag whose CI failed before publishing is replaced by this release, so remove it before tagging. Check the tag for the version you started from (the `version` in `pyproject.toml` before step 4), with `gh run list --workflow ci.yml --branch v<that version> --json status,conclusion`. Skip this step if the tag does not exist or its run succeeded. If its run is still going, stop.
+
+If its run failed or was cancelled, check PyPI first, with `curl -s -o /dev/null -w '%{http_code}' https://pypi.org/pypi/amoeba-ai/<that version>/json`:
+
+- 200 (published): keep the tag.
+- 404 (not found): delete it on the remote and locally. Invoking this skill is the user's request to delete it.
+
+  ```
+  git push origin --delete refs/tags/v<that version>
+  git tag -d v<that version>
+  ```
+
+- Anything else: stop. It does not show the version is missing.
+
+## 6. Tag and push
 
 Invoking this skill is the user's request to push.
 
@@ -45,7 +61,7 @@ git push
 git push --tags
 ```
 
-## 6. Watch CI
+## 7. Watch CI
 
 The `publish` job in `.github/workflows/ci.yml` runs only on the tag and needs `check` to pass. A red `check` means nothing publishes, silently. A tag alone is not a release: it is not done until PyPI shows the new version.
 
@@ -59,7 +75,7 @@ Start a loop via the `loop` skill with a 5 minute interval and this check:
 
 Always stop the loop yourself when it resolves either way.
 
-## 7. Update the live install
+## 8. Update the live install
 
 Once PyPI shows the new version, put it on this machine. From the main checkout:
 
