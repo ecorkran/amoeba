@@ -14,8 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.15] - 2026-11-30
+
 ### Added
 
+- `scripts/hub_setup.py` and `docs/hub-setup.md`: one command builds and starts a hub in Docker and prints join lines.
 - Slice 269: `amoeba status --all` lists each unplaced run and the other runs, as `list --all` used to.
 
 ### Changed

@@ -12,6 +12,9 @@ dateUpdated: 20261130
 
 ## 20261130
 
+### Release 0.2.15
+Slice 269 (readable status and list, door version 5) and the hub setup script and runbook.
+
 
 **p6: devlog-4**
 - branch-0:branch-0: PASS
