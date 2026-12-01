@@ -1,5 +1,5 @@
-"""``status``'s client part asks ``open_runs`` first, and stops there when it fails
-(slice 262, D9)."""
+"""``status``'s client part asks ``open_runs`` once its directory's lookup has
+answered, and stops when it fails (slice 262, D9; slice 269, D7)."""
 
 from __future__ import annotations
 

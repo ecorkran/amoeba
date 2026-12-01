@@ -36,6 +36,7 @@ PUSH = "demo-push-3"
 RUNNING = "run-20261111-p6-fe470d63"
 NULL_DIRECTORY_PAUSED = "run-20261105-p6-7dc230a3"
 NULL_DIRECTORY_FAILED = "run-20261105-effort-compact-acbbe8e8"
+SHORT_BUSY_SECONDS = 1.0
 
 
 @pytest.fixture
@@ -269,7 +270,12 @@ def test_no_store_transaction_is_open_while_sq_is_asked(
     store: Store, tmp_path: Path, core_dir: Path
 ) -> None:
     def list_runs() -> list[ListedRun]:
-        with store.write():  # fails if status still held a transaction open
+        # Its own connection: the listing runs on a gather thread (269 D7), and the
+        # write fails as busy if status held a write transaction open across it.
+        with (
+            Store.open(store.path, busy_timeout_seconds=SHORT_BUSY_SECONDS) as other,
+            other.write(),
+        ):
             return []
 
     deps = status_deps(tmp_path, cf=FakeCf({core_dir: CORE}), runs=[])

@@ -35,7 +35,7 @@ from operations.set_up_support import DIRECTORY, FakeCf
 from amoeba.operations.deps import RUN_POLL_TIMEOUT_SECONDS, Deps
 from amoeba.operations.here import ORIGIN_READ_TIMEOUT_SECONDS
 from amoeba.operations.names import OperationName
-from amoeba.operations.run_gather import RUNS_GATHER_SECONDS
+from amoeba.operations.run_lookups import RUNS_GATHER_SECONDS
 from amoeba.operations.wake import WAKE_BOUND_SECONDS
 from amoeba.store.store import BUSY_TIMEOUT_SECONDS, Store
 from amoeba.store.vocabulary import Door
@@ -53,8 +53,8 @@ from amoeba.wiring_steps import AFTER_STEP_BOUND_SECONDS
 #: The worst case of each start operation that is not a message operation, from the
 #: constants that bound its client part, plus the start trigger (see the docstring).
 _RUNS_VIEW_SECONDS = (
-    CF_GET_TIMEOUT_SECONDS  # the caller's directory
-    + RUN_POLL_TIMEOUT_SECONDS  # the sq listing
+    # The caller's directory and the sq listing run at the same time (269 D7).
+    max(CF_GET_TIMEOUT_SECONDS, RUN_POLL_TIMEOUT_SECONDS)
     + RUNS_GATHER_SECONDS  # every directory lookup shares this
     + CF_GET_TIMEOUT_SECONDS  # one lookup that starts just before it ends
 )
@@ -215,8 +215,7 @@ def test_the_other_operations_with_a_worst_case_here_are_no_message_operation() 
 def test_the_runs_view_is_bounded_by_time_not_by_directory_count() -> None:
     """One more run directory adds no time: the gather's own limit is in the figure."""
     assert OTHER_START_WORST_CASE_SECONDS[OperationName.STATUS] == (
-        CF_GET_TIMEOUT_SECONDS
-        + RUN_POLL_TIMEOUT_SECONDS
+        max(CF_GET_TIMEOUT_SECONDS, RUN_POLL_TIMEOUT_SECONDS)
         + RUNS_GATHER_SECONDS
         + CF_GET_TIMEOUT_SECONDS
         + AFTER_STEP_BOUND_SECONDS

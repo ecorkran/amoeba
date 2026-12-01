@@ -207,25 +207,27 @@ Each implementation task ends with `uv run ruff format`, `uv run ruff check`, `u
 
 **Commit**: `feat: print the requests, rejected calls and status --all views as tables`
 
-- [ ] **Task 15: The concurrent gather (D7)** (effort 4)
-  - [ ] In `operations/run_gather.py` add `GATHER_WORKERS: Final = 8` and one function the placement calls for an operation that needs both `here` and `runs` (status), taking the directory, `Deps`, a callable that makes the `open_runs` step, and the worker count. On one `ThreadPoolExecutor`, in D7's order:
-    1. [ ] Submit `project_of` for the working directory and `deps.list_runs`.
-    2. [ ] Wait for the `cf get`; turn it into `here` as `gather_caller` does (a failure raises `ContextForgeError`; factor the shared conversion out of `operations/here.py`, do not copy it).
-    3. [ ] Call the `open_runs` callable on the main thread (the store connection stays on its thread).
-    4. [ ] Wait for the listing; a `RunListProblem` gives today's listing-problem document.
-    5. [ ] Build the distinct run directories on the main thread, leave out the working directory (reuse its `project_of` outcome), submit one lookup each; `RUNS_GATHER_SECONDS` starts at this submit, and a lookup that would start after it is spent is recorded failed with today's text.
-  - [ ] When the main thread raises, shut the pool down with `cancel_futures=True` and wait. `gather_runs` takes the worker count as an argument; `gather_machine_runs` passes `GATHER_WORKERS`. If `run_gather.py` passes ~300 lines, move `_Lookups` to `operations/run_lookups.py`.
-  - [ ] `wiring_gather.gather_values` uses it when `needed.runs`; operations that need only `here` are unchanged. Update `tests/operations/status_placed.py` to call the same function. The hub still imports none of this (`tests/test_import_boundaries.py`).
-  - [ ] `tests/test_message_timing.py`: `STATUS`'s worst case becomes `max(CF_GET_TIMEOUT_SECONDS, RUN_POLL_TIMEOUT_SECONDS) + RUNS_GATHER_SECONDS + CF_GET_TIMEOUT_SECONDS + AFTER_STEP_BOUND_SECONDS`, since the working-directory lookup and the listing now overlap (mechanical).
-  - [ ] Make test fakes for `cf_run` and `list_runs` safe across threads (`FakeCf.calls` appends are; a fake asserting call order asserts the set instead).
-- [ ] **Task 15 tests: `tests/operations/test_run_gather.py` and a new `test_gather_concurrent.py`**
-  - [ ] Concurrency without wall-clock: the working directory's fake `cf` waits on an `Event` that the fake listing sets (with a timeout that fails the test), so a sequential gather fails.
-  - [ ] The working directory is also a run's directory: one `cf get` for it. Two runs in one directory: one `cf get`.
-  - [ ] One run directory's lookup fails and another's times out (`CfAnswer.FAILS`, `CfAnswer.TIMES_OUT`) while the others answer: each failure is recorded with today's text and the other directories are projects.
-  - [ ] The working-directory `cf get` fails while `sq` runs: `ContextForgeError`, no `open_runs` call, no run-directory lookup.
-  - [ ] `open_runs` refused while `sq` runs: the refusal raises once `sq` ends, no run-directory lookup. The `sq` listing fails: the listing problem, no run-directory lookup.
-  - [ ] Nine distinct directories with eight workers: all nine looked up. With one worker, a lookup due after `RUNS_GATHER_SECONDS` is recorded failed with today's text (move the existing budget test to one worker).
-  - [ ] `test_status_open_runs.py` (STATUS) still asks `open_runs` once, after the working-directory lookup. `tests/test_json_unchanged_269.py` passes.
+- [x] **Task 15: The concurrent gather (D7)** (effort 4)
+  - [x] In `operations/run_gather.py` add `GATHER_WORKERS: Final = 8` and one function the placement calls for an operation that needs both `here` and `runs` (status), taking the directory, `Deps`, a callable that makes the `open_runs` step, and the worker count. On one `ThreadPoolExecutor`, in D7's order:
+    1. [x] Submit `project_of` for the working directory and `deps.list_runs`.
+    2. [x] Wait for the `cf get`; turn it into `here` as `gather_caller` does (a failure raises `ContextForgeError`; factor the shared conversion out of `operations/here.py`, do not copy it).
+    3. [x] Call the `open_runs` callable on the main thread (the store connection stays on its thread).
+    4. [x] Wait for the listing; a `RunListProblem` gives today's listing-problem document.
+    5. [x] Build the distinct run directories on the main thread, leave out the working directory (reuse its `project_of` outcome), submit one lookup each; `RUNS_GATHER_SECONDS` starts at this submit, and a lookup that would start after it is spent is recorded failed with today's text.
+  - [x] When the main thread raises, shut the pool down with `cancel_futures=True` and wait. `gather_runs` takes the worker count as an argument; `gather_machine_runs` passes `GATHER_WORKERS`. If `run_gather.py` passes ~300 lines, move `_Lookups` to `operations/run_lookups.py`.
+  - [x] `wiring_gather.gather_values` uses it when `needed.runs`; operations that need only `here` are unchanged. Update `tests/operations/status_placed.py` to call the same function. The hub still imports none of this (`tests/test_import_boundaries.py`).
+  - [x] `tests/test_message_timing.py`: `STATUS`'s worst case becomes `max(CF_GET_TIMEOUT_SECONDS, RUN_POLL_TIMEOUT_SECONDS) + RUNS_GATHER_SECONDS + CF_GET_TIMEOUT_SECONDS + AFTER_STEP_BOUND_SECONDS`, since the working-directory lookup and the listing now overlap (mechanical).
+  - [x] Make test fakes for `cf_run` and `list_runs` safe across threads (`FakeCf.calls` appends are; a fake asserting call order asserts the set instead).
+  - Note: the one function the placement calls is `gather_machine_runs(directory, deps, open_runs)`; it passes `GATHER_WORKERS` to `gather_runs`, which takes the worker count. The lookups and `RUNS_GATHER_SECONDS` moved to `operations/run_lookups.py`, added to the client-part modules in `tests/test_import_boundaries.py` and to the design's component table.
+  - Note: reversed by D7: `test_no_store_transaction_is_open_while_sq_is_asked` now writes from its own store connection, since the listing runs on a gather thread.
+- [x] **Task 15 tests: `tests/operations/test_run_gather.py` and a new `test_gather_concurrent.py`**
+  - [x] Concurrency without wall-clock: the working directory's fake `cf` waits on an `Event` that the fake listing sets (with a timeout that fails the test), so a sequential gather fails.
+  - [x] The working directory is also a run's directory: one `cf get` for it. Two runs in one directory: one `cf get`.
+  - [x] One run directory's lookup fails and another's times out (`CfAnswer.FAILS`, `CfAnswer.TIMES_OUT`) while the others answer: each failure is recorded with today's text and the other directories are projects.
+  - [x] The working-directory `cf get` fails while `sq` runs: `ContextForgeError`, no `open_runs` call, no run-directory lookup.
+  - [x] `open_runs` refused while `sq` runs: the refusal raises once `sq` ends, no run-directory lookup. The `sq` listing fails: the listing problem, no run-directory lookup.
+  - [x] Nine distinct directories with eight workers: all nine looked up. With one worker, a lookup due after `RUNS_GATHER_SECONDS` is recorded failed with today's text (move the existing budget test to one worker).
+  - [x] `test_status_open_runs.py` (STATUS) still asks `open_runs` once, after the working-directory lookup. `tests/test_json_unchanged_269.py` passes.
 
 **Commit**: `feat: run status's cf and sq calls at the same time`
 

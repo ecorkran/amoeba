@@ -11,10 +11,12 @@ import pytest
 from fake_sq import RUN_FILE, SQUADRON_FIXTURES
 from store.question_support import NOW
 
-from amoeba.operations import run_gather
+from amoeba.operations import run_lookups
 from amoeba.operations.calls_log import append_call, result_entry
-from amoeba.operations.run_gather import gather_runs, scratch_roots
+from amoeba.operations.run_gather import GATHER_WORKERS, gather_runs, scratch_roots
 from amoeba.operations.runs_document import PAUSED_STATUS, LookupKind, RunsDocument
+from amoeba.operations.steps.models_runs import OpenRunsReply
+from amoeba.upstream.context_forge.cli_call import CfRun
 from amoeba.upstream.squadron.run_list import PAUSED_STATUS as LIST_PAUSED_STATUS
 from amoeba.upstream.squadron.run_list import ListedRun, RunListProblem
 from operations.status_support import CfAnswer, FakeCf, in_directory, recorded_run
@@ -24,6 +26,7 @@ RUNNING = "run-20261111-p6-fe470d63"
 FAILED = "run-20261110-p6-9ea18232"
 COMPLETED = "run-20261106-tasks-plan-711d0fe6"
 CF_ID = "cf-forge"
+PRUNE_DAYS = 30
 
 
 class _Rig:
@@ -31,28 +34,49 @@ class _Rig:
         self.runs_dir = tmp_path / "runs"
         self.calls_dir = tmp_path / "calls"
         self.scratch = tmp_path / "answering"
+        #: The gather's working directory: no project, and no run is in it.
+        self.here = tmp_path / "here"
         self.runs_dir.mkdir()
         self.scratch.mkdir()
+        self.here.mkdir()
         self.time = 0.0
 
     def clock(self) -> float:
         return self.time
 
-    def gather(
+    def gather(  # noqa: PLR0913 - the gather's edges a test varies
         self,
         listing: list[ListedRun] | RunListProblem,
-        cf: object,
+        cf: CfRun,
         open_run_ids: Sequence[str] = (),
+        *,
+        scratch_dirs: Sequence[Path] | None = None,
+        workers: int = GATHER_WORKERS,
     ) -> RunsDocument:
+        """The runs document, with ``cf`` answering for the run directories only."""
+        own = FakeCf({self.here: CfAnswer.NOT_A_PROJECT})
+
+        def run(
+            argv: Sequence[str], **kwargs: object
+        ) -> subprocess.CompletedProcess[str]:
+            chosen = own if kwargs["cwd"] == self.here else cf
+            return chosen(argv, **kwargs)
+
         return gather_runs(
+            directory=self.here,
             list_runs=lambda: listing,
-            run=cf,  # pyright: ignore[reportArgumentType]
+            run=run,
             runs_dir=self.runs_dir,
             calls_dir=self.calls_dir,
-            scratch_dirs=(self.scratch,),
+            scratch_dirs=(self.scratch,) if scratch_dirs is None else scratch_dirs,
             clock=self.clock,
-            open_run_ids=open_run_ids,
-        )
+            open_runs=lambda: OpenRunsReply(
+                run_ids=tuple(open_run_ids),
+                answering_run_ids=(),
+                prune_after_days=PRUNE_DAYS,
+            ),
+            workers=workers,
+        ).runs
 
     def write_run_file(self, run_id: str) -> None:
         shutil.copy(SQUADRON_FIXTURES / RUN_FILE, self.runs_dir / f"{run_id}.json")
@@ -186,7 +210,7 @@ def test_once_the_gather_time_is_spent_the_remaining_directories_say_so(
     first, second, third = _directories(tmp_path, "one", "two", "three")
     for run_id in (PAUSED, "demo-push-3", "amoeba-20261110T150234Z-8bf24f09cfbb"):
         rig.write_run_file(run_id)
-    monkeypatch.setattr(run_gather, "RUNS_GATHER_SECONDS", 15.0)
+    monkeypatch.setattr(run_lookups, "RUNS_GATHER_SECONDS", 15.0)
     answers = FakeCf({first: CF_ID, second: CF_ID, third: CF_ID})
 
     def slow(argv: Sequence[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
@@ -199,7 +223,8 @@ def test_once_the_gather_time_is_spent_the_remaining_directories_say_so(
         in_directory(recorded_run("amoeba-20261110T150234Z-8bf24f09cfbb"), third),
     ]
 
-    document = rig.gather(listing, slow)
+    # One worker, so each lookup starts after the one before it has taken its time.
+    document = rig.gather(listing, slow, workers=1)
 
     kinds = [run.lookup.kind for run in document.open_runs]
     assert kinds == [LookupKind.PROJECT, LookupKind.PROJECT, LookupKind.FAILED]
@@ -225,13 +250,10 @@ def test_a_run_under_the_legacy_answering_directory_is_left_out_with_no_cf_call(
     legacy.mkdir(parents=True)
     cf = FakeCf({})
 
-    document = gather_runs(
-        list_runs=lambda: [in_directory(recorded_run(PAUSED), legacy)],
-        run=cf,  # pyright: ignore[reportArgumentType]
-        runs_dir=rig.runs_dir,
-        calls_dir=rig.calls_dir,
+    document = rig.gather(
+        [in_directory(recorded_run(PAUSED), legacy)],
+        cf,
         scratch_dirs=scratch_roots(rig.scratch, tmp_path / "legacy"),
-        clock=rig.clock,
     )
 
     assert document.open_runs == ()

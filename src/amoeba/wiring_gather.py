@@ -87,13 +87,18 @@ def gather_values(
             return gathered
         return ClientValues(here=gathered)
     here = None
-    if needed.here is HereKind.CALLER:
-        here = gather_caller(_required(name, directory), deps.cf_run)
     runs = None
     open_runs = None
     if needed.runs:
-        open_runs = steps.run(OPEN_RUNS, OpenRunsRequest())
-        runs = gather_machine_runs(deps, open_runs.run_ids)
+        # It needs the caller too: those calls run at the same time (269 D7).
+        gathered = gather_machine_runs(
+            _required(name, directory),
+            deps,
+            lambda: steps.run(OPEN_RUNS, OpenRunsRequest()),
+        )
+        here, runs, open_runs = gathered.here, gathered.runs, gathered.open_runs
+    elif needed.here is HereKind.CALLER:
+        here = gather_caller(_required(name, directory), deps.cf_run)
     return ClientValues(
         here=here,
         runs=runs,

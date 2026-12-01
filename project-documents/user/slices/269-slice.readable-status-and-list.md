@@ -85,7 +85,7 @@ The programs column for a member in several programs belongs to whichever of 267
 | `cli/render/listing.py`, `here.py` (new) | The bare-`list` renderer (members table and Settled), and the `Here` line it shares with `status`. |
 | `operations/list_view.py` | The default view becomes `DefaultListView` (D5). It no longer calls `status`. `ListResult` is deleted. |
 | `operations/served.py`, `wiring_results.py`, `cli/render/dispatch.py`, `amoeba/wiring_gather.py`, `amoeba/wiring_steps.py` | The readers of `ListResult` (D5). |
-| `operations/run_gather.py`, `amoeba/wiring_gather.py` | The gather runs its calls on a thread pool (D7). |
+| `operations/run_gather.py`, `run_lookups.py` (new), `amoeba/wiring_gather.py` | The gather runs its calls on a thread pool (D7); the run directories' lookups moved to `run_lookups.py`. |
 | `client/call.py` | The door-version refusal names the side that is behind (D6). |
 | `cli/help_format.py` (new) | One `argparse.HelpFormatter` subclass and one helper every registration uses to make a parser (D8). |
 | `wire/times.py` | `DOOR_VERSION` 4 → 5 (D6). |

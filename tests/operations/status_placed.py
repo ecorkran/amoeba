@@ -1,7 +1,8 @@
 """``status`` and ``list_view`` as the placement calls them: the client part first
-(one ``cf get`` of the directory, and the machine's runs), then the operation on the
-gathered ``here`` and ``runs`` (slice 261, D5, D11). Tests import these in place of the
-operations, keeping the shape ``directory=...``.
+(for ``status`` the same gather: the directory's ``cf get`` and the machine's runs),
+then the operation on the gathered ``here`` and ``runs`` (slice 261, D5, D11; 269,
+D7). Tests import these in place of the operations, keeping the shape
+``directory=...``.
 
 ``list_view`` gathers only ``here``, and only for the default view; it prunes nothing
 (the after-step does).
@@ -34,19 +35,19 @@ def status(
     directory: Path,
     deps: Deps,
 ) -> StatusResult:
-    here = gather_caller(directory, deps.cf_run)
-    opened = open_runs_of(store, deps.clock())
-    runs = gather_machine_runs(deps, opened.run_ids)
+    gathered = gather_machine_runs(
+        directory, deps, lambda: open_runs_of(store, deps.clock())
+    )
     result = status_module.status(
         store,
         config,
         document,
-        here=here,
-        runs=runs,
+        here=gathered.here,
+        runs=gathered.runs,
         clock=deps.clock,
         door_version=DOOR_VERSION,
     )
-    return pruned_status(result, deps, opened)
+    return pruned_status(result, deps, gathered.open_runs)
 
 
 def list_view(
