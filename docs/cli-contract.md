@@ -1339,18 +1339,46 @@ On a **hub home** (the config home holds `hub.yaml`) every command that opens th
 local store, and `amoeba join`, refuse with `HubHomeError` / `JoinError`: the hub's
 store is served by `amoeba hub serve`, never written behind the door.
 
-### `amoeba join LINE [--set-aside-local] [-j]`
+### `amoeba join ADDRESS --id MACHINE [--code CODE] [--set-aside-local] [-j]`
 
-`LINE` is `<address>,<fingerprint>,<token>`, printed by `amoeba hub invite <machine>`.
-It fetches the hub's certificate, checks its fingerprint against the line, saves it,
-makes one `hello` call and writes the client file. Re-running it on a joined machine
-replaces the token. With `--set-aside-local` the local store is marked closed, copied to
-`amoeba.sqlite3.set-aside-<UTC stamp>` and the original deleted; its path is printed.
-Without the flag a local store makes `join` refuse (`JoinError`). A stopped `join` is
-finished by running the same command again, or ended by `amoeba leave`.
+`ADDRESS` is `host:port`, or a host alone, which gets the default port 8443 (an IPv6
+host is written in brackets; more than one colon without brackets is a `JoinError`).
+`MACHINE` is the name `amoeba hub invite <machine>` made on the hub, and `CODE` is the
+one-time code that command printed (eight characters of Crockford's base-32 alphabet,
+typed with or without the hyphen and in either case; `O` reads as `0`, `I` and `L` as
+`1`). Without `--code` and with a terminal on stdin, `join` writes `code: ` to stderr
+and reads one line, echoed; with no terminal, or at end of input, it is a usage error
+naming `--code`. `--id` and `--code` are checked before any network call, and a bad
+`--id` or `--code` or a missing code is exit 2 whatever the local state.
+
+It fetches the hub's certificate and keeps it, then proves it holds the code to the hub
+over a connection pinned to that certificate (`POST /join`; the code itself is never
+sent, and the hub proves in its reply that it holds it too), receives its token, makes
+one `hello` call and writes the client file (`address` as `host:port`, `machine`,
+`token`). The code is good for one join: it ends when it is used, after five wrong
+tries, or at the time `invite` printed. Re-running `join` on a joined machine takes a
+new code from `invite` and replaces the token. With `--set-aside-local` the local store
+is marked closed, copied to `amoeba.sqlite3.set-aside-<UTC stamp>` and the original
+deleted; its path is printed. Without the flag a local store makes `join` refuse
+(`JoinError`). A stopped `join` is finished by `amoeba hub invite <machine>` on the hub
+and the same command with the new code, or ended by `amoeba leave`.
+
+Every refusal of the code is one message, `join_refused`: "the hub did not accept the
+code for `<machine>`: it was mistyped, has expired, was already used, or was replaced.
+Type it again, or run `amoeba hub invite <machine>` on the hub for a new code." The
+cause (`unknown_machine`, `no_code`, `expired`, `wrong_code`, `tries_used_up`) is only
+in the hub's log. A hub from before slice 270 has no join route; the error says it
+must be upgraded.
+
+After the code has passed, the code is spent. A later failure (`hello`, the set-aside)
+leaves the previous certificate and client file as they were, writes no client file and
+ends the error with a second line, which `amoeba` prints under the `error:` line:
+`The code was used. Run `amoeba hub invite <machine>` on the hub for a new one before
+trying again.` The token that was made stays on the hub until that `invite` ends it.
 
 Text: `joined the hub at <address> as <machine>`, then the set-aside path when there is
-one. `-j`: `{"machine", "address", "set_aside"}`.
+one. `-j`: `{"machine", "address", "set_aside"}`. The prompt goes to stderr, so `-j`
+output on stdout stays one JSON document.
 
 ### `amoeba join --address HOST:PORT [-j]`
 
@@ -1377,10 +1405,10 @@ local store's closed mark was cleared":
 
 | Error | Exit | When |
 |---|---|---|
-| `JoinError` | 3 | A join line that does not parse; a fingerprint that does not match (saves nothing; the token was not sent); a local store without `--set-aside-local`; a hub home; `--address` with no client file |
+| `JoinError` | 3 | An address that does not parse; `join_refused` (the code was mistyped, expired, used or replaced: saves nothing); a hub that proves it does not hold the code (saves nothing); a local store without `--set-aside-local`; a hub home; `--address` with no client file. After the code has passed, the message gains the line that the code was used and `amoeba hub invite <machine>` makes a new one |
 | `StoreRelocateError` | 3 | (also, as above) a set-aside store beside a store `join` did not make: the message names both files and says to run `amoeba leave` |
 | `AdoptStoreError` | 3 | `amoeba adopt` (slice 264): the store holds a machine other than `local`, or its copy for the hub could not be made or read; the message names the copy |
-| `ClientFileError` | 3 | The client file is readable by others (the message gives `chmod 600`), has a missing or unknown key, or the saved certificate is missing (join again with a new line) |
+| `ClientFileError` | 3 | The client file is readable by others (the message gives `chmod 600`), has a missing or unknown key, or the saved certificate is missing (join again with a new code from `amoeba hub invite`) |
 | `HubUnreachableError` | 3 | No reply within the retry time (30 s), or nothing at the address speaks TLS; a writing call adds that its outcome is unknown and what to run |
 | `HubCertificateError` | 3 | The hub did not present the saved certificate; never retried |
 | `HubRefusedError` | 3 | The hub refused the call; the message holds the hub's address, the code and its text. For another door version it holds both versions and names the side to upgrade: below the hub's, this client, with `uv tool install --force amoeba-ai`; above it, the hub; neither when the reply states no version. `bad_token` adds `hub invite` and `join`. The adoption's refusals (slice 264): `hub_not_empty` (409) and `schema_differs` (409), which `amoeba adopt` prints as a rejection (exit 1) and every other command reports here, and `copy_damaged` (422: the uploaded copy's SHA-256, a row count or its schema check failed; the hub's store is untouched) |
@@ -1388,16 +1416,18 @@ local store's closed mark was cleared":
 | `StepReplyError` | 3 | A step's reply did not fit its model (slice 262): names the step and the field, and for a writing step says the hub applied it |
 | `LocalStoreClosedError` | 3 | A command found the machine joined, or a local store set aside for a hub |
 
-### `amoeba adopt LINE [-j]`
+### `amoeba adopt ADDRESS --id MACHINE [--code CODE] [-j]`
 
-Hands this machine's local store to an **empty** hub and joins the hub (slice 264). `LINE`
-is the join line `amoeba hub invite <machine>` prints. It runs, in order:
+Hands this machine's local store to an **empty** hub and joins the hub (slice 264).
+`ADDRESS`, `--id` and `--code` are as for `join` (the code is the one `amoeba hub invite
+<machine>` prints, and the prompt and its usage errors are the same). It runs, in order:
 
 1. Looks at the laptop and writes nothing: a home with `hub.yaml` is `HubHomeError`
    (exit 3); the other cases are rejections (below).
 2. Reads the local `config.yaml`. A file that is missing (the message names
    `amoeba init`) or does not load is `ConfigError`, exit 3, before the hub is called.
-3. Fetches and checks the hub's certificate and calls `hello`, as `join` does.
+3. Fetches the hub's certificate, makes the code exchange and calls `hello`, as `join`
+   does. From here the code is spent.
 4. `adopt_begin`: sends this release's schema version and the config text. The hub
    refuses unless it holds no record and is on the same schema, and writes the
    config as its own `config.yaml`.
@@ -1415,7 +1445,7 @@ store meanwhile waits the store's busy time (5 s) and then fails with `StoreBusy
 exit 3; one that gets the lock after the mark fails with `LocalStoreClosedError`.
 Only the `local` machine's records are carried: a store that holds any other machine is
 `AdoptStoreError`. The laptop's own `sessions`, `machine_runs` and `call_results` are
-not carried, and the machine on the hub is the name in the join line.
+not carried, and the machine on the hub is the name given with `--id`.
 
 The handed-over store stays at the store path with the mark; `amoeba leave` puts the
 machine back on it. Text: `adopted: ...`, the table counts, `the hub's config.yaml:
@@ -1432,12 +1462,17 @@ file, now this one) and `counts` is each record table's row count.
 |---|---|---|
 | `already_joined` | the machine has a client file | the hub; `amoeba leave` first |
 | `no_store` | no store at the store path | `amoeba join`; for a store set aside by `join --set-aside-local`, that file and `amoeba leave` |
-| `store_closed` | the store holds the closed mark | the hub in the mark; `amoeba join <line> --set-aside-local` and `amoeba leave` |
-| `hub_not_empty` | the hub holds a record (from `adopt_begin`, before the store is opened) | every table with rows and its count, and both ways on: `amoeba join <line> --set-aside-local` keeps the hub's records, `amoeba hub empty --yes` on the hub machine keeps the laptop's |
+| `store_closed` | the store holds the closed mark | the hub in the mark; `amoeba join <address> --id <machine> --set-aside-local` and `amoeba leave` |
+| `hub_not_empty` | the hub holds a record (from `adopt_begin`, before the store is opened) | every table with rows and its count, and both ways on: `amoeba join <address> --id <machine> --set-aside-local` keeps the hub's records, `amoeba hub empty --yes` then `amoeba hub invite <machine>` on the hub machine keeps the laptop's |
 | `schema_differs` | the hub's schema version is not this release's | both versions and the side to upgrade |
 
-**Exit 3** (operational): `HubHomeError`; `JoinError` (a line that does not parse, a
-fingerprint that does not match); `ConfigError`; `AdoptStoreError` (other machines in
+`hub_not_empty` and `schema_differs` come after the code exchange, so their message ends
+with the sentence that the code was used and `amoeba hub invite <machine>` makes a new
+one. The rejections above them are checked before the hub is called, so they spend no
+code.
+
+**Exit 3** (operational): `HubHomeError`; `JoinError` (an address that does not parse,
+a refused code); `ConfigError`; `AdoptStoreError` (other machines in
 the store, or the copy could not be made or read: the message names the copy's path);
 `HubUnreachableError` (no reply within the retry time, or an upload not finished in
 `ADOPT_UPLOAD_SECONDS`: the message names the size, the time allowed and the ways on);
@@ -1446,17 +1481,21 @@ codes in the table above). A failure before the hub has loaded rolls the lock's
 transaction back and deletes the copy: the laptop is on its own store and the same
 command is run again.
 
-**A cut-off.** The hub loaded and the command was killed before the mark: `adopt`
-again is `hub_not_empty`; run `amoeba hub empty --yes` on the hub, then `adopt` again.
-Killed after the mark: every write names the hub (`LocalStoreClosedError`) while a read
-(`list`, the stand-in hook) still shows the store as it was handed over;
-`amoeba join <line> --set-aside-local` finishes joining, or `amoeba leave` goes back.
+**A cut-off.** The code is spent by the time the store is copied, so each recovery
+starts with a new one: run `amoeba hub invite <machine>` on the hub first. The hub
+loaded and the command was killed before the mark: `adopt` again is `hub_not_empty`;
+run `amoeba hub empty --yes` on the hub, then `amoeba hub invite <machine>`, then
+`adopt` again with the new code. Killed after the mark: every write names the hub
+(`LocalStoreClosedError`) while a read (`list`, the stand-in hook) still shows the
+store as it was handed over; `amoeba hub invite <machine>` and then
+`amoeba join <address> --id <machine> --set-aside-local` finishes joining, or
+`amoeba leave` goes back.
 After `amoeba leave` the same hub is not empty, so `adopt` is `hub_not_empty`.
 
 **The closed mark's two texts** (`LocalStoreClosedError`, from the mark's `reason`):
 `handed_over` says the store was handed over to the hub at the address in the mark and
 takes no more writes, and that `amoeba leave` puts the machine back on it or
-`amoeba join <line> --set-aside-local` finishes joining; `loading` (set on a hub's own
+`amoeba join <address> --id <machine> --set-aside-local` finishes joining; `loading` (set on a hub's own
 store while an adoption loads) says an adoption is loading and to run the command again.
 
 ### `amoeba hub ...`
@@ -1475,8 +1514,8 @@ with one stderr line.
 | Command | Does | Exit 1 when | `-j` |
 |---|---|---|---|
 | `amoeba hub serve [--from-backup DIR]` (`DIR` may be relative) | Starts the hub (D14): loads `hub.yaml`, binds the socket, decides the start from what the state directory and `backup_dir` hold, migrates after a pre-migration backup, takes a timed backup if due, serves | — | no |
-| `amoeba hub invite MACHINE` | Makes the machine, or gives an existing one a new token (ending the old one), and prints the join line `<address>,<fingerprint>,<token>`; needs `hub.yaml` for the address and the certificate for the fingerprint | the name is not `[a-z0-9][a-z0-9._-]*`, at most 64 characters | `{"machine", "join_line", "new"}` |
-| `amoeba hub machines` | Lists each machine: name, whether it has a token, last call time, client version and door version; the first line is the hub's own door version, and a machine whose door version differs ends its line with `behind` or `ahead of the hub` | — | a list of `{"name", "has_token", "last_called_at", "client_version", "door_version", "behind"}`; `door_version` is the last one a non-session call recorded, `behind` is true when it differs from the hub's (its sessions cannot take a wake) and both are null when none is recorded |
+| `amoeba hub invite MACHINE` | Makes the machine, or ends an existing one's token at once, and makes a one-time join code (8 characters of Crockford's base-32, printed `K7QM-3XRT`) that is good for `invite_minutes`, one join and five wrong tries; a second `invite` replaces the first code. The token is made when the machine joins. Prints four lines: `machine: <name> (new)` (for an existing machine `(any earlier token or code has ended)`), `on <name> run: amoeba join <address> --id <name>`, `code: <code>`, and `good for one join, until <ISO time> (<n> minutes)`; needs `hub.yaml` for the address and `invite_minutes` | the name is not `[a-z0-9][a-z0-9._-]*`, at most 64 characters | `{"machine", "new", "address", "code", "expires_at"}` |
+| `amoeba hub machines` | Lists each machine: name, whether it has a token, last call time, client version and door version; the first line is the hub's own door version, and a machine whose door version differs ends its line with `behind` or `ahead of the hub`; a machine with a join code that has not ended ends its line with `  code: until <ISO time>` (a read: a code whose time has passed is not shown, and nothing is written) | — | a list of `{"name", "has_token", "last_called_at", "client_version", "door_version", "behind", "code_expires_at"}`; `code_expires_at` is null when no code waits or it has ended; `door_version` is the last one a non-session call recorded, `behind` is true when it differs from the hub's (its sessions cannot take a wake) and both are null when none is recorded |
 | `amoeba hub rm-machine MACHINE` | In one transaction: closes what waits on the machine (its open questions as `machine_removed`, their undelivered answers as `not_delivered`, its unended wakes as `machine_removed`), then deletes the machine, its sessions, its stored runs report and its kept results; its next call is `bad_token`, and a wake wrapper still running there stops its command at its next step. A later `answer` to one of its questions is recorded and `not_delivered` | no such machine | `{"removed"}` |
 | `amoeba hub backup` | Takes a timed backup now and prints its path; safe while the hub serves | — | `{"path"}` |
 | `amoeba hub empty [--yes]` | With no flag changes nothing: prints each table that has rows with its count and says to add `--yes`. With `--yes` takes a timed backup first, prints its path, then in one write transaction deletes every row of every record table and of `sessions`, `call_results` and `adoption`, and prints the counts deleted. Machines, their tokens, the certificate, `config.yaml` and each machine's reported runs are kept, so no machine needs a new invite. Safe while the hub serves; refused (`LocalStoreClosedError`, exit 3) while an adoption is loading. The undo is the restore: stop the hub, move `amoeba.sqlite3` out of the state directory, start it once with `--from-backup <path>` | no flag: always, even when the hub holds no record (then it says so) | `{"emptied", "backup", "counts"}`; `emptied` is false and `backup` null with no flag |

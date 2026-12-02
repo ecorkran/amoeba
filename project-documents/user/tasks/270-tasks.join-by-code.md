@@ -308,14 +308,14 @@ The switch from line to code is one commit: `invite` stops making a token in the
 
 ## 8. Documents (Integration Requirements; effort 2)
 
-- [ ] **8.1 Contracts**
-  - [ ] `docs/cli-contract.md`: `hub invite` (text and JSON), `hub machines` (`code: until`, `code_expires_at`), `join` and `adopt` with address, `--id`, `--code`, the prompt, exit codes, `join_refused`, the code-was-used sentence; no join line
-  - [ ] `docs/config-contract.md`: `invite_minutes` (required, above 0, example 10); `docs/store-contract.md`: prose for the three columns and when they are cleared; `EXPECTED_SCHEMA_VERSION` 16 and the migration list ending at `016_join_by_code.sql`; `token_hash` null also for an invited machine whose code is not yet used; the writers table says `amoeba hub invite` writes a `machines` row or the code columns with the token hash nulled, and gains a row for the join exchange, which writes the token hash and clears the code columns
-- [ ] **8.2 Runbook and examples**
-  - [ ] `docs/hub-setup.md`: invite and join by code; its upgrade section says to add `invite_minutes: 10` to `hub.yaml` before rebuilding, and what a hub started without it prints
-  - [ ] `hub.yaml.example`'s `address` comment, `README.md`, the comment block in `docker/compose.example.yaml`
-  - [ ] `user/architecture/260-arch.the-hub.md` was amended with the design; confirm `grep -n "join line"` there finds only amendment notes
-  - [ ] Success: `grep -rniE "join[_ ]line" src scripts docs README.md docker` finds nothing; checks pass
+- [x] **8.1 Contracts**
+  - [x] `docs/cli-contract.md`: `hub invite` (text and JSON), `hub machines` (`code: until`, `code_expires_at`), `join` and `adopt` with address, `--id`, `--code`, the prompt, exit codes, `join_refused`, the code-was-used sentence; no join line
+  - [x] `docs/config-contract.md`: `invite_minutes` (required, above 0, example 10); `docs/store-contract.md`: prose for the three columns and when they are cleared; `EXPECTED_SCHEMA_VERSION` 16 and the migration list ending at `016_join_by_code.sql`; `token_hash` null also for an invited machine whose code is not yet used; the writers table says `amoeba hub invite` writes a `machines` row or the code columns with the token hash nulled, and gains a row for the join exchange, which writes the token hash and clears the code columns
+- [x] **8.2 Runbook and examples**
+  - [x] `docs/hub-setup.md`: invite and join by code; its upgrade section says to add `invite_minutes: 10` to `hub.yaml` before rebuilding, and what a hub started without it prints
+  - [x] `hub.yaml.example`'s `address` comment, `README.md`, the comment block in `docker/compose.example.yaml`
+  - [x] `user/architecture/260-arch.the-hub.md` was amended with the design; confirm `grep -n "join line"` there finds only amendment notes
+  - [x] Success: `grep -rniE "join[_ ]line" src scripts docs README.md docker` finds nothing; checks pass
 
 **Commit**: `docs: describe join by code in the contracts and the runbook`
 

@@ -401,14 +401,14 @@ one per machine invited with `amoeba hub invite` on a hub. The migration makes n
 | `machine_id` | Key; `AUTOINCREMENT`, so a later rename touches one row. |
 | `name` | Unique; `[a-z0-9][a-z0-9._-]*`, at most 64 characters. |
 | `owner_id` | The owner; not null; references `owners`. |
-| `token_hash` | SHA-256 of the machine's token, hex; unique; null for a machine with no token (`local`). The token itself is never stored. |
+| `token_hash` | SHA-256 of the machine's token, hex; unique; null for a machine with no token (`local`), and for an invited machine whose code is not yet used (`amoeba hub invite` nulls it; the join exchange sets it). The token itself is never stored. |
 | `created_at` | UTC time the machine was made. |
 | `last_called_at` | UTC time of its last call to the hub; null until one. |
 | `client_version` | The package version its last call reported; null until one. A session's tick or exit call does not set it (slice 263). |
 | `door_version` | Migration `014`. The door version its last call reported, an integer; null until one or when the header did not parse. Set with `client_version`. |
-| `invite_key` | Migration `016`. BLOB, nullable: the 32-byte key of the waiting join code; null when none waits. |
-| `invite_expires_at` | Migration `016`. Text, nullable: when the waiting code ends, on the hub's clock. |
-| `invite_wrong_tries` | Migration `016`. Integer, not null, default 0: wrong proofs since the `invite`; the fifth clears the code. |
+| `invite_key` | Migration `016`. BLOB, nullable: the 32-byte key of the waiting join code; null when none waits. Set by `invite`; cleared by the exchange that uses the code, by the wrong try that is the fifth, and by a try made after the end time. |
+| `invite_expires_at` | Migration `016`. Text, nullable: when the waiting code ends, on the hub's clock. Set and cleared with `invite_key`; `hub machines` also reads one at or before now as no code, and writes nothing. |
+| `invite_wrong_tries` | Migration `016`. Integer, not null, default 0: wrong proofs since the `invite`; the fifth clears the code. Set to 0 by `invite` and by the exchange that uses or ends the code. |
 
 ### `machine_runs` (migration `014`, slice 263)
 
@@ -692,14 +692,15 @@ never acts on a request's text.
 One owner, `pm`, is inserted by migration 011 and is the owner of every record. A
 laptop's store has one machine, `local`, made by the local opener on its first open
 (`open_state_store`, never by a migration, so a hub's store gets none). A hub's store
-has one machine per `amoeba hub invite`, made or re-tokened in one transaction; the
+has one machine per `amoeba hub invite`, made or given a new code in one transaction (its token is made when it joins); the
 hub opens its store with `open_hub_store`, which creates no machine and sets no acting
 machine, and `handle_call` sets the calling machine for the one call.
 
 | Writer | Writes |
 |---|---|
 | `open_state_store` | the machine `local` (once) |
-| `amoeba hub invite` | a `machines` row, or a new `token_hash` on an existing one |
+| `amoeba hub invite` | a `machines` row, or the code columns (`invite_key`, `invite_expires_at`, `invite_wrong_tries`) of an existing one, with its `token_hash` nulled in either case |
+| the join exchange (`POST /join`, slice 270) | in one write transaction: a right proof writes the machine's `token_hash` and clears the code columns; a wrong one counts `invite_wrong_tries` and clears the columns at the fifth; a try after the end time clears them |
 | every hub call | `machines.last_called_at` and `client_version` (the touch, committed even when the call is refused); for a writing call, a `call_results` row in the same transaction as the operation |
 | the next call scope | deletes `call_results` rows older than `CALL_RESULT_LIFETIME_SECONDS` |
 | `amoeba hub rm-machine` | in one transaction: closes the machine's open questions as `machine_removed` (detail naming the machine), marks each such answered question's latest answer `not_delivered` and clears its resume claim, ends its unended wakes as `machine_removed`, sets `machine_id` to null on its question and wake rows and `log_stem` to null on its wakes, then deletes its `sessions`, `call_results` and `machine_runs` rows and the machine (slices 262, 263) |

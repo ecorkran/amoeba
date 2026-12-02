@@ -34,7 +34,7 @@ python3 scripts/hub_setup.py --host <host-ip-or-name> --invite <machine> [--invi
 ```
 
 `--host` is the name or IP the other machines use to reach this host. It becomes the
-hub's `address` (`<host>:8443`), and that address goes into every join line, so use one
+hub's `address` (`<host>:8443`), and that address goes into every join command, so use one
 that every client can resolve. Add `--config <path>` to use an existing `config.yaml`
 (for example one copied from a machine that already runs Amoeba). Without it, the hub
 gets Amoeba's starter config.
@@ -52,7 +52,9 @@ What the script does, in order:
 6. Runs `docker compose up -d` and waits up to 180 s for the line
    `amoeba hub: serving on 0.0.0.0:8443`. If the line does not come, it prints the
    hub's log and exits 1.
-7. Prints a join line for each `--invite`.
+7. For each `--invite`, prints the machine's join command and its one-time code
+   (below). The codes end after `invite_minutes` (10 in the example `hub.yaml`), so
+   join soon, or run `amoeba hub invite` again later.
 
 Then:
 
@@ -67,19 +69,31 @@ ordinary `amoeba` commands refuse to run there.
 
 ## Joining a machine
 
-Each join line is `<address>,<fingerprint>,<token>`. The token is that machine's
-credential, so pass it like a password. To make a line later, or a new one for a
-machine whose token was lost (the old token stops working):
+A machine joins with a one-time code. To make one, or a new one for a machine whose
+token was lost or whose code ended (the machine's old token and any earlier code stop
+working at once):
 
 ```bash
 docker exec amoeba-hub-1 amoeba hub invite <machine>
 ```
 
-On the machine joining:
+It prints four lines: the machine, the command to run on it, the code (for example
+`K7QM-3XRT`) and when it ends. The code is good for one join, `invite_minutes`
+minutes, and five wrong tries. It is not a credential once used: the machine's token
+is made at the join and saved in its client file, so the code can be said aloud or sent
+in a message. On the machine joining, run the printed command and type the code at the
+`code:` prompt (or pass `--code`):
 
 ```bash
-amoeba join '<join line>' --set-aside-local
+amoeba join <address> --id <machine> --set-aside-local
 ```
+
+- A refused code is one message whatever the cause (mistyped, expired, used, replaced);
+  the hub's log (`~/amoeba-hub/state/logs/hub/hub.log`) says which, as `cause=...` on
+  the `join_refused` line. Run `amoeba hub invite <machine>` again for a new code.
+- If a join fails after the code was accepted, the message says the code was used:
+  run `amoeba hub invite <machine>` for a new one. `amoeba hub machines` shows a
+  waiting code as `code: until <time>`.
 
 - The hub starts with an empty store. Joining does not copy local data up.
   `--set-aside-local` renames the local store to
@@ -110,6 +124,15 @@ python3 scripts/hub_setup.py --host <same host>
 
 Running the script again rebuilds the image from the new commit and restarts the hub on
 it. Every existing file is kept. The hub takes a backup before it migrates its store.
+
+Release 270 added a required key to `hub.yaml`. Before you rebuild, add
+`invite_minutes: 10` (how long a join code waits; any number above 0) to
+`~/amoeba-hub/config/hub.yaml`. A hub started without it does not start: it prints
+`error: HubConfigError: <path>/hub.yaml: invite_minutes: Field required` (see it
+with `docker compose logs` in `~/amoeba-hub`) and exits. The same
+release also changes `join` and `adopt`: they take the hub's address, `--id <machine>`
+and a code from `amoeba hub invite`, and a hub older than this release cannot be
+joined by code, so upgrade the hub first.
 
 When a release changes the door version, a client and a hub on different door versions
 refuse each other's calls, and the refusal says which side to upgrade. Upgrade the hub

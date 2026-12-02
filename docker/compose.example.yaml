@@ -9,7 +9,7 @@
 # examples in the image (`docker run --rm --entrypoint cat amoeba-hub
 # /usr/share/amoeba/hub.yaml.example`, and the example block of
 # /usr/share/amoeba/config-contract.md), then `docker compose up -d`. Then:
-#   docker exec amoeba-hub-1 amoeba hub invite <machine>     (prints a join line)
+#   docker exec amoeba-hub-1 amoeba hub invite <machine>     (prints a join command and code)
 #
 # The three host directories are under ~/amoeba-hub/, never your own Amoeba config and
 # state directories, so a hub run on a laptop does not turn the laptop's home into a
