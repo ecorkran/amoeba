@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import signal
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -15,6 +16,7 @@ from pathlib import Path
 import live_harness
 import pytest
 from live_harness import PipelineRun, watch_run
+from process_containment import contained_popen
 
 from amoeba.upstream.squadron.run_outcome import (
     PollFailure,
@@ -115,3 +117,27 @@ def test_child_of_a_launcher_that_exited_by_itself_is_killed(
     while _is_alive(orphan_pid) and time.monotonic() < deadline:
         time.sleep(0.05)
     assert not _is_alive(orphan_pid)
+
+
+def test_killing_a_session_whose_launcher_already_exited_is_not_an_error() -> None:
+    # Not waited on, so it is still in the process table when the kill arrives (macOS
+    # answers EPERM for that; Linux signals it).
+    launcher = contained_popen(EXITS_AT_ONCE, start_new_session=True)
+    deadline = time.monotonic() + 10
+    while not _has_exited(launcher.pid) and time.monotonic() < deadline:
+        time.sleep(0.01)
+    try:
+        live_harness._kill_session(launcher.pid)  # pyright: ignore[reportPrivateUsage]
+    finally:
+        launcher.wait()
+
+
+def _has_exited(pid: int) -> bool:
+    """Whether ``ps`` shows the process as a zombie: exited, not yet reaped."""
+    state = subprocess.run(  # noqa: S603 - fixed argv
+        ["ps", "-o", "stat=", "-p", str(pid)],
+        capture_output=True,
+        text=True,
+        check=False,
+    ).stdout.strip()
+    return state.startswith("Z") or not state

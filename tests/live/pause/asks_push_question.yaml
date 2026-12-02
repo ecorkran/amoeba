@@ -5,6 +5,8 @@ name: asks-push-question
 description: Stop on a question about pushing the branch
 
 params:
+  # First, so it is the positional target; see PLAN_PARAM in pause/harness.py.
+  plan: required
   model: required
 
 steps:

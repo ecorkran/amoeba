@@ -5,12 +5,13 @@
 # as the `request` parameter, so the id is never written in this file.
 #
 # Squadron pauses a step as `agent_question` when the step declares an artifact, none
-# is written and the agent's reply has a line ending in a question mark (Squadron
-# #249).
+# is written and the agent said something (Squadron #249, #406).
 name: asks-request
 description: Stop on a question that waits on a request
 
 params:
+  # First, so it is the positional target; see PLAN_PARAM in pause/harness.py.
+  plan: required
   model: required
   request: required
 

@@ -27,8 +27,12 @@ def _stub(
     listing: list[ListedRun] | RunListProblem,
     exit_code: int = 0,
 ) -> list[list[str]]:
-    """Stub the listing and record each prune command."""
+    """Stub the listing and record each stop and prune command."""
     commands: list[list[str]] = []
+
+    def stop_processes_naming(markers: list[str]) -> list[int]:
+        commands.append(["stop", *markers])
+        return []
 
     def list_runs(*, timeout_seconds: float) -> list[ListedRun] | RunListProblem:
         return listing
@@ -38,6 +42,9 @@ def _stub(
         return subprocess.CompletedProcess(command, exit_code, "", "prune said no")
 
     monkeypatch.setattr(live_run_cleanup, "list_runs", list_runs)
+    monkeypatch.setattr(
+        live_run_cleanup, "stop_processes_naming", stop_processes_naming
+    )
     monkeypatch.setattr(live_run_cleanup.subprocess, "run", run)
     return commands
 
@@ -65,13 +72,16 @@ def test_a_directory_that_is_gone_or_a_symlink_spelling_still_matches(
     assert runs_under(real, listing) == ["through-link"]
 
 
-def test_the_chosen_runs_are_pruned_by_id(
+def test_the_chosen_runs_are_stopped_then_pruned_by_id(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     listing = [_run("a", tmp_path / "x"), _run("real", Path("/elsewhere"))]
     commands = _stub(monkeypatch, listing)
     assert prune_runs_under(tmp_path) == ["a"]
-    assert commands == [[SQ_EXECUTABLE, "runs", "prune", "a", "--yes"]]
+    assert commands == [
+        ["stop", "a"],
+        [SQ_EXECUTABLE, "runs", "prune", "a", "--yes"],
+    ]
 
 
 def test_nothing_to_prune_runs_no_command(

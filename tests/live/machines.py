@@ -57,6 +57,7 @@ class Machine:
         repo.mkdir(parents=True)
         git(repo, "init", "-q", "-b", "main")
         for relative, text in {"README.md": f"{name}\n", **(files or {})}.items():
+            (repo / relative).parent.mkdir(parents=True, exist_ok=True)
             (repo / relative).write_text(text, encoding="utf-8")
         git(repo, "add", "-A")
         git(repo, "commit", "-q", "-m", "seed")

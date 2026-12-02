@@ -13,7 +13,9 @@ from process_containment import (
     contained_popen,
     kill_children,
     leaked_pids,
+    pids_naming,
     reap_orphans,
+    stop_processes_naming,
 )
 
 TESTS_DIR = Path(__file__).resolve().parent
@@ -95,6 +97,42 @@ def test_reap_terminates_exactly_the_leaked_pids() -> None:
     reaped = reap_orphans(lambda: listing, killed.append, root=ROOT)
 
     assert list(reaped) == killed == [30]
+
+
+def test_processes_naming_a_marker_are_found_with_their_descendants() -> None:
+    listing = "\n".join(
+        [
+            _line(40, 1, FRESH, "python sq run --resume run-a --instructions x"),
+            _line(41, 40, FRESH, "claude agent"),
+            _line(42, 41, FRESH, "node tool"),
+            _line(43, 1, FRESH, "python sq run --resume run-other"),
+            _line(44, 43, FRESH, "claude agent"),
+            _line(45, 7, FRESH, "python sq runs wait run-b --json"),
+        ]
+    )
+
+    assert pids_naming(listing, ["run-a", "run-b"]) == [40, 41, 42, 45]
+    assert pids_naming(listing, ["run-missing"]) == []
+
+
+def test_this_process_is_never_found(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("process_containment.os.getpid", lambda: 50)
+    listing = _line(50, 1, FRESH, "pytest -k run-a") + "\n" + _line(51, 50, FRESH, "x")
+
+    assert pids_naming(listing, ["run-a"]) == []
+
+
+def test_stop_terminates_exactly_the_named_processes() -> None:
+    killed: list[int] = []
+    listing = (
+        _line(60, 1, FRESH, "sq run --resume run-a")
+        + "\n"
+        + _line(61, 1, FRESH, "sq run --resume run-z")
+    )
+
+    stopped = stop_processes_naming(["run-a"], lambda: listing, killed.append)
+
+    assert list(stopped) == killed == [60]
 
 
 def _starts_a_process(node: ast.AST) -> bool:

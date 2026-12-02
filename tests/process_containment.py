@@ -13,6 +13,8 @@ Two protections, both mechanical:
   :func:`reap_orphans` (run at every session start) kills what an earlier,
   killed session left: processes re-parented to ``init`` whose command line names
   this user's pytest temp directory.
+* **No detached survivors.** :func:`stop_processes_naming` kills, by a marker in the
+  command line, a child the code under test detached and its descendants.
 
 ``tests/test_process_containment.py`` fails if a test module starts a process any
 other way.
@@ -131,6 +133,47 @@ def _terminate(pid: int) -> None:
             except ProcessLookupError:
                 return
             time.sleep(0.05)
+
+
+def pids_naming(listing: str, markers: Sequence[str]) -> list[int]:
+    """Pids in a ``ps`` listing whose command line names one of ``markers``, each
+    followed by its descendants; never this process."""
+    commands: dict[int, str] = {}
+    children: dict[int, list[int]] = {}
+    for line in listing.splitlines():
+        match = _PS_LINE.match(line)
+        if match is None:
+            continue
+        pid, parent, _, command = match.groups()
+        commands[int(pid)] = command
+        children.setdefault(int(parent), []).append(int(pid))
+    found: list[int] = []
+    pending = [
+        pid
+        for pid, command in commands.items()
+        if any(marker in command for marker in markers)
+    ]
+    while pending:
+        pid = pending.pop(0)
+        if pid == os.getpid() or pid in found:
+            continue
+        found.append(pid)
+        pending[0:0] = children.get(pid, [])
+    return found
+
+
+def stop_processes_naming(
+    markers: Sequence[str],
+    listing: Callable[[], str] = _ps_listing,
+    terminate: Callable[[int], None] = _terminate,
+) -> Sequence[int]:
+    """Kill every process whose command line names one of ``markers``, and its
+    descendants; return their pids. For a child the code under test detached (a
+    resumed ``sq run``), which no test holds a handle to."""
+    pids = pids_naming(listing(), markers)
+    for pid in pids:
+        terminate(pid)
+    return pids
 
 
 def reap_orphans(

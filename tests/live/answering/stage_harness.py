@@ -44,6 +44,8 @@ from live.pause.harness import (
 #: The slice the fixture's rules and plan are about, and its label (what
 #: ``handle_pause`` records).
 SLICE_INDEX = "132"
+#: The frozen sources fixture's slice plan, which lists ``SLICE_INDEX``.
+SLICE_PLAN = "project-documents/user/architecture/120-slices.runner-routing-engine.md"
 SLICE_LABEL = "132 Pipeline Supervisor"
 #: A slice the plan does not hold; PM answers recorded on it are "another slice".
 OTHER_SLICE_LABEL = "200 Web Console"
@@ -141,6 +143,7 @@ def build_live_pause(
             live,
             repo=repo,
             passages_max_chars=PASSAGES_MAX_CHARS,
+            slice_plan=SLICE_PLAN,
         )
     )
     pipeline = question_pipeline(tmp_path, "pause", question, sliced=True)

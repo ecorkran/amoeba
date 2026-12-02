@@ -49,6 +49,16 @@ RULE_TEXT: Final = (
     "# Rules\n\nSource files are kept to about 300 lines. Split a file that grows "
     "past that into modules.\n"
 )
+#: A run with no slice names an initiative with ``plan``. Squadron (0.24.46 on) pauses
+#: a step that wrote no artifact only when it can tell which artifact was expected;
+#: for a ``plan`` run that is the initiative's architecture document, which the member
+#: holds and no fixture step writes (issue #52).
+PLAN_PARAM: Final = "plan"
+PLAN_INDEX: Final = "100"
+ARCH_FILE: Final = f"project-documents/user/architecture/{PLAN_INDEX}-arch.fixture.md"
+ARCH_TEXT: Final = "---\ndocType: architecture\n---\n\n# Fixture initiative\n"
+#: What a member that runs the no-slice fixtures is committed with.
+MEMBER_FILES: Final = {RULE_FILE: RULE_TEXT, ARCH_FILE: ARCH_TEXT}
 
 
 @dataclass(frozen=True)
@@ -72,18 +82,23 @@ def build_world(
     *,
     repo: Path | None = None,
     passages_max_chars: int | None = None,
+    slice_plan: str | None = None,
 ) -> PauseWorld:
     """Make the member repo, register it with Context Forge and as a program member.
 
     ``repo`` is an existing committed git repository to use as the member (its plan
-    files are what Context Forge reads); without one a repo holding only the rules
-    file is made. ``passages_max_chars`` overrides the example config's value.
+    files are what Context Forge reads); without one a repo holding ``MEMBER_FILES``
+    is made. ``slice_plan`` is the repo-relative slice plan Context Forge is told to
+    use, which Squadron needs to resolve a run's ``slice``.
+    ``passages_max_chars`` overrides the example config's value.
     """
     if repo is None:
         repo = parent / "member"
         repo.mkdir()
         git(repo, "init", "-q", "-b", "main")
-        (repo / RULE_FILE).write_text(RULE_TEXT, encoding="utf-8")
+        for relative, text in MEMBER_FILES.items():
+            (repo / relative).parent.mkdir(parents=True, exist_ok=True)
+            (repo / relative).write_text(text, encoding="utf-8")
         git(repo, "add", "-A")
         git(repo, "commit", "-q", "-m", "rules")
     data_dir = parent / "cf-data"
@@ -94,6 +109,8 @@ def build_world(
         "AMOEBA_HOME": str(amoeba_home),
     }
     _run(["cf", "init", "--lite", "--name", CF_PROJECT_NAME], repo, environ)
+    if slice_plan is not None:
+        _run(["cf", "set", "plan", slice_plan], repo, environ)
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "cf init", check=False)
     world = PauseWorld(repo, environ, amoeba_home, settings)
@@ -194,14 +211,11 @@ def question_pipeline(
     """A pause pipeline whose one step is told to reply with ``question``.
 
     Same shape as ``asks_question.yaml`` (a ``dispatch`` that declares an artifact and
-    writes none, so a reply ending on a question pauses the run). ``sliced`` adds a
-    required ``slice`` parameter, the run parameter ``handle-pause`` reads.
+    writes none, so the reply pauses the run). ``sliced`` makes the required target
+    ``slice``, the run parameter ``handle-pause`` reads; otherwise it is ``plan``.
     """
-    params = (
-        {"slice": "required", PIPELINE_MODEL_PARAM: "required"}
-        if sliced
-        else {PIPELINE_MODEL_PARAM: "required"}
-    )
+    target = SLICE_PARAM if sliced else PLAN_PARAM
+    params = {target: "required", PIPELINE_MODEL_PARAM: "required"}
     document = {
         "name": "asks-question",
         "description": "Stop on a given question",
@@ -239,16 +253,16 @@ def start_pause(
     """Run a question-asking pipeline in the member until it pauses.
 
     Without ``pipeline`` it is ``asks_question.yaml``. ``slice_index`` is passed as the
-    run's ``slice`` parameter (the pipeline must declare it).
+    run's ``slice`` parameter (the pipeline must declare it); without one the run's
+    target is ``plan``.
     """
-    params = {PIPELINE_MODEL_PARAM: world.settings.answer_model}
-    if slice_index is not None:
-        params[SLICE_PARAM] = slice_index
+    target_key = PLAN_PARAM if slice_index is None else SLICE_PARAM
+    params = {
+        target_key: PLAN_INDEX if slice_index is None else slice_index,
+        PIPELINE_MODEL_PARAM: world.settings.answer_model,
+    }
     argv = build_argv(
-        str(pipeline or PAUSE_PIPELINE),
-        run_id,
-        params,
-        target_key=SLICE_PARAM if slice_index is not None else PIPELINE_MODEL_PARAM,
+        str(pipeline or PAUSE_PIPELINE), run_id, params, target_key=target_key
     )
     return watch_run(
         [*argv, PAUSE_COMMAND_OPT_OUT_FLAG] if opt_out else argv,

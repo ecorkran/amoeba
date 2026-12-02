@@ -7,6 +7,8 @@ name: asks-unsettled-question
 description: Stop on a question no rule settles
 
 params:
+  # First, so it is the positional target; see PLAN_PARAM in pause/harness.py.
+  plan: required
   model: required
 
 steps:

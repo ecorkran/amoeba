@@ -3,11 +3,13 @@
 # PM's standing answer the question waits on the PM.
 #
 # Same shape as asks_question.yaml: the step declares an artifact and writes none, so
-# a reply ending in a question mark pauses the run as `agent_question`.
+# its reply pauses the run as `agent_question`.
 name: asks-fixture-version
 description: Stop on a question about bumping the fixture version
 
 params:
+  # First, so it is the positional target; see PLAN_PARAM in pause/harness.py.
+  plan: required
   model: required
 
 steps:

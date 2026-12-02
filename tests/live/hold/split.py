@@ -40,9 +40,8 @@ from live.machines import Machine
 from live.messaging.repos import FORGE_NAME
 from live.pause.harness import (
     CF_PROJECT_NAME,
+    MEMBER_FILES,
     PROGRAM_ID,
-    RULE_FILE,
-    RULE_TEXT,
     PauseWorld,
     inert_amoeba_dir,
     write_config,
@@ -106,7 +105,7 @@ def build_split_hold(hub: FixtureHub, settings: LiveSettings) -> SplitHold:
     alpha_client = hub.clients[FIRST]
     alpha = Machine(hub, alpha_client, _alpha_extra(alpha_client.home))
     beta = Machine(hub, hub.clients[SECOND])
-    asker = _member(alpha, CF_PROJECT_NAME, settings, {RULE_FILE: RULE_TEXT})
+    asker = _member(alpha, CF_PROJECT_NAME, settings, MEMBER_FILES)
     addressee = _member(beta, FORGE_NAME, settings, {})
     return SplitHold(hub=hub, hold=HoldWorld(asker=asker, addressee=addressee))
 

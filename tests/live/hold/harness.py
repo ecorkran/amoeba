@@ -26,6 +26,8 @@ from live.pause.harness import (
     ANSWERING_WAIT_SECONDS,
     LAUNCHER_EXIT_GRACE_SECONDS,
     PIPELINE_MODEL_PARAM,
+    PLAN_INDEX,
+    PLAN_PARAM,
     RESUME_WAIT_SECONDS,
     SQ_RUN_TIMEOUT_SECONDS,
     PauseWorld,
@@ -114,12 +116,11 @@ def start_held_pause(hold: HoldWorld, run_id: str, request_id: str) -> PipelineR
     handles the pause.
     """
     params = {
+        PLAN_PARAM: PLAN_INDEX,
         PIPELINE_MODEL_PARAM: hold.asker.settings.answer_model,
         REQUEST_PARAM: request_id,
     }
-    argv = build_argv(
-        str(HOLD_PIPELINE), run_id, params, target_key=PIPELINE_MODEL_PARAM
-    )
+    argv = build_argv(str(HOLD_PIPELINE), run_id, params, target_key=PLAN_PARAM)
     return watch_run(
         [*argv, PAUSE_COMMAND_OPT_OUT_FLAG],
         run_id,

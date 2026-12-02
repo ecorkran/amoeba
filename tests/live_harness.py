@@ -152,6 +152,10 @@ def _kill_session(session_id: int) -> None:
     except ProcessLookupError:
         # The launcher and all its children are already gone: nothing to kill.
         return
+    except PermissionError:
+        # macOS answers EPERM when the session's only member is the launcher, exited
+        # and not yet waited on. Nothing is left running; the caller's wait reaps it.
+        return
 
 
 def _await_exit(process: subprocess.Popen[str], grace_seconds: float) -> None:

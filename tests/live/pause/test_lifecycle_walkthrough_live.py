@@ -32,6 +32,7 @@ from amoeba.upstream.squadron.run_outcome import (
 )
 from live.pause.harness import (
     PIPELINE_MODEL_PARAM,
+    PLAN_PARAM,
     PauseWorld,
     inert_hook,
     result_of,
@@ -48,6 +49,8 @@ SETTLED_QUESTION: Final = (
     "What is the maximum length of a source file in this repository?"
 )
 OLD_STAMP: Final = (datetime(2026, 1, 1, tzinfo=UTC)).timestamp()
+#: A remote for a fixture repo; it is never fetched.
+ORIGIN_URL: Final = "https://git.invalid/live/pause.git"
 
 
 def _amoeba(
@@ -141,7 +144,8 @@ def _several_questions(directory: Path, name: str, steps: int) -> Path:
     document = {
         "name": name,
         "description": "Stop on the same question several times",
-        "params": {PIPELINE_MODEL_PARAM: "required"},
+        # ``plan`` first, so it is the positional target (see PLAN_PARAM).
+        "params": {PLAN_PARAM: "required", PIPELINE_MODEL_PARAM: "required"},
         "steps": [
             {
                 "dispatch": {
@@ -333,14 +337,21 @@ def test_step_8_removal_is_blocked_by_an_open_question_and_pruning_keeps_it(
     assert not orphan_dir.exists()
     assert open_dir.is_dir()
 
+    # A removed member is found again by its ``origin`` (261, "Which member" step 3),
+    # so the repo gets one and ``add`` records it on the member before the removal.
+    git(world.repo, "remote", "add", "origin", ORIGIN_URL)
+    assert _amoeba(world, "add")["outcome"] == "applied"
     # ``rm`` with no argument removes the member whose checkout this is.
     blocked = _amoeba(world, "rm", expect=1)
     assert [p["code"] for p in blocked["problems"]] == ["member_has_open_questions"]
     _amoeba(world, "dismiss", open_run, "--reason", "no longer needed")
     applied = _amoeba(world, "rm")
     assert applied["outcome"] == "applied", applied
-    assert _amoeba(world, "rm")["outcome"] == "unchanged"
-    # ``add`` puts it back where it was, on the default rules.
+    # Removal deleted the checkout, so the directory no longer names a member (261).
+    again = _amoeba(world, "rm", expect=1)
+    assert [p["code"] for p in again["problems"]] == ["not_a_member"]
+    # ``add`` finds the removed member by its origin and puts it back where it was,
+    # on the default rules.
     revived = _amoeba(world, "add")
     assert revived["outcome"] == "applied", revived
     assert revived["program"]["program_id"] == "live-pause"
