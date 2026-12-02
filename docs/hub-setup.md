@@ -5,7 +5,7 @@ project: amoeba
 audience: [human, ai]
 description: Runbook for hosting the Amoeba hub on a Linux machine with Docker and joining machines to it, using scripts/hub_setup.py. Covers first setup, joining, upgrades, backups and what to check when the hub does not start.
 dateCreated: 20261130
-dateUpdated: 20261130
+dateUpdated: 20261201
 status: complete
 ---
 
@@ -72,7 +72,7 @@ credential, so pass it like a password. To make a line later, or a new one for a
 machine whose token was lost (the old token stops working):
 
 ```bash
-cd ~/amoeba-hub && docker compose exec hub amoeba hub invite <machine>
+docker exec amoeba-hub-1 amoeba hub invite <machine>
 ```
 
 On the machine joining:
@@ -91,8 +91,15 @@ amoeba join '<join line>' --set-aside-local
 - `amoeba leave` undoes a join: it removes the client file and puts the set-aside store
   back. It makes no hub call, so it works while the hub is down.
 
-`docker compose exec hub amoeba hub machines` lists the joined machines, when each last
+`docker exec amoeba-hub-1 amoeba hub machines` lists the joined machines, when each last
 called, and whether its door version is behind or ahead of the hub's.
+
+The container is named `amoeba-hub-1` (`name: amoeba` in `compose.yaml`), and
+`docker exec` works from any directory. For a shell in it:
+`docker exec -it amoeba-hub-1 bash`. A hub set up before 0.2.18 has no `name:` line and
+its container is `amoeba-hub-hub-1`; to rename it, run `docker compose down` in
+`~/amoeba-hub`, add `name: amoeba` as the first line of `compose.yaml`, then
+`docker compose up -d`.
 
 ## Upgrading
 
@@ -111,7 +118,7 @@ and every joined machine (`uv tool install --upgrade amoeba-ai`) together.
 ## Backups and restore
 
 The hub takes a timed backup into `~/amoeba-hub/backups` every `backup_hours` and keeps
-`backups_kept` of each kind. `docker compose exec hub amoeba hub backup` takes one now.
+`backups_kept` of each kind. `docker exec amoeba-hub-1 amoeba hub backup` takes one now.
 For more safety, put `backups/` on another disk by changing its line under `volumes:`
 in `compose.yaml`.
 

@@ -9,7 +9,7 @@
 # examples in the image (`docker run --rm --entrypoint cat amoeba-hub
 # /usr/share/amoeba/hub.yaml.example`, and the example block of
 # /usr/share/amoeba/config-contract.md), then `docker compose up -d`. Then:
-#   docker exec <container> amoeba hub invite <machine>     (prints a join line)
+#   docker exec amoeba-hub-1 amoeba hub invite <machine>     (prints a join line)
 #
 # The three host directories are under ~/amoeba-hub/, never your own Amoeba config and
 # state directories, so a hub run on a laptop does not turn the laptop's home into a
@@ -24,6 +24,9 @@
 # Never add `--from-backup` to this file: after the restore the state directory holds
 # a working hub, so every restart with the flag would be refused, and under
 # `restart: always` that repeats until the flag is taken out.
+# The project name, so the container is `amoeba-hub-1` wherever this file sits.
+name: amoeba
+
 services:
   hub:
     image: amoeba-hub
