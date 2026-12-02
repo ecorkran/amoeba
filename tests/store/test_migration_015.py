@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from store_open import open_local_store
 
-from amoeba.store.errors import LocalStoreClosedError
+from amoeba.store.errors import LocalStoreClosedError, StoreError
 from amoeba.store.migrations import (
     EXPECTED_SCHEMA_VERSION,
     migrate,
@@ -84,14 +84,14 @@ def test_closed_mark_has_a_reason_that_only_takes_the_two_values(
         connection.execute("UPDATE closed_mark SET reason = 'other'")
 
 
-def test_a_mark_written_before_the_migration_reads_as_handed_over(
+def test_a_mark_written_before_the_migration_is_set_to_handed_over(
     schema_14: Path,
 ) -> None:
     with open_local_store(schema_14) as store, store.read() as transaction:
         row = transaction.execute(
             "SELECT hub_address, reason FROM closed_mark"
         ).fetchone()
-    assert (row[0], row[1]) == (HUB_ADDRESS, None)
+    assert (row[0], row[1]) == (HUB_ADDRESS, ClosedMarkReason.HANDED_OVER.value)
 
     with open_local_store(schema_14) as store:
         with (
@@ -109,3 +109,18 @@ def test_the_mark_of_a_schema_14_store_is_read_without_migrating_it(
     assert holds_closed_mark(schema_14)
     with closing(sqlite3.connect(schema_14)) as connection:
         assert read_schema_version(connection) == 14
+
+
+def test_a_mark_with_no_reason_is_refused_as_damage_not_read_as_handed_over(
+    schema_14: Path,
+) -> None:
+    with open_local_store(schema_14):
+        pass  # opening migrates, which sets the older mark's reason
+    with closing(sqlite3.connect(schema_14)) as connection:
+        connection.execute("UPDATE closed_mark SET reason = NULL")
+        connection.commit()
+
+    with open_local_store(schema_14) as store:
+        with pytest.raises(StoreError, match="has no reason") as raised, store.write():
+            pass
+    assert not isinstance(raised.value, LocalStoreClosedError)

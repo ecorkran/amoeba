@@ -262,8 +262,13 @@ class Store:
         mark = transaction.execute(sql_machines.SELECT_CLOSED_MARK_REASON).fetchone()
         if mark is None:
             return
-        # A null reason is a mark from before migration 015: `handed_over` (D6).
-        reason = ClosedMarkReason(mark[1] or ClosedMarkReason.HANDED_OVER)
+        # Migration 015 sets the reason of an older mark, so a null is damage.
+        if mark[1] is None:
+            raise StoreError(
+                f"the closed mark in the store at {self.path} has no reason; "
+                "migration 015 sets one, so the store is damaged"
+            )
+        reason = ClosedMarkReason(mark[1])
         if reason is ClosedMarkReason.LOADING:
             raise LocalStoreClosedError(
                 f"an adoption is loading into the store at {self.path}, so it takes "

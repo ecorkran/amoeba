@@ -148,19 +148,6 @@ def test_the_loading_text_says_an_adoption_is_loading_and_to_run_again(
     assert "amoeba leave" not in text
 
 
-def test_a_mark_with_no_reason_reads_as_handed_over(path: Path) -> None:
-    # A row written before migration 015 has a null reason (264 D6).
-    with open_local_store(path) as store:
-        with store.write() as transaction:
-            write_closed_mark(transaction, HUB, NOW, ClosedMarkReason.LOADING)
-            transaction.execute("UPDATE closed_mark SET reason = NULL")
-
-        text = _refusal_text(store)
-
-    assert "handed over" in text
-    assert "`amoeba leave`" in text
-
-
 def test_a_store_set_aside_reads_as_handed_over(path: Path) -> None:
     with open_local_store(path):
         pass

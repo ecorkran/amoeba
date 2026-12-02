@@ -264,7 +264,7 @@ Status: decided
 
 `015_adoption.sql` adds one table, `adoption`, holding at most one row: `loaded_sha256` (text), `loaded_at`, and `counts` (the JSON the load answered with). A local store's is always empty; only a load writes it.
 
-`closed_mark` gains `reason`, nullable text, one of `handed_over` and `loading`, pinned to the enum `ClosedMarkReason` in `store/vocabulary.py` by the vocabulary test (`ClosedReason` there is a question's). A row written before this migration has no reason and is read as `handed_over`, which is what every mark before this slice meant. `SELECT_CLOSED_MARK` keeps its two columns, because `set_aside._mark_of` reads a store set aside by an older release on a read-only connection with no migration; a new `SELECT_CLOSED_MARK_REASON` is read only by `Store._refuse_if_closed`, which runs on a migrated store. `REPLACE_CLOSED_MARK` and its writers (`write_closed_mark` in `store/machines.py`, `_write_mark` in `store/set_aside.py`) take the reason.
+`closed_mark` gains `reason`, nullable text, one of `handed_over` and `loading`, pinned to the enum `ClosedMarkReason` in `store/vocabulary.py` by the vocabulary test (`ClosedReason` there is a question's). The migration sets a row written before it to `handed_over`, which is what every mark before this slice meant, so the column is never null in a migrated store; `Store._refuse_if_closed` refuses a null as store damage and never reads it as a reason. `SELECT_CLOSED_MARK` keeps its two columns, because `set_aside._mark_of` reads a store set aside by an older release on a read-only connection with no migration; a new `SELECT_CLOSED_MARK_REASON` is read only by `Store._refuse_if_closed`, which runs on a migrated store. `REPLACE_CLOSED_MARK` and its writers (`write_closed_mark` in `store/machines.py`, `_write_mark` in `store/set_aside.py`) take the reason.
 
 `EXPECTED_SCHEMA_VERSION` becomes 15. The migration runs on a hub at its next start, with the hub's own backup before it (260 D15), and on a local store at its next command, with the release script's backup before it as for every migration.
 
@@ -300,7 +300,7 @@ The architecture's adoption section is amended in the same commit as this design
 |---|---|
 | 260 D4: `leave` puts a set-aside store back and deletes the client file and the certificate | Also: it deletes a left-over `adoption-copy.sqlite3`, and says what it put the machine back on (D4) |
 | 260 D4: the closed mark's refusal names the hub and `amoeba leave` | One text for each reason, `handed_over` and `loading` (D4) |
-| 260 D12: `closed_mark` holds `hub_address` and `closed_at` | Also `reason` (D6) |
+| 260 D12: `closed_mark` holds `hub_address` and `closed_at` | Also `reason` (D6). With reason `loading` the hub writes the path of its own store in `hub_address`, as it has no address there; the mark's refusal text for `loading` does not read it |
 | 260 D13: the hub admin commands are `serve`, `invite`, `machines`, `rm-machine`, `backup` | Also `empty` (D5) |
 | The stand-in hook (20261121) reads standing answers from the local store | It reads them through `wiring.invoke` (D7) |
 
@@ -352,6 +352,9 @@ Migration 015 as in D6. `tests/store/test_migration_015.py` covers a schema-14 f
 - A command that was waiting on the store's lock when it was handed over fails its write with `LocalStoreClosedError` naming the hub, and the store's counts do not change.
 - The upload's reply is lost and the client's retry sends the file again: the hub answers `loaded`, loads once, and `adopt` finishes.
 - The machine that uploads is removed from the hub during the upload: the load is refused as `hub_error`, no `loading` mark is left, and the hub takes writes.
+- A reply to the upload that does not say `loaded` stops `adopt` with a `hub_fault` refusal before the laptop's store is marked. A fault inside the hub's load is a `hub_fault` reply with its traceback in the hub log.
+- A closed mark whose reason is null is refused as store damage, not read as `handed_over`; a store with an older mark has its reason set by migration 015.
+- `gather_standing` given a result that is neither the standing view nor a rejection returns the "could not be read" line.
 - `hub empty --yes` takes its backup while holding the write lock, so no call commits between the backup and the delete.
 - A hub that deletes the upload file with an error still frees the upload flag; a declared length over the maximum, and a body that trickles past the total time, are refused or stopped with no file left.
 - `adopt` cut off after the upload's reply: the laptop is unmarked and works on its own store, and `adopt` again is refused as `hub_not_empty`. After `amoeba hub empty --yes` the same `adopt` adopts, and the hub holds one copy of the data, with a row written locally between the attempts in it.

@@ -442,9 +442,9 @@ hub. Written by `join --set-aside-local` and `adopt` (reason `handed_over`) and 
 | Column | Meaning |
 |---|---|
 | `mark_key` | Always 1. |
-| `hub_address` | The hub's `host:port` the store went to. |
+| `hub_address` | With reason `handed_over`, the hub's `host:port` the store went to. With reason `loading`, the path of the hub's own store being loaded into: the hub's process knows its store path there, not an address, and nothing reads the column for that reason. |
 | `closed_at` | UTC time the mark was written. |
-| `reason` | Migration `015`. `handed_over` (the store went to a hub; `leave` puts the machine back) or `loading` (a hub is loading an adoption into this store; run the command again). Null only in a mark written before the migration, and read as `handed_over`. |
+| `reason` | Migration `015`. `handed_over` (the store went to a hub; `leave` puts the machine back) or `loading` (a hub is loading an adoption into this store; run the command again). The migration sets a mark written before it to `handed_over`, so it is never null in a migrated store; a null is refused as store damage. |
 
 ### `adoption` (migration `015`, slice 264)
 

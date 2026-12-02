@@ -9,12 +9,13 @@ from typing import Any
 import pytest
 
 from amoeba.hub import upload as upload_module
+from amoeba.hub.adoption_load import LoadHooks
 from amoeba.store.adoption import non_empty, record_counts
 from amoeba.wire.protocol import DoneReply, RefusalCode, RefusedReply
 from amoeba.wire.times import UploadTimes
 from hub.call_support import ALPHA_TOKEN
 from hub.in_process_hub import InProcessHub
-from hub.upload_support import RawUpload, laptop_copy, upload_headers
+from hub.upload_support import RawUpload, laptop_copy, upload_headers, upload_whole
 
 
 def _hub_counts(hub: InProcessHub) -> dict[str, int]:
@@ -110,3 +111,29 @@ def _send_whole(hub: InProcessHub, body: bytes, headers: dict[str, Any]) -> obje
         sender.open()
         sender.send(body)
         return sender.reply_or_none()
+
+
+def test_a_fault_in_the_load_is_hub_fault_with_a_traceback_in_the_hub_log(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    def _break() -> None:
+        raise RuntimeError("the load broke")
+
+    body, counts = laptop_copy(tmp_path)
+    with InProcessHub(
+        tmp_path / "hub",
+        seeded=False,
+        load_hooks=LoadHooks(before_copy=_break),
+    ) as hub:
+        with caplog.at_level(logging.ERROR):
+            reply = upload_whole(hub.address, hub.cert_path, body, ALPHA_TOKEN, counts)
+
+        assert isinstance(reply, RefusedReply), reply
+        assert reply.code is RefusalCode.HUB_FAULT
+        raised = [
+            record.exc_info[1]
+            for record in caplog.records
+            if record.exc_info is not None and record.exc_info[1] is not None
+        ]
+        assert any("the load broke" in str(error) for error in raised)
+        assert non_empty(_hub_counts(hub)) == {}

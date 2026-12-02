@@ -12,7 +12,7 @@ from hub.call_support import ALPHA_TOKEN
 from hub.in_process_hub import InProcessHub
 from hub.upload_support import LoseFirstReply, laptop_copy, sha256_of, zero_counts
 
-from amoeba.client.adopt import after_failed_send, upload
+from amoeba.client.adopt import after_failed_send, require_loaded, upload
 from amoeba.client.client_file import ClientFile
 from amoeba.client.errors import HubRefusedError, HubUnreachableError
 from amoeba.hub.adoption_load import LoadHooks
@@ -159,5 +159,37 @@ def test_a_failed_send_on_a_connection_with_no_socket_is_no_reply_not_a_crash() 
     """After a reset the connection may have no socket: an unanswered attempt."""
     connection = http.client.HTTPSConnection("127.0.0.1", 1)
     assert connection.sock is None
+
+    assert after_failed_send(connection, ONE_ATTEMPT) == (None, None)
+
+
+@pytest.mark.parametrize("result", [{}, {ADOPT_OUTCOME_KEY: "ready"}])
+def test_a_reply_that_does_not_say_loaded_stops_adopt_before_the_mark(
+    result: dict[str, object],
+) -> None:
+    with pytest.raises(HubRefusedError) as refused:
+        require_loaded(result)
+
+    assert refused.value.code is RefusalCode.HUB_FAULT
+
+
+class _BareStop:
+    """The reply to a stopped upload: a 408 with an empty body and no headers."""
+
+    status = 408
+
+    def read(self) -> bytes:
+        return b""
+
+    def getheader(self, name: str) -> str | None:
+        return None
+
+
+def test_a_stopped_upload_found_after_a_failed_send_is_no_reply(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The hub's bare 408 is not the door's envelope: read as no reply, retried."""
+    connection = http.client.HTTPSConnection("127.0.0.1", 1)
+    monkeypatch.setattr(connection, "getresponse", _BareStop)
 
     assert after_failed_send(connection, ONE_ATTEMPT) == (None, None)

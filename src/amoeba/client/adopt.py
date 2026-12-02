@@ -29,16 +29,23 @@ from amoeba.client.call import (
     result_of_reply,
 )
 from amoeba.client.client_file import ClientFile
-from amoeba.client.errors import HubUnreachableError, UploadSourceError
+from amoeba.client.errors import (
+    HubRefusedError,
+    HubUnreachableError,
+    UploadSourceError,
+)
 from amoeba.client.trust import pinned_context
 from amoeba.wire.address import split_address
 from amoeba.wire.protocol import (
+    ADOPT_OUTCOME_KEY,
+    ADOPT_OUTCOME_LOADED,
     ADOPT_UPLOAD_PATH,
     HEADER_AUTHORIZATION,
     HEADER_CLIENT_VERSION,
     HEADER_DOOR_VERSION,
     HEADER_ROW_COUNTS,
     HEADER_STORE_SHA256,
+    RefusalCode,
     Reply,
     parse_reply,
 )
@@ -158,6 +165,19 @@ def _attempt(  # noqa: PLR0913 - one attempt's pieces
         connection.close()
 
 
+def require_loaded(result: dict[str, object]) -> dict[str, object]:
+    """The result, once it says the hub loaded the copy: the laptop closes its store
+    on this reply, so any other answer stops adopt before the mark."""
+    outcome = result.get(ADOPT_OUTCOME_KEY)
+    if outcome != ADOPT_OUTCOME_LOADED:
+        raise HubRefusedError(
+            f"the hub's reply to the upload did not say it loaded the copy: "
+            f"{ADOPT_OUTCOME_KEY} is {outcome!r}",
+            RefusalCode.HUB_FAULT,
+        )
+    return result
+
+
 def _unreachable(
     client_file: ClientFile, size: int, times: UploadTimes, tried_seconds: float
 ) -> HubUnreachableError:
@@ -216,7 +236,9 @@ def upload(  # noqa: PLR0913 - the file, the certificate, the copy, its proof an
             except (OSError, http.client.HTTPException):
                 reply, version_header = None, None
             if reply is not None:
-                return result_of_reply(client_file, reply, version_header)
+                return require_loaded(
+                    result_of_reply(client_file, reply, version_header)
+                )
             elapsed = time.monotonic() - started
             if elapsed + door_times.retry_pause_seconds >= door_times.retry_seconds:
                 raise _unreachable(client_file, size, upload_times, elapsed)

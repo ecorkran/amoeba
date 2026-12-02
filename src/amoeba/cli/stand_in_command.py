@@ -168,11 +168,14 @@ def gather_standing(cwd: Path) -> str:
         return f"(the standing answers could not be read: {error})"
     if isinstance(result, StandingView):
         return "\n".join(f"- [{row.reach.value}] {row.text}" for row in result.standing)
+    # A rejection, or a result of another kind: both are the line, never a raise, so
+    # the hook is not cut off from the model by what `list` answered.
     if isinstance(result, StatusResult) and is_rejected(result):
         problems = "; ".join(result.problems)
-        logger.error("stand-in could not read standing answers: %s", problems)
-        return f"(the standing answers could not be read: {problems})"
-    raise TypeError(f"list standing gave a {type(result).__name__}")
+    else:
+        problems = f"list standing gave a {type(result).__name__}"
+    logger.error("stand-in could not read standing answers: %s", problems)
+    return f"(the standing answers could not be read: {problems})"
 
 
 def ask_model(prompt: str) -> Judgement:

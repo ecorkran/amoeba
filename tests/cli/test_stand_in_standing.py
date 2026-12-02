@@ -127,3 +127,17 @@ def test_with_the_hub_stopped_the_line_says_so_quickly_and_the_hook_goes_on(
     assert elapsed < TICK_BOUND_SECONDS + 1
     assert judgement is not None
     assert COULD_NOT_READ in prompts[0]
+
+
+def test_a_result_of_another_kind_is_the_could_not_read_line_not_a_raise(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def other_result(*_args: object, **_kwargs: object) -> object:
+        return object()
+
+    monkeypatch.setattr(stand_in_command, "invoke", other_result)
+
+    line = gather_standing(tmp_path)
+
+    assert line.startswith(COULD_NOT_READ), line
+    assert "list standing gave a object" in line
