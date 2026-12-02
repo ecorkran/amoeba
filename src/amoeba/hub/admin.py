@@ -1,4 +1,5 @@
-"""The hub's admin commands (slice 260, D13): invite, machines, rm-machine, backup.
+"""The hub's admin commands (slice 260, D13): invite, machines, rm-machine, backup;
+and ``empty`` (slice 264, D5).
 
 Each opens the store with ``open_hub_store``, which never creates one, so run on a hub
 that has not finished its first start each raises ``HubStoreMissingError`` and writes
@@ -19,6 +20,7 @@ from amoeba.hub.errors import HubStartError
 from amoeba.hub.hub_config import load_hub_config
 from amoeba.hub.store_open import open_hub_store
 from amoeba.operations.status_machines import is_behind as is_behind_the_hub
+from amoeba.store.adoption import empty_records, non_empty, record_counts
 from amoeba.store.machine_removal import close_machine_work
 from amoeba.store.machines import (
     MachineRow,
@@ -112,6 +114,41 @@ def rm_machine(layout: StateLayout, name: str, now: datetime) -> None:
         close_machine_work(transaction, machine_id, name, now)
         if not remove_machine(transaction, name):
             raise AdminRejection(f"no machine named {name!r}")
+
+
+@dataclass(frozen=True)
+class Emptied:
+    """What `empty` did: whether it deleted, the backup it took first, the counts.
+
+    Without confirmation ``emptied`` is false, ``backup`` is ``None`` and ``counts``
+    holds only the tables that have rows; nothing was changed.
+    """
+
+    emptied: bool
+    backup: Path | None
+    counts: dict[str, int]
+
+
+def empty(layout: StateLayout, now: datetime, *, confirmed: bool) -> Emptied:
+    """Delete every record of the hub (264 D5); machines and their tokens stay.
+
+    Not confirmed, it only reads the counts. Confirmed, it takes a timed backup first
+    and then deletes in one write transaction, which holds the hub's write lock from
+    start to end.
+
+    Raises:
+        HubStoreMissingError: The hub has no store.
+        HubConfigError: ``hub.yaml`` is missing or bad.
+        BackupError: The backup failed; nothing was deleted.
+        LocalStoreClosedError: A loading mark is set (an adoption is loading).
+    """
+    if not confirmed:
+        with open_hub_store(layout) as store, store.read() as transaction:
+            return Emptied(False, None, non_empty(record_counts(transaction)))
+    made = backup(layout, now)
+    with open_hub_store(layout) as store, store.write() as transaction:
+        deleted = empty_records(transaction)
+    return Emptied(True, made, deleted)
 
 
 def backup(layout: StateLayout, now: datetime) -> Path:

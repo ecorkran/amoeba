@@ -154,7 +154,7 @@ def test_hub_help_lists_the_hubs_commands(
 
     assert "\n\nrun the hub, and manage its machines\n\nOptions:\n" in shown
     names = [line.split()[0] for line in _section(shown, "Commands")]
-    assert names == ["serve", "invite", "machines", "rm-machine", "backup"]
+    assert names == ["serve", "invite", "machines", "rm-machine", "backup", "empty"]
     assert "Arguments:" not in shown
 
 

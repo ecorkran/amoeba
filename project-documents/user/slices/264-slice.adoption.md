@@ -253,7 +253,7 @@ Machines, their tokens, the certificate, `config.yaml` and each machine's report
 
 The deletes run with `PRAGMA defer_foreign_keys = ON`, so the tables need no order: every table that refers to a record table is emptied in the same transaction (the foreign keys were read from the schema on 20261129: no kept table refers to an emptied one), and the check is made once at the commit. Tried on 20261129 with SQLite 3.50.4. A test empties a fully seeded hub store and asserts the commit succeeds and `PRAGMA foreign_key_check` is clean.
 
-It can run while the hub serves. A machine that calls afterwards finds no members and no records, as on a new hub. The undo is 260's restore: stop the hub and start it once with `--from-backup <path>`. The backup is a timed one, so it is kept until `backups_kept` newer timed backups exist: two weeks at the shipped values of 14 kept and one a day.
+It can run while the hub serves. A machine that calls afterwards finds no members and no records, as on a new hub. The undo is 260's restore: stop the hub, move `amoeba.sqlite3` out of the state directory (a restore refuses a directory that holds a working hub), and start the hub once with `--from-backup <path>`. The backup is a timed one, so it is kept until `backups_kept` newer timed backups exist: two weeks at the shipped values of 14 kept and one a day.
 
 The command needs a ready hub, like `invite` (260's guard). While a loading mark is set its write is refused by the mark, like any admin command's (D3), with exit 3 and the text that an adoption is loading. A second `hub empty` started while one runs waits on the write lock and then finds nothing to delete.
 
@@ -356,7 +356,7 @@ Migration 015 as in D6. `tests/store/test_migration_015.py` covers a schema-14 f
 - An upload cut off partway, and one that sends nothing for `UPLOAD_IDLE_SECONDS`, each leave no file on the hub and the hub's store as it was. A full disk is refused as `hub_error` with the store as it was. An attempt still sending after `ADOPT_UPLOAD_SECONDS` (set small by the test) is stopped by the client, and `adopt` fails with the store's size and the time allowed, with the lock released and nothing marked.
 - An upload with a wrong SHA-256 or a wrong count is refused as `copy_damaged`, and one whose count header names an unknown table or lacks one as `malformed_call`; the hub's store is as it was. A call from another machine during a load is refused and nothing of it is stored. A `hub rm-machine` during a load is refused, and a hub started with a `loading` mark clears it. A tick during a slow upload is answered inside the load test's 2 seconds.
 - The hub with no `config.yaml` gets the laptop's (`written`); one with a different file has it replaced (`replaced`); the same call again says `same`. The laptop's file is not changed.
-- `hub empty` with no flag changes nothing and prints the counts. With `--yes` it prints a backup's path, every record table is empty, the machines and their tokens still work, and a hub started once with `--from-backup` on that path holds the records again. It is refused during a load.
+- `hub empty` with no flag changes nothing and prints the counts. With `--yes` it prints a backup's path, every record table is empty, the machines and their tokens still work, and a hub whose store file was moved away and started once with `--from-backup` on that path holds the records again. It is refused during a load.
 - `leave` after an adoption clears the mark, deletes the client file, the certificate and a left-over copy, and says what the machine is back on. `list` then shows the records the store held at adoption. `adopt` with a new line for the same hub is then refused as `hub_not_empty`; for a second, empty hub it adopts.
 - The stand-in hook on a joined machine reads the hub's active standing answers, on a machine that is not joined reads the local store's, and with the hub down prints its could-not-read line and goes on.
 - Every existing test of `join`, `join --set-aside-local` and `leave` passes with its assertions unchanged, apart from the mark's text and the reason parameter.
@@ -460,7 +460,7 @@ Done as the PM running it, from a laptop with a local store to a laptop that is 
 - **Changing a setting.** Edit `config.yaml` on the hub. The laptop's own file is still there and is not read while the machine is joined.
 - **Leaving.** `amoeba leave` puts the machine back on its own store, as that store was when it was handed over. It says that what the hub recorded since is not in it.
 - **Coming back after leaving.** The hub is not empty. `join --set-aside-local` joins it and sets the laptop's store aside; or `hub empty --yes` and `adopt` puts the laptop's store on it in place of what it held.
-- **Emptying the hub by mistake.** Stop the hub and start it once with `--from-backup` and the path `hub empty` printed.
+- **Emptying the hub by mistake.** Stop the hub, move `amoeba.sqlite3` out of the state directory, and start it once with `--from-backup` and the path `hub empty` printed.
 - **A machine that never adopts.** Nothing changes for it.
 
 **Dead ends found.** None that needs a file edited. One choice has no merge: when the hub holds records and the laptop does too, one store is served and the other is not. Every refusal that meets it names the command that keeps each, and neither choice deletes the laptop's store.

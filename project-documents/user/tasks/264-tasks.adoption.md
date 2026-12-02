@@ -190,14 +190,18 @@ usageByModel:
 
 ## 4. `amoeba hub empty` (D5; effort 2)
 
-- [ ] **4.1 The command**
-  - [ ] `hub/admin.py::empty(layout, now, *, confirmed: bool) -> Emptied` (`emptied`, `backup`, `counts`). Without `confirmed`, it reads `record_counts` and `non_empty` and changes nothing. With it, it runs `admin.backup(layout, now)` first, then `empty_records` in one `store.write()`
-  - [ ] `cli/hub_commands.py`: an `empty` action with `--yes` and `-j`. With no flag, print each table that has rows and its count, then a line saying to add `--yes`; exit 1. With `--yes`, print the backup path and the counts deleted; exit 0. The JSON is `{"emptied", "backup", "counts"}`. A `loading` mark makes the write raise `LocalStoreClosedError`, which is exit 3 through the existing boundary
-- [ ] **4.2 Tests** (`tests/hub/test_hub_empty.py`, on a fixture hub)
-  - [ ] With no flag: nothing changes, the counts print, exit 1. With `--yes`: a backup path prints; every record table, `sessions`, `call_results` and `adoption` is empty; the machines and their tokens still work (a `beta` call succeeds). Starting once with `--from-backup <path>` brings the records back
-  - [ ] Refused with exit 3 while a `loading` mark is set
-  - [ ] AST test: no `execute` call in `store/adoption.py`, `hub/adoption.py`, `hub/adoption_load.py` or `hub/admin.py` has a first argument built at run time. It must be a module-level constant name, a subscript of one, or a string literal (use `tests/ast_strings.py` if it fits)
-  - [ ] Success: checks pass
+- [x] **4.1 The command**
+  - [x] `hub/admin.py::empty(layout, now, *, confirmed: bool) -> Emptied` (`emptied`, `backup`, `counts`). Without `confirmed`, it reads `record_counts` and `non_empty` and changes nothing. With it, it runs `admin.backup(layout, now)` first, then `empty_records` in one `store.write()`
+  - [x] `cli/hub_commands.py`: an `empty` action with `--yes` and `-j`. With no flag, print each table that has rows and its count, then a line saying to add `--yes`; exit 1. With `--yes`, print the backup path and the counts deleted; exit 0. The JSON is `{"emptied", "backup", "counts"}`. A `loading` mark makes the write raise `LocalStoreClosedError`, which is exit 3 through the existing boundary
+- [x] **4.2 Tests** (`tests/hub/test_hub_empty.py`, on a fixture hub)
+  - [x] With no flag: nothing changes, the counts print, exit 1. With `--yes`: a backup path prints; every record table, `sessions`, `call_results` and `adoption` is empty; the machines and their tokens still work (a `beta` call succeeds). Starting once with `--from-backup <path>` brings the records back
+  - [x] Refused with exit 3 while a `loading` mark is set
+  - [x] AST test: no `execute` call in `store/adoption.py`, `hub/adoption.py`, `hub/adoption_load.py` or `hub/admin.py` has a first argument built at run time. It must be a module-level constant name, a subscript of one, or a string literal (use `tests/ast_strings.py` if it fits)
+  - [x] Success: checks pass
+  - Note: `hub empty` without `--yes` on a hub with no records prints that it holds none and still exits 1 (the design says no flag exits 1). `admin.empty(confirmed=True)` takes the backup before it writes, so a run refused by a `loading` mark leaves a backup behind; harmless, the hub's own timed backups are bounded by `backups_kept`.
+  - Note: dead end found and fixed in the design (D5, Operator walkthrough, Verification): a restore refuses a state directory that holds a working hub, so the undo is: stop the hub, move `amoeba.sqlite3` out of the state directory, then start once with `--from-backup <path>`. The restore test does that.
+  - Note: `tests/cli/test_help_format.py::test_hub_help_lists_the_hubs_commands` now lists `empty` after `backup`.
+  - Note: the AST test is `tests/hub/test_hub_empty.py::test_no_execute_takes_sql_built_at_run_time`; it accepts a string literal, a module-level name, a subscript or attribute of one, or a loop variable over module-level constants only.
 
 **Commit**: `feat: add amoeba hub empty`
 

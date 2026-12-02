@@ -49,6 +49,8 @@ INVITE: Final = "invite"
 MACHINES: Final = "machines"
 RM_MACHINE: Final = "rm-machine"
 BACKUP: Final = "backup"
+EMPTY: Final = "empty"
+YES_FLAG: Final = "--yes"
 
 
 def register_hub(commands: Any, json_parent: argparse.ArgumentParser) -> None:
@@ -78,6 +80,18 @@ def register_hub(commands: Any, json_parent: argparse.ArgumentParser) -> None:
     )
     remove.add_argument("machine", help="the machine's name")
     add_command(actions, BACKUP, "take a timed backup now", parents=[json_parent])
+    empty = add_command(
+        actions,
+        EMPTY,
+        "delete the hub's records, keeping its machines (so it can adopt)",
+        parents=[json_parent],
+    )
+    empty.add_argument(
+        YES_FLAG,
+        dest="yes",
+        action="store_true",
+        help="do it, after a backup; without it nothing changes",
+    )
 
 
 def _now() -> datetime:
@@ -207,6 +221,30 @@ def _run_machines(layout: StateLayout, arguments: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _counts_text(counts: dict[str, int]) -> list[str]:
+    return [f"  {name}: {count}" for name, count in counts.items()]
+
+
+def _run_empty(layout: StateLayout, arguments: argparse.Namespace) -> int:
+    result = admin.empty(layout, _now(), confirmed=arguments.yes)
+    document = {
+        "emptied": result.emptied,
+        "backup": None if result.backup is None else str(result.backup),
+        "counts": result.counts,
+    }
+    if result.emptied:
+        lines = [f"backup: {result.backup}", "deleted:", *_counts_text(result.counts)]
+        print_text_or_json("\n".join(lines), document, arguments.json)
+        return EXIT_OK
+    if result.counts:
+        lines = ["the hub holds:", *_counts_text(result.counts)]
+        lines.append(f"nothing was changed; add {YES_FLAG} to delete these")
+    else:
+        lines = [f"the hub holds no records; nothing to delete ({YES_FLAG} not needed)"]
+    print_text_or_json("\n".join(lines), document, arguments.json)
+    return EXIT_REJECTED
+
+
 def run_hub(arguments: argparse.Namespace) -> int:
     """Run a hub command; the first line is the guard (D2)."""
     layout = state_layout()
@@ -229,6 +267,8 @@ def run_hub(arguments: argparse.Namespace) -> int:
                 arguments.json,
             )
             return EXIT_OK
+        if action == EMPTY:
+            return _run_empty(layout, arguments)
         made = admin.backup(layout, _now())
         print_text_or_json(str(made), {"path": str(made)}, arguments.json)
         return EXIT_OK
