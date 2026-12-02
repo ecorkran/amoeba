@@ -56,44 +56,46 @@ usageByModel:
 
 ## 0. Setup (effort 1)
 
-- [ ] **0.1 Target, prerequisites and design text**
-  - [ ] Read `cf config get git.integration_branch`; the target is its value, or `main` if empty. `git checkout {target}`. The design and this task file are committed there, with no other uncommitted change
-  - [ ] Confirm: `store/schema/015_adoption.sql` exists, `EXPECTED_SCHEMA_VERSION` is 15, `DOOR_VERSION` is 5, `grep -rn` finds each name in the Context Summary's list, and `python -c "import hashlib; hashlib.scrypt(b'x', salt=b'y', n=2**17, r=8, p=1, maxmem=256*1024*1024, dklen=32)"` succeeds
-  - [ ] Update the design text for each difference in the Context Summary, in the section it touches (Component Structure, D3, D5, D7, D8, D9). Note each section touched under this task
-  - [ ] Success: the target is checked out and clean apart from the design edits; the design names what this file builds
+- [x] **0.1 Target, prerequisites and design text**
+  - [x] Read `cf config get git.integration_branch`; the target is its value, or `main` if empty. `git checkout {target}`. The design and this task file are committed there, with no other uncommitted change
+  - [x] Confirm: `store/schema/015_adoption.sql` exists, `EXPECTED_SCHEMA_VERSION` is 15, `DOOR_VERSION` is 5, `grep -rn` finds each name in the Context Summary's list, and `python -c "import hashlib; hashlib.scrypt(b'x', salt=b'y', n=2**17, r=8, p=1, maxmem=256*1024*1024, dklen=32)"` succeeds
+  - [x] Update the design text for each difference in the Context Summary, in the section it touches (Component Structure, D3, D5, D7, D8, D9). Note each section touched under this task
+  - [x] Success: the target is checked out and clean apart from the design edits; the design names what this file builds
+  - Design sections touched: Component Structure (protocol.py, calls.py, call.py, wiring rows), D3, D5, D8, D9.
   - If a prerequisite is missing, write `BLOCKED: <what is missing>` under this task and stop.
 
 **Commit**: `docs: update slice 270 design to match the task breakdown` (a planning commit on the target, before 0.2 branches from it)
 
-- [ ] **0.2 Branch and baseline**
-  - [ ] `git checkout -b 270-slice.join-by-code {target}`; if it exists, `git checkout 270-slice.join-by-code`
-  - [ ] Run the checks once and list, by test name, any failure already there. Do not fix them
-  - [ ] Success: `git branch --show-current` prints the slice branch; the baseline is noted
+- [x] **0.2 Branch and baseline**
+  - [x] `git checkout -b 270-slice.join-by-code {target}`; if it exists, `git checkout 270-slice.join-by-code`
+  - [x] Run the checks once and list, by test name, any failure already there. Do not fix them
+  - [x] Success: `git branch --show-current` prints the slice branch; the baseline is noted
 
 ## 1. The code and the default port (D1, D2, D5; effort 2)
 
-- [ ] **1.1 `wire/join_code.py`**
-  - [ ] Constants, each once: `CODE_ALPHABET` (Crockford base-32, no I, L, O, U), `CODE_LENGTH` 8, `CODE_GROUP` 4, `SCRYPT_N` 2**17, `SCRYPT_R` 8, `SCRYPT_P` 1, `SCRYPT_MAXMEM` 256 MiB, `KEY_BYTES` 32, `NONCE_BYTES` 32, `INVITE_WRONG_TRIES_MAX` 5, `SALT_PREFIX` `b"amoeba-join-1"`, `CLIENT_LABEL` `b"client"`, `HUB_LABEL` `b"hub"`
-  - [ ] `new_code()` (`secrets.choice`), `format_code(code)` (`K7QM-3XRT`), `normalize_code(text)` (upper-case, drop hyphens and spaces, `O`→`0`, `I` and `L`→`1`; raises `ValueError` naming the expected shape when the result is not eight alphabet characters)
-  - [ ] `derive_key(code, machine, certificate_pem)`: scrypt per D1, salt = prefix + machine UTF-8 + one zero byte + `bytes.fromhex(fingerprint(pem))`
-  - [ ] `client_proof(key, nonce)` and `hub_proof(key, nonce)`: HMAC-SHA256 over label + raw nonce bytes; `proofs_match(a, b)` with `hmac.compare_digest`
-  - [ ] Pydantic models `JoinRequest` (`machine` passing `is_machine_name`, `nonce` and `proof` each exactly 64 lower-case hex characters) and `JoinResult` (`token`, `hub_proof` 64 hex); extra keys forbidden
-  - [ ] Module docstring says any change to a constant above is a door version change
-  - [ ] Success: imports only the standard library, pydantic and `amoeba.wire`; pyright strict clean
-- [ ] **1.2 Tests: `tests/wire/test_join_code.py`**
-  - [ ] One test pins every constant in 1.1 (the D2 pin)
-  - [ ] A vector: a fixed code, machine, certificate PEM (a fixture file under `tests/fixtures/`) and nonce give the key and both proofs written in the test as hex
-  - [ ] `k7qm3xrt`, `K7QM 3XRT`, `K7QM-3XRT`, `O` for `0`, `l` for `1`: accepted and equal; seven characters, `U`, `!`: `ValueError`
-  - [ ] `new_code()` gives eight alphabet characters; `format_code` round-trips through `normalize_code`
-  - [ ] The two proofs for one key and nonce differ; another certificate gives another key
-  - [ ] `JoinRequest` refuses a bad machine name, a 63-character nonce, upper-case or non-hex proof, an extra key
-  - [ ] Success: the file passes
-- [ ] **1.3 `wire/address.py`: `DEFAULT_HUB_PORT` and `with_default_port`**
-  - [ ] `DEFAULT_HUB_PORT` 8443. `with_default_port(text)` adds `:8443` when the text has no colon, or is `[...]` with nothing after the bracket; raises `ValueError` saying to write an IPv6 host in brackets when it has more than one colon and no brackets; otherwise returns the text unchanged
-  - [ ] Success: `split_address` is unchanged
-- [ ] **1.4 Tests: `tests/wire/test_address.py`**
-  - [ ] `host`→`host:8443`, `host:9000` unchanged, `[::1]`→`[::1]:8443`, `[::1]:9000` unchanged; `::1` and `::1:8443`: `ValueError` naming brackets; a join line's text: `ValueError` from `with_default_port` or `split_address`
-  - [ ] Success: the file passes; checks pass
+- [x] **1.1 `wire/join_code.py`**
+  - [x] Constants, each once: `CODE_ALPHABET` (Crockford base-32, no I, L, O, U), `CODE_LENGTH` 8, `CODE_GROUP` 4, `SCRYPT_N` 2**17, `SCRYPT_R` 8, `SCRYPT_P` 1, `SCRYPT_MAXMEM` 256 MiB, `KEY_BYTES` 32, `NONCE_BYTES` 32, `INVITE_WRONG_TRIES_MAX` 5, `SALT_PREFIX` `b"amoeba-join-1"`, `CLIENT_LABEL` `b"client"`, `HUB_LABEL` `b"hub"`
+  - [x] `new_code()` (`secrets.choice`), `format_code(code)` (`K7QM-3XRT`), `normalize_code(text)` (upper-case, drop hyphens and spaces, `O`→`0`, `I` and `L`→`1`; raises `ValueError` naming the expected shape when the result is not eight alphabet characters)
+  - [x] `derive_key(code, machine, certificate_pem)`: scrypt per D1, salt = prefix + machine UTF-8 + one zero byte + `bytes.fromhex(fingerprint(pem))`
+  - [x] `client_proof(key, nonce)` and `hub_proof(key, nonce)`: HMAC-SHA256 over label + raw nonce bytes; `proofs_match(a, b)` with `hmac.compare_digest`
+  - [x] Pydantic models `JoinRequest` (`machine` passing `is_machine_name`, `nonce` and `proof` each exactly 64 lower-case hex characters) and `JoinResult` (`token`, `hub_proof` 64 hex); extra keys forbidden
+  - [x] Module docstring says any change to a constant above is a door version change
+  - [x] Success: imports only the standard library, pydantic and `amoeba.wire`; pyright strict clean
+  - JoinRequest/JoinResult hex type is `HexText` (public alias), fixtures `tests/fixtures/join/hub_certificate.pem` and `other_certificate.pem` added.
+- [x] **1.2 Tests: `tests/wire/test_join_code.py`**
+  - [x] One test pins every constant in 1.1 (the D2 pin)
+  - [x] A vector: a fixed code, machine, certificate PEM (a fixture file under `tests/fixtures/`) and nonce give the key and both proofs written in the test as hex
+  - [x] `k7qm3xrt`, `K7QM 3XRT`, `K7QM-3XRT`, `O` for `0`, `l` for `1`: accepted and equal; seven characters, `U`, `!`: `ValueError`
+  - [x] `new_code()` gives eight alphabet characters; `format_code` round-trips through `normalize_code`
+  - [x] The two proofs for one key and nonce differ; another certificate gives another key
+  - [x] `JoinRequest` refuses a bad machine name, a 63-character nonce, upper-case or non-hex proof, an extra key
+  - [x] Success: the file passes
+- [x] **1.3 `wire/address.py`: `DEFAULT_HUB_PORT` and `with_default_port`**
+  - [x] `DEFAULT_HUB_PORT` 8443. `with_default_port(text)` adds `:8443` when the text has no colon, or is `[...]` with nothing after the bracket; raises `ValueError` saying to write an IPv6 host in brackets when it has more than one colon and no brackets; otherwise returns the text unchanged
+  - [x] Success: `split_address` is unchanged
+- [x] **1.4 Tests: `tests/wire/test_address.py`**
+  - [x] `host`→`host:8443`, `host:9000` unchanged, `[::1]`→`[::1]:8443`, `[::1]:9000` unchanged; `::1` and `::1:8443`: `ValueError` naming brackets; a join line's text: `ValueError` from `with_default_port` or `split_address`
+  - [x] Success: the file passes; checks pass
 
 **Commit**: `feat: add the join code and the default hub port to the wire package`
 

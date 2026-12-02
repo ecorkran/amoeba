@@ -11,6 +11,9 @@ from typing import Final
 
 PORT_MIN: Final = 1
 PORT_MAX: Final = 65535
+#: The port a hub listens on unless ``hub.yaml`` says otherwise; an address typed
+#: without one gets it (slice 270, D5).
+DEFAULT_HUB_PORT: Final = 8443
 
 
 def _in_range(port: int) -> bool:
@@ -33,3 +36,25 @@ def split_address(address: str) -> tuple[str, int]:
     if host.startswith("[") and host.endswith("]"):
         host = host[1:-1]
     return host, int(port)
+
+
+def with_default_port(text: str) -> str:
+    """``text`` with ``DEFAULT_HUB_PORT`` added when it names a host alone.
+
+    A host alone has no colon, or is ``[...]`` with nothing after the bracket. Text
+    with more than one colon and no brackets is refused: ``split_address`` would read
+    ``::1`` as host ``:`` and port 1.
+
+    Raises:
+        ValueError: The text is an IPv6 host that is not in brackets.
+    """
+    if text.startswith("[") and text.endswith("]"):
+        return f"{text}:{DEFAULT_HUB_PORT}"
+    if text.count(":") > 1 and not text.startswith("["):
+        raise ValueError(
+            f"{text!r} has more than one colon: write an IPv6 host in brackets, "
+            "like [::1]:8443"
+        )
+    if ":" not in text:
+        return f"{text}:{DEFAULT_HUB_PORT}"
+    return text
