@@ -191,8 +191,8 @@ New refusal codes in `RefusalCode`, with their statuses in `REFUSAL_STATUS`: `hu
 |---|---|
 | No `Content-Length`, or a missing header | Refuses as `malformed_call` before reading the body |
 | Another upload is in progress (one in-process flag) | Waits for it, up to `upload_seconds`, so a retry is not refused by its own first attempt. Once it holds the flag it answers `loaded` from the `HEADER_STORE_SHA256` value when the `adoption` row holds it, before reading the body. It refuses as `hub_error`, saying an adoption is loading, only when the wait runs out |
-| The connection closes before `Content-Length` bytes arrive | Deletes the partial file and logs one line. The client sees no reply and retries |
-| No body bytes arrive for `UPLOAD_IDLE_SECONDS` (30) | Closes the connection, deletes the partial file and logs one line |
+| The connection closes before `Content-Length` bytes arrive | Deletes the partial file and logs one line. The client sees no reply and retries. A client that closes its TLS socket without a close-notify may be noticed only when the idle time below runs out |
+| No body bytes arrive for `UPLOAD_IDLE_SECONDS` (30) | Deletes the partial file, logs one line, and answers an empty-body 408 with `Connection: close`. That is not the door's envelope, so the client reads it as no reply (260 D6) and retries. ASGI has no way to close a connection with nothing sent |
 | The disk fills while the body, the prepared copy or the store is written | Refuses as `hub_error` with the operating system's message and the path. The hub's store is untouched. The exit is freeing space |
 | The whole body arrived and its SHA-256 is not the header's | Refuses as `copy_damaged` |
 

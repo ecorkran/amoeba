@@ -64,7 +64,7 @@ def _loaded(counts: dict[str, int]) -> dict[str, object]:
     return {ADOPT_OUTCOME_KEY: ADOPT_OUTCOME_LOADED, ADOPT_COUNTS_KEY: counts}
 
 
-def _repeat(store: Store, sha256: str) -> dict[str, object] | None:
+def repeated_answer(store: Store, sha256: str) -> dict[str, object] | None:
     """Step 2: the answer for a copy the hub already loaded, or ``None``."""
     with store.read() as transaction:
         adoption = read_adoption(transaction)
@@ -223,7 +223,7 @@ def load(
         LocalStoreClosedError: Another load holds the `loading` mark.
     """
     with open_store() as store:
-        repeated = _repeat(store, sha256)
+        repeated = repeated_answer(store, sha256)
         if repeated is not None:
             return repeated
         calling, machines = _begin_loading(store, paths, clock, machine)

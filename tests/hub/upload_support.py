@@ -12,12 +12,18 @@ from __future__ import annotations
 import hashlib
 import http.client
 import json
+import sqlite3
 import time
 from collections.abc import Mapping
+from contextlib import closing
 from pathlib import Path
 
+from store.seed_all import seed_every_table
+from store_open import open_local_store
+
 from amoeba.client.trust import pinned_context
-from amoeba.store.adoption import RECORD_TABLES
+from amoeba.store.adoption import RECORD_TABLES, record_counts
+from amoeba.store.relocate import backup_store
 from amoeba.wire.address import split_address
 from amoeba.wire.protocol import (
     ADOPT_UPLOAD_PATH,
@@ -33,6 +39,22 @@ CONTENT_LENGTH = "Content-Length"
 CONNECT_SECONDS = 5.0
 #: How long a test waits for the hub's reply before failing.
 REPLY_SECONDS = 30.0
+
+
+def laptop_copy(directory: Path) -> tuple[bytes, dict[str, int]]:
+    """The bytes of a seeded laptop store as a client would upload them, and its record
+    counts. The laptop store is made under ``directory``."""
+    laptop = directory / "laptop" / "amoeba.sqlite3"
+    with open_local_store(laptop) as store:
+        seed_every_table(store)
+        with store.read() as transaction:
+            counts = record_counts(transaction)
+    copy = directory / "laptop" / "copy.sqlite3"
+    backup_store(laptop, copy)
+    # A laptop store has no `adoption` row; the seed wrote one for the other tests.
+    with closing(sqlite3.connect(copy, isolation_level=None)) as raw:
+        raw.execute("DELETE FROM adoption")
+    return copy.read_bytes(), counts
 
 
 def sha256_of(body: bytes) -> str:
@@ -104,6 +126,12 @@ class RawUpload:
         parsed = parse_reply(response.read())
         assert parsed is not None, "the route's reply is not the call door's envelope"
         return parsed
+
+    def reply_or_none(self) -> DoneReply | RefusedReply | None:
+        """The hub's reply, or ``None`` when what came back is not the call door's
+        envelope: a stopped upload, which the client reads as no reply (260 D6)."""
+        response = self._connection.getresponse()
+        return parse_reply(response.read())
 
     def close(self) -> None:
         """Close the connection, whatever has been sent."""

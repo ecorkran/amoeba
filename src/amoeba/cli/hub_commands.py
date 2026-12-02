@@ -36,6 +36,7 @@ from amoeba.hub.hub_log import start_hub_log
 from amoeba.hub.serve import BackupCheck, make_server, run
 from amoeba.hub.start import FROM_BACKUP_FLAG, prepare_start
 from amoeba.hub.store_open import open_hub_store, refuse_unless_a_ready_hub
+from amoeba.hub.upload import UploadHandler
 from amoeba.operations.state_move import refuse_local_store_if_joined
 from amoeba.operations.status_machines import is_ahead_of_hub
 from amoeba.wire.protocol import AHEAD_OF_THE_HUB
@@ -135,7 +136,12 @@ def run_serve(layout: StateLayout, from_backup: Path | None) -> int:
         adoption=adoption_paths(layout),
     )
 
-    server = make_server(create_app(handle, _now), layout.hub_cert, layout.hub_key)
+    upload = UploadHandler(
+        adoption_paths(layout), partial(open_hub_store, layout), _now
+    )
+    server = make_server(
+        create_app(handle, _now, upload), layout.hub_cert, layout.hub_key
+    )
     run(
         server,
         prepared.listener,

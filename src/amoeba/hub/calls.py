@@ -97,13 +97,13 @@ class _Checked:
     config: UserConfig | None = None
 
 
-def _header(request: CallRequest, name: str) -> str | None:
+def header_of(request: CallRequest, name: str) -> str | None:
     wanted = name.lower()
     return next((v for k, v in request.headers.items() if k.lower() == wanted), None)
 
 
-def _token_hash(request: CallRequest) -> str | None:
-    value = _header(request, HEADER_AUTHORIZATION)
+def token_hash_of(request: CallRequest) -> str | None:
+    value = header_of(request, HEADER_AUTHORIZATION)
     if value is None or not value.startswith(BEARER_PREFIX):
         return None
     token = value[len(BEARER_PREFIX) :].strip()
@@ -143,16 +143,16 @@ def _check_without_store(
     A failure is returned, not raised: the touch is committed first.
     """
     # What the client sent is stored and shown only when it passes the shared rule.
-    sent_version = _header(request, HEADER_CLIENT_VERSION)
+    sent_version = header_of(request, HEADER_CLIENT_VERSION)
     client_version = sent_version if _is_acceptable(sent_version) else None
-    version = _header(request, HEADER_DOOR_VERSION)
+    version = header_of(request, HEADER_DOOR_VERSION)
     if version != str(door_version):
         message = (
             f"the hub speaks door version {door_version}, this client sent "
             f"{_shown(version)}"
         )
         return _Checked((RefusalCode.DOOR_VERSION, message), client_version)
-    call_id = _header(request, HEADER_CALL_ID)
+    call_id = header_of(request, HEADER_CALL_ID)
     if call_id is None or client_version is None or not _is_acceptable(call_id):
         return _malformed(
             client_version,
@@ -271,14 +271,14 @@ def _serve(  # noqa: PLR0913 - one call's parts
     adoption: AdoptionPaths,
 ) -> tuple[CallReply, bool]:
     """The reply, and whether a call scope committed (so ``after_commit`` runs)."""
-    token_hash = _token_hash(request)
+    token_hash = token_hash_of(request)
     if token_hash is None:
-        return refuser.refuse(RefusalCode.BAD_TOKEN, _BAD_TOKEN), False
+        return refuser.refuse(RefusalCode.BAD_TOKEN, BAD_TOKEN_MESSAGE), False
     with store.read() as reading:
         known = machine_for_token(reading, token_hash)
         label = None if known is None else machine_name(reading, known.machine_id)
     if known is None or label is None:
-        return refuser.refuse(RefusalCode.BAD_TOKEN, _BAD_TOKEN), False
+        return refuser.refuse(RefusalCode.BAD_TOKEN, BAD_TOKEN_MESSAGE), False
     checked = _check_without_store(request, load_config, door_version)
     request_hash = hashlib.sha256(request.body).hexdigest()
     with store.call_scope() as scope:
@@ -287,12 +287,12 @@ def _serve(  # noqa: PLR0913 - one call's parts
             token_hash,
             clock(),
             checked.client_version,
-            parse_door_version(_header(request, HEADER_DOOR_VERSION)),
+            parse_door_version(header_of(request, HEADER_DOOR_VERSION)),
             keep_versions=is_session_call(request.name),
         )
         if machine is None:
             # The token ended between the read and the scope (rm-machine, re-invite).
-            return refuser.refuse(RefusalCode.BAD_TOKEN, _BAD_TOKEN), False
+            return refuser.refuse(RefusalCode.BAD_TOKEN, BAD_TOKEN_MESSAGE), False
         # Every read after this acts as the caller, a kept result's work flag too.
         store.act_as(machine)
         if checked.refusal is not None:
@@ -302,9 +302,9 @@ def _serve(  # noqa: PLR0913 - one call's parts
                     store,
                     machine.machine_id,
                     clock(),
-                    lambda name: _header(request, name),
+                    lambda name: header_of(request, name),
                     checked.client_version,
-                    parse_door_version(_header(request, HEADER_DOOR_VERSION)),
+                    parse_door_version(header_of(request, HEADER_DOOR_VERSION)),
                 )
             return refuser.refuse(code, message, label), True
         delete_expired(scope, clock(), CALL_RESULT_LIFETIME_SECONDS)
@@ -354,7 +354,7 @@ def _serve(  # noqa: PLR0913 - one call's parts
 #: waiter for seconds once dozens of sessions tick every half second (263 D18).
 _CALL_ORDER: Final = threading.Lock()
 
-_BAD_TOKEN: Final = (
+BAD_TOKEN_MESSAGE: Final = (
     "this machine's token is not known to the hub; run `amoeba hub invite` there "
     "and `amoeba join` here"
 )
