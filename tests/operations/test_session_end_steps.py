@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from hub.call_support import machine_with_token
 from store.message_support import NOW
 
 from amoeba.operations.steps.models import STEP_MODELS
@@ -15,7 +16,6 @@ from amoeba.operations.steps.session import write_behind_session
 from amoeba.store.errors import StoreError
 from amoeba.store.machines import (
     ActingMachine,
-    invite_machine,
     machine_id_by_name,
 )
 from amoeba.store.sessions import live_sessions
@@ -117,7 +117,7 @@ def test_a_session_id_on_another_machine_fails_with_a_store_error(
     store: Store,
 ) -> None:
     with store.write() as transaction:
-        invite_machine(transaction, "beta", "0" * 64, NOW)
+        machine_with_token(transaction, "beta", "0" * 64, NOW)
         beta = machine_id_by_name(transaction, "beta")
         local = transaction.acting("sessions")
     assert beta is not None

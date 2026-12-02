@@ -147,6 +147,7 @@ listed in one pass.
 | `backups_kept` | integer, at least 1 | Backups kept in each kind (timed, and before a migration) |
 | `hub_log_max_bytes` | integer, at least 1 | The hub log rotates at this size |
 | `hub_logs_kept` | integer, at least 2 | Log files kept, counting the current one |
+| `invite_minutes` | number, above 0 | How long a join code made by `amoeba hub invite` waits before it ends (example: 10) |
 
 A complete example ships in the wheel as `amoeba/hub/hub.yaml.example`, and in the
 container image at `/usr/share/amoeba/hub.yaml.example`.

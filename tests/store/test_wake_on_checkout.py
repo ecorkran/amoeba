@@ -7,9 +7,10 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
+from hub.call_support import machine_with_token
 from store_open import open_local_store
 
-from amoeba.store.machines import ActingMachine, invite_machine, the_owner
+from amoeba.store.machines import ActingMachine, the_owner
 from amoeba.store.store import Store, Transaction
 from amoeba.store.wakes import WakeScope, claim_wake, get_wake, wake_due
 from store.message_support import ADDRESSEE, NOW, SENDER, seed_members
@@ -101,7 +102,7 @@ def test_a_command_only_on_another_machine_is_seen_by_the_wider_scope_only(
     store: Store,
 ) -> None:
     with store.write() as transaction:
-        invite_machine(transaction, "beta", "e" * 64, NOW)
+        machine_with_token(transaction, "beta", "e" * 64, NOW)
         beta = int(
             transaction.execute(
                 "SELECT machine_id FROM machines WHERE name = 'beta'"

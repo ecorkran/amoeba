@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 from cf_fixtures import OUTSIDE_ANY_PROJECT, fixture_document
+from hub.call_support import machine_with_token
 from store.message_support import NOW, seed_members
 from store.seed import insert_checkout
 from store_open import open_local_store
@@ -26,7 +27,7 @@ from amoeba.operations.message_member import (
     resolve_recipient,
 )
 from amoeba.operations.reject_codes import RejectCode
-from amoeba.store.machines import acting_machine_id, invite_machine
+from amoeba.store.machines import acting_machine_id
 from amoeba.store.programs import remove_member
 from amoeba.store.store import Store
 from operations.set_up_support import RECORDED_ID, RECORDED_NAME
@@ -151,7 +152,7 @@ def test_the_same_project_id_on_another_machine_is_not_in_a_program(
     store: Store,
 ) -> None:
     with store.write() as transaction:
-        invite_machine(transaction, "beta", "d" * 64, NOW)
+        machine_with_token(transaction, "beta", "d" * 64, NOW)
         beta = int(
             transaction.execute(
                 "SELECT machine_id FROM machines WHERE name = 'beta'"

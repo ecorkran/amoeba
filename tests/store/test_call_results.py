@@ -7,10 +7,11 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from hub.call_support import machine_with_token
 
 from amoeba.store import sql_call_results
 from amoeba.store.call_results import KeptResult, delete_expired, find_kept, keep
-from amoeba.store.machines import hash_token, invite_machine
+from amoeba.store.machines import hash_token
 from amoeba.store.store import Store, Transaction
 
 NOW = datetime(2026, 11, 21, 10, 0, tzinfo=UTC)
@@ -21,8 +22,8 @@ LIFETIME = 600.0
 def store(tmp_path: Path) -> Iterator[Store]:
     with Store.open(tmp_path / "amoeba.sqlite3") as opened:
         with opened.write() as tx:
-            invite_machine(tx, "alpha", hash_token("a-token"), NOW)
-            invite_machine(tx, "beta", hash_token("b-token"), NOW)
+            machine_with_token(tx, "alpha", hash_token("a-token"), NOW)
+            machine_with_token(tx, "beta", hash_token("b-token"), NOW)
         yield opened
 
 

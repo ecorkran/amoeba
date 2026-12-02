@@ -7,13 +7,13 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from hub.call_support import machine_with_token
 from store_open import open_local_store
 
 from amoeba.store.call_results import keep
 from amoeba.store.errors import StoreIntegrityError
 from amoeba.store.machines import (
     hash_token,
-    invite_machine,
     list_machines,
     machine_for_token,
     remove_machine,
@@ -43,33 +43,18 @@ def test_a_token_hash_is_the_sha256_hex_and_never_the_token() -> None:
     assert hash_token("alpha-token-one") == ALPHA
 
 
-def test_a_new_invite_makes_the_machine_with_the_owner(store: Store) -> None:
+def test_a_machine_with_a_token_has_the_owner(store: Store) -> None:
     with store.write() as tx:
-        assert invite_machine(tx, "alpha", ALPHA, NOW) is True
+        assert machine_with_token(tx, "alpha", ALPHA, NOW) is True
         owner = the_owner(tx)
         row = tx.execute("SELECT name, owner_id, token_hash FROM machines").fetchone()
 
     assert tuple(row) == ("alpha", owner, ALPHA)
 
 
-def test_a_reinvite_replaces_the_hash_so_the_old_one_finds_nothing(
-    store: Store,
-) -> None:
-    with store.write() as tx:
-        invite_machine(tx, "alpha", ALPHA, NOW)
-        assert invite_machine(tx, "alpha", BETA, LATER) is False
-        old = machine_for_token(tx, ALPHA)
-        new = machine_for_token(tx, BETA)
-        count = tx.execute("SELECT COUNT(*) FROM machines").fetchone()[0]
-
-    assert old is None
-    assert new is not None
-    assert count == 1
-
-
 def test_two_machines_cannot_share_a_name(store: Store) -> None:
     with store.write() as tx:
-        invite_machine(tx, "alpha", ALPHA, NOW)
+        machine_with_token(tx, "alpha", ALPHA, NOW)
         with pytest.raises(StoreIntegrityError):
             tx.execute(
                 "INSERT INTO machines (name, owner_id, token_hash, created_at) "
@@ -80,7 +65,7 @@ def test_two_machines_cannot_share_a_name(store: Store) -> None:
 
 def test_touch_sets_both_fields_and_returns_the_machine(store: Store) -> None:
     with store.write() as tx:
-        invite_machine(tx, "alpha", ALPHA, NOW)
+        machine_with_token(tx, "alpha", ALPHA, NOW)
         machine = touch_machine(tx, ALPHA, LATER, "0.2.3", None)
         row = tx.execute(
             "SELECT last_called_at, client_version FROM machines"
@@ -99,8 +84,8 @@ def test_touching_an_unknown_hash_returns_none(store: Store) -> None:
 
 def test_list_machines_shows_a_machine_with_no_token(store: Store) -> None:
     with store.write() as tx:
-        invite_machine(tx, "beta", BETA, NOW)
-        invite_machine(tx, "alpha", ALPHA, NOW)
+        machine_with_token(tx, "beta", BETA, NOW)
+        machine_with_token(tx, "alpha", ALPHA, NOW)
         touch_machine(tx, ALPHA, LATER, "0.2.3", None)
         tx.execute(
             "INSERT INTO machines (name, owner_id, token_hash, created_at) "
@@ -141,8 +126,8 @@ def test_remove_deletes_its_sessions_and_results_and_no_one_elses(
     with open_local_store(tmp_path / "amoeba.sqlite3") as store:
         _seed_member(store)
         with store.write() as tx:
-            invite_machine(tx, "alpha", ALPHA, NOW)
-            invite_machine(tx, "beta", BETA, NOW)
+            machine_with_token(tx, "alpha", ALPHA, NOW)
+            machine_with_token(tx, "beta", BETA, NOW)
         for name, token in (("alpha", ALPHA), ("beta", BETA)):
             with store.read() as tx:
                 machine = machine_for_token(tx, token)

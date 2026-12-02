@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+from hub.call_support import machine_with_token
 from store.seed import insert_checkout, insert_member, insert_program
 from store_open import open_local_store
 
@@ -19,7 +20,6 @@ from amoeba.operations.caller import (
 )
 from amoeba.operations.here_document import HereCaller, HereCheckout, HereNotAProject
 from amoeba.store.checkouts import delete_checkouts_of_member
-from amoeba.store.machines import invite_machine
 from amoeba.store.programs import remove_member
 from amoeba.store.store import Store, Transaction
 
@@ -96,7 +96,7 @@ def test_the_same_project_id_on_another_machine_is_not_in_a_program(
     store: Store,
 ) -> None:
     with store.write() as transaction:
-        invite_machine(transaction, "beta", "c" * 64, NOW)
+        machine_with_token(transaction, "beta", "c" * 64, NOW)
         beta = int(
             transaction.execute(
                 "SELECT machine_id FROM machines WHERE name = 'beta'"

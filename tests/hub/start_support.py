@@ -40,6 +40,7 @@ def write_hub_yaml(
                 "backups_kept": BACKUPS_KEPT,
                 "hub_log_max_bytes": 100000,
                 "hub_logs_kept": 3,
+                "invite_minutes": 10,
             }
         ),
         encoding="utf-8",

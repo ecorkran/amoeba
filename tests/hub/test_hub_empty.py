@@ -22,7 +22,6 @@ from amoeba.store.adoption import record_counts
 from amoeba.store.errors import HubStoreMissingError
 from amoeba.store.machines import (
     hash_token,
-    invite_machine,
     machine_for_token,
     write_closed_mark,
 )
@@ -33,6 +32,7 @@ from hub.call_support import (
     BETA_TOKEN,
     NOW,
     HubRig,
+    machine_with_token,
     result_of,
 )
 from hub.start_support import complete_state, free_port, write_hub_yaml
@@ -64,8 +64,8 @@ def hub_home(backups: Path) -> StateLayout:
     complete_state(layout)
     with open_hub_store(layout) as store:
         with store.write() as transaction:
-            invite_machine(transaction, "alpha", hash_token(ALPHA_TOKEN), NOW)
-            invite_machine(transaction, "beta", hash_token(BETA_TOKEN), NOW)
+            machine_with_token(transaction, "alpha", hash_token(ALPHA_TOKEN), NOW)
+            machine_with_token(transaction, "beta", hash_token(BETA_TOKEN), NOW)
         with store.read() as transaction:
             alpha = machine_for_token(transaction, hash_token(ALPHA_TOKEN))
         assert alpha is not None

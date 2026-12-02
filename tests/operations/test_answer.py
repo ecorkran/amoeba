@@ -6,6 +6,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
+from hub.call_support import machine_with_token
 from store.question_support import NOW
 
 from amoeba.answering.values import AnsweredBy, AnsweringEvidence, DeclineReason
@@ -19,7 +20,6 @@ from amoeba.operations.answer import (
 )
 from amoeba.operations.resume_attempt import attempt_path, write_started
 from amoeba.store.answers import answers_of, pm_precedent, settle_answered
-from amoeba.store.machines import invite_machine
 from amoeba.store.models import AnswerRecord, QuestionKey, QuestionRecord
 from amoeba.store.questions import (
     NewQuestion,
@@ -335,7 +335,7 @@ def _move_question_to_machine(w: World, machine_name: str | None) -> None:
     with w.store.write() as transaction:
         machine_id: int | None = None
         if machine_name is not None:
-            invite_machine(transaction, machine_name, "d" * 64, NOW)
+            machine_with_token(transaction, machine_name, "d" * 64, NOW)
             row = transaction.execute(
                 "SELECT machine_id FROM machines WHERE name = ?", (machine_name,)
             ).fetchone()

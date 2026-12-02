@@ -7,6 +7,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from hub.call_support import machine_with_token
 from store.question_support import (
     ANSWERING_RUN,
     KEY,
@@ -32,7 +33,7 @@ from amoeba.operations.steps.models_pause import (
 )
 from amoeba.operations.store_steps import LocalSteps
 from amoeba.store.answers import answers_of
-from amoeba.store.machines import ActingMachine, invite_machine, the_owner
+from amoeba.store.machines import ActingMachine, the_owner
 from amoeba.store.models import QuestionKey
 from amoeba.store.questions import get_question, insert_question
 from amoeba.store.store import Store
@@ -198,7 +199,7 @@ def test_pause_sources_returns_the_calling_machines_checkout_ids_never_member_id
                 wake_command="secret-command",
                 now=NOW,
             )
-            invite_machine(transaction, "beta", "c" * 64, NOW)
+            machine_with_token(transaction, "beta", "c" * 64, NOW)
             beta = int(
                 transaction.execute(
                     "SELECT machine_id FROM machines WHERE name = 'beta'"

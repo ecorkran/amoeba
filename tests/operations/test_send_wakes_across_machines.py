@@ -8,12 +8,13 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
+from hub.call_support import machine_with_token
 from store.message_support import NOW
 from store.seed import insert_checkout
 
 from amoeba.operations.message_models import SendOutcome
 from amoeba.operations.steps.limits import wake_limits
-from amoeba.store.machines import ActingMachine, invite_machine, the_owner
+from amoeba.store.machines import ActingMachine, the_owner
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import WakeOutcome
 from amoeba.store.wakes import finish_wake, wake_due
@@ -73,7 +74,7 @@ def test_a_wake_send_claims_in_the_call_that_set_the_mark_is_that_marks_wake(
 
 def _only_another_machine_can_wake(store: Store) -> None:
     with store.write() as transaction:
-        invite_machine(transaction, "beta", "b" * 64, NOW)
+        machine_with_token(transaction, "beta", "b" * 64, NOW)
         beta = int(
             transaction.execute(
                 "SELECT machine_id FROM machines WHERE name = 'beta'"

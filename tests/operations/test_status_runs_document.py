@@ -7,6 +7,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from hub.call_support import machine_with_token
 from store.decision_support import CORE, LINT, seed_programs
 from store.question_support import NOW, waiting_question
 from store.seed import insert_checkout
@@ -22,7 +23,7 @@ from amoeba.operations.runs_document import (
     left_out_text,
 )
 from amoeba.operations.status_models import StatusResult
-from amoeba.store.machines import ActingMachine, invite_machine, the_owner
+from amoeba.store.machines import ActingMachine, the_owner
 from amoeba.store.models import QuestionKey
 from amoeba.store.questions import get_question, insert_question
 from amoeba.store.store import Store
@@ -90,7 +91,7 @@ def test_the_same_project_id_on_another_machine_is_not_placed(
     store: Store, tmp_path: Path
 ) -> None:
     with store.write() as transaction:
-        invite_machine(transaction, "beta", "f" * 64, NOW)
+        machine_with_token(transaction, "beta", "f" * 64, NOW)
         beta = int(
             transaction.execute(
                 "SELECT machine_id FROM machines WHERE name = 'beta'"

@@ -8,6 +8,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
+from hub.call_support import machine_with_token
 from store.question_support import (
     ANSWERING_RUN,
     KEY,
@@ -34,7 +35,6 @@ from amoeba.operations.steps.models_pause import (
     PauseBeginRequest,
 )
 from amoeba.operations.store_steps import LocalSteps
-from amoeba.store.machines import invite_machine
 from amoeba.store.messages import insert_request
 from amoeba.store.models import QuestionKey
 from amoeba.store.questions import get_question, insert_question
@@ -225,7 +225,7 @@ def test_the_sweep_closes_older_rows_on_this_machine_and_leaves_another_machines
     with store.write() as transaction:
         insert_question(transaction, waiting_question(older), now=NOW)
         insert_question(transaction, waiting_question(other), now=NOW)
-        invite_machine(transaction, "beta", "a" * 64, NOW)
+        machine_with_token(transaction, "beta", "a" * 64, NOW)
         beta = int(
             transaction.execute(
                 "SELECT machine_id FROM machines WHERE name = 'beta'"

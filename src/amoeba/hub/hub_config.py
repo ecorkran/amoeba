@@ -40,7 +40,7 @@ class HubConfigError(ConfigError):
 
 
 class HubConfig(BaseModel):
-    """The eight keys of ``hub.yaml`` (D14)."""
+    """The nine keys of ``hub.yaml`` (D14; ``invite_minutes`` is slice 270)."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -58,6 +58,8 @@ class HubConfig(BaseModel):
     hub_log_max_bytes: Annotated[StrictInt, Field(ge=1)]
     #: Counting the current file.
     hub_logs_kept: Annotated[StrictInt, Field(ge=2)]
+    #: How long a join code waits, in minutes (read by `amoeba hub invite`).
+    invite_minutes: Annotated[StrictInt | StrictFloat, Field(gt=0)]
 
     @field_validator("address")
     @classmethod

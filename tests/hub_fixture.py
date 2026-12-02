@@ -50,6 +50,8 @@ START_TIMEOUT_SECONDS: Final = 30.0
 STOP_TIMEOUT_SECONDS: Final = 30.0
 COMMAND_TIMEOUT_SECONDS: Final = 120.0
 #: The names of the two machines and the home each is joined from.
+#: How long a join code waits in the fixture hub (the example file ships 10).
+INVITE_MINUTES: Final = 10
 FIRST: Final = "alpha"
 SECOND: Final = "beta"
 #: Programs that are not on a client's ``PATH`` but its own stubs (``cf``, ``sq``).
@@ -178,6 +180,7 @@ class FixtureHub:
             "backups_kept": backups_kept,
             "hub_log_max_bytes": hub_log_max_bytes,
             "hub_logs_kept": hub_logs_kept,
+            "invite_minutes": INVITE_MINUTES,
         }
         self.write_hub_yaml()
         (self.home / "config.yaml").write_text(example_config_text(), encoding="utf-8")

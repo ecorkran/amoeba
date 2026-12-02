@@ -101,41 +101,44 @@ usageByModel:
 
 ## 2. Migration 016, the invite store and `invite_minutes` (D2, D3; effort 3)
 
-- [ ] **2.1 Migration 016**
-  - [ ] `store/schema/016_join_by_code.sql`: `invite_key BLOB`, `invite_expires_at TEXT`, `invite_wrong_tries INTEGER NOT NULL DEFAULT 0` on `machines`
-  - [ ] `EXPECTED_SCHEMA_VERSION` 16; update every test that pins 15 as the latest version, mechanically
-  - [ ] Add the three columns to `docs/store-contract.md`'s `machines` entry (one line each, from the design's schema table)
-  - [ ] Success: a new store is at 16; `tests/test_contract_docs.py` passes
-- [ ] **2.2 Tests: migration 016**
-  - [ ] `tests/store/schema_15.py`, modeled on `schema_14.py`: migrate with the list cut at 15, insert an owner and a machine with a token by plain SQL
-  - [ ] `tests/store/test_migration_016.py`: a schema-15 store migrates to 16, the machine keeps its token hash, the new columns are null, null and 0
-  - [ ] Success: both pass
-- [ ] **2.3 `store/machine_invites.py` and `machine_with_token`**
-  - [ ] SQL constants in `store/sql_machines.py`. Functions, each in the caller's transaction:
-    1. `set_invite(transaction, name, key, expires_at, now) -> bool`: insert a new machine with a new `INSERT_INVITED_MACHINE` (name, owner, created_at and the code columns; `INSERT_MACHINE_NO_TOKEN` stays as the `local` machine's insert), or null the token hash and overwrite the key, end time and tries (0) of an existing one; returns whether it is new
-    2. `read_invite(transaction, name) -> MachineInvite | None`: `None` when there is no such machine; `MachineInvite(key, expires_at, wrong_tries)` with `key` `None` when no code waits
-    3. `count_wrong_try(transaction, name) -> int`: adds one, returns the new count
-    4. `clear_invite(transaction, name)`: key and end time null, tries 0
-    5. `spend_invite(transaction, name, token_hash)`: set the hash and clear the code in one statement
-  - [ ] `MachineRow` gains `code_expires_at: datetime | None` (the stored end time while `invite_key` is set); `SELECT_MACHINES` reads it
-  - [ ] `tests/hub/call_support.py`: `machine_with_token(transaction, name, token_hash, now) -> bool`, which calls `set_invite` with a throwaway key and then `spend_invite`; same arguments and result as `invite_machine`. Every test module that imports `invite_machine` calls `machine_with_token` instead (mechanical). `invite_machine` itself stays until 5.1, which removes its last caller
-  - [ ] Success: `grep -rn invite_machine tests` finds nothing; checks pass
-- [ ] **2.4 Tests: `tests/store/test_machine_invites.py`**
-  - [ ] `set_invite` for a new name makes a machine with no token; for one with a token it nulls the hash. A second `set_invite` leaves no token and only the second key (D3; this replaces the re-invite assertion in `tests/store/test_machines.py`, noted under this task)
-  - [ ] `read_invite` for an unknown name, a machine with no code, and one with a code; `count_wrong_try` counts; `spend_invite` sets the hash and clears all three columns
-  - [ ] `list_machines` shows `code_expires_at` while the key is set and `None` after `clear_invite`
-  - [ ] `rm-machine`'s `remove_machine` deletes a machine with a waiting code (the row and its columns go together)
-  - [ ] Success: the file passes
-- [ ] **2.5 `invite_minutes` in `hub.yaml`**
-  - [ ] `HubConfig.invite_minutes`: `StrictInt | StrictFloat`, `gt=0`, required, no default; docstring says nine keys
-  - [ ] `hub/hub.yaml.example`: `invite_minutes: 10` with a one-line comment
-  - [ ] `docs/config-contract.md`: the key's entry, so the contract test passes
-  - [ ] Every test that writes a `hub.yaml` adds the key (examples: `tests/hub_fixture.py::write_hub_yaml`, `tests/hub/start_support.py`, `tests/hub/test_hub_config.py`, `tests/hub/test_hub_lifecycle.py`, `tests/hub/test_backup_loop.py`); `tests/hub/test_hub_config.py` changes its pin from eight keys to nine and gains: missing `invite_minutes` names it, `0` and `-1` are refused
-  - [ ] Success: checks pass
-- [ ] **2.6 The adoption load carries the code columns (D3)**
-  - [ ] `SELECT_HUB_MACHINES`, `HubMachine` (and its `values`), `INSERT_HUB_MACHINE` and `RENAME_LOCAL_MACHINE` carry `invite_key`, `invite_expires_at`, `invite_wrong_tries`
-  - [ ] Test in `tests/hub/test_adoption_load.py`: a hub machine other than the caller with a waiting code keeps its key, end time and tries in the loaded store
-  - [ ] Success: checks pass
+- [x] **2.1 Migration 016**
+  - [x] `store/schema/016_join_by_code.sql`: `invite_key BLOB`, `invite_expires_at TEXT`, `invite_wrong_tries INTEGER NOT NULL DEFAULT 0` on `machines`
+  - [x] `EXPECTED_SCHEMA_VERSION` 16; update every test that pins 15 as the latest version, mechanically
+  - [x] Add the three columns to `docs/store-contract.md`'s `machines` entry (one line each, from the design's schema table)
+  - [x] Success: a new store is at 16; `tests/test_contract_docs.py` passes
+  - Also added the three columns to the pinned list in `tests/store/test_schema_holds_no_mirrored_state.py` and the migration list in `docs/store-contract.md`.
+- [x] **2.2 Tests: migration 016**
+  - [x] `tests/store/schema_15.py`, modeled on `schema_14.py`: migrate with the list cut at 15, insert an owner and a machine with a token by plain SQL
+  - [x] `tests/store/test_migration_016.py`: a schema-15 store migrates to 16, the machine keeps its token hash, the new columns are null, null and 0
+  - [x] Success: both pass
+- [x] **2.3 `store/machine_invites.py` and `machine_with_token`**
+  - [x] SQL constants in `store/sql_machines.py`. Functions, each in the caller's transaction:
+    1. [x] `set_invite(transaction, name, key, expires_at, now) -> bool`: insert a new machine with a new `INSERT_INVITED_MACHINE` (name, owner, created_at and the code columns; `INSERT_MACHINE_NO_TOKEN` stays as the `local` machine's insert), or null the token hash and overwrite the key, end time and tries (0) of an existing one; returns whether it is new
+    2. [x] `read_invite(transaction, name) -> MachineInvite | None`: `None` when there is no such machine; `MachineInvite(key, expires_at, wrong_tries)` with `key` `None` when no code waits
+    3. [x] `count_wrong_try(transaction, name) -> int`: adds one, returns the new count
+    4. [x] `clear_invite(transaction, name)`: key and end time null, tries 0
+    5. [x] `spend_invite(transaction, name, token_hash)`: set the hash and clear the code in one statement
+  - [x] `MachineRow` gains `code_expires_at: datetime | None` (the stored end time while `invite_key` is set); `SELECT_MACHINES` reads it
+  - [x] `tests/hub/call_support.py`: `machine_with_token(transaction, name, token_hash, now) -> bool`, which calls `set_invite` with a throwaway key and then `spend_invite`; same arguments and result as `invite_machine`. Every test module that imports `invite_machine` calls `machine_with_token` instead (mechanical). `invite_machine` itself stays until 5.1, which removes its last caller
+  - [x] Success: `grep -rn invite_machine tests` finds nothing; checks pass
+  - Modules touched: `tests/readable_baseline.py` and the operations, store and hub modules that seeded a token (19 test modules plus `call_support.py`).
+- [x] **2.4 Tests: `tests/store/test_machine_invites.py`**
+  - [x] `set_invite` for a new name makes a machine with no token; for one with a token it nulls the hash. A second `set_invite` leaves no token and only the second key (D3; this replaces the re-invite assertion in `tests/store/test_machines.py`, noted under this task)
+  - [x] `read_invite` for an unknown name, a machine with no code, and one with a code; `count_wrong_try` counts; `spend_invite` sets the hash and clears all three columns
+  - [x] `list_machines` shows `code_expires_at` while the key is set and `None` after `clear_invite`
+  - [x] `rm-machine`'s `remove_machine` deletes a machine with a waiting code (the row and its columns go together)
+  - [x] Success: the file passes
+  - `tests/store/test_machines.py`: the re-invite assertion was removed (replaced by "a second set_invite leaves no token and only the second key" in `test_machine_invites.py`); its other uses call `machine_with_token`.
+- [x] **2.5 `invite_minutes` in `hub.yaml`**
+  - [x] `HubConfig.invite_minutes`: `StrictInt | StrictFloat`, `gt=0`, required, no default; docstring says nine keys
+  - [x] `hub/hub.yaml.example`: `invite_minutes: 10` with a one-line comment
+  - [x] `docs/config-contract.md`: the key's entry, so the contract test passes
+  - [x] Every test that writes a `hub.yaml` adds the key (examples: `tests/hub_fixture.py::write_hub_yaml`, `tests/hub/start_support.py`, `tests/hub/test_hub_config.py`, `tests/hub/test_hub_lifecycle.py`, `tests/hub/test_backup_loop.py`); `tests/hub/test_hub_config.py` changes its pin from eight keys to nine and gains: missing `invite_minutes` names it, `0` and `-1` are refused
+  - [x] Success: checks pass
+- [x] **2.6 The adoption load carries the code columns (D3)**
+  - [x] `SELECT_HUB_MACHINES`, `HubMachine` (and its `values`), `INSERT_HUB_MACHINE` and `RENAME_LOCAL_MACHINE` carry `invite_key`, `invite_expires_at`, `invite_wrong_tries`
+  - [x] Test in `tests/hub/test_adoption_load.py`: a hub machine other than the caller with a waiting code keeps its key, end time and tries in the loaded store
+  - [x] Success: checks pass
 
 **Commit**: `feat: add migration 016, the invite store and invite_minutes`
 

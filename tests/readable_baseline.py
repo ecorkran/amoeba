@@ -22,6 +22,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Final
 
+from hub.call_support import machine_with_token
 from operations.status_support import CfAnswer, FakeCf, status_deps
 from store.seed import insert_checkout, insert_member, insert_pair, insert_program
 from store_open import open_local_store
@@ -42,7 +43,6 @@ from amoeba.store.machine_runs import put_machine_runs
 from amoeba.store.machines import (
     act_as_local,
     hash_token,
-    invite_machine,
     machine_for_token,
     touch_machine,
 )
@@ -228,7 +228,7 @@ def _seed_machines(store: Store) -> None:
     with store.write() as transaction:
         upsert_session(transaction, _session("session-local", "data", confirmed=True))
         token_hash = hash_token(_OTHER_TOKEN)
-        invite_machine(transaction, _OTHER_MACHINE, token_hash, _ago(days=2))
+        machine_with_token(transaction, _OTHER_MACHINE, token_hash, _ago(days=2))
         touch_machine(
             transaction, token_hash, _ago(minutes=3), CLIENT_VERSION, DOOR_VERSION
         )

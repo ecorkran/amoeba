@@ -7,12 +7,13 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from hub.call_support import machine_with_token
 from store.seed import insert_checkout
 from store_open import open_local_store
 from user_configs import user_config
 
 from amoeba.operations.list_registry import MembersView, members_view
-from amoeba.store.machines import ActingMachine, invite_machine, the_owner
+from amoeba.store.machines import ActingMachine, the_owner
 from amoeba.store.store import Store
 from operations.set_up_support import seed_member
 
@@ -38,7 +39,7 @@ def test_two_machines_checkouts_are_listed_and_path_is_the_calling_machines(
             "UPDATE checkouts SET wake_command = 'local-wake' "
             "WHERE member_id = 'forge-id'"
         )
-        invite_machine(transaction, "beta", "f" * 64, NOW)
+        machine_with_token(transaction, "beta", "f" * 64, NOW)
         beta = int(
             transaction.execute(
                 "SELECT machine_id FROM machines WHERE name = 'beta'"
