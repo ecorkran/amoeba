@@ -18,6 +18,7 @@ from datetime import datetime
 from typing import Final, cast
 
 from amoeba.config.user_config import UserConfig
+from amoeba.hub.adoption import AdoptionPaths
 from amoeba.hub.call_refusals import CallReply, Refuser
 from amoeba.hub.call_sessions import is_session_call, write_behind_row
 from amoeba.hub.call_work import call_result, flagged, needs_config
@@ -34,6 +35,7 @@ from amoeba.store.machines import (
 )
 from amoeba.store.store import Store, Transaction
 from amoeba.wire.protocol import (
+    ADOPT_BEGIN_CALL,
     BEARER_PREFIX,
     DOCUMENT_KEY,
     DONE_STATUS,
@@ -168,7 +170,7 @@ def _check_without_store(
         return _malformed(client_version, f"the body needs a {DOCUMENT_KEY!r} key")
     fields = cast("dict[str, object]", body)
     document: object = fields[DOCUMENT_KEY]
-    if request.name != HELLO_CALL and request.name not in (
+    if request.name not in (HELLO_CALL, ADOPT_BEGIN_CALL) and request.name not in (
         *SERVED_OPERATIONS,
         *STEP_CALLS,
     ):
@@ -214,6 +216,7 @@ def _operation_reply(  # noqa: PLR0913 - one call's parts
     request_hash: str,
     clock: Callable[[], datetime],
     door_version: int,
+    adoption: AdoptionPaths,
 ) -> bytes:
     """Run the operation and keep its result in one savepoint: a failure in either
     undoes both, so a result is never kept for an operation that did not apply."""
@@ -236,6 +239,7 @@ def _operation_reply(  # noqa: PLR0913 - one call's parts
                 checked.body or {},
                 edges,
                 door_version,
+                adoption,
             )
         )
         if _writes(request.name):
@@ -264,6 +268,7 @@ def _serve(  # noqa: PLR0913 - one call's parts
     clock: Callable[[], datetime],
     load_config: Callable[[], UserConfig],
     door_version: int,
+    adoption: AdoptionPaths,
 ) -> tuple[CallReply, bool]:
     """The reply, and whether a call scope committed (so ``after_commit`` runs)."""
     token_hash = _token_hash(request)
@@ -326,6 +331,7 @@ def _serve(  # noqa: PLR0913 - one call's parts
                 request_hash,
                 clock,
                 door_version,
+                adoption,
             )
         except CallRefused as refusal:
             # The hub part's own refusal (261 D12): the savepoint is already rolled
@@ -360,6 +366,7 @@ def handle_call(
     open_store: Callable[[], Store],
     clock: Callable[[], datetime],
     load_config: Callable[[], UserConfig],
+    adoption: AdoptionPaths,
     hooks: DoorHooks = DoorHooks(),  # noqa: B008  frozen, no state to share
     door_version: int = DOOR_VERSION,
 ) -> CallReply:
@@ -376,7 +383,7 @@ def handle_call(
     try:
         with _CALL_ORDER, open_store() as store:
             reply, committed = _serve(
-                store, request, refuser, clock, load_config, door_version
+                store, request, refuser, clock, load_config, door_version, adoption
             )
     except Exception as error:  # noqa: BLE001 - the hub's boundary for a call
         return refuser.for_exception(error, None)

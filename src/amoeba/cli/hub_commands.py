@@ -20,9 +20,10 @@ from typing import Any, Final
 from amoeba.cli.exit_codes import EXIT_OK, EXIT_REJECTED
 from amoeba.cli.help_format import add_command, add_commands
 from amoeba.cli.output import print_text_or_json
-from amoeba.config.home import CONFIG_FILE_NAME, StateLayout, state_layout
+from amoeba.config.home import StateLayout, state_layout
 from amoeba.config.user_config import UserConfig, load_user_config
 from amoeba.hub import admin
+from amoeba.hub.adoption import adoption_paths
 from amoeba.hub.app import create_app
 from amoeba.hub.backups import (
     BACKUP_CHECK_SECONDS,
@@ -87,7 +88,7 @@ HUB_USER_CONFIG_KIND: Final = "hub config.yaml"
 
 
 def hub_config_loader(layout: StateLayout) -> Callable[[], UserConfig]:
-    path = layout.hub_file.with_name(CONFIG_FILE_NAME)
+    path = adoption_paths(layout).config_path
 
     def load() -> UserConfig:
         return load_user_config(path, kind=HUB_USER_CONFIG_KIND)
@@ -131,6 +132,7 @@ def run_serve(layout: StateLayout, from_backup: Path | None) -> int:
         open_store=partial(open_hub_store, layout),
         clock=_now,
         load_config=hub_config_loader(layout),
+        adoption=adoption_paths(layout),
     )
 
     server = make_server(create_app(handle, _now), layout.hub_cert, layout.hub_key)

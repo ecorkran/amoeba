@@ -12,6 +12,7 @@ from store.decision_support import CORE, FIRST, automatic_answer
 
 from amoeba.config.user_config import ConfigError
 from amoeba.hub import call_work, calls
+from amoeba.hub.adoption import adoption_paths
 from amoeba.hub.calls import DoorHooks, handle_call
 from amoeba.hub.store_open import open_hub_store
 from amoeba.operations import served
@@ -322,6 +323,7 @@ def test_a_store_that_does_not_open_is_refused_and_touches_nothing(
         open_store=failing,
         clock=rig.clock,
         load_config=rig.config,
+        adoption=adoption_paths(rig.layout),
     )
 
     assert _refused(result_of(reply), code)

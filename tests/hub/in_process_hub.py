@@ -16,6 +16,7 @@ from pathlib import Path
 
 import uvicorn
 
+from amoeba.hub.adoption import adoption_paths
 from amoeba.hub.app import create_app
 from amoeba.hub.calls import DoorHooks, handle_call
 from amoeba.hub.certificate import make_certificate
@@ -65,6 +66,7 @@ class InProcessHub:
             clock=self.rig.clock,
             # Read on each call, so a test may change the rig's config while serving.
             load_config=lambda: self.rig.config(),
+            adoption=adoption_paths(self.rig.layout),
             hooks=self.hooks,
             door_version=self.door_version,
         )

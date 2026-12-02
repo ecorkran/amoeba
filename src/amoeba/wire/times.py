@@ -48,3 +48,20 @@ class DoorTimes:
 TICK_TIMES: Final = DoorTimes(retry_seconds=0.0)
 #: The longest a tick's call takes: one connect and one read.
 TICK_BOUND_SECONDS: Final = CONNECT_SECONDS + READ_SECONDS
+
+#: The longest one whole attempt of the adoption upload may take, from its first byte
+#: to the reply (264 D2). Outside the pinned tuple: the upload alone uses it.
+ADOPT_UPLOAD_SECONDS: Final = 120.0
+#: The hub gives up on an upload that sends no body byte for this long (264 D2).
+UPLOAD_IDLE_SECONDS: Final = 30.0
+#: How many bytes the client sends, and the hub reads, at a time.
+UPLOAD_CHUNK_BYTES: Final = 64 * 1024
+
+
+@dataclass(frozen=True)
+class UploadTimes:
+    """The upload's limits; defaults are the constants, tests pass shorter ones."""
+
+    upload_seconds: float = ADOPT_UPLOAD_SECONDS
+    idle_seconds: float = UPLOAD_IDLE_SECONDS
+    chunk_bytes: int = UPLOAD_CHUNK_BYTES

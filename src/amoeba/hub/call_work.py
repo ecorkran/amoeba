@@ -18,6 +18,7 @@ from collections.abc import Callable, Mapping
 from datetime import datetime
 
 from amoeba.config.user_config import UserConfig
+from amoeba.hub.adoption import AdoptionPaths, adopt_begin
 from amoeba.hub.call_refusals import CallReply
 from amoeba.operations.errors import MALFORMED_CALL, OPERATION_ERRORS, CallRefused
 from amoeba.operations.served import (
@@ -31,6 +32,7 @@ from amoeba.operations.steps.models import STEP_MODELS
 from amoeba.operations.steps.work import work_waiting
 from amoeba.store.store import Store
 from amoeba.wire.protocol import (
+    ADOPT_BEGIN_CALL,
     DONE_STATUS,
     STEP_CALLS,
     WORK_PROBLEM_REPLY_KEY,
@@ -47,6 +49,7 @@ def call_result(
     body: Mapping[str, object],
     edges: ServedEdges,
     door_version: int,
+    adoption: AdoptionPaths,
 ) -> dict[str, object]:
     """The result document of the step or served operation ``name``; a step runs on
     the door version the hub serves.
@@ -55,6 +58,10 @@ def call_result(
         CallRefused: ``malformed_call`` for a step document that does not fit, or the
             served operation's own refusal.
     """
+    if name == ADOPT_BEGIN_CALL:
+        # A read inside the call scope: adopt_begin writes no row, only a file.
+        with store.read() as transaction:
+            return adopt_begin(transaction, document, adoption)
     if name in STEP_CALLS:
         try:
             reply = run_step(

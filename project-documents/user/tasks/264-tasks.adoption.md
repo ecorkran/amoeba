@@ -115,25 +115,26 @@ usageByModel:
 
 ## 2. The wire names and `adopt_begin` (D2; effort 3)
 
-- [ ] **2.1 Wire names**
-  - [ ] `wire/protocol.py`: `ADOPT_BEGIN_CALL` (`adopt_begin`); `ADOPT_UPLOAD_PATH` (`/adopt/store`); `HEADER_STORE_SHA256` (`Amoeba-Store-Sha256`) and `HEADER_ROW_COUNTS` (`Amoeba-Row-Counts`); `RefusalCode` gains `HUB_NOT_EMPTY` and `SCHEMA_DIFFERS` (409) and `COPY_DAMAGED` (422) in `REFUSAL_STATUS`; `AdoptConfig(StrEnum)` (`written`, `same`, `replaced`); the reply keys and the outcome values `ready` and `loaded`
-  - [ ] `wire/times.py`: `ADOPT_UPLOAD_SECONDS` (120.0), `UPLOAD_IDLE_SECONDS` (30.0), and a frozen `UploadTimes` dataclass (`upload_seconds`, `idle_seconds`, `chunk_bytes`) whose defaults are the constants. The chunk size is a module constant too. They stay out of the pinned tuple in `tests/wire/test_times.py`, whose test stays as it is
-  - [ ] Update any test that pins the set of `RefusalCode` values or `REFUSAL_STATUS` (`tests/wire/test_protocol.py`)
-- [ ] **2.2 `hub/adoption.py`: `adopt_begin`**
-  - [ ] `AdoptionPaths` (frozen: `config_path`, `upload_path`, `store_path`) and `adoption_paths(layout)`. The config path is the one `cli/hub_commands.py::hub_config_loader` reads (`layout.hub_file.with_name(CONFIG_FILE_NAME)`). Move that rule into `adoption_paths`, and have the loader use it, so the path is defined once
-  - [ ] `adopt_begin(transaction, document, paths) -> dict`. The document is a Pydantic model that forbids other fields: `schema_version: int`, `config: str`
+- [x] **2.1 Wire names**
+  - [x] `wire/protocol.py`: `ADOPT_BEGIN_CALL` (`adopt_begin`); `ADOPT_UPLOAD_PATH` (`/adopt/store`); `HEADER_STORE_SHA256` (`Amoeba-Store-Sha256`) and `HEADER_ROW_COUNTS` (`Amoeba-Row-Counts`); `RefusalCode` gains `HUB_NOT_EMPTY` and `SCHEMA_DIFFERS` (409) and `COPY_DAMAGED` (422) in `REFUSAL_STATUS`; `AdoptConfig(StrEnum)` (`written`, `same`, `replaced`); the reply keys and the outcome values `ready` and `loaded`
+  - [x] `wire/times.py`: `ADOPT_UPLOAD_SECONDS` (120.0), `UPLOAD_IDLE_SECONDS` (30.0), and a frozen `UploadTimes` dataclass (`upload_seconds`, `idle_seconds`, `chunk_bytes`) whose defaults are the constants. The chunk size is a module constant too. They stay out of the pinned tuple in `tests/wire/test_times.py`, whose test stays as it is
+  - [x] Update any test that pins the set of `RefusalCode` values or `REFUSAL_STATUS` (`tests/wire/test_protocol.py`)
+- [x] **2.2 `hub/adoption.py`: `adopt_begin`**
+  - [x] `AdoptionPaths` (frozen: `config_path`, `upload_path`, `store_path`) and `adoption_paths(layout)`. The config path is the one `cli/hub_commands.py::hub_config_loader` reads (`layout.hub_file.with_name(CONFIG_FILE_NAME)`). Move that rule into `adoption_paths`, and have the loader use it, so the path is defined once
+  - [x] `adopt_begin(transaction, document, paths) -> dict`. The document is a Pydantic model that forbids other fields: `schema_version: int`, `config: str`
     1. Counts from `record_counts`. Any row gives `CallRefused(HUB_NOT_EMPTY)`, naming every table with rows and its count, and both ways on (D1): `amoeba join <line> --set-aside-local`, or `amoeba hub empty --yes` on the hub machine and then the same `adopt`
     2. A `schema_version` that is not `EXPECTED_SCHEMA_VERSION` gives `CallRefused(SCHEMA_DIFFERS)`, with both versions and which side to upgrade
     3. `user_config_from_text(paths.config_path, config)`. A failure gives `CallRefused(HUB_ERROR)` with the loader's message
     4. Compare with the file that is there, then `write_through_rename(path, text.encode("utf-8"), PRIVATE_FILE_MODE)`. Answer `ready` with `config` set to `written`, `same` or `replaced`. On `same`, nothing is written. An `OSError` gives `HUB_ERROR`, naming the path
-  - [ ] `hub/calls.py`: `_check_without_store` admits `ADOPT_BEGIN_CALL` beside `HELLO_CALL`. `handle_call` takes `adoption: AdoptionPaths` and passes it through `_serve` and `_operation_reply` to `call_result`, which sends `ADOPT_BEGIN_CALL` to `adopt_begin`. `_needs_config` and `_writes` are already false for it, so no result is kept and no config is loaded first. It runs in the call scope, so a `loading` mark refuses it with no check of its own
-  - [ ] Pass `adoption_paths(layout)` from `run_serve`, `HubRig.call` and `InProcessHub.start`. Update mechanically the other tests that call `handle_call` (`tests/hub/test_handle_call.py`)
-- [ ] **2.3 `adopt_begin` tests** (`tests/hub/test_adopt_begin.py`, on `HubRig`, with the seeded programs deleted first so the hub is empty, or a rig variant that seeds none)
-  - [ ] No `config.yaml` gives `written`, and the file holds the text with mode `0600`. The same call again gives `same`. A different valid text gives `replaced`
-  - [ ] A hub with one member is refused as `hub_not_empty`. The message names `members` with its count and both commands, and no file is written. A `sessions` row of `beta` alone does not make the hub non-empty
-  - [ ] A wrong schema version gives `schema_differs`, with both numbers. A config that does not load gives `hub_error`, with the loader's text. An unwritable config directory gives `hub_error`, naming the path. A document with an extra field gives `malformed_call`
-  - [ ] With a `loading` mark set by hand, the call is refused as `hub_error` with the loading text. `call_results` stays empty after every case
-  - [ ] Success: checks pass; note the modules updated for `handle_call`'s parameter
+  - [x] `hub/calls.py`: `_check_without_store` admits `ADOPT_BEGIN_CALL` beside `HELLO_CALL`. `handle_call` takes `adoption: AdoptionPaths` and passes it through `_serve` and `_operation_reply` to `call_result`, which sends `ADOPT_BEGIN_CALL` to `adopt_begin`. `_needs_config` and `_writes` are already false for it, so no result is kept and no config is loaded first. It runs in the call scope, so a `loading` mark refuses it with no check of its own
+  - [x] Pass `adoption_paths(layout)` from `run_serve`, `HubRig.call` and `InProcessHub.start`. Update mechanically the other tests that call `handle_call` (`tests/hub/test_handle_call.py`)
+- [x] **2.3 `adopt_begin` tests** (`tests/hub/test_adopt_begin.py`, on `HubRig`, with the seeded programs deleted first so the hub is empty, or a rig variant that seeds none)
+  - [x] No `config.yaml` gives `written`, and the file holds the text with mode `0600`. The same call again gives `same`. A different valid text gives `replaced`
+  - [x] A hub with one member is refused as `hub_not_empty`. The message names `members` with its count and both commands, and no file is written. A `sessions` row of `beta` alone does not make the hub non-empty
+  - [x] A wrong schema version gives `schema_differs`, with both numbers. A config that does not load gives `hub_error`, with the loader's text. An unwritable config directory gives `hub_error`, naming the path. A document with an extra field gives `malformed_call`
+  - [x] With a `loading` mark set by hand, the call is refused as `hub_error` with the loading text. `call_results` stays empty after every case
+  - [x] Success: checks pass; note the modules updated for `handle_call`'s parameter
+  - Note: `build_rig(root, seeded=False)` is the new `seeded` keyword (default True). A `sessions` row cannot exist without a member (foreign key), so the "`sessions` alone" test uses a `machine_runs` row and the two invited machines instead. The hub's non-emptiness is by record tables only, and `sessions` is not among them. Modules updated for `handle_call`'s parameter: `hub/calls.py`, `hub/call_work.py`, `cli/hub_commands.py`, `tests/hub/call_support.py`, `tests/hub/in_process_hub.py`, `tests/hub/test_handle_call.py`. Checks: `ruff format`, `ruff check` and `pyright` clean; full `pytest` 6287 passed.
 
 **Commit**: `feat: add the adopt_begin call`
 

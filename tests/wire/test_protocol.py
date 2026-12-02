@@ -78,7 +78,10 @@ def test_the_body_keys_are_the_ones_the_hub_part_reads() -> None:
 
 def test_every_refusal_code_has_a_status() -> None:
     assert set(REFUSAL_STATUS) == set(RefusalCode)
-    assert len(RefusalCode) == 7
+    assert len(RefusalCode) == 10
+    assert REFUSAL_STATUS[RefusalCode.HUB_NOT_EMPTY] == 409
+    assert REFUSAL_STATUS[RefusalCode.SCHEMA_DIFFERS] == 409
+    assert REFUSAL_STATUS[RefusalCode.COPY_DAMAGED] == 422
 
 
 def test_a_done_reply_round_trips() -> None:
