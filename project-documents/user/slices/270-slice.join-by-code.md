@@ -366,7 +366,25 @@ refused:  {"outcome": "refused", "code": "join_refused" | "door_version" | "malf
 
 ### Verification Walkthrough
 
-Draft; refined when Phase 6 ends. Everything runs in throwaway homes under a temporary directory, which is deleted at the end. No pipeline is started, so there are no Squadron runs to prune.
+Refined at the end of Phase 6 (20261202) and run by the implementing agent. Everything runs in throwaway homes under a temporary directory, which is deleted at the end. No pipeline is started, so there are no Squadron runs to prune. A code, the times and the port below are from that run; yours differ.
+
+Set-up: `AMOEBA_HOME` would put the hub and the clients in one home, so unset it. A development checkout reads `$HOME/.config/amoeba-dev` and `$HOME/.local/state/amoeba-dev`; an installed `amoeba` reads `amoeba` in place of `amoeba-dev`. Port 8443 must be free (`lsof -iTCP:8443 -sTCP:LISTEN` prints nothing); with another port, write it in `hub.yaml` and join `127.0.0.1:<port>`.
+
+```bash
+unset AMOEBA_HOME
+WORK=$(mktemp -d)
+HUB=$WORK/hub/.config/amoeba-dev
+mkdir -p $HUB $WORK/backups $WORK/desktop $WORK/laptop $WORK/third
+sed -e 's|^bind:.*|bind: 127.0.0.1|' -e 's|^port:.*|port: 8443|' \
+    -e 's|^address:.*|address: 127.0.0.1:8443|' \
+    -e "s|^backup_dir:.*|backup_dir: $WORK/backups|" \
+    src/amoeba/hub/hub.yaml.example > $HUB/hub.yaml     # invite_minutes: 10 comes from the example
+cp src/amoeba/config/starter_config.yaml $HUB/config.yaml   # what scripts/hub_setup.py writes
+HOME=$WORK/hub uv run amoeba hub serve > $WORK/hub.out 2>&1 &
+# $WORK/hub.out: amoeba hub: serving on 127.0.0.1:8443
+```
+
+(`hub.yaml` without `invite_minutes` does not start: `error: HubConfigError: <path>/hub.yaml: invite_minutes: Field required`.) Below, `A <home> <args>` stands for `HOME=$WORK/<home> uv run amoeba <args>`.
 
 1. The slice's tests:
 
@@ -375,40 +393,62 @@ Draft; refined when Phase 6 ends. Everything runs in throwaway homes under a tem
      tests/hub/test_join.py tests/hub/test_adopt.py tests/hub/test_admin.py -q
    ```
 
-2. A hub and a client by hand. `$WORK` is a new temporary directory, with a hub home whose `hub.yaml` has `address: 127.0.0.1:8443` and `invite_minutes: 10`:
+   Expected: `102 passed`. The whole suite (`uv run pytest -q`) ends at `6517 passed`, and `ruff format --check .`, `ruff check .` and `pyright` are clean.
+
+2. Invite a machine:
 
    ```bash
-   HOME=$WORK/hub amoeba hub serve &
-   HOME=$WORK/hub amoeba hub invite desktop
+   A hub hub invite desktop
    # machine: desktop (new)
    # on desktop run: amoeba join 127.0.0.1:8443 --id desktop
-   # code: <code>
-   # good for one join, until <time> (10 minutes)
-   HOME=$WORK/hub amoeba hub machines        # desktop ... token: no ... code: until <time>
+   # code: G42H-2NYD
+   # good for one join, until 2026-12-02T20:47:37.521387+00:00 (10 minutes)
+   A hub hub machines
+   # hub door version: 5
+   # desktop  token: no  last call: never  client: unknown  door: unknown  code: until 2026-12-02T20:47:37.521387+00:00
    ```
 
-3. Join with the code in lower case and no hyphen, leaving the port off:
+3. Join with the code in lower case and no hyphen, leaving the port off (the default is 8443):
 
    ```bash
-   HOME=$WORK/desktop amoeba join 127.0.0.1 --id desktop --code <code, lower case, no hyphen>
+   A desktop join 127.0.0.1 --id desktop --code g42h2nyd
    # joined the hub at 127.0.0.1:8443 as desktop
-   HOME=$WORK/desktop amoeba decisions       # served by the hub
-   HOME=$WORK/hub amoeba hub machines        # desktop ... token: yes ... no code
+   A desktop decisions       # no answers to show (marker at 0): served by the hub
+   A hub hub machines
+   # desktop  token: yes  last call: <time>  client: <version>  door: 5     (no code: part)
    ```
 
-4. The prompt, by a person at a terminal: `invite laptop`, then `HOME=$WORK/laptop amoeba join 127.0.0.1 --id laptop` with no `--code`. It asks `code: `, and joins with what is typed.
+   `decisions` needs the hub to hold a `config.yaml`; without one it prints the hub's `ConfigError` (as a hub set up by hand and not by `scripts/hub_setup.py` would). The `cp` in the set-up is for that.
 
-5. The same code again from a third home is refused with the `join_refused` message, and that home has no client file. Wrong tries, expiry and adoption into a hub that is not empty are in step 1's tests.
+4. The prompt, by a person at a terminal: `A hub hub invite laptop`, then `A laptop join 127.0.0.1 --id laptop` with no `--code`. It asks `code: ` and joins with what is typed. The run captured it through a pseudo-terminal (Python `pty.fork`, which sends the code when `code: ` appears):
+
+   ```
+   code: TFN8-WJA2
+   joined the hub at 127.0.0.1:8443 as laptop
+   exit 0
+   ```
+
+5. The same code again from a third home is refused with the `join_refused` message (exit 3), that home has no client file, and the hub's log (`$WORK/hub/.local/state/amoeba-dev/logs/hub/hub.log`) names the cause:
+
+   ```bash
+   A third join 127.0.0.1 --id desktop --code G42H-2NYD
+   # error: HubRefusedError: the hub at 127.0.0.1:8443 refused the call: join_refused: the hub did not accept the code for desktop: it was mistyped, has expired, was already used, or was replaced. Type it again, or run `amoeba hub invite desktop` on the hub for a new code.
+   find $WORK/third -name client.yaml | wc -l      # 0
+   grep join_refused <the hub log> | tail -1
+   # ... WARNING amoeba.hub.call_refusals: refused <time> peer=127.0.0.1:<port> code=join_refused machine=desktop cause=no_code
+   ```
+
+   Wrong tries, expiry and adoption into a hub that is not empty are in step 1's tests.
 
 6. No join line is left, and nothing secret was printed:
 
    ```bash
-   grep -rniE "join[_ ]line" src scripts docs    # no match
+   grep -rniE "join[_ ]line" src scripts docs    # no match (exit 1)
    ```
 
-   Then `grep` the captured output of steps 2 to 5 for the token in `$WORK/desktop/.config/amoeba/client.yaml`. It is not found.
+   Then `grep -F` the token in each client file (`find $WORK/<home> -name client.yaml`, key `token`, 43 characters) over the captured output of steps 2 to 5, `$WORK/hub.out` and the hub's logs. It is not found.
 
-7. Clean up: stop the hub, `rm -rf $WORK`.
+7. Clean up: stop the hub the walkthrough started (`kill %1` in the shell that started it, or `kill <pid>` of the process listening on 8443 from `lsof -iTCP:8443 -sTCP:LISTEN`; not `pkill`, which would stop any other hub on the machine), `rm -rf $WORK`; `ls $WORK` then fails.
 
 ### Test Cases
 

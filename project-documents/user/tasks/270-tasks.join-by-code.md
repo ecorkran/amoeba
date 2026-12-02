@@ -321,16 +321,19 @@ The switch from line to code is one commit: `invite` stops making a token in the
 
 ## 9. Validation and walkthrough (effort 2)
 
-- [ ] **9.1 Final checks**
-  - [ ] Checks pass, with no failure beyond the 0.2 baseline; confirm each Success Criterion's check above is checked off
-- [ ] **9.2 Verification Walkthrough** (the design's steps 1 to 7, by the implementing agent)
-  - [ ] Step 1's tests pass
-  - [ ] Set-up for steps 2 to 5: `unset AMOEBA_HOME` (it would put the hub and the clients in one home), then `WORK=$(mktemp -d)`. Find the hub's `hub.yaml` path with `HOME=$WORK/hub uv run python -c 'from amoeba.config.home import hub_file_path; print(hub_file_path())'`, and copy `src/amoeba/hub/hub.yaml.example` there with `bind: 127.0.0.1`, `port` 8443 (or a free port when 8443 is taken), `address: 127.0.0.1:<port>`, `backup_dir: $WORK/backups` written out as an absolute path, and `invite_minutes: 10`. Start the hub with `HOME=$WORK/hub amoeba hub serve &` (`hub init` is slice 265, not built)
-  - [ ] Steps 2, 3 and 5 as the design gives them. When the port is not 8443, step 3 joins `127.0.0.1:<port>`, and leaving the port off is covered by step 1's tests
-  - [ ] Step 4 through a pseudo-terminal (Python `pty.spawn`, or `script -q /dev/null` on macOS): `code: ` appears on the terminal and the typed code joins
-  - [ ] Step 6: the `grep` finds nothing, and the captured output of steps 2 to 5 holds no token from the client files
-  - [ ] Step 7, pass or fail: stop the hub, `rm -rf $WORK`; `ls $WORK` fails
-  - [ ] Update the design's walkthrough with the commands as run and mark it refined; note any step that changed under this task
-  - [ ] Success: every step passed, or its failure is noted with the error text
+- [x] **9.1 Final checks**
+  - [x] Checks pass, with no failure beyond the 0.2 baseline; confirm each Success Criterion's check above is checked off
+- [x] **9.2 Verification Walkthrough** (the design's steps 1 to 7, by the implementing agent)
+  - [x] Step 1's tests pass
+  - [x] Set-up for steps 2 to 5: `unset AMOEBA_HOME` (it would put the hub and the clients in one home), then `WORK=$(mktemp -d)`. Find the hub's `hub.yaml` path with `HOME=$WORK/hub uv run python -c 'from amoeba.config.home import hub_file_path; print(hub_file_path())'`, and copy `src/amoeba/hub/hub.yaml.example` there with `bind: 127.0.0.1`, `port` 8443 (or a free port when 8443 is taken), `address: 127.0.0.1:<port>`, `backup_dir: $WORK/backups` written out as an absolute path, and `invite_minutes: 10`. Start the hub with `HOME=$WORK/hub amoeba hub serve &` (`hub init` is slice 265, not built)
+  - [x] Steps 2, 3 and 5 as the design gives them. When the port is not 8443, step 3 joins `127.0.0.1:<port>`, and leaving the port off is covered by step 1's tests
+  - [x] Step 4 through a pseudo-terminal (Python `pty.spawn`, or `script -q /dev/null` on macOS): `code: ` appears on the terminal and the typed code joins
+  - [x] Step 6: the `grep` finds nothing, and the captured output of steps 2 to 5 holds no token from the client files
+  - [x] Step 7, pass or fail: stop the hub, `rm -rf $WORK`; `ls $WORK` fails
+  - [x] Update the design's walkthrough with the commands as run and mark it refined; note any step that changed under this task
+  - [x] Success: every step passed, or its failure is noted with the error text
+    Note: the walkthrough needs the starter `config.yaml` in the hub's config home, as `scripts/hub_setup.py` writes it, or `decisions` prints the hub's ConfigError.
+    Note: a development checkout uses `amoeba-dev` homes.
+    Note: `docs/cli-contract.md` was corrected during the walkthrough: `join_refused` is a `HubRefusedError`, not a `JoinError`.
 
 **Commit**: `docs: record the slice 270 verification walkthrough`

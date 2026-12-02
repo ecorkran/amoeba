@@ -1405,13 +1405,13 @@ local store's closed mark was cleared":
 
 | Error | Exit | When |
 |---|---|---|
-| `JoinError` | 3 | An address that does not parse; `join_refused` (the code was mistyped, expired, used or replaced: saves nothing); a hub that proves it does not hold the code (saves nothing); a local store without `--set-aside-local`; a hub home; `--address` with no client file. After the code has passed, the message gains the line that the code was used and `amoeba hub invite <machine>` makes a new one |
+| `JoinError` | 3 | An address that does not parse; a hub that proves it does not hold the code (saves nothing); a local store without `--set-aside-local`; a hub home; `--address` with no client file. After the code has passed, the message gains the line that the code was used and `amoeba hub invite <machine>` makes a new one |
 | `StoreRelocateError` | 3 | (also, as above) a set-aside store beside a store `join` did not make: the message names both files and says to run `amoeba leave` |
 | `AdoptStoreError` | 3 | `amoeba adopt` (slice 264): the store holds a machine other than `local`, or its copy for the hub could not be made or read; the message names the copy |
 | `ClientFileError` | 3 | The client file is readable by others (the message gives `chmod 600`), has a missing or unknown key, or the saved certificate is missing (join again with a new code from `amoeba hub invite`) |
 | `HubUnreachableError` | 3 | No reply within the retry time (30 s), or nothing at the address speaks TLS; a writing call adds that its outcome is unknown and what to run |
 | `HubCertificateError` | 3 | The hub did not present the saved certificate; never retried |
-| `HubRefusedError` | 3 | The hub refused the call; the message holds the hub's address, the code and its text. For another door version it holds both versions and names the side to upgrade: below the hub's, this client, with `uv tool install --force amoeba-ai`; above it, the hub; neither when the reply states no version. `bad_token` adds `hub invite` and `join`. The adoption's refusals (slice 264): `hub_not_empty` (409) and `schema_differs` (409), which `amoeba adopt` prints as a rejection (exit 1) and every other command reports here, and `copy_damaged` (422: the uploaded copy's SHA-256, a row count or its schema check failed; the hub's store is untouched) |
+| `HubRefusedError` | 3 | The hub refused the call; the message holds the hub's address, the code and its text. For another door version it holds both versions and names the side to upgrade: below the hub's, this client, with `uv tool install --force amoeba-ai`; above it, the hub; neither when the reply states no version. `bad_token` adds `hub invite` and `join`. `join_refused` (slice 270: the code was mistyped, expired, used or replaced; `join` and `adopt` save nothing) carries the message under `join` above. The adoption's refusals (slice 264): `hub_not_empty` (409) and `schema_differs` (409), which `amoeba adopt` prints as a rejection (exit 1) and every other command reports here, and `copy_damaged` (422: the uploaded copy's SHA-256, a row count or its schema check failed; the hub's store is untouched) |
 | `NotServedError` | 3 | Removed in slice 263: every operation is served, so no entry point raises it. The hub still refuses a call name it does not know with `not_served` |
 | `StepReplyError` | 3 | A step's reply did not fit its model (slice 262): names the step and the field, and for a writing step says the hub applied it |
 | `LocalStoreClosedError` | 3 | A command found the machine joined, or a local store set aside for a hub |
@@ -1471,8 +1471,7 @@ with the sentence that the code was used and `amoeba hub invite <machine>` makes
 one. The rejections above them are checked before the hub is called, so they spend no
 code.
 
-**Exit 3** (operational): `HubHomeError`; `JoinError` (an address that does not parse,
-a refused code); `ConfigError`; `AdoptStoreError` (other machines in
+**Exit 3** (operational): `HubHomeError`; `JoinError` (an address that does not parse); `ConfigError`; `AdoptStoreError` (other machines in
 the store, or the copy could not be made or read: the message names the copy's path);
 `HubUnreachableError` (no reply within the retry time, or an upload not finished in
 `ADOPT_UPLOAD_SECONDS`: the message names the size, the time allowed and the ways on);
