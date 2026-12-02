@@ -81,7 +81,7 @@ Excluded:
 |---|---|
 | `wire/join_code.py` (new) | The code's alphabet and length, `new_code()`, `format_code()`, `normalize_code()`, `derive_key()`, `client_proof()`, `hub_proof()`, and the scrypt (with `SCRYPT_MAXMEM`) and limit constants. Shared by the hub and the client, like `wire/times.py`. |
 | `wire/address.py` | `DEFAULT_HUB_PORT` and `with_default_port()`. |
-| `wire/protocol.py` | `JOIN_PATH`, the request and result models of the exchange, `RefusalCode.JOIN_REFUSED`. |
+| `wire/protocol.py` | `JOIN_PATH` and `RefusalCode.JOIN_REFUSED`. The exchange's request and result models (`JoinRequest`, `JoinResult`) live in `wire/join_code.py`, because `protocol.py` is already at the file-length limit. |
 | `wire/join_line.py` | Deleted. `JoinError` moves to `client/errors.py`; `wiring.py` imports it from there. |
 | `wire/fingerprint.py` | `normalize_fingerprint` deleted. `fingerprint()` stays: it is the certificate's part of the key's salt. |
 | `store/schema/016_join_by_code.sql` (new) | Three columns on `machines`. |
@@ -89,15 +89,15 @@ Excluded:
 | `store/machines.py` | `invite_machine` is deleted (D3). `MachineRow` gains the waiting code's end time. |
 | `hub/join_exchange.py` (new) | The hub's side of the exchange. |
 | `hub/app.py` | A third route, `POST /join`. `create_app` takes the join handler as a new argument; its callers are `cli/hub_commands.py` and `tests/hub/in_process_hub.py`. |
-| `hub/calls.py` | `_CALL_ORDER` becomes the public `CALL_ORDER`, which `hub/join_exchange.py` imports. |
+| `hub/calls.py` | `_CALL_ORDER` becomes the public `CALL_ORDER`, which `hub/join_exchange.py` imports. The door-version refusal message moves from `_check_without_store` into `door_version_message(door_version, sent)`, which the exchange also imports, so the message is defined once. |
 | `hub/hub_log.py`, `hub/call_refusals.py` | `refusal_line` and `Refuser.refuse` take an optional cause (D4). |
 | `hub/admin.py` | `invite` makes a code and no token. `machines` returns each machine's waiting code, if it has not ended. |
 | `hub/hub_config.py` | `invite_minutes`. |
 | `client/exchange.py` (new) | The client's side of the exchange. |
-| `client/call.py` | The retry loop inside `call` becomes `send(address, context, path, body, headers, times)`, used by `call` and the exchange. `result_of_reply` takes the address and the machine's name in place of a `ClientFile`. |
+| `client/call.py` | The retry loop inside `call` becomes `send(address, context, path, body, headers, times)`, used by `call` and the exchange. `send` raises `NoReplyError(elapsed_seconds)` at the retry time and lets `ssl.SSLCertVerificationError` pass out, so `call` and the exchange each build their own unreachable and certificate errors. `result_of_reply` and `certificate_error` take the address and the machine's name in place of a `ClientFile`. |
 | `client/trust.py` | `pinned_context` also takes a certificate held in memory. |
-| `client/join.py` | `join` takes the address, the machine and the code in place of a `JoinLine`. |
-| `wiring_door.py`, `wiring_adopt.py` | Take the three values in place of a line's text. |
+| `client/join.py` | `join` takes the address, the machine and the code in place of a `JoinLine`. Its `between` takes the probe `ClientFile` (address, `MACHINE_PLACEHOLDER`, the token from the exchange) as its one argument, because the token no longer exists before the exchange. |
+| `wiring_door.py`, `wiring_adopt.py` | Take `address`, `machine` and a reader `Callable[[], str]` in place of a line's text. The reader only returns the already-checked `--code` or prompts at the terminal; the wiring calls it after its local checks and before the first network call. |
 | `cli/join_command.py`, `cli/adopt_command.py`, `cli/hub_commands.py` | New arguments and output. `read_code` in `cli/join_command.py` reads the code for both commands. |
 | `cli/main.py` | The error boundary prints an exception's notes after its message (D6). |
 | `scripts/hub_setup.py` | Prints `invite`'s output. |
@@ -174,7 +174,7 @@ Status: decided
 - `invite` sets the machine's token hash to null. 260's rule that a re-invite ends the old token at once still holds, which is what a leaked token needs.
 - The token is made by the hub in the exchange's transaction (`secrets.token_urlsafe(32)`, as today), stored as its hash, and exists in clear only in the reply and in the client file.
 - A second `invite` overwrites the key, the end time and the try count, so the first code no longer matches.
-- **`invite_machine` is deleted.** `set_invite` creates a machine that is new with no token, and nulls the hash of one that exists; `spend_invite` sets the hash. The 22 test files that seed a machine with a token through `invite_machine` call `machine_with_token` in `tests/hub/call_support.py` instead, which has the same arguments and result. `tests/store/test_machines.py`'s re-invite assertion becomes "a second `set_invite` leaves no token and only the second key".
+- **`invite_machine` is deleted.** `set_invite` creates a machine that is new with no token, and nulls the hash of one that exists; `spend_invite` sets the hash. The 20 test modules that seed a machine with a token through `invite_machine` call `machine_with_token` instead, a helper this slice adds to `tests/hub/call_support.py` with the same arguments and result. `tests/store/test_machines.py`'s re-invite assertion becomes "a second `set_invite` leaves no token and only the second key".
 - An adoption load carries the hub's machines into the loaded copy. `read_hub_machines` and the insert that follows it carry the three new columns too, so a code waiting for another machine survives the load.
 
 Rejected: keeping the old token valid until the new code is used. A leaked token would stay good until someone typed a code.
@@ -215,7 +215,7 @@ amoeba adopt ADDRESS --id MACHINE [--code CODE] [-j]
 
 - **Address.** `host:port`, or a host alone, which gets `DEFAULT_HUB_PORT` (8443, the port in `hub.yaml.example` and `scripts/hub_setup.py`). `with_default_port` adds the port when the text has no colon or is a bracketed IPv6 host with nothing after the bracket. Text with more than one colon and no brackets is refused, saying to write an IPv6 host in brackets, because `split_address` would read `::1` as host `:` and port 1. A `ValueError` from it or from `split_address` becomes a `JoinError` (exit 3), as in `change_address`. The client file always holds `host:port`.
 - **`--id`** is required with an address, and is checked with `is_machine_name` before any network call.
-- **The code.** With `--code` it is taken from there. Without it and with a terminal on stdin, the command prints `code: ` and reads one line, echoed, because it is a one-time code and seeing it helps typing. Without it and with no terminal, it is a usage error (exit 2) that names `--code`. End of input at the prompt (Ctrl-D) is the same usage error, not a traceback. The prompt is written to stderr, so `-j` output on stdout stays one JSON document.
+- **The code.** With `--code` it is taken from there. Without it and with a terminal on stdin, the command prints `code: ` and reads one line, echoed, because it is a one-time code and seeing it helps typing. Without it and with no terminal, it is a usage error (exit 2) that names `--code`. The CLI checks `--id`, a bad `--code` and "no `--code` and no terminal" before it calls the wiring, so each is exit 2 whatever the local state; the wiring reads the code after its own local checks. End of input at the prompt (Ctrl-D) is the same usage error, not a traceback. The prompt is written to stderr, so `-j` output on stdout stays one JSON document.
 - **Argument names.** The positional address and `--address` get different argparse destinations (`hub_address` and `new_address`), so one can never overwrite the other; giving both is a usage error, and so is `--id` or `--code` with `--address` (they would otherwise be ignored without a word).
 - A join line given as the address fails as a bad address. No special message is kept for it: no release printed a line that this one can still use.
 - `join` on a machine that is already joined works as today: it replaces the client file, and a failure at any step puts the previous certificate back.
@@ -259,7 +259,7 @@ good for one join, until 2026-12-02T14:32:00+00:00 (10 minutes)
 
 - JSON: `{"machine", "new", "address", "code", "expires_at"}`. `join_line` is gone.
 - For a machine that already exists the first line ends `(any earlier token or code has ended)`, which is true whether or not the row held a token.
-- `hub machines` stays a read. A machine whose code has not ended gets `code: until <time>` on its line, and every machine has `code_expires_at` in JSON (null when none, or ended).
+- `hub machines` stays a read: `admin.machines(layout, now)` nulls a stored end time at or before `now` (the hub's clock, passed by `cli/hub_commands.py`), and writes nothing. A machine whose code has not ended gets `code: until <time>` on its line, and every machine has `code_expires_at` in JSON (null when none, or ended).
 - `scripts/hub_setup.py` prints `invite`'s four lines for each `--invite` as they are.
 
 ### D9 — Tests and fixtures
@@ -276,6 +276,7 @@ Status: decided
   - `tests/scripts/test_hub_setup.py`: the output holds `invite`'s four lines and no join line.
   - `tests/hub_fixture.py` (`write_hub_yaml`) and `tests/hub/start_support.py` write `invite_minutes` into the `hub.yaml` they make.
   - `tests/wire/test_times.py` is unchanged: the door version stays 5.
+- No schema-15 fixture store exists; `tests/store/schema_15.py`, modeled on `schema_14.py`, is added for migration 016's test.
 - `tests/wire/test_join_line.py` is deleted. Its test of `fingerprint()` moves to `tests/wire/test_fingerprint.py`.
 
 ### Departures from the parent documents
