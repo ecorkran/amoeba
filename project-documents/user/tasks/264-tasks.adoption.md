@@ -160,8 +160,9 @@ usageByModel:
 
 **Commit**: `feat: add the adoption load`
 
-- [ ] **3.4 `tests/hub/upload_support.py`** (test infrastructure for 3.6 and 3.8)
-  - [ ] A raw sender over the pinned TLS context (`http.client`, `putrequest` and `send`) that can send the whole body, stop partway and close, stall, or set any header. The route tests need cases the real client never makes
+- [x] **3.4 `tests/hub/upload_support.py`** (test infrastructure for 3.6 and 3.8)
+  - [x] A raw sender over the pinned TLS context (`http.client`, `putrequest` and `send`) that can send the whole body, stop partway and close, stall, or set any header. The route tests need cases the real client never makes
+  Note: `RawUpload` takes the full header dict (a test deletes a key to leave it out, or passes `sha256=`/`length=` to `upload_headers` to send a wrong one). It has no test of its own; 3.6 and 3.8 exercise it against the route.
 
 **Commit**: `test: add the raw upload sender`
 
