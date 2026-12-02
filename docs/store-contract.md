@@ -702,6 +702,9 @@ machine, and `handle_call` sets the calling machine for the one call.
 | `amoeba hub rm-machine` | in one transaction: closes the machine's open questions as `machine_removed` (detail naming the machine), marks each such answered question's latest answer `not_delivered` and clears its resume claim, ends its unended wakes as `machine_removed`, sets `machine_id` to null on its question and wake rows and `log_stem` to null on its wakes, then deletes its `sessions`, `call_results` and `machine_runs` rows and the machine (slices 262, 263) |
 | `amoeba join --set-aside-local` | the `closed_mark` row, on a plain connection, then the store is copied aside and the original deleted |
 | `amoeba leave` | deletes the `closed_mark` row of the set-aside store, which is renamed back |
+| `amoeba adopt` (slice 264) | on the laptop, in one write transaction that holds the lock through the upload: the `closed_mark` row with `reason` `handed_over` naming the hub; it carries the `local` machine's records only |
+| the adoption's load, on the hub (slice 264) | the `closed_mark` row with `reason` `loading` (cleared when the load ends or at the next start), then every record table from the uploaded copy and the one `adoption` row, in one transaction; `sessions`, `machine_runs` and `call_results` are not carried |
+| `amoeba hub empty --yes` (slice 264) | after a timed backup, in one write transaction deletes every row of every record table and of `sessions`, `call_results` and `adoption`; keeps `machines`, `owners`, `schema_meta` and each machine's `machine_runs` |
 
 How each ends with nobody editing a file: a kept result is deleted by the next call
 after its lifetime; a machine ends with `rm-machine` (and a token with a re-invite); the

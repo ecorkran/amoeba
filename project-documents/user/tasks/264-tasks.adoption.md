@@ -12,8 +12,8 @@ projectState: Slices 260 to 263, 268 and 269 are complete and merged on main. Pa
   version 0.2.17, store schema 14 (migrations 001 to 014), DOOR_VERSION 5, 20 store
   tables. Checked at breakdown, 20261201.
 dateCreated: 20261201
-dateUpdated: 20261201
-status: not_started
+dateUpdated: 20261202
+status: complete
 turns: 63
 promptTokens: 7477166
 cachedTokens: 7275984
@@ -298,13 +298,15 @@ usageByModel:
 
 ## 8. Documents and the walkthrough (effort 2)
 
-- [ ] **8.1 Contract documents**
-  - [ ] `docs/cli-contract.md`: a `### amoeba adopt LINE [-j]` section under "The hub and joined machines" (the flow, the result fields, the five rejection codes, exit 3 cases, the closing line about sessions); `amoeba hub empty [--yes]` in the hub command table; `hub_not_empty`, `schema_differs` and `copy_damaged` where the refusal codes are listed; `leave`'s new line and its deleting the copy; the mark's two texts
-  - [ ] `docs/store-contract.md`: in "Machines, owners and who writes them", rows for `adopt` (the mark with `handed_over`), the load (the `loading` mark, the `adoption` row) and `hub empty` (what it deletes and keeps)
-  - [ ] `tests/test_contract_docs.py`: a test that the CLI contract names `amoeba adopt`, `amoeba hub empty`, `--yes`, the three refusal codes, every `AdoptRejectCode` and every `AdoptConfig` value, in backticks, and `leave`'s new line about being back on the store as it was handed over (the phrase defined once in `cli/join_command.py` and imported by the test)
-  - [ ] Success: checks pass
-- [ ] **8.2 Verification walkthrough** (done by the implementing agent, with throwaway homes under `/tmp`)
-  - [ ] Run the design's Verification Walkthrough: the four named test files, then the full suite, then the by-hand sequence (a hub home set up with `hub.yaml` as 260's set-up gives, a laptop home seeded by `tests/laptop_home.py`'s helpers). Note each command's result in a `## Slice Notes` section of the design, with any dead end found
-  - [ ] Success: each step gives the result the design states, or the cause is in the notes and fixed in the task it belongs to
+- [x] **8.1 Contract documents**
+  - [x] `docs/cli-contract.md`: a `### amoeba adopt LINE [-j]` section under "The hub and joined machines" (the flow, the result fields, the five rejection codes, exit 3 cases, the closing line about sessions); `amoeba hub empty [--yes]` in the hub command table; `hub_not_empty`, `schema_differs` and `copy_damaged` where the refusal codes are listed; `leave`'s new line and its deleting the copy; the mark's two texts
+  - [x] `docs/store-contract.md`: in "Machines, owners and who writes them", rows for `adopt` (the mark with `handed_over`), the load (the `loading` mark, the `adoption` row) and `hub empty` (what it deletes and keeps)
+  - [x] `tests/test_contract_docs.py`: a test that the CLI contract names `amoeba adopt`, `amoeba hub empty`, `--yes`, the three refusal codes, every `AdoptRejectCode` and every `AdoptConfig` value, in backticks, and `leave`'s new line about being back on the store as it was handed over (the phrase defined once in `cli/join_command.py` and imported by the test)
+    - Note: the test is appended to `tests/test_contract_docs.py` as the task names, though the file was already over 300 lines. `docs/cli-contract.md` also gained an `AdoptStoreError` row in the error table and an `amoeba adopt` row in the joined-machine table; `leave`'s new line is on one line of its own so the test can match it.
+  - [x] Success: checks pass
+- [x] **8.2 Verification walkthrough** (done by the implementing agent, with throwaway homes under `/tmp`)
+  - [x] Run the design's Verification Walkthrough: the four named test files, then the full suite, then the by-hand sequence (a hub home set up with `hub.yaml` as 260's set-up gives, a laptop home seeded by `tests/laptop_home.py`'s helpers). Note each command's result in a `## Slice Notes` section of the design, with any dead end found
+  - [x] Success: each step gives the result the design states, or the cause is in the notes and fixed in the task it belongs to
+  - Note: walkthrough run 20261202: the four named test files 37 passed; `tests/hub` 520 passed and the rest 5877 passed (6397, 0 failed; run in two halves to stay inside the shell's 10-minute limit). By hand, in `/tmp/walk264` (removed afterwards): serve, invite, `list standing`, `adopt -j` (adopted, counts, `config: written`), `list standing` from the hub, `leave` (new line, removed client file and certificate), `adopt -j` (rejected `hub_not_empty`), `hub empty` (counts, exit 1), `hub empty --yes` (backup path, counts), `adopt` (adopted, `config: same`), `leave`; then the undo: `hub empty --yes`, stop the hub, move `amoeba.sqlite3*` out, `hub serve --from-backup <path>`, and `hub empty` shows the records back. Results are in the design's Verification Walkthrough and Slice Notes. No dead end.
 
 **Commit**: `docs: add adopt and hub empty to the contracts`

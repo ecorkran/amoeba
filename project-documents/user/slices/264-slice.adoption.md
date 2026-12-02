@@ -12,8 +12,8 @@ interfaces:
 - 265
 - 300
 dateCreated: 20261120
-dateUpdated: 20261129
-status: not_started
+dateUpdated: 20261202
+status: complete
 ---
 
 # Slice Design: adoption
@@ -373,31 +373,58 @@ Migration 015 as in D6. `tests/store/test_migration_015.py` covers a schema-14 f
 
 ### Verification Walkthrough
 
-These are the slice's commands and test files as they will be named:
+Run on 20261202 by the implementing agent. The test files, in this order:
 
 ```bash
 uv run pytest tests/hub/test_adopt.py tests/hub/test_adopt_cut_off.py tests/hub/test_adoption_load.py tests/hub/test_hub_empty.py
-uv run pytest
+# 37 passed
+uv run pytest tests/hub        # 520 passed
+uv run pytest --ignore=tests/hub   # 5877 passed (the full suite is 6397 tests, 0 failed)
 ```
 
-By hand, with a hub started on one computer in its own home and a throwaway laptop home:
+By hand, in throwaway homes under `/tmp/walk264` (removed at the end), with no
+Squadron or Context Forge state touched. The hub home holds `hub.yaml` (`bind:
+127.0.0.1`, a free `port` and the same in `address`, `backup_dir`, `backup_hours: 24`,
+`backups_kept: 14`, `hub_log_max_bytes`, `hub_logs_kept`). The laptop home is seeded
+by `tests/laptop_home.py`'s `make_laptop_home` (run from a script with
+`AMOEBA_HOME=/tmp/walk264/laptop/home`), and its `cf` stub directory is put first on
+`PATH`, since the seeded store holds a member with no name.
 
 ```bash
-AMOEBA_HOME=/tmp/hub-home amoeba hub serve &            # a hub home with hub.yaml (260's set-up)
-AMOEBA_HOME=/tmp/hub-home amoeba hub invite laptop      # prints a join line
+AMOEBA_HOME=/tmp/walk264/hub-home amoeba hub serve &      # amoeba hub: serving on 127.0.0.1:<port>
+AMOEBA_HOME=/tmp/walk264/hub-home amoeba hub invite laptop  # prints the join line <address>,<fingerprint>,<token>
 
-export AMOEBA_HOME=/tmp/laptop-home                     # holds a seeded local store and config.yaml
-amoeba list                                             # the seeded members and questions, from the local store
-amoeba adopt <line> -j                                  # outcome: adopted, with counts
-amoeba list                                             # the same, from the hub
-amoeba leave                                            # back on the local store; says so
-amoeba list                                             # the same again, from the local store
-amoeba adopt <line> -j                                  # rejected: hub_not_empty
+export AMOEBA_HOME=/tmp/walk264/laptop/home PATH=/tmp/walk264/laptop/laptop-bin:$PATH
+amoeba list standing      # two standing answers, from the local store
+amoeba adopt <line> -j    # {"outcome": "adopted", "hub": "127.0.0.1:<port>", "machine": "laptop", "counts": {"programs": 1, "members": 2, "checkouts": 2, "dependency_pairs": 1, "releases": 1, "questions": 1, "answers": 1, "standing_answers": 2, "messages": 2, "deliveries": 2, "message_rejections": 1, "wakes": 1}, "config": "written", "store": ".../amoeba.sqlite3"}
+amoeba list standing      # the same two, now from the hub
+amoeba leave              # this machine is back on its own store, as it was when it was handed over; what the hub recorded since is not in it
+                          # removed .../client.yaml
+                          # removed .../pinned-hub-cert.pem
+amoeba list standing      # the same two, from the local store
+amoeba adopt <line> -j    # {"outcome": "rejected", "code": "hub_not_empty", "message": "...the hub already holds records: programs (1), members (2), ... Either keep the hub's records with `amoeba join <line> --set-aside-local` ..., or keep the laptop's: run `amoeba hub empty --yes` on the hub machine and then the same `amoeba adopt <line>` again"}  (exit 1)
 
-AMOEBA_HOME=/tmp/hub-home amoeba hub empty              # prints the counts, changes nothing
-AMOEBA_HOME=/tmp/hub-home amoeba hub empty --yes        # prints a backup path
-amoeba adopt <line> -j                                  # outcome: adopted
+AMOEBA_HOME=/tmp/walk264/hub-home amoeba hub empty        # "the hub holds:" and each table's count, "nothing was changed; add --yes to delete these" (exit 1)
+AMOEBA_HOME=/tmp/walk264/hub-home amoeba hub empty --yes  # backup: /tmp/walk264/backups/timed/<stamp>, then "deleted:" and the counts (exit 0)
+amoeba adopt <line>       # adopted: ...; "the hub's config.yaml: same"; ends with the line about agent sessions (exit 0)
+amoeba list standing      # the two answers, from the hub
+amoeba leave              # back on the local store
 ```
+
+The undo of `hub empty --yes`, run on the same hub (it held the second adoption):
+
+```bash
+export AMOEBA_HOME=/tmp/walk264/hub-home
+amoeba hub empty --yes                         # backup: <path>, deleted: ...
+amoeba hub empty                               # the hub holds no records; nothing to delete (--yes not needed)
+# stop the hub, then move the store out of the state directory:
+mv /tmp/walk264/hub-home/amoeba.sqlite3* /tmp/walk264/moved/
+amoeba hub serve --from-backup <path>          # amoeba hub: the old files were moved to .../replaced-<stamp>
+                                               # amoeba hub: serving on 127.0.0.1:<port>
+amoeba hub empty                               # the hub holds: programs: 1, members: 2, ... (the records are back)
+```
+
+Clean-up: stop the hub (`pkill -f "amoeba hub serve"`) and `rm -rf /tmp/walk264`.
 
 ## Risk Assessment
 
@@ -464,3 +491,14 @@ Done as the PM running it, from a laptop with a local store to a laptop that is 
 - **A machine that never adopts.** Nothing changes for it.
 
 **Dead ends found.** None that needs a file edited. One choice has no merge: when the hub holds records and the laptop does too, one store is served and the other is not. Every refusal that meets it names the command that keeps each, and neither choice deletes the laptop's store.
+
+## Slice Notes
+
+Written 20261202 while implementing and running the walkthrough above.
+
+- Every step of the walkthrough gave the result the design states. The full suite passed (6397 tests, 0 failed).
+- The `hub empty` undo needs the store moved out of the state directory first: `--from-backup` refuses a directory that holds a working hub (design text corrected in task 4).
+- `adopt` text output was run once without `-j` (second adoption); the first used `-j` as the sequence says.
+- The stand-in hook's standing read now goes through `wiring.invoke`, which loads `config.yaml`. A machine with no `config.yaml` gets the could-not-read line where the old direct store read worked; `amoeba init` writes one. A broken `AMOEBA_HOME` still fails the hook before the model is asked.
+- uvicorn hands the upload route the 240 KB copy in about two body chunks, not one per `chunk_bytes`, so the too-slow test pauses 1.5 s per hub-side chunk and gives the client one attempt (`DoorTimes(retry_seconds=0.0)`).
+- No dead end found that needs a file edited.
