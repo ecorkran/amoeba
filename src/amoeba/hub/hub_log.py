@@ -36,11 +36,19 @@ def start_hub_log(path: Path, max_bytes: int, kept: int) -> RotatingFileHandler:
     return handler
 
 
-def refusal_line(time: datetime, peer: str, code: str, machine: str | None) -> str:
+def refusal_line(
+    time: datetime,
+    peer: str,
+    code: str,
+    machine: str | None,
+    cause: str | None = None,
+) -> str:
     """One refused call as one line (D16): the hub's time, the caller's address, the
-    code, and the machine's name when the token was good. Never the token, the body
-    or the document."""
-    return (
+    code, and the machine's name when the token was good. A refused join also gives
+    its cause (slice 270, D4), written last. Never the token, the code, the body or
+    the document."""
+    line = (
         f"refused {time.isoformat()} peer={peer} code={code} "
         f"machine={NO_MACHINE if machine is None else machine}"
     )
+    return line if cause is None else f"{line} cause={cause}"

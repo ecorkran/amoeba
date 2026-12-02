@@ -15,8 +15,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
-from amoeba.store.machines import LOCAL_MACHINE_NAME
 from amoeba.store.errors import StoreError
+from amoeba.store.machines import LOCAL_MACHINE_NAME
 from amoeba.store.row_values import integer, optional_integer, optional_text, text
 
 if TYPE_CHECKING:

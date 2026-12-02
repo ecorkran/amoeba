@@ -18,6 +18,7 @@ from amoeba.config.home import StateLayout
 from amoeba.hub.backups import BackupKind, BackupSource, take_backup
 from amoeba.hub.errors import HubStartError
 from amoeba.hub.hub_config import load_hub_config
+from amoeba.hub.join_exchange import TOKEN_BYTES
 from amoeba.hub.store_open import open_hub_store
 from amoeba.operations.status_machines import is_behind as is_behind_the_hub
 from amoeba.store.adoption import empty_records, non_empty, record_counts
@@ -34,9 +35,6 @@ from amoeba.wire.fingerprint import fingerprint
 from amoeba.wire.join_line import format_join_line
 from amoeba.wire.protocol import is_machine_name
 from amoeba.wire.times import DOOR_VERSION
-
-#: How many bytes of randomness a token carries: 256 bits.
-TOKEN_BYTES = 32
 
 
 class AdminRejection(Exception):

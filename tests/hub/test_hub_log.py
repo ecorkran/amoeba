@@ -74,7 +74,17 @@ def test_a_refusal_line_has_no_machine_for_a_bad_token() -> None:
     assert "machine=-" in line
 
 
+def test_a_refusal_line_ends_with_its_cause_when_given() -> None:
+    when = datetime(2026, 12, 2, 9, 0, tzinfo=UTC)
+
+    with_cause = refusal_line(when, "10.0.0.5", "join_refused", "alpha", "expired")
+    without = refusal_line(when, "10.0.0.5", "join_refused", "alpha")
+
+    assert with_cause == f"{without} cause=expired"
+    assert "cause" not in without
+
+
 def test_a_refusal_line_cannot_be_given_a_token_body_or_document() -> None:
     parameters = set(inspect.signature(refusal_line).parameters)
 
-    assert parameters == {"time", "peer", "code", "machine"}
+    assert parameters == {"time", "peer", "code", "machine", "cause"}

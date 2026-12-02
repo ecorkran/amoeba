@@ -144,36 +144,37 @@ usageByModel:
 
 ## 3. The hub's side (D1, D4, D8; effort 4)
 
-- [ ] **3.1 Shared pieces**
-  - [ ] `wire/protocol.py`: `JOIN_PATH = "/join"`; `RefusalCode.JOIN_REFUSED = "join_refused"` with status 403 in `REFUSAL_STATUS`
-  - [ ] `hub/calls.py`: `_CALL_ORDER` becomes `CALL_ORDER` (update `hub/upload.py`'s comment); the door-version message moves into `door_version_message(door_version, sent)`, which `_check_without_store` calls
-  - [ ] `refusal_line(time, peer, code, machine, cause=None)` writes ` cause=<cause>` at the end when given; `Refuser.refuse(..., machine=None, cause=None)` passes it on
-  - [ ] Tests: `tests/wire/test_protocol.py` (11 codes, `join_refused` 403); `tests/hub/test_hub_log.py` (with and without a cause)
-  - [ ] Success: checks pass
-- [ ] **3.2 `hub/join_exchange.py`**
-  - [ ] `JoinPost` (headers, body, peer) and `handle_join(post, *, open_store, clock, door_version=DOOR_VERSION) -> CallReply`; never raises
-  - [ ] D4's order: door-version header (refuse `door_version` with `door_version_message`); body parses as `JoinRequest`, else `malformed_call` with no store read; plain read with `read_invite` and no lock: no machine or no key → one `proofs_match` against the fixed key, refuse `join_refused` with cause `unknown_machine` or `no_code`
-  - [ ] With a key: `with CALL_ORDER, store.write()`, `read_invite` again, then: ended on `clock()` → `clear_invite`, cause `expired`; proof wrong → `count_wrong_try`, at `INVITE_WRONG_TRIES_MAX` also `clear_invite`, cause `tries_used_up`, else `wrong_code`; key gone on the re-read → `no_code`; proof right → `secrets.token_urlsafe(TOKEN_BYTES)`, `spend_invite` with `hash_token`, reply `done_reply({"token", "hub_proof"})`
-  - [ ] A refusal is returned after the transaction commits, so a counted try or a clear is kept. Any exception → `Refuser.for_exception` (rolls back; nothing spent)
-  - [ ] One `JOIN_REFUSED_MESSAGE` with a `<machine>` slot (D4's text); the machine is logged only when it passed `is_machine_name`; the code, nonce, proof and token are never logged. `TOKEN_BYTES` moves from `hub/admin.py` to this module, and `admin` imports it
-  - [ ] Success: imports nothing from `amoeba.client` (the import-boundary test passes); never calls `derive_key`
-- [ ] **3.3 The route**
-  - [ ] `create_app(handle, clock, upload, join, door_version)`: `POST JOIN_PATH` checks the declared length as the call route does, reads the body, runs `join` in a worker thread, replies with the door-version header
-  - [ ] Callers: `cli/hub_commands.py::run_serve` (binds `handle_join` to `open_hub_store` and `_now`), `tests/hub/in_process_hub.py` (binds the rig's opener, clock and door version), and any test that calls `create_app`
-  - [ ] Success: checks pass
-- [ ] **3.4 Tests: `tests/hub/test_join_exchange.py`** (handler-level, on `build_rig` stores; codes set with `set_invite` and a key from `derive_key` against the rig's certificate)
-  - [ ] Right proof: token whose hash is stored, the code cleared, `hub_proof` correct for the nonce
-  - [ ] A right proof for A's code sent with B's name: refused; B's tries rise only when B has a code waiting
-  - [ ] Fifth wrong try clears the code, its log line has `cause=tries_used_up`, the first four `wrong_code`; the sixth, with the right proof, is refused with `cause=no_code`
-  - [ ] Expired code, right or wrong proof: refused, columns cleared, `cause=expired`
-  - [ ] Body not JSON, a nonce not 64 hex: `malformed_call`, no store read (an opener that fails the test if called). Body over the limit: `malformed_call` (through the app, 3.3)
-  - [ ] Another door version: `door_version`, the try count unchanged
-  - [ ] No code waiting: refused without taking a lock (another connection holds the store's write lock and the test holds `CALL_ORDER`; the reply still comes within one second)
-  - [ ] Two right proofs at once from two threads: one token, one `join_refused`
-  - [ ] The `loading` mark set (264's mark) with a code waiting: `hub_error`, the code still waits; after the mark is cleared the same proof gets the token
-  - [ ] `hashlib.scrypt` patched to raise: every case above still passes (the hub never stretches)
-  - [ ] The refused body's message is the same for unknown machine, no code, expired and wrong code
-  - [ ] Success: the file passes; checks pass
+- [x] **3.1 Shared pieces**
+  - [x] `wire/protocol.py`: `JOIN_PATH = "/join"`; `RefusalCode.JOIN_REFUSED = "join_refused"` with status 403 in `REFUSAL_STATUS`
+  - [x] `hub/calls.py`: `_CALL_ORDER` becomes `CALL_ORDER` (update `hub/upload.py`'s comment); the door-version message moves into `door_version_message(door_version, sent)`, which `_check_without_store` calls
+  - [x] `refusal_line(time, peer, code, machine, cause=None)` writes ` cause=<cause>` at the end when given; `Refuser.refuse(..., machine=None, cause=None)` passes it on
+  - [x] Tests: `tests/wire/test_protocol.py` (11 codes, `join_refused` 403); `tests/hub/test_hub_log.py` (with and without a cause)
+  - [x] Success: checks pass
+- [x] **3.2 `hub/join_exchange.py`**
+  - [x] `JoinPost` (headers, body, peer) and `handle_join(post, *, open_store, clock, door_version=DOOR_VERSION) -> CallReply`; never raises
+  - [x] D4's order: door-version header (refuse `door_version` with `door_version_message`); body parses as `JoinRequest`, else `malformed_call` with no store read; plain read with `read_invite` and no lock: no machine or no key → one `proofs_match` against the fixed key, refuse `join_refused` with cause `unknown_machine` or `no_code`
+  - [x] With a key: `with CALL_ORDER, store.write()`, `read_invite` again, then: ended on `clock()` → `clear_invite`, cause `expired`; proof wrong → `count_wrong_try`, at `INVITE_WRONG_TRIES_MAX` also `clear_invite`, cause `tries_used_up`, else `wrong_code`; key gone on the re-read → `no_code`; proof right → `secrets.token_urlsafe(TOKEN_BYTES)`, `spend_invite` with `hash_token`, reply `done_reply({"token", "hub_proof"})`
+  - [x] A refusal is returned after the transaction commits, so a counted try or a clear is kept. Any exception → `Refuser.for_exception` (rolls back; nothing spent)
+  - [x] One `JOIN_REFUSED_MESSAGE` with a `<machine>` slot (D4's text); the machine is logged only when it passed `is_machine_name`; the code, nonce, proof and token are never logged. `TOKEN_BYTES` moves from `hub/admin.py` to this module, and `admin` imports it
+  - [x] Success: imports nothing from `amoeba.client` (the import-boundary test passes); never calls `derive_key`
+  - Verified through the app (tests/hub/test_app.py): over-limit body is `malformed_call`, `join_refused` travels as 403 with the door-version header.
+- [x] **3.3 The route**
+  - [x] `create_app(handle, clock, upload, join, door_version)`: `POST JOIN_PATH` checks the declared length as the call route does, reads the body, runs `join` in a worker thread, replies with the door-version header
+  - [x] Callers: `cli/hub_commands.py::run_serve` (binds `handle_join` to `open_hub_store` and `_now`), `tests/hub/in_process_hub.py` (binds the rig's opener, clock and door version), and any test that calls `create_app`
+  - [x] Success: checks pass
+- [x] **3.4 Tests: `tests/hub/test_join_exchange.py`** (handler-level, on `build_rig` stores; codes set with `set_invite` and a key from `derive_key` against the rig's certificate)
+  - [x] Right proof: token whose hash is stored, the code cleared, `hub_proof` correct for the nonce
+  - [x] A right proof for A's code sent with B's name: refused; B's tries rise only when B has a code waiting
+  - [x] Fifth wrong try clears the code, its log line has `cause=tries_used_up`, the first four `wrong_code`; the sixth, with the right proof, is refused with `cause=no_code`
+  - [x] Expired code, right or wrong proof: refused, columns cleared, `cause=expired`
+  - [x] Body not JSON, a nonce not 64 hex: `malformed_call`, no store read (an opener that fails the test if called). Body over the limit: `malformed_call` (through the app, 3.3)
+  - [x] Another door version: `door_version`, the try count unchanged
+  - [x] No code waiting: refused without taking a lock (another connection holds the store's write lock and the test holds `CALL_ORDER`; the reply still comes within one second)
+  - [x] Two right proofs at once from two threads: one token, one `join_refused`
+  - [x] The `loading` mark set (264's mark) with a code waiting: `hub_error`, the code still waits; after the mark is cleared the same proof gets the token
+  - [x] `hashlib.scrypt` patched to raise: every case above still passes (the hub never stretches)
+  - [x] The refused body's message is the same for unknown machine, no code, expired and wrong code
+  - [x] Success: the file passes; checks pass
 
 **Commit**: `feat: add the hub's join exchange route`
 

@@ -33,6 +33,7 @@ from amoeba.hub.backups import (
 from amoeba.hub.calls import handle_call
 from amoeba.hub.hub_config import HubConfig
 from amoeba.hub.hub_log import start_hub_log
+from amoeba.hub.join_exchange import handle_join
 from amoeba.hub.serve import BackupCheck, make_server, run
 from amoeba.hub.start import FROM_BACKUP_FLAG, prepare_start
 from amoeba.hub.store_open import open_hub_store, refuse_unless_a_ready_hub
@@ -153,8 +154,9 @@ def run_serve(layout: StateLayout, from_backup: Path | None) -> int:
     upload = UploadHandler(
         adoption_paths(layout), partial(open_hub_store, layout), _now
     )
+    join = partial(handle_join, open_store=partial(open_hub_store, layout), clock=_now)
     server = make_server(
-        create_app(handle, _now, upload), layout.hub_cert, layout.hub_key
+        create_app(handle, _now, upload, join), layout.hub_cert, layout.hub_key
     )
     run(
         server,

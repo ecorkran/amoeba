@@ -1,10 +1,11 @@
-"""The hub's web app: one Starlette route, ``POST /call/{name}`` (slice 260, D14).
+"""The hub's web app: ``POST /call/{name}`` (slice 260, D14).
 
 The handler refuses a body with no valid length, or one over ``MAX_CALL_BYTES``,
 before reading it. Otherwise it reads the body and runs ``handle_call`` in a worker
 thread through ``anyio``, so no store call runs on the event loop. A second route,
-``POST /adopt/store``, is the adoption upload (slice 264, ``hub/upload.py``). Every
-reply carries ``Amoeba-Door-Version``.
+``POST /adopt/store``, is the adoption upload (slice 264, ``hub/upload.py``). A third,
+``POST /join``, is the join exchange (slice 270, ``hub/join_exchange.py``), the one
+route that takes no token. Every reply carries ``Amoeba-Door-Version``.
 """
 
 from __future__ import annotations
@@ -21,10 +22,12 @@ from starlette.routing import Route
 
 from amoeba.hub.call_refusals import CallReply, Refuser
 from amoeba.hub.calls import CallRequest
+from amoeba.hub.join_exchange import JoinPost
 from amoeba.wire.protocol import (
     ADOPT_UPLOAD_PATH,
     CALL_PATH_PREFIX,
     HEADER_DOOR_VERSION,
+    JOIN_PATH,
     MAX_CALL_BYTES,
     RefusalCode,
 )
@@ -36,6 +39,7 @@ JSON_TYPE: Final = "application/json"
 UNKNOWN_PEER: Final = "unknown"
 
 type CallHandler = Callable[[CallRequest], CallReply]
+type JoinHandler = Callable[[JoinPost], CallReply]
 #: The upload route (``hub/upload.py``): the one call whose body is not JSON.
 type UploadRoute = Callable[[Request], Awaitable[Response]]
 
@@ -66,10 +70,11 @@ def create_app(
     handle: CallHandler,
     clock: Callable[[], datetime],
     upload: UploadRoute,
+    join: JoinHandler,
     door_version: int = DOOR_VERSION,
 ) -> Starlette:
-    """The app that hands each call to ``handle`` in a worker thread, and the
-    adoption upload to ``upload``."""
+    """The app that hands each call to ``handle`` in a worker thread, the adoption
+    upload to ``upload`` and each join exchange to ``join`` (also in a worker)."""
 
     async def call(request: Request) -> Response:
         peer = peer_of(request)
@@ -90,6 +95,23 @@ def create_app(
         reply = await anyio.to_thread.run_sync(handle, call_request)
         return response_of(reply, door_version)
 
+    async def join_exchange(request: Request) -> Response:
+        peer = peer_of(request)
+        length = declared_length(request)
+        if length is None or length > MAX_CALL_BYTES:
+            return response_of(
+                Refuser(clock, peer).refuse(
+                    RefusalCode.MALFORMED_CALL,
+                    f"a join needs a Content-Length of at most {MAX_CALL_BYTES} bytes",
+                ),
+                door_version,
+            )
+        post = JoinPost(
+            headers=dict(request.headers), body=await request.body(), peer=peer
+        )
+        reply = await anyio.to_thread.run_sync(join, post)
+        return response_of(reply, door_version)
+
     async def adopt_upload(request: Request) -> Response:
         # A function, because Starlette takes a callable object for an ASGI app.
         return await upload(request)
@@ -98,5 +120,6 @@ def create_app(
         routes=[
             Route(f"{CALL_PATH_PREFIX}{{name}}", call, methods=["POST"]),
             Route(ADOPT_UPLOAD_PATH, adopt_upload, methods=["POST"]),
+            Route(JOIN_PATH, join_exchange, methods=["POST"]),
         ]
     )

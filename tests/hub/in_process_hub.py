@@ -21,6 +21,7 @@ from amoeba.hub.adoption_load import LoadHooks
 from amoeba.hub.app import create_app
 from amoeba.hub.calls import DoorHooks, handle_call
 from amoeba.hub.certificate import make_certificate
+from amoeba.hub.join_exchange import handle_join
 from amoeba.hub.serve import make_server
 from amoeba.hub.upload import UploadHandler, UploadHooks
 from amoeba.wire.times import DOOR_VERSION, UploadTimes
@@ -88,8 +89,14 @@ class InProcessHub:
             self.upload_hooks,
             self.door_version,
         )
+        join = partial(
+            handle_join,
+            open_store=self.rig.open_store,
+            clock=self.rig.clock,
+            door_version=self.door_version,
+        )
         server = make_server(
-            create_app(handle, self.rig.clock, upload, self.door_version),
+            create_app(handle, self.rig.clock, upload, join, self.door_version),
             self.cert_path,
             self.key_path,
         )
