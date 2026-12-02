@@ -215,7 +215,8 @@ amoeba adopt ADDRESS --id MACHINE [--code CODE] [-j]
 
 - **Address.** `host:port`, or a host alone, which gets `DEFAULT_HUB_PORT` (8443, the port in `hub.yaml.example` and `scripts/hub_setup.py`). `with_default_port` adds the port when the text has no colon or is a bracketed IPv6 host with nothing after the bracket. Text with more than one colon and no brackets is refused, saying to write an IPv6 host in brackets, because `split_address` would read `::1` as host `:` and port 1. A `ValueError` from it or from `split_address` becomes a `JoinError` (exit 3), as in `change_address`. The client file always holds `host:port`.
 - **`--id`** is required with an address, and is checked with `is_machine_name` before any network call.
-- **The code.** With `--code` it is taken from there. Without it and with a terminal on stdin, the command prints `code: ` and reads one line, echoed, because it is a one-time code and seeing it helps typing. Without it and with no terminal, it is a usage error (exit 2) that names `--code`.
+- **The code.** With `--code` it is taken from there. Without it and with a terminal on stdin, the command prints `code: ` and reads one line, echoed, because it is a one-time code and seeing it helps typing. Without it and with no terminal, it is a usage error (exit 2) that names `--code`. The prompt is written to stderr, so `-j` output on stdout stays one JSON document.
+- **Argument names.** The positional address and `--address` get different argparse destinations (`hub_address` and `new_address`), so one can never overwrite the other; giving both is a usage error.
 - A join line given as the address fails as a bad address. No special message is kept for it: no release printed a line that this one can still use.
 - `join` on a machine that is already joined works as today: it replaces the client file, and a failure at any step puts the previous certificate back.
 
@@ -476,6 +477,7 @@ Suggested order. Effort: 3 of 5.
 Done as the PM running it.
 
 1. **Upgrade the hub that exists.** On hammerhead: `git pull`, add `invite_minutes: 10` to `~/amoeba-hub/config/hub.yaml`, then `python3 scripts/hub_setup.py --host <same host>`, which rebuilds and restarts. The hub backs up, then migrates. If the line was forgotten, the script prints the hub's start error, which names the file and the key; add it and run the script again. Joined machines keep calling as they are, and no machine joins again. A machine needs the new client only to run `join` or `adopt`.
+   **A hub set up from nothing** is `python3 scripts/hub_setup.py --host <host> --invite <machine>` with `invite_minutes` already in the example `hub.yaml` it writes; its output ends with `invite`'s four lines for each machine, and step 2 goes on from there.
 2. **A new machine.** On the hub: `docker exec amoeba-hub-1 amoeba hub invite desktop`. Read the address and the code off the screen. On the desktop: `amoeba join hammerhead.lan --id desktop`, type the code. Joined.
 3. **A typo.** Refused, with the message that says to type it again or get a new code. Type it again. Nothing was saved in between.
 4. **Too slow, or too many typos.** The same message. On the hub, `hub machines` shows no code waiting for `desktop`. `invite desktop` again.
