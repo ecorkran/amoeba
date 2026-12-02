@@ -9,6 +9,7 @@ every sub-tier needs lives here.
 from __future__ import annotations
 
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -17,6 +18,19 @@ import pytest
 _TESTS_DIRECTORY = str(Path(__file__).parent.parent)
 if _TESTS_DIRECTORY not in sys.path:
     sys.path.insert(0, _TESTS_DIRECTORY)
+
+from live_run_cleanup import prune_runs_under  # noqa: E402 - needs the path above
+
+
+@pytest.fixture(autouse=True)
+def squadron_runs_removed(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> Iterator[None]:
+    """After each test, pass or fail, prune the run records it left in the real
+    Squadron run folder: every run started under this session's temporary directory.
+    """
+    yield
+    prune_runs_under(tmp_path_factory.getbasetemp())
 
 
 @pytest.fixture(autouse=True)
