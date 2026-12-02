@@ -41,6 +41,11 @@ HANDOFF = "Want me to run the task review too?"
 RESTORED = "Restored. The next step is the task breakdown for slice 432. Go ahead?"
 
 
+def _no_standing(_cwd: Path) -> str:
+    """``gather_standing`` for a test that is not about the standing answers."""
+    return ""
+
+
 def _session(tmp_path: Path, *entries: dict[str, Any]) -> dict[str, Any]:
     """The hook's input for a session whose transcript holds ``entries``."""
     transcript = tmp_path / "session.jsonl"
@@ -76,7 +81,7 @@ def _stub_model(monkeypatch: pytest.MonkeyPatch, judgement: Judgement) -> list[s
         return judgement
 
     monkeypatch.setattr(stand_in_command, "ask_model", fake)
-    monkeypatch.setattr(stand_in_command, "gather_standing", lambda: "")
+    monkeypatch.setattr(stand_in_command, "gather_standing", _no_standing)
     return prompts
 
 
@@ -149,7 +154,7 @@ def test_a_failed_model_call_is_one_stderr_line_and_exit_1(
         raise StandInError("the model call timed out")
 
     monkeypatch.setattr(stand_in_command, "ask_model", fail)
-    monkeypatch.setattr(stand_in_command, "gather_standing", lambda: "")
+    monkeypatch.setattr(stand_in_command, "gather_standing", _no_standing)
     code, out, err = _run(
         monkeypatch,
         capsys,
@@ -276,7 +281,7 @@ def test_a_message_sent_while_judging_is_in_the_marker(
     """So the gate does not take it for something typed after the marker."""
     asked = pm_prompt("Implement the slice.", "p1")
     session = _session(tmp_path, asked, TEXT)
-    monkeypatch.setattr(stand_in_command, "gather_standing", lambda: "")
+    monkeypatch.setattr(stand_in_command, "gather_standing", _no_standing)
 
     def judge_while_the_pm_types(prompt: str) -> Judgement:
         write_transcript(

@@ -20,9 +20,10 @@ from typing import Any, Final
 from amoeba.cli.exit_codes import EXIT_OK, EXIT_REJECTED
 from amoeba.cli.help_format import add_command, add_commands
 from amoeba.cli.output import print_text_or_json
-from amoeba.config.home import CONFIG_FILE_NAME, StateLayout, state_layout
+from amoeba.config.home import StateLayout, state_layout
 from amoeba.config.user_config import UserConfig, load_user_config
 from amoeba.hub import admin
+from amoeba.hub.adoption import adoption_paths
 from amoeba.hub.app import create_app
 from amoeba.hub.backups import (
     BACKUP_CHECK_SECONDS,
@@ -35,6 +36,7 @@ from amoeba.hub.hub_log import start_hub_log
 from amoeba.hub.serve import BackupCheck, make_server, run
 from amoeba.hub.start import FROM_BACKUP_FLAG, prepare_start
 from amoeba.hub.store_open import open_hub_store, refuse_unless_a_ready_hub
+from amoeba.hub.upload import UploadHandler
 from amoeba.operations.state_move import refuse_local_store_if_joined
 from amoeba.operations.status_machines import is_ahead_of_hub
 from amoeba.wire.protocol import AHEAD_OF_THE_HUB
@@ -47,6 +49,8 @@ INVITE: Final = "invite"
 MACHINES: Final = "machines"
 RM_MACHINE: Final = "rm-machine"
 BACKUP: Final = "backup"
+EMPTY: Final = "empty"
+YES_FLAG: Final = "--yes"
 
 
 def register_hub(commands: Any, json_parent: argparse.ArgumentParser) -> None:
@@ -76,6 +80,18 @@ def register_hub(commands: Any, json_parent: argparse.ArgumentParser) -> None:
     )
     remove.add_argument("machine", help="the machine's name")
     add_command(actions, BACKUP, "take a timed backup now", parents=[json_parent])
+    empty = add_command(
+        actions,
+        EMPTY,
+        "delete the hub's records, keeping its machines (so it can adopt)",
+        parents=[json_parent],
+    )
+    empty.add_argument(
+        YES_FLAG,
+        dest="yes",
+        action="store_true",
+        help="do it, after a backup; without it nothing changes",
+    )
 
 
 def _now() -> datetime:
@@ -87,7 +103,7 @@ HUB_USER_CONFIG_KIND: Final = "hub config.yaml"
 
 
 def hub_config_loader(layout: StateLayout) -> Callable[[], UserConfig]:
-    path = layout.hub_file.with_name(CONFIG_FILE_NAME)
+    path = adoption_paths(layout).config_path
 
     def load() -> UserConfig:
         return load_user_config(path, kind=HUB_USER_CONFIG_KIND)
@@ -131,9 +147,15 @@ def run_serve(layout: StateLayout, from_backup: Path | None) -> int:
         open_store=partial(open_hub_store, layout),
         clock=_now,
         load_config=hub_config_loader(layout),
+        adoption=adoption_paths(layout),
     )
 
-    server = make_server(create_app(handle, _now), layout.hub_cert, layout.hub_key)
+    upload = UploadHandler(
+        adoption_paths(layout), partial(open_hub_store, layout), _now
+    )
+    server = make_server(
+        create_app(handle, _now, upload), layout.hub_cert, layout.hub_key
+    )
     run(
         server,
         prepared.listener,
@@ -199,6 +221,30 @@ def _run_machines(layout: StateLayout, arguments: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _counts_text(counts: dict[str, int]) -> list[str]:
+    return [f"  {name}: {count}" for name, count in counts.items()]
+
+
+def _run_empty(layout: StateLayout, arguments: argparse.Namespace) -> int:
+    result = admin.empty(layout, _now(), confirmed=arguments.yes)
+    document = {
+        "emptied": result.emptied,
+        "backup": None if result.backup is None else str(result.backup),
+        "counts": result.counts,
+    }
+    if result.emptied:
+        lines = [f"backup: {result.backup}", "deleted:", *_counts_text(result.counts)]
+        print_text_or_json("\n".join(lines), document, arguments.json)
+        return EXIT_OK
+    if result.counts:
+        lines = ["the hub holds:", *_counts_text(result.counts)]
+        lines.append(f"nothing was changed; add {YES_FLAG} to delete these")
+    else:
+        lines = [f"the hub holds no records; nothing to delete ({YES_FLAG} not needed)"]
+    print_text_or_json("\n".join(lines), document, arguments.json)
+    return EXIT_REJECTED
+
+
 def run_hub(arguments: argparse.Namespace) -> int:
     """Run a hub command; the first line is the guard (D2)."""
     layout = state_layout()
@@ -221,6 +267,8 @@ def run_hub(arguments: argparse.Namespace) -> int:
                 arguments.json,
             )
             return EXIT_OK
+        if action == EMPTY:
+            return _run_empty(layout, arguments)
         made = admin.backup(layout, _now())
         print_text_or_json(str(made), {"path": str(made)}, arguments.json)
         return EXIT_OK

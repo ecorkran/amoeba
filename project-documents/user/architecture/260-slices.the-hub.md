@@ -144,7 +144,7 @@ Slice numbers are execution order. The first slice takes the plan's index (260).
 
 Slices 264, 265 and 266 were one slice, 264, until 20261127. Its design ran to 12 decisions and its task breakdown to 19 sections, and it was split before any code was written. On the same day the PM kept the no-hub way for a machine that is not joined (architecture, "One code path, run in two places"), which removed the reason the old 264 had to adopt the laptop inside a release. On 20261129 the PM cut 264 and 265 down again: adoption loads into an empty hub only, and the release through the hub became hub basics. Each of the three can be released by itself.
 
-5. [ ] **(264) Adoption** — `amoeba adopt` copies a machine's local store and config into an empty hub and joins the machine.
+5. [x] **(264) Adoption** — `amoeba adopt` copies a machine's local store and config into an empty hub and joins the machine.
    - **`amoeba adopt <join line>`:** the checks, the config, the copy under the local store's write lock, the load with row counts, and the switch with the mark. It is run by the PM, once, when the hub is up; no release runs it. It loads into an empty hub and nothing else.
    - **The hub's side.** Migration 015 (the adoption row and the closed mark's reason), `adopt_begin`, the upload on its own route, and the load that replaces the hub's store in one step under a loading mark.
    - **`amoeba hub empty`** empties a hub that holds records, after a backup, keeping its machines and certificate. It is the way on from an adoption that reached the hub and was cut off before the laptop switched.

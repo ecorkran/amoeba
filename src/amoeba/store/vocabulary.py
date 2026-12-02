@@ -51,6 +51,15 @@ class ClosedReason(StrEnum):
     MACHINE_REMOVED = "machine_removed"
 
 
+class ClosedMarkReason(StrEnum):
+    """Why a store holds the closed mark and takes no writes (264 D4, D6)."""
+
+    #: `adopt` or `join` handed the store to a hub; `leave` puts the machine back.
+    HANDED_OVER = "handed_over"
+    #: A hub is loading an adoption into this store; the call is run again.
+    LOADING = "loading"
+
+
 class Door(StrEnum):
     """Which interface carried a call: the command line or the MCP server (226 D11).
 

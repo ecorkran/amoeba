@@ -14,11 +14,13 @@ from amoeba.answering.import_follow import IMPORT_DEPTH
 from amoeba.answering.passages import SourcesProblemKind
 from amoeba.answering.values import DeclineReason
 from amoeba.cli import main as cli
+from amoeba.cli.join_command import BACK_ON_OWN_STORE_LINE
 from amoeba.cli.parser import build_parser
 from amoeba.client.client_file import ClientFile
 from amoeba.config.user_config import NotAuthorizedItem, UserConfig
 from amoeba.hub.hub_config import HubConfig
 from amoeba.operations.add import AddRequest
+from amoeba.operations.adopt_local import AdoptRejectCode
 from amoeba.operations.answer import AnswerRejection
 from amoeba.operations.changes_models import ChangesOutcome, ChangesWarningCode
 from amoeba.operations.decisions import DecisionsOutcome
@@ -66,6 +68,7 @@ from amoeba.operations.status_models import (
 )
 from amoeba.store.errors import StoreRelocateError
 from amoeba.store.vocabulary import ClosedReason, QuestionState
+from amoeba.wire.protocol import AdoptConfig, RefusalCode
 from amoeba.wiring_messages import worst_case_seconds
 
 DOCS = Path(__file__).parents[1] / "docs"
@@ -103,7 +106,7 @@ def _schema(tmp_path: Path) -> dict[str, list[str]]:
 def test_the_store_contract_names_every_table_and_column(tmp_path: Path) -> None:
     text = STORE_CONTRACT.read_text(encoding="utf-8")
     schema = _schema(tmp_path)
-    assert len(schema) == 20
+    assert len(schema) == 21
 
     missing = [
         f"{table}.{column}" if column else table
@@ -465,3 +468,23 @@ def test_the_release_note_body_limit_and_id_prefix_are_stated_with_their_values(
     assert f"{MAX_RELEASE_NOTE_BODY_LENGTH} characters; see Release notes" in text
     assert f"`{RELEASE_NOTE_ID_PREFIX}`" in text
     assert RELEASE_NOTE_ID_PREFIX in STORE_CONTRACT.read_text(encoding="utf-8")
+
+
+def test_the_cli_contract_names_adopt_hub_empty_their_codes_and_leaves_new_line() -> (
+    None
+):
+    text = CLI_CONTRACT.read_text(encoding="utf-8")
+    names = [
+        "amoeba adopt",
+        "amoeba hub empty",
+        "--yes",
+        *(RefusalCode.HUB_NOT_EMPTY.value, RefusalCode.SCHEMA_DIFFERS.value),
+        RefusalCode.COPY_DAMAGED.value,
+        *(code.value for code in AdoptRejectCode),
+        *(config.value for config in AdoptConfig),
+        BACK_ON_OWN_STORE_LINE,
+    ]
+
+    missing = [name for name in names if f"`{name}" not in text]
+
+    assert not missing, f"cli-contract.md does not name {missing} in backticks"

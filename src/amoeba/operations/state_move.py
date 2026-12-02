@@ -89,6 +89,12 @@ def refuse_joined_or_hub_home(layout: StateLayout) -> None:
         HubHomeError: The config home holds ``hub.yaml``.
     """
     refuse_local_store_if_joined(layout)
+    refuse_hub_home(layout)
+
+
+def refuse_hub_home(layout: StateLayout) -> None:
+    """Raise ``HubHomeError`` when the config home holds ``hub.yaml``. `adopt` calls
+    it on its own, before it looks for a client file (264 D1)."""
     if layout.hub_file.exists():
         raise HubHomeError(
             f"this home is a hub's ({layout.hub_file} exists): its store is served "

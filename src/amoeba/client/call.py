@@ -45,6 +45,7 @@ from amoeba.wire.protocol import (
     DoneReply,
     RefusalCode,
     RefusedReply,
+    Reply,
     SessionIdentity,
     parse_door_version,
     parse_reply,
@@ -65,7 +66,7 @@ def client_version() -> str:
     return program_version()
 
 
-def _address_hint(address: str) -> str:
+def address_hint(address: str) -> str:
     return (
         f"if the hub's address has changed, `amoeba join --address <host:port>` sets "
         f"the new one (this machine uses {address})"
@@ -115,6 +116,25 @@ def session_headers(identity: SessionIdentity) -> dict[str, str]:
     return headers
 
 
+def result_of_reply(
+    client_file: ClientFile, reply: Reply, version_header: str | None
+) -> dict[str, object]:
+    """The result document of a reply the hub gave, which is never retried: a call and
+    the adoption upload both end here when a reply parses (264 D2).
+
+    Raises:
+        HubRefusedError: The hub refused, or its door-version header is not this
+            client's.
+    """
+    if parse_door_version(version_header) != DOOR_VERSION:
+        raise _version_mismatch(client_file, version_header)
+    match reply:
+        case RefusedReply():
+            raise _refusal(client_file, reply)
+        case DoneReply():
+            return reply.result
+
+
 def _attempt(  # noqa: PLR0913 - one attempt's pieces
     client_file: ClientFile,
     context: ssl.SSLContext,
@@ -149,7 +169,7 @@ def _attempt(  # noqa: PLR0913 - one attempt's pieces
         connection.close()
 
 
-def _certificate_error(client_file: ClientFile) -> HubCertificateError:
+def certificate_error(client_file: ClientFile) -> HubCertificateError:
     return HubCertificateError(
         f"the hub at {client_file.address} did not present the saved certificate. "
         "If the address is wrong, `amoeba join --address <host:port>` sets the right "
@@ -163,7 +183,7 @@ def _unreachable(
 ) -> HubUnreachableError:
     text = (
         f"no reply from the hub at {client_file.address} after "
-        f"{tried_seconds:.0f} s; {_address_hint(client_file.address)}"
+        f"{tried_seconds:.0f} s; {address_hint(client_file.address)}"
     )
     if name in WRITING_CALLS or name in WRITING_STEPS:
         text += f". The outcome of this call is unknown. {UNKNOWN_ADVICE[name]}"
@@ -214,20 +234,14 @@ def call(  # noqa: PLR0913 - the file, the certificate, the call and how long to
         except ssl.SSLCertVerificationError as error:
             # A subclass of OSError, so it is caught first: a certificate that does
             # not match is never "no reply" and is never retried (D5).
-            raise _certificate_error(client_file) from error
+            raise certificate_error(client_file) from error
         except (OSError, http.client.HTTPException):
             reply = None
             version_header = None
         else:
             reply = parse_reply(reply_body)
         if reply is not None:
-            if parse_door_version(version_header) != DOOR_VERSION:
-                raise _version_mismatch(client_file, version_header)
-            match reply:
-                case RefusedReply():
-                    raise _refusal(client_file, reply)
-                case DoneReply():
-                    return reply.result
+            return result_of_reply(client_file, reply, version_header)
         elapsed = time.monotonic() - started
         if elapsed + times.retry_pause_seconds >= times.retry_seconds:
             # The next attempt would start at or after the retry time.

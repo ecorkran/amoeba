@@ -130,6 +130,38 @@ BEARER_PREFIX: Final = "Bearer "
 #: The URL path of a call is ``CALL_PATH_PREFIX + <name>``.
 CALL_PATH_PREFIX: Final = "/call/"
 
+#: Adoption's two hub calls (264 D2). Neither is an operation or a step. The first is a
+#: call like ``hello`` (token needed, no result kept); the second has its own route,
+#: whose body is the store copy, with the copy's SHA-256 and its record tables' row
+#: counts (a JSON object) as headers.
+ADOPT_BEGIN_CALL: Final = "adopt_begin"
+ADOPT_UPLOAD_PATH: Final = "/adopt/store"
+HEADER_STORE_SHA256: Final = "Amoeba-Store-Sha256"
+HEADER_ROW_COUNTS: Final = "Amoeba-Row-Counts"
+#: The keys and values of the two replies' result documents.
+ADOPT_OUTCOME_KEY: Final = "outcome"
+ADOPT_OUTCOME_READY: Final = "ready"
+ADOPT_OUTCOME_LOADED: Final = "loaded"
+ADOPT_CONFIG_KEY: Final = "config"
+ADOPT_COUNTS_KEY: Final = "counts"
+
+
+class AdoptConfig(StrEnum):
+    """What `adopt_begin` did with the hub's ``config.yaml`` (264 D2)."""
+
+    WRITTEN = "written"
+    SAME = "same"
+    REPLACED = "replaced"
+
+
+class AdoptBeginDocument(BaseModel):
+    """The document of ``adopt_begin``: the laptop's schema version and config text."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    schema_version: int
+    config: str
+
 
 class RefusalCode(StrEnum):
     """Why the hub did not run an operation (D6)."""
@@ -141,10 +173,18 @@ class RefusalCode(StrEnum):
     CALL_ID_REUSED = "call_id_reused"
     HUB_ERROR = "hub_error"
     HUB_FAULT = "hub_fault"
+    #: Adoption (264 D2): the hub holds records; it is on another schema; the copy
+    #: that arrived is not the one that was sent.
+    HUB_NOT_EMPTY = "hub_not_empty"
+    SCHEMA_DIFFERS = "schema_differs"
+    COPY_DAMAGED = "copy_damaged"
 
 
 #: The HTTP status each refusal travels with. The client goes by the body, not this.
 REFUSAL_STATUS: Final[dict[RefusalCode, int]] = {
+    RefusalCode.HUB_NOT_EMPTY: 409,
+    RefusalCode.SCHEMA_DIFFERS: 409,
+    RefusalCode.COPY_DAMAGED: 422,
     RefusalCode.BAD_TOKEN: 401,
     RefusalCode.DOOR_VERSION: 426,
     RefusalCode.MALFORMED_CALL: 400,

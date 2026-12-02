@@ -1,0 +1,192 @@
+"""`amoeba adopt` on a fixture laptop home and an in-process hub (slice 264, D8).
+
+The hub is empty with ``alpha`` and ``beta`` invited; ``alpha`` is the laptop's machine,
+the name its join line gives it.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from laptop_home import LaptopHome, make_laptop_home
+
+from amoeba.cli.join_command import BACK_ON_OWN_STORE_LINE
+from amoeba.cli.main import EXIT_OK, EXIT_REJECTED
+from amoeba.client.client_file import load_client_file
+from amoeba.hub.adoption import adoption_paths
+from amoeba.store.adoption import RECORD_TABLES
+from amoeba.store.machine_runs import put_machine_runs
+from amoeba.store.machines import hash_token, machine_for_token
+from amoeba.store.set_aside import closed_mark_address
+from hub.adopt_support import (
+    LAPTOP_MACHINE,
+    adopt_json,
+    hub_counts,
+    run_cli,
+)
+from hub.call_support import BETA_TOKEN, NOW
+from hub.in_process_hub import InProcessHub
+from hub.join_support import line_for
+
+LAPTOP_TABLES = ("sessions", "machine_runs", "call_results")
+
+
+@pytest.fixture
+def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> LaptopHome:
+    return make_laptop_home(tmp_path, monkeypatch)
+
+
+@pytest.fixture
+def hub(tmp_path: Path) -> Iterator[InProcessHub]:
+    with InProcessHub(tmp_path / "hub", seeded=False) as running:
+        yield running
+
+
+def _hub_rows(hub: InProcessHub, query: str) -> list[tuple[object, ...]]:
+    return hub.rig.rows(query)
+
+
+def _beta_reports_its_runs(hub: InProcessHub) -> None:
+    """A `machine_runs` row of ``beta`` on the hub: its tick before the adoption."""
+    with hub.rig.open_store() as store:
+        with store.read() as transaction:
+            beta = machine_for_token(transaction, hash_token(BETA_TOKEN))
+        assert beta is not None
+        store.act_as(beta)
+        with store.write() as transaction:
+            put_machine_runs(transaction, "{}", NOW)
+
+
+# --- the adoption ---------------------------------------------------------------
+
+
+def test_a_fixture_laptop_store_is_adopted(
+    home: LaptopHome, hub: InProcessHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    laptop = home.counts()
+
+    code, document, _err = adopt_json(capsys, hub)
+
+    assert code == EXIT_OK, document
+    assert document["outcome"] == "adopted"
+    assert document["machine"] == LAPTOP_MACHINE
+    assert document["counts"] == laptop
+    assert hub_counts(hub) == laptop
+    assert tuple(laptop) == RECORD_TABLES
+    # The laptop's own sessions, runs and kept results describe its programs, not the
+    # hub's: they are not carried.
+    for table in LAPTOP_TABLES:
+        assert _hub_rows(hub, f"SELECT COUNT(*) FROM {table}") == [(0,)]  # noqa: S608
+    members = json.loads(run_cli(capsys, "list", "members", "-j")[1])
+    assert {member["name"] for member in members["members"]} >= {"provider"}
+    assert "consumer-named" in {member["name"] for member in members["members"]}
+    standing = json.loads(run_cli(capsys, "list", "standing", "-j")[1])
+    assert len(standing["standing"]) == 2
+
+
+def test_the_laptops_machine_on_the_hub_has_the_name_in_the_join_line(
+    home: LaptopHome,
+    hub: InProcessHub,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    # beta had reported its runs before: that does not make the hub non-empty.
+    _beta_reports_its_runs(hub)
+    code, document, _err = adopt_json(capsys, hub)
+
+    assert code == EXIT_OK, document
+    for table in ("checkouts", "questions", "wakes"):
+        names = _hub_rows(
+            hub,
+            f"SELECT DISTINCT machines.name FROM {table} "  # noqa: S608
+            "JOIN machines USING (machine_id)",
+        )
+        assert names == [(LAPTOP_MACHINE,)], table
+    client = load_client_file(home.layout.client_file, home.layout.pinned_cert)
+    assert client.machine == LAPTOP_MACHINE
+    # beta, invited before the adoption, joins with its own line afterwards.
+    monkeypatch.setenv("AMOEBA_HOME", str(tmp_path / "beta-home"))
+    joined, out, _err = run_cli(capsys, "join", line_for(hub, BETA_TOKEN), "-j")
+    assert joined == EXIT_OK, out
+    assert json.loads(out)["machine"] == "beta"
+
+
+# --- the config -----------------------------------------------------------------
+
+
+def test_the_hubs_config_is_written_and_the_laptops_is_unchanged(
+    home: LaptopHome, hub: InProcessHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    laptop_config = home.config.read_bytes()
+    hub_config = adoption_paths(hub.rig.layout).config_path
+    assert not hub_config.exists()
+
+    code, document, _err = adopt_json(capsys, hub)
+
+    assert code == EXIT_OK, document
+    assert document["config"] == "written"
+    assert hub_config.read_bytes() == laptop_config
+    assert home.config.read_bytes() == laptop_config
+
+
+def test_a_hub_with_a_different_config_reports_replaced(
+    home: LaptopHome, hub: InProcessHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    laptop_config = home.config.read_bytes()
+    hub_config = adoption_paths(hub.rig.layout).config_path
+    hub_config.parent.mkdir(parents=True, exist_ok=True)
+    hub_config.write_bytes(laptop_config + b"\n# another file\n")
+
+    code, document, _err = adopt_json(capsys, hub)
+
+    assert code == EXIT_OK, document
+    assert document["config"] == "replaced"
+    assert hub_config.read_bytes() == laptop_config
+    assert home.config.read_bytes() == laptop_config
+
+
+# --- leave undoes an adoption ---------------------------------------------------
+
+
+def test_leave_after_an_adoption_puts_the_machine_back_on_its_own_store(
+    home: LaptopHome,
+    hub: InProcessHub,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    laptop = home.counts()
+    code, document, _err = adopt_json(capsys, hub)
+    assert code == EXIT_OK, document
+    home.layout.adoption_copy.write_bytes(b"a copy a killed adoption left")
+    assert home.layout.client_file.exists()
+    assert home.layout.pinned_cert.exists()
+
+    code, out, _err = run_cli(capsys, "leave")
+
+    assert code == EXIT_OK, out
+    assert BACK_ON_OWN_STORE_LINE in out
+    assert f"removed {home.layout.adoption_copy}" in out
+    for gone in (
+        home.layout.client_file,
+        home.layout.pinned_cert,
+        home.layout.adoption_copy,
+    ):
+        assert not gone.exists(), gone
+    assert closed_mark_address(home.store_path) is None
+    # `list` reads the store as it was handed over.
+    assert home.counts() == laptop
+    standing = json.loads(run_cli(capsys, "list", "standing", "-j")[1])
+    assert len(standing["standing"]) == 2
+
+    # The same hub now holds the records, so it is not empty for a new line.
+    code, document, _err = adopt_json(capsys, hub)
+    assert (code, document["code"]) == (EXIT_REJECTED, "hub_not_empty"), document
+    # A second, empty hub takes them.
+    with InProcessHub(tmp_path / "second-hub", seeded=False) as second:
+        code, document, _err = adopt_json(capsys, second)
+        assert code == EXIT_OK, document
+        assert hub_counts(second) == laptop

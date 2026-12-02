@@ -24,6 +24,7 @@ from amoeba.store.errors import (
     store_error_for,
 )
 from amoeba.store.migrations import migrate
+from amoeba.store.vocabulary import ClosedMarkReason
 
 if TYPE_CHECKING:
     from amoeba.store.machines import ActingMachine
@@ -258,13 +259,26 @@ class Store:
 
     def _refuse_if_closed(self, transaction: Transaction) -> None:
         """Raise when the store holds the closed mark (D4); the caller rolls back."""
-        mark = transaction.execute(sql_machines.SELECT_CLOSED_MARK).fetchone()
+        mark = transaction.execute(sql_machines.SELECT_CLOSED_MARK_REASON).fetchone()
         if mark is None:
             return
+        # Migration 015 sets the reason of an older mark, so a null is damage.
+        if mark[1] is None:
+            raise StoreError(
+                f"the closed mark in the store at {self.path} has no reason; "
+                "migration 015 sets one, so the store is damaged"
+            )
+        reason = ClosedMarkReason(mark[1])
+        if reason is ClosedMarkReason.LOADING:
+            raise LocalStoreClosedError(
+                f"an adoption is loading into the store at {self.path}, so it takes "
+                "no writes for a moment. Run the command again"
+            )
         raise LocalStoreClosedError(
-            f"the local store at {self.path} was set aside for the hub at "
-            f"{mark[0]}, so it takes no more writes. Run `amoeba leave` to put it "
-            "back, or run the same `amoeba join` again if the join stopped"
+            f"the local store at {self.path} was handed over to the hub at "
+            f"{mark[0]}, so it takes no more writes. Run `amoeba leave` to put "
+            "this machine back on this store, or run `amoeba join <line> "
+            "--set-aside-local` to finish joining that hub"
         )
 
     def close(self) -> None:

@@ -63,6 +63,11 @@ class HubHomeError(StoreError):
     """The home is a hub's (its config directory holds ``hub.yaml``), not a client's."""
 
 
+class AdoptStoreError(StoreError):
+    """The store cannot be adopted: it holds other machines, or its copy for the hub
+    could not be made or read (264 D1, Data Flow steps 5 and 6)."""
+
+
 class HubStoreMissingError(StoreError):
     """The hub has no store at its store path; only a first start makes one."""
 

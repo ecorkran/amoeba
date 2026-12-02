@@ -16,11 +16,14 @@ from pathlib import Path
 
 import uvicorn
 
+from amoeba.hub.adoption import adoption_paths
+from amoeba.hub.adoption_load import LoadHooks
 from amoeba.hub.app import create_app
 from amoeba.hub.calls import DoorHooks, handle_call
 from amoeba.hub.certificate import make_certificate
 from amoeba.hub.serve import make_server
-from amoeba.wire.times import DOOR_VERSION
+from amoeba.hub.upload import UploadHandler, UploadHooks
+from amoeba.wire.times import DOOR_VERSION, UploadTimes
 from hub.call_support import HubRig, build_rig
 
 LOOPBACK = "127.0.0.1"
@@ -37,9 +40,16 @@ class InProcessHub:
         root: Path,
         hooks: DoorHooks = DoorHooks(),  # noqa: B008
         door_version: int = DOOR_VERSION,
+        load_hooks: LoadHooks = LoadHooks(),  # noqa: B008
+        upload_hooks: UploadHooks = UploadHooks(),  # noqa: B008
+        upload_times: UploadTimes = UploadTimes(),  # noqa: B008
+        seeded: bool = True,
     ) -> None:
-        self.rig: HubRig = build_rig(root)
+        self.rig: HubRig = build_rig(root, seeded=seeded)
         self.hooks = hooks
+        self.load_hooks = load_hooks
+        self.upload_hooks = upload_hooks
+        self.upload_times = upload_times
         #: The door version this hub serves; a test restarts one a version up.
         self.door_version = door_version
         self.cert_path = self.rig.layout.hub_cert
@@ -65,11 +75,21 @@ class InProcessHub:
             clock=self.rig.clock,
             # Read on each call, so a test may change the rig's config while serving.
             load_config=lambda: self.rig.config(),
+            adoption=adoption_paths(self.rig.layout),
             hooks=self.hooks,
             door_version=self.door_version,
         )
+        upload = UploadHandler(
+            adoption_paths(self.rig.layout),
+            self.rig.open_store,
+            self.rig.clock,
+            self.upload_times,
+            self.load_hooks,
+            self.upload_hooks,
+            self.door_version,
+        )
         server = make_server(
-            create_app(handle, self.rig.clock, self.door_version),
+            create_app(handle, self.rig.clock, upload, self.door_version),
             self.cert_path,
             self.key_path,
         )

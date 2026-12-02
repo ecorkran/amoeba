@@ -12,6 +12,7 @@ import argparse
 from importlib.metadata import version
 from typing import Any
 
+from amoeba.cli.adopt_command import register_adopt
 from amoeba.cli.help_format import add_command, add_commands, top_parser
 from amoeba.cli.hub_commands import register_hub
 from amoeba.cli.init_command import register_init
@@ -155,6 +156,7 @@ def build_parser() -> argparse.ArgumentParser:
     register_resume_run(commands)
     register_join(commands, parent)
     register_leave(commands, parent)
+    register_adopt(commands, parent)
     register_hub(commands, parent)
     register_stand_in(commands)
     register_init(commands)

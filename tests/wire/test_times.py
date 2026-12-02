@@ -41,3 +41,11 @@ def test_door_times_default_to_the_constants() -> None:
 
 def test_a_read_outlasts_the_one_store_lock_wait_a_call_makes() -> None:
     assert times.READ_SECONDS > BUSY_TIMEOUT_SECONDS
+
+
+def test_upload_times_default_to_the_constants() -> None:
+    upload_times = times.UploadTimes()
+
+    assert upload_times.upload_seconds == times.ADOPT_UPLOAD_SECONDS == 120.0
+    assert upload_times.idle_seconds == times.UPLOAD_IDLE_SECONDS == 30.0
+    assert upload_times.chunk_bytes == times.UPLOAD_CHUNK_BYTES

@@ -24,6 +24,7 @@ from amoeba.config.home import (
     state_layout,
 )
 from amoeba.config.user_config import UserConfig
+from amoeba.operations.adopt_local import delete_adoption_copy
 from amoeba.operations.deps import Deps
 from amoeba.operations.names import OperationName
 from amoeba.operations.served import ServedEdges
@@ -40,7 +41,7 @@ from amoeba.store.set_aside import (
 )
 from amoeba.store.vocabulary import Door
 from amoeba.wire.join_line import JoinError, parse_join_line
-from amoeba.wire.times import DOOR_VERSION
+from amoeba.wire.times import DOOR_VERSION, DoorTimes
 from amoeba.wiring_gather import body_keys, finish_client_part, gather_values
 from amoeba.wiring_results import OperationResult, result_from_document
 from amoeba.wiring_steps import DoorSteps, take_work_keys
@@ -85,6 +86,7 @@ def route(  # noqa: PLR0913 - invoke's arguments, the deps and the door's steps
     door: Door,
     make_deps: Callable[[], Deps],
     steps: DoorSteps,
+    door_times: DoorTimes = DoorTimes(),  # noqa: B008  frozen, no state to share
 ) -> OperationResult | None:
     """The hub's result when this machine is joined, ``None`` when it is not.
 
@@ -111,6 +113,7 @@ def route(  # noqa: PLR0913 - invoke's arguments, the deps and the door's steps
             name.value,
             document,
             extra=body_keys(values),
+            times=door_times,
         )
     except HubUnreachableError:
         steps.last.unreachable = True
@@ -250,4 +253,6 @@ def leave() -> LeaveReport:
     _refuse_in_a_hub_home(layout, LEAVE_COMMAND)
     restored = put_back(layout.store_path, datetime.now(UTC))
     removed = client_join.remove_client_files(layout.client_file, layout.pinned_cert)
+    # A copy a killed adoption left (264 D4); the next adoption would delete it anyway.
+    removed.extend(delete_adoption_copy(layout.adoption_copy))
     return LeaveReport(put_back=restored, removed=removed)

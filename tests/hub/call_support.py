@@ -13,6 +13,7 @@ from user_configs import user_config
 
 from amoeba.config.home import StateLayout, layout_under
 from amoeba.config.user_config import UserConfig
+from amoeba.hub.adoption import adoption_paths
 from amoeba.hub.call_refusals import CallReply
 from amoeba.hub.calls import CallRequest, DoorHooks, handle_call
 from amoeba.hub.store_open import open_hub_store
@@ -92,6 +93,7 @@ class HubRig:
             open_store=self.open_store,
             clock=self.clock,
             load_config=self.config,
+            adoption=adoption_paths(self.layout),
             hooks=hooks,
             door_version=self.door_version,
         )
@@ -130,8 +132,9 @@ def make_request(
     return CallRequest(name=name, headers=sent, body=payload, peer="127.0.0.1:50000")
 
 
-def build_rig(root: Path) -> HubRig:
-    """A migrated hub store with two invited machines and two programs seeded."""
+def build_rig(root: Path, *, seeded: bool = True) -> HubRig:
+    """A migrated hub store with two invited machines and, unless ``seeded`` is false
+    (an empty hub, as an adoption needs), two programs seeded."""
     rig = HubRig(layout_in(root))
     with open_hub_store(rig.layout, create=True) as store:
         with store.write() as transaction:
@@ -141,7 +144,8 @@ def build_rig(root: Path) -> HubRig:
             alpha = machine_for_token(transaction, hash_token(ALPHA_TOKEN))
         assert alpha is not None
         store.act_as(alpha)
-        seed_programs(store)
+        if seeded:
+            seed_programs(store)
     return rig
 
 

@@ -264,8 +264,9 @@ def test_a_refusal_code_the_hub_part_raises_is_a_refusal_code() -> None:
     assert issubclass(CallRefused, Exception)
 
 
-def test_only_the_hub_call_handler_catches_call_refused() -> None:
-    """With no client file a ``CallRefused`` is a bug that nothing catches (D12)."""
+def test_only_the_hub_call_handlers_catch_call_refused() -> None:
+    """With no client file a ``CallRefused`` is a bug that nothing catches (D12). The
+    hub's two handlers do: the call door and the adoption upload route (264 D2)."""
     catching: list[str] = []
     for path in sorted(SRC.rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -276,4 +277,4 @@ def test_only_the_hub_call_handler_catches_call_refused() -> None:
             if "CallRefused" in named:
                 catching.append(str(path.relative_to(SRC)))
 
-    assert catching == ["hub/calls.py"]
+    assert catching == ["hub/calls.py", "hub/upload.py"]

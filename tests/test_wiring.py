@@ -22,6 +22,7 @@ from amoeba.client.errors import (
     HubCertificateError,
     HubRefusedError,
     HubUnreachableError,
+    UploadSourceError,
 )
 from amoeba.config.home import AmoebaHomeError, config_path, state_layout
 from amoeba.config.user_config import ConfigError
@@ -120,6 +121,7 @@ def test_the_operational_errors_are_the_ones_the_cli_maps_to_exit_three() -> Non
         HubUnreachableError,
         HubCertificateError,
         HubRefusedError,
+        UploadSourceError,
         StepReplyError,
     }
 
