@@ -79,7 +79,7 @@ def _refusal(address: str, machine: str, reply: RefusedReply) -> HubRefusedError
         text += (
             f". This machine's token is not known to the hub: run "
             f"`amoeba hub invite {machine}` on the hub and "
-            "`amoeba join <line>` here"
+            f"`amoeba join <address> --id {machine}` here with the code it prints"
         )
     return HubRefusedError(text, reply.code)
 
@@ -171,7 +171,8 @@ def certificate_error(address: str, machine: str) -> HubCertificateError:
         f"the hub at {address} did not present the saved certificate. "
         "If the address is wrong, `amoeba join --address <host:port>` sets the right "
         "one; if the hub was replaced by a new one, run "
-        f"`amoeba hub invite {machine}` there and `amoeba join <line>` here"
+        f"`amoeba hub invite {machine}` there and "
+        f"`amoeba join <address> --id {machine}` here with the code it prints"
     )
 
 

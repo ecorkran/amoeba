@@ -277,8 +277,8 @@ class Store:
         raise LocalStoreClosedError(
             f"the local store at {self.path} was handed over to the hub at "
             f"{mark[0]}, so it takes no more writes. Run `amoeba leave` to put "
-            "this machine back on this store, or run `amoeba join <line> "
-            "--set-aside-local` to finish joining that hub"
+            "this machine back on this store, or run `amoeba join <address> "
+            "--id <machine> --set-aside-local` to finish joining that hub"
         )
 
     def close(self) -> None:

@@ -27,7 +27,7 @@ from amoeba.wire.atomic_file import PRIVATE_FILE_MODE, write_through_rename
 _OTHERS_MASK: Final = 0o077
 ADDRESS_KEY: Final = "address"
 JOIN_AGAIN_ADVICE: Final = (
-    "run `amoeba join` again with a new line from `amoeba hub invite`"
+    "run `amoeba join` again with a new code from `amoeba hub invite`"
 )
 
 

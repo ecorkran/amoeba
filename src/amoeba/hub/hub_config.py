@@ -48,7 +48,7 @@ class HubConfig(BaseModel):
     bind: NonBlankText
     #: The port to listen on.
     port: Annotated[StrictInt, Field(ge=PORT_MIN, le=PORT_MAX)]
-    #: ``host:port`` that clients are told to connect to, printed in join lines.
+    #: ``host:port`` that clients are told to connect to, printed by ``invite``.
     address: NonBlankText
     #: Where backups go: absolute, and on another disk if the hub's store is to
     #: survive that disk.

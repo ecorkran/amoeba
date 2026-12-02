@@ -70,10 +70,11 @@ def not_empty_message(held: dict[str, int]) -> str:
     tables = ", ".join(f"{name} ({count})" for name, count in held.items())
     return (
         f"the hub already holds records: {tables}. Either keep the hub's records "
-        "with `amoeba join <line> --set-aside-local` (the laptop's records stay in "
-        "the set-aside store and are on no hub), or keep the laptop's: run "
-        "`amoeba hub empty --yes` on the hub machine and then the same "
-        "`amoeba adopt <line>` again"
+        "with `amoeba join <address> --id <machine> --set-aside-local` (the "
+        "laptop's records stay in the set-aside store and are on no hub), or keep "
+        "the laptop's: run `amoeba hub empty --yes` on the hub machine, make a new "
+        "code with `amoeba hub invite <machine>`, and then the same "
+        "`amoeba adopt <address> --id <machine>` again"
     )
 
 

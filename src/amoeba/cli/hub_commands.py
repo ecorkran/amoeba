@@ -69,7 +69,7 @@ def register_hub(commands: Any, json_parent: argparse.ArgumentParser) -> None:
     invite = add_command(
         actions,
         INVITE,
-        "make a machine and print its join line",
+        "make a machine and print its one-time join code",
         parents=[json_parent],
     )
     invite.add_argument("machine", help="the machine's name")

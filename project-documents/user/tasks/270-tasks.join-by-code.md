@@ -295,14 +295,14 @@ The switch from line to code is one commit: `invite` stops making a token in the
 
 ## 7. Messages and the fingerprint parser (Migration Plan; effort 2)
 
-- [ ] **7.1 Reword every message that names a join line**
-  - [ ] In each module the Migration Plan names (`wire/__init__.py`, `wire/address.py`, `wire/fingerprint.py`, `client/trust.py`, `client/call.py`, `client/adopt.py` `WAYS_ON`, `client/client_file.py` `JOIN_AGAIN_ADVICE`, `operations/adopt_local.py` `JOIN_COMMAND` and `JOIN_SET_ASIDE_COMMAND`, `hub/adoption.py::not_empty_message`, `hub/hub_config.py`, `hub/start.py`, `store/store.py`), and in the help texts and docstrings 5.1 to 5.4 left (`cli/hub_commands.py`'s `invite` help, `cli/join_command.py`'s `join` help and module docstring, `client/join.py`'s module docstring, the `join` and `adopt` docstrings in `wiring_door.py` and `wiring_adopt.py`), `join <line>` becomes `amoeba join <address> --id <machine>` and `adopt <line>` becomes `amoeba adopt <address> --id <machine>`; "join line" in a comment or docstring names the code
-  - [ ] `hub/calls.py::BAD_TOKEN_MESSAGE`, which says a bare `amoeba join`: it names `amoeba join <address> --id <machine>`
-  - [ ] Tests that pin those texts are updated mechanically
-  - [ ] Success: `grep -rniE "join[_ ]line|<line>" src scripts` finds nothing
-- [ ] **7.2 Delete `normalize_fingerprint`**
-  - [ ] Delete it from `wire/fingerprint.py` and its tests
-  - [ ] Success: checks pass
+- [x] **7.1 Reword every message that names a join line**
+  - [x] In each module the Migration Plan names (`wire/__init__.py`, `wire/address.py`, `wire/fingerprint.py`, `client/trust.py`, `client/call.py`, `client/adopt.py` `WAYS_ON`, `client/client_file.py` `JOIN_AGAIN_ADVICE`, `operations/adopt_local.py` `JOIN_COMMAND` and `JOIN_SET_ASIDE_COMMAND`, `hub/adoption.py::not_empty_message`, `hub/hub_config.py`, `hub/start.py`, `store/store.py`), and in the help texts and docstrings 5.1 to 5.4 left (`cli/hub_commands.py`'s `invite` help, `cli/join_command.py`'s `join` help and module docstring, `client/join.py`'s module docstring, the `join` and `adopt` docstrings in `wiring_door.py` and `wiring_adopt.py`), `join <line>` becomes `amoeba join <address> --id <machine>` and `adopt <line>` becomes `amoeba adopt <address> --id <machine>`; "join line" in a comment or docstring names the code
+  - [x] `hub/calls.py::BAD_TOKEN_MESSAGE`, which says a bare `amoeba join`: it names `amoeba join <address> --id <machine>`
+  - [x] Tests that pin those texts are updated mechanically
+  - [x] Success: `grep -rniE "join[_ ]line|<line>" src scripts` finds nothing
+- [x] **7.2 Delete `normalize_fingerprint`**
+  - [x] Delete it from `wire/fingerprint.py` and its tests
+  - [x] Success: checks pass
 
 **Commit**: `refactor: reword join-line messages and delete normalize_fingerprint`
 

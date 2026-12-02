@@ -5,15 +5,7 @@ from __future__ import annotations
 import hashlib
 import ssl
 
-from amoeba.wire.fingerprint import fingerprint, normalize_fingerprint
-
-PRINT = "ab12" * 16
-
-
-def test_a_fingerprint_with_colons_and_upper_case_is_normalized() -> None:
-    typed = ":".join(PRINT[i : i + 2].upper() for i in range(0, len(PRINT), 2))
-
-    assert normalize_fingerprint(typed) == PRINT
+from amoeba.wire.fingerprint import fingerprint
 
 
 def test_the_fingerprint_is_the_sha256_of_the_der_bytes() -> None:

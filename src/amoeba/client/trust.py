@@ -50,7 +50,7 @@ def fetch_certificate(address: str, connect_seconds: float) -> str:
 
     The one unverified connection of D4 step 3: there is no certificate to check
     against yet. It sends no request bytes, reads the presented certificate and
-    closes; the caller compares its fingerprint with the join line's.
+    closes; the caller pins it by its fingerprint for the exchange.
 
     Raises:
         HubUnreachableError: Connection refused, a timeout, or a peer with no TLS;

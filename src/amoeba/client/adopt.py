@@ -54,7 +54,8 @@ from amoeba.wire.times import DOOR_VERSION, DoorTimes, UploadTimes
 OCTET_STREAM: Final = "application/octet-stream"
 #: Where the ways on are named when the upload could not be finished in time.
 WAYS_ON: Final = (
-    "a faster connection to the hub, or `amoeba join <line> --set-aside-local`, "
+    "a faster connection to the hub, or "
+    "`amoeba join <address> --id <machine> --set-aside-local`, "
     "which joins with the hub's records and keeps this store set aside"
 )
 

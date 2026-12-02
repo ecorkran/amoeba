@@ -34,8 +34,10 @@ from amoeba.wire.protocol import RefusalCode
 
 #: How much of the copy is read for each step of its SHA-256.
 HASH_CHUNK_BYTES: Final = 1024 * 1024
-JOIN_COMMAND: Final = "`amoeba join <line>`"
-JOIN_SET_ASIDE_COMMAND: Final = "`amoeba join <line> --set-aside-local`"
+JOIN_COMMAND: Final = "`amoeba join <address> --id <machine>`"
+JOIN_SET_ASIDE_COMMAND: Final = (
+    "`amoeba join <address> --id <machine> --set-aside-local`"
+)
 LEAVE_COMMAND: Final = "`amoeba leave`"
 
 

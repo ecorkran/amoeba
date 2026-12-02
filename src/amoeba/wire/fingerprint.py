@@ -1,4 +1,4 @@
-"""The certificate fingerprint a join line carries (slice 260, D3)."""
+"""The fingerprint a client pins the hub's certificate by (slice 260, D3)."""
 
 from __future__ import annotations
 
@@ -18,8 +18,3 @@ def fingerprint(pem_or_der: str | bytes) -> str:
         else pem_or_der
     )
     return hashlib.sha256(der).hexdigest()
-
-
-def normalize_fingerprint(text: str) -> str:
-    """A fingerprint typed with colons or upper case, as the lower-case hex form."""
-    return text.strip().replace(":", "").lower()

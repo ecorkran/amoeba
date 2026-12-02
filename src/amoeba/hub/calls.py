@@ -365,7 +365,7 @@ CALL_ORDER: Final = threading.Lock()
 
 BAD_TOKEN_MESSAGE: Final = (
     "this machine's token is not known to the hub; run `amoeba hub invite` there "
-    "and `amoeba join` here"
+    "and `amoeba join <address> --id <machine>` here"
 )
 
 

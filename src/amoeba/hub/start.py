@@ -50,7 +50,8 @@ logger = logging.getLogger(__name__)
 LISTEN_BACKLOG: Final = 128
 NEW_CERTIFICATE_NOTICE: Final = (
     "the hub's certificate is new: every machine must be invited with "
-    "`amoeba hub invite <machine>` and joined again with `amoeba join <line>`"
+    "`amoeba hub invite <machine>` and joined again with "
+    "`amoeba join <address> --id <machine>`"
 )
 FROM_BACKUP_FLAG: Final = "--from-backup"
 #: Starting kinds that find no store, so step 7 makes one.

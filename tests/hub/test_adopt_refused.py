@@ -143,7 +143,7 @@ def test_a_marked_store_is_store_closed_and_names_the_hub_and_both_commands(
     message = _rejected(capsys, hub, "store_closed")
 
     assert MARKED_HUB in message
-    assert "amoeba join <line> --set-aside-local" in message
+    assert "amoeba join <address> --id <machine> --set-aside-local" in message
     assert "amoeba leave" in message
     _nothing_changed(home, amoeba_home, files, counts)
 

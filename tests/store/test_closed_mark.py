@@ -131,7 +131,7 @@ def test_the_handed_over_text_names_the_hub_and_both_commands(path: Path) -> Non
     assert HUB in text
     assert "handed over" in text
     assert "`amoeba leave`" in text
-    assert "`amoeba join <line> --set-aside-local`" in text
+    assert "`amoeba join <address> --id <machine> --set-aside-local`" in text
 
 
 def test_the_loading_text_says_an_adoption_is_loading_and_to_run_again(

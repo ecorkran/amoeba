@@ -1,8 +1,8 @@
 """A hub's address, ``host:port``: the one parser (slice 260, D3).
 
-The join line, the client file, ``join --address`` and ``hub.yaml`` all hold one, and
-each checks it here when it takes the text in, so a connection never starts from text
-that is not an address.
+``join``'s address, the client file, ``join --address`` and ``hub.yaml`` all hold
+one, and each checks it here when it takes the text in, so a connection never starts
+from text that is not an address.
 """
 
 from __future__ import annotations
