@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import time
 from collections.abc import Iterator
 from pathlib import Path
@@ -11,7 +12,7 @@ from hub.call_support import ALPHA_TOKEN
 from hub.in_process_hub import InProcessHub
 from hub.upload_support import LoseFirstReply, laptop_copy, sha256_of, zero_counts
 
-from amoeba.client.adopt import upload
+from amoeba.client.adopt import after_failed_send, upload
 from amoeba.client.client_file import ClientFile
 from amoeba.client.errors import HubRefusedError, HubUnreachableError
 from amoeba.hub.adoption_load import LoadHooks
@@ -152,3 +153,11 @@ def test_a_bad_token_with_a_large_file_is_a_refusal_not_an_unreachable_hub(
         )
 
     assert refused.value.code is RefusalCode.BAD_TOKEN
+
+
+def test_a_failed_send_on_a_connection_with_no_socket_is_no_reply_not_a_crash() -> None:
+    """After a reset the connection may have no socket: an unanswered attempt."""
+    connection = http.client.HTTPSConnection("127.0.0.1", 1)
+    assert connection.sock is None
+
+    assert after_failed_send(connection, ONE_ATTEMPT) == (None, None)

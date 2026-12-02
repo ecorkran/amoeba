@@ -85,10 +85,13 @@ def _begin_loading(
         if held:
             raise CallRefused(RefusalCode.HUB_NOT_EMPTY, not_empty_message(held))
         machines = read_hub_machines(transaction)
+        # Before the mark: a machine removed during the upload must not leave a
+        # `loading` mark that nothing clears until a restart.
+        calling = _calling(machines, machine)
         write_closed_mark(
             transaction, str(paths.store_path), clock(), ClosedMarkReason.LOADING
         )
-    return _calling(machines, machine), machines
+    return calling, machines
 
 
 def _calling(machines: list[HubMachine], name: str) -> HubMachine:

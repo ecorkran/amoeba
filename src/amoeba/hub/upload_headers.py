@@ -2,8 +2,7 @@
 (slice 264, D2).
 
 Content-Length, the token, the SHA-256 and the counts (one for each record table) must
-all be there and well formed; otherwise the reason is returned for a ``malformed_call``
-or ``bad_token`` refusal.
+all be there and well formed; otherwise the refusal is returned, with its code.
 """
 
 from __future__ import annotations
@@ -22,6 +21,7 @@ from amoeba.wire.protocol import (
     ADOPT_UPLOAD_PATH,
     HEADER_ROW_COUNTS,
     HEADER_STORE_SHA256,
+    RefusalCode,
 )
 
 #: A SHA-256 as hex text; the hub stores it in the `adoption` row.
@@ -39,6 +39,18 @@ class Declared:
     counts: dict[str, int]
 
 
+@dataclass(frozen=True)
+class HeaderRefusal:
+    """Why the headers are refused: the code the reply carries, and its text."""
+
+    code: RefusalCode
+    message: str
+
+
+def _malformed(message: str) -> HeaderRefusal:
+    return HeaderRefusal(RefusalCode.MALFORMED_CALL, message)
+
+
 def _counts_of(text: str) -> dict[str, int] | None:
     """The counts header as one count for each record table, or ``None``."""
     try:
@@ -50,24 +62,26 @@ def _counts_of(text: str) -> dict[str, int] | None:
     return {name: counts[name] for name in RECORD_TABLES}
 
 
-def declare(request: Request) -> Declared | str:
-    """What the headers declare, or the reason they are malformed."""
+def declare(request: Request) -> Declared | HeaderRefusal:
+    """What the headers declare, or the refusal for them."""
     length = declared_length(request)
     if length is None:
-        return "an upload needs a Content-Length"
+        return _malformed("an upload needs a Content-Length")
     sha256 = request.headers.get(HEADER_STORE_SHA256)
     if sha256 is None or not _SHA256_TEXT.fullmatch(sha256):
-        return f"an upload needs {HEADER_STORE_SHA256}: the SHA-256 as 64 hex digits"
+        return _malformed(
+            f"an upload needs {HEADER_STORE_SHA256}: the SHA-256 as 64 hex digits"
+        )
     text = request.headers.get(HEADER_ROW_COUNTS)
     counts = None if text is None else _counts_of(text)
     if counts is None:
-        return (
+        return _malformed(
             f"an upload needs {HEADER_ROW_COUNTS}: a JSON object with one count "
             f"for each of {', '.join(RECORD_TABLES)}"
         )
     token_hash = token_hash_of(_as_call(request))
     if token_hash is None:
-        return BAD_TOKEN_MESSAGE
+        return HeaderRefusal(RefusalCode.BAD_TOKEN, BAD_TOKEN_MESSAGE)
     return Declared(length, token_hash, sha256, counts)
 
 

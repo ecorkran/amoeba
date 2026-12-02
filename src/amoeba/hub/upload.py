@@ -7,7 +7,8 @@ answers a repeat from the header's SHA-256, and otherwise receives the body in c
 Each chunk's write and hash, and the whole load, run in worker threads through
 ``anyio.to_thread.run_sync``; the event loop never touches a file or a store.
 Receiving the body never holds ``calls._CALL_ORDER`` or a store lock. Every reply is
-the call door's envelope, and every refusal is one hub log line (260 D16).
+the call door's envelope and every refusal is one hub log line (260 D16), except the
+reply to a stopped upload, which is a bare 408 the client reads as no reply.
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ import hashlib
 import logging
 import os
 import threading
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass
 from datetime import datetime
 from typing import BinaryIO, Final, Protocol
@@ -31,7 +32,7 @@ from amoeba.hub.adoption_load import LoadHooks, load, repeated_answer
 from amoeba.hub.app import peer_of, response_of
 from amoeba.hub.call_refusals import CallReply, Refuser
 from amoeba.hub.calls import BAD_TOKEN_MESSAGE
-from amoeba.hub.upload_headers import Declared, declare
+from amoeba.hub.upload_headers import Declared, HeaderRefusal, declare
 from amoeba.operations.errors import CallRefused
 from amoeba.store.machines import machine_for_token, machine_name
 from amoeba.store.store import Store
@@ -111,30 +112,44 @@ class UploadHandler:
 
     async def _serve(self, request: Request, refuser: Refuser) -> Response:
         declared = declare(request)
-        if isinstance(declared, str):
-            code = (
-                RefusalCode.BAD_TOKEN
-                if declared == BAD_TOKEN_MESSAGE
-                else RefusalCode.MALFORMED_CALL
-            )
-            return self._refuse(refuser, code, declared)
+        if isinstance(declared, HeaderRefusal):
+            return self._refuse(refuser, declared.code, declared.message)
         machine = await anyio.to_thread.run_sync(self._machine, declared.token_hash)
         if machine is None:
             return self._refuse(refuser, RefusalCode.BAD_TOKEN, BAD_TOKEN_MESSAGE)
-        # Shielded by default: a cancel cannot leave a thread holding the flag.
-        if not await anyio.to_thread.run_sync(self._take_flag):
+        if declared.length > self._times.max_bytes:
             return self._refuse(
                 refuser,
-                RefusalCode.HUB_ERROR,
-                "an adoption is loading, and it was still loading after "
-                f"{self._times.upload_seconds} seconds; run `amoeba adopt` again",
+                RefusalCode.MALFORMED_CALL,
+                f"an upload of {declared.length} bytes is more than the hub takes, "
+                f"{self._times.max_bytes} bytes",
                 machine,
             )
+        taken = False
         try:
+            # Shielded, so a cancel cannot drop the result of a thread that took the
+            # flag: whatever took it is released in the `finally`.
+            with anyio.CancelScope(shield=True):
+                taken = await anyio.to_thread.run_sync(self._take_flag)
+            if not taken:
+                return self._refuse(
+                    refuser,
+                    RefusalCode.HUB_ERROR,
+                    "an adoption is loading, and it was still loading after "
+                    f"{self._times.upload_seconds} seconds; run `amoeba adopt` again",
+                    machine,
+                )
             return await self._with_flag(request, declared, refuser, machine)
         finally:
+            if taken:
+                await self._clean_up_and_release()
+
+    async def _clean_up_and_release(self) -> None:
+        """Delete the upload, and release the flag even when the delete raises."""
+        try:
             with anyio.CancelScope(shield=True):
                 await anyio.to_thread.run_sync(delete_upload, self._paths.upload_path)
+        finally:
             self._flag.release()
 
     def _machine(self, token_hash: str) -> str | None:
@@ -256,17 +271,33 @@ class UploadHandler:
     ) -> None:
         stream = request.stream().__aiter__()
         received = 0
-        while received < length:
-            try:
-                with anyio.fail_after(self._times.idle_seconds):
-                    chunk = await anext(stream)
-            except TimeoutError as error:
-                raise _Stopped(
-                    f"no body bytes for {self._times.idle_seconds} seconds"
-                ) from error
-            except (StopAsyncIteration, ClientDisconnect) as error:
-                raise _Stopped(
-                    f"the body ended after {received} of {length} bytes"
-                ) from error
-            await anyio.to_thread.run_sync(self._write, handle, hasher, chunk)
-            received += len(chunk)
+        # The whole body has `upload_seconds`, as the laptop's attempt has (D2).
+        with anyio.move_on_after(self._times.upload_seconds) as total:
+            while received < length:
+                chunk = await self._next_chunk(stream, received, length)
+                await anyio.to_thread.run_sync(self._write, handle, hasher, chunk)
+                received += len(chunk)
+        if total.cancelled_caught:
+            raise _Stopped(
+                f"the body was not complete after {self._times.upload_seconds} "
+                f"seconds: {received} of {length} bytes"
+            )
+
+    async def _next_chunk(
+        self, stream: AsyncIterator[bytes], received: int, length: int
+    ) -> bytes:
+        try:
+            with anyio.fail_after(self._times.idle_seconds):
+                return await anext(stream)
+        except TimeoutError as error:
+            raise _Stopped(
+                f"no body bytes for {self._times.idle_seconds} seconds"
+            ) from error
+        except StopAsyncIteration as error:
+            raise _Stopped(
+                f"the body ended after {received} of {length} bytes"
+            ) from error
+        except ClientDisconnect as error:
+            raise _Stopped(
+                f"the client closed the connection after {received} of {length} bytes"
+            ) from error

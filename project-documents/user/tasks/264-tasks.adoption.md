@@ -156,6 +156,7 @@ usageByModel:
   - [x] During `after_loading_mark`: a `beta` call (`HubRig.call`) is refused as `hub_error` and nothing of it is stored; `admin.rm_machine` raises `LocalStoreClosedError` with the loading text. After the load, both work
   - [x] A loading mark and an upload file left behind: `prepare_start` clears the mark and deletes the file
   - [x] Success: checks pass
+  - [x] Review fix F001/F009: the calling machine removed from the hub during the upload is refused as `hub_error` with no `loading` mark left and the hub taking writes; a store path with characters a URI escapes (`#`, `?`, `%20`, a space) is loaded
   - Note: the load's SQL constants (machine read, copy runtime deletes, rename of `local`, insert of other hub machines) are in `store/adoption.py`; `hub/adoption.py::not_empty_message` is now public (the load reuses it) and `delete_upload` is shared with the route (3.7). The writer/reader test checks atomic landing (a watcher thread sees 0 or all N rows, never between; a reader keeps its old view) instead of forcing a writer to arrive mid-copy, which cannot be timed. `load` does not delete the upload; the route's finally does (3.7). Also tested: a non-store file, a failed copy step, a lost reply, another copy on a loaded hub (`hub_not_empty`).
 
 **Commit**: `feat: add the adoption load`
@@ -180,6 +181,7 @@ usageByModel:
   - [x] A SHA-256 that is not the header's gives `copy_damaged`. Otherwise `load` (3.1) runs in a worker thread with the calling machine's name, and its result is the reply
 - [x] **3.8 Tests, the body** (`tests/hub/test_adopt_upload.py`)
   - [x] A good upload loads, and the counts on the hub equal the copy's. A body cut partway, and a stall past a short `idle_seconds`, each leave no file in the hub state directory and the store as it was. A write that raises `OSError(errno.ENOSPC)` (patched) gives `hub_error` with the path, and the store is as it was. A wrong SHA-256 gives `copy_damaged`
+  - [x] Review fixes F002/F003: in `tests/hub/test_adopt_upload_limits.py`: a declared length over `UploadTimes.max_bytes` (`ADOPT_MAX_BYTES`, 1 GiB) is refused as `malformed_call` before the body with no file; a body that trickles past `upload_seconds` is stopped and its file deleted; the flag is released when deleting the upload raises (the next upload is not refused as still loading)
 - [x] **3.9 Load test** (`tests/load/test_adopt_upload_load.py`)
   - [x] While a raw upload trickles bytes slowly, a session ticks every 0.5 s. Every tick is answered within `MAX_TICK_SECONDS`
   - [x] Success: checks pass, `tests/load/test_door_load.py` included, unchanged
@@ -198,6 +200,7 @@ usageByModel:
   - [x] Refused with exit 3 while a `loading` mark is set
   - [x] AST test: no `execute` call in `store/adoption.py`, `hub/adoption.py`, `hub/adoption_load.py` or `hub/admin.py` has a first argument built at run time. It must be a module-level constant name, a subscript of one, or a string literal (use `tests/ast_strings.py` if it fits)
   - [x] Success: checks pass
+  - [x] Review fix F005: the backup is taken while the write lock is held (a probe connection with no wait sees the lock inside `take_backup`)
   - Note: `hub empty` without `--yes` on a hub with no records prints that it holds none and still exits 1 (the design says no flag exits 1). `admin.empty(confirmed=True)` takes the backup before it writes, so a run refused by a `loading` mark leaves a backup behind; harmless, the hub's own timed backups are bounded by `backups_kept`.
   - Note: dead end found and fixed in the design (D5, Operator walkthrough, Verification): a restore refuses a state directory that holds a working hub, so the undo is: stop the hub, move `amoeba.sqlite3` out of the state directory, then start once with `--from-backup <path>`. The restore test does that.
   - Note: `tests/cli/test_help_format.py::test_hub_help_lists_the_hubs_commands` now lists `empty` after `backup`.
@@ -216,10 +219,12 @@ usageByModel:
   - [x] With `upload_seconds` set small and a hub that reads slowly, the attempt is stopped by the client, and the error names the size and the time allowed. A refusal (`copy_damaged`) raises `HubRefusedError` with its code. A bad token, with a file larger than the socket buffers (a few MB), raises `HubRefusedError` (`bad_token`) and not `HubUnreachableError`
   - [x] Every existing test of `client/call.py` passes unchanged
   - [x] Success: checks pass
+  - [x] Review fix F008: a failed send on a connection with no socket (`after_failed_send`) is an unanswered attempt, `(None, None)`, not a crash
   - Note: `client/call.py` now exports `result_of_reply(client_file, reply, version_header)` (door-version check, refusal raised, result returned), plus `certificate_error` and `address_hint` (renamed from private names); `call` uses `result_of_reply`.
   - Note: added `UploadSourceError` to `client/errors.py` and `wiring.OPERATIONAL_ERRORS` (and its pin in `tests/test_wiring.py`) for a copy the client cannot read, so a local read failure is never mistaken for 'no reply' and retried. The client package imports nothing from `store`, so `AdoptStoreError` could not be used here.
   - Note: a `before_reply` hook that raises `Exception` is turned into a `hub_fault` reply by the route, so the lost-reply test uses `LostReply(BaseException)` / `LoseFirstReply` in `tests/hub/upload_support.py`; uvicorn answers a plain 500, which the client reads as no reply. Task 6.5's lost-reply tests reuse it.
   - Note: `upload` ends an attempt by the clock when `upload_seconds` is used up (a send that times out, or no time left before a chunk or before the reply is read); after a send fails with another OSError it reads the reply for `door_times.read_seconds` before counting the attempt as unanswered.
+  - Note: review of 20261202 (FAIL): F001 fixed (`_calling` is resolved before the `loading` mark is written); F002 (flag acquired under a shield and released in its own `finally`); F003 (hub `ADOPT_MAX_BYTES` and a total `upload_seconds` deadline for the body, design D2 updated); F004 (`declare` returns a typed `HeaderRefusal`); F005 (backup inside the write transaction); F006 (documented: a lost reply is retried only while the retry time from the first attempt's start has not run out, design D2 updated); F007 (separate messages for an ended body and a closed connection); F013 (module docstring corrected); `_after_failed_send` made public as `after_failed_send` for its test. F010, F011, F012, F014, F015 are notes and need no change.
 
 **Commit**: `feat: add the client's store upload`
 

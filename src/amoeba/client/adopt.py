@@ -4,9 +4,12 @@
 the same token, door-version and client-version headers as a call. One attempt may take
 ``UploadTimes.upload_seconds`` from its first byte to the reply, so before each chunk
 and before reading the reply the socket's wait is set to what is left; a store too slow
-to send in that time ends the attempt. With no reply it tries again within
-``DoorTimes.retry_seconds``, as ``client.call.call`` does; the hub answers a repeat of
-a copy it already loaded from the SHA-256 header (D3), so a lost reply is safe to retry.
+to send in that time ends the attempt. With no reply it tries again while
+``DoorTimes.retry_seconds`` from the first attempt's start has not run out, as
+``client.call.call`` does; the hub answers a repeat of a copy it already loaded from
+the SHA-256 header (D3), so a lost reply is safe to retry. An attempt that itself ran
+past the retry time is not followed by another: a long upload runs once, and its
+failure names the size, the time allowed and the ways on.
 """
 
 from __future__ import annotations
@@ -79,7 +82,7 @@ def _read_reply(
     return parse_reply(response.read()), response.getheader(HEADER_DOOR_VERSION)
 
 
-def _after_failed_send(
+def after_failed_send(
     connection: http.client.HTTPSConnection, door_times: DoorTimes
 ) -> tuple[Reply | None, str | None]:
     """A send failed, so the hub may have refused before reading the body and closed
@@ -112,7 +115,7 @@ def _send(  # noqa: PLR0913 - the connection, the copy and the times
         except TimeoutError:
             return False, (None, None)
         except OSError:
-            return False, _after_failed_send(connection, door_times)
+            return False, after_failed_send(connection, door_times)
     left = times.upload_seconds - (time.monotonic() - started)
     if left <= 0 or connection.sock is None:
         return False, (None, None)

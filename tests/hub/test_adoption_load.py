@@ -318,3 +318,38 @@ def test_a_start_clears_a_loading_mark_and_a_left_over_upload(
 def test_the_record_tables_are_what_the_copy_counts(copy: Copy) -> None:
     assert tuple(copy.counts) == RECORD_TABLES
     assert all(count > 0 for count in copy.counts.values())
+
+
+def test_a_calling_machine_removed_during_the_upload_leaves_no_loading_mark(
+    rig: HubRig, copy: Copy
+) -> None:
+    rm_machine(rig.layout, "alpha", NOW)
+
+    with pytest.raises(CallRefused) as refused:
+        _load(rig, copy)
+
+    assert refused.value.code == RefusalCode.HUB_ERROR.value
+    assert _marks(rig) == []
+    assert _hub_counts(rig) == dict.fromkeys(RECORD_TABLES, 0)
+    # Every later write works: nothing is left closed.
+    rm_machine(rig.layout, "beta", NOW + timedelta(minutes=1))
+
+
+def test_a_store_path_with_characters_a_uri_escapes_is_loaded(
+    tmp_path: Path,
+) -> None:
+    odd = build_rig(tmp_path / "hub #1 ?x%20", seeded=False)
+    paths = adoption_paths(odd.layout)
+    laptop = tmp_path / "laptop" / "amoeba.sqlite3"
+    with open_local_store(laptop) as store:
+        seed_every_table(store)
+        with store.read() as transaction:
+            counts = record_counts(transaction)
+    backup_store(laptop, paths.upload_path)
+    with closing(sqlite3.connect(paths.upload_path, isolation_level=None)) as raw:
+        raw.execute("DELETE FROM adoption")
+
+    result = load(paths, odd.open_store, odd.clock, "alpha", SHA256, counts)
+
+    assert result[ADOPT_COUNTS_KEY] == counts
+    assert _hub_counts(odd) == counts

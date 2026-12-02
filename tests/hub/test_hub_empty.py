@@ -8,6 +8,7 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import closing
 from pathlib import Path
+from typing import Any
 
 import pytest
 from store.seed_all import seed_every_table
@@ -300,3 +301,29 @@ def test_the_sql_check_sees_a_built_statement(tmp_path: Path) -> None:
     )
 
     assert [line for line, _ in _execute_calls(sample)] == [3, 4]
+
+
+def test_the_backup_is_taken_while_the_write_lock_is_held(
+    hub_home: StateLayout, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """No call can commit between the backup and the delete."""
+    held: list[bool] = []
+    real_backup = admin.take_backup
+
+    def _probing_backup(*args: Any, **kwargs: Any) -> Path:
+        with (
+            closing(sqlite3.connect(hub_home.store_path, timeout=0)) as probe,
+            pytest.raises(sqlite3.OperationalError, match="locked"),
+        ):
+            probe.execute("BEGIN IMMEDIATE")
+        held.append(True)
+        return real_backup(*args, **kwargs)
+
+    monkeypatch.setattr(admin, "take_backup", _probing_backup)
+
+    emptied = admin.empty(hub_home, NOW, confirmed=True)
+
+    assert held == [True]
+    assert emptied.emptied
+    assert emptied.backup is not None
+    assert emptied.backup.is_dir()

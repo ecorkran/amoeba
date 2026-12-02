@@ -132,21 +132,25 @@ class Emptied:
 def empty(layout: StateLayout, now: datetime, *, confirmed: bool) -> Emptied:
     """Delete every record of the hub (264 D5); machines and their tokens stay.
 
-    Not confirmed, it only reads the counts. Confirmed, it takes a timed backup first
-    and then deletes in one write transaction, which holds the hub's write lock from
-    start to end.
+    Not confirmed, it only reads the counts. Confirmed, it takes one write transaction
+    that holds the hub's write lock from start to end, takes a timed backup inside it,
+    then deletes.
 
     Raises:
         HubStoreMissingError: The hub has no store.
         HubConfigError: ``hub.yaml`` is missing or bad.
         BackupError: The backup failed; nothing was deleted.
-        LocalStoreClosedError: A loading mark is set (an adoption is loading).
+        LocalStoreClosedError: A loading mark is set (an adoption is loading); no
+            backup is taken.
     """
     if not confirmed:
         with open_hub_store(layout) as store, store.read() as transaction:
             return Emptied(False, None, non_empty(record_counts(transaction)))
-    made = backup(layout, now)
     with open_hub_store(layout) as store, store.write() as transaction:
+        # The backup is taken with the write lock held, so no call commits between
+        # it and the delete: what is deleted is exactly what the backup holds. A
+        # failed backup rolls back with nothing deleted.
+        made = backup(layout, now)
         deleted = empty_records(transaction)
     return Emptied(True, made, deleted)
 
