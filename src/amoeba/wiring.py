@@ -174,6 +174,7 @@ def invoke(
     door: Door,
     *,
     after_step: bool = True,
+    door_times: DoorTimes = DoorTimes(),  # noqa: B008  frozen, no state to share
 ) -> OperationResult:
     """Run the in-process operation ``name`` on ``document`` and return its result.
 
@@ -200,7 +201,9 @@ def invoke(
     steps: Steps | None = door_steps if client_file_path().exists() else None
     with ExitStack() as stack:
         try:
-            served = route(name, document, directory, door, deps, door_steps)
+            served = route(
+                name, document, directory, door, deps, door_steps, door_times
+            )
             if served is not None:
                 return served
             store = stack.enter_context(open_store(layout))

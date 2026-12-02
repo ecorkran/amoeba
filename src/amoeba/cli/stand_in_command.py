@@ -33,9 +33,10 @@ from amoeba.config.home import (
     claude_home,
     logs_dir,
     state_home,
-    state_layout,
     user_home,
 )
+from amoeba.operations.list_registry import StandingView
+from amoeba.operations.names import OperationName
 from amoeba.operations.pm_requests import (
     agent_words_before_last_request,
     last_agent_words,
@@ -55,9 +56,11 @@ from amoeba.operations.stand_in import (
     reason_for,
 )
 from amoeba.operations.start_marker import MarkerError, write_marker
-from amoeba.store.errors import StoreError
-from amoeba.store.standing import list_standing
-from amoeba.wiring import open_store
+from amoeba.operations.status_models import StatusResult
+from amoeba.store.vocabulary import Door
+from amoeba.wire.times import TICK_TIMES
+from amoeba.wiring import OPERATIONAL_ERRORS, invoke
+from amoeba.wiring_results import is_rejected
 
 logger = logging.getLogger(__name__)
 
@@ -142,15 +145,34 @@ def gather_memory(cwd: Path) -> str:
     )
 
 
-def gather_standing() -> str:
-    """The PM's active standing answers, or a line saying why none could be read."""
+def gather_standing(cwd: Path) -> str:
+    """The PM's active standing answers, or a line saying why none could be read.
+
+    Read through ``wiring.invoke`` as ``amoeba list standing`` is, so a joined machine
+    reads the hub's and any other machine its own store, with one try and no retry
+    (``TICK_TIMES``): a hook must not wait on a hub that is down (264 D7).
+    """
     try:
-        with open_store(state_layout()) as store, store.read() as transaction:
-            rows = list_standing(transaction, include_withdrawn=False)
-    except StoreError as error:
+        result = invoke(
+            OperationName.LIST,
+            {"subject": "standing"},
+            cwd,
+            Door.CLI,
+            after_step=False,
+            door_times=TICK_TIMES,
+        )
+    except AmoebaHomeError:
+        raise  # no home, no log and no store: fail before the model is asked
+    except OPERATIONAL_ERRORS as error:
         logger.exception("stand-in could not read standing answers")
-        return f"(the store could not be read: {error})"
-    return "\n".join(f"- [{row.reach.value}] {row.text}" for row in rows)
+        return f"(the standing answers could not be read: {error})"
+    if isinstance(result, StandingView):
+        return "\n".join(f"- [{row.reach.value}] {row.text}" for row in result.standing)
+    if isinstance(result, StatusResult) and is_rejected(result):
+        problems = "; ".join(result.problems)
+        logger.error("stand-in could not read standing answers: %s", problems)
+        return f"(the standing answers could not be read: {problems})"
+    raise TypeError(f"list standing gave a {type(result).__name__}")
 
 
 def ask_model(prompt: str) -> Judgement:
@@ -228,7 +250,7 @@ def judge(hook_input: dict[str, Any]) -> Judgement | None:
         message=message,
         rules=gather_rules(cwd),
         memory=gather_memory(cwd),
-        standing=gather_standing(),
+        standing=gather_standing(cwd),
         cwd=str(cwd),
     )
     judgement = ask_model(prompt)

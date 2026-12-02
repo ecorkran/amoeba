@@ -98,6 +98,14 @@ def run_join(parser: argparse.ArgumentParser, arguments: argparse.Namespace) -> 
     return EXIT_OK
 
 
+#: What `leave` says when it clears a closed mark (264 D4): the store was handed over to
+#: a hub, and what the hub recorded since is not in it. The contract test imports it.
+BACK_ON_OWN_STORE_LINE = (
+    "this machine is back on its own store, as it was when it was handed over; "
+    "what the hub recorded since is not in it"
+)
+
+
 def _left_lines(report: LeaveReport) -> list[str]:
     lines: list[str] = []
     undone = report.put_back
@@ -109,7 +117,7 @@ def _left_lines(report: LeaveReport) -> list[str]:
     if undone.restored is not None:
         lines.append("the local store is back")
     if undone.cleared_mark:
-        lines.append("the local store's closed mark was cleared")
+        lines.append(BACK_ON_OWN_STORE_LINE)
     lines.extend(f"removed {path}" for path in report.removed)
     return lines
 

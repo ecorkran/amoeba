@@ -1,0 +1,129 @@
+"""The stand-in's read of the standing answers goes through ``wiring.invoke`` as
+``amoeba list standing`` does (slice 264, D7): a machine that is not joined reads its
+own store, a joined one the hub's, and a hub that is down costs one try."""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+from hub.adopt_support import run_cli
+from hub.call_support import ALPHA_TOKEN, NOW
+from hub.in_process_hub import InProcessHub
+from hub.join_support import line_for
+from store_open import open_local_store
+from transcript_entries import TEXT, pm_prompt, transcript_lines
+
+from amoeba.cli import stand_in_command
+from amoeba.cli.stand_in_command import gather_standing
+from amoeba.config.home import config_path, state_layout
+from amoeba.config.starter import starter_text
+from amoeba.operations.stand_in import Judgement, Verdict
+from amoeba.store.machines import hash_token, machine_for_token
+from amoeba.store.standing import give_standing, withdraw_standing
+from amoeba.store.vocabulary import StandingReach
+from amoeba.wire.times import TICK_BOUND_SECONDS
+
+COULD_NOT_READ = "(the standing answers could not be read:"
+
+
+@pytest.fixture(autouse=True)
+def config() -> None:
+    """The ``config.yaml`` that ``amoeba init`` writes: ``list`` loads it."""
+    config_path().parent.mkdir(parents=True, exist_ok=True)
+    config_path().write_text(starter_text(), encoding="utf-8")
+
+
+@pytest.fixture
+def hub(tmp_path: Path) -> Iterator[InProcessHub]:
+    with InProcessHub(tmp_path / "hub", seeded=False) as running:
+        yield running
+
+
+def _give_locally(*rulings: str, withdraw: str | None = None) -> None:
+    layout = state_layout()
+    layout.state_home.mkdir(parents=True, exist_ok=True)
+    with open_local_store(layout.store_path) as store, store.write() as transaction:
+        for ruling in rulings:
+            standing_id, _new = give_standing(
+                transaction, ruling, StandingReach.ALL, None, None, NOW
+            )
+            if ruling == withdraw:
+                withdraw_standing(transaction, standing_id, "changed my mind", NOW)
+
+
+def _give_on_the_hub(hub: InProcessHub, ruling: str) -> None:
+    with hub.rig.open_store() as store:
+        with store.read() as transaction:
+            machine = machine_for_token(transaction, hash_token(ALPHA_TOKEN))
+        assert machine is not None
+        store.act_as(machine)
+        with store.write() as transaction:
+            give_standing(transaction, ruling, StandingReach.ALL, None, None, NOW)
+
+
+def test_a_machine_that_is_not_joined_reads_its_own_active_answers(
+    tmp_path: Path,
+) -> None:
+    _give_locally("Prefer small files.", "Old ruling.", withdraw="Old ruling.")
+
+    text = gather_standing(tmp_path)
+
+    assert text == "- [all] Prefer small files."
+
+
+def test_a_joined_machine_reads_the_hubs_answers(
+    tmp_path: Path, hub: InProcessHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _give_on_the_hub(hub, "A ruling the hub has.")
+    joined, out, _err = run_cli(capsys, "join", line_for(hub), "-j")
+    assert joined == 0, out
+
+    text = gather_standing(tmp_path)
+
+    assert text == "- [all] A ruling the hub has."
+
+
+def _hook_input(tmp_path: Path) -> dict[str, Any]:
+    transcript = tmp_path / "session.jsonl"
+    transcript.write_text(
+        "\n".join(transcript_lines(pm_prompt("Implement the slice.", "p1"), TEXT)),
+        encoding="utf-8",
+    )
+    return {
+        "session_id": "3f2a9c1e-0000-4000-8000-000000000002",
+        "cwd": str(tmp_path),
+        "transcript_path": str(transcript),
+        "last_assistant_message": "Want me to run the task review too?",
+    }
+
+
+def test_with_the_hub_stopped_the_line_says_so_quickly_and_the_hook_goes_on(
+    tmp_path: Path,
+    hub: InProcessHub,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    joined, out, _err = run_cli(capsys, "join", line_for(hub), "-j")
+    assert joined == 0, out
+    hub.stop()
+    prompts: list[str] = []
+
+    def fake_model(prompt: str) -> Judgement:
+        prompts.append(prompt)
+        return Judgement(Verdict.FOR_PM, "Nothing standing could be read.")
+
+    monkeypatch.setattr(stand_in_command, "ask_model", fake_model)
+
+    started = time.monotonic()
+    line = gather_standing(tmp_path)
+    elapsed = time.monotonic() - started
+    judgement = stand_in_command.judge(_hook_input(tmp_path))
+
+    assert line.startswith(COULD_NOT_READ), line
+    assert elapsed < TICK_BOUND_SECONDS + 1
+    assert judgement is not None
+    assert COULD_NOT_READ in prompts[0]

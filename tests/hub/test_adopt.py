@@ -13,12 +13,14 @@ from pathlib import Path
 import pytest
 from laptop_home import LaptopHome, make_laptop_home
 
-from amoeba.cli.main import EXIT_OK
+from amoeba.cli.join_command import BACK_ON_OWN_STORE_LINE
+from amoeba.cli.main import EXIT_OK, EXIT_REJECTED
 from amoeba.client.client_file import load_client_file
 from amoeba.hub.adoption import adoption_paths
 from amoeba.store.adoption import RECORD_TABLES
 from amoeba.store.machine_runs import put_machine_runs
 from amoeba.store.machines import hash_token, machine_for_token
+from amoeba.store.set_aside import closed_mark_address
 from hub.adopt_support import (
     LAPTOP_MACHINE,
     adopt_json,
@@ -145,3 +147,46 @@ def test_a_hub_with_a_different_config_reports_replaced(
     assert document["config"] == "replaced"
     assert hub_config.read_bytes() == laptop_config
     assert home.config.read_bytes() == laptop_config
+
+
+# --- leave undoes an adoption ---------------------------------------------------
+
+
+def test_leave_after_an_adoption_puts_the_machine_back_on_its_own_store(
+    home: LaptopHome,
+    hub: InProcessHub,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    laptop = home.counts()
+    code, document, _err = adopt_json(capsys, hub)
+    assert code == EXIT_OK, document
+    home.layout.adoption_copy.write_bytes(b"a copy a killed adoption left")
+    assert home.layout.client_file.exists()
+    assert home.layout.pinned_cert.exists()
+
+    code, out, _err = run_cli(capsys, "leave")
+
+    assert code == EXIT_OK, out
+    assert BACK_ON_OWN_STORE_LINE in out
+    assert f"removed {home.layout.adoption_copy}" in out
+    for gone in (
+        home.layout.client_file,
+        home.layout.pinned_cert,
+        home.layout.adoption_copy,
+    ):
+        assert not gone.exists(), gone
+    assert closed_mark_address(home.store_path) is None
+    # `list` reads the store as it was handed over.
+    assert home.counts() == laptop
+    standing = json.loads(run_cli(capsys, "list", "standing", "-j")[1])
+    assert len(standing["standing"]) == 2
+
+    # The same hub now holds the records, so it is not empty for a new line.
+    code, document, _err = adopt_json(capsys, hub)
+    assert (code, document["code"]) == (EXIT_REJECTED, "hub_not_empty"), document
+    # A second, empty hub takes them.
+    with InProcessHub(tmp_path / "second-hub", seeded=False) as second:
+        code, document, _err = adopt_json(capsys, second)
+        assert code == EXIT_OK, document
+        assert hub_counts(second) == laptop

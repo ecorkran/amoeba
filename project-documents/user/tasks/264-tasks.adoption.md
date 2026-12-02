@@ -276,16 +276,23 @@ usageByModel:
 
 ## 7. `leave` and the stand-in hook (D4, D7; effort 2)
 
-- [ ] **7.1 `leave`**
-  - [ ] `wiring_door.leave` deletes `layout.adoption_copy` and its side files, when there, and adds each path to `LeaveReport.removed`
-  - [ ] `cli/join_command.py::_left_lines`: when `cleared_mark` is true, the line says the machine is back on its own store as it was when it was handed over, and that what the hub recorded since is not in it. It replaces "the local store's closed mark was cleared". Note any test whose assertion of that line changed (D4)
-  - [ ] Tests (in `tests/hub/test_adopt.py`): after an adoption, `leave` clears the mark and deletes the client file, the certificate and a left-over copy, and prints the new line. `list` then shows the records as they were at adoption. `adopt` with a new line for the same hub is `hub_not_empty`. Against a second, empty in-process hub, it adopts
-- [ ] **7.2 The stand-in hook**
-  - [ ] `wiring.invoke` gains `door_times: DoorTimes = DoorTimes()`, passed through `wiring_door.route` to `client.call`. Every existing caller keeps today's times
-  - [ ] `gather_standing(cwd)` calls `wiring.invoke(OperationName.LIST, {"subject": "standing"}, cwd, Door.CLI, after_step=False, door_times=TICK_TIMES)` and builds `- [reach] text` from each `StandingView` row. A rejected result, or any of `OPERATIONAL_ERRORS` (a hub that cannot be reached included), gives the existing could-not-read line with the error's text, logged as today. `judge` passes its `cwd`
-  - [ ] Update mechanically the tests that patch `gather_standing` (`lambda: ""` becomes `lambda _cwd: ""` in `tests/cli/test_stand_in_command.py`). Note under this task the test whose read source changed (D7)
-  - [ ] Tests: on a machine that is not joined it reads the local store's active answers, and leaves withdrawn ones out. On a joined machine (two-homes or in-process hub) it reads the hub's. With the hub stopped, it returns the could-not-read line within `TICK_BOUND_SECONDS` plus one second, and the hook goes on
-  - [ ] Success: checks pass
+- [x] **7.1 `leave`**
+  - [x] `wiring_door.leave` deletes `layout.adoption_copy` and its side files, when there, and adds each path to `LeaveReport.removed`
+    - Note: `wiring_door.leave` extends `LeaveReport.removed` with `delete_adoption_copy(layout.adoption_copy)`.
+  - [x] `cli/join_command.py::_left_lines`: when `cleared_mark` is true, the line says the machine is back on its own store as it was when it was handed over, and that what the hub recorded since is not in it. It replaces "the local store's closed mark was cleared". Note any test whose assertion of that line changed (D4)
+    - Note: the phrase is `BACK_ON_OWN_STORE_LINE` in `cli/join_command.py` ('this machine is back on its own store, as it was when it was handed over; what the hub recorded since is not in it'), for the task 8 contract test. No existing test asserted the old line 'the local store's closed mark was cleared'; no test changed.
+  - [x] Tests (in `tests/hub/test_adopt.py`): after an adoption, `leave` clears the mark and deletes the client file, the certificate and a left-over copy, and prints the new line. `list` then shows the records as they were at adoption. `adopt` with a new line for the same hub is `hub_not_empty`. Against a second, empty in-process hub, it adopts
+    - Note: `tests/hub/test_adopt.py::test_leave_after_an_adoption_puts_the_machine_back_on_its_own_store` covers the leave, the left-over copy, `list`, `hub_not_empty` for the same hub and the adoption onto a second hub.
+- [x] **7.2 The stand-in hook**
+  - [x] `wiring.invoke` gains `door_times: DoorTimes = DoorTimes()`, passed through `wiring_door.route` to `client.call`. Every existing caller keeps today's times
+    - Note: `wiring_door.route` also takes `door_times` (default `DoorTimes()`).
+  - [x] `gather_standing(cwd)` calls `wiring.invoke(OperationName.LIST, {"subject": "standing"}, cwd, Door.CLI, after_step=False, door_times=TICK_TIMES)` and builds `- [reach] text` from each `StandingView` row. A rejected result, or any of `OPERATIONAL_ERRORS` (a hub that cannot be reached included), gives the existing could-not-read line with the error's text, logged as today. `judge` passes its `cwd`
+    - Note: `AmoebaHomeError` is re-raised from `gather_standing`, not turned into the could-not-read line, so a broken `AMOEBA_HOME` still fails the hook before the model is asked (existing test `test_a_home_that_cannot_be_found_is_one_stderr_line`). `list` loads `config.yaml`, so a machine with no config gives the could-not-read line where the old direct store read did not; the new tests write the starter config. `wiring_door.route` also takes `door_times` (default `DoorTimes()`).
+  - [x] Update mechanically the tests that patch `gather_standing` (`lambda: ""` becomes `lambda _cwd: ""` in `tests/cli/test_stand_in_command.py`). Note under this task the test whose read source changed (D7)
+    - Note: the three tests patching `gather_standing` in `tests/cli/test_stand_in_command.py` now patch it with a typed `_no_standing(_cwd)` (pyright strict rejects an untyped lambda). No test read the standing source directly before, so none changed its read source; the new `tests/cli/test_stand_in_standing.py` covers it.
+  - [x] Tests: on a machine that is not joined it reads the local store's active answers, and leaves withdrawn ones out. On a joined machine (two-homes or in-process hub) it reads the hub's. With the hub stopped, it returns the could-not-read line within `TICK_BOUND_SECONDS` plus one second, and the hook goes on
+    - Note: the joined-machine test joins an in-process hub that has one standing answer the laptop lacks; the hub-stopped test checks the line within `TICK_BOUND_SECONDS` + 1 s and that `judge` still builds its prompt with the line.
+  - [x] Success: checks pass
 
 **Commit**: `feat: make leave undo an adoption and the stand-in read through invoke`
 
