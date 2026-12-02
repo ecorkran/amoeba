@@ -5,7 +5,7 @@ reviewType: code
 slice: adoption
 projectRules: [general.md, python.md, sql.md, testing.md]
 project: amoeba
-verdict: FAIL
+verdict: CONCERNS
 verdictSource: derived
 sourceDocument: project-documents/user/slices/264-slice.adoption.md
 aiModel: haiku-line-pass
@@ -14,9 +14,10 @@ recipeComplete: true
 status: complete
 dateCreated: 20261202
 dateUpdated: 20261202
-reviewedSha: 8be7a3e01fdf02c1e2cb19a276fbd247f63fdd16
-reviewedBlob: c476cbff07f5acdff1ed973ad597ac4527928b9b
+reviewedSha: c531ab465499859878ecd57df9025c9ecaf8be9e
+reviewedBlob: dc759d0d3471cf8021b761b7b5a5072b61bb9267
 reviewedBlobCurrent: true
+revision_number: 1
 injected:
   - key: conventions
     path: "AGENTS.md"
@@ -24,113 +25,143 @@ injected:
     sha256: 57fd2cd26f47ce8e821d30767c32b0be76e9a662d5b284c11ecfdb93dc85978f
     whole: true
 filesRead:
-  - "src/amoeba/hub/adoption_load.py"
-  - "src/amoeba/hub/upload.py"
-  - "src/amoeba/wire/times.py"
-  - "src/amoeba/hub/admin.py"
-  - "src/amoeba/wiring.py"
   - "src/amoeba/cli/stand_in_command.py"
+  - "src/amoeba/wiring.py"
+  - "src/amoeba/client/join.py"
+  - "src/amoeba/wire/times.py"
+  - "src/amoeba/wiring_door.py"
+  - "src/amoeba/hub/calls.py"
+  - "src/amoeba/cli/hub_commands.py"
+  - "src/amoeba/store/relocate.py"
+  - "src/amoeba/hub/upload.py"
+  - "src/amoeba/hub/start.py"
   - "src/amoeba/client/call.py"
+  - "docs/store-contract.md"
+  - "src/amoeba/store/store.py"
 searches:
-  - "grep OPERATION_ERRORS\\s*[:=]|^class StoreError|class OperationalStoreError|StoreError,?\\)?\\s*$ in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep _address_hint|_certificate_error|_declared_length|_peer\\(|_response\\(|_header\\(|_token_hash\\(|_BAD_TOKEN|_open_read_only|state_layout\\(\\)|StandingView|from amoeba.store.errors import in /Users/manta/source/repos/manta/amoeba"
-  - "grep between|def join in /Users/manta/source/repos/manta/amoeba/src/amoeba/client/join.py"
-  - "grep def _writes|def for_exception|logger\\.(exception|error)|WRITING_CALLS\\s*[:=]|def delete_upload|def delete_adoption_copy|SIDECAR_SUFFIXES\\) in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep declared_length\\(request\\)|def declare|return Declared|_SHA256_TEXT\\.fullmatch|def _take_flag|self\\._flag\\.release|return self\\._with_flag|def _calling|return _calling|if not copied|def _run_empty|return EXIT_REJECTED|def _write_config|write_through_rename\\(path|def retry|elapsed \\+ |def _unreachabl\u2026 in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep later slice|deferred|defer |TODO|FIXME|follow-up|build only if|if needed in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep MAX_|max_bytes|total|upload_seconds in /Users/manta/source/repos/manta/amoeba/src/amoeba/hub"
-  - "grep create_app\\(|handle_call\\(|write_closed_mark\\(|StateLayout\\(|_write_mark\\(|route\\(\\s*$|= route\\(|\\broute\\(name in /Users/manta/source/repos/manta/amoeba"
-  - "grep def rm_machine|async def _copy_body|async def _receive|def _stopped|Every reply is the call door|Every reply carries|not the door's envelope in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-turns: 23
-promptTokens: 2347155
-cachedTokens: 1987486
-cacheWriteTokens: 359645
-completionTokens: 75338
-durationSeconds: 330.7
-costUsd: 0.770726
+  - "grep _open_read_only|_certificate_error|_address_hint|_declared_length|_token_hash\\(|_header\\(|_BAD_TOKEN|_peer\\(|_response\\( in /Users/manta/source/repos/manta/amoeba"
+  - "grep create_app\\(|handle_call\\(|write_closed_mark\\(|StateLayout\\(|\\binvoke\\(|\\bcall_result\\(|\\broute\\( in /Users/manta/source/repos/manta/amoeba"
+  - "grep state_layout|open_store|StoreError|list_standing|AmoebaHomeError|is_rejected|StatusResult|StandingView in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/stand_in_command.py"
+  - "grep OPERATION_ERRORS\\s*[:=]|OPERATION_ERRORS: Final in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+  - "grep ^def call\\(|^def result_of_reply|^def _attempt|MACHINE_PLACEHOLDER\\s*[:=]|WRITING_CALLS|UNKNOWN_ADVICE\\s*[:=] in /Users/manta/source/repos/manta/amoeba/src/amoeba/client/call.py"
+  - "grep take_backup|def backup|^from|^import|def refuse\\b|def for_exception|class CallRefused|def __init__ in /Users/manta/source/repos/manta/amoeba/src/amoeba/hub/admin.py"
+  - "grep def refuse|def for_exception|class Refuser in /Users/manta/source/repos/manta/amoeba/src/amoeba/hub/call_refusals.py"
+  - "grep class CallRefused in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/errors.py"
+  - "grep load_config|needs_config|NEEDS_CONFIG|def _writes|ADOPT_BEGIN|adopt in /Users/manta/source/repos/manta/amoeba/src/amoeba/hub"
+  - "grep def _needs_config|def _writes|_needs_config\\b in /Users/manta/source/repos/manta/amoeba/src/amoeba/hub"
+  - "grep amoeba adopt|hub empty|hub_not_empty|copy_damaged|closed_mark|adoption in /Users/manta/source/repos/manta/amoeba/docs"
+  - "grep CLI_CONTRACT\\s*=|STORE_CONTRACT\\s*= in /Users/manta/source/repos/manta/amoeba/tests/test_contract_docs.py"
+  - "grep SIDECAR_SUFFIXES|def _delete_store|def delete_upload|def delete_adoption_copy in /Users/manta/source/repos/manta/amoeba/src"
+  - "grep EXIT_ERROR\\s*[:=]|EXIT_REJECTED\\s*[:=]|EXIT_FAILED\\s*[:=]|EXIT_OK\\s*[:=] in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/exit_codes.py"
+  - "grep EXPECTED_SCHEMA_VERSION|== 14|== 15 in /Users/manta/source/repos/manta/amoeba/tests/store"
+  - "grep ^from|^import|class AdoptConfig|class AdoptBeginDocument|model_config|class RefusalCode in /Users/manta/source/repos/manta/amoeba/src/amoeba/wire/protocol.py"
+  - "grep class StandingView|class StatusResult|def is_rejected|problems in /Users/manta/source/repos/manta/amoeba/src"
+  - "grep class StandingView|def is_rejected|standing: |problems:  in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+  - "grep any machine|any token|token holder|trust|config.yaml in /Users/manta/source/repos/manta/amoeba/project-documents/user/slices/264-slice.adoption.md"
+  - "grep \\.upload\\b|handed\\.|HandOver\\(|upload=result|def hand_over|def delete_adoption_copy|def _attempt|def upload\\(|def _discard|def delete_upload|def _begin_loading|write_closed_mark\\(|mark\\[1\\] or|def _refuse_if_closed|def _calling|LOADING\\) in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+  - "grep def read\\(|def write\\(|def call_scope|def act_as|_connect|connect\\( in /Users/manta/source/repos/manta/amoeba/src/amoeba/store/store.py"
+  - "grep def _hub_counts|def _upload_files|def copy\\(|def laptop_copy|def hub_counts|seed_every_table\\(store\\)|backup_store\\(laptop|DELETE FROM adoption|done\\.append|handed, config = done\\[0\\]|def between|def adopt\\( in /Users/manta/source/repos/manta/amoeba/tests"
+  - "grep done\\.append|handed, config = done\\[0\\]|def between|def adopt\\(|counts=handed\\.counts in /Users/manta/source/repos/manta/amoeba/src/amoeba/wiring_adopt.py"
+  - "grep select|extend-select|PLR|ignore|\\[tool\\.ruff|\\[tool\\.pyright|typeCheckingMode in /Users/manta/source/repos/manta/amoeba"
+  - "grep def load\\(|def _prepare\\(|def _prepare_upload\\(|def call_result\\(|def _operation_reply\\( in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+  - "grep hub empty|nothing to delete|EXIT_REJECTED|exit 1 in /Users/manta/source/repos/manta/amoeba/docs/cli-contract.md"
+  - "grep ^PRIVATE_FILE_MODE|^BUSY_TIMEOUT_SECONDS|^def read_client_address|^def set_aside_stores|^def read_config_text|^def optional_integer|^def optional_text|^LOCAL_MACHINE_NAME|^def open_state_store|^SELECT_OWNER_IDS|^def machine_name|^BEGIN_IMMEDIATE|^COMMIT|^def pinned_context|^def user_config_from_text\u2026 in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+  - "grep RefusalCode\\.[A-Z_]+\\s*:|case RefusalCode\\.|in RefusalCode\\b|for code in RefusalCode|set\\(RefusalCode\\)|len\\(RefusalCode\\) in /Users/manta/source/repos/manta/amoeba/src"
+turns: 46
+promptTokens: 5654231
+cachedTokens: 5222280
+cacheWriteTokens: 431903
+completionTokens: 133294
+durationSeconds: 573.5
+costUsd: 1.153829
 runId: run-20261202-p6-94ea978a
 squadronVersion: 0.24.49
 findings:
   - id: F001
-    severity: fail
-    category: correctness
-    summary: "A calling machine removed mid-upload leaves the hub store closed for writes"
-    location: "src/amoeba/hub/adoption_load.py:229"
-  - id: F002
-    severity: concern
-    category: correctness
-    summary: "The upload flag is not released if cleanup raises, and it can leak on cancel"
-    location: "src/amoeba/hub/upload.py:124-138"
-  - id: F003
-    severity: concern
-    category: security-hygiene
-    summary: "The hub accepts any declared upload length and has no total deadline"
-    location: "src/amoeba/hub/upload_headers.py:55"
-  - id: F004
     severity: concern
     category: type-contract-debt
-    summary: "The route picks a refusal code by comparing a message string"
-    location: "src/amoeba/hub/upload.py:113-120"
+    summary: "The hub's `loaded` reply is not checked before the laptop closes its store"
+    location: "src/amoeba/operations/adopt_local.py:198"
+  - id: F002
+    severity: concern
+    category: type-contract-debt
+    summary: "A null `closed_mark.reason` is silently read as `handed_over`"
+    location: "src/amoeba/store/store.py:266"
+  - id: F003
+    severity: concern
+    category: consistency-rot
+    summary: "`closed_mark.hub_address` holds a store path for `loading` marks, which contradicts the contract"
+    location: "src/amoeba/hub/adoption_load.py:91"
+  - id: F004
+    severity: concern
+    category: error-handling-observability
+    summary: "`gather_standing` calls `invoke` without catching `StepReplyError`-free paths consistently, and its `isinstance` fallthrough raises `TypeError` on a hook path"
+    location: "src/amoeba/cli/stand_in_command.py#gather_standing"
   - id: F005
     severity: concern
-    category: correctness
-    summary: "`hub empty` backs up and deletes in separate transactions, so records written between them are lost"
-    location: "src/amoeba/hub/admin.py:148-151"
+    category: type-contract-debt
+    summary: "Inconsistent comparison of `closed_mark` reason fallback"
+    location: "src/amoeba/store/store.py#_refuse_if_closed"
   - id: F006
     severity: concern
-    category: correctness
-    summary: "The upload's retry budget is shorter than one upload attempt"
-    location: "src/amoeba/client/adopt.py:218"
+    category: error-handling-observability
+    summary: "`_load` in `hub/upload.py` catches `Exception` and re-wraps without logging"
+    location: "src/amoeba/hub/upload.py:_load"
   - id: F007
     severity: concern
     category: correctness
-    summary: "`_copy_body` in `upload.py` reports \"stopped\" with a `_Stopped` message that also covers a client disconnect, but the `ClientDisconnect` branch wraps `StopAsyncIteration` without distinguishing them"
-    location: "src/amoeba/hub/upload.py#_copy_body"
+    summary: "Unused `_read_reply` return path on a stopped upload in `after_failed_send`"
+    location: "src/amoeba/client/adopt.py:after_failed_send"
   - id: F008
-    severity: concern
-    category: correctness
-    summary: "`_send` in `client/adopt.py` tests `connection.sock is None` after `connection.connect()`, but `_after_failed_send` also reads `connection.sock` without re-checking it after a reset"
-    location: "src/amoeba/client/adopt.py#_after_failed_send"
-  - id: F009
-    severity: concern
-    category: correctness
-    summary: "`_copy_into_hub` changes `paths.store_path` to a URI with `mode=rw` but `paths.store_path.absolute().as_uri()` will fail for a relative path that contains characters needing escape"
-    location: "src/amoeba/hub/adoption_load.py#_copy_into_hub"
-  - id: F010
     severity: note
     category: architectural-decay
-    summary: "Two near-identical file-deletion helpers"
-    location: "src/amoeba/hub/adoption.py:53"
+    summary: "The client's upload attempt repeats the connection setup of `call._attempt`"
+    location: "src/amoeba/client/adopt.py:126"
+  - id: F009
+    severity: note
+    category: performance-resource
+    summary: "The upload route parses its headers on the event loop"
+    location: "src/amoeba/hub/upload.py#UploadHandler._serve"
+  - id: F010
+    severity: note
+    category: security-hygiene
+    summary: "Any invited machine's token can replace an empty hub's config and store"
+    location: "src/amoeba/hub/adoption.py:102"
   - id: F011
     severity: note
-    category: correctness
-    summary: "`hub empty` exits 1 when there is nothing to delete"
-    location: "src/amoeba/cli/hub_commands.py:245"
+    category: other
+    summary: "`hub empty` on an already-empty hub exits 1"
+    location: "src/amoeba/cli/hub_commands.py:239-245"
   - id: F012
     severity: note
-    category: other
-    summary: "The hub's `config.yaml` is overwritten with no copy of the old one"
-    location: "src/amoeba/hub/adoption.py:87"
+    category: architectural-decay
+    summary: "Test helpers are duplicated across the adoption test modules"
+    location: "tests/hub/test_adoption_load.py:59"
   - id: F013
     severity: note
-    category: documentation-drift
-    summary: "The upload module's docstring contradicts `_stopped`"
-    location: "src/amoeba/hub/upload.py:9-10"
+    category: test-debt
+    summary: "Some test assertions are weaker than their names say"
+    location: "tests/hub/test_adopt_cut_off.py#test_a_hub_too_slow_for_the_time_allowed_stops_adopt_and_marks_nothing"
   - id: F014
     severity: note
-    category: test-debt
-    summary: "The trickle load test checks that some reply arrived, not the refusal its comment names"
-    location: "tests/load/test_adopt_upload_load.py"
+    category: consistency-rot
+    summary: "A second `LOCAL_MACHINE_NAME = \"local\"` exists outside this diff"
+    location: "src/amoeba/wiring_presence.py:95"
   - id: F015
     severity: note
+    category: consistency-rot
+    summary: "`AdoptRejectCode` values are sourced from `RefusalCode` enum members"
+    location: "src/amoeba/operations/adopt_local.py#AdoptRejectCode"
+  - id: F016
+    severity: note
     category: test-debt
-    summary: "`UploadSourceError` is added to `OPERATIONAL_ERRORS` in `wiring.py`, and `test_wiring.py` pins that tuple exactly"
-    location: "src/amoeba/wiring.py:109"
+    summary: "Test `test_a_hub_with_no_config_gets_the_laptops_then_says_same_then_replaced` asserts on file modification time"
+    location: "tests/hub/test_adopt_begin.py#test_a_hub_with_no_config_gets_the_laptops_then_says_same_then_replaced"
 ---
 
 # Review: code — slice 264
 
-**Verdict:** FAIL
+**Verdict:** CONCERNS
 **Model:** haiku-line-pass
 
 ## Recipe
@@ -139,127 +170,117 @@ Recipe `haiku-line-pass`; complete: yes.
 
 | Stage | Kind | Alias | Answering model | Outcome | Findings | Cost |
 |---|---|---|---|---|---|---|
-| review haiku-xhigh | review | haiku-xhigh | claude-haiku-5-5 | ok | 12 findings | $0.5713 |
-| review haiku | review | haiku | claude-haiku-5-5 | ok | 5 findings | $0.1994 |
+| review haiku-xhigh | review | haiku-xhigh | claude-haiku-5-5 | ok | 11 findings | $0.9580 |
+| review haiku | review | haiku | claude-haiku-5-5 | ok | 7 findings | $0.1958 |
 
 ### Not gating
 
 | Reviewer | Category | Severity | Location | Title |
 |---|---|---|---|---|
-| haiku-xhigh | architectural-decay | CONCERN | src/amoeba/client/adopt.py:123 | The upload client duplicates the call client's connection, retry and error logic |
-| haiku | documentation-drift | CONCERN | src/amoeba/operations/adopt_local.py\#hand_over | The `from amoeba.store.errors import StoreError` import in `operations/adopt_local.py` is used, but `ContextForgeError` is named in the `hand_over` docstring Raises section and is not imported in that module |
+| haiku-xhigh | architectural-decay | CONCERN | src/amoeba/hub/adoption.py:53 | The "delete a store and its side files" loop is written three times, two of them new |
+| haiku | architectural-decay | CONCERN | src/amoeba/hub/upload.py:_STOPPED_STATUS and src/amoeba/client/adopt.py:_unreachable | Hard-coded magic constants duplicated across hub and client |
 
 ## Findings
 
-### [FAIL] A calling machine removed mid-upload leaves the hub store closed for writes
+### [CONCERN] The hub's `loaded` reply is not checked before the laptop closes its store
 
-`load` calls `_begin_loading` at line 229, before its `try` at line 231. `_begin_loading` commits the `loading` closed mark (lines 83-90) and then returns `_calling(...)` (line 91). If the uploading machine's row is gone, `_calling` raises `CallRefused(HUB_ERROR)` (lines 94-101). That raise comes after the mark is committed and outside the `try`, so the `finally` that clears the mark never runs.
-
-The trigger is ordinary. `rm_machine` (`hub/admin.py:102`) is a short store write, while the body transfer holds no store lock and can run for minutes. The route checks the token only before the body (`hub/upload.py:121-123`), so nothing stops the removal. Every later write then fails with "an adoption is loading ... Run the command again" (`store/store.py`). Only a hub restart clears the mark (`hub/adoption.py`, `clear_after_crash`). No test removes a machine during a load.
-
-Fix: resolve the calling row inside the `try`, or before the mark is written, so the existing `finally` clears the mark on every failure. Add a test that removes the machine between the body and the load.
+`client/adopt.py` `upload()` returns the hub's result document, and `hand_over` stores it as `HandOver.upload` at line 198. Nothing reads that field. `wiring_adopt.py` line 142 unpacks `done[0]` and uses only the laptop's own counts (line 146). The closed mark is written at line 191 on any `done` envelope. The code never checks `outcome == "loaded"` or that the counts match what was sent. A misbehaving hub that answers `ready`, or any other document, would leave the laptop's store closed while the hub may hold nothing. No test covers a non-`loaded` reply. Validate the reply at the trust boundary (a typed model keyed on `ADOPT_OUTCOME_KEY` and `ADOPT_COUNTS_KEY`) and fail before the mark is written.
 
 Reviewer: haiku-xhigh
 
-### [CONCERN] The upload flag is not released if cleanup raises, and it can leak on cancel
+### [CONCERN] A null `closed_mark.reason` is silently read as `handed_over`
 
-The `finally` at lines 135-138 awaits `delete_upload` and only then calls `self._flag.release()`. If the unlink raises (a permissions error or EIO on the state disk), the release is skipped and the flag is never freed. Every later upload then waits `upload_seconds` and is refused "still loading" until restart.
-
-There is a second gap. `_take_flag` (line 125) runs outside the `try`. If the request is cancelled after the worker thread acquires the lock but before the `try` is entered, the lock is never released. The comment at line 124 says shielding prevents this. Shielding only delays the cancellation until the thread returns, so the acquired lock can still be dropped.
-
-Fix: acquire inside the `try`, and release the flag in its own `finally` around the cleanup.
+`ClosedMarkReason(mark[1] or ClosedMarkReason.HANDED_OVER)` maps NULL to a value. The project rule against silent fallbacks applies here. `src/amoeba/store/schema/015_adoption.sql` adds the column with no backfill, so every pre-015 mark stays NULL. The design (D6) documents this choice, so it is deliberate, but the guarantee can be enforced in the schema instead. Backfill the column (in 015 if it has not run on any store, otherwise in a new migration), then read `reason` strictly. `tests/store/test_closed_mark.py::test_a_mark_with_no_reason_reads_as_handed_over` pins the fallback and would change with it.
 
 Reviewer: haiku-xhigh
 
-### [CONCERN] The hub accepts any declared upload length and has no total deadline
+### [CONCERN] `closed_mark.hub_address` holds a store path for `loading` marks, which contradicts the contract
 
-`declare` accepts any all-digit Content-Length. The `MAX_CALL_BYTES` cap applies only to calls (`hub/app.py:77`). `_copy_body` (`hub/upload.py#UploadHandler._copy_body`, line 250) reads until the declared count, with only a 30 s idle timeout between chunks. The 120 s limit exists only in the client. A machine holding a valid token can fill the hub's state disk with one request.
-
-Fix: add a hub-side maximum copy size and a total deadline, both as named constants next to `UploadTimes` in `wire/times.py`.
+`_begin_loading` writes `str(paths.store_path)` into `hub_address`. `docs/store-contract.md:445` defines that column as "The hub's `host:port` the store went to." Nothing reads the value for a loading mark (`_refuse_if_closed` uses it only in the handed-over branch), so behaviour is correct. But one column now holds two meanings, and the contract describes only one. Either document the placeholder in the column table or use a value the column's definition allows.
 
 Reviewer: haiku-xhigh
 
-### [CONCERN] The route picks a refusal code by comparing a message string
+### [CONCERN] `gather_standing` calls `invoke` without catching `StepReplyError`-free paths consistently, and its `isinstance` fallthrough raises `TypeError` on a hook path
 
-`declare` returns `Declared | str`, where the string is the refusal reason. `_serve` then chooses `BAD_TOKEN` by comparing that string to `BAD_TOKEN_MESSAGE`. The refusal code is therefore decided by message text. Rewording the message changes the code with no type error, and only a test would catch it. This is the user-facing-label-as-logic pattern the project rules prohibit.
-
-Fix: have `declare` return a typed refusal (a code and a message) instead of a bare string.
-
-Reviewer: haiku-xhigh
-
-### [CONCERN] `hub empty` backs up and deletes in separate transactions, so records written between them are lost
-
-`empty` takes the backup at line 148 and only then opens the write transaction that deletes (lines 149-150). The hub keeps serving during this, so a call that commits in the gap is deleted and appears in neither the backup nor the store. The docstring at lines 135-137 says the write lock is held "from start to end", but it covers only the delete.
-
-Fix: open the write transaction first, take the backup while the lock is held, then delete and commit. Under the write lock the committed state cannot change, so the backup is exact.
-
-Reviewer: haiku-xhigh
-
-### [CONCERN] The upload's retry budget is shorter than one upload attempt
-
-The retry check uses `door_times.retry_seconds`, which is 30 s (`wire/times.py:19`). One attempt may run for `upload_seconds`, which is 120 s (`wire/times.py:54`). Once an attempt has run past 30 s without a reply, `upload` raises and does not retry. The module docstring says a lost reply is safe to retry, and that is the case this retry exists for. For a store that takes more than 30 s to send, a lost reply is never retried.
-
-Fix: give the upload its own retry window, or document that an upload runs once.
-
-Reviewer: haiku-xhigh
-
-### [CONCERN] `_copy_body` in `upload.py` reports "stopped" with a `_Stopped` message that also covers a client disconnect, but the `ClientDisconnect` branch wraps `StopAsyncIteration` without distinguishing them
-
-The `except (StopAsyncIteration, ClientDisconnect)` clause folds two different conditions into one message: the stream ended, and the client went away. The message reads "the body ended after N of M bytes" in both cases. That is not wrong in outcome, but a disconnect is a transport fault and an early end is a short body. The two are logged the same way. This is a readability slip in the changed line, not a behavioral error, so it is noted rather than rejected.
+The new `gather_standing` ends with `raise TypeError(f"list standing gave a {type(result).__name__}")`. The stand-in is a hook that must not wait or crash, and `judge` does not catch `TypeError`. Any future `OperationResult` variant that is neither `StandingView` nor a rejected `StatusResult` will propagate out of the hook as an uncaught exception instead of the "(the standing answers could not be read: …)" line the function is documented to return. The docstring promises "or a line saying why none could be read", so this contradicts the contract. Either return a placeholder line and log at ERROR, or narrow the type check so the fallthrough is unreachable by design.
 
 Reviewer: haiku
 
-### [CONCERN] `_send` in `client/adopt.py` tests `connection.sock is None` after `connection.connect()`, but `_after_failed_send` also reads `connection.sock` without re-checking it after a reset
+### [CONCERN] Inconsistent comparison of `closed_mark` reason fallback
 
-In `_after_failed_send`, `connection.sock.settimeout(...)` is guarded by `if connection.sock is not None`, which is correct. But `_read_reply` then calls `connection.getresponse()` on a connection whose socket the send error may have already closed. The `OSError` and `HTTPException` catch covers this, so the failure is contained. This is only a line to double-check, not a confirmed defect.
-
-Reviewer: haiku
-
-### [CONCERN] `_copy_into_hub` changes `paths.store_path` to a URI with `mode=rw` but `paths.store_path.absolute().as_uri()` will fail for a relative path that contains characters needing escape
-
-`Path.as_uri()` percent-encodes the path, which SQLite then decodes. That path is correct for ordinary store paths. The concern is that the code relies on `as_uri()` for a path that may contain `?` or `#`. Those characters are escaped by `as_uri()`, so this is probably fine. It is worth a test with a special-character home directory, which the diff does not show.
+`reason = ClosedMarkReason(mark[1] or ClosedMarkReason.HANDED_OVER)` uses a null-to-default fallback. The project's core principle forbids silent fallback values. The migration comment justifies it for pre-015 rows, but the same fallback is applied to any row with a null reason, including a row written by a future bug. The `CHECK (reason IS NULL OR reason IN (...))` constraint admits nulls, so the fallback is reachable for new writes too. Consider making the column `NOT NULL` for new rows or failing explicitly on null for post-015 stores.
 
 Reviewer: haiku
 
-### [NOTE] Two near-identical file-deletion helpers
+### [CONCERN] `_load` in `hub/upload.py` catches `Exception` and re-wraps without logging
 
-`delete_upload` and `delete_adoption_copy` (`operations/adopt_local.py:122`) both walk a file and `SIDECAR_SUFFIXES`. They differ only in the existence check and the return value. Move one shared helper beside `SIDECAR_SUFFIXES` in `store/relocate.py`.
+The `except Exception as error:` branch returns `self._reply(refuser.for_exception(error, machine))`. The rule requires a top-level boundary handler, and this is one, but `UploadHandler.__call__` already has the same boundary, so this inner catch is a second boundary for the same request. The `refuser.for_exception` path is responsible for logging, but the hunk does not show it logging at ERROR with `logger.exception`. Verify that `for_exception` logs with the traceback; if not, add it here.
 
-Reviewer: haiku-xhigh
+Reviewer: haiku
 
-### [NOTE] `hub empty` exits 1 when there is nothing to delete
+### [CONCERN] Unused `_read_reply` return path on a stopped upload in `after_failed_send`
 
-Without `--yes`, `_run_empty` returns `EXIT_REJECTED` both when records would be deleted and when the hub is already empty. A script emptying an empty hub gets a failure exit for a no-op. Return `EXIT_OK` for the empty case.
+`after_failed_send` sets `connection.sock.settimeout(door_times.read_seconds)` but `_read_reply` is called even when the send failed because the socket is in an unknown state. The `except (OSError, http.client.HTTPException)` only catches on the read; if `connection.sock` became `None` between the check and the call, `connection.getresponse()` may raise `AttributeError` rather than an `OSError`, which is not caught. Guard the `getresponse` call on `connection.sock is not None` as well.
 
-Reviewer: haiku-xhigh
+Reviewer: haiku
 
-### [NOTE] The hub's `config.yaml` is overwritten with no copy of the old one
+### [NOTE] The client's upload attempt repeats the connection setup of `call._attempt`
 
-`_write_config` replaces an existing, different `config.yaml` (`REPLACED`) and keeps nothing of the old file. That file holds the hub's user config, including its not-authorized items. The outcome is reported, but the previous contents cannot be recovered. Confirm this is intended, or keep a copy as the backup path does.
-
-Reviewer: haiku-xhigh
-
-### [NOTE] The upload module's docstring contradicts `_stopped`
-
-The docstring says every reply is the call door's envelope. `_stopped` (lines 188-193) returns a bare 408 with no envelope and no `Amoeba-Door-Version` header, and the comment at lines 48-49 says so. Correct the docstring.
+`client/adopt.py::_attempt` and `client/call.py::_attempt` (line 138) both split the address, build an `HTTPSConnection` with the pinned context, connect, and close in `finally`. The streaming send differs, so the whole function should not be shared. The connect-and-close shell could be one helper in `call.py`.
 
 Reviewer: haiku-xhigh
 
-### [NOTE] The trickle load test checks that some reply arrived, not the refusal its comment names
+### [NOTE] The upload route parses its headers on the event loop
 
-`assert len(replies) == 1` passes for any reply, including a fault. The comment says the reply is a refusal because the hub holds records. Assert the `RefusedReply` with `RefusalCode.HUB_NOT_EMPTY`, so the test checks what it claims.
+`_serve` calls `declare(request)` directly inside an `async def`. `hub/upload_headers.py#declare` runs `TypeAdapter.validate_json` on the counts header there. The project rule requires sync work in async functions to be bounded at under 1 ms. In practice the input is small, but the bound comes only from whatever header size the server accepts, which this code neither states nor enforces. Bound the header length explicitly, or run `declare` in a worker thread.
 
 Reviewer: haiku-xhigh
 
-### [NOTE] `UploadSourceError` is added to `OPERATIONAL_ERRORS` in `wiring.py`, and `test_wiring.py` pins that tuple exactly
+### [NOTE] Any invited machine's token can replace an empty hub's config and store
 
-The tuple change is consistent with its test update. Nothing here is a defect. Recorded so the pinned tuple is noticed when it changes again.
+`adopt_begin` and `POST /adopt/store` are authorized by the bearer token alone. On a hub with no records, any machine that was invited, not only the operator, can overwrite `config.yaml` (outcome `replaced`, with no copy of the old text kept) and then load its own store in place of the hub's. Each upload may also write up to 1 GiB to the hub's state disk. The design accepts this trust model, so treat it as a point to confirm, not a defect.
+
+Reviewer: haiku-xhigh
+
+### [NOTE] `hub empty` on an already-empty hub exits 1
+
+Without `--yes`, `_run_empty` prints "the hub holds no records; nothing to delete" and returns `EXIT_REJECTED`. The CLI contract defines exit 1 as "the operation refused the request", which does not describe this case. Exit 0 would fit, or the contract should say so. No test pins the empty-hub exit code.
+
+Reviewer: haiku-xhigh
+
+### [NOTE] Test helpers are duplicated across the adoption test modules
+
+The `copy` fixture repeats `tests/hub/upload_support.py::laptop_copy` (line 62), and `test_a_store_path_with_characters_a_uri_escapes_is_loaded` (around line 345) repeats it a second time. `_hub_counts` is redefined in `tests/client/test_adopt_client.py:51`, `tests/hub/test_adopt_upload.py:61`, `tests/hub/test_adopt_upload_limits.py:20` and `tests/hub/test_adoption_load.py:96`, although `tests/hub/adopt_support.py:37` already has `hub_counts`. `_upload_files` is duplicated in `test_adopt_upload.py:66` and `test_adopt_upload_limits.py:25`.
+
+Reviewer: haiku-xhigh
+
+### [NOTE] Some test assertions are weaker than their names say
+
+`assert hub_counts(slow_hub) == dict.fromkeys(hub_counts(slow_hub), 0)` calls the helper twice and compares the result to itself with zeros. It is a check that every count is zero, but it reads as a comparison. `tests/hub/test_adopt_refused.py#test_a_hub_on_another_schema_is_schema_differs` has the same pattern. The upload tests already use `non_empty(...) == {}`, which is clearer. In `tests/hub/test_adopt_upload_limits.py#test_the_flag_is_released_when_deleting_the_upload_raises`, `isinstance(first, (DoneReply, RefusedReply))` accepts any refusal for the first upload. The second upload still catches a leaked flag, so the test is useful, but the first assertion checks less than its comment says.
+
+Reviewer: haiku-xhigh
+
+### [NOTE] A second `LOCAL_MACHINE_NAME = "local"` exists outside this diff
+
+`store/machines.py:31` defines the same value, and the adoption rename (`RENAME_LOCAL_MACHINE`) matches on the `store.machines` one. The project rule is to define a comparison value once. This is pre-existing and not part of the diff, so I am noting it rather than blaming the branch.
+
+Reviewer: haiku-xhigh
+
+### [NOTE] `AdoptRejectCode` values are sourced from `RefusalCode` enum members
+
+Two members (`HUB_NOT_EMPTY`, `SCHEMA_DIFFERS`) reuse `RefusalCode` values by reference. This works, but it means the laptop's rejection vocabulary silently changes if the wire enum changes. This is an informational point about coupling, not a defect.
+
+Reviewer: haiku
+
+### [NOTE] Test `test_a_hub_with_no_config_gets_the_laptops_then_says_same_then_replaced` asserts on file modification time
+
+Comparing `st_mtime_ns` before and after a `SAME` write is sensitive to filesystem timestamp granularity. It can pass vacuously on filesystems with coarse mtime. Prefer asserting the write was not attempted through a spy, or compare inode and content.
 
 Reviewer: haiku
 
 ### Run Digest
 
-- Response length: 9386 chars
+- Response length: 10147 chars
 - Response is newline-free: no
 - Tool calls made: not offered
 - Tool calls failed: not computed
@@ -269,10 +290,10 @@ Reviewer: haiku
 - Settings sources: not computed
 - Reasoning characters: not computed
 - Effort: backend default
-- Turns: 23
-- Tokens — prompt / cached / cache write / completion / reasoning: 2347155 / 1987486 / 359645 / 75338 / not computed
-- Duration: 330.7 s
-- Cost: $0.77
+- Turns: 46
+- Tokens — prompt / cached / cache write / completion / reasoning: 5654231 / 5222280 / 431903 / 133294 / not computed
+- Duration: 573.5 s
+- Cost: $1.15
 - `## Summary` located: not computed
 - `## Findings` located: not computed
 - Finding-shaped matches — whole response: not computed
