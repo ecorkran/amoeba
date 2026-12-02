@@ -8,7 +8,7 @@ component: the-hub
 audience: [human, ai]
 description: Slice plan for Amoeba initiative 260. The hub process, its door and machines; then members known by name across machines; then the work that needs local files, run through the hub; then sessions across machines; then adoption, the command that moves a machine's store to an empty hub; then hub basics, which set a hub up and keep it current; then one switch between the two ways and the 228 state move deleted; then members in several programs; and, at any point, the start gate, readable status and list output, and joining by a typed code.
 dateCreated: 20261120
-dateUpdated: 20261201
+dateUpdated: 20261202
 status: in_progress
 ---
 
@@ -283,35 +283,37 @@ Slices 264, 265 and 266 were one slice, 264, until 20261127. Its design ran to 1
    **Risk Level:** Low. Rendering and call order change; the store, the door and the operations' results do not.
    **Relative Effort:** 3
 
-11. [ ] **(270) Join by Code** — A machine joins a hub with the hub's address, its own name and a short one-time code typed by hand. Added by the PM 20261201, after the first real hub (hammerhead) printed a join line that could not be typed on the machine that needed it: the line is an address, a certificate fingerprint and a token, and it only moves by copy and paste.
-   - **The code.** `amoeba hub invite <machine>` prints a short code made of letters and digits that are hard to misread, in groups, with the time it stops working. A code is good for one join and for a short time set in `hub.yaml`. `scripts/hub_setup.py` prints the code for each `--invite`.
+11. [ ] **(270) Join by Code** — A machine joins a hub with the hub's address, its own name and a short one-time code typed by hand, and the join line is deleted. Added by the PM 20261201, after the first real hub (hammerhead) printed a join line that could not be typed on the machine that needed it: the line is an address, a certificate fingerprint and a token, and it only moves by copy and paste. Rewritten by the PM 20261202: the line serves no case the code does not, on a LAN or wider (a hub reached across a WAN needs a VPN or a forwarded port either way, and then an address and a code work the same), so it goes rather than staying as a second path.
+   - **The code.** `amoeba hub invite <machine>` prints the address to type (`address` in `hub.yaml`), a short code made of letters and digits that are hard to misread, in groups, and the time it stops working; `--json` gives the same three. A code is good for one join and for a short time set in `hub.yaml`. `scripts/hub_setup.py` prints the address and a code for each `--invite`.
    - **Joining.** `amoeba join <address> --id <machine>` asks for the code, or takes it with `--code`. The address may leave out the port. The end state is the one `join` reaches today: a client file with the address, the pinned certificate and the machine's token. `--set-aside-local` and every refusal of today's `join` apply unchanged.
+   - **Adopting.** `amoeba adopt <address> --id <machine>` takes the code the same way, then runs 264's checks, upload and load unchanged. A refusal after the exchange (`hub_not_empty`, `schema_differs`, a failed upload) has spent the code: the client keeps no client file and its message says to run `amoeba hub invite` again.
    - **The exchange.** The client fetches the hub's certificate, as today's `join` does, and proves it knows the code without sending it, with the certificate it saw inside the proof. The hub checks the proof against its own certificate and answers with its own proof and the machine's token. A machine in the middle shows a different certificate, so its proof fails; a hub that does not know the code cannot answer. The token and the fingerprint never pass through a person.
    - **Every way a code ends.** It is used; it expires; it is given wrong a fixed number of times; or a new `invite` for the same machine replaces it. After any of these the client's message says to run `amoeba hub invite` again. `amoeba hub machines` shows a machine that has a code waiting and when it expires. Expired codes are deleted by the hub when it next looks at them, so none pile up.
-   - **The join line stays.** `amoeba join <join line>` works as it does today, and `invite` still gives the line (in its JSON, and in text when asked). Scripts and the two-machine fixture keep using it.
-   - **Wherever a join line is taken.** Any other command that takes a join line takes an address, `--id` and a code the same way. Today that is `join` alone. `adopt` (264) is the other: whichever of 264 and this slice is built second makes `adopt` take both forms.
+   - **The join line goes.** No command takes or prints one: the line forms of `join` and `adopt` and `invite`'s line output are deleted, with `amoeba.wire.join_line` and its tests. The hub fixture, the two-machine fixture and their helpers join by code, reading it from `invite --json`. Machines already joined keep their client files and are not touched.
    - **The door.** The exchange is one new call a machine may make before it has a token, so the door version is raised and hub and clients upgrade together. It answers nothing about the hub's records to a caller without the code.
-   - **Documents.** `docs/cli-contract.md`, `docs/config-contract.md` and `docs/hub-setup.md` are brought in line; the runbook's joining section leads with the code.
+   - **Documents.** `docs/cli-contract.md`, `docs/config-contract.md`, `docs/hub-setup.md` and `hub.yaml.example` are brought in line; the runbook's joining and adopting sections use the code, and no document mentions a join line.
 
-   **Value:** User value. A hub on another machine can be joined by reading eight or so characters off one screen and typing them on another. Today it cannot be joined at all without a shared clipboard or ssh.
+   **Value:** User value. A hub on another machine can be joined, or adopted into, by reading eight or so characters off one screen and typing them on another. Today it cannot be joined at all without a shared clipboard or ssh.
    **Success Criteria:**
    - In the two-machine fixture, `hub invite` on the hub and `join <address> --id <machine> --code <code>` on a client leave the client joined, and its next call is served.
+   - `adopt <address> --id <machine> --code <code>` into an empty fixture hub copies the store and joins the machine, as 264's tests do today. Into a hub that is not empty it is refused, the client keeps no client file, and a second try with the same code is refused with a message naming `amoeba hub invite`.
    - The code is accepted with or without its group separators and in either letter case.
    - A wrong code is refused and changes nothing on the client. After the fixed number of wrong tries the right code is refused too, and the message names `amoeba hub invite`.
    - A code used once is refused the second time. A code past its time is refused. A second `invite` for the machine ends the first code.
    - A fixture that answers with a different certificate from the hub's is refused by the hub's check, and the client keeps no client file and no certificate.
-   - The token and the fingerprint appear in no output of the code path.
-   - `amoeba join <join line>` and `scripts/hub_setup.py` work as before, and the script's output gives a code per invited machine.
+   - The token and the fingerprint appear in no output of `invite`, `join`, `adopt` or `scripts/hub_setup.py`.
+   - `amoeba.wire.join_line` is gone, and a search of `src/`, `scripts/` and `docs/` finds no join line.
+   - A fixture client joined before the upgrade still has its next call served after it.
    - `hub machines` shows the waiting code's expiry, and no longer shows it after the join.
 
-   **Dependencies:** 260 (the door, machines, `join`, `invite`). None of 261 to 269.
-   **Interfaces:** Changes `amoeba join`, `amoeba hub invite`, `amoeba hub machines`, `hub.yaml` and the door version. `adopt` (264) is touched as stated above. Finding hubs on the network is not in this slice; it is `ecorkran/amoeba#54`.
+   **Dependencies:** 260 (the door, machines, `join`, `invite`) and 264 (`adopt`). None of 265 to 269.
+   **Interfaces:** Changes `amoeba join`, `amoeba adopt`, `amoeba hub invite` (text and JSON), `amoeba hub machines`, `hub.yaml`, the output of `scripts/hub_setup.py` and the door version. Deletes the join line. Finding hubs on the network is not in this slice; it is `ecorkran/amoeba#54`.
    **Risk Level:** Medium. It adds the one call the hub answers before a machine has a token.
    **Relative Effort:** 3
 
 ## Implementation Order
 
-`260 → 261 → 262 → 263 → 264 → 265 → 266 → 267`. `268` and `269` need none of the unbuilt ones and can be built at any point. `270` needs only 260 and can be built at any point; built before 264, it spares `adopt` a second change.
+`260 → 261 → 262 → 263 → 264 → 265 → 266 → 267`. `268` and `269` need none of the unbuilt ones and can be built at any point. `270` needs only 260 and 264, both built, and can be built at any point.
 
 - **Dependencies.** Each slice needs the ones before it. 261 needs machines for checkouts. 262 needs checkouts to know which machine work belongs to. 263 carries 262's work flag. 264 needs every operation served through the door, so that a machine works the moment it is joined. 265 needs `adopt` and `hub empty` for its set-up page. 266 needs only 263 and can move earlier. 267 is last so it is written once, against the one switch.
 - **Risk.** 260 is first because everything trusts its access control. 262 is as early as its dependencies allow.
