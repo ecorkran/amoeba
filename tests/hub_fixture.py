@@ -54,9 +54,9 @@ SERVING_MARKER: Final = "serving on"
 START_TIMEOUT_SECONDS: Final = 30.0
 STOP_TIMEOUT_SECONDS: Final = 30.0
 COMMAND_TIMEOUT_SECONDS: Final = 120.0
-#: The names of the two machines and the home each is joined from.
 #: How long a join code waits in the fixture hub (the example file ships 10).
 INVITE_MINUTES: Final = 10
+#: The names of the two machines and the home each is joined from.
 FIRST: Final = "alpha"
 SECOND: Final = "beta"
 #: Programs that are not on a client's ``PATH`` but its own stubs (``cf``, ``sq``).

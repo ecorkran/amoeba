@@ -1,4 +1,4 @@
-"""A client home with a local store, and join lines, for the join tests (slice 260)."""
+"""A client home with a local store, and join codes, for the join tests (slice 270)."""
 
 from __future__ import annotations
 

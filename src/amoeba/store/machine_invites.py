@@ -87,6 +87,15 @@ def clear_invite(transaction: Transaction, name: str) -> None:
     transaction.execute(sql_machines.CLEAR_INVITE, (name,))
 
 
+def clear_expired_invites(transaction: Transaction, now: datetime) -> None:
+    """End every waiting code whose time has passed, so no key outlives its code.
+
+    A code nobody tries is otherwise never cleared; the hub runs this in each call's
+    scope, as it deletes kept results that have expired.
+    """
+    transaction.execute(sql_machines.CLEAR_EXPIRED_INVITES, (encode_timestamp(now),))
+
+
 def spend_invite(transaction: Transaction, name: str, token_hash: str) -> None:
     """Set the machine's token hash and clear its code, in one statement."""
     transaction.execute(sql_machines.SPEND_INVITE, (token_hash, name))

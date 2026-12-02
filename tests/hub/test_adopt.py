@@ -1,7 +1,7 @@
 """`amoeba adopt` on a fixture laptop home and an in-process hub (slice 264, D8).
 
 The hub is empty with ``alpha`` and ``beta`` invited; ``alpha`` is the laptop's machine,
-the name its join line gives it.
+the name given with ``--id``.
 """
 
 from __future__ import annotations

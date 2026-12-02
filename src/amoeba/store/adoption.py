@@ -107,7 +107,8 @@ RENAME_LOCAL_MACHINE: Final = (
     "last_called_at = ?, client_version = ?, door_version = ?, invite_key = ?, "
     "invite_expires_at = ?, invite_wrong_tries = ? WHERE name = ?"
 )
-# Parameters: name, owner, then the same nine values as above.
+# Parameters: name, owner, then the eight values above that follow the name (token
+# hash to wrong tries).
 INSERT_HUB_MACHINE: Final = (
     "INSERT INTO machines (name, owner_id, token_hash, created_at, last_called_at, "
     "client_version, door_version, invite_key, invite_expires_at, "

@@ -57,7 +57,9 @@ from amoeba.wire.times import DOOR_VERSION
 TOKEN_BYTES: Final = 32
 
 #: What a refused join with no key to test against is compared with, so the reply
-#: takes the same time whether the machine exists or not.
+#: takes the same time for a name with no machine as for a machine with no code. A
+#: machine with a waiting code takes a write transaction, so its reply is slower: the
+#: time can tell that a code waits for a name, the reply cannot.
 FIXED_COMPARISON_KEY: Final = b"\x00" * KEY_BYTES
 
 #: The one text every ``join_refused`` carries; ``<machine>`` is the name asked for.

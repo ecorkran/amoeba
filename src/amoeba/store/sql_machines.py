@@ -94,6 +94,11 @@ CLEAR_INVITE: Final = (
     "UPDATE machines SET invite_key = NULL, invite_expires_at = NULL, "
     "invite_wrong_tries = 0 WHERE name = ?"
 )
+# Parameters: now. Clears every code whose end time is at or before now.
+CLEAR_EXPIRED_INVITES: Final = (
+    "UPDATE machines SET invite_key = NULL, invite_expires_at = NULL, "
+    "invite_wrong_tries = 0 WHERE invite_key IS NOT NULL AND invite_expires_at <= ?"
+)
 # Parameters: token hash, name. Sets the token and clears the code in one statement.
 SPEND_INVITE: Final = (
     "UPDATE machines SET token_hash = ?, invite_key = NULL, "

@@ -26,6 +26,7 @@ from amoeba.operations.errors import OPERATION_ERRORS, CallRefused
 from amoeba.operations.served import SERVED, ServedEdges
 from amoeba.operations.steps.models_session import SESSION_TICK
 from amoeba.store.call_results import delete_expired, find_kept, keep
+from amoeba.store.machine_invites import clear_expired_invites
 from amoeba.store.machines import (
     ActingMachine,
     hash_token,
@@ -317,6 +318,7 @@ def _serve(  # noqa: PLR0913 - one call's parts
                 )
             return refuser.refuse(code, message, label), True
         delete_expired(scope, clock(), CALL_RESULT_LIFETIME_SECONDS)
+        clear_expired_invites(scope, clock())
         if _writes(request.name):
             repeated = _kept_reply(
                 scope, machine, request, checked, request_hash, refuser, label

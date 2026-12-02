@@ -188,7 +188,7 @@ Order of checks:
 
 1. The body's declared length (the existing `MAX_CALL_BYTES` check) and the door-version header. Another version is refused as `door_version` with today's message, before anything about the code is looked at.
 2. The body parses as the request model: a machine name (`is_machine_name`), a 64-character hex nonce, a 64-character hex proof. Otherwise `malformed_call`.
-3. A plain read of the machine's row, with no lock. When there is no such machine, or its code columns are null, the hub makes one HMAC comparison against a fixed key, so the reply takes the same time, and refuses as `join_refused`.
+3. A plain read of the machine's row, with no lock. When there is no such machine, or its code columns are null, the hub makes one HMAC comparison against a fixed key, so the reply takes the same time for a name with no machine as for a machine with no code, and refuses as `join_refused`. A machine with a waiting code takes a write transaction, so its reply is slower: the time can tell that a code waits for a name, the reply cannot.
 4. When the code columns are set, expired or not, the hub takes `CALL_ORDER` and a write transaction and reads the row again. Then one of:
    - the end time has passed on the hub's clock: clear the columns, refuse;
    - the proof does not match: count a wrong try, clear the columns at the fifth, refuse;

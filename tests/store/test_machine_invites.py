@@ -10,6 +10,7 @@ import pytest
 from hub.call_support import machine_with_token
 
 from amoeba.store.machine_invites import (
+    clear_expired_invites,
     clear_invite,
     count_wrong_try,
     read_invite,
@@ -106,6 +107,25 @@ def test_clearing_ends_the_code_and_the_tries(store: Store) -> None:
 
     assert invite is not None
     assert (invite.key, invite.expires_at, invite.wrong_tries) == (None, None, 0)
+
+
+def test_sweeping_clears_only_the_codes_whose_time_has_passed(store: Store) -> None:
+    with store.write() as tx:
+        set_invite(tx, "alpha", FIRST_KEY, ENDS, NOW)
+        set_invite(tx, "beta", SECOND_KEY, ENDS + timedelta(minutes=5), NOW)
+        count_wrong_try(tx, "alpha")
+        clear_expired_invites(tx, ENDS - timedelta(seconds=1))
+        before = read_invite(tx, "alpha")
+        clear_expired_invites(tx, ENDS)
+        alpha = read_invite(tx, "alpha")
+        beta = read_invite(tx, "beta")
+
+    assert before is not None
+    assert before.key == FIRST_KEY
+    assert alpha is not None
+    assert (alpha.key, alpha.expires_at, alpha.wrong_tries) == (None, None, 0)
+    assert beta is not None
+    assert beta.key == SECOND_KEY
 
 
 def test_spending_sets_the_hash_and_clears_all_three_columns(store: Store) -> None:
