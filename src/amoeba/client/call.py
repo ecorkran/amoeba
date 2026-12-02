@@ -73,24 +73,21 @@ def address_hint(address: str) -> str:
     )
 
 
-def _refusal(client_file: ClientFile, reply: RefusedReply) -> HubRefusedError:
-    text = (
-        f"the hub at {client_file.address} refused the call: "
-        f"{reply.code.value}: {reply.message}"
-    )
+def _refusal(address: str, machine: str, reply: RefusedReply) -> HubRefusedError:
+    text = f"the hub at {address} refused the call: {reply.code.value}: {reply.message}"
     if reply.code is RefusalCode.BAD_TOKEN:
         text += (
             f". This machine's token is not known to the hub: run "
-            f"`amoeba hub invite {client_file.machine}` on the hub and "
+            f"`amoeba hub invite {machine}` on the hub and "
             "`amoeba join <line>` here"
         )
     return HubRefusedError(text, reply.code)
 
 
-def _version_mismatch(client_file: ClientFile, header: str | None) -> HubRefusedError:
+def _version_mismatch(address: str, header: str | None) -> HubRefusedError:
     """The refusal for a reply whose door-version header is not this client's: it
     names the side to upgrade, or neither when the header states no version."""
-    hub = f"the hub at {client_file.address}"
+    hub = f"the hub at {address}"
     hub_version = parse_door_version(header)
     if hub_version is None:
         text = f"{hub} {NO_HUB_DOOR_VERSION}; this client speaks {DOOR_VERSION}"
@@ -117,7 +114,7 @@ def session_headers(identity: SessionIdentity) -> dict[str, str]:
 
 
 def result_of_reply(
-    client_file: ClientFile, reply: Reply, version_header: str | None
+    address: str, machine: str, reply: Reply, version_header: str | None
 ) -> dict[str, object]:
     """The result document of a reply the hub gave, which is never retried: a call and
     the adoption upload both end here when a reply parses (264 D2).
@@ -127,16 +124,16 @@ def result_of_reply(
             client's.
     """
     if parse_door_version(version_header) != DOOR_VERSION:
-        raise _version_mismatch(client_file, version_header)
+        raise _version_mismatch(address, version_header)
     match reply:
         case RefusedReply():
-            raise _refusal(client_file, reply)
+            raise _refusal(address, machine, reply)
         case DoneReply():
             return reply.result
 
 
 def _attempt(  # noqa: PLR0913 - one attempt's pieces
-    client_file: ClientFile,
+    address: str,
     context: ssl.SSLContext,
     path: str,
     body: bytes,
@@ -149,7 +146,7 @@ def _attempt(  # noqa: PLR0913 - one attempt's pieces
         ssl.SSLCertVerificationError: The hub did not present the saved certificate.
         OSError, http.client.HTTPException: No reply.
     """
-    host, port = split_address(client_file.address)
+    host, port = split_address(address)
     connection = http.client.HTTPSConnection(
         host, port, context=context, timeout=times.connect_seconds
     )
@@ -169,13 +166,63 @@ def _attempt(  # noqa: PLR0913 - one attempt's pieces
         connection.close()
 
 
-def certificate_error(client_file: ClientFile) -> HubCertificateError:
+def certificate_error(address: str, machine: str) -> HubCertificateError:
     return HubCertificateError(
-        f"the hub at {client_file.address} did not present the saved certificate. "
+        f"the hub at {address} did not present the saved certificate. "
         "If the address is wrong, `amoeba join --address <host:port>` sets the right "
         "one; if the hub was replaced by a new one, run "
-        f"`amoeba hub invite {client_file.machine}` there and `amoeba join <line>` here"
+        f"`amoeba hub invite {machine}` there and `amoeba join <line>` here"
     )
+
+
+class NoReplyError(Exception):
+    """No reply within the retry time; ``elapsed_seconds`` is how long it tried."""
+
+    def __init__(self, elapsed_seconds: float) -> None:
+        super().__init__(f"no reply after {elapsed_seconds:.0f} s")
+        self.elapsed_seconds = elapsed_seconds
+
+
+def send(  # noqa: PLR0913 - the address, the connection, the request and the times
+    address: str,
+    context: ssl.SSLContext,
+    path: str,
+    body: bytes,
+    headers: Mapping[str, str],
+    times: DoorTimes,
+) -> tuple[Reply, str | None]:
+    """POST ``body`` and return the reply the hub gave and its door-version header.
+
+    With no reply (refused, timed out, or a body that is not a reply) it waits and
+    tries again, with the same body and headers, while less than the retry time has
+    passed.
+
+    Raises:
+        ssl.SSLCertVerificationError: The hub did not present the pinned certificate;
+            never retried.
+        NoReplyError: No reply within the retry time.
+    """
+    started = time.monotonic()
+    while True:
+        try:
+            reply_body, version_header = _attempt(
+                address, context, path, body, headers, times
+            )
+        except ssl.SSLCertVerificationError:
+            # A subclass of OSError, so it is caught first: never "no reply".
+            raise
+        except (OSError, http.client.HTTPException):
+            reply = None
+            version_header = None
+        else:
+            reply = parse_reply(reply_body)
+        if reply is not None:
+            return reply, version_header
+        elapsed = time.monotonic() - started
+        if elapsed + times.retry_pause_seconds >= times.retry_seconds:
+            # The next attempt would start at or after the retry time.
+            raise NoReplyError(elapsed)
+        time.sleep(times.retry_pause_seconds)
 
 
 def _unreachable(
@@ -225,25 +272,16 @@ def call(  # noqa: PLR0913 - the file, the certificate, the call and how long to
         "Content-Type": JSON_TYPE,
         **({} if identity is None else session_headers(identity)),
     }
-    started = time.monotonic()
-    while True:
-        try:
-            reply_body, version_header = _attempt(
-                client_file, context, path, body, headers, times
-            )
-        except ssl.SSLCertVerificationError as error:
-            # A subclass of OSError, so it is caught first: a certificate that does
-            # not match is never "no reply" and is never retried (D5).
-            raise certificate_error(client_file) from error
-        except (OSError, http.client.HTTPException):
-            reply = None
-            version_header = None
-        else:
-            reply = parse_reply(reply_body)
-        if reply is not None:
-            return result_of_reply(client_file, reply, version_header)
-        elapsed = time.monotonic() - started
-        if elapsed + times.retry_pause_seconds >= times.retry_seconds:
-            # The next attempt would start at or after the retry time.
-            raise _unreachable(client_file, name, elapsed)
-        time.sleep(times.retry_pause_seconds)
+    try:
+        reply, version_header = send(
+            client_file.address, context, path, body, headers, times
+        )
+    except ssl.SSLCertVerificationError as error:
+        # A certificate that does not match is never "no reply" and is never retried
+        # (D5).
+        raise certificate_error(client_file.address, client_file.machine) from error
+    except NoReplyError as error:
+        raise _unreachable(client_file, name, error.elapsed_seconds) from error
+    return result_of_reply(
+        client_file.address, client_file.machine, reply, version_header
+    )

@@ -17,13 +17,13 @@ from amoeba.client.errors import (
     ClientFileError,
     HubRefusedError,
     HubUnreachableError,
+    JoinError,
 )
 from amoeba.operations.answer import AnswerOutcome, AnswerResult
 from amoeba.operations.names import Door, OperationName
 from amoeba.operations.prune import PRUNE_MARKER_NAME
 from amoeba.store.machines import hash_token, machine_for_token
 from amoeba.store.questions import insert_question
-from amoeba.wire.join_line import JoinError
 from amoeba.wire.protocol import RefusalCode
 from amoeba.wiring_door import join, join_address, leave
 from hub.call_support import ALPHA_TOKEN, BETA_TOKEN

@@ -9,7 +9,7 @@ import pytest
 from amoeba.client.client_file import ClientFile, load_client_file
 from amoeba.client.errors import ClientFileError
 from amoeba.wire.address import DEFAULT_HUB_PORT, split_address, with_default_port
-from amoeba.wire.join_line import JoinError, parse_join_line
+from amoeba.wire.join_line import parse_join_line
 
 BAD_ADDRESSES = [
     "no-port",
@@ -40,7 +40,7 @@ def test_anything_else_is_refused(text: str) -> None:
 def test_a_join_line_with_a_bad_address_is_refused(text: str) -> None:
     line = f"{text},{'a' * 64},some-token"
 
-    with pytest.raises(JoinError, match="address"):
+    with pytest.raises(ValueError, match="address"):
         parse_join_line(line)
 
 

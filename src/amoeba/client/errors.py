@@ -12,6 +12,10 @@ class ClientFileError(Exception):
     """The client file or the saved certificate cannot be used; names the file."""
 
 
+class JoinError(Exception):
+    """`amoeba join` or `amoeba leave` could not do what was asked (always exit 3)."""
+
+
 class HubUnreachableError(Exception):
     """No reply from the hub (refused, timed out, not TLS, or not a reply)."""
 

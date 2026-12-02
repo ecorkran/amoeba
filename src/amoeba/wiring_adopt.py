@@ -31,7 +31,6 @@ from amoeba.operations.adopt_local import (
     hand_over,
 )
 from amoeba.store.migrations import EXPECTED_SCHEMA_VERSION
-from amoeba.wire.join_line import parse_join_line
 from amoeba.wire.protocol import (
     ADOPT_BEGIN_CALL,
     ADOPT_CONFIG_KEY,
@@ -95,7 +94,7 @@ def adopt(
     rejected = check_laptop(layout)
     if rejected is not None:
         return rejected
-    line = parse_join_line(line_text)
+    line = client_join.parsed_line(line_text)
     path = config_path()
     config_text = read_config_text(path)
     user_config_from_text(path, config_text)  # a file that does not load stops here

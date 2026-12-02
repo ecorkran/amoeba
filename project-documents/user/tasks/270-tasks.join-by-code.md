@@ -188,27 +188,28 @@ usageByModel:
 
 ## 4. The client's side of the exchange (D1, D7; effort 3)
 
-- [ ] **4.1 `client/call.py`: `send`**
-  - [ ] Move the retry loop out of `call` into `send(address, context, path, body, headers, times) -> tuple[Reply, str | None]`: same attempts, pauses and bound; raises `NoReplyError(elapsed_seconds)` at the retry time; lets `ssl.SSLCertVerificationError` pass out unretried
-  - [ ] `call` uses `send`, turning those into today's `_unreachable` and `certificate_error`. `result_of_reply(address, machine, reply, version_header)` and `certificate_error(address, machine)`; update `client/adopt.py`'s upload, which keeps its own loop
-  - [ ] Success: every existing test of `call` and the upload passes unchanged
-- [ ] **4.2 `client/trust.py`: a certificate held in memory**
-  - [ ] `pinned_context(cert_path=None, *, pem=None)`: exactly one given; `pem` loads through `cadata`
-  - [ ] Test in `tests/hub/test_trust.py`: a context from the PEM text connects to the in-process hub; from another certificate it fails verification
-- [ ] **4.3 `client/exchange.py`**
-  - [ ] `exchange(address, machine, code, pem, times) -> str` (the token): key from `derive_key`, a nonce from `secrets.token_bytes(NONCE_BYTES)`, the client's proof; `send` to `JOIN_PATH` over `pinned_context(pem=pem)` with the door-version, client-version and content-type headers, no `Authorization`, no call id
-  - [ ] `NoReplyError` → `HubUnreachableError` naming the address and adding that a hub older than this release does not serve join by code and must be upgraded. Certificate mismatch → `HubCertificateError`, not retried. A refusal → `result_of_reply`'s `HubRefusedError` with the hub's message, not retried
-  - [ ] A done result that is not a `JoinResult`, or whose hub proof does not match: `JoinError` saying the hub at the address does not know the code; not retried
-  - [ ] `JoinError` moves to `client/errors.py` here, so there is one class at every commit: `wiring.py`, `client/join.py` and `wiring_door.py` import it from there, and `wire/join_line.py` (which may not import `amoeba.client`) raises `ValueError`, which `wiring_door.join` and `wiring_adopt.adopt` turn into `JoinError` until 5.3 and 5.4 drop the line. `tests/wire/test_join_line.py` expects `ValueError` (mechanical)
-  - [ ] Success: imports nothing from `amoeba.hub` or `amoeba.store`
-- [ ] **4.4 Tests: `tests/client/test_exchange.py`** (an `InProcessHub`; `tests/hub/join_support.py` gains `code_for(hub, machine)`, which sets a waiting code through `set_invite` and returns it; `line_for` stays until 5.6)
-  - [ ] Right code: a token the hub knows; the same code again: `HubRefusedError` `join_refused`
-  - [ ] `tests/hub/join_relay.py`: a TLS server that presents its own certificate (or one it is given) and relays `/join` bodies to the real hub, with an option to drop the first reply after forwarding it. Through it: refused, one wrong try counted on the hub
-  - [ ] A server whose `/join` answers `done` with a wrong hub proof: `JoinError`
-  - [ ] A server with no `/join` route (`tests/hub/tls_server.py`, short `DoorTimes`): `HubUnreachableError` naming the upgrade
-  - [ ] A hub that presents another certificate at the POST than the PEM given: `HubCertificateError`, one attempt, no try counted
-  - [ ] The reply lost after the hub committed: the exchange posts through a relay that presents the hub's own certificate and key and drops the first reply; the repeat is `join_refused`
-  - [ ] Success: the file passes; checks pass
+- [x] **4.1 `client/call.py`: `send`**
+  - [x] Move the retry loop out of `call` into `send(address, context, path, body, headers, times) -> tuple[Reply, str | None]`: same attempts, pauses and bound; raises `NoReplyError(elapsed_seconds)` at the retry time; lets `ssl.SSLCertVerificationError` pass out unretried
+  - [x] `call` uses `send`, turning those into today's `_unreachable` and `certificate_error`. `result_of_reply(address, machine, reply, version_header)` and `certificate_error(address, machine)`; update `client/adopt.py`'s upload, which keeps its own loop
+  - [x] Success: every existing test of `call` and the upload passes unchanged
+- [x] **4.2 `client/trust.py`: a certificate held in memory**
+  - [x] `pinned_context(cert_path=None, *, pem=None)`: exactly one given; `pem` loads through `cadata`
+  - [x] Test in `tests/hub/test_trust.py`: a context from the PEM text connects to the in-process hub; from another certificate it fails verification
+- [x] **4.3 `client/exchange.py`**
+  - [x] `exchange(address, machine, code, pem, times) -> str` (the token): key from `derive_key`, a nonce from `secrets.token_bytes(NONCE_BYTES)`, the client's proof; `send` to `JOIN_PATH` over `pinned_context(pem=pem)` with the door-version, client-version and content-type headers, no `Authorization`, no call id
+  - [x] `NoReplyError` → `HubUnreachableError` naming the address and adding that a hub older than this release does not serve join by code and must be upgraded. Certificate mismatch → `HubCertificateError`, not retried. A refusal → `result_of_reply`'s `HubRefusedError` with the hub's message, not retried
+  - [x] A done result that is not a `JoinResult`, or whose hub proof does not match: `JoinError` saying the hub at the address does not know the code; not retried
+  - [x] `JoinError` moves to `client/errors.py` here, so there is one class at every commit: `wiring.py`, `client/join.py` and `wiring_door.py` import it from there, and `wire/join_line.py` (which may not import `amoeba.client`) raises `ValueError`, which `wiring_door.join` and `wiring_adopt.adopt` turn into `JoinError` until 5.3 and 5.4 drop the line. `tests/wire/test_join_line.py` expects `ValueError` (mechanical)
+    - Note: `wiring_door.join` and `wiring_adopt.adopt` call `client_join.parsed_line` (new, in `client/join.py`) for the `ValueError`-to-`JoinError` conversion.
+  - [x] Success: imports nothing from `amoeba.hub` or `amoeba.store`
+- [x] **4.4 Tests: `tests/client/test_exchange.py`** (an `InProcessHub`; `tests/hub/join_support.py` gains `code_for(hub, machine)`, which sets a waiting code through `set_invite` and returns it; `line_for` stays until 5.6)
+  - [x] Right code: a token the hub knows; the same code again: `HubRefusedError` `join_refused`
+  - [x] `tests/hub/join_relay.py`: a TLS server that presents its own certificate (or one it is given) and relays `/join` bodies to the real hub, with an option to drop the first reply after forwarding it. Through it: refused, one wrong try counted on the hub
+  - [x] A server whose `/join` answers `done` with a wrong hub proof: `JoinError`
+  - [x] A server with no `/join` route (`tests/hub/tls_server.py`, short `DoorTimes`): `HubUnreachableError` naming the upgrade
+  - [x] A hub that presents another certificate at the POST than the PEM given: `HubCertificateError`, one attempt, no try counted
+  - [x] The reply lost after the hub committed: the exchange posts through a relay that presents the hub's own certificate and key and drops the first reply; the repeat is `join_refused`
+  - [x] Success: the file passes; checks pass
 
 **Commit**: `feat: add the client's side of the join exchange`
 

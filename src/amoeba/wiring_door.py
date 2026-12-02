@@ -15,7 +15,7 @@ from typing import Final
 from amoeba.client import join as client_join
 from amoeba.client.call import call
 from amoeba.client.client_file import ClientFile, load_client_file
-from amoeba.client.errors import HubUnreachableError
+from amoeba.client.errors import HubUnreachableError, JoinError
 from amoeba.config.home import (
     STORE_FILE_NAME,
     StateLayout,
@@ -40,7 +40,6 @@ from amoeba.store.set_aside import (
     set_aside_stores,
 )
 from amoeba.store.vocabulary import Door
-from amoeba.wire.join_line import JoinError, parse_join_line
 from amoeba.wire.times import DOOR_VERSION, DoorTimes
 from amoeba.wiring_gather import body_keys, finish_client_part, gather_values
 from amoeba.wiring_results import OperationResult, result_from_document
@@ -201,7 +200,7 @@ def join(
     """
     layout = state_layout()
     _refuse_in_a_hub_home(layout, JOIN_COMMAND)
-    line = parse_join_line(line_text)
+    line = client_join.parsed_line(line_text)
     joined_before = layout.client_file.exists()
     if not joined_before and not set_aside_local:
         _refuse_a_local_store(layout)

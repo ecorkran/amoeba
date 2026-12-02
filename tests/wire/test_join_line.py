@@ -8,7 +8,7 @@ import ssl
 import pytest
 
 from amoeba.wire.fingerprint import fingerprint, normalize_fingerprint
-from amoeba.wire.join_line import JoinError, format_join_line, parse_join_line
+from amoeba.wire.join_line import format_join_line, parse_join_line
 
 TOKEN = "tok-value-for-the-test-only"
 PRINT = "ab12" * 16
@@ -32,7 +32,7 @@ def test_whitespace_and_quotes_are_stripped() -> None:
 
 @pytest.mark.parametrize("fields", [["a", "b"], ["a", "b", TOKEN, "d"]])
 def test_the_wrong_number_of_fields_never_shows_the_token(fields: list[str]) -> None:
-    with pytest.raises(JoinError) as raised:
+    with pytest.raises(ValueError) as raised:
         parse_join_line(",".join(fields))
 
     assert TOKEN not in str(raised.value)

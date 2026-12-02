@@ -131,7 +131,7 @@ def _send(  # noqa: PLR0913 - the connection, the copy and the times
 
 
 def _attempt(  # noqa: PLR0913 - one attempt's pieces
-    client_file: ClientFile,
+    address: str,
     context: ssl.SSLContext,
     headers: Mapping[str, str],
     handle: BinaryIO,
@@ -146,7 +146,7 @@ def _attempt(  # noqa: PLR0913 - one attempt's pieces
         UploadSourceError: The copy cannot be read.
         OSError, http.client.HTTPException: No reply.
     """
-    host, port = split_address(client_file.address)
+    host, port = split_address(address)
     connection = http.client.HTTPSConnection(
         host, port, context=context, timeout=door_times.connect_seconds
     )
@@ -222,7 +222,7 @@ def upload(  # noqa: PLR0913 - the file, the certificate, the copy, its proof an
         while True:
             try:
                 reply, version_header = _attempt(
-                    client_file,
+                    client_file.address,
                     context,
                     headers,
                     handle,
@@ -232,12 +232,16 @@ def upload(  # noqa: PLR0913 - the file, the certificate, the copy, its proof an
                 )
             except ssl.SSLCertVerificationError as error:
                 # An OSError subclass, so caught first: never "no reply", never retried.
-                raise certificate_error(client_file) from error
+                raise certificate_error(
+                    client_file.address, client_file.machine
+                ) from error
             except (OSError, http.client.HTTPException):
                 reply, version_header = None, None
             if reply is not None:
                 return require_loaded(
-                    result_of_reply(client_file, reply, version_header)
+                    result_of_reply(
+                        client_file.address, client_file.machine, reply, version_header
+                    )
                 )
             elapsed = time.monotonic() - started
             if elapsed + door_times.retry_pause_seconds >= door_times.retry_seconds:

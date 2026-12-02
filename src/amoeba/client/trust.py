@@ -15,15 +15,26 @@ from amoeba.client.errors import ClientFileError, HubUnreachableError
 from amoeba.wire.address import split_address
 
 
-def pinned_context(cert_path: Path) -> ssl.SSLContext:
-    """A client context that trusts only the certificate at ``cert_path``.
+def pinned_context(
+    cert_path: Path | None = None, *, pem: str | None = None
+) -> ssl.SSLContext:
+    """A client context that trusts only one certificate: the file at ``cert_path``, or
+    the PEM text in ``pem`` (join holds the certificate in memory until the exchange
+    has passed). Exactly one is given.
 
     Raises:
         ClientFileError: The saved certificate is missing or is not a certificate.
+        ValueError: Both or neither of ``cert_path`` and ``pem`` is given.
+        ssl.SSLError: ``pem`` is not a certificate.
     """
+    if (cert_path is None) == (pem is None):
+        raise ValueError("pinned_context takes exactly one of cert_path and pem")
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     context.check_hostname = False
     context.verify_mode = ssl.CERT_REQUIRED
+    if pem is not None:
+        context.load_verify_locations(cadata=pem)
+        return context
     try:
         context.load_verify_locations(cafile=str(cert_path))
     except (ssl.SSLError, OSError) as error:

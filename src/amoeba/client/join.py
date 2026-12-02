@@ -13,12 +13,12 @@ from pathlib import Path
 
 from amoeba.client.call import MACHINE_PLACEHOLDER, call
 from amoeba.client.client_file import ClientFile, load_client_file, write_client_file
-from amoeba.client.errors import HubRefusedError
+from amoeba.client.errors import HubRefusedError, JoinError
 from amoeba.client.trust import fetch_certificate
 from amoeba.wire.address import split_address
 from amoeba.wire.atomic_file import PUBLIC_FILE_MODE, write_through_rename
 from amoeba.wire.fingerprint import fingerprint
-from amoeba.wire.join_line import JoinError, JoinLine
+from amoeba.wire.join_line import JoinLine, parse_join_line
 from amoeba.wire.protocol import HELLO_CALL, HELLO_MACHINE_KEY, RefusalCode
 from amoeba.wire.times import DoorTimes
 
@@ -30,6 +30,18 @@ def _machine_name(result: dict[str, object]) -> str:
             "the hub's hello reply named no machine", RefusalCode.HUB_FAULT
         )
     return machine
+
+
+def parsed_line(text: str) -> JoinLine:
+    """The join line in ``text``.
+
+    Raises:
+        JoinError: The line does not parse.
+    """
+    try:
+        return parse_join_line(text)
+    except ValueError as error:
+        raise JoinError(str(error)) from error
 
 
 def _restore_certificate(cert_path: Path, previous: bytes | None) -> None:

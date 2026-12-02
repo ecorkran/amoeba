@@ -14,7 +14,7 @@ from store_open import open_local_store
 from user_configs import example_config_text
 
 from amoeba import wiring, wiring_door
-from amoeba.client.errors import HubUnreachableError
+from amoeba.client.errors import HubUnreachableError, JoinError
 from amoeba.config.home import StateLayout, config_path
 from amoeba.operations.names import Door, OperationName
 from amoeba.store import migrations
@@ -25,7 +25,6 @@ from amoeba.store.set_aside import (
     SetAsideHooks,
     set_aside_stores,
 )
-from amoeba.wire.join_line import JoinError
 from amoeba.wiring_door import join, leave
 from hub.in_process_hub import InProcessHub
 from hub.join_support import (

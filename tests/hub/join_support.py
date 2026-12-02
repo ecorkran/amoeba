@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import sqlite3
 from contextlib import closing
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from store_open import open_local_store
 
 from amoeba.config.home import StateLayout, state_layout
+from amoeba.store.machine_invites import read_invite, set_invite
 from amoeba.wire.fingerprint import fingerprint
+from amoeba.wire.join_code import derive_key, new_code
 from amoeba.wire.join_line import format_join_line
 from hub.call_support import ALPHA_TOKEN
 from hub.in_process_hub import InProcessHub
@@ -22,6 +24,25 @@ def line_for(hub: InProcessHub, token: str = ALPHA_TOKEN) -> str:
     """The join line `hub invite` would print for ``token``."""
     pem = hub.cert_path.read_text(encoding="utf-8")
     return format_join_line(hub.address, fingerprint(pem), token)
+
+
+def code_for(hub: InProcessHub, machine: str, minutes: float = 10) -> str:
+    """Set a waiting code for ``machine`` as ``hub invite`` would (a new machine, or an
+    existing one whose token ends) and return it, the eight characters."""
+    code = new_code()
+    key = derive_key(code, machine, hub.cert_path.read_text(encoding="utf-8"))
+    now = hub.rig.clock()
+    with hub.rig.open_store() as store, store.write() as transaction:
+        set_invite(transaction, machine, key, now + timedelta(minutes=minutes), now)
+    return code
+
+
+def wrong_tries_of(hub: InProcessHub, machine: str) -> int:
+    """The wrong tries counted against the machine's waiting code."""
+    with hub.rig.open_store() as store, store.read() as transaction:
+        invite = read_invite(transaction, machine)
+    assert invite is not None
+    return invite.wrong_tries
 
 
 def client_layout() -> StateLayout:
