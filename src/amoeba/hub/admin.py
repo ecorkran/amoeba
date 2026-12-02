@@ -10,7 +10,7 @@ started reports the missing store first.
 from __future__ import annotations
 
 import secrets
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 
@@ -91,10 +91,19 @@ def is_behind(door_version: int | None) -> bool | None:
     return is_behind_the_hub(door_version, DOOR_VERSION)
 
 
-def machines(layout: StateLayout) -> list[MachineRow]:
-    """Every machine: name, whether it has a token, last call and client version."""
+def machines(layout: StateLayout, now: datetime) -> list[MachineRow]:
+    """Every machine: name, whether it has a token, last call and client version.
+
+    A code whose end time has passed shows as none (270 D8); the columns stay set until
+    the next invite or exchange, so this stays a read."""
     with open_hub_store(layout) as store, store.read() as transaction:
-        return list_machines(transaction)
+        rows = list_machines(transaction)
+    return [
+        replace(row, code_expires_at=None)
+        if row.code_expires_at is not None and row.code_expires_at <= now
+        else row
+        for row in rows
+    ]
 
 
 def rm_machine(layout: StateLayout, name: str, now: datetime) -> None:

@@ -178,11 +178,11 @@ usageByModel:
 
 **Commit**: `feat: add the hub's join exchange route`
 
-- [ ] **3.5 `hub machines` shows a waiting code (D8)**
-  - [ ] `admin.machines(layout, now)` nulls a `code_expires_at` at or before `now`; it stays a read
-  - [ ] `_run_machines`: a machine with a code gets `  code: until <iso time>` at the end of its line; JSON gains `code_expires_at` (null when none or ended)
-  - [ ] Tests in `tests/hub/test_admin.py`: shown while waiting; not shown after `spend_invite`, after expiry (columns still set, and the store's file is unchanged after the command), or after `clear_invite`
-  - [ ] Success: checks pass
+- [x] **3.5 `hub machines` shows a waiting code (D8)**
+  - [x] `admin.machines(layout, now)` nulls a `code_expires_at` at or before `now`; it stays a read
+  - [x] `_run_machines`: a machine with a code gets `  code: until <iso time>` at the end of its line; JSON gains `code_expires_at` (null when none or ended)
+  - [x] Tests in `tests/hub/test_admin.py`: shown while waiting; not shown after `spend_invite`, after expiry (columns still set, and the store's file is unchanged after the command), or after `clear_invite`
+  - [x] Success: checks pass
 
 **Commit**: `feat: show a waiting code in hub machines`
 

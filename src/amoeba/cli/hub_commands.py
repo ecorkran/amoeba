@@ -191,13 +191,21 @@ def _door_text(door_version: int | None) -> str:
     return f"door: {door_version}  {direction}"
 
 
+def _code_text(code_expires_at: datetime | None) -> str:
+    """The line's tail for a machine with a waiting join code (270 D8)."""
+    if code_expires_at is None:
+        return ""
+    return f"  code: until {code_expires_at.isoformat()}"
+
+
 def _run_machines(layout: StateLayout, arguments: argparse.Namespace) -> int:
-    rows = admin.machines(layout)
+    rows = admin.machines(layout, _now())
     heading = f"hub door version: {DOOR_VERSION}"
     lines = [
         f"{row.name}  token: {'yes' if row.has_token else 'no'}  last call: "
         f"{'never' if row.last_called_at is None else row.last_called_at.isoformat()}  "
         f"client: {row.client_version or 'unknown'}  {_door_text(row.door_version)}"
+        f"{_code_text(row.code_expires_at)}"
         for row in rows
     ]
     text = "\n".join([heading, *(lines or ["no machines"])])
@@ -215,6 +223,11 @@ def _run_machines(layout: StateLayout, arguments: argparse.Namespace) -> int:
                 "client_version": row.client_version,
                 "door_version": row.door_version,
                 "behind": admin.is_behind(row.door_version),
+                "code_expires_at": (
+                    None
+                    if row.code_expires_at is None
+                    else row.code_expires_at.isoformat()
+                ),
             }
             for row in rows
         ],

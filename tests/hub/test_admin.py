@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from contextlib import closing
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -22,6 +23,12 @@ from amoeba.hub.start import prepare_start
 from amoeba.hub.store_open import open_hub_store
 from amoeba.operations.list_registry import members_view
 from amoeba.store import sql
+from amoeba.store.machine_invites import (
+    clear_invite,
+    read_invite,
+    set_invite,
+    spend_invite,
+)
 from amoeba.store.machines import (
     ActingMachine,
     hash_token,
@@ -81,7 +88,7 @@ def test_a_reinvite_ends_the_old_token(
     second = parse_join_line(str(_invite(capsys, "alpha")["join_line"]))
 
     assert first.token != second.token
-    names = [row.name for row in machines(hub_home)]
+    names = [row.name for row in machines(hub_home, datetime.now(UTC))]
     assert names == ["alpha"]
 
     with open_hub_store(hub_home) as store, store.read() as transaction:
@@ -102,6 +109,76 @@ def test_machines_lists_name_token_call_time_and_client_version(
     assert [row["name"] for row in rows] == ["alpha", "beta"]
     assert all(row["has_token"] for row in rows)
     assert rows[0]["last_called_at"] is None and rows[0]["client_version"] is None
+
+
+def _seed_code(hub_home: StateLayout, name: str, ends_in: timedelta) -> datetime:
+    """A machine with a code waiting that ends ``ends_in`` from the real clock (the
+    command reads the real time), made the way `invite` stores one."""
+    now = datetime.now(UTC)
+    ends = now + ends_in
+    with open_hub_store(hub_home) as store, store.write() as transaction:
+        set_invite(transaction, name, b"\x05" * 32, ends, now)
+    return ends
+
+
+def _code_json(capsys: pytest.CaptureFixture[str], name: str) -> dict[str, object]:
+    rows = json.loads(_run(capsys, "hub", "machines", "-j")[1])
+    return next(row for row in rows if row["name"] == name)
+
+
+def test_machines_shows_a_waiting_codes_end_time_in_text_and_json(
+    hub_home: StateLayout, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ends = _seed_code(hub_home, "desktop", timedelta(minutes=10))
+
+    line = _run(capsys, "hub", "machines")[1].splitlines()[1]
+    document = _code_json(capsys, "desktop")
+
+    assert line.endswith(f"  code: until {ends.isoformat()}")
+    assert document["code_expires_at"] == ends.isoformat()
+
+
+def test_machines_shows_no_code_after_the_join_spends_it(
+    hub_home: StateLayout, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _seed_code(hub_home, "desktop", timedelta(minutes=10))
+    with open_hub_store(hub_home) as store, store.write() as transaction:
+        spend_invite(transaction, "desktop", hash_token("a-token"))
+
+    line = _run(capsys, "hub", "machines")[1].splitlines()[1]
+
+    assert "code:" not in line
+    assert "token: yes" in line
+    assert _code_json(capsys, "desktop")["code_expires_at"] is None
+
+
+def test_machines_shows_no_code_after_it_is_cleared(
+    hub_home: StateLayout, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _seed_code(hub_home, "desktop", timedelta(minutes=10))
+    with open_hub_store(hub_home) as store, store.write() as transaction:
+        clear_invite(transaction, "desktop")
+
+    assert "code:" not in _run(capsys, "hub", "machines")[1]
+    assert _code_json(capsys, "desktop")["code_expires_at"] is None
+
+
+def test_machines_shows_no_code_after_it_ends_and_writes_nothing(
+    hub_home: StateLayout, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _seed_code(hub_home, "desktop", timedelta(seconds=-1))
+    before = hub_home.store_path.read_bytes()
+
+    text = _run(capsys, "hub", "machines")[1]
+    document = _code_json(capsys, "desktop")
+
+    assert "code:" not in text
+    assert document["code_expires_at"] is None
+    # The columns are still set, and the command did not write them away.
+    with open_hub_store(hub_home) as store, store.read() as transaction:
+        invite = read_invite(transaction, "desktop")
+    assert invite is not None and invite.key is not None
+    assert hub_home.store_path.read_bytes() == before
 
 
 def _machines_with_doors(
@@ -206,7 +283,7 @@ def test_invite_with_no_hub_yaml_exits_3_naming_it_and_adds_no_machine(
 
     assert code == EXIT_ERROR
     assert "hub config" in err
-    assert machines(hub_home) == []
+    assert machines(hub_home, datetime.now(UTC)) == []
 
 
 def test_invite_with_no_certificate_exits_3_naming_it_and_adds_no_machine(
@@ -219,7 +296,7 @@ def test_invite_with_no_certificate_exits_3_naming_it_and_adds_no_machine(
     assert code == EXIT_ERROR
     assert "hub-cert.pem" in err
     assert "amoeba hub serve" in err
-    assert machines(hub_home) == []
+    assert machines(hub_home, datetime.now(UTC)) == []
 
 
 def test_backup_prints_a_timed_path(
