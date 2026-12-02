@@ -1,8 +1,10 @@
 """What `join` and `adopt` read from the command line and the terminal (slice 270, D5).
 
 Both take the hub's address, ``--id <machine>`` and a one-time code from ``--code`` or a
-prompt. Every shape error here is a usage error (exit 2) found before the wiring runs,
-so nothing is fetched, saved or moved for a mistyped name or code.
+prompt. A bad ``--id``, a bad ``--code`` and no ``--code`` with no terminal are usage
+errors (exit 2) found before the wiring runs, so nothing is fetched, saved or moved
+for them. A code typed at the prompt is checked when the wiring asks for it, after
+its local checks, and a bad one is the same usage error.
 """
 
 from __future__ import annotations

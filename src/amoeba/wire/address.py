@@ -30,11 +30,16 @@ def split_address(address: str) -> tuple[str, int]:
     host, separator, port = address.rpartition(":")
     plain = all(c.isprintable() and not c.isspace() for c in address)
     numeric = port.isascii() and port.isdigit()
-    if not (separator and host and plain and numeric and _in_range(int(port))):
+    # A bracket is only the pair around the whole host: "[::1" and "a]" are not hosts.
+    bracketed = host.startswith("[") and host.endswith("]")
+    inner = host[1:-1] if bracketed else host
+    balanced = "[" not in inner and "]" not in inner
+    if not (
+        separator and inner and plain and numeric and balanced and _in_range(int(port))
+    ):
         raise ValueError(f"{address!r} is not host:port")
     # A bracketed IPv6 host ("[::1]") is the address form; sockets want it bare.
-    if host.startswith("[") and host.endswith("]"):
-        host = host[1:-1]
+    host = inner
     return host, int(port)
 
 

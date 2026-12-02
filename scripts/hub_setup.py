@@ -12,8 +12,9 @@ state,backups}``, writes ``hub.yaml`` (the example with ``address`` set to
 line and, for each ``--invite``, prints what ``amoeba hub invite`` printed, as it is:
 the machine's join command and its one-time code, good for ``invite_minutes``. A file
 that already exists is kept, so running it again after ``git pull`` rebuilds the image
-and restarts the hub on the new code, and nothing else changes. The runbook is
-``docs/hub-setup.md``.
+and restarts the hub on the new code, and no file changes: a ``hub.yaml`` from before
+slice 270 needs ``invite_minutes`` added by hand first, or the hub does not start. The
+runbook is ``docs/hub-setup.md``.
 """
 
 from __future__ import annotations

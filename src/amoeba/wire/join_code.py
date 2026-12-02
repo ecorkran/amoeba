@@ -44,7 +44,9 @@ HUB_LABEL: Final = b"hub"
 
 #: A nonce or a proof on the wire: the 32 bytes as lower-case hex.
 HEX_LENGTH: Final = NONCE_BYTES * 2
-_HEX_PATTERN: Final = rf"[0-9a-f]{{{HEX_LENGTH}}}"
+#: Anchored: pydantic's ``pattern`` searches, so without ``^`` and ``$`` any text
+#: that merely contains 64 hex characters would pass.
+_HEX_PATTERN: Final = rf"^[0-9a-f]{{{HEX_LENGTH}}}$"
 HexText = Annotated[str, StringConstraints(pattern=_HEX_PATTERN)]
 
 

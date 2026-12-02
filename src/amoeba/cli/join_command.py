@@ -85,7 +85,9 @@ def run_join(parser: argparse.ArgumentParser, arguments: argparse.Namespace) -> 
     hub: str | None = arguments.hub_address
     new_address: str | None = arguments.new_address
     if (hub is None) == (new_address is None):
-        parser.error("join takes the hub's address, or --address <host:port>, not both")
+        parser.error(
+            "join takes the hub's address or --address <host:port>: one, not both"
+        )
     if new_address is not None:
         for option, given in (
             ("--set-aside-local", arguments.set_aside_local),

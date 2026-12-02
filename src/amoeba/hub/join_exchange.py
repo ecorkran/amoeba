@@ -8,9 +8,10 @@ stretches a code (``derive_key`` is the client's and ``invite``'s job), so a cal
 without a token can never make it spend more than one HMAC.
 
 ``handle_join`` is a plain function the web app runs in a worker thread, like
-``handle_call``. It never raises. Every refusal is ``join_refused`` with one message,
-whatever the cause, so a caller without the code learns nothing, not even whether the
-machine exists; the operator sees the cause in the hub log.
+``handle_call``. A failure is a reply, not a raise. Every refusal of a code is
+``join_refused`` with one message, whatever the cause, so the reply does not tell a
+caller without the code why it failed or whether the machine exists; the operator
+sees the cause in the hub log.
 """
 
 from __future__ import annotations
@@ -67,7 +68,8 @@ JOIN_REFUSED_MESSAGE: Final = (
     f"`amoeba hub invite {MACHINE_SLOT}` on the hub for a new code."
 )
 
-#: The result's keys, read by ``client/exchange.py``.
+#: The result's keys: the fields of ``JoinResult`` (``wire/join_code.py``), which the
+#: client parses the reply into.
 RESULT_TOKEN_KEY: Final = "token"
 RESULT_HUB_PROOF_KEY: Final = "hub_proof"
 
@@ -172,7 +174,8 @@ def handle_join(
     clock: Callable[[], datetime],
     door_version: int = DOOR_VERSION,
 ) -> CallReply:
-    """Serve one join; never raises.
+    """Serve one join; a failure is a reply. Only a broken invariant raises (a verdict
+    that holds neither a reply nor a cause).
 
     Order (D4): the door version; the body as a ``JoinRequest``; a plain read of the
     machine's row with no lock (no machine or no code is refused after one HMAC

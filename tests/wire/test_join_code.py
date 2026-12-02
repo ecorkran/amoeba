@@ -114,6 +114,8 @@ def test_another_machine_gives_another_key() -> None:
         {"machine": "desktop", "nonce": GOOD_HEX[:-1], "proof": GOOD_HEX},
         {"machine": "desktop", "nonce": GOOD_HEX, "proof": GOOD_HEX.upper()},
         {"machine": "desktop", "nonce": GOOD_HEX, "proof": "zz" * 32},
+        {"machine": "desktop", "nonce": f"x{GOOD_HEX}z", "proof": GOOD_HEX},
+        {"machine": "desktop", "nonce": GOOD_HEX, "proof": f"{GOOD_HEX}\n"},
         {"machine": "desktop", "nonce": GOOD_HEX, "proof": GOOD_HEX, "extra": "x"},
     ],
 )
@@ -130,3 +132,5 @@ def test_a_good_request_and_result_parse() -> None:
     assert JoinResult(token="t", hub_proof=GOOD_HEX).token == "t"
     with pytest.raises(ValidationError):
         JoinResult.model_validate({"token": "t", "hub_proof": "no"})
+    with pytest.raises(ValidationError):
+        JoinResult.model_validate({"token": "t", "hub_proof": f"{GOOD_HEX}0"})

@@ -8,6 +8,7 @@ around the local store's set-aside.
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Callable
 from pathlib import Path
 
@@ -91,28 +92,26 @@ def join(  # noqa: PLR0913 - the hub, the machine, the code, two files, a step, 
     pem = fetch_certificate(address, times.connect_seconds)
     token = exchange(address, machine, code, pem, times)
     previous = cert_path.read_bytes() if cert_path.exists() else None
+    joined = False
     try:
         write_through_rename(cert_path, pem.encode("utf-8"), PUBLIC_FILE_MODE)
-        joined = False
-        try:
-            probe = ClientFile(
-                address=address, machine=MACHINE_PLACEHOLDER, token=token
-            )
-            name = _machine_name(call(probe, cert_path, HELLO_CALL, {}, times))
-            between(probe)
-            write_client_file(
-                client_path, ClientFile(address=address, machine=name, token=token)
-            )
-            joined = True
-        finally:
-            # Whatever went wrong before the client file was written, the saved
-            # certificate goes back to what it was; the failure still propagates.
-            if not joined:
-                _restore_certificate(cert_path, previous)
-    except Exception as error:
-        # The exchange passed, so the code is spent whatever failed after it.
-        error.add_note(code_used_sentence(machine))
-        raise
+        probe = ClientFile(address=address, machine=MACHINE_PLACEHOLDER, token=token)
+        name = _machine_name(call(probe, cert_path, HELLO_CALL, {}, times))
+        between(probe)
+        write_client_file(
+            client_path, ClientFile(address=address, machine=name, token=token)
+        )
+        joined = True
+    finally:
+        if not joined:
+            # The exchange passed, so the code is spent whatever failed after it.
+            # ``sys.exception()`` is the failure now propagating (nothing else
+            # leaves the block unjoined); it is not caught, so it needs no log here.
+            failure = sys.exception()
+            if failure is not None:
+                failure.add_note(code_used_sentence(machine))
+            # The saved certificate goes back to what it was.
+            _restore_certificate(cert_path, previous)
     return name
 
 
