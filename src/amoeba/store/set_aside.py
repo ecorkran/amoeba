@@ -119,6 +119,13 @@ def holds_closed_mark(path: Path) -> bool:
     return _mark_of(path) is not None
 
 
+def closed_mark_address(path: Path) -> str | None:
+    """The hub address the closed mark in the store at ``path`` names, or ``None`` when
+    it holds no mark. Read-only, so it never creates a file or migrates (264 D1)."""
+    mark = _mark_of(path)
+    return None if mark is None else mark[0]
+
+
 def same_mark(path_a: Path, path_b: Path) -> bool:
     """True only when both stores hold a closed mark with the same address and time:
     the pair a stopped set-aside makes, the original and its copy."""

@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 from typing import Any, Final
 
+from amoeba.cli.adopt_command import ADOPT_COMMAND
 from amoeba.cli.exit_codes import EXIT_ERROR, EXIT_OK, EXIT_REJECTED
 from amoeba.cli.help_format import add_command
 from amoeba.cli.hub_commands import HUB_COMMAND
@@ -35,6 +36,7 @@ CLI_ONLY_COMMANDS: Final = frozenset(
         JOIN_COMMAND,
         LEAVE_COMMAND,
         HUB_COMMAND,
+        ADOPT_COMMAND,
     }
 )
 

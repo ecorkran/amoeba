@@ -13,6 +13,7 @@ import argparse
 import sys
 from collections.abc import Sequence
 
+from amoeba.cli.adopt_command import ADOPT_COMMAND, run_adopt
 from amoeba.cli.claude_hooks import ClaudeSettingsError
 from amoeba.cli.commands import (
     RequestDocumentError,
@@ -96,6 +97,8 @@ def _run(parser: argparse.ArgumentParser, arguments: argparse.Namespace) -> int:
             return run_join(parser, arguments)
         if getattr(arguments, "cli_only", None) == LEAVE_COMMAND:
             return run_leave(arguments)
+        if getattr(arguments, "cli_only", None) == ADOPT_COMMAND:
+            return run_adopt(arguments)
         if name is None:
             raise AssertionError("a parsed command is an operation or CLI-only")
         if name is OperationName.HANDLE_PAUSE:
