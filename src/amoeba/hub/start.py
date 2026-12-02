@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Final
 
 from amoeba.config.home import StateLayout
+from amoeba.hub.adoption import clear_after_crash
 from amoeba.hub.backups import (
     BackupError,
     BackupKind,
@@ -252,6 +253,7 @@ def prepare_start(
         if hooks.before_store_step is not None:
             hooks.before_store_step()
         _open_store(layout, config, decision.kind in _MAKES_THE_STORE, now)
+        clear_after_crash(layout)
         _first_timed_backup(layout, config, now)
         prepared = True
     finally:

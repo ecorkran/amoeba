@@ -140,22 +140,23 @@ usageByModel:
 
 ## 3. The load and the upload route (D2, D3; effort 5)
 
-- [ ] **3.1 `hub/adoption_load.py`: the load** (D3 steps 2 to 7)
-  - [ ] `LoadHooks` (frozen): `after_loading_mark`, `before_copy` and `before_reply`. Production passes none
-  - [ ] `load(paths, open_store, clock, machine, sha256, counts, hooks)`: the upload file at `paths.upload_path` has been received and its SHA-256 checked. The route (3.7) calls it in a worker thread
-  - [ ] Step 2: when `read_adoption` holds this SHA-256, answer `loaded` with the stored counts and load nothing. Step 3: in one `store.write()`, refuse unless `record_counts` is all zero (`hub_not_empty`), read every machine (name, token hash, the version and time columns), and set the mark with reason `LOADING`; commit
-  - [ ] Step 4, in one transaction on a plain connection to the upload file: delete every row of `sessions`, `machine_runs` and `call_results`; rename the `local` machine to the calling machine's name and set its token hash to the hub's; insert each other hub machine with a new id, the copy's owner and its other columns; insert the `adoption` row (SHA-256, the clock's time, the counts JSON)
-  - [ ] Step 5: `record_counts` on the upload must equal the given counts, or `copy_damaged`. `before_copy`. Step 6: open the hub store with `mode=rw` (never created) and copy the upload into it with the backup call in one step. Step 7: `before_reply`, then answer `loaded` with the counts. In a `finally`, if step 6 was not reached, `clear_loading_mark(store_path)`
-  - [ ] Every statement comes from `store.adoption` or `store/sql_machines.py` constants. Under 300 lines
-- [ ] **3.2 The start's clean-up** (D3)
-  - [ ] `hub/adoption.py::clear_after_crash(layout)`: delete `adoption_upload` and its side files, and `clear_loading_mark` on the store. `prepare_start` calls it after `_open_store` (step 7), so it runs on a migrated store
-- [ ] **3.3 Load tests** (`tests/hub/test_adoption_load.py`, calling `load` directly on a `HubRig` store, with an upload file made from a seeded laptop store)
-  - [ ] Counts equal. `local` now has the calling machine's name and its token works. `beta` keeps its token and can call. No `sessions`, `machine_runs` or `call_results` row from the copy is there. The `adoption` row holds the SHA-256
-  - [ ] At `before_copy`, start a writer (its own connection with a long busy timeout) and a reader that has begun a transaction. The writer waits and then sees the new rows. The reader keeps its old view until its transaction ends. The `AUTOINCREMENT` counters came with the copy
-  - [ ] The same file again answers `loaded` and loads nothing (the `adoption` row's time is unchanged). Counts off by one give `copy_damaged`, and the hub store is as it was, with no mark
-  - [ ] During `after_loading_mark`: a `beta` call (`HubRig.call`) is refused as `hub_error` and nothing of it is stored; `admin.rm_machine` raises `LocalStoreClosedError` with the loading text. After the load, both work
-  - [ ] A loading mark and an upload file left behind: `prepare_start` clears the mark and deletes the file
-  - [ ] Success: checks pass
+- [x] **3.1 `hub/adoption_load.py`: the load** (D3 steps 2 to 7)
+  - [x] `LoadHooks` (frozen): `after_loading_mark`, `before_copy` and `before_reply`. Production passes none
+  - [x] `load(paths, open_store, clock, machine, sha256, counts, hooks)`: the upload file at `paths.upload_path` has been received and its SHA-256 checked. The route (3.7) calls it in a worker thread
+  - [x] Step 2: when `read_adoption` holds this SHA-256, answer `loaded` with the stored counts and load nothing. Step 3: in one `store.write()`, refuse unless `record_counts` is all zero (`hub_not_empty`), read every machine (name, token hash, the version and time columns), and set the mark with reason `LOADING`; commit
+  - [x] Step 4, in one transaction on a plain connection to the upload file: delete every row of `sessions`, `machine_runs` and `call_results`; rename the `local` machine to the calling machine's name and set its token hash to the hub's; insert each other hub machine with a new id, the copy's owner and its other columns; insert the `adoption` row (SHA-256, the clock's time, the counts JSON)
+  - [x] Step 5: `record_counts` on the upload must equal the given counts, or `copy_damaged`. `before_copy`. Step 6: open the hub store with `mode=rw` (never created) and copy the upload into it with the backup call in one step. Step 7: `before_reply`, then answer `loaded` with the counts. In a `finally`, if step 6 was not reached, `clear_loading_mark(store_path)`
+  - [x] Every statement comes from `store.adoption` or `store/sql_machines.py` constants. Under 300 lines
+- [x] **3.2 The start's clean-up** (D3)
+  - [x] `hub/adoption.py::clear_after_crash(layout)`: delete `adoption_upload` and its side files, and `clear_loading_mark` on the store. `prepare_start` calls it after `_open_store` (step 7), so it runs on a migrated store
+- [x] **3.3 Load tests** (`tests/hub/test_adoption_load.py`, calling `load` directly on a `HubRig` store, with an upload file made from a seeded laptop store)
+  - [x] Counts equal. `local` now has the calling machine's name and its token works. `beta` keeps its token and can call. No `sessions`, `machine_runs` or `call_results` row from the copy is there. The `adoption` row holds the SHA-256
+  - [x] At `before_copy`, start a writer (its own connection with a long busy timeout) and a reader that has begun a transaction. The writer waits and then sees the new rows. The reader keeps its old view until its transaction ends. The `AUTOINCREMENT` counters came with the copy
+  - [x] The same file again answers `loaded` and loads nothing (the `adoption` row's time is unchanged). Counts off by one give `copy_damaged`, and the hub store is as it was, with no mark
+  - [x] During `after_loading_mark`: a `beta` call (`HubRig.call`) is refused as `hub_error` and nothing of it is stored; `admin.rm_machine` raises `LocalStoreClosedError` with the loading text. After the load, both work
+  - [x] A loading mark and an upload file left behind: `prepare_start` clears the mark and deletes the file
+  - [x] Success: checks pass
+  - Note: the load's SQL constants (machine read, copy runtime deletes, rename of `local`, insert of other hub machines) are in `store/adoption.py`; `hub/adoption.py::not_empty_message` is now public (the load reuses it) and `delete_upload` is shared with the route (3.7). The writer/reader test checks atomic landing (a watcher thread sees 0 or all N rows, never between; a reader keeps its old view) instead of forcing a writer to arrive mid-copy, which cannot be timed. `load` does not delete the upload; the route's finally does (3.7). Also tested: a non-store file, a failed copy step, a lost reply, another copy on a loaded hub (`hub_not_empty`).
 
 **Commit**: `feat: add the adoption load`
 

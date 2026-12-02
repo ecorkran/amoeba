@@ -18,6 +18,8 @@ from amoeba.config.user_config import ConfigError, user_config_from_text
 from amoeba.operations.errors import MALFORMED_CALL, CallRefused
 from amoeba.store.adoption import non_empty, record_counts
 from amoeba.store.migrations import EXPECTED_SCHEMA_VERSION
+from amoeba.store.relocate import SIDECAR_SUFFIXES
+from amoeba.store.set_aside import clear_loading_mark
 from amoeba.store.store import Transaction
 from amoeba.wire.atomic_file import PRIVATE_FILE_MODE, write_through_rename
 from amoeba.wire.protocol import (
@@ -48,7 +50,23 @@ def adoption_paths(layout: StateLayout) -> AdoptionPaths:
     )
 
 
-def _not_empty_message(held: dict[str, int]) -> str:
+def delete_upload(upload_path: Path) -> None:
+    """Delete the upload and its side files; one that is not there is no problem."""
+    for candidate in (
+        upload_path,
+        *(Path(f"{upload_path}{suffix}") for suffix in SIDECAR_SUFFIXES),
+    ):
+        candidate.unlink(missing_ok=True)
+
+
+def clear_after_crash(layout: StateLayout) -> None:
+    """At the hub's start: no load can be running, so a left-over upload is deleted
+    and a `loading` mark is cleared (D3). Runs on a store step 7 has migrated."""
+    delete_upload(layout.adoption_upload)
+    clear_loading_mark(layout.store_path)
+
+
+def not_empty_message(held: dict[str, int]) -> str:
     tables = ", ".join(f"{name} ({count})" for name, count in held.items())
     return (
         f"the hub already holds records: {tables}. Either keep the hub's records "
@@ -95,7 +113,7 @@ def adopt_begin(
     begin = _document_of(document)
     held = non_empty(record_counts(transaction))
     if held:
-        raise CallRefused(RefusalCode.HUB_NOT_EMPTY, _not_empty_message(held))
+        raise CallRefused(RefusalCode.HUB_NOT_EMPTY, not_empty_message(held))
     if begin.schema_version != EXPECTED_SCHEMA_VERSION:
         side = (
             "the hub"
