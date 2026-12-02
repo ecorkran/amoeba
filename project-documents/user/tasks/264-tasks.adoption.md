@@ -225,9 +225,11 @@ usageByModel:
 
 ## 6. `amoeba adopt` on the laptop (D1, Data Flow, D8; effort 5)
 
-- [ ] **6.1 `tests/laptop_home.py`** (test infrastructure)
-  - [ ] A fixture home that is not joined: a store with two members in a program, an open question and its answer, and a wake (seeded with `tests/store/seed.py`), a note (`store/notes.py::insert_note`), a request (`store/messages.py::insert_request`), two standing answers (`store/standing.py::give_standing`), and one row each in `sessions`, `machine_runs` and `call_results` for the `local` machine, so the load's deletes are seen. One member is left with no name so the opener calls `cf`, a `config.yaml` copied from `src/amoeba/config/starter_config.yaml`, no client file, and the `cf` stub on `PATH`. Helpers give each record table's count and the store path
-  - [ ] Success: a smoke test opens the home's store and reads the seeded counts
+- [x] **6.1 `tests/laptop_home.py`** (test infrastructure)
+  - [x] A fixture home that is not joined: a store with two members in a program, an open question and its answer, and a wake (seeded with `tests/store/seed.py`), a note (`store/notes.py::insert_note`), a request (`store/messages.py::insert_request`), two standing answers (`store/standing.py::give_standing`), and one row each in `sessions`, `machine_runs` and `call_results` for the `local` machine, so the load's deletes are seen. One member is left with no name so the opener calls `cf`, a `config.yaml` copied from `src/amoeba/config/starter_config.yaml`, no client file, and the `cf` stub on `PATH`. Helpers give each record table's count and the store path
+  - [x] Success: a smoke test opens the home's store and reads the seeded counts
+    - Note: the smoke test is `tests/test_laptop_home.py` (top level, beside `laptop_home.py`). It opens the store through the real opener `open_state_store`, which calls the stub once for the unnamed member.
+    - Note: `make_laptop_home(tmp_path, monkeypatch)` builds on `store/seed_all.seed_every_table` (a row in every record table and in sessions, machine_runs and call_results), then adds a second standing answer, a note, deletes the `adoption` row (a laptop has none) and nulls one member's name. The `cf` stub is its own script in `<tmp>/laptop-bin/cf`: it answers `list projects --json` with that member's id and a name, and logs `held` or `free` (a second connection's `BEGIN IMMEDIATE` with no wait) with its arguments, for 6.4 and 6.6. `LaptopHome` has `counts()`, `cf_calls()` and `cf_calls_with_the_lock_held()`.
 
 **Commit**: `test: add the laptop home fixture`
 
