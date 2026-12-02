@@ -3,7 +3,9 @@
 Five threads read ``decisions`` over 500 seeded answers, five write (``standing``,
 ``withdraw``, ``mark_read``), three ``send`` requests and three read ``inbox`` (slice
 261: the caller's ``here`` travels with each). No call may be refused or unknown and
-every one must finish within ``MAX_CALL_SECONDS``. A second case makes 100 calls from
+every one must finish within ``MAX_CALL_SECONDS``. While they call, a third machine is
+invited and joins by code (slice 270): the exchange takes the write lock once, and no
+call may be slowed past the bound by it. A second case makes 100 calls from
 one thread against the idle hub and holds the median under ``MEDIAN_CALL_SECONDS``,
 for ``decisions``, ``inbox`` and ``send`` each.
 """
@@ -43,6 +45,11 @@ from load.door_load_support import (
     worker,
 )
 
+#: The machine that joins by code while the sixteen clients call, and how many of the
+#: clients have started when it does.
+THIRD_MACHINE = "gamma"
+JOIN_AFTER_STARTED = 3
+
 
 def test_sixteen_clients_none_refused_and_each_call_within_the_bound(
     tmp_path: Path,
@@ -64,15 +71,28 @@ def test_sixteen_clients_none_refused_and_each_call_within_the_bound(
             )
             for body in bodies
         ]
+        joined: list[str] = []
+
+        def join_third_machine() -> None:
+            try:
+                hub.join(THIRD_MACHINE)
+                joined.append(THIRD_MACHINE)
+            except BaseException as error:  # noqa: BLE001 - reported by the assert
+                errors.append(error)
+
+        joiner = threading.Thread(target=join_third_machine)
         began = time.monotonic()
-        for thread in threads:
+        for index, thread in enumerate(threads):
             thread.start()
+            if index == JOIN_AFTER_STARTED:
+                joiner.start()
             time.sleep(START_SPREAD_SECONDS)
-        for thread in threads:
+        for thread in [*threads, joiner]:
             thread.join(120)
 
         assert not errors, errors
-        assert all(not thread.is_alive() for thread in threads)
+        assert all(not thread.is_alive() for thread in [*threads, joiner])
+        assert joined == [THIRD_MACHINE]
         slowest = max(seconds)
         print(
             f"LOAD: {len(seconds)} calls in {time.monotonic() - began:.1f}s, "

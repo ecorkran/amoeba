@@ -13,6 +13,7 @@ from store_open import open_local_store
 
 from amoeba.cli.main import EXIT_ERROR, EXIT_REJECTED
 from amoeba.client.client_file import ClientFile, write_client_file
+from amoeba.client.join import code_used_sentence
 from amoeba.hub.adoption import adoption_paths
 from amoeba.store.machines import write_closed_mark
 from amoeba.store.vocabulary import ClosedMarkReason
@@ -20,6 +21,7 @@ from amoeba.wire.protocol import RefusalCode
 from hub.adopt_support import LAPTOP_MACHINE, adopt_json, hub_counts, tree_of
 from hub.call_support import NOW
 from hub.in_process_hub import InProcessHub
+from hub.join_support import code_for
 
 MARKED_HUB = "marked.example:8443"
 
@@ -67,6 +69,7 @@ def test_a_hub_holding_a_member_is_refused_before_the_store_is_opened(
     assert "programs" in message
     assert "--set-aside-local" in message
     assert "amoeba hub empty --yes" in message
+    assert message.endswith(code_used_sentence(LAPTOP_MACHINE))
     _nothing_changed(home, amoeba_home, files, counts)
     assert home.store_path.stat().st_mtime_ns == modified
     assert home.cf_calls() == []
@@ -88,6 +91,8 @@ def test_a_joined_home_is_already_joined(
 
     assert MARKED_HUB in message
     assert "amoeba leave" in message
+    # The laptop's own rejection comes before the exchange: no code was used.
+    assert "The code was used" not in message
     _nothing_changed(home, amoeba_home, files, counts)
 
 
@@ -138,7 +143,7 @@ def test_a_marked_store_is_store_closed_and_names_the_hub_and_both_commands(
     message = _rejected(capsys, hub, "store_closed")
 
     assert MARKED_HUB in message
-    assert "amoeba join <line> --set-aside-local" in message
+    assert "amoeba join <address> --id <machine> --set-aside-local" in message
     assert "amoeba leave" in message
     _nothing_changed(home, amoeba_home, files, counts)
 
@@ -172,6 +177,7 @@ def test_a_hub_on_another_schema_is_schema_differs(
     message = _rejected(capsys, hub, RefusalCode.SCHEMA_DIFFERS.value)
 
     assert "99" in message
+    assert message.endswith(code_used_sentence(LAPTOP_MACHINE))
     _nothing_changed(home, amoeba_home, files, counts)
     assert hub_counts(hub) == dict.fromkeys(hub_counts(hub), 0)
 
@@ -184,6 +190,25 @@ def _hub_never_called(home: LaptopHome, hub: InProcessHub) -> None:
     assert not adoption_paths(hub.rig.layout).config_path.exists()
     # `hello` and every call after it touch the machine's last-call time.
     assert hub.rig.rows("SELECT last_called_at FROM machines") == [(None,), (None,)]
+
+
+def test_a_wrong_code_is_exit_3_with_the_hubs_one_message_and_nothing_changed(
+    home: LaptopHome,
+    hub: InProcessHub,
+    amoeba_home: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    files, counts = tree_of(amoeba_home), home.counts()
+    code_for(hub, LAPTOP_MACHINE)
+    words = [hub.address, "--id", LAPTOP_MACHINE, "--code", "00000000"]
+
+    code, _document, err = adopt_json(capsys, hub, words)
+
+    assert code == EXIT_ERROR
+    assert "HubRefusedError" in err
+    assert RefusalCode.JOIN_REFUSED.value in err
+    _nothing_changed(home, amoeba_home, files, counts)
+    assert hub_counts(hub) == dict.fromkeys(hub_counts(hub), 0)
 
 
 def test_no_local_config_is_exit_3_and_the_hub_is_never_called(

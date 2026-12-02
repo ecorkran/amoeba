@@ -123,3 +123,26 @@ def test_a_peer_that_does_not_speak_tls_is_hub_unreachable() -> None:
         with pytest.raises(HubUnreachableError):
             fetch_certificate(f"{LOOPBACK}:{port}", CONNECT_SECONDS)
         worker.join(5)
+
+
+def test_a_context_from_pem_text_accepts_that_certificate_and_only_it(
+    tmp_path: Path,
+) -> None:
+    cert, key = _hub_files(tmp_path, "held")
+    other_cert, _other_key = _hub_files(tmp_path, "other")
+    with RecordingTlsServer(cert, key) as server:
+        _connect(server.port, pinned_context(pem=cert.read_text(encoding="utf-8")))
+        with pytest.raises(ssl.SSLCertVerificationError):
+            _connect(
+                server.port,
+                pinned_context(pem=other_cert.read_text(encoding="utf-8")),
+            )
+
+
+def test_pinned_context_takes_exactly_one_of_a_path_and_pem(tmp_path: Path) -> None:
+    cert, _key = _hub_files(tmp_path, "one")
+
+    with pytest.raises(ValueError, match="exactly one"):
+        pinned_context()
+    with pytest.raises(ValueError, match="exactly one"):
+        pinned_context(cert, pem=cert.read_text(encoding="utf-8"))

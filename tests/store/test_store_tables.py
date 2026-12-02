@@ -6,6 +6,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from hub.call_support import machine_with_token
 from store_open import open_local_store
 
 from amoeba.store.adoption import (
@@ -19,7 +20,7 @@ from amoeba.store.adoption import (
     read_adoption,
     record_counts,
 )
-from amoeba.store.machines import hash_token, invite_machine
+from amoeba.store.machines import hash_token
 from amoeba.store.store import Store
 from store.seed_all import NOW, SHA256, seed_every_table
 
@@ -102,7 +103,7 @@ def test_emptying_a_fully_seeded_store_commits_and_keeps_the_hubs_own(
 ) -> None:
     seed_every_table(store)
     with store.write() as transaction:
-        invite_machine(transaction, "beta", hash_token("t" * 64), NOW)
+        machine_with_token(transaction, "beta", hash_token("t" * 64), NOW)
     kept_before = {table: _rows(store, table) for table in KEPT_TABLES}
     with store.read() as transaction:
         expected = record_counts(transaction)
@@ -135,6 +136,6 @@ def test_a_store_with_only_the_local_machine_holds_no_other(store: Store) -> Non
     with store.read() as transaction:
         assert not holds_other_machines(transaction)
     with store.write() as transaction:
-        invite_machine(transaction, "beta", hash_token("t" * 64), NOW)
+        machine_with_token(transaction, "beta", hash_token("t" * 64), NOW)
     with store.read() as transaction:
         assert holds_other_machines(transaction)

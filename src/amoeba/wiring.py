@@ -25,6 +25,7 @@ from amoeba.client.errors import (
     HubCertificateError,
     HubRefusedError,
     HubUnreachableError,
+    JoinError,
     UploadSourceError,
 )
 from amoeba.config.home import (
@@ -52,7 +53,6 @@ from amoeba.operations.steps.models_runs import OpenRunsReply
 from amoeba.operations.store_steps import LocalSteps, Steps
 from amoeba.store.store import BUSY_TIMEOUT_SECONDS, Store
 from amoeba.upstream.squadron.launch import LaunchError, LaunchLogs
-from amoeba.wire.join_line import JoinError
 from amoeba.wire.protocol import SessionIdentity
 from amoeba.wire.times import TICK_TIMES, DoorTimes
 from amoeba.wiring_door import (

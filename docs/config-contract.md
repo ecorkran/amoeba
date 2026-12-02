@@ -141,12 +141,13 @@ listed in one pass.
 |---|---|---|
 | `bind` | string | The interface to listen on |
 | `port` | integer, 1 to 65535 | The port to listen on |
-| `address` | `host:port` | What clients are told to connect to; printed in join lines |
+| `address` | `host:port` | What clients are told to connect to; printed by `amoeba hub invite` in the join command |
 | `backup_dir` | absolute path | Where backups go, outside the state directory so it can be another disk |
 | `backup_hours` | number, above 0 | A timed backup is taken when the newest is older than this |
 | `backups_kept` | integer, at least 1 | Backups kept in each kind (timed, and before a migration) |
 | `hub_log_max_bytes` | integer, at least 1 | The hub log rotates at this size |
 | `hub_logs_kept` | integer, at least 2 | Log files kept, counting the current one |
+| `invite_minutes` | number, above 0 | How long a join code made by `amoeba hub invite` waits before it ends (example: 10) |
 
 A complete example ships in the wheel as `amoeba/hub/hub.yaml.example`, and in the
 container image at `/usr/share/amoeba/hub.yaml.example`.

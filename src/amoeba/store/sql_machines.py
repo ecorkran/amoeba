@@ -34,11 +34,6 @@ DELETE_MARK_WITH_REASON: Final = "DELETE FROM closed_mark WHERE reason = ?"
 SELECT_MACHINE_BY_TOKEN: Final = (
     "SELECT machine_id, owner_id FROM machines WHERE token_hash = ?"
 )
-# Parameters: token hash, name.
-SET_TOKEN_HASH: Final = "UPDATE machines SET token_hash = ? WHERE name = ?"
-INSERT_MACHINE: Final = (
-    "INSERT INTO machines (name, owner_id, token_hash, created_at) VALUES (?, ?, ?, ?)"
-)
 # Parameters: time, client version, door version, token hash. A null version leaves
 # the stored one as it was.
 TOUCH_MACHINE: Final = (
@@ -56,7 +51,8 @@ SELECT_MACHINES_CALLED: Final = (
 SELECT_MACHINE_NAME: Final = "SELECT name FROM machines WHERE machine_id = ?"
 SELECT_MACHINES: Final = (
     "SELECT name, token_hash IS NOT NULL, last_called_at, client_version, "
-    "door_version "
+    "door_version, "
+    "CASE WHEN invite_key IS NULL THEN NULL ELSE invite_expires_at END "
     "FROM machines ORDER BY name"
 )
 DELETE_MACHINE_SESSIONS: Final = (
@@ -71,4 +67,40 @@ DELETE_MACHINE: Final = "DELETE FROM machines WHERE name = ?"
 DELETE_MACHINE_RUNS: Final = (
     "DELETE FROM machine_runs WHERE machine_id = (SELECT machine_id FROM machines "
     "WHERE name = ?)"
+)
+
+# --- a waiting join code (slice 270, D3) ----------------------------------------
+
+# Parameters: name, owner, time made, key, end time. A new machine has no token.
+INSERT_INVITED_MACHINE: Final = (
+    "INSERT INTO machines (name, owner_id, token_hash, created_at, invite_key, "
+    "invite_expires_at, invite_wrong_tries) VALUES (?, ?, NULL, ?, ?, ?, 0)"
+)
+# Parameters: key, end time, name. Ends the old token at once and the old code too.
+SET_INVITE: Final = (
+    "UPDATE machines SET token_hash = NULL, invite_key = ?, invite_expires_at = ?, "
+    "invite_wrong_tries = 0 WHERE name = ?"
+)
+# Parameters: name.
+SELECT_INVITE: Final = (
+    "SELECT invite_key, invite_expires_at, invite_wrong_tries FROM machines "
+    "WHERE name = ?"
+)
+COUNT_WRONG_TRY: Final = (
+    "UPDATE machines SET invite_wrong_tries = invite_wrong_tries + 1 WHERE name = ?"
+)
+SELECT_WRONG_TRIES: Final = "SELECT invite_wrong_tries FROM machines WHERE name = ?"
+CLEAR_INVITE: Final = (
+    "UPDATE machines SET invite_key = NULL, invite_expires_at = NULL, "
+    "invite_wrong_tries = 0 WHERE name = ?"
+)
+# Parameters: now. Clears every code whose end time is at or before now.
+CLEAR_EXPIRED_INVITES: Final = (
+    "UPDATE machines SET invite_key = NULL, invite_expires_at = NULL, "
+    "invite_wrong_tries = 0 WHERE invite_key IS NOT NULL AND invite_expires_at <= ?"
+)
+# Parameters: token hash, name. Sets the token and clears the code in one statement.
+SPEND_INVITE: Final = (
+    "UPDATE machines SET token_hash = ?, invite_key = NULL, "
+    "invite_expires_at = NULL, invite_wrong_tries = 0 WHERE name = ?"
 )

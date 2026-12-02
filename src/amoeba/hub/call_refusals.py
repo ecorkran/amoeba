@@ -41,10 +41,17 @@ class Refuser:
     peer: str
 
     def refuse(
-        self, code: RefusalCode, message: str, machine: str | None = None
+        self,
+        code: RefusalCode,
+        message: str,
+        machine: str | None = None,
+        cause: str | None = None,
     ) -> CallReply:
-        """Log the refusal (never the token, body or document) and return it."""
-        logger.warning(refusal_line(self.clock(), self.peer, code.value, machine))
+        """Log the refusal (never the token, body or document) and return it. A
+        refused join passes its cause, which only the log shows."""
+        logger.warning(
+            refusal_line(self.clock(), self.peer, code.value, machine, cause)
+        )
         return refused(code, message)
 
     def for_exception(self, error: Exception, machine: str | None) -> CallReply:

@@ -115,7 +115,7 @@ def test_a_hub_with_a_member_is_refused_naming_the_tables_and_both_ways_on(
 
     assert "programs (1)" in message
     assert "members (1)" in message
-    assert "amoeba join <line> --set-aside-local" in message
+    assert "amoeba join <address> --id <machine> --set-aside-local" in message
     assert "amoeba hub empty --yes" in message
     assert not _config_path(rig).exists()
     assert _kept_results(rig) == 0

@@ -196,24 +196,6 @@ def _acting(row: tuple[object, ...] | None) -> ActingMachine | None:
     return ActingMachine(machine_id=int(str(row[0])), owner_id=int(str(row[1])))
 
 
-def invite_machine(
-    transaction: Transaction, name: str, token_hash: str, now: datetime
-) -> bool:
-    """Make the machine with the one owner, or give an existing one a new token.
-
-    Returns whether the machine is new. A re-invite ends the old token at once: the
-    hash it matched is gone.
-    """
-    if transaction.execute(sql_machines.SELECT_MACHINE_BY_NAME, (name,)).fetchone():
-        transaction.execute(sql_machines.SET_TOKEN_HASH, (token_hash, name))
-        return False
-    transaction.execute(
-        sql_machines.INSERT_MACHINE,
-        (name, the_owner(transaction), token_hash, encode_timestamp(now)),
-    )
-    return True
-
-
 def machine_for_token(
     transaction: Transaction, token_hash: str
 ) -> ActingMachine | None:
@@ -273,6 +255,9 @@ class MachineRow:
     last_called_at: datetime | None
     client_version: str | None
     door_version: int | None
+    #: When the waiting join code ends, as stored; ``None`` when none waits. The
+    #: store does not know the hub's clock, so a caller nulls one that has ended.
+    code_expires_at: datetime | None
 
 
 def list_machines(transaction: Transaction) -> list[MachineRow]:
@@ -284,6 +269,7 @@ def list_machines(transaction: Transaction) -> list[MachineRow]:
             last_called_at=optional_timestamp(row[2], "machines.last_called_at"),
             client_version=optional_text(row[3], "machines.client_version"),
             door_version=optional_integer(row[4], "machines.door_version"),
+            code_expires_at=optional_timestamp(row[5], "machines.invite_expires_at"),
         )
         for row in transaction.execute(sql_machines.SELECT_MACHINES)
     ]

@@ -7,9 +7,10 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
+from hub.call_support import machine_with_token
 from store_open import open_local_store
 
-from amoeba.store.machines import ActingMachine, invite_machine, the_owner
+from amoeba.store.machines import ActingMachine, the_owner
 from amoeba.store.models import Session
 from amoeba.store.row_values import encode_timestamp
 from amoeba.store.sessions import upsert_session
@@ -133,7 +134,7 @@ def test_an_unended_row_with_no_pid_past_its_deadline_lets_the_mark_be_due_again
 
 def test_a_live_session_on_another_machine_is_not_due(store: Store) -> None:
     with store.write() as transaction:
-        invite_machine(transaction, "beta", "f" * 64, NOW)
+        machine_with_token(transaction, "beta", "f" * 64, NOW)
         beta = int(
             transaction.execute(
                 "SELECT machine_id FROM machines WHERE name = 'beta'"

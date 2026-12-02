@@ -40,7 +40,7 @@ class HubConfigError(ConfigError):
 
 
 class HubConfig(BaseModel):
-    """The eight keys of ``hub.yaml`` (D14)."""
+    """The nine keys of ``hub.yaml`` (D14; ``invite_minutes`` is slice 270)."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -48,7 +48,7 @@ class HubConfig(BaseModel):
     bind: NonBlankText
     #: The port to listen on.
     port: Annotated[StrictInt, Field(ge=PORT_MIN, le=PORT_MAX)]
-    #: ``host:port`` that clients are told to connect to, printed in join lines.
+    #: ``host:port`` that clients are told to connect to, printed by ``invite``.
     address: NonBlankText
     #: Where backups go: absolute, and on another disk if the hub's store is to
     #: survive that disk.
@@ -58,6 +58,8 @@ class HubConfig(BaseModel):
     hub_log_max_bytes: Annotated[StrictInt, Field(ge=1)]
     #: Counting the current file.
     hub_logs_kept: Annotated[StrictInt, Field(ge=2)]
+    #: How long a join code waits, in minutes (read by `amoeba hub invite`).
+    invite_minutes: Annotated[StrictInt | StrictFloat, Field(gt=0)]
 
     @field_validator("address")
     @classmethod

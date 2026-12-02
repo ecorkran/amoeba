@@ -15,7 +15,13 @@ import yaml
 from amoeba.hub import serve
 
 SCRIPT = Path(__file__).parents[2] / "scripts" / "hub_setup.py"
-JOIN_LINE = "192.168.1.70:8443,ab:cd,token-for-test"
+#: What ``amoeba hub invite macbook`` prints (270 D8): no token, no fingerprint.
+INVITE_LINES = (
+    "machine: macbook (new)",
+    "on macbook run: amoeba join 192.168.1.70:8443 --id macbook",
+    "code: K7QM-3XRT",
+    "good for one join, until 2026-12-02T14:32:00+00:00 (10 minutes)",
+)
 
 #: A fake ``docker`` that logs its arguments and answers the calls the script makes.
 FAKE_DOCKER = f"""#!/bin/sh
@@ -23,7 +29,7 @@ echo "$@" >> "$FAKE_DOCKER_LOG"
 case "$*" in
   "compose logs"*) [ -n "$FAKE_DOCKER_SERVING" ] && \
 echo "amoeba hub: serving on 0.0.0.0:8443"; echo "hub log line" ;;
-  "compose exec"*) echo "{JOIN_LINE}" ;;
+  "compose exec"*) printf '%s\\n' {" ".join(repr(line) for line in INVITE_LINES)} ;;
 esac
 exit 0
 """
@@ -84,7 +90,10 @@ def test_a_first_run_writes_the_files_starts_and_invites(
     assert "compose exec -T hub amoeba hub invite macbook" in calls
     out = capsys.readouterr().out
     assert "amoeba hub: serving on 0.0.0.0:8443" in out
-    assert JOIN_LINE in out
+    assert "\n".join(INVITE_LINES) in out
+    assert "join line" not in out
+    assert "token" not in out.lower()
+    assert "fingerprint" not in out.lower()
 
 
 def test_a_second_run_keeps_every_file(hub_setup: ModuleType, tmp_path: Path) -> None:

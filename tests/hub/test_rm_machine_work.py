@@ -35,7 +35,7 @@ from amoeba.wire.times import DOOR_VERSION
 from amoeba.wiring_door import join
 from hub.call_support import ALPHA_TOKEN, BETA_TOKEN, NOW, HubRig, build_rig, result_of
 from hub.in_process_hub import InProcessHub
-from hub.join_support import line_for
+from hub.join_support import code_reader, joined_token
 
 ON_BETA = QuestionKey("beta-run", "2026-11-10T12:00:00+00:00")
 
@@ -135,8 +135,8 @@ def test_a_wake_wrapper_whose_machine_was_removed_stops_its_command_at_its_next_
     checkout.mkdir()
     with InProcessHub(tmp_path / "hub") as hub:
         hub.rig.follows = lambda: NOW
-        join(line_for(hub), set_aside_local=False)
-        with _acting(hub.rig, ALPHA_TOKEN) as store:
+        join(hub.address, "alpha", code_reader(hub, "alpha"), set_aside_local=False)
+        with _acting(hub.rig, joined_token()) as store:
             seed_claimed_wake(store, tmp_path, "sleep 30", checkout)
         started: list[int] = []
 

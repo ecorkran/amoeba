@@ -1,4 +1,4 @@
-"""``hub.yaml``: eight required keys, every problem in one pass (slice 260, D14)."""
+"""``hub.yaml``: nine required keys, every problem in one pass (slice 260, D14)."""
 
 from __future__ import annotations
 
@@ -33,8 +33,8 @@ def test_the_example_loads_as_a_valid_config() -> None:
     assert set(_example()) == set(KEYS)
 
 
-def test_there_are_eight_keys() -> None:
-    assert len(KEYS) == 8
+def test_there_are_nine_keys() -> None:
+    assert len(KEYS) == 9
 
 
 @pytest.mark.parametrize("key", KEYS)
@@ -64,6 +64,8 @@ def test_an_unknown_key_fails_naming_it(tmp_path: Path) -> None:
         ("backups_kept", 0),
         ("hub_log_max_bytes", 0),
         ("hub_logs_kept", 1),
+        ("invite_minutes", 0),
+        ("invite_minutes", -1),
         ("port", 0),
         ("port", 70000),
         ("address", "no-port-here"),
@@ -114,3 +116,9 @@ def test_a_file_that_is_not_a_mapping_fails(tmp_path: Path) -> None:
 
     with pytest.raises(HubConfigError, match="mapping"):
         load_hub_config(path)
+
+
+def test_a_fractional_invite_time_is_allowed(tmp_path: Path) -> None:
+    path = _write(tmp_path, {**_example(), "invite_minutes": 0.5})
+
+    assert load_hub_config(path).invite_minutes == 0.5

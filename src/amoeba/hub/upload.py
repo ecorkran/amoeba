@@ -6,7 +6,7 @@ upload that is in progress, so a retry is not refused by its own first attempt),
 answers a repeat from the header's SHA-256, and otherwise receives the body in chunks.
 Each chunk's write and hash, and the whole load, run in worker threads through
 ``anyio.to_thread.run_sync``; the event loop never touches a file or a store.
-Receiving the body never holds ``calls._CALL_ORDER`` or a store lock. Every reply is
+Receiving the body never holds ``calls.CALL_ORDER`` or a store lock. Every reply is
 the call door's envelope and every refusal is one hub log line (260 D16), except the
 reply to a stopped upload, which is a bare 408 the client reads as no reply.
 """

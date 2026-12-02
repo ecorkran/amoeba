@@ -58,7 +58,7 @@ The first run needs `--previous <commit>`, because nothing has recorded which co
 
 ## Hosting the hub
 
-To share one store across machines, run the hub on a Linux host with Docker and join the other machines to it. One script does the host side: it builds the image, writes the config, starts the hub and prints join lines. Run it again after `git pull` to upgrade.
+To share one store across machines, run the hub on a Linux host with Docker and join the other machines to it. One script does the host side: it builds the image, writes the config, starts the hub and prints, for each machine you invite, the `amoeba join` command and a one-time code to type there. Run it again after `git pull` to upgrade.
 
 ```
 python3 scripts/hub_setup.py --host <host-ip-or-name> --invite <machine>

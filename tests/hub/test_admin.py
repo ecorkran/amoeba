@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from contextlib import closing
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -22,6 +24,12 @@ from amoeba.hub.start import prepare_start
 from amoeba.hub.store_open import open_hub_store
 from amoeba.operations.list_registry import members_view
 from amoeba.store import sql
+from amoeba.store.machine_invites import (
+    clear_invite,
+    read_invite,
+    set_invite,
+    spend_invite,
+)
 from amoeba.store.machines import (
     ActingMachine,
     hash_token,
@@ -30,10 +38,10 @@ from amoeba.store.machines import (
 )
 from amoeba.store.migrations import EXPECTED_SCHEMA_VERSION, read_schema_version
 from amoeba.wire.fingerprint import fingerprint
-from amoeba.wire.join_line import parse_join_line
+from amoeba.wire.join_code import normalize_code
 from amoeba.wire.times import DOOR_VERSION
 from amoeba.wiring import open_store
-from hub.call_support import NOW
+from hub.call_support import NOW, machine_with_token
 from hub.start_support import complete_state, free_port, tree, write_hub_yaml
 
 
@@ -61,32 +69,76 @@ def _invite(capsys: pytest.CaptureFixture[str], name: str) -> dict[str, object]:
     return document
 
 
-def test_invite_prints_a_line_the_parser_reads_with_the_hubs_fingerprint(
+def test_invite_prints_four_lines_with_a_code_and_no_token_or_fingerprint(
     hub_home: StateLayout, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    document = _invite(capsys, "alpha")
+    before = datetime.now(UTC)
+    code, out, _err = _run(capsys, "hub", "invite", "desktop")
 
-    line = parse_join_line(str(document["join_line"]))
-    assert line.fingerprint == fingerprint(
-        hub_home.hub_cert.read_text(encoding="utf-8")
+    lines = out.splitlines()
+    assert code == EXIT_OK
+    assert len(lines) == 4
+    assert lines[0] == "machine: desktop (new)"
+    assert re.fullmatch(
+        r"on desktop run: amoeba join 127\.0\.0\.1:\d+ --id desktop", lines[1]
     )
-    assert line.address.startswith("127.0.0.1:")
-    assert document["new"] is True
+    assert re.fullmatch(r"code: [0-9A-Z]{4}-[0-9A-Z]{4}", lines[2])
+    ended = re.fullmatch(r"good for one join, until (\S+) \((.+) minutes\)", lines[3])
+    assert ended is not None
+    ends, minutes = ended.groups()
+    assert minutes == "10"
+    assert datetime.fromisoformat(ends) > before + timedelta(minutes=9)
+    pem = hub_home.hub_cert.read_text(encoding="utf-8")
+    assert fingerprint(pem) not in out
+    assert "token" not in out
 
 
-def test_a_reinvite_ends_the_old_token(
+def test_invite_json_has_the_address_the_code_and_the_end_time_and_no_line(
     hub_home: StateLayout, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    first = parse_join_line(str(_invite(capsys, "alpha")["join_line"]))
-    second = parse_join_line(str(_invite(capsys, "alpha")["join_line"]))
+    document = _invite(capsys, "desktop")
 
-    assert first.token != second.token
-    names = [row.name for row in machines(hub_home)]
-    assert names == ["alpha"]
+    assert set(document) == {"machine", "new", "address", "code", "expires_at"}
+    assert document["machine"] == "desktop" and document["new"] is True
+    assert str(document["address"]).startswith("127.0.0.1:")
+    assert normalize_code(str(document["code"])) == str(document["code"]).replace(
+        "-", ""
+    )
+    datetime.fromisoformat(str(document["expires_at"]))
 
+
+def test_the_code_is_stored_nowhere_and_the_machine_has_no_token(
+    hub_home: StateLayout, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code = str(_invite(capsys, "desktop")["code"])
+
+    (row,) = machines(hub_home, datetime.now(UTC))
+    assert row.has_token is False
+    stored = b"".join(
+        path.read_bytes() for path in hub_home.state_home.rglob("*") if path.is_file()
+    )
+    assert code.replace("-", "").encode() not in stored
+    assert code.encode() not in stored
+
+
+def test_a_reinvite_ends_the_old_token_and_the_old_code(
+    hub_home: StateLayout, capsys: pytest.CaptureFixture[str]
+) -> None:
+    token = "a-token-the-machine-holds"
+    with open_hub_store(hub_home) as store, store.write() as transaction:
+        machine_with_token(transaction, "alpha", hash_token(token), NOW)
+    first = _invite(capsys, "alpha")
+    out = _run(capsys, "hub", "invite", "alpha")[1]
+    second_code = [x for x in out.splitlines() if x.startswith("code: ")][0]
+
+    assert first["new"] is False
+    assert out.splitlines()[0] == (
+        "machine: alpha (any earlier token or code has ended)"
+    )
+    assert second_code != f"code: {first['code']}"
+    assert [row.name for row in machines(hub_home, datetime.now(UTC))] == ["alpha"]
     with open_hub_store(hub_home) as store, store.read() as transaction:
-        assert machine_for_token(transaction, hash_token(first.token)) is None
-        assert machine_for_token(transaction, hash_token(second.token)) is not None
+        assert machine_for_token(transaction, hash_token(token)) is None
 
 
 def test_machines_lists_name_token_call_time_and_client_version(
@@ -100,8 +152,80 @@ def test_machines_lists_name_token_call_time_and_client_version(
     rows = json.loads(out)
     assert code == EXIT_OK
     assert [row["name"] for row in rows] == ["alpha", "beta"]
-    assert all(row["has_token"] for row in rows)
+    # An invited machine has a code waiting and no token until it joins.
+    assert not any(row["has_token"] for row in rows)
+    assert all(row["code_expires_at"] is not None for row in rows)
     assert rows[0]["last_called_at"] is None and rows[0]["client_version"] is None
+
+
+def _seed_code(hub_home: StateLayout, name: str, ends_in: timedelta) -> datetime:
+    """A machine with a code waiting that ends ``ends_in`` from the real clock (the
+    command reads the real time), made the way `invite` stores one."""
+    now = datetime.now(UTC)
+    ends = now + ends_in
+    with open_hub_store(hub_home) as store, store.write() as transaction:
+        set_invite(transaction, name, b"\x05" * 32, ends, now)
+    return ends
+
+
+def _code_json(capsys: pytest.CaptureFixture[str], name: str) -> dict[str, object]:
+    rows = json.loads(_run(capsys, "hub", "machines", "-j")[1])
+    return next(row for row in rows if row["name"] == name)
+
+
+def test_machines_shows_a_waiting_codes_end_time_in_text_and_json(
+    hub_home: StateLayout, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ends = _seed_code(hub_home, "desktop", timedelta(minutes=10))
+
+    line = _run(capsys, "hub", "machines")[1].splitlines()[1]
+    document = _code_json(capsys, "desktop")
+
+    assert line.endswith(f"  code: until {ends.isoformat()}")
+    assert document["code_expires_at"] == ends.isoformat()
+
+
+def test_machines_shows_no_code_after_the_join_spends_it(
+    hub_home: StateLayout, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _seed_code(hub_home, "desktop", timedelta(minutes=10))
+    with open_hub_store(hub_home) as store, store.write() as transaction:
+        spend_invite(transaction, "desktop", hash_token("a-token"))
+
+    line = _run(capsys, "hub", "machines")[1].splitlines()[1]
+
+    assert "code:" not in line
+    assert "token: yes" in line
+    assert _code_json(capsys, "desktop")["code_expires_at"] is None
+
+
+def test_machines_shows_no_code_after_it_is_cleared(
+    hub_home: StateLayout, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _seed_code(hub_home, "desktop", timedelta(minutes=10))
+    with open_hub_store(hub_home) as store, store.write() as transaction:
+        clear_invite(transaction, "desktop")
+
+    assert "code:" not in _run(capsys, "hub", "machines")[1]
+    assert _code_json(capsys, "desktop")["code_expires_at"] is None
+
+
+def test_machines_shows_no_code_after_it_ends_and_writes_nothing(
+    hub_home: StateLayout, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _seed_code(hub_home, "desktop", timedelta(seconds=-1))
+    before = hub_home.store_path.read_bytes()
+
+    text = _run(capsys, "hub", "machines")[1]
+    document = _code_json(capsys, "desktop")
+
+    assert "code:" not in text
+    assert document["code_expires_at"] is None
+    # The columns are still set, and the command did not write them away.
+    with open_hub_store(hub_home) as store, store.read() as transaction:
+        invite = read_invite(transaction, "desktop")
+    assert invite is not None and invite.key is not None
+    assert hub_home.store_path.read_bytes() == before
 
 
 def _machines_with_doors(
@@ -114,10 +238,9 @@ def _machines_with_doors(
         "ahead": DOOR_VERSION + 1,
         "fresh": None,
     }
-    for name in versions:
-        _invite(capsys, name)
     with open_hub_store(hub_home) as store, store.write() as transaction:
         for name, version in versions.items():
+            machine_with_token(transaction, name, hash_token(name), NOW)
             transaction.execute(
                 "UPDATE machines SET door_version = ? WHERE name = ?", (version, name)
             )
@@ -206,7 +329,7 @@ def test_invite_with_no_hub_yaml_exits_3_naming_it_and_adds_no_machine(
 
     assert code == EXIT_ERROR
     assert "hub config" in err
-    assert machines(hub_home) == []
+    assert machines(hub_home, datetime.now(UTC)) == []
 
 
 def test_invite_with_no_certificate_exits_3_naming_it_and_adds_no_machine(
@@ -219,7 +342,7 @@ def test_invite_with_no_certificate_exits_3_naming_it_and_adds_no_machine(
     assert code == EXIT_ERROR
     assert "hub-cert.pem" in err
     assert "amoeba hub serve" in err
-    assert machines(hub_home) == []
+    assert machines(hub_home, datetime.now(UTC)) == []
 
 
 def test_backup_prints_a_timed_path(

@@ -18,8 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Slice 264: `amoeba adopt <line>` hands a laptop's local store to an empty hub and joins it; the store stays closed with a mark, and `amoeba leave` goes back to it. `amoeba hub empty [--yes]` deletes the hub's records after a backup. Hub schema 15 (`adoption` table, `closed_mark.reason`); the hub refuses a non-empty hub as `hub_not_empty`, another schema as `schema_differs` and a damaged upload as `copy_damaged`.
 
+- Slice 270: join by code. `amoeba hub invite <machine>` prints the hub's address and a one-time code (8 characters, good for one join, 5 wrong tries and `invite_minutes`); `amoeba join <address> --id <machine> [--code C]` and `amoeba adopt <address> --id <machine> [--code C]` take it, or ask for it at a `code: ` prompt. The code is proved with a stretched key and never sent; the token is made at the join. `amoeba hub machines` shows a waiting code (`code: until`, `code_expires_at`). Store schema 16 (three `machines` columns); the hub has a `POST /join` route and refuses every bad code as `join_refused`.
+
 ### Changed
 
+- **Breaking:** `invite_minutes` is a required key in `hub.yaml` (the example ships 10); a hub without it does not start. The join line (`<address>,<fingerprint>,<token>`) and `invite`'s `join_line` JSON key are gone, and a failure after the code was accepted says to run `amoeba hub invite` for a new one. A hub older than this release cannot be joined by code.
 - `amoeba leave` deletes a left-over adoption copy and says the machine is back on its own store as it was handed over. The stand-in hook reads standing answers through `list standing`, so a joined machine reads the hub's.
 
 ## [0.2.17] - 2026-12-01

@@ -22,6 +22,7 @@ from amoeba.client.errors import (
     HubCertificateError,
     HubRefusedError,
     HubUnreachableError,
+    JoinError,
     UploadSourceError,
 )
 from amoeba.config.home import AmoebaHomeError, config_path, state_layout
@@ -64,7 +65,6 @@ from amoeba.operations.status import StatusResult
 from amoeba.store.errors import StoreBusyError, StoreError
 from amoeba.store.vocabulary import ConsumedMode
 from amoeba.upstream.squadron.errors import SquadronError
-from amoeba.wire.join_line import JoinError
 from amoeba.wiring_steps import StepReplyError
 
 #: For each in-process operation, a document it refuses and the result type it gives.

@@ -17,6 +17,7 @@ from amoeba.wire.protocol import (
     HEADER_CALL_ID,
     HEADER_CLIENT_VERSION,
     HEADER_DOOR_VERSION,
+    JOIN_PATH,
     MAX_CALL_BYTES,
     REFUSAL_STATUS,
     DoneReply,
@@ -147,3 +148,49 @@ def test_every_reply_has_the_door_version_header(hub: InProcessHub) -> None:
     for _status, headers, _body in replies:
         lowered = {key.lower(): value for key, value in headers.items()}
         assert lowered[HEADER_DOOR_VERSION.lower()] == str(DOOR_VERSION)
+
+
+def _lowered(headers: dict[str, str]) -> dict[str, str]:
+    return {key.lower(): value for key, value in headers.items()}
+
+
+def _post_join(
+    hub: InProcessHub, body: bytes | None, headers: dict[str, str] | None = None
+) -> tuple[int, dict[str, str], bytes]:
+    """A ``POST /join``: no token, only the door version."""
+    sent = {HEADER_DOOR_VERSION: str(DOOR_VERSION), **(headers or {})}
+    connection = _connection(hub)
+    try:
+        connection.request("POST", JOIN_PATH, body=body, headers=sent)
+        response = connection.getresponse()
+        return response.status, dict(response.getheaders()), response.read()
+    finally:
+        connection.close()
+
+
+def test_a_join_body_over_the_limit_is_malformed_with_the_body_unread(
+    hub: InProcessHub,
+) -> None:
+    status, headers, body = _post_join(
+        hub, None, {"Content-Length": str(MAX_CALL_BYTES + 1)}
+    )
+
+    reply = parse_reply(body)
+    assert isinstance(reply, RefusedReply)
+    assert reply.code is RefusalCode.MALFORMED_CALL
+    assert status == 400
+    assert _lowered(headers)[HEADER_DOOR_VERSION.lower()] == str(DOOR_VERSION)
+
+
+def test_a_join_with_no_code_waiting_travels_as_403_with_the_version_header(
+    hub: InProcessHub,
+) -> None:
+    request = {"machine": "alpha", "nonce": "ab" * 32, "proof": "cd" * 32}
+
+    status, headers, body = _post_join(hub, json.dumps(request).encode("utf-8"))
+
+    reply = parse_reply(body)
+    assert isinstance(reply, RefusedReply)
+    assert reply.code is RefusalCode.JOIN_REFUSED
+    assert status == REFUSAL_STATUS[RefusalCode.JOIN_REFUSED] == 403
+    assert _lowered(headers)[HEADER_DOOR_VERSION.lower()] == str(DOOR_VERSION)

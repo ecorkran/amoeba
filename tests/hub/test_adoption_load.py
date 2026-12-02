@@ -23,6 +23,12 @@ from amoeba.hub.store_open import open_hub_store
 from amoeba.operations.errors import CallRefused
 from amoeba.store.adoption import RECORD_TABLES, non_empty, record_counts
 from amoeba.store.errors import LocalStoreClosedError
+from amoeba.store.machine_invites import (
+    MachineInvite,
+    count_wrong_try,
+    read_invite,
+    set_invite,
+)
 from amoeba.store.machines import write_closed_mark
 from amoeba.store.relocate import backup_store
 from amoeba.store.row_values import encode_timestamp
@@ -128,6 +134,21 @@ def test_a_load_replaces_the_hub_store_and_keeps_the_machines(
     assert rig.rows("SELECT loaded_sha256, loaded_at FROM adoption") == [
         (SHA256, encode_timestamp(rig.clock()))
     ]
+
+
+def test_a_code_waiting_for_another_machine_survives_the_load(
+    rig: HubRig, copy: Copy
+) -> None:
+    ends = NOW + timedelta(minutes=10)
+    with rig.open_store() as store, store.write() as transaction:
+        set_invite(transaction, "beta", b"\x07" * 32, ends, NOW)
+        count_wrong_try(transaction, "beta")
+
+    _load(rig, copy)
+
+    with rig.open_store() as store, store.read() as transaction:
+        invite = read_invite(transaction, "beta")
+    assert invite == MachineInvite(b"\x07" * 32, ends, 1)
 
 
 def test_both_machines_call_the_loaded_hub(rig: HubRig, copy: Copy) -> None:

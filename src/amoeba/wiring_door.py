@@ -15,7 +15,7 @@ from typing import Final
 from amoeba.client import join as client_join
 from amoeba.client.call import call
 from amoeba.client.client_file import ClientFile, load_client_file
-from amoeba.client.errors import HubUnreachableError
+from amoeba.client.errors import HubUnreachableError, JoinError
 from amoeba.config.home import (
     STORE_FILE_NAME,
     StateLayout,
@@ -40,7 +40,6 @@ from amoeba.store.set_aside import (
     set_aside_stores,
 )
 from amoeba.store.vocabulary import Door
-from amoeba.wire.join_line import JoinError, parse_join_line
 from amoeba.wire.times import DOOR_VERSION, DoorTimes
 from amoeba.wiring_gather import body_keys, finish_client_part, gather_values
 from amoeba.wiring_results import OperationResult, result_from_document
@@ -185,45 +184,52 @@ def _refuse_a_local_store(layout: StateLayout) -> None:
 
 
 def join(
-    line_text: str,
+    hub_text: str,
+    machine: str,
+    read_code: Callable[[], str],
     *,
     set_aside_local: bool,
     hooks: SetAsideHooks = SetAsideHooks(),  # noqa: B008  frozen, no state to share
 ) -> JoinReport:
-    """`amoeba join <line>`: D4's steps in order.
+    """`amoeba join <address> --id <machine>`: D4's steps in order.
+
+    ``read_code`` gives the normalized code; it is called after the checks that need
+    no hub, so a person is not asked for a code that a refusal would waste.
 
     Raises:
-        JoinError: A hub home, a line that does not parse, a local store without
-            ``--set-aside-local``, a fingerprint that does not match, or a set-aside
-            store beside a store that is not its original.
+        JoinError: A hub home, an address that is not one, a local store without
+            ``--set-aside-local``, a set-aside store beside a store that is not its
+            original, or a hub that does not know the code.
         HubUnreachableError, HubRefusedError, HubCertificateError: From the network
             steps.
     """
     layout = state_layout()
     _refuse_in_a_hub_home(layout, JOIN_COMMAND)
-    line = parse_join_line(line_text)
+    address = client_join.hub_address(hub_text)
     joined_before = layout.client_file.exists()
     if not joined_before and not set_aside_local:
         _refuse_a_local_store(layout)
     aside: list[Path | None] = [None]
 
-    def between() -> None:
-        # Everything that changes the local store waits until the hub answered and
-        # its fingerprint matched, so a join that fails changes nothing local.
+    def between(_probe: ClientFile) -> None:
+        # Everything that changes the local store waits until the exchange passed and
+        # the hub answered, so a join that fails changes nothing local.
         if not set_aside_local:
             return
         if not joined_before:
             prepare_state_home(layout)
             _migrate_before_marking(layout)
-        aside[0] = _set_aside_local(layout, line.address, datetime.now(UTC), hooks)
+        aside[0] = _set_aside_local(layout, address, datetime.now(UTC), hooks)
 
-    machine = client_join.join(
-        line,
+    name = client_join.join(
+        address,
+        machine,
+        read_code(),
         client_path=layout.client_file,
         cert_path=layout.pinned_cert,
         between=between,
     )
-    return JoinReport(machine=machine, address=line.address, set_aside=aside[0])
+    return JoinReport(machine=name, address=address, set_aside=aside[0])
 
 
 def join_address(address: str) -> ClientFile:

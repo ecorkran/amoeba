@@ -33,6 +33,7 @@ from amoeba.hub.backups import (
 from amoeba.hub.calls import handle_call
 from amoeba.hub.hub_config import HubConfig
 from amoeba.hub.hub_log import start_hub_log
+from amoeba.hub.join_exchange import handle_join
 from amoeba.hub.serve import BackupCheck, make_server, run
 from amoeba.hub.start import FROM_BACKUP_FLAG, prepare_start
 from amoeba.hub.store_open import open_hub_store, refuse_unless_a_ready_hub
@@ -68,7 +69,7 @@ def register_hub(commands: Any, json_parent: argparse.ArgumentParser) -> None:
     invite = add_command(
         actions,
         INVITE,
-        "make a machine and print its join line",
+        "make a machine and print its one-time join code",
         parents=[json_parent],
     )
     invite.add_argument("machine", help="the machine's name")
@@ -153,8 +154,9 @@ def run_serve(layout: StateLayout, from_backup: Path | None) -> int:
     upload = UploadHandler(
         adoption_paths(layout), partial(open_hub_store, layout), _now
     )
+    join = partial(handle_join, open_store=partial(open_hub_store, layout), clock=_now)
     server = make_server(
-        create_app(handle, _now, upload), layout.hub_cert, layout.hub_key
+        create_app(handle, _now, upload, join), layout.hub_cert, layout.hub_key
     )
     run(
         server,
@@ -169,9 +171,25 @@ def run_serve(layout: StateLayout, from_backup: Path | None) -> int:
 
 def _run_invite(layout: StateLayout, arguments: argparse.Namespace) -> int:
     made = admin.invite(layout, arguments.machine, _now())
+    ended = "(new)" if made.is_new else "(any earlier token or code has ended)"
+    text = "\n".join(
+        [
+            f"machine: {made.machine} {ended}",
+            f"on {made.machine} run: amoeba join {made.address} --id {made.machine}",
+            f"code: {made.code}",
+            f"good for one join, until {made.expires_at.isoformat()} "
+            f"({made.minutes:g} minutes)",
+        ]
+    )
     print_text_or_json(
-        made.join_line,
-        {"machine": made.machine, "join_line": made.join_line, "new": made.is_new},
+        text,
+        {
+            "machine": made.machine,
+            "new": made.is_new,
+            "address": made.address,
+            "code": made.code,
+            "expires_at": made.expires_at.isoformat(),
+        },
         arguments.json,
     )
     return EXIT_OK
@@ -189,13 +207,21 @@ def _door_text(door_version: int | None) -> str:
     return f"door: {door_version}  {direction}"
 
 
+def _code_text(code_expires_at: datetime | None) -> str:
+    """The line's tail for a machine with a waiting join code (270 D8)."""
+    if code_expires_at is None:
+        return ""
+    return f"  code: until {code_expires_at.isoformat()}"
+
+
 def _run_machines(layout: StateLayout, arguments: argparse.Namespace) -> int:
-    rows = admin.machines(layout)
+    rows = admin.machines(layout, _now())
     heading = f"hub door version: {DOOR_VERSION}"
     lines = [
         f"{row.name}  token: {'yes' if row.has_token else 'no'}  last call: "
         f"{'never' if row.last_called_at is None else row.last_called_at.isoformat()}  "
         f"client: {row.client_version or 'unknown'}  {_door_text(row.door_version)}"
+        f"{_code_text(row.code_expires_at)}"
         for row in rows
     ]
     text = "\n".join([heading, *(lines or ["no machines"])])
@@ -213,6 +239,11 @@ def _run_machines(layout: StateLayout, arguments: argparse.Namespace) -> int:
                 "client_version": row.client_version,
                 "door_version": row.door_version,
                 "behind": admin.is_behind(row.door_version),
+                "code_expires_at": (
+                    None
+                    if row.code_expires_at is None
+                    else row.code_expires_at.isoformat()
+                ),
             }
             for row in rows
         ],

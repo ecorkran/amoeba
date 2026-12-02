@@ -98,7 +98,7 @@ def _run(parser: argparse.ArgumentParser, arguments: argparse.Namespace) -> int:
         if getattr(arguments, "cli_only", None) == LEAVE_COMMAND:
             return run_leave(arguments)
         if getattr(arguments, "cli_only", None) == ADOPT_COMMAND:
-            return run_adopt(arguments)
+            return run_adopt(parser, arguments)
         if name is None:
             raise AssertionError("a parsed command is an operation or CLI-only")
         if name is OperationName.HANDLE_PAUSE:
@@ -118,6 +118,9 @@ def _run(parser: argparse.ArgumentParser, arguments: argparse.Namespace) -> int:
         # The process boundary: these are the expected failures, reported once. With
         # no layout (no state home) there is no calls log to write: stderr only.
         sys.stderr.write(f"error: {type(error).__name__}: {error}\n")
+        # A note is what the code that caught the error added on its way up (270 D6).
+        for note in getattr(error, "__notes__", ()):
+            sys.stderr.write(f"{note}\n")
         if name is OperationName.HANDLE_PAUSE and layout is not None:
             log_failed_call(layout, arguments.run_id, error)
         return EXIT_ERROR

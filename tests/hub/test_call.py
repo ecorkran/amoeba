@@ -27,10 +27,12 @@ from amoeba.client.errors import (
 )
 from amoeba.hub.calls import DoorHooks
 from amoeba.hub.certificate import make_certificate
+from amoeba.store.machine_invites import read_invite
 from amoeba.wire.protocol import HEADER_DOOR_VERSION, UPGRADE_COMMAND, RefusalCode
 from amoeba.wire.times import DOOR_VERSION, DoorTimes
 from hub.call_support import ALPHA_TOKEN
 from hub.in_process_hub import InProcessHub
+from hub.join_support import code_for
 
 SHORT = DoorTimes(
     connect_seconds=1.0, read_seconds=2.0, retry_seconds=0.6, retry_pause_seconds=0.1
@@ -62,6 +64,26 @@ def test_a_served_call_returns_its_result_document(hub: InProcessHub) -> None:
     result = call(_client(hub), hub.cert_path, "decisions", {}, SHORT)
 
     assert result["outcome"] == "listed"
+
+
+def test_a_code_nobody_tried_is_erased_by_the_next_call_after_it_ends(
+    hub: InProcessHub,
+) -> None:
+    code_for(hub, "desktop", minutes=10)
+    hub.rig.advance(minutes=5)
+    call(_client(hub), hub.cert_path, "decisions", {}, SHORT)
+    with hub.rig.open_store() as store, store.read() as transaction:
+        waiting = read_invite(transaction, "desktop")
+    hub.rig.advance(minutes=6)
+
+    call(_client(hub), hub.cert_path, "decisions", {}, SHORT)
+    with hub.rig.open_store() as store, store.read() as transaction:
+        ended = read_invite(transaction, "desktop")
+
+    assert waiting is not None
+    assert waiting.key is not None
+    assert ended is not None
+    assert (ended.key, ended.expires_at, ended.wrong_tries) == (None, None, 0)
 
 
 def test_a_refusal_raises_hub_refused_with_its_code_and_the_two_commands(

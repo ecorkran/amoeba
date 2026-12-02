@@ -17,13 +17,13 @@ from amoeba.hub.adoption import adoption_paths
 from amoeba.hub.call_refusals import CallReply
 from amoeba.hub.calls import CallRequest, DoorHooks, handle_call
 from amoeba.hub.store_open import open_hub_store
+from amoeba.store.machine_invites import set_invite, spend_invite
 from amoeba.store.machines import (
     ActingMachine,
     hash_token,
-    invite_machine,
     machine_for_token,
 )
-from amoeba.store.store import Store
+from amoeba.store.store import Store, Transaction
 from amoeba.wire.protocol import (
     DOCUMENT_KEY,
     HEADER_AUTHORIZATION,
@@ -39,6 +39,19 @@ NOW = datetime(2026, 11, 21, 12, 0, tzinfo=UTC)
 CLIENT_VERSION = "0.2.3"
 ALPHA_TOKEN = "alpha-token-for-the-call-tests"
 BETA_TOKEN = "beta-token-for-the-call-tests"
+
+
+def machine_with_token(
+    transaction: Transaction, name: str, token_hash: str, now: datetime
+) -> bool:
+    """Seed a machine that holds a token, as the one-step invite did before 270.
+
+    Same arguments and result: whether the machine is new. A throwaway key stands in
+    for the code, which `spend_invite` clears at once, so no code waits afterwards.
+    """
+    is_new = set_invite(transaction, name, b"\x00" * 32, now, now)
+    spend_invite(transaction, name, token_hash)
+    return is_new
 
 
 def layout_in(root: Path) -> StateLayout:
@@ -138,8 +151,8 @@ def build_rig(root: Path, *, seeded: bool = True) -> HubRig:
     rig = HubRig(layout_in(root))
     with open_hub_store(rig.layout, create=True) as store:
         with store.write() as transaction:
-            invite_machine(transaction, "alpha", hash_token(ALPHA_TOKEN), NOW)
-            invite_machine(transaction, "beta", hash_token(BETA_TOKEN), NOW)
+            machine_with_token(transaction, "alpha", hash_token(ALPHA_TOKEN), NOW)
+            machine_with_token(transaction, "beta", hash_token(BETA_TOKEN), NOW)
         with store.read() as transaction:
             alpha = machine_for_token(transaction, hash_token(ALPHA_TOKEN))
         assert alpha is not None

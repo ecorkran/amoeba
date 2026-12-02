@@ -11,6 +11,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from hub.call_support import machine_with_token
 from store_open import open_local_store
 
 from amoeba.store.errors import StoreError
@@ -23,7 +24,6 @@ from amoeba.store.machine_runs import (
 from amoeba.store.machines import (
     act_as_local,
     hash_token,
-    invite_machine,
     list_machines,
     machine_id_by_name,
     remove_machine,
@@ -174,7 +174,7 @@ def test_machine_runs_is_one_row_per_machine_replaced_by_each_put(
 
 def test_remove_machine_deletes_its_stored_runs_and_no_other(store: Store) -> None:
     with store.write() as transaction:
-        invite_machine(transaction, "beta", hash_token(TOKEN), LATER)
+        machine_with_token(transaction, "beta", hash_token(TOKEN), LATER)
         beta = machine_id_by_name(transaction, "beta")
         local = machine_id_by_name(transaction, MACHINE_NAME)
     assert beta is not None
@@ -223,7 +223,7 @@ def test_a_current_push_confirmed_session_is_listed_and_holds_off_a_wake(
 
 def test_another_machines_session_id_is_not_refreshed(store: Store) -> None:
     with store.write() as transaction:
-        invite_machine(transaction, "beta", hash_token(TOKEN), LATER)
+        machine_with_token(transaction, "beta", hash_token(TOKEN), LATER)
         upsert_session(transaction, _session("shared"))
     with store.write() as transaction:
         beta = machine_id_by_name(transaction, "beta")
@@ -257,7 +257,7 @@ def test_touch_machine_sets_both_versions_unless_told_to_keep_them(
 ) -> None:
     digest = hash_token(TOKEN)
     with store.write() as transaction:
-        invite_machine(transaction, "beta", digest, LATER)
+        machine_with_token(transaction, "beta", digest, LATER)
         touch_machine(transaction, digest, LATER, "0.2.9", 3)
         touch_machine(
             transaction,

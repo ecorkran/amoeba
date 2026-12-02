@@ -15,8 +15,9 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
+from amoeba.store.errors import StoreError
 from amoeba.store.machines import LOCAL_MACHINE_NAME
-from amoeba.store.row_values import optional_integer, optional_text, text
+from amoeba.store.row_values import integer, optional_integer, optional_text, text
 
 if TYPE_CHECKING:
     from amoeba.store.store import Transaction
@@ -90,7 +91,8 @@ SELECT_OTHER_MACHINE: Final = "SELECT 1 FROM machines WHERE name <> ? LIMIT 1"
 # --- the load's preparation of the upload (D3 step 4) ----------------------------
 SELECT_HUB_MACHINES: Final = (
     "SELECT name, token_hash, created_at, last_called_at, client_version, "
-    "door_version FROM machines ORDER BY machine_id"
+    "door_version, invite_key, invite_expires_at, invite_wrong_tries "
+    "FROM machines ORDER BY machine_id"
 )
 #: The copy's tables that describe programs on the laptop, not on the hub.
 COPY_RUNTIME_TABLES: Final = ("sessions", "machine_runs", "call_results")
@@ -98,16 +100,19 @@ DELETE_COPY_RUNTIME: Final = tuple(
     f"DELETE FROM {name}" for name in COPY_RUNTIME_TABLES
 )
 # Parameters: the calling machine's name, token hash, created_at, last_called_at,
-# client_version, door_version (as the hub holds them), then the name `local`.
+# client_version, door_version, invite_key, invite_expires_at, invite_wrong_tries
+# (as the hub holds them), then the name `local`.
 RENAME_LOCAL_MACHINE: Final = (
     "UPDATE machines SET name = ?, token_hash = ?, created_at = ?, "
-    "last_called_at = ?, client_version = ?, door_version = ? WHERE name = ?"
+    "last_called_at = ?, client_version = ?, door_version = ?, invite_key = ?, "
+    "invite_expires_at = ?, invite_wrong_tries = ? WHERE name = ?"
 )
-# Parameters: name, owner, token hash, created_at, last_called_at, client_version,
-# door_version.
+# Parameters: name, owner, then the eight values above that follow the name (token
+# hash to wrong tries).
 INSERT_HUB_MACHINE: Final = (
     "INSERT INTO machines (name, owner_id, token_hash, created_at, last_called_at, "
-    "client_version, door_version) VALUES (?, ?, ?, ?, ?, ?, ?)"
+    "client_version, door_version, invite_key, invite_expires_at, "
+    "invite_wrong_tries) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
 )
 
 
@@ -121,9 +126,13 @@ class HubMachine:
     last_called_at: str | None
     client_version: str | None
     door_version: int | None
+    #: A code waiting for this machine (slice 270): carried so it survives the load.
+    invite_key: bytes | None
+    invite_expires_at: str | None
+    invite_wrong_tries: int
 
     @property
-    def values(self) -> tuple[str | int | None, ...]:
+    def values(self) -> tuple[str | int | bytes | None, ...]:
         """The columns after the name, in ``SELECT_HUB_MACHINES`` order."""
         return (
             self.token_hash,
@@ -131,6 +140,9 @@ class HubMachine:
             self.last_called_at,
             self.client_version,
             self.door_version,
+            self.invite_key,
+            self.invite_expires_at,
+            self.invite_wrong_tries,
         )
 
 
@@ -183,6 +195,12 @@ def read_adoption(transaction: Transaction) -> AdoptionRow | None:
     )
 
 
+def _optional_bytes(value: object, column: str) -> bytes | None:
+    if value is None or isinstance(value, bytes):
+        return value
+    raise StoreError(f"{column} is not a BLOB")
+
+
 def read_hub_machines(transaction: Transaction) -> list[HubMachine]:
     """Every machine the hub holds, in id order."""
     return [
@@ -193,6 +211,9 @@ def read_hub_machines(transaction: Transaction) -> list[HubMachine]:
             last_called_at=optional_text(row[3], "machines.last_called_at"),
             client_version=optional_text(row[4], "machines.client_version"),
             door_version=optional_integer(row[5], "machines.door_version"),
+            invite_key=_optional_bytes(row[6], "machines.invite_key"),
+            invite_expires_at=optional_text(row[7], "machines.invite_expires_at"),
+            invite_wrong_tries=integer(row[8], "machines.invite_wrong_tries"),
         )
         for row in transaction.execute(SELECT_HUB_MACHINES).fetchall()
     ]

@@ -136,6 +136,8 @@ CALL_PATH_PREFIX: Final = "/call/"
 #: counts (a JSON object) as headers.
 ADOPT_BEGIN_CALL: Final = "adopt_begin"
 ADOPT_UPLOAD_PATH: Final = "/adopt/store"
+#: The join exchange (270): the one route that takes no token.
+JOIN_PATH: Final = "/join"
 HEADER_STORE_SHA256: Final = "Amoeba-Store-Sha256"
 HEADER_ROW_COUNTS: Final = "Amoeba-Row-Counts"
 #: The keys and values of the two replies' result documents.
@@ -178,6 +180,9 @@ class RefusalCode(StrEnum):
     HUB_NOT_EMPTY = "hub_not_empty"
     SCHEMA_DIFFERS = "schema_differs"
     COPY_DAMAGED = "copy_damaged"
+    #: The join exchange (270 D4): one code for every cause, so a caller without the
+    #: code learns nothing, not even whether the machine exists.
+    JOIN_REFUSED = "join_refused"
 
 
 #: The HTTP status each refusal travels with. The client goes by the body, not this.
@@ -185,6 +190,7 @@ REFUSAL_STATUS: Final[dict[RefusalCode, int]] = {
     RefusalCode.HUB_NOT_EMPTY: 409,
     RefusalCode.SCHEMA_DIFFERS: 409,
     RefusalCode.COPY_DAMAGED: 422,
+    RefusalCode.JOIN_REFUSED: 403,
     RefusalCode.BAD_TOKEN: 401,
     RefusalCode.DOOR_VERSION: 426,
     RefusalCode.MALFORMED_CALL: 400,

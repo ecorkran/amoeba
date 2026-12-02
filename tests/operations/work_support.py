@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from hub.call_support import machine_with_token
 from store.question_support import (
     ANSWERING_RUN,
     KEY,
@@ -34,7 +35,7 @@ from amoeba.operations.steps.models_work import ClaimWorkReply, ClaimWorkRequest
 from amoeba.operations.steps.work import work_waiting
 from amoeba.operations.store_steps import LocalSteps
 from amoeba.store.answers import add_pm_answer
-from amoeba.store.machines import ActingMachine, invite_machine, the_owner
+from amoeba.store.machines import ActingMachine, the_owner
 from amoeba.store.messages import insert_request
 from amoeba.store.models import QuestionKey
 from amoeba.store.questions import insert_question
@@ -86,7 +87,7 @@ def open_rig(path: Path) -> Rig:
     store = open_local_store(path)
     seed_members(store)
     with store.write() as transaction:
-        invite_machine(transaction, "beta", "d" * 64, NOW)
+        machine_with_token(transaction, "beta", "d" * 64, NOW)
         beta_id = int(
             transaction.execute(
                 "SELECT machine_id FROM machines WHERE name = 'beta'"

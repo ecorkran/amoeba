@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from hub.call_support import machine_with_token
 from store_open import open_local_store
 
 from amoeba.store.checkouts import (
@@ -20,7 +21,7 @@ from amoeba.store.checkouts import (
     set_checkout_wake_command,
 )
 from amoeba.store.errors import StoreError
-from amoeba.store.machines import ActingMachine, invite_machine, the_owner
+from amoeba.store.machines import ActingMachine, the_owner
 from amoeba.store.store import Store, Transaction
 from store.seed import insert_checkout, insert_member, insert_program
 
@@ -123,7 +124,7 @@ def test_first_checkout_on_is_per_machine(store: Store) -> None:
         _add(transaction, "forge", "cf-2", "/second", at=LATER)
         _add(transaction, "forge", "cf-1", "/first", at=NOW)
         local = _local_machine_id(transaction)
-        invite_machine(transaction, "beta", "a" * 64, NOW)
+        machine_with_token(transaction, "beta", "a" * 64, NOW)
         beta = _machine_id(transaction, "beta")
     with store.read() as transaction:
         on_local = first_checkout_on(transaction, "forge", local)
@@ -206,7 +207,7 @@ def test_a_wake_command_on_another_machines_checkout_raises_and_changes_nothing(
         machine_id = _local_machine_id(transaction)
         checkout = checkout_at(transaction, machine_id, "cf-1")
         assert checkout is not None
-        invite_machine(transaction, "beta", "b" * 64, NOW)
+        machine_with_token(transaction, "beta", "b" * 64, NOW)
         beta = ActingMachine(_machine_id(transaction, "beta"), the_owner(transaction))
     store.act_as(beta)
 

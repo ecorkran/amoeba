@@ -26,6 +26,7 @@ from amoeba.operations.errors import OPERATION_ERRORS, CallRefused
 from amoeba.operations.served import SERVED, ServedEdges
 from amoeba.operations.steps.models_session import SESSION_TICK
 from amoeba.store.call_results import delete_expired, find_kept, keep
+from amoeba.store.machine_invites import clear_expired_invites
 from amoeba.store.machines import (
     ActingMachine,
     hash_token,
@@ -97,9 +98,14 @@ class _Checked:
     config: UserConfig | None = None
 
 
-def header_of(request: CallRequest, name: str) -> str | None:
+def lookup_header(headers: Mapping[str, str], name: str) -> str | None:
+    """A header's value by name, whatever the case it arrived in."""
     wanted = name.lower()
-    return next((v for k, v in request.headers.items() if k.lower() == wanted), None)
+    return next((v for k, v in headers.items() if k.lower() == wanted), None)
+
+
+def header_of(request: CallRequest, name: str) -> str | None:
+    return lookup_header(request.headers, name)
 
 
 def token_hash_of(request: CallRequest) -> str | None:
@@ -131,6 +137,13 @@ def _shown(value: str | None) -> str:
     return "no value" if value is None else repr(value[:HEADER_VALUE_MAX_LENGTH])
 
 
+def door_version_message(door_version: int, sent: str | None) -> str:
+    """What a ``door_version`` refusal says: the call's and the join's alike."""
+    return (
+        f"the hub speaks door version {door_version}, this client sent {_shown(sent)}"
+    )
+
+
 def _malformed(client_version: str | None, message: str) -> _Checked:
     return _Checked((RefusalCode.MALFORMED_CALL, message), client_version)
 
@@ -147,10 +160,7 @@ def _check_without_store(
     client_version = sent_version if _is_acceptable(sent_version) else None
     version = header_of(request, HEADER_DOOR_VERSION)
     if version != str(door_version):
-        message = (
-            f"the hub speaks door version {door_version}, this client sent "
-            f"{_shown(version)}"
-        )
+        message = door_version_message(door_version, version)
         return _Checked((RefusalCode.DOOR_VERSION, message), client_version)
     call_id = header_of(request, HEADER_CALL_ID)
     if call_id is None or client_version is None or not _is_acceptable(call_id):
@@ -308,6 +318,7 @@ def _serve(  # noqa: PLR0913 - one call's parts
                 )
             return refuser.refuse(code, message, label), True
         delete_expired(scope, clock(), CALL_RESULT_LIFETIME_SECONDS)
+        clear_expired_invites(scope, clock())
         if _writes(request.name):
             repeated = _kept_reply(
                 scope, machine, request, checked, request_hash, refuser, label
@@ -352,11 +363,11 @@ def _serve(  # noqa: PLR0913 - one call's parts
 #: time whatever is done here. They wait on this lock, not on SQLite's busy handler:
 #: that one sleeps up to 100 ms between tries, hands the lock over slowly and starves a
 #: waiter for seconds once dozens of sessions tick every half second (263 D18).
-_CALL_ORDER: Final = threading.Lock()
+CALL_ORDER: Final = threading.Lock()
 
 BAD_TOKEN_MESSAGE: Final = (
     "this machine's token is not known to the hub; run `amoeba hub invite` there "
-    "and `amoeba join` here"
+    "and `amoeba join <address> --id <machine>` here"
 )
 
 
@@ -381,7 +392,7 @@ def handle_call(
     """
     refuser = Refuser(clock, request.peer)
     try:
-        with _CALL_ORDER, open_store() as store:
+        with CALL_ORDER, open_store() as store:
             reply, committed = _serve(
                 store, request, refuser, clock, load_config, door_version, adoption
             )

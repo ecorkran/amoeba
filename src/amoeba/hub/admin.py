@@ -9,9 +9,8 @@ started reports the missing store first.
 
 from __future__ import annotations
 
-import secrets
-from dataclasses import dataclass
-from datetime import datetime
+from dataclasses import dataclass, replace
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from amoeba.config.home import StateLayout
@@ -21,22 +20,17 @@ from amoeba.hub.hub_config import load_hub_config
 from amoeba.hub.store_open import open_hub_store
 from amoeba.operations.status_machines import is_behind as is_behind_the_hub
 from amoeba.store.adoption import empty_records, non_empty, record_counts
+from amoeba.store.machine_invites import set_invite
 from amoeba.store.machine_removal import close_machine_work
 from amoeba.store.machines import (
     MachineRow,
-    hash_token,
-    invite_machine,
     list_machines,
     machine_id_by_name,
     remove_machine,
 )
-from amoeba.wire.fingerprint import fingerprint
-from amoeba.wire.join_line import format_join_line
+from amoeba.wire.join_code import derive_key, format_code, new_code
 from amoeba.wire.protocol import is_machine_name
 from amoeba.wire.times import DOOR_VERSION
-
-#: How many bytes of randomness a token carries: 256 bits.
-TOKEN_BYTES = 32
 
 
 class AdminRejection(Exception):
@@ -45,11 +39,17 @@ class AdminRejection(Exception):
 
 @dataclass(frozen=True)
 class Invited:
-    """What `invite` made: the line to give the machine, and whether it is new."""
+    """What `invite` made: the machine's waiting code, when it ends, and whether the
+    machine is new. ``address`` is the hub's, for the machine's `join` command."""
 
     machine: str
-    join_line: str
     is_new: bool
+    address: str
+    #: The code as shown to a person (``K7QM-3XRT``); stored nowhere.
+    code: str
+    expires_at: datetime
+    #: The configured minutes a code lasts (``invite_minutes``).
+    minutes: float
 
 
 def _certificate_pem(layout: StateLayout) -> str:
@@ -62,8 +62,11 @@ def _certificate_pem(layout: StateLayout) -> str:
 
 
 def invite(layout: StateLayout, name: str, now: datetime) -> Invited:
-    """Make the machine, or give an existing one a new token, and return its join
-    line. A re-invite ends the old token at once.
+    """Make the machine, or give an existing one a new code, and return the code. A
+    re-invite ends the old token and any waiting code at once (270 D3).
+
+    The code is stretched into its key before the write transaction opens, so no lock
+    is held during the stretch.
 
     Raises:
         AdminRejection: The name is malformed.
@@ -79,11 +82,18 @@ def invite(layout: StateLayout, name: str, now: datetime) -> Invited:
     with open_hub_store(layout) as store:
         config = load_hub_config(layout.hub_file)
         pem = _certificate_pem(layout)
-        token = secrets.token_urlsafe(TOKEN_BYTES)
+        code = new_code()
+        key = derive_key(code, name, pem)
+        expires_at = now + timedelta(minutes=config.invite_minutes)
         with store.write() as transaction:
-            is_new = invite_machine(transaction, name, hash_token(token), now)
+            is_new = set_invite(transaction, name, key, expires_at, now)
     return Invited(
-        name, format_join_line(config.address, fingerprint(pem), token), is_new
+        name,
+        is_new,
+        config.address,
+        format_code(code),
+        expires_at,
+        config.invite_minutes,
     )
 
 
@@ -93,10 +103,19 @@ def is_behind(door_version: int | None) -> bool | None:
     return is_behind_the_hub(door_version, DOOR_VERSION)
 
 
-def machines(layout: StateLayout) -> list[MachineRow]:
-    """Every machine: name, whether it has a token, last call and client version."""
+def machines(layout: StateLayout, now: datetime) -> list[MachineRow]:
+    """Every machine: name, whether it has a token, last call and client version.
+
+    A code whose end time has passed shows as none (270 D8); the columns stay set until
+    the next invite or exchange, so this stays a read."""
     with open_hub_store(layout) as store, store.read() as transaction:
-        return list_machines(transaction)
+        rows = list_machines(transaction)
+    return [
+        replace(row, code_expires_at=None)
+        if row.code_expires_at is not None and row.code_expires_at <= now
+        else row
+        for row in rows
+    ]
 
 
 def rm_machine(layout: StateLayout, name: str, now: datetime) -> None:
