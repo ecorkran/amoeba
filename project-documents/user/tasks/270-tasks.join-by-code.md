@@ -231,6 +231,7 @@ The switch from line to code is one commit: `invite` stops making a token in the
   - [x] `join(address, machine, read_code, *, set_aside_local, hooks)`: hub-home and local-store checks, `with_default_port` then `split_address` (a `ValueError` becomes `JoinError`), `read_code()`, then `client_join.join`. The `between` closure takes the probe `ClientFile` as its parameter and does not use it
   - [x] `cli/join_command.py`: positional `hub_address` (nargs `?`), `--id`, `--code`, `--address` with dest `new_address`. Usage errors (exit 2), all found in `run_join` before the wiring is called: both or neither of address and `--address`; an address without `--id`; `--id` failing `is_machine_name`; `--code` failing `normalize_code`; no `--code` and stdin not a terminal (names `--code`); `--set-aside-local`, `--id` or `--code` with `--address`
   - [x] `read_code(parser, given) -> Callable[[], str]`, run by `run_join` before the wiring: with `given`, normalizes it now (a bad shape is a usage error) and returns a reader that returns it; with no `given` and no terminal, a usage error naming `--code`; with a terminal, returns a reader that writes `code: ` to stderr, reads one echoed line from stdin and normalizes it (a bad shape, or end of input, is a usage error naming `--code`, never an `EOFError` traceback)
+    Note: the usage-error and code-reading logic is shared by `join` and `adopt` in the new `cli/join_input.py` (`machine_id`, `read_code`, `add_join_arguments`).
   - [x] Success: `uv run pyright` and `uv run ruff check` report nothing in `wiring_door.py` and `cli/join_command.py`
 - [x] **5.4 `wiring_adopt.adopt` and the `adopt` command**
   - [x] `adopt(address, machine, read_code, *, hooks, door_times, upload_times)`: `check_laptop`, the address as in 5.3, the config read, `read_code()`, then `client_join.join`; `between(probe)` uses the probe it is given
@@ -250,6 +251,7 @@ The switch from line to code is one commit: `invite` stops making a token in the
   - [x] `tests/operations/`, `tests/cli/`, `tests/load/`, `tests/store/`, `tests/wire/test_address.py`. Check: the same `grep` over those directories finds only `tests/wire/test_join_line.py`
   - [x] `tests/test_wiring.py`. Check: the same `grep` over it finds nothing
   - [x] Success: checks pass, with the 261 to 264 two-machine tests unchanged apart from how they join
+    Note: `tests/scripts/test_hub_setup.py` still names `JOIN_LINE`; that is section 6.
 - [x] **5.8 Tests: `tests/hub/test_join.py`**
   - [x] Two-machine fixture: `hub invite` and `join <address> --id <machine> --code <code>` leave a `0600` client file and the certificate; the next call is served
   - [x] Code typed lower case without hyphen and the port left off: joins; the client file holds `host:port`
@@ -282,12 +284,12 @@ The switch from line to code is one commit: `invite` stops making a token in the
 
 ## 6. Set-up script and the door load test (D8, Technical Requirements; effort 2)
 
-- [ ] **6.1 `scripts/hub_setup.py`**
-  - [ ] For each `--invite` it prints `amoeba hub invite`'s output as it is, with no join-line heading; the module docstring says so
-  - [ ] `tests/scripts/test_hub_setup.py`: the output holds `invite`'s four lines (from the stubbed command), no join line, and no token or fingerprint (the stub's lines carry neither, and nothing the script prints adds one)
-- [ ] **6.2 The door load test**
-  - [ ] `tests/load/test_door_load.py`: while the 16 clients call, one thread runs `hub.invite` and `hub.join` for a third machine; it joins, and `MAX_CALL_SECONDS` still holds for every call
-  - [ ] Success: checks pass
+- [x] **6.1 `scripts/hub_setup.py`**
+  - [x] For each `--invite` it prints `amoeba hub invite`'s output as it is, with no join-line heading; the module docstring says so
+  - [x] `tests/scripts/test_hub_setup.py`: the output holds `invite`'s four lines (from the stubbed command), no join line, and no token or fingerprint (the stub's lines carry neither, and nothing the script prints adds one)
+- [x] **6.2 The door load test**
+  - [x] `tests/load/test_door_load.py`: while the 16 clients call, one thread runs `hub.invite` and `hub.join` for a third machine; it joins, and `MAX_CALL_SECONDS` still holds for every call
+  - [x] Success: checks pass
 
 **Commit**: `feat: print invite's output from hub_setup and join during the door load test`
 

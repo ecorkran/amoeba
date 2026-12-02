@@ -9,9 +9,11 @@ It builds the ``amoeba-hub`` image from this checkout, makes ``~/amoeba-hub/{con
 state,backups}``, writes ``hub.yaml`` (the example with ``address`` set to
 ``<host>:8443``), ``config.yaml`` (``--config``, else Amoeba's starter config) and
 ``compose.yaml``, starts the hub with ``docker compose up -d``, waits for its serving
-line and prints a join line for each ``--invite``. A file that already exists is kept,
-so running it again after ``git pull`` rebuilds the image and restarts the hub on the
-new code, and nothing else changes. The runbook is ``docs/hub-setup.md``.
+line and, for each ``--invite``, prints what ``amoeba hub invite`` printed, as it is:
+the machine's join command and its one-time code, good for ``invite_minutes``. A file
+that already exists is kept, so running it again after ``git pull`` rebuilds the image
+and restarts the hub on the new code, and nothing else changes. The runbook is
+``docs/hub-setup.md``.
 """
 
 from __future__ import annotations
@@ -174,9 +176,6 @@ def setup(host: str, config: Path | None, machines: list[str]) -> None:
     run(["docker", "compose", "up", "-d"], cwd=hub_dir)
     print(wait_for_serving(hub_dir))
     for machine in machines:
-        print(
-            f"join line for {machine} (a credential; run `amoeba join '<line>'` there):"
-        )
         print(invite(hub_dir, machine))
     print(f"open the port if a firewall is on: sudo ufw allow {HUB_PORT}/tcp")
 
