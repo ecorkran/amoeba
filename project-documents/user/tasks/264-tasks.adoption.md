@@ -64,47 +64,52 @@ usageByModel:
 
 ## 0. Setup (effort 1)
 
-- [ ] **0.1 Target, prerequisites and design text**
-  - [ ] Read `cf config get git.integration_branch`; the target is its value, or `main` if empty. `git checkout {target}`. The design and this task file are committed there, with no other uncommitted change
-  - [ ] Confirm the prerequisites: `store/schema/014_sessions_across_machines.sql` exists, `EXPECTED_SCHEMA_VERSION` is 14, `DOOR_VERSION` is 5, and `grep -rn` finds each name in the Context Summary's list
-  - [ ] Update the design text for each difference listed in the Context Summary, in the section it names (D1 to D8, Component Structure, Data Flow, State Management, the Operator Walkthrough, Success Criteria). Note each section touched under this task
-  - [ ] Success: the target is checked out and clean; the design names what this file builds
+- [x] **0.1 Target, prerequisites and design text**
+  - [x] Read `cf config get git.integration_branch`; the target is its value, or `main` if empty. `git checkout {target}`. The design and this task file are committed there, with no other uncommitted change
+  - [x] Confirm the prerequisites: `store/schema/014_sessions_across_machines.sql` exists, `EXPECTED_SCHEMA_VERSION` is 14, `DOOR_VERSION` is 5, and `grep -rn` finds each name in the Context Summary's list
+  - [x] Update the design text for each difference listed in the Context Summary, in the section it names (D1 to D8, Component Structure, Data Flow, State Management, the Operator Walkthrough, Success Criteria). Note each section touched under this task
+  - [x] Success: the target is checked out and clean; the design names what this file builds
+  - Note: design sections updated in `user/slices/264-slice.adoption.md`: Component Structure, Data Flow, State Management, D1, D2, D3, D6, D7, D8, Operator Walkthrough, Success Criteria. The branch was at main's head (`20ff2087`) and clean when 0.1 was verified. The design edits and the 1.x changes are uncommitted now and commit at the task markers.
   - If a prerequisite is missing, write `BLOCKED: <what is missing>` under this task and stop.
-- [ ] **0.2 Branch and baseline**
-  - [ ] `git checkout -b 264-slice.adoption {target}`; if it exists, `git checkout 264-slice.adoption`
-  - [ ] Run the checks once and list, by test name, any failure that is already there before this slice. Do not fix them
-  - [ ] Success: `git branch --show-current` prints the slice branch; the baseline is noted
+- [x] **0.2 Branch and baseline**
+  - [x] `git checkout -b 264-slice.adoption {target}`; if it exists, `git checkout 264-slice.adoption`
+  - [x] Run the checks once and list, by test name, any failure that is already there before this slice. Do not fix them
+  - [x] Success: `git branch --show-current` prints the slice branch; the baseline is noted
+  - Note: baseline before the slice: `ruff format`, `ruff check` and `pyright` clean; `pytest` 6249 passed, no failures.
 
 ## 1. Migration 015, the store tables and the mark's reason (D2, D4, D6; effort 3)
 
-- [ ] **1.1 `store/schema/015_adoption.sql` and the pins**
-  - [ ] Table `adoption`: `adoption_key INTEGER PRIMARY KEY CHECK (adoption_key = 1)` (at most one row, as `closed_mark`), `loaded_sha256 TEXT NOT NULL`, `loaded_at TEXT NOT NULL`, `counts TEXT NOT NULL` (JSON)
-  - [ ] `ALTER TABLE closed_mark ADD COLUMN reason TEXT CHECK (reason IS NULL OR reason IN ('handed_over', 'loading'))`
-  - [ ] `store/vocabulary.py`: `ClosedMarkReason(StrEnum)`, `HANDED_OVER` and `LOADING`. Add `"closed_mark.reason": ClosedMarkReason` to `ENUM_FOR_COLUMN` in `tests/store/test_vocabulary_pinning.py`
-  - [ ] `EXPECTED_SCHEMA_VERSION` becomes 15
-  - [ ] `tests/hub/test_set_aside.py` (about line 368) inserts into `closed_mark` by position (`INSERT INTO closed_mark VALUES (1, 'other:1', ?)`), which fails once the table has four columns. Give it the column list `(mark_key, hub_address, closed_at)`. `tests/store/test_migration_011.py` stops at schema 11 and needs no change
-  - [ ] Pins, updated mechanically: `TABLES` in `tests/store/test_schema.py` gains `adoption`; the table count in `tests/test_contract_docs.py` goes from 20 to 21; `COLUMN_REASONS` in `tests/store/test_schema_holds_no_mirrored_state.py` gets the four `adoption` columns and `closed_mark.reason`, under the reason `closed_mark`'s columns have (ownership)
-  - [ ] `docs/store-contract.md`: migration 015 in the Migrations list, with `EXPECTED_SCHEMA_VERSION` (15); a `### adoption (migration 015, slice 264)` table entry; `closed_mark.reason`, saying that null is read as `handed_over`; the new columns in "Why each column exists"
-- [ ] **1.2 The mark's reason and texts** (D4, D6)
-  - [ ] `REPLACE_CLOSED_MARK` takes the reason as a third parameter. `write_closed_mark(transaction, hub_address, now, reason: ClosedMarkReason)` and `set_aside._write_mark` take it, with no default. `set_aside` passes `HANDED_OVER`. Update every caller and test (`tests/store/test_closed_mark.py` holds the test callers)
-  - [ ] `SELECT_CLOSED_MARK` keeps `hub_address, closed_at`, so `_mark_of` still reads a store from before 015. Add `SELECT_CLOSED_MARK_REASON` (address and reason) for `Store._refuse_if_closed`
-  - [ ] `_refuse_if_closed` raises `LocalStoreClosedError` with one text for each reason. A null reason is `HANDED_OVER`. `HANDED_OVER` names the hub, says `amoeba leave` puts the machine back on this store, and says `amoeba join <line> --set-aside-local` finishes joining. `LOADING` says an adoption is loading into this hub and to run the command again
-  - [ ] Rename `relocate._open_read_only` to `open_read_only` and update its callers. `_mark_of` uses it in place of its own connect
-  - [ ] Add `DELETE_MARK_WITH_REASON` (`DELETE FROM closed_mark WHERE reason = ?`) to `sql_machines.py`, and `clear_loading_mark(path)` in `set_aside.py`, which binds `ClosedMarkReason.LOADING` in one transaction on a plain connection, as `_clear_mark` does. 3.1 and 3.2 use it
-  - [ ] `config/home.py`: `ADOPTION_COPY_FILE_NAME` (`adoption-copy.sqlite3`) and `ADOPTION_UPLOAD_FILE_NAME` (`adoption-upload.sqlite3`). `StateLayout` gains `adoption_copy` and `adoption_upload` under the state home, built in `layout_under`
-  - [ ] Pull the `HubHomeError` raise out of `refuse_joined_or_hub_home` into `refuse_hub_home(layout)` in `operations/state_move.py`, which `refuse_joined_or_hub_home` calls. 6.2 calls it on its own (D1 row 1 comes before row 2)
-- [ ] **1.3 `store/adoption.py`** (D2, D5)
-  - [ ] `TableKind(StrEnum)`: `RECORD`, `HUB_KEPT`, `HUB_EMPTIED`, `FIXED_ROW`. `STORE_TABLES: Final`: a module-level tuple of `(name, kind)` for every table in D2's table, 21 in all. `RECORD_TABLES` and `EMPTIED_TABLES` (record tables plus `sessions`, `call_results`, `adoption`) are derived from it
-  - [ ] Module-level statements built from those constants only: a `SELECT COUNT(*)` for each record table, and a `DELETE` for each emptied table
-  - [ ] `record_counts(transaction) -> dict[str, int]` (every record table, in `STORE_TABLES` order); `non_empty(counts) -> dict[str, int]` (only the tables that have rows); `empty_records(transaction) -> dict[str, int]`. The last runs `PRAGMA defer_foreign_keys = ON`, then every emptied table's `DELETE`, and returns the record tables' counts it deleted. The caller's write transaction holds the lock
-  - [ ] The `adoption` row: `read_adoption(transaction) -> AdoptionRow | None` (SHA-256, time, counts) and the insert statement, which the load runs on a plain connection
-  - [ ] `holds_other_machines(transaction) -> bool`: whether the store holds a machine other than `LOCAL_MACHINE_NAME` (6.2)
-- [ ] **1.4 Store tests**
-  - [ ] `tests/store/schema_14.py` (modeled on `schema_13.py`) and `tests/store/test_migration_015.py`: a schema-14 store migrates and its row counts are unchanged; the `adoption` table is empty; a second `adoption` row is refused; `closed_mark.reason` exists; a mark written before the migration reads as `handed_over`
-  - [ ] `tests/store/test_store_tables.py`: the names in `STORE_TABLES` equal the tables of a freshly migrated store (read from `sqlite_master` in the test only, leaving out names that start with `sqlite_`, as `tests/store/test_schema.py` does); `record_counts` is right on a seeded store; a `sessions` row alone gives `non_empty` nothing; `empty_records` on a fully seeded store (every record table, `sessions`, `call_results`, `adoption`) commits, empties exactly the emptied tables, keeps `machines`, `machine_runs`, `owners` and `schema_meta`, and leaves `PRAGMA foreign_key_check` clean
-  - [ ] Mark texts: a write on a marked store fails with `LocalStoreClosedError`, with the `handed_over` text naming the hub and both commands, and with the `loading` text for `LOADING`. A store set aside by `set_aside` reads as `handed_over`. `_mark_of` reads a schema-14 store's mark
-  - [ ] Note under this task each existing test whose asserted mark text changed (D4)
-  - [ ] Success: checks pass
+- [x] **1.1 `store/schema/015_adoption.sql` and the pins**
+  - [x] Table `adoption`: `adoption_key INTEGER PRIMARY KEY CHECK (adoption_key = 1)` (at most one row, as `closed_mark`), `loaded_sha256 TEXT NOT NULL`, `loaded_at TEXT NOT NULL`, `counts TEXT NOT NULL` (JSON)
+  - [x] `ALTER TABLE closed_mark ADD COLUMN reason TEXT CHECK (reason IS NULL OR reason IN ('handed_over', 'loading'))`
+  - [x] `store/vocabulary.py`: `ClosedMarkReason(StrEnum)`, `HANDED_OVER` and `LOADING`. Add `"closed_mark.reason": ClosedMarkReason` to `ENUM_FOR_COLUMN` in `tests/store/test_vocabulary_pinning.py`
+  - [x] `EXPECTED_SCHEMA_VERSION` becomes 15
+  - [x] `tests/hub/test_set_aside.py` (about line 368) inserts into `closed_mark` by position (`INSERT INTO closed_mark VALUES (1, 'other:1', ?)`), which fails once the table has four columns. Give it the column list `(mark_key, hub_address, closed_at)`. `tests/store/test_migration_011.py` stops at schema 11 and needs no change
+  - [x] Pins, updated mechanically: `TABLES` in `tests/store/test_schema.py` gains `adoption`; the table count in `tests/test_contract_docs.py` goes from 20 to 21; `COLUMN_REASONS` in `tests/store/test_schema_holds_no_mirrored_state.py` gets the four `adoption` columns and `closed_mark.reason`, under the reason `closed_mark`'s columns have (ownership)
+  - [x] `docs/store-contract.md`: migration 015 in the Migrations list, with `EXPECTED_SCHEMA_VERSION` (15); a `### adoption (migration 015, slice 264)` table entry; `closed_mark.reason`, saying that null is read as `handed_over`; the new columns in "Why each column exists"
+  - Note: small conflict, resolved under the Design Rules. `_documented` in `tests/store/test_schema_holds_no_mirrored_state.py` had a regex that rejected digits, so it failed on the `loaded_sha256` column. The regex now allows digits in a column name. `tests/store/schema_11.py`'s `TABLES` gained `adoption`. `tests/hub/test_set_aside.py` got the column list above.
+- [x] **1.2 The mark's reason and texts** (D4, D6)
+  - [x] `REPLACE_CLOSED_MARK` takes the reason as a third parameter. `write_closed_mark(transaction, hub_address, now, reason: ClosedMarkReason)` and `set_aside._write_mark` take it, with no default. `set_aside` passes `HANDED_OVER`. Update every caller and test (`tests/store/test_closed_mark.py` holds the test callers)
+  - [x] `SELECT_CLOSED_MARK` keeps `hub_address, closed_at`, so `_mark_of` still reads a store from before 015. Add `SELECT_CLOSED_MARK_REASON` (address and reason) for `Store._refuse_if_closed`
+  - [x] `_refuse_if_closed` raises `LocalStoreClosedError` with one text for each reason. A null reason is `HANDED_OVER`. `HANDED_OVER` names the hub, says `amoeba leave` puts the machine back on this store, and says `amoeba join <line> --set-aside-local` finishes joining. `LOADING` says an adoption is loading into this hub and to run the command again
+  - [x] Rename `relocate._open_read_only` to `open_read_only` and update its callers. `_mark_of` uses it in place of its own connect
+  - [x] Add `DELETE_MARK_WITH_REASON` (`DELETE FROM closed_mark WHERE reason = ?`) to `sql_machines.py`, and `clear_loading_mark(path)` in `set_aside.py`, which binds `ClosedMarkReason.LOADING` in one transaction on a plain connection, as `_clear_mark` does. 3.1 and 3.2 use it
+  - [x] `config/home.py`: `ADOPTION_COPY_FILE_NAME` (`adoption-copy.sqlite3`) and `ADOPTION_UPLOAD_FILE_NAME` (`adoption-upload.sqlite3`). `StateLayout` gains `adoption_copy` and `adoption_upload` under the state home, built in `layout_under`
+  - [x] Pull the `HubHomeError` raise out of `refuse_joined_or_hub_home` into `refuse_hub_home(layout)` in `operations/state_move.py`, which `refuse_joined_or_hub_home` calls. 6.2 calls it on its own (D1 row 1 comes before row 2)
+  - Note: modules touched: `store/sql_machines.py`, `store/machines.py`, `store/store.py`, `store/set_aside.py`, `store/relocate.py`, `config/home.py`, `operations/state_move.py`.
+- [x] **1.3 `store/adoption.py`** (D2, D5)
+  - [x] `TableKind(StrEnum)`: `RECORD`, `HUB_KEPT`, `HUB_EMPTIED`, `FIXED_ROW`. `STORE_TABLES: Final`: a module-level tuple of `(name, kind)` for every table in D2's table, 21 in all. `RECORD_TABLES` and `EMPTIED_TABLES` (record tables plus `sessions`, `call_results`, `adoption`) are derived from it
+  - [x] Module-level statements built from those constants only: a `SELECT COUNT(*)` for each record table, and a `DELETE` for each emptied table
+  - [x] `record_counts(transaction) -> dict[str, int]` (every record table, in `STORE_TABLES` order); `non_empty(counts) -> dict[str, int]` (only the tables that have rows); `empty_records(transaction) -> dict[str, int]`. The last runs `PRAGMA defer_foreign_keys = ON`, then every emptied table's `DELETE`, and returns the record tables' counts it deleted. The caller's write transaction holds the lock
+  - [x] The `adoption` row: `read_adoption(transaction) -> AdoptionRow | None` (SHA-256, time, counts) and the insert statement, which the load runs on a plain connection
+  - [x] `holds_other_machines(transaction) -> bool`: whether the store holds a machine other than `LOCAL_MACHINE_NAME` (6.2)
+- [x] **1.4 Store tests**
+  - [x] `tests/store/schema_14.py` (modeled on `schema_13.py`) and `tests/store/test_migration_015.py`: a schema-14 store migrates and its row counts are unchanged; the `adoption` table is empty; a second `adoption` row is refused; `closed_mark.reason` exists; a mark written before the migration reads as `handed_over`
+  - [x] `tests/store/test_store_tables.py`: the names in `STORE_TABLES` equal the tables of a freshly migrated store (read from `sqlite_master` in the test only, leaving out names that start with `sqlite_`, as `tests/store/test_schema.py` does); `record_counts` is right on a seeded store; a `sessions` row alone gives `non_empty` nothing; `empty_records` on a fully seeded store (every record table, `sessions`, `call_results`, `adoption`) commits, empties exactly the emptied tables, keeps `machines`, `machine_runs`, `owners` and `schema_meta`, and leaves `PRAGMA foreign_key_check` clean
+  - [x] Mark texts: a write on a marked store fails with `LocalStoreClosedError`, with the `handed_over` text naming the hub and both commands, and with the `loading` text for `LOADING`. A store set aside by `set_aside` reads as `handed_over`. `_mark_of` reads a schema-14 store's mark
+  - [x] Note under this task each existing test whose asserted mark text changed (D4)
+  - [x] Success: checks pass
+  - Note: no existing test's asserted mark text changed. `test_the_message_names_both_ways_out` still passes; only the call arguments changed. Checks: `ruff format`, `ruff check` and `pyright` clean; full `pytest` 6275 passed, plus the one `schema_11` pin fixed afterwards and verified.
 
 **Commit**: `feat: add migration 015, the store table list and the closed mark's reason`
 

@@ -365,7 +365,8 @@ def test_join_with_a_set_aside_and_a_hand_placed_store_is_refused_and_deletes_ne
         for store in (layout.store_path, aside):
             with closing(sqlite3.connect(store)) as connection:
                 connection.execute(
-                    "INSERT INTO closed_mark VALUES (1, 'other:1', ?)",
+                    "INSERT INTO closed_mark (mark_key, hub_address, closed_at) "
+                    "VALUES (1, 'other:1', ?)",
                     (f"t-{store.name}",),
                 )
                 connection.commit()

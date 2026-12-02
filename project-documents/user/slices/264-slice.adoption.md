@@ -76,8 +76,8 @@ Excluded:
 | `amoeba.store` | `schema/015_adoption.sql`, `adoption` (new) | The `adoption` row. `STORE_TABLES`, the one list of table names, with the row counts, the emptiness check and the emptying built from it (D2, D5). |
 | | `sql_machines`, `machines`, `set_aside`, `vocabulary` | The closed mark gets a reason, and its refusal a text for each (D4, D6). |
 | `amoeba.operations` | `adopt_local` (new) | The laptop's side: the checks, the lock, the copy, the mark. |
-| `amoeba.hub` | `adoption` (new), `upload` (new) | `adopt_begin`, the upload route and the load. |
-| | `admin`, `app`, `calls`, `call_work`, `serve` | `empty`. The route is added and `adopt_begin` dispatched. A loading mark left by a crash is cleared at start (D3). |
+| `amoeba.hub` | `adoption` (new), `adoption_load` (new), `upload` (new) | `adopt_begin` and the start's clean-up; the load (D3), in its own module to keep each under 300 lines; the upload route. |
+| | `admin`, `app`, `calls`, `call_work`, `start` | `empty`. The route is added and `adopt_begin` dispatched; `handle_call` takes the paths `adopt_begin` writes to (`AdoptionPaths`), since it knows no path. A loading mark and a left-over upload are cleared in `prepare_start` (D3). |
 | `amoeba.wire` | `protocol`, `times` | `ADOPT_BEGIN_CALL`, the upload path, two header names, three refusal codes, `ADOPT_UPLOAD_SECONDS`, `UPLOAD_IDLE_SECONDS`. |
 | `amoeba.client` | `adopt` (new) | The upload. |
 | `amoeba` (wiring) | `wiring_adopt` (new), `wiring_door` | `wiring_adopt` builds the steps of `adopt`. `leave` deletes a left-over copy. |
@@ -88,8 +88,8 @@ Excluded:
 `amoeba adopt <line>` on the laptop, against an empty hub:
 
 1. **Look at the laptop.** D1's table decides whether to go on. Nothing is written.
-2. **Reach the hub.** Parse the line, fetch and check the certificate, and call `hello` (260 D4). `hello` gives the machine's name.
-3. **Read the config.** Load the local `config.yaml` with the config loader. A file that is missing or does not load stops `adopt` here. A missing file's message names `amoeba init`, which writes one.
+2. **Read the config.** Parse the line, then load the local `config.yaml` with the config loader. A file that is missing or does not load stops `adopt` here, before the hub is called. A missing file's message names `amoeba init`, which writes one.
+3. **Reach the hub.** Fetch and check the certificate, and call `hello` (260 D4). `hello` gives the machine's name. `client.join.join` does this, and steps 4 to 8 run as its `between` step, with a probe client file as `hello` has.
 4. **Begin.** `adopt_begin` carries this release's schema version and the config text. The hub refuses unless it is empty and at the same schema, then writes the config (D2). This is the early refusal, made before the laptop's store is opened.
 5. **Open.** Test that the store file exists, then open it with the local opener, as any command on this machine does. That migrates it and names its members (it calls `cf`). Refuse a store that holds more than the `local` machine.
 6. **Lock, count, copy.** Take the store's write lock on one connection and hold it. Count the rows of every record table (D2). On a second, read-only connection, copy the store with SQLite's backup call to `<state home>/adoption-copy.sqlite3`, mode `0600`, and take the file's SHA-256. Tried on 20261120 with Python 3.13.7 and SQLite 3.50.4: the second connection copies every committed row while the first holds the lock. A test pins it.
@@ -110,7 +110,7 @@ A failure before the hub has loaded rolls the lock's transaction back and delete
 | The loading mark | The hub store's `closed_mark`, reason `loading` | Gone with the copy that replaces the store. Cleared when a load fails, and at hub start |
 | The `adoption` row | The hub's store, one row | `amoeba hub empty` deletes it. Otherwise kept: it says where the store came from |
 | A hub loaded by an adoption that never switched | The hub's store | `amoeba hub empty --yes`, then `adopt` again (D1, D5) |
-| A saved certificate with no client file | Client state directory (260 D1), after a failed `adopt` | Overwritten by the next `adopt` or `join`; deleted by `leave` |
+| A saved certificate with no client file | Client state directory (260 D1), after an `adopt` that was killed. `join` removes it when `adopt` fails | Overwritten by the next `adopt` or `join`; deleted by `leave` |
 | The laptop's `config.yaml` after adoption | Client config directory, unchanged | Not read while the machine is joined. Read again after `leave` |
 
 ## Technical Decisions
@@ -128,6 +128,8 @@ Status: decided
 | 4 | A store with the closed mark | Rejected as `store_closed`, naming the hub in the mark. `amoeba join <line> --set-aside-local` finishes joining that hub (260 D4); `amoeba leave` goes back to the store |
 | 5 | A store with no mark | The full flow in Data Flow |
 
+Only write transactions check the mark; `Store.read()` does not. So after a cut past the mark, every write on the laptop names the hub, and a read still shows the store as it was handed over.
+
 The mark is read on a read-only connection (`relocate._open_read_only`, renamed `open_read_only`), which makes no schema check and never creates a file. A store with no `closed_mark` table has no mark.
 
 Rejected is exit 1, and a rejection's result carries a `code`. A hub that cannot be reached, a local `config.yaml` that is missing or does not load, and a file the laptop cannot write are operational errors, exit 3.
@@ -144,7 +146,7 @@ Rejected is exit 1, and a rejection's result carries a `code`. A hub that cannot
 | Before the hub loaded | On its own store, unchanged | Empty | Run `adopt` again |
 | The upload's reply was lost | On its own store, lock still held | Loaded | The client's retry sends the same file. The hub knows it by its SHA-256 and answers `loaded` again without loading (D3). `adopt` goes on |
 | `adopt` was killed after the hub loaded, before the mark | On its own store, unchanged | Loaded | `adopt` again is refused as `hub_not_empty`. `amoeba hub empty --yes`, then `adopt` again |
-| `adopt` was killed after the mark, before the client file | Row 4: every command fails naming the hub | Loaded | `amoeba join <line> --set-aside-local` finishes it, or `amoeba leave` goes back |
+| `adopt` was killed after the mark, before the client file | Row 4: every write fails naming the hub; a read (`list`, the stand-in hook) still shows the store as it was handed over | Loaded | `amoeba join <line> --set-aside-local` finishes it, or `amoeba leave` goes back |
 
 The third row is the price of the cut. It needs the command to be killed in the moment between the hub's reply and the laptop's commit, and it costs two commands. The 20261127 design avoided it with an adoption id, a content digest and four rules for a second load.
 
@@ -188,7 +190,7 @@ New refusal codes in `RefusalCode`, with their statuses in `REFUSAL_STATUS`: `hu
 | Case | The hub |
 |---|---|
 | No `Content-Length`, or a missing header | Refuses as `malformed_call` before reading the body |
-| Another upload is in progress (one in-process flag) | Refuses as `hub_error`, saying an adoption is loading, without reading the body |
+| Another upload is in progress (one in-process flag) | Waits for it, up to `upload_seconds`, so a retry is not refused by its own first attempt. Once it holds the flag it answers `loaded` from the `HEADER_STORE_SHA256` value when the `adoption` row holds it, before reading the body. It refuses as `hub_error`, saying an adoption is loading, only when the wait runs out |
 | The connection closes before `Content-Length` bytes arrive | Deletes the partial file and logs one line. The client sees no reply and retries |
 | No body bytes arrive for `UPLOAD_IDLE_SECONDS` (30) | Closes the connection, deletes the partial file and logs one line |
 | The disk fills while the body, the prepared copy or the store is written | Refuses as `hub_error` with the operating system's message and the path. The hub's store is untouched. The exit is freeing space |
@@ -202,7 +204,7 @@ Status: decided
 The hub's store is replaced whole, in one SQLite backup call.
 
 1. Write the body to `adoption-upload.sqlite3` and check its SHA-256.
-2. **A repeat.** When the hub's `adoption` row holds this SHA-256, answer `loaded` with the stored counts and load nothing.
+2. **A repeat.** When the hub's `adoption` row holds this SHA-256, answer `loaded` with the stored counts and load nothing. The route makes this check once it holds the upload flag, from the header's value before it reads the body (D2); `load` makes it again.
 3. In one write transaction on the hub's store: refuse unless it is empty (D2), read the hub's machines, set the loading mark, and commit.
 4. Prepare the upload, in one transaction on that file:
    - delete every row of its `sessions`, `machine_runs` and `call_results`, which describe programs on the laptop;
@@ -215,7 +217,7 @@ The hub's store is replaced whole, in one SQLite backup call.
 
 Step 6 was tried on 20261120 with Python 3.13.7 and SQLite 3.50.4, with the destination in WAL mode and other connections open on it. The copy lands as one transaction: a writer that arrived during it waited and then saw the new rows, a reader inside a transaction kept its old view until it ended, and the `AUTOINCREMENT` counters came with the copy. `tests/hub/test_adoption_load.py` pins this.
 
-**The loading mark.** Between the read in step 3 and the copy in step 6, a write to the hub's store would be removed by the copy. That includes a `hub rm-machine` or a re-invite, whose old token would work again. So step 3 sets 260's closed mark on the hub's store, with the reason `loading` (D6). Every write transaction checks the mark right after it takes the lock (260 D4), in the serving process and in an admin command alike, and fails saying an adoption is loading. A call is refused as `hub_error`; an admin command exits 3. Either is run again. A hub that crashes between steps 3 and 6 leaves the mark set, and `amoeba hub serve` clears a `loading` mark when it starts, since no load can be running then.
+**The loading mark.** Between the read in step 3 and the copy in step 6, a write to the hub's store would be removed by the copy. That includes a `hub rm-machine` or a re-invite, whose old token would work again. So step 3 sets 260's closed mark on the hub's store, with the reason `loading` (D6). Every write transaction checks the mark right after it takes the lock (260 D4), in the serving process and in an admin command alike, and fails saying an adoption is loading. A call is refused as `hub_error`; an admin command exits 3. Either is run again. A hub that crashes between steps 3 and 6 leaves the mark set, and `amoeba hub serve` clears a `loading` mark, and deletes a left-over upload, when it starts (`hub/start.py::prepare_start`, after the store is opened and migrated), since no load can be running then.
 
 The load takes well under a second for a store the size of the PM's (280 KB on 20261129). A tick that arrives while the mark is set is refused at once, not held, and is a skipped tick (263 D4).
 
@@ -262,7 +264,7 @@ Status: decided
 
 `015_adoption.sql` adds one table, `adoption`, holding at most one row: `loaded_sha256` (text), `loaded_at`, and `counts` (the JSON the load answered with). A local store's is always empty; only a load writes it.
 
-`closed_mark` gains `reason`, nullable text, one of `handed_over` and `loading`, pinned to an enum in `store/vocabulary.py` by the vocabulary test. A row written before this migration has no reason and is read as `handed_over`, which is what every mark before this slice meant. `REPLACE_CLOSED_MARK` and its writers (`write_closed_mark` in `store/machines.py`, `_write_mark` in `store/set_aside.py`) take the reason.
+`closed_mark` gains `reason`, nullable text, one of `handed_over` and `loading`, pinned to the enum `ClosedMarkReason` in `store/vocabulary.py` by the vocabulary test (`ClosedReason` there is a question's). A row written before this migration has no reason and is read as `handed_over`, which is what every mark before this slice meant. `SELECT_CLOSED_MARK` keeps its two columns, because `set_aside._mark_of` reads a store set aside by an older release on a read-only connection with no migration; a new `SELECT_CLOSED_MARK_REASON` is read only by `Store._refuse_if_closed`, which runs on a migrated store. `REPLACE_CLOSED_MARK` and its writers (`write_closed_mark` in `store/machines.py`, `_write_mark` in `store/set_aside.py`) take the reason.
 
 `EXPECTED_SCHEMA_VERSION` becomes 15. The migration runs on a hub at its next start, with the hub's own backup before it (260 D15), and on a local store at its next command, with the release script's backup before it as for every migration.
 
@@ -271,14 +273,14 @@ Status: decided
 
 `gather_standing` in `cli/stand_in_command.py` opens the local store and reads the standing answers from it. A joined machine has no local store in use, so the hook reads nothing there, or fails on a marked store.
 
-It calls the `list` operation's standing view through `wiring.invoke` instead, as the CLI's `amoeba list standing` does, with `after_step=False` so that the hook starts no clean-up or waiting work. That goes to the hub on a joined machine and to the local store on one that is not. The result is a `StandingView`; the hook builds the same `- [reach] text` line from each row's `reach` and `text`, and the view leaves withdrawn answers out unless asked. A hub that cannot be reached gives the line the hook already prints when the store cannot be read, with the error's text, and the hook goes on without standing answers, as it does today for a store it cannot read. A rejected result is handled the same way.
+It calls the `list` operation's standing view through `wiring.invoke` instead, as the CLI's `amoeba list standing` does, with `after_step=False` so that the hook starts no clean-up or waiting work. That goes to the hub on a joined machine and to the local store on one that is not. `list` needs a directory, so `gather_standing` takes the hook's `cwd`. `wiring.invoke` gains a `door_times` keyword that it passes to `client.call`, and the hook passes `TICK_TIMES` (one attempt, at most `TICK_BOUND_SECONDS`), so a dead hub cannot push the hook past its 120-second limit. The result is a `StandingView`; the hook builds the same `- [reach] text` line from each row's `reach` and `text`, and the view leaves withdrawn answers out unless asked. A hub that cannot be reached gives the line the hook already prints when the store cannot be read, with the error's text, and the hook goes on without standing answers, as it does today for a store it cannot read. A rejected result is handled the same way.
 
 ### D8 — Tests
 Status: decided
 
 Adoption's tests are in `tests/hub/test_adopt*.py`, on a fixture laptop home (`tests/laptop_home.py`): a store seeded with `tests/store/seed.py`, with members, questions, answers, a note and a request, wakes and standing answers, a `config.yaml` copied from `config/starter_config.yaml`, and no client file. The hub is 260's in-process hub.
 
-A cut is made with a hook on `adopt_local` (`AdoptHooks`, the pattern of 260's `DoorHooks`): after the upload's reply and after the mark. The load takes `LoadHooks` the same way: after the loading mark is set.
+A cut is made with a hook on `adopt_local` (`AdoptHooks`, the pattern of 260's `DoorHooks`): after the upload's reply and after the mark. The load takes `LoadHooks` the same way: `after_loading_mark`, `before_copy` (between steps 5 and 6, so a writer can wait on the copy) and `before_reply` (so a test can lose the upload's reply after the load). The upload route takes `UploadHooks.after_chunk`, so a test can make the hub read slowly.
 
 `tests/load/test_no_cf_under_write_lock.py` gains a case for `adopt`: every `cf` call is made with no write lock held. The door load test (260 D18) runs unchanged.
 
@@ -350,7 +352,7 @@ Migration 015 as in D6. `tests/store/test_migration_015.py` covers a schema-14 f
 - A command that was waiting on the store's lock when it was handed over fails its write with `LocalStoreClosedError` naming the hub, and the store's counts do not change.
 - The upload's reply is lost and the client's retry sends the file again: the hub answers `loaded`, loads once, and `adopt` finishes.
 - `adopt` cut off after the upload's reply: the laptop is unmarked and works on its own store, and `adopt` again is refused as `hub_not_empty`. After `amoeba hub empty --yes` the same `adopt` adopts, and the hub holds one copy of the data, with a row written locally between the attempts in it.
-- `adopt` cut off after the mark: every command names the hub. `join <line> --set-aside-local` leaves the machine joined with the hub's records, and in a second run `leave` puts it back on its own store.
+- `adopt` cut off after the mark: every write names the hub, and `list` still reads the store as it was handed over. `join <line> --set-aside-local` leaves the machine joined with the hub's records, and in a second run `leave` puts it back on its own store.
 - An upload cut off partway, and one that sends nothing for `UPLOAD_IDLE_SECONDS`, each leave no file on the hub and the hub's store as it was. A full disk is refused as `hub_error` with the store as it was. An attempt still sending after `ADOPT_UPLOAD_SECONDS` (set small by the test) is stopped by the client, and `adopt` fails with the store's size and the time allowed, with the lock released and nothing marked.
 - An upload with a wrong SHA-256 or a wrong count is refused as `copy_damaged`, and one whose count header names an unknown table or lacks one as `malformed_call`; the hub's store is as it was. A call from another machine during a load is refused and nothing of it is stored. A `hub rm-machine` during a load is refused, and a hub started with a `loading` mark clears it. A tick during a slow upload is answered inside the load test's 2 seconds.
 - The hub with no `config.yaml` gets the laptop's (`written`); one with a different file has it replaced (`replaced`); the same call again says `same`. The laptop's file is not changed.
@@ -441,7 +443,7 @@ Done as the PM running it, from a laptop with a local store to a laptop that is 
 - **The hub is not empty.** Refused before the laptop's store is opened, with what the hub holds. Keep the hub's records with `join --set-aside-local`, or the laptop's with `amoeba hub empty --yes` on the hub machine and `adopt` again.
 - **The hub is on another release.** Refused as `schema_differs`, with both versions and which side to upgrade.
 - **The hub cannot be reached.** The error names the address. Nothing changed. Run it again.
-- **`cf` fails while the members are named.** Exit 3 before anything is sent. Run it again.
+- **`cf` fails while the members are named.** Exit 3 before the store is copied or anything is uploaded. The hub may hold the laptop's `config.yaml` by then, which changes nothing on an empty hub. Run it again.
 - **The laptop's or the hub's disk is full.** Exit 3, or refused, with the path. The partial file is deleted. Free space and run again.
 - **The upload stalls, drops, or is too slow.** The hub deletes what it received. The laptop retries, then fails naming the address, or the size and the time allowed. Nothing is marked. Run it again on a better connection.
 - **`hub rm-machine` or `hub invite` is run during a load.** It fails saying an adoption is loading. Run it again; the load takes under a second.
@@ -451,7 +453,7 @@ Done as the PM running it, from a laptop with a local store to a laptop that is 
 **Cut off partway**
 
 - **Killed after the hub loaded, before the mark.** The laptop is still on its own store and works. `adopt` again is refused as `hub_not_empty`. On the hub machine `amoeba hub empty --yes`, then `adopt` again.
-- **Killed after the mark, before the client file.** Every command on the laptop fails naming the hub and the two commands that end it: `amoeba join <line> --set-aside-local` finishes, `amoeba leave` goes back.
+- **Killed after the mark, before the client file.** Every write on the laptop fails naming the hub and the two commands that end it (a read such as `list` still shows the store as it was handed over): `amoeba join <line> --set-aside-local` finishes, `amoeba leave` goes back.
 
 **As a client, and going back**
 

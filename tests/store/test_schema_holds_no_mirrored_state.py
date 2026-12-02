@@ -203,6 +203,11 @@ COLUMN_REASONS: Final[dict[str, frozenset[str]]] = {
             "closed_mark.closed_at",
             "closed_mark.hub_address",
             "closed_mark.mark_key",
+            "closed_mark.reason",
+            "adoption.adoption_key",
+            "adoption.counts",
+            "adoption.loaded_at",
+            "adoption.loaded_sha256",
             "deliveries.owner_id",
             "dependency_pairs.owner_id",
             "machines.client_version",
@@ -292,4 +297,4 @@ def _documented(text: str, reason: str) -> frozenset[str]:
         rf"^- \*\*{reason}\*\*:(.*?)(?:\n\n|\n- \*\*|\Z)", text, re.S | re.M
     )
     assert match is not None, f"the store contract has no {reason!r} item"
-    return frozenset(re.findall(r"`([a-z_]+\.[a-z_]+)`", match.group(1)))
+    return frozenset(re.findall(r"`([a-z_]+\.[a-z_0-9]+)`", match.group(1)))

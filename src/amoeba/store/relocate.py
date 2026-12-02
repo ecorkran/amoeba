@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 SIDECAR_SUFFIXES: Final = ("-wal", "-shm")
 
 
-def _open_read_only(path: Path) -> sqlite3.Connection:
+def open_read_only(path: Path) -> sqlite3.Connection:
     """A connection that cannot write ``path`` and never creates it."""
     return sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True)
 
@@ -148,8 +148,8 @@ def compare_stores(old: Path, new: Path, old_prefix: str, new_prefix: str) -> No
     """
     try:
         with (
-            closing(_open_read_only(old)) as source,
-            closing(_open_read_only(new)) as other,
+            closing(open_read_only(old)) as source,
+            closing(open_read_only(new)) as other,
         ):
             _check_copy(source, other, old_prefix)
             _check_same_content(source, other, old_prefix, new_prefix)
@@ -163,7 +163,7 @@ def summarize_store(path: Path) -> str:
     one line for a message to a person. Unreadable stores are described, not raised.
     """
     try:
-        with closing(_open_read_only(path)) as connection:
+        with closing(open_read_only(path)) as connection:
             counts = ", ".join(
                 f"{table}={_scalar(connection, sql.count_rows(table))}"
                 for table in _table_names(connection)
@@ -186,7 +186,7 @@ def verify_copy(old: Path, new: Path, old_prefix: str) -> None:
     """
     try:
         with (
-            closing(_open_read_only(old)) as source,
+            closing(open_read_only(old)) as source,
             closing(sqlite3.connect(new)) as copy,
         ):
             _check_copy(source, copy, old_prefix)
@@ -208,7 +208,7 @@ def backup_store(old: Path, new: Path) -> None:
     The one copy the state move, the set-aside of a local store and a hub backup share.
     """
     with (
-        closing(_open_read_only(old)) as source,
+        closing(open_read_only(old)) as source,
         closing(sqlite3.connect(new)) as target,
     ):
         source.backup(target)

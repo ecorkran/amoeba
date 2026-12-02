@@ -1,0 +1,144 @@
+"""The store's table list, and what adoption and `hub empty` do with it (slice 264).
+
+``STORE_TABLES`` names every table of the store once, with its kind. The counts, the
+emptiness check and the emptying are all built from it, so their SQL composes from
+module-level constants only: no table name is read from ``sqlite_master`` or from a
+request and put into SQL. A test asserts the tuple holds exactly the tables of a
+freshly migrated store, so a table a later migration adds fails that test until it
+is listed here.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import TYPE_CHECKING, Final
+
+from amoeba.store.machines import LOCAL_MACHINE_NAME
+from amoeba.store.row_values import text
+
+if TYPE_CHECKING:
+    from amoeba.store.store import Transaction
+
+
+class TableKind(StrEnum):
+    """What a table holds, for adoption's emptiness check and `hub empty` (D2)."""
+
+    #: The PM's records: counted, must be empty before a load, emptied by `hub empty`.
+    RECORD = "record"
+    #: The hub's own and kept by `hub empty`: machines, their runs, the closed mark.
+    HUB_KEPT = "hub_kept"
+    #: The hub's own and emptied with the records: a session refers to a member.
+    HUB_EMPTIED = "hub_emptied"
+    #: One fixed row, never counted and never emptied.
+    FIXED_ROW = "fixed_row"
+
+
+STORE_TABLES: Final[tuple[tuple[str, TableKind], ...]] = (
+    ("programs", TableKind.RECORD),
+    ("members", TableKind.RECORD),
+    ("checkouts", TableKind.RECORD),
+    ("dependency_pairs", TableKind.RECORD),
+    ("releases", TableKind.RECORD),
+    ("questions", TableKind.RECORD),
+    ("answers", TableKind.RECORD),
+    ("standing_answers", TableKind.RECORD),
+    ("messages", TableKind.RECORD),
+    ("deliveries", TableKind.RECORD),
+    ("message_rejections", TableKind.RECORD),
+    ("wakes", TableKind.RECORD),
+    ("machines", TableKind.HUB_KEPT),
+    ("machine_runs", TableKind.HUB_KEPT),
+    ("closed_mark", TableKind.HUB_KEPT),
+    ("sessions", TableKind.HUB_EMPTIED),
+    ("call_results", TableKind.HUB_EMPTIED),
+    ("adoption", TableKind.HUB_EMPTIED),
+    ("schema_meta", TableKind.FIXED_ROW),
+    ("owners", TableKind.FIXED_ROW),
+    ("pm_marker", TableKind.FIXED_ROW),
+)
+
+RECORD_TABLES: Final = tuple(
+    name for name, kind in STORE_TABLES if kind is TableKind.RECORD
+)
+#: Deleted by `hub empty`: the records, and the hub's own tables that refer to them.
+EMPTIED_TABLES: Final = tuple(
+    name
+    for name, kind in STORE_TABLES
+    if kind in (TableKind.RECORD, TableKind.HUB_EMPTIED)
+)
+
+# Built from the constants above only; no value or request text enters them.
+COUNT_STATEMENTS: Final = {
+    name: f"SELECT COUNT(*) FROM {name}" for name in RECORD_TABLES
+}
+DELETE_STATEMENTS: Final = {name: f"DELETE FROM {name}" for name in EMPTIED_TABLES}
+#: Foreign keys are checked once, at the commit, so the deletes need no order.
+DEFER_FOREIGN_KEYS: Final = "PRAGMA defer_foreign_keys = ON"
+
+SELECT_ADOPTION: Final = (
+    "SELECT loaded_sha256, loaded_at, counts FROM adoption WHERE adoption_key = 1"
+)
+# Parameters: SHA-256, time, counts JSON. Run by the load on a plain connection.
+INSERT_ADOPTION: Final = (
+    "INSERT INTO adoption (adoption_key, loaded_sha256, loaded_at, counts) "
+    "VALUES (1, ?, ?, ?)"
+)
+SELECT_OTHER_MACHINE: Final = "SELECT 1 FROM machines WHERE name <> ? LIMIT 1"
+
+
+@dataclass(frozen=True)
+class AdoptionRow:
+    """The one `adoption` row: what a hub loaded, and when."""
+
+    loaded_sha256: str
+    loaded_at: str
+    counts: dict[str, int]
+
+
+def record_counts(transaction: Transaction) -> dict[str, int]:
+    """The row count of every record table, in ``STORE_TABLES`` order."""
+    return {
+        name: int(transaction.execute(statement).fetchone()[0])
+        for name, statement in COUNT_STATEMENTS.items()
+    }
+
+
+def non_empty(counts: dict[str, int]) -> dict[str, int]:
+    """Only the tables that have rows."""
+    return {name: count for name, count in counts.items() if count > 0}
+
+
+def empty_records(transaction: Transaction) -> dict[str, int]:
+    """Delete every row of every emptied table, in the caller's write transaction.
+
+    Returns the record tables' counts it deleted. The foreign-key check is deferred
+    to the commit, so the order of the deletes does not matter: every table that
+    refers to a record table is emptied in the same transaction (264 D5).
+    """
+    deleted = record_counts(transaction)
+    transaction.execute(DEFER_FOREIGN_KEYS)
+    for statement in DELETE_STATEMENTS.values():
+        transaction.execute(statement)
+    return deleted
+
+
+def read_adoption(transaction: Transaction) -> AdoptionRow | None:
+    """The `adoption` row, or ``None`` when no adoption was loaded."""
+    row = transaction.execute(SELECT_ADOPTION).fetchone()
+    if row is None:
+        return None
+    counts = json.loads(text(row[2], "adoption.counts"))
+    return AdoptionRow(
+        loaded_sha256=text(row[0], "adoption.loaded_sha256"),
+        loaded_at=text(row[1], "adoption.loaded_at"),
+        counts={str(name): int(count) for name, count in counts.items()},
+    )
+
+
+def holds_other_machines(transaction: Transaction) -> bool:
+    """Whether the store holds a machine other than ``local``: a hub's store, or one
+    that was joined, and not a laptop's to adopt (D1, Data Flow step 5)."""
+    row = transaction.execute(SELECT_OTHER_MACHINE, (LOCAL_MACHINE_NAME,)).fetchone()
+    return row is not None

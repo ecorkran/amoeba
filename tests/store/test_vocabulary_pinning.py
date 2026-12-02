@@ -16,6 +16,7 @@ import pytest
 
 from amoeba.answering.values import AnsweredBy
 from amoeba.store.vocabulary import (
+    ClosedMarkReason,
     ClosedReason,
     ConsumedMode,
     DeliveryEvent,
@@ -50,6 +51,7 @@ ENUM_FOR_COLUMN: dict[str, type[StrEnum]] = {
     "answers.answered_by": AnsweredBy,
     "answers.resume_outcome": ResumeOutcome,
     "questions.closed_reason": ClosedReason,
+    "closed_mark.reason": ClosedMarkReason,
     "answers.via": Door,
     "members.rules_from": RulesFrom,
     "messages.kind": MessageKind,

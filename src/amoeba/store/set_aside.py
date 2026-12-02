@@ -17,8 +17,9 @@ from typing import Final
 
 from amoeba.store import sql, sql_machines
 from amoeba.store.errors import StoreRelocateError
-from amoeba.store.relocate import SIDECAR_SUFFIXES, backup_store
+from amoeba.store.relocate import SIDECAR_SUFFIXES, backup_store, open_read_only
 from amoeba.store.row_values import encode_timestamp
+from amoeba.store.vocabulary import ClosedMarkReason
 
 #: Between the store's file name and the stamp: ``amoeba.sqlite3.set-aside-<stamp>``.
 SET_ASIDE_MARKER: Final = ".set-aside-"
@@ -105,9 +106,7 @@ def _mark_of(path: Path) -> tuple[str, str] | None:
     """The closed mark's ``(address, time)`` in the store at ``path``, read on a
     read-only plain connection. A store with no ``closed_mark`` table has none."""
     try:
-        with closing(
-            sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True)
-        ) as connection:
+        with closing(open_read_only(path)) as connection:
             row = connection.execute(sql_machines.SELECT_CLOSED_MARK).fetchone()
     except sqlite3.OperationalError as error:
         if "no such table" in str(error):
@@ -127,13 +126,16 @@ def same_mark(path_a: Path, path_b: Path) -> bool:
     return mark_a is not None and mark_a == mark_b
 
 
-def _write_mark(store_path: Path, hub_address: str, now: datetime) -> None:
+def _write_mark(
+    store_path: Path, hub_address: str, now: datetime, reason: ClosedMarkReason
+) -> None:
     """Step 1: the mark, on a plain connection (which makes no mark check), in one
     committed transaction, replacing any mark already there."""
     with closing(sqlite3.connect(store_path, isolation_level=None)) as connection:
         connection.execute(sql.BEGIN_IMMEDIATE)
         connection.execute(
-            sql_machines.REPLACE_CLOSED_MARK, (hub_address, encode_timestamp(now))
+            sql_machines.REPLACE_CLOSED_MARK,
+            (hub_address, encode_timestamp(now), reason.value),
         )
         connection.execute(sql.COMMIT)
 
@@ -168,7 +170,7 @@ def set_aside(
         _delete_store(store_path)
         return aside
     try:
-        _write_mark(store_path, hub_address, now)
+        _write_mark(store_path, hub_address, now, ClosedMarkReason.HANDED_OVER)
     except sqlite3.Error as error:
         raise StoreRelocateError(f"cannot mark {store_path}: {error}") from error
     _call(hooks.after_mark)
@@ -197,6 +199,18 @@ def _clear_mark(path: Path) -> None:
     with closing(sqlite3.connect(path, isolation_level=None)) as connection:
         connection.execute(sql.BEGIN_IMMEDIATE)
         connection.execute(sql_machines.DELETE_CLOSED_MARK)
+        connection.execute(sql.COMMIT)
+
+
+def clear_loading_mark(path: Path) -> None:
+    """Delete a ``loading`` mark in one transaction on a plain connection (a store
+    write would be refused by the mark it clears), leaving a ``handed_over`` mark
+    alone. Used by a failed load and at a hub's start (264 D3)."""
+    with closing(sqlite3.connect(path, isolation_level=None)) as connection:
+        connection.execute(sql.BEGIN_IMMEDIATE)
+        connection.execute(
+            sql_machines.DELETE_MARK_WITH_REASON, (ClosedMarkReason.LOADING.value,)
+        )
         connection.execute(sql.COMMIT)
 
 

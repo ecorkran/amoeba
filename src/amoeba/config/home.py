@@ -52,6 +52,10 @@ PINNED_CERT_FILE_NAME: Final = "pinned-hub-cert.pem"
 #: The hub's own certificate and key (hub state home).
 HUB_CERT_FILE_NAME: Final = "hub-cert.pem"
 HUB_KEY_FILE_NAME: Final = "hub-key.pem"
+#: The copy of the local store `adopt` uploads (laptop state home, mode 0600).
+ADOPTION_COPY_FILE_NAME: Final = "adoption-copy.sqlite3"
+#: The store a hub is receiving from `adopt` (hub state home, mode 0600).
+ADOPTION_UPLOAD_FILE_NAME: Final = "adoption-upload.sqlite3"
 #: The hub's rotating log: ``<logs>/hub/hub.log``.
 HUB_LOG_DIR_NAME: Final = "hub"
 HUB_LOG_FILE_NAME: Final = "hub.log"
@@ -255,6 +259,10 @@ class StateLayout:
     hub_cert: Path
     hub_key: Path
     hub_log: Path
+    #: The copy `adopt` sends (laptop state home) and the upload a hub receives (hub
+    #: state home); each is deleted when the adoption ends (264 D2, D3).
+    adoption_copy: Path
+    adoption_upload: Path
 
 
 def layout_under(state: Path, config: Path, legacy_home: Path | None) -> StateLayout:
@@ -274,6 +282,8 @@ def layout_under(state: Path, config: Path, legacy_home: Path | None) -> StateLa
         hub_cert=state / HUB_CERT_FILE_NAME,
         hub_key=state / HUB_KEY_FILE_NAME,
         hub_log=logs / HUB_LOG_DIR_NAME / HUB_LOG_FILE_NAME,
+        adoption_copy=state / ADOPTION_COPY_FILE_NAME,
+        adoption_upload=state / ADOPTION_UPLOAD_FILE_NAME,
     )
 
 

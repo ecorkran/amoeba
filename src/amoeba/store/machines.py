@@ -22,6 +22,7 @@ from amoeba.store.row_values import (
     optional_timestamp,
     text,
 )
+from amoeba.store.vocabulary import ClosedMarkReason
 
 if TYPE_CHECKING:
     from amoeba.store.store import Store, Transaction
@@ -167,15 +168,19 @@ def give_old_rows_the_machine(store: Store, machine: ActingMachine) -> bool:
 
 
 def write_closed_mark(
-    transaction: Transaction, hub_address: str, now: datetime
+    transaction: Transaction,
+    hub_address: str,
+    now: datetime,
+    reason: ClosedMarkReason,
 ) -> None:
-    """Set the closed mark, replacing any mark already there (D4).
+    """Set the closed mark with its reason, replacing any mark already there (D4).
 
     From the commit of this transaction no connection can write to the store: every
     write transaction reads the mark first.
     """
     transaction.execute(
-        sql_machines.REPLACE_CLOSED_MARK, (hub_address, encode_timestamp(now))
+        sql_machines.REPLACE_CLOSED_MARK,
+        (hub_address, encode_timestamp(now), reason.value),
     )
 
 

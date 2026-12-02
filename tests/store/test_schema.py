@@ -43,6 +43,7 @@ TABLES = {
     "closed_mark",
     "checkouts",
     "machine_runs",
+    "adoption",
 }
 
 

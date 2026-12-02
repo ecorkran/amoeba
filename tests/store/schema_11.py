@@ -115,6 +115,7 @@ def build_schema_11_store(path: Path, members: Sequence[OldMember]) -> None:
 #: Every table of schemas 11 and 12, so the count statements below are built from
 #: constants only (no table name comes from the database).
 TABLES: Final = (
+    "adoption",
     "answers",
     "call_results",
     "checkouts",

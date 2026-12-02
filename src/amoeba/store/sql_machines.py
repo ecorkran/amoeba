@@ -15,13 +15,19 @@ INSERT_MACHINE_NO_TOKEN: Final = (
     "INSERT INTO machines (name, owner_id, token_hash, created_at) "
     "VALUES (?, ?, NULL, ?)"
 )
+# Two columns only: `set_aside._mark_of` reads a store set aside by an older release
+# on a read-only connection with no migration, so there is no `reason` column yet.
 SELECT_CLOSED_MARK: Final = "SELECT hub_address, closed_at FROM closed_mark"
-# Parameters: hub address, time. The one row has the fixed key 1 (D12).
+# Read only by `Store._refuse_if_closed`, which runs on a migrated store (264 D6).
+SELECT_CLOSED_MARK_REASON: Final = "SELECT hub_address, reason FROM closed_mark"
+# Parameters: hub address, time, reason. The one row has the fixed key 1 (D12).
 REPLACE_CLOSED_MARK: Final = (
-    "INSERT OR REPLACE INTO closed_mark (mark_key, hub_address, closed_at) "
-    "VALUES (1, ?, ?)"
+    "INSERT OR REPLACE INTO closed_mark (mark_key, hub_address, closed_at, reason) "
+    "VALUES (1, ?, ?, ?)"
 )
 DELETE_CLOSED_MARK: Final = "DELETE FROM closed_mark"
+# Parameters: reason. Clears only a mark of that reason (264 D3).
+DELETE_MARK_WITH_REASON: Final = "DELETE FROM closed_mark WHERE reason = ?"
 
 # --- machines with a token (slice 260, D3, D8, D13) -----------------------------
 
