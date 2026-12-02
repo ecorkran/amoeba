@@ -213,7 +213,7 @@ The switch from line to code is one commit: `invite` stops making a token in the
 - [ ] **5.1 `admin.invite` makes a code (D3, D8)**
   - [ ] Order: check the name, open the store, read `hub.yaml` and the certificate, `new_code()`, `derive_key` (before any transaction, so no lock is held during the stretch), then one `store.write()` with `set_invite` and `now + invite_minutes`
   - [ ] `Invited(machine, is_new, address, code, expires_at, minutes)`; the code is formatted and stored nowhere. Delete `invite_machine` and `SET_TOKEN_HASH` if nothing else uses it
-  - [ ] `_run_invite` prints D8's four lines (minutes with `:g`; `(new)` or `(its old token has ended)`); JSON `{"machine", "new", "address", "code", "expires_at"}`
+  - [ ] `_run_invite` prints D8's four lines (minutes with `:g`; `(new)` or `(any earlier token or code has ended)`); JSON `{"machine", "new", "address", "code", "expires_at"}`
   - [ ] Success: `uv run pyright` and `uv run ruff check` report nothing in `hub/admin.py` and `cli/hub_commands.py`. The suite is not expected to pass until 5.6 and 5.7 have moved the fixtures and tests; run each of 5.2 to 5.6's checks as that task lands
 - [ ] **5.2 `client.join.join` takes the address, machine and code**
   - [ ] `join(address, machine, code, *, client_path, cert_path, between, times)`: `fetch_certificate`, `exchange` (nothing saved before it passes), save the certificate, `hello` with a probe `ClientFile` holding the token, `between(probe)`, write the client file; the `finally` restore is unchanged
@@ -222,8 +222,8 @@ The switch from line to code is one commit: `invite` stops making a token in the
   - [ ] Success: `uv run pyright` and `uv run ruff check` report nothing in `client/join.py`
 - [ ] **5.3 `wiring_door.join` and the `join` command (D5)**
   - [ ] `join(address, machine, read_code, *, set_aside_local, hooks)`: hub-home and local-store checks, `with_default_port` then `split_address` (a `ValueError` becomes `JoinError`), `read_code()`, then `client_join.join`. The `between` closure takes the probe `ClientFile` as its parameter and does not use it
-  - [ ] `cli/join_command.py`: positional `hub_address` (nargs `?`), `--id`, `--code`, `--address` with dest `new_address`. Usage errors (exit 2), all found in `run_join` before the wiring is called: both or neither of address and `--address`; an address without `--id`; `--id` failing `is_machine_name`; `--code` failing `normalize_code`; no `--code` and stdin not a terminal (names `--code`); `--set-aside-local` with `--address`
-  - [ ] `read_code(parser, given) -> Callable[[], str]`, run by `run_join` before the wiring: with `given`, normalizes it now (a bad shape is a usage error) and returns a reader that returns it; with no `given` and no terminal, a usage error naming `--code`; with a terminal, returns a reader that writes `code: ` to stderr, reads one echoed line from stdin and normalizes it (a bad shape is a usage error)
+  - [ ] `cli/join_command.py`: positional `hub_address` (nargs `?`), `--id`, `--code`, `--address` with dest `new_address`. Usage errors (exit 2), all found in `run_join` before the wiring is called: both or neither of address and `--address`; an address without `--id`; `--id` failing `is_machine_name`; `--code` failing `normalize_code`; no `--code` and stdin not a terminal (names `--code`); `--set-aside-local`, `--id` or `--code` with `--address`
+  - [ ] `read_code(parser, given) -> Callable[[], str]`, run by `run_join` before the wiring: with `given`, normalizes it now (a bad shape is a usage error) and returns a reader that returns it; with no `given` and no terminal, a usage error naming `--code`; with a terminal, returns a reader that writes `code: ` to stderr, reads one echoed line from stdin and normalizes it (a bad shape, or end of input, is a usage error naming `--code`, never an `EOFError` traceback)
   - [ ] Success: `uv run pyright` and `uv run ruff check` report nothing in `wiring_door.py` and `cli/join_command.py`
 - [ ] **5.4 `wiring_adopt.adopt` and the `adopt` command**
   - [ ] `adopt(address, machine, read_code, *, hooks, door_times, upload_times)`: `check_laptop`, the address as in 5.3, the config read, `read_code()`, then `client_join.join`; `between(probe)` uses the probe it is given
@@ -265,7 +265,7 @@ The switch from line to code is one commit: `invite` stops making a token in the
   - [ ] Success: the file passes
 - [ ] **5.11 Tests: `tests/cli/test_join_cli.py`** (the `join` and `adopt` arguments)
   - [ ] The prompt: `run_join` with a fake terminal stdin reads the typed code and joins; the prompt is on stderr and `-j` stdout is one JSON document
-  - [ ] Usage errors from 5.3 each exit 2 with no network call (a `fetch_certificate` patched to fail the test), including no `--code` on a non-terminal in a home with a local store; `::1` without brackets and a join line as the address: `JoinError`, exit 3, no network call; nothing listening: `HubUnreachableError` naming the address, nothing saved
+  - [ ] Usage errors from 5.3 each exit 2 with no network call (a `fetch_certificate` patched to fail the test), including no `--code` on a non-terminal in a home with a local store, and `--id` or `--code` given with `--address`; end of input at the prompt: exit 2 naming `--code`, no traceback; `::1` without brackets and a join line as the address: `JoinError`, exit 3, no network call; nothing listening: `HubUnreachableError` naming the address, nothing saved
   - [ ] Success: the file passes; checks pass
 - [ ] **5.12 Delete the join line**
   - [ ] Delete `wire/join_line.py` and `tests/wire/test_join_line.py`; its `fingerprint()` test moves to `tests/wire/test_fingerprint.py`

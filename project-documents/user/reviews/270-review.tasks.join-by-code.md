@@ -703,3 +703,9 @@ Reviewer: haiku-xhigh, run 2
 - F035 (note, "(its old token has ended)" wording): no change, same as F019.
 - F036 (note, recovery messages lack D6's invite step): no change. It is a NOTE, and the code-was-used sentence from 5.2 and 5.4 already gives the step at the error.
 - F037 (note, 7.2 could move into 5.12): no change. It is optional, and the deletion stays with the other clean-up in section 7.
+
+### Follow-up after the pipeline (monitor evaluation)
+
+- F019/F035 reversed: D8 and 5.1 now print `(any earlier token or code has ended)`, which holds for a re-invited machine that never held a token (a user re-inviting after an expired code hits this).
+- F021 reversed: `--id` or `--code` with `--address` is a usage error (design D5, 5.3, 5.11), so neither is silently ignored.
+- F022 reversed: end of input at the code prompt is a usage error naming `--code`, not an `EOFError` traceback (`cli/main.py` does not catch it); design D5 and Test Cases, 5.3, 5.11.

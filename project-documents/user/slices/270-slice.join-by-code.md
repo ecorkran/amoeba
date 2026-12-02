@@ -215,8 +215,8 @@ amoeba adopt ADDRESS --id MACHINE [--code CODE] [-j]
 
 - **Address.** `host:port`, or a host alone, which gets `DEFAULT_HUB_PORT` (8443, the port in `hub.yaml.example` and `scripts/hub_setup.py`). `with_default_port` adds the port when the text has no colon or is a bracketed IPv6 host with nothing after the bracket. Text with more than one colon and no brackets is refused, saying to write an IPv6 host in brackets, because `split_address` would read `::1` as host `:` and port 1. A `ValueError` from it or from `split_address` becomes a `JoinError` (exit 3), as in `change_address`. The client file always holds `host:port`.
 - **`--id`** is required with an address, and is checked with `is_machine_name` before any network call.
-- **The code.** With `--code` it is taken from there. Without it and with a terminal on stdin, the command prints `code: ` and reads one line, echoed, because it is a one-time code and seeing it helps typing. Without it and with no terminal, it is a usage error (exit 2) that names `--code`. The prompt is written to stderr, so `-j` output on stdout stays one JSON document.
-- **Argument names.** The positional address and `--address` get different argparse destinations (`hub_address` and `new_address`), so one can never overwrite the other; giving both is a usage error.
+- **The code.** With `--code` it is taken from there. Without it and with a terminal on stdin, the command prints `code: ` and reads one line, echoed, because it is a one-time code and seeing it helps typing. Without it and with no terminal, it is a usage error (exit 2) that names `--code`. End of input at the prompt (Ctrl-D) is the same usage error, not a traceback. The prompt is written to stderr, so `-j` output on stdout stays one JSON document.
+- **Argument names.** The positional address and `--address` get different argparse destinations (`hub_address` and `new_address`), so one can never overwrite the other; giving both is a usage error, and so is `--id` or `--code` with `--address` (they would otherwise be ignored without a word).
 - A join line given as the address fails as a bad address. No special message is kept for it: no release printed a line that this one can still use.
 - `join` on a machine that is already joined works as today: it replaces the client file, and a failure at any step puts the previous certificate back.
 
@@ -258,7 +258,7 @@ good for one join, until 2026-12-02T14:32:00+00:00 (10 minutes)
 ```
 
 - JSON: `{"machine", "new", "address", "code", "expires_at"}`. `join_line` is gone.
-- For a machine that already exists the first line ends `(its old token has ended)`.
+- For a machine that already exists the first line ends `(any earlier token or code has ended)`, which is true whether or not the row held a token.
 - `hub machines` stays a read. A machine whose code has not ended gets `code: until <time>` on its line, and every machine has `code_expires_at` in JSON (null when none, or ended).
 - `scripts/hub_setup.py` prints `invite`'s four lines for each `--invite` as they are.
 
@@ -415,6 +415,7 @@ Draft; refined when Phase 6 ends. Everything runs in throwaway homes under a tem
 - Code of seven characters, or holding `U` or `!`: usage error, no network call, no try counted.
 - `--id` that is not a machine name: usage error, no network call.
 - No `--code` and stdin not a terminal: exit 2 naming `--code`.
+- End of input at the code prompt: exit 2 naming `--code`, no traceback, no network call.
 - Address `host`, `host:9000`, `[::1]`, `[::1]:9000`: the first and third get port 8443. `::1` and `::1:8443` with no brackets: `JoinError` saying to use brackets, exit 3, no network call.
 - A join line as the address: `JoinError`, exit 3.
 - Nothing listening at the address: `HubUnreachableError` naming it after the connect time, nothing saved.
