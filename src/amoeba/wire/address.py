@@ -25,7 +25,8 @@ def split_address(address: str) -> tuple[str, int]:
 
     Raises:
         ValueError: The text has no host, no port, a port that is not a number from
-            1 to 65535, or a space or control character anywhere in it.
+            1 to 65535, an IPv6 host outside brackets, or a space or control
+            character anywhere in it.
     """
     host, separator, port = address.rpartition(":")
     plain = all(c.isprintable() and not c.isspace() for c in address)
@@ -34,8 +35,16 @@ def split_address(address: str) -> tuple[str, int]:
     bracketed = host.startswith("[") and host.endswith("]")
     inner = host[1:-1] if bracketed else host
     balanced = "[" not in inner and "]" not in inner
+    # An IPv6 host outside brackets is ambiguous: "::1" would read as host ":" port 1.
+    unambiguous = bracketed or ":" not in host
     if not (
-        separator and inner and plain and numeric and balanced and _in_range(int(port))
+        separator
+        and inner
+        and plain
+        and numeric
+        and balanced
+        and unambiguous
+        and _in_range(int(port))
     ):
         raise ValueError(f"{address!r} is not host:port")
     # A bracketed IPv6 host ("[::1]") is the address form; sockets want it bare.
