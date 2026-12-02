@@ -227,9 +227,11 @@ def test_another_door_version_is_refused_and_no_try_is_counted(rig: HubRig) -> N
 
 def test_a_machine_with_no_code_is_refused_without_a_lock(rig: HubRig) -> None:
     replies: list[RefusalCode] = []
+    # The client's scrypt runs here, outside the timed span.
+    post = _post(CODE, "alpha")
 
     def _ask() -> None:
-        replies.append(_refused(_join(rig, _post(CODE, "alpha"))).code)
+        replies.append(_refused(_join(rig, post)).code)
 
     started = time.monotonic()
     with CALL_ORDER, rig.open_store() as holder, holder.write():
