@@ -41,6 +41,24 @@ CONNECT_SECONDS = 5.0
 REPLY_SECONDS = 30.0
 
 
+class LostReply(BaseException):  # noqa: N818 - a test's own stop, not an error
+    """Raised from ``LoadHooks.before_reply``. The route turns an ``Exception`` into a
+    ``hub_fault`` reply, so a ``BaseException`` is what gets out of it: uvicorn answers
+    a plain 500, which the client reads as no reply (260 D6): a lost reply."""
+
+
+class LoseFirstReply:
+    """A ``before_reply`` hook that loses the first reply and none after it."""
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def __call__(self) -> None:
+        self.calls += 1
+        if self.calls == 1:
+            raise LostReply
+
+
 def laptop_copy(directory: Path) -> tuple[bytes, dict[str, int]]:
     """The bytes of a seeded laptop store as a client would upload them, and its record
     counts. The laptop store is made under ``directory``."""

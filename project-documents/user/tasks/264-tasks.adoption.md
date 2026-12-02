@@ -207,15 +207,19 @@ usageByModel:
 
 ## 5. The client's upload (D2; effort 3)
 
-- [ ] **5.1 `client/adopt.py`**
-  - [ ] Factor out of `client/call.py::call` the handling of one reply (the door-version check, a refusal raising `HubRefusedError`, a certificate error never retried) into a function that both `call` and the upload use. `call`'s behavior is unchanged
-  - [ ] `upload(client_file, cert_path, copy_path, sha256, counts, door_times, upload_times) -> dict`: send the same `Authorization`, door-version and client-version headers as `call`, plus the two adoption headers, and stream the file in `chunk_bytes`. Before each chunk, and before reading the reply, set the socket timeout to what is left of `upload_seconds` since the attempt's first byte. When none is left, end the attempt. When a send fails, read the reply before counting the attempt as unanswered, because the hub may have refused before reading the body and closed the connection. A reply that parses is handled as any reply. Retry as `call` does, within `door_times.retry_seconds`
-  - [ ] When the attempts run out, raise `HubUnreachableError`, naming the address, the file's size and the time allowed, and the ways on: a faster connection, or `amoeba join <line> --set-aside-local`
-- [ ] **5.2 Tests** (`tests/client/test_adopt_client.py`, in-process hub)
-  - [ ] A good upload returns `loaded` with the counts. A reply lost through `LoadHooks.before_reply`, which drops the connection once, is retried: the second attempt answers `loaded` and the load ran once
-  - [ ] With `upload_seconds` set small and a hub that reads slowly, the attempt is stopped by the client, and the error names the size and the time allowed. A refusal (`copy_damaged`) raises `HubRefusedError` with its code. A bad token, with a file larger than the socket buffers (a few MB), raises `HubRefusedError` (`bad_token`) and not `HubUnreachableError`
-  - [ ] Every existing test of `client/call.py` passes unchanged
-  - [ ] Success: checks pass
+- [x] **5.1 `client/adopt.py`**
+  - [x] Factor out of `client/call.py::call` the handling of one reply (the door-version check, a refusal raising `HubRefusedError`, a certificate error never retried) into a function that both `call` and the upload use. `call`'s behavior is unchanged
+  - [x] `upload(client_file, cert_path, copy_path, sha256, counts, door_times, upload_times) -> dict`: send the same `Authorization`, door-version and client-version headers as `call`, plus the two adoption headers, and stream the file in `chunk_bytes`. Before each chunk, and before reading the reply, set the socket timeout to what is left of `upload_seconds` since the attempt's first byte. When none is left, end the attempt. When a send fails, read the reply before counting the attempt as unanswered, because the hub may have refused before reading the body and closed the connection. A reply that parses is handled as any reply. Retry as `call` does, within `door_times.retry_seconds`
+  - [x] When the attempts run out, raise `HubUnreachableError`, naming the address, the file's size and the time allowed, and the ways on: a faster connection, or `amoeba join <line> --set-aside-local`
+- [x] **5.2 Tests** (`tests/client/test_adopt_client.py`, in-process hub)
+  - [x] A good upload returns `loaded` with the counts. A reply lost through `LoadHooks.before_reply`, which drops the connection once, is retried: the second attempt answers `loaded` and the load ran once
+  - [x] With `upload_seconds` set small and a hub that reads slowly, the attempt is stopped by the client, and the error names the size and the time allowed. A refusal (`copy_damaged`) raises `HubRefusedError` with its code. A bad token, with a file larger than the socket buffers (a few MB), raises `HubRefusedError` (`bad_token`) and not `HubUnreachableError`
+  - [x] Every existing test of `client/call.py` passes unchanged
+  - [x] Success: checks pass
+  - Note: `client/call.py` now exports `result_of_reply(client_file, reply, version_header)` (door-version check, refusal raised, result returned), plus `certificate_error` and `address_hint` (renamed from private names); `call` uses `result_of_reply`.
+  - Note: added `UploadSourceError` to `client/errors.py` and `wiring.OPERATIONAL_ERRORS` (and its pin in `tests/test_wiring.py`) for a copy the client cannot read, so a local read failure is never mistaken for 'no reply' and retried. The client package imports nothing from `store`, so `AdoptStoreError` could not be used here.
+  - Note: a `before_reply` hook that raises `Exception` is turned into a `hub_fault` reply by the route, so the lost-reply test uses `LostReply(BaseException)` / `LoseFirstReply` in `tests/hub/upload_support.py`; uvicorn answers a plain 500, which the client reads as no reply. Task 6.5's lost-reply tests reuse it.
+  - Note: `upload` ends an attempt by the clock when `upload_seconds` is used up (a send that times out, or no time left before a chunk or before the reply is read); after a send fails with another OSError it reads the reply for `door_times.read_seconds` before counting the attempt as unanswered.
 
 **Commit**: `feat: add the client's store upload`
 

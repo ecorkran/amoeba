@@ -16,6 +16,10 @@ class HubUnreachableError(Exception):
     """No reply from the hub (refused, timed out, not TLS, or not a reply)."""
 
 
+class UploadSourceError(Exception):
+    """The copy to upload cannot be read; names the file. Never retried (264 D2)."""
+
+
 class HubCertificateError(Exception):
     """The hub did not present the saved certificate; never retried."""
 

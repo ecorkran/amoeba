@@ -25,6 +25,7 @@ from amoeba.client.errors import (
     HubCertificateError,
     HubRefusedError,
     HubUnreachableError,
+    UploadSourceError,
 )
 from amoeba.config.home import (
     StateLayout,
@@ -108,6 +109,7 @@ OPERATIONAL_ERRORS: Final = (
     HubUnreachableError,
     HubCertificateError,
     HubRefusedError,
+    UploadSourceError,
     StepReplyError,
 )
 
