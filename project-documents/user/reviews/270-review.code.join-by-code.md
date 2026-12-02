@@ -14,10 +14,10 @@ recipeComplete: true
 status: complete
 dateCreated: 20261202
 dateUpdated: 20261202
-reviewedSha: b804caa56304f95d0cf05470b675c77435cc6c2f
-reviewedBlob: fe988c5e5c02f8559b480e076130f99e5bfabbe2
+reviewedSha: d7f5be4da998336900b5fae7b915ec1c0e5048ba
+reviewedBlob: 0bb7915440f051a649e3d4bcc31c6e88b06705b6
 reviewedBlobCurrent: true
-revision_number: 1
+revision_number: 2
 injected:
   - key: conventions
     path: "AGENTS.md"
@@ -25,89 +25,79 @@ injected:
     sha256: 57fd2cd26f47ce8e821d30767c32b0be76e9a662d5b284c11ecfdb93dc85978f
     whole: true
 filesRead:
+  - "scripts/hub_setup.py"
   - "src/amoeba/client/adopt.py"
   - "src/amoeba/hub/call_refusals.py"
-  - "src/amoeba/hub/join_exchange.py"
+  - "src/amoeba/store/row_values.py"
+  - "src/amoeba/cli/main.py"
   - "src/amoeba/client/join.py"
-  - "scripts/hub_setup.py"
-  - "src/amoeba/hub/app.py"
-  - "src/amoeba/hub/admin.py"
-  - "src/amoeba/hub/hub_config.py"
+  - "src/amoeba/wire/address.py"
+  - "docs/hub-setup.md"
+  - "src/amoeba/hub/calls.py"
+  - "tests/hub/test_join_exchange.py"
 searches:
-  - "grep invite_machine|SET_TOKEN_HASH|INSERT_MACHINE\\b|join_line|JoinLine|parse_join_line|format_join_line|normalize_fingerprint|_CALL_ORDER in /Users/manta/source/repos/manta/amoeba"
-  - "grep result_of_reply\\(|certificate_error\\(|_refusal\\(|_version_mismatch\\(|create_app\\(|admin\\.machines\\(|header_of\\( in /Users/manta/source/repos/manta/amoeba"
-  - "grep hub_logs_kept|join <line>|join line|<line>|join_line in /Users/manta/source/repos/manta/amoeba"
-  - "grep invite_machine|SET_TOKEN_HASH|INSERT_MACHINE\\b|join_line|JoinLine|parse_join_line|format_join_line|normalize_fingerprint|_CALL_ORDER|line_for\\(|join_line in /Users/manta/source/repos/manta/amoeba"
-  - "grep hub_logs_kept|join <line>|join line|<line>|eight keys|8 keys|join_line in /Users/manta/source/repos/manta/amoeba"
-  - "grep invite_minutes|hub\\.yaml|write_hub_yaml in /Users/manta/source/repos/manta/amoeba"
-  - "grep def encode_timestamp|def optional_timestamp|def decode_timestamp|def _now|def now_utc|fromisoformat|tzinfo in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep The names of the two machines|How long a join code waits|FIRST: Final|SECOND: Final|join lines|join line in /Users/manta/source/repos/manta/amoeba/tests"
-  - "grep clear_invite|CLEAR_INVITE|spend_invite|SPEND_INVITE|set_invite\\(|SET_INVITE in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep _REJECTED_BY_THE_HUB|JOIN_REFUSED in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep MachineRow\\(|HubMachine\\(|Invited\\(|MachineInvite\\(|JoinResult\\(|JoinRequest\\(|HubConfig\\(|refusal_line\\( in /Users/manta/source/repos/manta/amoeba"
-  - "grep fingerprint|a line|the line|line from|join line|<token>|token, in /Users/manta/source/repos/manta/amoeba/docs"
-  - "grep invite_key|invite_expires_at|invite_wrong_tries|schema 16|schema 15|Schema 15|version 15 in /Users/manta/source/repos/manta/amoeba/docs"
-  - "grep ^def send|^def _attempt|^def call\\(|while True:|def _optional_bytes|is not a BLOB|def read_invite|def optional_text in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-turns: 25
-promptTokens: 4037554
-cachedTokens: 3673698
-cacheWriteTokens: 363818
-completionTokens: 123534
-durationSeconds: 536.8
-costUsd: 0.987418
+  - "grep join_line|parse_join_line|JoinLine|format_join_line|normalize_fingerprint|invite_machine|_CALL_ORDER|SET_TOKEN_HASH|INSERT_MACHINE\\b|line_for\\(|join line|<line>|join_line in /Users/manta/source/repos/manta/amoeba"
+  - "grep MachineRow\\(|HubMachine\\(|Invited\\(|result_of_reply\\(|certificate_error\\(|_refusal\\( in /Users/manta/source/repos/manta/amoeba"
+  - "grep join line|<line>|join_line|invite_minutes|--set-aside-local|amoeba join in /Users/manta/source/repos/manta/amoeba"
+  - "grep OPERATIONAL_ERRORS|StrictFloat|token_hash TEXT|token_hash\\s+TEXT|CREATE TABLE machines|class JoinError in /Users/manta/source/repos/manta/amoeba/src"
+  - "grep token_hash in /Users/manta/source/repos/manta/amoeba/src/amoeba/store/schema"
+  - "grep MACHINE_PLACEHOLDER|class MachineRow|def declared_length|def _machine_name in /Users/manta/source/repos/manta/amoeba/src"
+  - "grep def two_machine_hub|def rejoin|def join_words|class ClientHome|def address in /Users/manta/source/repos/manta/amoeba/tests"
+  - "grep def test_a_machine_with_no_code_is_refused_without_a_lock|elapsed < 1.0|def test_a_join_body_over_the_limit|def test_the_hub_never_stretches|def test_a_wrong_code_is_refused_and_five|def test_a_reply_lost_after_the_hub_committed in /Users/manta/source/repos/manta/amoeba/tests/hub/test_join_exchange.py"
+  - "grep def handle_join|def _decide|def _spend|def _plain_read|CALL_ORDER|def test_a_hello in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+  - "grep read_hub_machines|HubMachine\\b|adoption_load|keep_machines|hub_machines in /Users/manta/source/repos/manta/amoeba/src"
+  - "grep ^ in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+  - "grep SELECT_MACHINES\\b|list_machines\\( in /Users/manta/source/repos/manta/amoeba/src"
+turns: 26
+promptTokens: 3035719
+cachedTokens: 2661069
+cacheWriteTokens: 374622
+completionTokens: 127232
+durationSeconds: 548.4
+costUsd: 0.958926
 runId: run-20261202-p6-df527dba
 squadronVersion: 0.24.49
 findings:
   - id: F001
     severity: concern
-    category: security-hygiene
-    summary: "Expired join-code keys are never erased"
-    location: "src/amoeba/hub/join_exchange.py:126"
+    category: correctness
+    summary: "`join --address` accepts an unbracketed IPv6 host that `join` refuses"
+    location: "src/amoeba/wire/address.py:30"
   - id: F002
     severity: concern
-    category: security-hygiene
-    summary: "The no-code path is faster than the waiting-code path, against the timing claim in the code"
-    location: "src/amoeba/hub/join_exchange.py:59"
+    category: error-handling-observability
+    summary: "A failure after the code is spent can skip the \"code was used\" note"
+    location: "src/amoeba/client/join.py:94"
   - id: F003
     severity: concern
-    category: correctness
-    summary: "Annotation names may be unimported (unverified)"
-    location: "src/amoeba/hub/hub_config.py#HubConfig"
+    category: security-hygiene
+    summary: "The runbook says a live join code can be sent in a message"
+    location: "docs/hub-setup.md:82"
   - id: F004
     severity: note
-    category: architectural-decay
-    summary: "The Content-Length refusal is written twice in `app.py`"
-    location: "src/amoeba/hub/app.py:100"
+    category: error-handling-observability
+    summary: "Running `hub_setup.py` on a pre-270 `hub.yaml` waits three minutes before reporting"
+    location: "scripts/hub_setup.py:123"
   - id: F005
     severity: note
-    category: architectural-decay
-    summary: "The BLOB check for the invite key is written twice"
-    location: "src/amoeba/store/adoption.py:197"
+    category: type-contract-debt
+    summary: "`invite_minutes` accepts `inf` and unbounded values"
+    location: "src/amoeba/hub/hub_config.py:62"
   - id: F006
     severity: note
-    category: documentation-drift
-    summary: "Two docstrings still describe the removed join line"
-    location: "tests/hub/join_support.py:1"
+    category: correctness
+    summary: "The `hello` probe names `<machine>` although `join` already knows the name"
+    location: "src/amoeba/client/join.py:98"
   - id: F007
-    severity: note
-    category: documentation-drift
-    summary: "A comment in `tests/hub_fixture.py` sits on the wrong constant"
-    location: "tests/hub_fixture.py:57"
+    severity: pass
+    category: security-hygiene
+    summary: "Join codes are never stored or logged in clear"
+    location: "src/amoeba/hub/admin.py#invite"
   - id: F008
-    severity: note
-    category: documentation-drift
-    summary: "Test fixture comment is now attached to the wrong constant"
-    location: "tests/hub_fixture.py"
-  - id: F009
-    severity: note
-    category: test-debt
-    summary: "Key count may not match the test's KEYS constant (unverified)"
-    location: "tests/hub/test_hub_config.py"
-  - id: F010
-    severity: note
-    category: documentation-drift
-    summary: "Parameter count in a SQL comment is off by one"
-    location: "src/amoeba/store/adoption.py"
+    severity: pass
+    category: correctness
+    summary: "SQL expiry comparison orders correctly as text"
+    location: "src/amoeba/store/row_values.py:118"
 ---
 
 # Review: code — slice 270
@@ -121,89 +111,72 @@ Recipe `haiku-line-pass`; complete: yes.
 
 | Stage | Kind | Alias | Answering model | Outcome | Findings | Cost |
 |---|---|---|---|---|---|---|
-| review haiku-xhigh | review | haiku-xhigh | claude-haiku-5-5 | ok | 7 findings | $0.6761 |
-| review haiku | review | haiku | claude-haiku-5-5 | ok | 7 findings | $0.3113 |
+| review haiku-xhigh | review | haiku-xhigh | claude-haiku-5-5 | ok | 10 findings | $0.6605 |
+| review haiku | review | haiku | claude-haiku-5-5 | ok | 3 findings | $0.2984 |
 
 ### Not gating
 
 | Reviewer | Category | Severity | Location | Title |
 |---|---|---|---|---|
-| haiku-xhigh | architectural-decay | CONCERN | src/amoeba/client/adopt.py:223 | `client/adopt.py` keeps a second copy of the retry loop that `call.send` now owns |
-| haiku | architectural-decay | CONCERN | tests/hub/test_adopt.py | Imports likely left unused after test edits (test_adopt.py) |
-| haiku | architectural-decay | CONCERN | tests/hub/test_rm_machine_work.py | Imports likely left unused after test edits (test_rm_machine_work.py) |
-| haiku | test-debt | CONCERN | tests/hub/test_join.py\#test_a_wrong_code_is_refused_and_five_wrong_tries_spend_the_right_one | Test name says the right code is spent, but the test asserts it is cleared |
+| haiku-xhigh | architectural-decay | CONCERN | src/amoeba/client/adopt.py:223 | The upload keeps a second copy of the retry loop that `call.send` now owns |
+| haiku-xhigh | test-debt | CONCERN | tests/hub/test_join_exchange.py:228 | The lock test's 1 s bound includes a scrypt run |
+| haiku | test-debt | CONCERN | tests/hub/test_join.py\#test_a_rejoin_replaces_the_token | Rejoin test asserts against a stale BETA_TOKEN fixture, so half its check is vacuous |
+| haiku | architectural-decay | CONCERN | tests/hub/test_rm_machine_work.py | Imports left behind by the token-to-code change may be unused |
+| haiku | other | CONCERN | src/amoeba/hub/calls.py\#CALL_ORDER | Renamed `_CALL_ORDER` to `CALL_ORDER`; leftover references would fail at import |
 
 ## Findings
 
-### [CONCERN] Expired join-code keys are never erased
+### [CONCERN] `join --address` accepts an unbracketed IPv6 host that `join` refuses
 
-`_decide` clears a waiting code only when a join attempt reaches it after its end time (line 129) or at the fifth wrong try (line 138). `admin.machines` hides an ended code but writes nothing (`src/amoeba/hub/admin.py:106-118`). So a code that expires and is never tried again keeps its scrypt key in `machines.invite_key` indefinitely.
-
-The key also leaves the hub's own store. `read_hub_machines` reads the three invite columns (`src/amoeba/store/adoption.py:206-214`), and `INSERT_HUB_MACHINE` carries them into the adopted copy, so they reach backups and adoption loads too. `docs/store-contract.md:409` documents this behavior. An ended key cannot be used to join, but anyone who reads the store can test guesses against it offline, and the code has only 40 bits.
-
-The design says the key lasts until the next invite or exchange, which means a person has to act. Clearing ended keys in a write the hub already makes (for example, at start-up) would remove that dependency.
+`split_address` splits on the last colon, so `::1` parses as host `:` port `1`, and `::1:8443` parses as host `::1` port `8443`. Neither is refused, because the new bracket check only rejects unbalanced brackets. `with_default_port` refuses the unbracketed form, and its docstring says why. But `change_address` (src/amoeba/client/join.py:132) calls `split_address` directly, so `amoeba join --address ::1` passes validation and saves `::1` to the client file. The same text is refused as `amoeba join ::1`. The `split_address` docstring says it is the one parser every address passes through, so two callers now disagree. `BAD_ADDRESSES` in tests/wire/test_address.py has no unbracketed IPv6 case. Fix: refuse any host containing a colon unless it is bracketed, inside `split_address`, and add `::1` and `::1:8443` to `BAD_ADDRESSES`.
 
 Reviewer: haiku-xhigh
 
-### [CONCERN] The no-code path is faster than the waiting-code path, against the timing claim in the code
+### [CONCERN] A failure after the code is spent can skip the "code was used" note
 
-The comment on `FIXED_COMPARISON_KEY` (lines 59-60) says the reply "takes the same time whether the machine exists or not". The module docstring (lines 11-14) says the reply does not show whether the machine exists.
-
-That holds for the no-code and unknown-machine paths, which both do one HMAC and return from a plain read (lines 203-210). A machine with a waiting code takes `CALL_ORDER` and a write transaction (lines 211-212), and a bad proof commits a counted wrong try (lines 133-141). An unauthenticated caller can therefore tell from latency whether a code is waiting for a given name. The signal is small, and the caller can end the window by sending five bad proofs, so this is not a practical break. The comment still makes a claim the code does not meet. Either give the no-code path comparable work, or state in the comment that a waiting code shows in timing.
+`exchange()` spends the code on the hub. Line 94 then reads the saved certificate with `cert_path.read_bytes()` before the `try` that attaches the code-used note. An `OSError` there (an unreadable certificate from an earlier join) propagates with no note, although the docstring promises one for any failure after the exchange. Nothing local changes in that case, so the harm is a misleading message rather than corrupted state. Fix: move the read inside the `try` and track whether it succeeded, so `_restore_certificate` never unlinks a certificate it did not read.
 
 Reviewer: haiku-xhigh
 
-### [CONCERN] Annotation names may be unimported (unverified)
+### [CONCERN] The runbook says a live join code can be sent in a message
 
-`invite_minutes: Annotated[StrictInt | StrictFloat, ...]` uses `StrictFloat`, but the diff shows no change to the import block. If `StrictFloat` is not already imported, the module raises `NameError` at import and the hub does not start. Similarly, `src/amoeba/wiring_door.py#join` annotates `read_code: Callable[[], str]`, and the diff adds no `Callable` import there. Confirm both imports exist.
-
-Reviewer: haiku
-
-### [NOTE] The Content-Length refusal is written twice in `app.py`
-
-`join_exchange` (lines 100-108) repeats the length check and refusal construction of `call` (lines 81-89). Only the message differs. A helper that takes the message would remove the copy.
+The runbook says the code "is not a credential once used ... so the code can be said aloud or sent in a message." It is a credential until used. For up to `invite_minutes` (10 in the example), anyone holding the code can join as that machine name. The sentence gives the reason for "once used" and draws the conclusion for "before use". The same paragraph suggests `--code`, which leaves the code in shell history and in the process list on a shared machine. Fix: say to treat the code as a password until it is used, and to type it at the `code:` prompt rather than pass `--code`.
 
 Reviewer: haiku-xhigh
 
-### [NOTE] The BLOB check for the invite key is written twice
+### [NOTE] Running `hub_setup.py` on a pre-270 `hub.yaml` waits three minutes before reporting
 
-`_optional_bytes` (`adoption.py:197-200`) and `read_invite` (`machine_invites.py:67-68`) both check that `invite_key` is `None` or `bytes` and raise `StoreError`. `store/row_values.py` already holds `optional_text` and `optional_integer`, so an `optional_blob` helper there would give both readers one definition.
-
-Reviewer: haiku-xhigh
-
-### [NOTE] Two docstrings still describe the removed join line
-
-The module docstring says "join lines". `tests/hub/test_adopt.py:4` says "the name its join line gives it". The line format is gone, as `CHANGELOG.md:25` records. Both should be reworded.
+`wait_for_serving` polls for `SERVE_WAIT_SECONDS` (180 s) before it prints the log tail. The runbook asks the operator to add `invite_minutes` first, but a rerun after `git pull` without that edit gives a three-minute wait before the `HubConfigError` appears. A check that `hub.yaml` contains `invite_minutes` before `docker compose up` would enforce the documented step. This does not block the change.
 
 Reviewer: haiku-xhigh
 
-### [NOTE] A comment in `tests/hub_fixture.py` sits on the wrong constant
+### [NOTE] `invite_minutes` accepts `inf` and unbounded values
 
-Lines 57-58 put "The names of the two machines and the home each is joined from." directly above `INVITE_MINUTES` (line 59). The comment now describes the wrong constant, and `FIRST` and `SECOND` (lines 60-61) have lost theirs. Move the new comment and constant above the names' comment.
+`StrictFloat` allows infinity, and `gt=0` passes it, so `invite_minutes: .inf` loads. `invite` then fails in `timedelta(minutes=...)` or in `now + ...` with an OverflowError traceback, not a config error. A very large finite value fails the same way. Fix: reject non-finite values, and bound the value so `now + timedelta` stays in datetime range, or check it in `admin.invite` with a message that names the key.
 
 Reviewer: haiku-xhigh
 
-### [NOTE] Test fixture comment is now attached to the wrong constant
+### [NOTE] The `hello` probe names `<machine>` although `join` already knows the name
 
-The comment "The names of the two machines and the home each is joined from." now sits directly above the new `INVITE_MINUTES` comment and constant, so `FIRST` and `SECOND` lose their doc comment. Move the new comment and constant below `SECOND`.
+`join` builds the probe with `MACHINE_PLACEHOLDER`, which exists for the hub-side case where a machine has not yet been told its name. `join` already has the name in `machine`. So a `hello` refusal, such as `bad_token` after a re-invite between the exchange and the hello, reads "run `amoeba hub invite <machine>`" with the literal placeholder. Fix: pass `machine` into the probe. Impact is low.
 
-Reviewer: haiku
+Reviewer: haiku-xhigh
 
-### [NOTE] Key count may not match the test's KEYS constant (unverified)
+### [PASS] Join codes are never stored or logged in clear
 
-The config test now expects nine keys, and `test_the_example_loads_as_a_valid_config` asserts `set(_example()) == set(KEYS)`. `KEYS` is not shown changing in this diff. If it is a literal list, it still has eight entries, and that test fails. Check whether `KEYS` is derived from the model or is a literal that needs `invite_minutes` added.
+`invite` derives the key from the code and stores only the key through `set_invite`. The code is printed once and not persisted. Refusal log lines carry the machine name, code name and cause, never the code or the proofs (src/amoeba/hub/call_refusals.py:52, src/amoeba/hub/hub_log.py). `test_the_code_is_stored_nowhere_and_the_machine_has_no_token` and `test_the_code_and_the_proof_never_reach_the_log` pin both properties.
 
-Reviewer: haiku
+Reviewer: haiku-xhigh
 
-### [NOTE] Parameter count in a SQL comment is off by one
+### [PASS] SQL expiry comparison orders correctly as text
 
-The comment above `INSERT_HUB_MACHINE` says "name, owner, then the same nine values as above." The nine values above include the name. After name and owner, the list is eight values: token hash, created at, last called at, client version, door version, invite key, invite expiry and wrong tries. Reword it to say "eight values".
+`encode_timestamp` writes UTC `isoformat()`. Fields are zero-padded, and where two stamps share a second, `+` (no microseconds) sorts before `.` (microseconds), which is the right order. So `invite_expires_at <= ?` in `CLEAR_EXPIRED_INVITES` agrees with the Python-side `now >= expires_at` in `_decide` at the boundary.
 
-Reviewer: haiku
+Reviewer: haiku-xhigh
 
 ### Run Digest
 
-- Response length: 6164 chars
+- Response length: 5950 chars
 - Response is newline-free: no
 - Tool calls made: not offered
 - Tool calls failed: not computed
@@ -213,10 +186,10 @@ Reviewer: haiku
 - Settings sources: not computed
 - Reasoning characters: not computed
 - Effort: backend default
-- Turns: 25
-- Tokens — prompt / cached / cache write / completion / reasoning: 4037554 / 3673698 / 363818 / 123534 / not computed
-- Duration: 536.8 s
-- Cost: $0.99
+- Turns: 26
+- Tokens — prompt / cached / cache write / completion / reasoning: 3035719 / 2661069 / 374622 / 127232 / not computed
+- Duration: 548.4 s
+- Cost: $0.96
 - `## Summary` located: not computed
 - `## Findings` located: not computed
 - Finding-shaped matches — whole response: not computed
