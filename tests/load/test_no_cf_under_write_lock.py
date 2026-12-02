@@ -13,6 +13,10 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import pytest
+from hub.in_process_hub import InProcessHub
+from hub.join_support import line_for
+from laptop_home import make_laptop_home
 from operations.release_support import (
     PROVIDER_DIR,
     SettableClock,
@@ -26,6 +30,7 @@ from user_configs import user_config
 from amoeba.operations.names import OperationName
 from amoeba.operations.report_release_models import ReportOutcome, ReportReleaseResult
 from amoeba.store.vocabulary import Door
+from amoeba.wiring_adopt import AdoptReport, adopt
 from amoeba.wiring_gather import place_served
 from load.lock_probe import write_lock_is_held
 
@@ -74,3 +79,17 @@ def test_report_release_resolves_the_member_without_holding_the_write_lock(
     assert result.outcome == ReportOutcome.RECORDED
     assert cf.lock_held_at_call, "the placement's gather asks cf for the directory"
     assert not any(cf.lock_held_at_call)
+
+
+def test_adopt_names_the_unnamed_member_without_holding_the_write_lock(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The laptop home's unnamed member makes the opener call ``cf``; the stub logs
+    whether the store's write lock was held at that call (slice 264, D2)."""
+    home = make_laptop_home(tmp_path, monkeypatch)
+    with InProcessHub(tmp_path / "hub", seeded=False) as hub:
+        report = adopt(line_for(hub))
+
+    assert isinstance(report, AdoptReport), report
+    assert home.cf_calls(), "the opener asks cf to name the unnamed member"
+    assert home.cf_calls_with_the_lock_held() == []

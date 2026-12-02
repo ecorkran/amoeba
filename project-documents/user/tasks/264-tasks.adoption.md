@@ -258,15 +258,19 @@ usageByModel:
 
 **Commit**: `feat: add amoeba adopt`
 
-- [ ] **6.5 Cut-off tests** (`tests/hub/test_adopt_cut_off.py`)
-  - [ ] A command waiting on the lock: a thread starts a `store.write()` with a long busy wait during `after_upload_reply`. After the mark commits, it fails with `LocalStoreClosedError` naming the hub, and the counts do not change
-  - [ ] Lost reply: `LoadHooks.before_reply` drops the first reply. `adopt` finishes, and the hub loaded once
-  - [ ] Cut after the upload's reply (`after_upload_reply` raises): the laptop is unmarked and a local write works; `adopt` again is `hub_not_empty`. Write one row locally, run `admin.empty(confirmed=True)`, then `adopt` again: it adopts, and the hub holds one copy of the data with the new row
-  - [ ] Cut after the mark (`after_mark` raises): every write names the hub, and `list` still reads the store as it was handed over. `join <line> --set-aside-local` leaves the machine joined with the hub's records. On a fresh laptop home and hub with the same cut, `leave` puts the machine back on its own store
-  - [ ] Too slow: with `upload_times.upload_seconds` small and a hub that reads slowly, `adopt` exits 3, naming the size and the time allowed. The lock is released (a local write succeeds), and nothing is marked or left (no copy)
-- [ ] **6.6 No `cf` under the write lock** (`tests/load/test_no_cf_under_write_lock.py`, a new case)
-  - [ ] The laptop home's unnamed member makes the opener call `cf`. The `cf` stub records `write_lock_is_held(store_path)` at each call. `adopt` succeeds, at least one `cf` call happened, and none had the lock held
-  - [ ] Success: checks pass
+- [x] **6.5 Cut-off tests** (`tests/hub/test_adopt_cut_off.py`)
+  - [x] A command waiting on the lock: a thread starts a `store.write()` with a long busy wait during `after_upload_reply`. After the mark commits, it fails with `LocalStoreClosedError` naming the hub, and the counts do not change
+  - [x] Lost reply: `LoadHooks.before_reply` drops the first reply. `adopt` finishes, and the hub loaded once
+  - [x] Cut after the upload's reply (`after_upload_reply` raises): the laptop is unmarked and a local write works; `adopt` again is `hub_not_empty`. Write one row locally, run `admin.empty(confirmed=True)`, then `adopt` again: it adopts, and the hub holds one copy of the data with the new row
+  - [x] Cut after the mark (`after_mark` raises): every write names the hub, and `list` still reads the store as it was handed over. `join <line> --set-aside-local` leaves the machine joined with the hub's records. On a fresh laptop home and hub with the same cut, `leave` puts the machine back on its own store
+  - [x] Too slow: with `upload_times.upload_seconds` small and a hub that reads slowly, `adopt` exits 3, naming the size and the time allowed. The lock is released (a local write succeeds), and nothing is marked or left (no copy)
+- [x] **6.6 No `cf` under the write lock** (`tests/load/test_no_cf_under_write_lock.py`, a new case)
+  - [x] The laptop home's unnamed member makes the opener call `cf`. The `cf` stub records `write_lock_is_held(store_path)` at each call. `adopt` succeeds, at least one `cf` call happened, and none had the lock held
+  - [x] Success: checks pass
+    - Note: the cut-off tests are in `tests/hub/test_adopt_cut_off.py` (7 tests). The CLI cannot take `AdoptHooks`, so the cut tests call `wiring_adopt.adopt(line, hooks=..., door_times=..., upload_times=...)` directly; a cut is an exception raised from the hook. The 'waiting on the lock' test starts a thread in `after_upload_reply` that opens a store with a 30 s busy wait and calls `store.write()`; it fails with `LocalStoreClosedError` naming the hub once the mark commits.
+    - Note: `admin.empty` needs a `hub.yaml` for its backup, so the cut-after-reply test writes one into the in-process hub's layout with `write_hub_yaml`. Cut after the mark leaves a marked store with no client file, so `leave` (which needs no client file) clears the mark, and `join --set-aside-local` joins.
+    - Note: the too-slow test uses `UploadHooks.after_chunk` sleeping 1.5 s per hub-side chunk (uvicorn gives the hub about 2 chunks for the 240 KB copy, not one per `chunk_bytes`) with `upload_seconds=1.0` and `DoorTimes(retry_seconds=0.0)` so the first attempt is the answer; `adopt` raises `HubUnreachableError` naming `1 s` and the byte size.
+    - Note: 6.6 is a new case in `tests/load/test_no_cf_under_write_lock.py` using `make_laptop_home` and an in-process hub: `adopt` succeeds, the stub logged at least one call and `cf_calls_with_the_lock_held()` is empty.
 
 **Commit**: `test: add the adoption cut-off and lock tests`
 
