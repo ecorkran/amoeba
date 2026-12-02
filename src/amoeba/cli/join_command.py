@@ -13,6 +13,13 @@ from typing import Any
 
 from amoeba.cli.exit_codes import EXIT_OK
 from amoeba.cli.help_format import add_command
+from amoeba.cli.join_input import (
+    CODE_OPTION,
+    ID_OPTION,
+    add_join_arguments,
+    machine_id,
+    read_code,
+)
 from amoeba.cli.output import print_text_or_json
 from amoeba.wiring_door import (
     JOIN_COMMAND,
@@ -29,13 +36,17 @@ def register_join(commands: Any, json_parent: argparse.ArgumentParser) -> None:
     parser = add_command(
         commands,
         JOIN_COMMAND,
-        "join a hub with the line `amoeba hub invite` printed",
+        "join a hub with the code `amoeba hub invite` printed",
         parents=[json_parent],
     )
     parser.set_defaults(cli_only=JOIN_COMMAND)
     parser.add_argument(
-        "line", nargs="?", help="the join line: <address>,<fingerprint>,<token>"
+        "hub_address",
+        nargs="?",
+        metavar="ADDRESS",
+        help="the hub's host or host:port (the port defaults to 8443)",
     )
+    add_join_arguments(parser)
     parser.add_argument(
         "--set-aside-local",
         action="store_true",
@@ -43,6 +54,7 @@ def register_join(commands: Any, json_parent: argparse.ArgumentParser) -> None:
     )
     parser.add_argument(
         "--address",
+        dest="new_address",
         metavar="HOST:PORT",
         help="change only the hub's address in the client file; makes no hub call",
     )
@@ -70,22 +82,33 @@ def _joined_text(report: JoinReport) -> str:
 
 def run_join(parser: argparse.ArgumentParser, arguments: argparse.Namespace) -> int:
     """Run `join`; a usage error exits 2 through ``parser``."""
-    line: str | None = arguments.line
-    address: str | None = arguments.address
-    if (line is None) == (address is None):
-        parser.error("join takes a join line, or --address <host:port>, not both")
-    if address is not None:
-        if arguments.set_aside_local:
-            parser.error("--set-aside-local goes with a join line, not --address")
-        changed = join_address(address)
+    hub: str | None = arguments.hub_address
+    new_address: str | None = arguments.new_address
+    if (hub is None) == (new_address is None):
+        parser.error("join takes the hub's address, or --address <host:port>, not both")
+    if new_address is not None:
+        for option, given in (
+            ("--set-aside-local", arguments.set_aside_local),
+            (ID_OPTION, arguments.id is not None),
+            (CODE_OPTION, arguments.code is not None),
+        ):
+            if given:
+                parser.error(f"{option} goes with the hub's address, not --address")
+        changed = join_address(new_address)
         print_text_or_json(
             f"the hub's address is now {changed.address}",
             {"address": changed.address, "machine": changed.machine},
             arguments.json,
         )
         return EXIT_OK
-    assert line is not None
-    report = join(line, set_aside_local=arguments.set_aside_local)
+    assert hub is not None
+    machine = machine_id(parser, arguments.id)
+    report = join(
+        hub,
+        machine,
+        read_code(parser, arguments.code),
+        set_aside_local=arguments.set_aside_local,
+    )
     print_text_or_json(
         _joined_text(report),
         {

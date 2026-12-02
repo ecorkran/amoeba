@@ -13,6 +13,7 @@ from typing import Any, Final
 
 from amoeba.cli.exit_codes import EXIT_OK, EXIT_REJECTED
 from amoeba.cli.help_format import add_command
+from amoeba.cli.join_input import add_join_arguments, machine_id, read_code
 from amoeba.cli.output import print_text_or_json
 from amoeba.operations.adopt_local import AdoptRejected
 from amoeba.wiring_adopt import AdoptReport, adopt
@@ -34,9 +35,11 @@ def register_adopt(commands: Any, json_parent: argparse.ArgumentParser) -> None:
     )
     parser.set_defaults(cli_only=ADOPT_COMMAND)
     parser.add_argument(
-        "line",
-        help="the join line: <address>,<fingerprint>,<token>",
+        "hub_address",
+        metavar="ADDRESS",
+        help="the hub's host or host:port (the port defaults to 8443)",
     )
+    add_join_arguments(parser)
 
 
 def _adopted_text(report: AdoptReport) -> str:
@@ -55,9 +58,11 @@ def _adopted_text(report: AdoptReport) -> str:
     )
 
 
-def run_adopt(arguments: argparse.Namespace) -> int:
-    """Run `adopt`; a rejection is printed on stdout and is exit 1."""
-    result = adopt(arguments.line)
+def run_adopt(parser: argparse.ArgumentParser, arguments: argparse.Namespace) -> int:
+    """Run `adopt`; a rejection is printed on stdout and is exit 1. A usage error
+    exits 2 through ``parser``, before the wiring is called."""
+    machine = machine_id(parser, arguments.id)
+    result = adopt(arguments.hub_address, machine, read_code(parser, arguments.code))
     if isinstance(result, AdoptRejected):
         print_text_or_json(
             f"rejected: {result.message}",

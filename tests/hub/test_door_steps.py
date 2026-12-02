@@ -58,9 +58,14 @@ from amoeba.wire.times import TICK_TIMES, DoorTimes
 from amoeba.wiring_door import join
 from amoeba.wiring_pause import handle_pause_in
 from amoeba.wiring_steps import DoorSteps, LastReply, StepReplyError, steps_for
-from hub.call_support import ALPHA_TOKEN, NOW
+from hub.call_support import NOW
 from hub.in_process_hub import InProcessHub
-from hub.join_support import client_layout, line_for, make_local_store
+from hub.join_support import (
+    client_layout,
+    code_reader,
+    joined_token,
+    make_local_store,
+)
 
 LOGS = "/machine/logs"
 FAST = DoorTimes(
@@ -71,13 +76,18 @@ FAST = DoorTimes(
 @pytest.fixture
 def hub(tmp_path: Path) -> Iterator[InProcessHub]:
     with InProcessHub(tmp_path / "hub") as serving:
-        join(line_for(serving), set_aside_local=False)
+        join(
+            serving.address,
+            "alpha",
+            code_reader(serving, "alpha"),
+            set_aside_local=False,
+        )
         yield serving
 
 
 def _seed(hub: InProcessHub, seed: object) -> None:
     with hub.rig.open_store() as store:
-        alpha = hub.rig.machine(ALPHA_TOKEN)
+        alpha = hub.rig.machine(joined_token())
         assert alpha is not None
         store.act_as(alpha)
         assert callable(seed)
@@ -190,7 +200,12 @@ def test_a_command_that_started_local_fails_its_next_step_once_the_machine_joins
     with InProcessHub(tmp_path / "hub") as serving:
         with steps_for(layout, LastReply(), _no_config) as steps:
             assert isinstance(steps, LocalSteps)
-            join(line_for(serving), set_aside_local=True)
+            join(
+                serving.address,
+                "alpha",
+                code_reader(serving, "alpha"),
+                set_aside_local=True,
+            )
             finish = WakeFinishRequest(
                 wake_id="wake-1", outcome=WakeOutcome.EXITED, exit_code=0, detail=None
             )
@@ -208,7 +223,12 @@ def test_a_client_file_removed_partway_fails_the_next_step_and_opens_no_local_st
     layout = client_layout()
     make_local_store(layout, "trading")
     with InProcessHub(tmp_path / "hub") as serving:
-        join(line_for(serving), set_aside_local=True)
+        join(
+            serving.address,
+            "alpha",
+            code_reader(serving, "alpha"),
+            set_aside_local=True,
+        )
         steps = DoorSteps(LastReply())
         steps.run(OPEN_RUNS, OpenRunsRequest())
         _put_the_set_aside_store_back(layout)

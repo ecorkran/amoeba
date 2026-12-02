@@ -22,6 +22,7 @@ from operations.pause_support import DepsRig, FakeChild, build_deps
 from operations.status_support import FakeCf
 
 from amoeba import wiring
+from amoeba.client.client_file import load_client_file
 from amoeba.config.home import HOME_VARIABLE, StateLayout, layout_under, state_layout
 from amoeba.hub.calls import DoorHooks
 from amoeba.operations.deps import Deps
@@ -32,13 +33,12 @@ from amoeba.store.store import Store
 from amoeba.upstream.squadron.run_list import ListedRun
 from amoeba.upstream.squadron.run_outcome import RunPoll
 from amoeba.wiring_door import join
-from hub.call_support import ALPHA_TOKEN, BETA_TOKEN, NOW
+from hub.call_support import NOW
 from hub.in_process_hub import InProcessHub
-from hub.join_support import line_for
+from hub.join_support import code_reader
 
 ALPHA = "alpha"
 BETA = "beta"
-TOKENS = {ALPHA: ALPHA_TOKEN, BETA: BETA_TOKEN}
 
 
 class ReplyDropped(Exception):
@@ -105,7 +105,10 @@ class TwoHomes:
     def seeded(self, name: str) -> Generator[Store]:
         """The hub's store, acting as machine ``name``."""
         with self.hub.rig.open_store() as store:
-            acting = self.hub.rig.machine(TOKENS[name])
+            # The token the join wrote to the client file; the invite made no token.
+            layout = self.layout(name)
+            token = load_client_file(layout.client_file, layout.pinned_cert).token
+            acting = self.hub.rig.machine(token)
             assert acting is not None
             store.act_as(acting)
             yield store
@@ -158,7 +161,7 @@ def two_homes(
         for name, project_id in zip((ALPHA, BETA), project_ids, strict=True):
             machine = _machine(tmp_path, name, clock, project_id)
             monkeypatch.setenv(HOME_VARIABLE, str(machine.home))
-            join(line_for(hub, TOKENS[name]), set_aside_local=False)
+            join(hub.address, name, code_reader(hub, name), set_aside_local=False)
             machines[name] = machine
 
         def deps_of(layout: StateLayout) -> Deps:

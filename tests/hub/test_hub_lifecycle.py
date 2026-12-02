@@ -167,8 +167,7 @@ def test_a_new_certificate_locks_out_the_clients_until_they_join_again(
             done = hub.clients[name].run("decisions", "-j")
             assert done.code == 3 and "HubCertificateError" in done.err
         for name in (FIRST, SECOND):
-            line = hub.invite(name)
-            joined = hub.clients[name].run("join", line, "-j")
+            joined = hub.rejoin(hub.clients[name], name)
             assert joined.code == 0, joined.err
         _decisions_work(hub)
         hub.stop()

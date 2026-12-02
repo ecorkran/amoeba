@@ -93,8 +93,7 @@ def test_no_token_a_bad_token_a_removed_and_a_reinvited_machines_token_are_refus
         _bad_token_error(hub, SECOND)
 
         # A re-invited machine's old token.
-        hub.invite(FIRST)
-        assert hub.tokens[FIRST] != old_alpha_token
+        code = hub.invite(FIRST)
         _bad_token_error(hub, FIRST)
 
         log = _hub_log(hub)
@@ -102,7 +101,8 @@ def test_no_token_a_bad_token_a_removed_and_a_reinvited_machines_token_are_refus
         for secret in (
             old_alpha_token,
             old_beta_token,
-            hub.tokens[FIRST],
+            code,
+            code.replace("-", ""),
             "never-issued",
         ):
             assert secret not in log

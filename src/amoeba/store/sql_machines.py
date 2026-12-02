@@ -34,11 +34,6 @@ DELETE_MARK_WITH_REASON: Final = "DELETE FROM closed_mark WHERE reason = ?"
 SELECT_MACHINE_BY_TOKEN: Final = (
     "SELECT machine_id, owner_id FROM machines WHERE token_hash = ?"
 )
-# Parameters: token hash, name.
-SET_TOKEN_HASH: Final = "UPDATE machines SET token_hash = ? WHERE name = ?"
-INSERT_MACHINE: Final = (
-    "INSERT INTO machines (name, owner_id, token_hash, created_at) VALUES (?, ?, ?, ?)"
-)
 # Parameters: time, client version, door version, token hash. A null version leaves
 # the stored one as it was.
 TOUCH_MACHINE: Final = (

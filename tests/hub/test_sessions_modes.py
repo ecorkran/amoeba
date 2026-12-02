@@ -141,9 +141,9 @@ async def _subscribed(run: McpRun) -> None:
     raise AssertionError(f"never subscribed\n{run.stderr()}")
 
 
-def _third_machine(hub: FixtureHub) -> tuple[ClientHome, Path, str]:
+def _third_machine(hub: FixtureHub) -> tuple[ClientHome, Path, list[str]]:
     """``gamma``: a home that has not joined, with a repo added to its local store."""
-    line = hub.invite(NEW_MACHINE)
+    words = hub.join_words(NEW_MACHINE)
     home = hub.root / f"client-{NEW_MACHINE}"
     home.mkdir()
     install_client_tools(home)
@@ -152,19 +152,19 @@ def _third_machine(hub: FixtureHub) -> tuple[ClientHome, Path, str]:
     repo = client.clone(RECEIVER, RECEIVER_ORIGIN, "cf-gamma", RECEIVER)
     added = client.run_in(repo, "add", "--program", "shared", "-j")
     assert added.code == 0, added.err + added.out
-    return client, repo, line
+    return client, repo, words
 
 
 def test_a_session_open_across_join_set_aside_local_moves_to_the_hub_with_no_event(
     hub: FixtureHub,
 ) -> None:
     world = build_machines(hub)
-    gamma, repo, line = _third_machine(hub)
+    gamma, repo, words = _third_machine(hub)
 
     async def scenario() -> None:
         async with gamma.mcp(repo) as run:
             await run.wait_for_presence("local")
-            joined = gamma.run("join", line, "--set-aside-local", "-j")
+            joined = gamma.run("join", *words, "--set-aside-local", "-j")
             assert joined.code == 0, joined.err + joined.out
             added = gamma.run_in(repo, "add", "--program", "shared", "-j")
             assert added.code == 0, added.err + added.out
@@ -192,13 +192,11 @@ def test_after_leave_a_plain_join_is_refused_naming_the_flag_and_the_flag_works(
             # The next tick runs on the local store, which creates it.
             await run.wait_for("a local tick", lambda: _local_store(world).exists())
 
-            plain = world.beta.run("join", hub.invite(SECOND), "-j")
+            plain = hub.rejoin(world.beta, SECOND)
             assert plain.code != 0
             assert "--set-aside-local" in plain.err + plain.out
 
-            flagged = world.beta.run(
-                "join", hub.invite(SECOND), "--set-aside-local", "-j"
-            )
+            flagged = hub.rejoin(world.beta, SECOND, "--set-aside-local")
             assert flagged.code == 0, flagged.err + flagged.out
             added = world.beta.run_in(world.receiver_repo, "add", "-j")
             assert added.code == 0, added.err + added.out

@@ -3,27 +3,20 @@
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Callable
 from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from store_open import open_local_store
 
+from amoeba.client.client_file import load_client_file
 from amoeba.config.home import StateLayout, state_layout
 from amoeba.store.machine_invites import read_invite, set_invite
-from amoeba.wire.fingerprint import fingerprint
 from amoeba.wire.join_code import derive_key, new_code
-from amoeba.wire.join_line import format_join_line
-from hub.call_support import ALPHA_TOKEN
 from hub.in_process_hub import InProcessHub
 
 NOW = datetime(2026, 11, 21, 12, 0, tzinfo=UTC)
-
-
-def line_for(hub: InProcessHub, token: str = ALPHA_TOKEN) -> str:
-    """The join line `hub invite` would print for ``token``."""
-    pem = hub.cert_path.read_text(encoding="utf-8")
-    return format_join_line(hub.address, fingerprint(pem), token)
 
 
 def code_for(hub: InProcessHub, machine: str, minutes: float = 10) -> str:
@@ -35,6 +28,23 @@ def code_for(hub: InProcessHub, machine: str, minutes: float = 10) -> str:
     with hub.rig.open_store() as store, store.write() as transaction:
         set_invite(transaction, machine, key, now + timedelta(minutes=minutes), now)
     return code
+
+
+def joined_token() -> str:
+    """The token a join wrote to this home's client file (an invite makes none)."""
+    layout = client_layout()
+    return load_client_file(layout.client_file, layout.pinned_cert).token
+
+
+def code_reader(hub: InProcessHub, machine: str) -> Callable[[], str]:
+    """A ``read_code`` for ``join`` and ``adopt``: sets the waiting code when asked."""
+    return lambda: code_for(hub, machine)
+
+
+def join_words(hub: InProcessHub, machine: str = "alpha") -> list[str]:
+    """The words after ``join`` or ``adopt`` on a command line: the hub's address,
+    ``--id`` and a waiting code, set now."""
+    return [hub.address, "--id", machine, "--code", code_for(hub, machine)]
 
 
 def wrong_tries_of(hub: InProcessHub, machine: str) -> int:

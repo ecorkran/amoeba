@@ -9,7 +9,6 @@ import pytest
 from amoeba.client.client_file import ClientFile, load_client_file
 from amoeba.client.errors import ClientFileError
 from amoeba.wire.address import DEFAULT_HUB_PORT, split_address, with_default_port
-from amoeba.wire.join_line import parse_join_line
 
 BAD_ADDRESSES = [
     "no-port",
@@ -34,14 +33,6 @@ def test_a_host_and_a_port_split() -> None:
 def test_anything_else_is_refused(text: str) -> None:
     with pytest.raises(ValueError, match="host:port"):
         split_address(text)
-
-
-@pytest.mark.parametrize("text", BAD_ADDRESSES)
-def test_a_join_line_with_a_bad_address_is_refused(text: str) -> None:
-    line = f"{text},{'a' * 64},some-token"
-
-    with pytest.raises(ValueError, match="address"):
-        parse_join_line(line)
 
 
 @pytest.mark.parametrize("text", BAD_ADDRESSES)
@@ -84,9 +75,3 @@ def test_an_ipv6_host_without_brackets_is_refused(typed: str) -> None:
 
 def test_the_default_port_is_8443() -> None:
     assert DEFAULT_HUB_PORT == 8443
-
-
-def test_a_join_lines_text_is_not_an_address() -> None:
-    line = f"hub.example:8443,{'a' * 64},some-token"
-    with pytest.raises(ValueError, match="host:port"):
-        split_address(with_default_port(line))

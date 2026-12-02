@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 from hub.in_process_hub import InProcessHub
-from hub.join_support import line_for
+from hub.join_support import code_reader
 from laptop_home import make_laptop_home
 from operations.release_support import (
     PROVIDER_DIR,
@@ -88,7 +88,7 @@ def test_adopt_names_the_unnamed_member_without_holding_the_write_lock(
     whether the store's write lock was held at that call (slice 264, D2)."""
     home = make_laptop_home(tmp_path, monkeypatch)
     with InProcessHub(tmp_path / "hub", seeded=False) as hub:
-        report = adopt(line_for(hub))
+        report = adopt(hub.address, "alpha", code_reader(hub, "alpha"))
 
     assert isinstance(report, AdoptReport), report
     assert home.cf_calls(), "the opener asks cf to name the unnamed member"

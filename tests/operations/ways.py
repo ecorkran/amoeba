@@ -8,9 +8,9 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 
-from hub.call_support import ALPHA_TOKEN, HubRig
+from hub.call_support import HubRig
 from hub.in_process_hub import InProcessHub
-from hub.join_support import line_for
+from hub.join_support import code_reader, joined_token
 from store_open import open_local_store
 
 from amoeba.operations.steps.dispatch import StepEdges
@@ -33,8 +33,8 @@ def store_for(way: str, tmp_path: Path) -> Generator[tuple[Store, HubRig | None]
             yield store, None
         return
     with InProcessHub(tmp_path / "hub") as hub:
-        join(line_for(hub), set_aside_local=False)
-        alpha = hub.rig.machine(ALPHA_TOKEN)
+        join(hub.address, "alpha", code_reader(hub, "alpha"), set_aside_local=False)
+        alpha = hub.rig.machine(joined_token())
         assert alpha is not None
         with hub.rig.open_store() as store:
             store.act_as(alpha)

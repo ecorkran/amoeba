@@ -217,66 +217,66 @@ usageByModel:
 
 The switch from line to code is one commit: `invite` stops making a token in the same change that moves `join`, `adopt` and the fixtures, so no commit has an `invite` that the fixtures cannot use.
 
-- [ ] **5.1 `admin.invite` makes a code (D3, D8)**
-  - [ ] Order: check the name, open the store, read `hub.yaml` and the certificate, `new_code()`, `derive_key` (before any transaction, so no lock is held during the stretch), then one `store.write()` with `set_invite` and `now + invite_minutes`
-  - [ ] `Invited(machine, is_new, address, code, expires_at, minutes)`; the code is formatted and stored nowhere. Delete `invite_machine` and `SET_TOKEN_HASH` if nothing else uses it
-  - [ ] `_run_invite` prints D8's four lines (minutes with `:g`; `(new)` or `(any earlier token or code has ended)`); JSON `{"machine", "new", "address", "code", "expires_at"}`
-  - [ ] Success: `uv run pyright` and `uv run ruff check` report nothing in `hub/admin.py` and `cli/hub_commands.py`. The suite is not expected to pass until 5.6 and 5.7 have moved the fixtures and tests; run each of 5.2 to 5.6's checks as that task lands
-- [ ] **5.2 `client.join.join` takes the address, machine and code**
-  - [ ] `join(address, machine, code, *, client_path, cert_path, between, times)`: `fetch_certificate`, `exchange` (nothing saved before it passes), save the certificate, `hello` with a probe `ClientFile` holding the token, `between(probe)`, write the client file; the `finally` restore is unchanged
-  - [ ] After the exchange passed, an exception gets `add_note(code_used_sentence(machine))` (D6's text) as it re-raises
-  - [ ] Delete the fingerprint comparison and the `JoinLine` import; `change_address`'s message names `amoeba join <address> --id <machine>`
-  - [ ] Success: `uv run pyright` and `uv run ruff check` report nothing in `client/join.py`
-- [ ] **5.3 `wiring_door.join` and the `join` command (D5)**
-  - [ ] `join(address, machine, read_code, *, set_aside_local, hooks)`: hub-home and local-store checks, `with_default_port` then `split_address` (a `ValueError` becomes `JoinError`), `read_code()`, then `client_join.join`. The `between` closure takes the probe `ClientFile` as its parameter and does not use it
-  - [ ] `cli/join_command.py`: positional `hub_address` (nargs `?`), `--id`, `--code`, `--address` with dest `new_address`. Usage errors (exit 2), all found in `run_join` before the wiring is called: both or neither of address and `--address`; an address without `--id`; `--id` failing `is_machine_name`; `--code` failing `normalize_code`; no `--code` and stdin not a terminal (names `--code`); `--set-aside-local`, `--id` or `--code` with `--address`
-  - [ ] `read_code(parser, given) -> Callable[[], str]`, run by `run_join` before the wiring: with `given`, normalizes it now (a bad shape is a usage error) and returns a reader that returns it; with no `given` and no terminal, a usage error naming `--code`; with a terminal, returns a reader that writes `code: ` to stderr, reads one echoed line from stdin and normalizes it (a bad shape, or end of input, is a usage error naming `--code`, never an `EOFError` traceback)
-  - [ ] Success: `uv run pyright` and `uv run ruff check` report nothing in `wiring_door.py` and `cli/join_command.py`
-- [ ] **5.4 `wiring_adopt.adopt` and the `adopt` command**
-  - [ ] `adopt(address, machine, read_code, *, hooks, door_times, upload_times)`: `check_laptop`, the address as in 5.3, the config read, `read_code()`, then `client_join.join`; `between(probe)` uses the probe it is given
-  - [ ] A `hub_not_empty` or `schema_differs` rejection's message ends with the code-was-used sentence (D6)
-  - [ ] `cli/adopt_command.py`: positional address, `--id`, `--code`, the same usage errors found before the wiring is called, and `read_code`
-  - [ ] Success: `uv run pyright` and `uv run ruff check` report nothing in `wiring_adopt.py` and `cli/adopt_command.py`
-- [ ] **5.5 The error boundary prints notes (D6)**
-  - [ ] `cli/main.py::_run`: after `error: <type>: <message>`, each of the exception's `__notes__` on its own line
-  - [ ] Test in `tests/cli/test_terminal_errors.py`: an operational error with a note prints both lines and exits 3
-  - [ ] Success: that test passes
-- [ ] **5.6 The fixtures move to the code (D9)**
-  - [ ] `tests/hub_fixture.py`: `invite` returns the code from `invite -j`; `join` runs `join <address> --id <machine> --code <code> -j`; `tokens[machine]` is read from the client file the join wrote
-  - [ ] `tests/hub/join_support.py`: `line_for` is deleted; `code_for` is the way to get a code
-  - [ ] Success: `uv run pyright` reports nothing in the two files; `grep -n "line_for\|join_line" tests/hub_fixture.py tests/hub/join_support.py` finds nothing
-- [ ] **5.7 Existing tests move to the code (D9)**, one directory at a time. Each module that joined or adopted by line, or passed `hub.invite()`'s result to `join`, passes the address, machine and code instead (the design's Migration Plan lists them)
-  - [ ] `tests/hub/` (among them `adopt_support.py`, `two_homes.py`, `test_join.py`, `test_set_aside.py`, `test_adopt*.py`, `test_door_*.py`, `test_rm_machine_work.py`); `tests/hub/test_admin.py`'s invite tests assert D8's output. Check: `grep -rn "line_for\|join_line\|parse_join_line" tests/hub` finds nothing
-  - [ ] `tests/operations/`, `tests/cli/`, `tests/load/`, `tests/store/`, `tests/wire/test_address.py`. Check: the same `grep` over those directories finds only `tests/wire/test_join_line.py`
-  - [ ] `tests/test_wiring.py`. Check: the same `grep` over it finds nothing
-  - [ ] Success: checks pass, with the 261 to 264 two-machine tests unchanged apart from how they join
-- [ ] **5.8 Tests: `tests/hub/test_join.py`**
-  - [ ] Two-machine fixture: `hub invite` and `join <address> --id <machine> --code <code>` leave a `0600` client file and the certificate; the next call is served
-  - [ ] Code typed lower case without hyphen and the port left off: joins; the client file holds `host:port`
-  - [ ] A wrong code: refused, no file on the client; after five wrong tries the right code is refused. A used code, an expired one (rig clock moved) and a replaced one: refused with the one message
-  - [ ] Through the relay (`tests/hub/join_relay.py`, its own certificate), against a server answering `done` with a wrong hub proof, and against a hub that presents another certificate at the POST than at the fetch: `join` fails, and neither the client file nor the certificate exists afterwards
-  - [ ] `invite` for a machine with a token: its next call is `bad_token`. `rm-machine` with a code waiting: the code is refused afterwards
-  - [ ] `hello` failing after the exchange on a new machine: no certificate, no client file, the printed error ends with the code-was-used sentence. On a joined machine, a refused exchange and a failing `hello` each leave the previous client file and certificate as they were
-  - [ ] Reply lost after the hub committed: nothing saved, `hub machines` shows `token: yes  last call: never`, a new `invite` and join pass
-  - [ ] A client joined before the upgrade (client file and certificate written directly, token seeded with `machine_with_token`): its next call is served
-  - [ ] No token and no fingerprint appear in the text or JSON output of `join` (`grep` the captured output for the token and `fingerprint(pem)`)
-  - [ ] Success: the file passes
-- [ ] **5.9 Tests: `tests/hub/test_adopt.py`**
-  - [ ] `adopt` into an empty hub passes 264's adoption tests; into one that is not empty: exit 1, the message names `amoeba hub invite`, no client file or certificate, the same code refused again
-  - [ ] An adoption load while another machine has a code waiting: that code joins afterwards
-  - [ ] No token and no fingerprint in the text or JSON output of `adopt`
-  - [ ] Success: the file passes
-- [ ] **5.10 Tests: `tests/hub/test_admin.py`**
-  - [ ] `invite` prints D8's four lines and JSON keys, with no token and no fingerprint in either
-  - [ ] `invite` on a hub whose `hub.yaml` lacks `invite_minutes`: `HubConfigError` naming the key, and the machine's token hash is unchanged
-  - [ ] Success: the file passes
-- [ ] **5.11 Tests: `tests/cli/test_join_cli.py`** (the `join` and `adopt` arguments)
-  - [ ] The prompt: `run_join` with a fake terminal stdin reads the typed code and joins; the prompt is on stderr and `-j` stdout is one JSON document
-  - [ ] Usage errors from 5.3 each exit 2 with no network call (a `fetch_certificate` patched to fail the test), including no `--code` on a non-terminal in a home with a local store, and `--id` or `--code` given with `--address`; end of input at the prompt: exit 2 naming `--code`, no traceback; `::1` without brackets and a join line as the address: `JoinError`, exit 3, no network call; nothing listening: `HubUnreachableError` naming the address, nothing saved
-  - [ ] Success: the file passes; checks pass
-- [ ] **5.12 Delete the join line**
-  - [ ] Delete `wire/join_line.py` and `tests/wire/test_join_line.py`; its `fingerprint()` test moves to `tests/wire/test_fingerprint.py`
-  - [ ] Success: `grep -rn join_line src tests` finds nothing; checks pass
+- [x] **5.1 `admin.invite` makes a code (D3, D8)**
+  - [x] Order: check the name, open the store, read `hub.yaml` and the certificate, `new_code()`, `derive_key` (before any transaction, so no lock is held during the stretch), then one `store.write()` with `set_invite` and `now + invite_minutes`
+  - [x] `Invited(machine, is_new, address, code, expires_at, minutes)`; the code is formatted and stored nowhere. Delete `invite_machine` and `SET_TOKEN_HASH` if nothing else uses it
+  - [x] `_run_invite` prints D8's four lines (minutes with `:g`; `(new)` or `(any earlier token or code has ended)`); JSON `{"machine", "new", "address", "code", "expires_at"}`
+  - [x] Success: `uv run pyright` and `uv run ruff check` report nothing in `hub/admin.py` and `cli/hub_commands.py`. The suite is not expected to pass until 5.6 and 5.7 have moved the fixtures and tests; run each of 5.2 to 5.6's checks as that task lands
+- [x] **5.2 `client.join.join` takes the address, machine and code**
+  - [x] `join(address, machine, code, *, client_path, cert_path, between, times)`: `fetch_certificate`, `exchange` (nothing saved before it passes), save the certificate, `hello` with a probe `ClientFile` holding the token, `between(probe)`, write the client file; the `finally` restore is unchanged
+  - [x] After the exchange passed, an exception gets `add_note(code_used_sentence(machine))` (D6's text) as it re-raises
+  - [x] Delete the fingerprint comparison and the `JoinLine` import; `change_address`'s message names `amoeba join <address> --id <machine>`
+  - [x] Success: `uv run pyright` and `uv run ruff check` report nothing in `client/join.py`
+- [x] **5.3 `wiring_door.join` and the `join` command (D5)**
+  - [x] `join(address, machine, read_code, *, set_aside_local, hooks)`: hub-home and local-store checks, `with_default_port` then `split_address` (a `ValueError` becomes `JoinError`), `read_code()`, then `client_join.join`. The `between` closure takes the probe `ClientFile` as its parameter and does not use it
+  - [x] `cli/join_command.py`: positional `hub_address` (nargs `?`), `--id`, `--code`, `--address` with dest `new_address`. Usage errors (exit 2), all found in `run_join` before the wiring is called: both or neither of address and `--address`; an address without `--id`; `--id` failing `is_machine_name`; `--code` failing `normalize_code`; no `--code` and stdin not a terminal (names `--code`); `--set-aside-local`, `--id` or `--code` with `--address`
+  - [x] `read_code(parser, given) -> Callable[[], str]`, run by `run_join` before the wiring: with `given`, normalizes it now (a bad shape is a usage error) and returns a reader that returns it; with no `given` and no terminal, a usage error naming `--code`; with a terminal, returns a reader that writes `code: ` to stderr, reads one echoed line from stdin and normalizes it (a bad shape, or end of input, is a usage error naming `--code`, never an `EOFError` traceback)
+  - [x] Success: `uv run pyright` and `uv run ruff check` report nothing in `wiring_door.py` and `cli/join_command.py`
+- [x] **5.4 `wiring_adopt.adopt` and the `adopt` command**
+  - [x] `adopt(address, machine, read_code, *, hooks, door_times, upload_times)`: `check_laptop`, the address as in 5.3, the config read, `read_code()`, then `client_join.join`; `between(probe)` uses the probe it is given
+  - [x] A `hub_not_empty` or `schema_differs` rejection's message ends with the code-was-used sentence (D6)
+  - [x] `cli/adopt_command.py`: positional address, `--id`, `--code`, the same usage errors found before the wiring is called, and `read_code`
+  - [x] Success: `uv run pyright` and `uv run ruff check` report nothing in `wiring_adopt.py` and `cli/adopt_command.py`
+- [x] **5.5 The error boundary prints notes (D6)**
+  - [x] `cli/main.py::_run`: after `error: <type>: <message>`, each of the exception's `__notes__` on its own line
+  - [x] Test in `tests/cli/test_terminal_errors.py`: an operational error with a note prints both lines and exits 3
+  - [x] Success: that test passes
+- [x] **5.6 The fixtures move to the code (D9)**
+  - [x] `tests/hub_fixture.py`: `invite` returns the code from `invite -j`; `join` runs `join <address> --id <machine> --code <code> -j`; `tokens[machine]` is read from the client file the join wrote
+  - [x] `tests/hub/join_support.py`: `line_for` is deleted; `code_for` is the way to get a code
+  - [x] Success: `uv run pyright` reports nothing in the two files; `grep -n "line_for\|join_line" tests/hub_fixture.py tests/hub/join_support.py` finds nothing
+- [x] **5.7 Existing tests move to the code (D9)**, one directory at a time. Each module that joined or adopted by line, or passed `hub.invite()`'s result to `join`, passes the address, machine and code instead (the design's Migration Plan lists them)
+  - [x] `tests/hub/` (among them `adopt_support.py`, `two_homes.py`, `test_join.py`, `test_set_aside.py`, `test_adopt*.py`, `test_door_*.py`, `test_rm_machine_work.py`); `tests/hub/test_admin.py`'s invite tests assert D8's output. Check: `grep -rn "line_for\|join_line\|parse_join_line" tests/hub` finds nothing
+  - [x] `tests/operations/`, `tests/cli/`, `tests/load/`, `tests/store/`, `tests/wire/test_address.py`. Check: the same `grep` over those directories finds only `tests/wire/test_join_line.py`
+  - [x] `tests/test_wiring.py`. Check: the same `grep` over it finds nothing
+  - [x] Success: checks pass, with the 261 to 264 two-machine tests unchanged apart from how they join
+- [x] **5.8 Tests: `tests/hub/test_join.py`**
+  - [x] Two-machine fixture: `hub invite` and `join <address> --id <machine> --code <code>` leave a `0600` client file and the certificate; the next call is served
+  - [x] Code typed lower case without hyphen and the port left off: joins; the client file holds `host:port`
+  - [x] A wrong code: refused, no file on the client; after five wrong tries the right code is refused. A used code, an expired one (rig clock moved) and a replaced one: refused with the one message
+  - [x] Through the relay (`tests/hub/join_relay.py`, its own certificate), against a server answering `done` with a wrong hub proof, and against a hub that presents another certificate at the POST than at the fetch: `join` fails, and neither the client file nor the certificate exists afterwards
+  - [x] `invite` for a machine with a token: its next call is `bad_token`. `rm-machine` with a code waiting: the code is refused afterwards
+  - [x] `hello` failing after the exchange on a new machine: no certificate, no client file, the printed error ends with the code-was-used sentence. On a joined machine, a refused exchange and a failing `hello` each leave the previous client file and certificate as they were
+  - [x] Reply lost after the hub committed: nothing saved, `hub machines` shows `token: yes  last call: never`, a new `invite` and join pass
+  - [x] A client joined before the upgrade (client file and certificate written directly, token seeded with `machine_with_token`): its next call is served
+  - [x] No token and no fingerprint appear in the text or JSON output of `join` (`grep` the captured output for the token and `fingerprint(pem)`)
+  - [x] Success: the file passes
+- [x] **5.9 Tests: `tests/hub/test_adopt.py`**
+  - [x] `adopt` into an empty hub passes 264's adoption tests; into one that is not empty: exit 1, the message names `amoeba hub invite`, no client file or certificate, the same code refused again
+  - [x] An adoption load while another machine has a code waiting: that code joins afterwards
+  - [x] No token and no fingerprint in the text or JSON output of `adopt`
+  - [x] Success: the file passes
+- [x] **5.10 Tests: `tests/hub/test_admin.py`**
+  - [x] `invite` prints D8's four lines and JSON keys, with no token and no fingerprint in either
+  - [x] `invite` on a hub whose `hub.yaml` lacks `invite_minutes`: `HubConfigError` naming the key, and the machine's token hash is unchanged
+  - [x] Success: the file passes
+- [x] **5.11 Tests: `tests/cli/test_join_cli.py`** (the `join` and `adopt` arguments)
+  - [x] The prompt: `run_join` with a fake terminal stdin reads the typed code and joins; the prompt is on stderr and `-j` stdout is one JSON document
+  - [x] Usage errors from 5.3 each exit 2 with no network call (a `fetch_certificate` patched to fail the test), including no `--code` on a non-terminal in a home with a local store, and `--id` or `--code` given with `--address`; end of input at the prompt: exit 2 naming `--code`, no traceback; `::1` without brackets and a join line as the address: `JoinError`, exit 3, no network call; nothing listening: `HubUnreachableError` naming the address, nothing saved
+  - [x] Success: the file passes; checks pass
+- [x] **5.12 Delete the join line**
+  - [x] Delete `wire/join_line.py` and `tests/wire/test_join_line.py`; its `fingerprint()` test moves to `tests/wire/test_fingerprint.py`
+  - [x] Success: `grep -rn join_line src tests` finds nothing; checks pass
 
 **Commit**: `feat: join and adopt a hub by address, machine name and code`
 

@@ -126,7 +126,7 @@ def test_rm_machine_with_a_session_open_refuses_its_ticks_until_it_joins_again(
             assert f"amoeba hub invite {SECOND}" in text
             assert "amoeba join" in text
 
-            joined = world.beta.run("join", hub.invite(SECOND), "-j")
+            joined = hub.rejoin(world.beta, SECOND)
             assert joined.code == 0, joined.err
             # The removal took the machine's checkouts: its repo is added again.
             added = world.beta.run_in(world.receiver_repo, "add", "-j")

@@ -32,7 +32,7 @@ from amoeba.wiring_adopt import AdoptReport, adopt
 from hub.adopt_support import adopt_json, hub_counts, run_cli
 from hub.call_support import NOW
 from hub.in_process_hub import InProcessHub
-from hub.join_support import line_for
+from hub.join_support import code_reader, join_words
 from hub.start_support import write_hub_yaml
 from hub.upload_support import LoseFirstReply
 
@@ -134,7 +134,9 @@ def test_a_command_waiting_on_the_lock_fails_naming_the_hub_after_the_mark(
 
     report = _adopted(
         adopt(
-            line_for(hub),
+            hub.address,
+            "alpha",
+            code_reader(hub, "alpha"),
             hooks=AdoptHooks(after_upload_reply=waiting.start_and_wait_for_it_to_block),
         )
     )
@@ -177,7 +179,12 @@ def test_a_cut_after_the_upload_reply_leaves_the_laptop_unmarked_and_empty_undoe
     tmp_path: Path,
 ) -> None:
     with pytest.raises(CutOff):
-        adopt(line_for(hub), hooks=AdoptHooks(after_upload_reply=_cut))
+        adopt(
+            hub.address,
+            "alpha",
+            code_reader(hub, "alpha"),
+            hooks=AdoptHooks(after_upload_reply=_cut),
+        )
 
     assert closed_mark_address(home.store_path) is None
     _local_write_works(home)
@@ -211,7 +218,12 @@ def test_a_cut_after_the_mark_closes_every_write_and_list_still_reads(
     home: LaptopHome, hub: InProcessHub, capsys: pytest.CaptureFixture[str]
 ) -> None:
     with pytest.raises(CutOff):
-        adopt(line_for(hub), hooks=AdoptHooks(after_mark=_cut))
+        adopt(
+            hub.address,
+            "alpha",
+            code_reader(hub, "alpha"),
+            hooks=AdoptHooks(after_mark=_cut),
+        )
 
     assert closed_mark_address(home.store_path) == hub.address
     with pytest.raises(LocalStoreClosedError, match=hub.address):
@@ -224,9 +236,16 @@ def test_after_a_cut_after_the_mark_join_set_aside_local_joins_the_hub(
     home: LaptopHome, hub: InProcessHub, capsys: pytest.CaptureFixture[str]
 ) -> None:
     with pytest.raises(CutOff):
-        adopt(line_for(hub), hooks=AdoptHooks(after_mark=_cut))
+        adopt(
+            hub.address,
+            "alpha",
+            code_reader(hub, "alpha"),
+            hooks=AdoptHooks(after_mark=_cut),
+        )
 
-    code, out, _err = run_cli(capsys, "join", line_for(hub), "--set-aside-local", "-j")
+    code, out, _err = run_cli(
+        capsys, "join", *join_words(hub), "--set-aside-local", "-j"
+    )
 
     assert code == EXIT_OK, out
     standing = json.loads(run_cli(capsys, "list", "standing", "-j")[1])
@@ -239,7 +258,12 @@ def test_after_a_cut_after_the_mark_leave_puts_the_machine_back_on_its_own_store
 ) -> None:
     before = home.counts()
     with pytest.raises(CutOff):
-        adopt(line_for(hub), hooks=AdoptHooks(after_mark=_cut))
+        adopt(
+            hub.address,
+            "alpha",
+            code_reader(hub, "alpha"),
+            hooks=AdoptHooks(after_mark=_cut),
+        )
 
     code, out, _err = run_cli(capsys, "leave", "-j")
 
@@ -263,7 +287,13 @@ def test_a_hub_too_slow_for_the_time_allowed_stops_adopt_and_marks_nothing(
         tmp_path / "slow-hub", seeded=False, upload_hooks=slow, upload_times=times
     ) as slow_hub:
         with pytest.raises(HubUnreachableError) as stopped:
-            adopt(line_for(slow_hub), door_times=ONE_ATTEMPT, upload_times=times)
+            adopt(
+                slow_hub.address,
+                "alpha",
+                code_reader(slow_hub, "alpha"),
+                door_times=ONE_ATTEMPT,
+                upload_times=times,
+            )
 
         assert hub_counts(slow_hub) == dict.fromkeys(hub_counts(slow_hub), 0)
     assert f"{TOO_SLOW_SECONDS:g} s" in str(stopped.value)

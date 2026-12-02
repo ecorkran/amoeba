@@ -196,24 +196,6 @@ def _acting(row: tuple[object, ...] | None) -> ActingMachine | None:
     return ActingMachine(machine_id=int(str(row[0])), owner_id=int(str(row[1])))
 
 
-def invite_machine(
-    transaction: Transaction, name: str, token_hash: str, now: datetime
-) -> bool:
-    """Make the machine with the one owner, or give an existing one a new token.
-
-    Returns whether the machine is new. A re-invite ends the old token at once: the
-    hash it matched is gone.
-    """
-    if transaction.execute(sql_machines.SELECT_MACHINE_BY_NAME, (name,)).fetchone():
-        transaction.execute(sql_machines.SET_TOKEN_HASH, (token_hash, name))
-        return False
-    transaction.execute(
-        sql_machines.INSERT_MACHINE,
-        (name, the_owner(transaction), token_hash, encode_timestamp(now)),
-    )
-    return True
-
-
 def machine_for_token(
     transaction: Transaction, token_hash: str
 ) -> ActingMachine | None:

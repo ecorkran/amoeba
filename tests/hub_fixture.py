@@ -39,11 +39,16 @@ from hub_mcp import McpRun, serve_mcp
 from process_containment import contained_popen
 from user_configs import example_config_text
 
-from amoeba.config.home import StateLayout, layout_under
+from amoeba.client.client_file import load_client_file
+from amoeba.config.home import (
+    CLIENT_FILE_NAME,
+    PINNED_CERT_FILE_NAME,
+    StateLayout,
+    layout_under,
+)
 from amoeba.hub.store_open import open_hub_store
 from amoeba.store.machines import hash_token, machine_for_token
 from amoeba.store.store import Store
-from amoeba.wire.join_line import parse_join_line
 
 SERVING_MARKER: Final = "serving on"
 START_TIMEOUT_SECONDS: Final = 30.0
@@ -309,23 +314,40 @@ class FixtureHub:
     # --- machines ---------------------------------------------------------------
 
     def invite(self, machine: str) -> str:
-        """`amoeba hub invite` in the hub home; returns the join line."""
+        """`amoeba hub invite` in the hub home; returns the code (270 D8)."""
         done = self.run_in(self.home, "hub", "invite", machine, "-j")
         assert done.code == 0, done.err
         document: dict[str, object] = json.loads(done.out)
-        line = str(document["join_line"])
-        self.tokens[machine] = parse_join_line(line).token
-        return line
+        return str(document["code"])
+
+    def join_words(self, machine: str) -> list[str]:
+        """The words after ``join``: the hub's address, ``--id`` and a new code from
+        ``invite``."""
+        return [self.address, "--id", machine, "--code", self.invite(machine)]
+
+    def rejoin(self, client: ClientHome, machine: str, *extra: str) -> Completed:
+        """Invite ``machine`` again and run ``join`` from ``client`` (``extra`` options
+        go after the words); ``tokens`` follows a join that passed."""
+        done = client.run("join", *self.join_words(machine), *extra, "-j")
+        if done.code == 0:
+            self.tokens[machine] = load_client_file(
+                client.home / CLIENT_FILE_NAME, client.home / PINNED_CERT_FILE_NAME
+            ).token
+        return done
 
     def join(self, machine: str, home_name: str | None = None) -> ClientHome:
-        """Invite ``machine`` and join a fresh client home from it."""
-        line = self.invite(machine)
+        """Invite ``machine`` and join a fresh client home with the code; ``tokens``
+        holds the token the join wrote to the client file."""
+        code = self.invite(machine)
         home = self.root / f"client-{home_name or machine}"
         home.mkdir()
         install_client_tools(home)
         client = ClientHome(home_name or machine, home, self)
-        done = client.run("join", line, "-j")
+        done = client.run("join", self.address, "--id", machine, "--code", code, "-j")
         assert done.code == 0, done.err
+        self.tokens[machine] = load_client_file(
+            home / CLIENT_FILE_NAME, home / PINNED_CERT_FILE_NAME
+        ).token
         self.clients[client.name] = client
         return client
 

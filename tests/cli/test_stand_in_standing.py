@@ -11,9 +11,9 @@ from typing import Any
 
 import pytest
 from hub.adopt_support import run_cli
-from hub.call_support import ALPHA_TOKEN, NOW
+from hub.call_support import NOW
 from hub.in_process_hub import InProcessHub
-from hub.join_support import line_for
+from hub.join_support import join_words, joined_token
 from store_open import open_local_store
 from transcript_entries import TEXT, pm_prompt, transcript_lines
 
@@ -58,7 +58,7 @@ def _give_locally(*rulings: str, withdraw: str | None = None) -> None:
 def _give_on_the_hub(hub: InProcessHub, ruling: str) -> None:
     with hub.rig.open_store() as store:
         with store.read() as transaction:
-            machine = machine_for_token(transaction, hash_token(ALPHA_TOKEN))
+            machine = machine_for_token(transaction, hash_token(joined_token()))
         assert machine is not None
         store.act_as(machine)
         with store.write() as transaction:
@@ -78,9 +78,9 @@ def test_a_machine_that_is_not_joined_reads_its_own_active_answers(
 def test_a_joined_machine_reads_the_hubs_answers(
     tmp_path: Path, hub: InProcessHub, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    _give_on_the_hub(hub, "A ruling the hub has.")
-    joined, out, _err = run_cli(capsys, "join", line_for(hub), "-j")
+    joined, out, _err = run_cli(capsys, "join", *join_words(hub), "-j")
     assert joined == 0, out
+    _give_on_the_hub(hub, "A ruling the hub has.")
 
     text = gather_standing(tmp_path)
 
@@ -107,7 +107,7 @@ def test_with_the_hub_stopped_the_line_says_so_quickly_and_the_hook_goes_on(
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    joined, out, _err = run_cli(capsys, "join", line_for(hub), "-j")
+    joined, out, _err = run_cli(capsys, "join", *join_words(hub), "-j")
     assert joined == 0, out
     hub.stop()
     prompts: list[str] = []

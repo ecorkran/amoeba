@@ -10,6 +10,7 @@ It imports nothing from ``wiring``, as ``wiring_door`` does not.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import partial
@@ -17,7 +18,7 @@ from pathlib import Path
 
 from amoeba.client import adopt as client_adopt
 from amoeba.client import join as client_join
-from amoeba.client.call import MACHINE_PLACEHOLDER, call
+from amoeba.client.call import call
 from amoeba.client.client_file import ClientFile
 from amoeba.client.errors import HubRefusedError
 from amoeba.config.home import config_path, state_layout
@@ -70,20 +71,25 @@ def _config_outcome(begun: dict[str, object]) -> AdoptConfig:
         ) from error
 
 
-def adopt(
-    line_text: str,
+def adopt(  # noqa: PLR0913 - the hub, the machine, the code, the hooks and the times
+    hub_text: str,
+    machine: str,
+    read_code: Callable[[], str],
     *,
     hooks: AdoptHooks = AdoptHooks(),  # noqa: B008  frozen, no state to share
     door_times: DoorTimes = DoorTimes(),  # noqa: B008
     upload_times: UploadTimes = UploadTimes(),  # noqa: B008
 ) -> AdoptReport | AdoptRejected:
-    """`amoeba adopt <line>`: D1's checks, then the Data Flow's steps in order.
+    """`amoeba adopt <address> --id <machine>`: D1's checks, then the Data Flow's
+    steps in order. ``read_code`` gives the normalized code, after the checks that
+    need no hub.
 
-    Returns a rejection when the laptop or the hub says it cannot be adopted.
+    Returns a rejection when the laptop or the hub says it cannot be adopted; a
+    rejection by the hub ends with the code-was-used sentence (270 D6).
 
     Raises:
         HubHomeError: The home is a hub's.
-        JoinError: The line does not parse, or the certificate is not the line's.
+        JoinError: The address is not one, or the hub does not know the code.
         ConfigError: The local ``config.yaml`` is missing or does not load; the hub
             was never called.
         AdoptStoreError: The store holds other machines, or its copy failed.
@@ -94,16 +100,13 @@ def adopt(
     rejected = check_laptop(layout)
     if rejected is not None:
         return rejected
-    line = client_join.parsed_line(line_text)
+    address = client_join.hub_address(hub_text)
     path = config_path()
     config_text = read_config_text(path)
     user_config_from_text(path, config_text)  # a file that does not load stops here
     done: list[tuple[HandOver, AdoptConfig]] = []
 
-    def between() -> None:
-        probe = ClientFile(
-            address=line.address, machine=MACHINE_PLACEHOLDER, token=line.token
-        )
+    def between(probe: ClientFile) -> None:
         document = AdoptBeginDocument(
             schema_version=EXPECTED_SCHEMA_VERSION, config=config_text
         )
@@ -122,12 +125,14 @@ def adopt(
             door_times=door_times,
             upload_times=upload_times,
         )
-        handed = hand_over(layout, line.address, upload, datetime.now(UTC), hooks)
+        handed = hand_over(layout, address, upload, datetime.now(UTC), hooks)
         done.append((handed, config))
 
     try:
-        machine = client_join.join(
-            line,
+        name = client_join.join(
+            address,
+            machine,
+            read_code(),
             client_path=layout.client_file,
             cert_path=layout.pinned_cert,
             between=between,
@@ -137,11 +142,11 @@ def adopt(
         code = _REJECTED_BY_THE_HUB.get(error.code)
         if code is None:
             raise
-        return AdoptRejected(code, str(error))
+        return AdoptRejected(code, f"{error} {client_join.code_used_sentence(machine)}")
     handed, config = done[0]
     return AdoptReport(
-        hub=line.address,
-        machine=machine,
+        hub=address,
+        machine=name,
         counts=handed.counts,
         config=config,
         store=layout.store_path,

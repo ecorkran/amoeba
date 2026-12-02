@@ -29,7 +29,7 @@ from hub.adopt_support import (
 )
 from hub.call_support import BETA_TOKEN, NOW
 from hub.in_process_hub import InProcessHub
-from hub.join_support import line_for
+from hub.join_support import join_words
 
 LAPTOP_TABLES = ("sessions", "machine_runs", "call_results")
 
@@ -87,7 +87,7 @@ def test_a_fixture_laptop_store_is_adopted(
     assert len(standing["standing"]) == 2
 
 
-def test_the_laptops_machine_on_the_hub_has_the_name_in_the_join_line(
+def test_the_laptops_machine_on_the_hub_has_the_name_it_was_invited_by(
     home: LaptopHome,
     hub: InProcessHub,
     capsys: pytest.CaptureFixture[str],
@@ -108,9 +108,9 @@ def test_the_laptops_machine_on_the_hub_has_the_name_in_the_join_line(
         assert names == [(LAPTOP_MACHINE,)], table
     client = load_client_file(home.layout.client_file, home.layout.pinned_cert)
     assert client.machine == LAPTOP_MACHINE
-    # beta, invited before the adoption, joins with its own line afterwards.
+    # beta, invited before the adoption, joins with its own code afterwards.
     monkeypatch.setenv("AMOEBA_HOME", str(tmp_path / "beta-home"))
-    joined, out, _err = run_cli(capsys, "join", line_for(hub, BETA_TOKEN), "-j")
+    joined, out, _err = run_cli(capsys, "join", *join_words(hub, "beta"), "-j")
     assert joined == EXIT_OK, out
     assert json.loads(out)["machine"] == "beta"
 

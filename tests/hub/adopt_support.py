@@ -13,7 +13,7 @@ from amoeba.config.home import STORE_FILE_NAME
 from amoeba.store.adoption import record_counts
 from amoeba.store.relocate import SIDECAR_SUFFIXES
 from hub.in_process_hub import InProcessHub
-from hub.join_support import files_of, line_for
+from hub.join_support import files_of, join_words
 
 LAPTOP_MACHINE = "alpha"
 
@@ -26,10 +26,13 @@ def run_cli(capsys: pytest.CaptureFixture[str], *argv: str) -> tuple[int, str, s
 
 
 def adopt_json(
-    capsys: pytest.CaptureFixture[str], hub: InProcessHub, line: str | None = None
+    capsys: pytest.CaptureFixture[str],
+    hub: InProcessHub,
+    words: list[str] | None = None,
 ) -> tuple[int, dict[str, object], str]:
-    """``amoeba adopt <line> -j``: the exit code, its JSON document, and stderr."""
-    code, out, err = run_cli(capsys, "adopt", line or line_for(hub), "-j")
+    """``amoeba adopt <address> --id alpha --code <code> -j`` (or ``words``): the exit
+    code, its JSON document, and stderr."""
+    code, out, err = run_cli(capsys, "adopt", *(words or join_words(hub)), "-j")
     document: dict[str, object] = json.loads(out) if out.strip() else {}
     return code, document, err
 

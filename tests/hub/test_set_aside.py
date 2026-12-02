@@ -14,7 +14,7 @@ from store_open import open_local_store
 from user_configs import example_config_text
 
 from amoeba import wiring, wiring_door
-from amoeba.client.errors import HubUnreachableError, JoinError
+from amoeba.client.errors import HubRefusedError, HubUnreachableError, JoinError
 from amoeba.config.home import StateLayout, config_path
 from amoeba.operations.names import Door, OperationName
 from amoeba.store import migrations
@@ -29,11 +29,15 @@ from amoeba.wiring_door import join, leave
 from hub.in_process_hub import InProcessHub
 from hub.join_support import (
     client_layout,
+    code_for,
+    code_reader,
     files_of,
-    line_for,
     make_local_store,
     program_ids,
 )
+
+#: A code that was never set; the chance that one is drawn is 2**-40.
+WRONG_CODE = "00000000"
 
 
 class Stop(Exception):
@@ -79,7 +83,7 @@ def test_join_with_the_flag_frees_the_store_path_and_the_copy_holds_the_mark(
     layout = client_layout()
     make_local_store(layout, "demo")
 
-    report = join(line_for(hub), set_aside_local=True)
+    report = join(hub.address, "alpha", code_reader(hub, "alpha"), set_aside_local=True)
 
     assert report.set_aside is not None
     assert not layout.store_path.exists()
@@ -95,7 +99,7 @@ def test_a_connection_opened_before_the_join_fails_its_next_write_naming_the_hub
     make_local_store(layout, "demo")
     early = open_local_store(layout.store_path)
     try:
-        join(line_for(hub), set_aside_local=True)
+        join(hub.address, "alpha", code_reader(hub, "alpha"), set_aside_local=True)
 
         with pytest.raises(LocalStoreClosedError, match=hub.address), early.write():
             pass
@@ -109,7 +113,7 @@ def test_leave_puts_the_store_back_with_its_rows_and_the_next_command_writes_to_
     layout = client_layout()
     make_local_store(layout, "demo")
     config_path().write_text(example_config_text(), encoding="utf-8")
-    report = join(line_for(hub), set_aside_local=True)
+    report = join(hub.address, "alpha", code_reader(hub, "alpha"), set_aside_local=True)
     assert report.set_aside is not None
 
     left = leave()
@@ -145,7 +149,7 @@ def test_a_store_set_aside_while_a_reader_is_open_keeps_every_row(
             )
         assert Path(f"{layout.store_path}-wal").stat().st_size > 0
 
-        join(line_for(hub), set_aside_local=True)
+        join(hub.address, "alpha", code_reader(hub, "alpha"), set_aside_local=True)
         leave()
     finally:
         reader.close()
@@ -167,10 +171,18 @@ def test_a_join_stopped_after_a_step_is_finished_by_the_same_join(
     keep_side_files.execute("SELECT COUNT(*) FROM programs").fetchone()
     try:
         with pytest.raises(Stop):
-            join(line_for(hub), set_aside_local=True, hooks=_stopped(stopped_after))
+            join(
+                hub.address,
+                "alpha",
+                code_reader(hub, "alpha"),
+                set_aside_local=True,
+                hooks=_stopped(stopped_after),
+            )
         assert not layout.client_file.exists()
 
-        finished = join(line_for(hub), set_aside_local=True)
+        finished = join(
+            hub.address, "alpha", code_reader(hub, "alpha"), set_aside_local=True
+        )
     finally:
         keep_side_files.close()
 
@@ -192,7 +204,13 @@ def test_a_stopped_join_is_ended_by_leave_with_the_store_back(
     keep_side_files.execute("SELECT COUNT(*) FROM programs").fetchone()
     try:
         with pytest.raises(Stop):
-            join(line_for(hub), set_aside_local=True, hooks=_stopped(stopped_after))
+            join(
+                hub.address,
+                "alpha",
+                code_reader(hub, "alpha"),
+                set_aside_local=True,
+                hooks=_stopped(stopped_after),
+            )
 
         leave()
     finally:
@@ -211,7 +229,13 @@ def test_after_a_stop_following_the_mark_local_commands_name_leave_and_the_join(
     make_local_store(layout, "demo")
     config_path().write_text(example_config_text(), encoding="utf-8")
     with pytest.raises(Stop):
-        join(line_for(hub), set_aside_local=True, hooks=_stopped("after_mark"))
+        join(
+            hub.address,
+            "alpha",
+            code_reader(hub, "alpha"),
+            set_aside_local=True,
+            hooks=_stopped("after_mark"),
+        )
 
     with pytest.raises(LocalStoreClosedError) as raised:
         wiring.invoke(OperationName.STANDING, {"text": "r"}, None, Door.CLI)
@@ -240,7 +264,7 @@ def test_join_as_the_first_command_on_a_schema_ten_store_migrates_it_and_sets_it
     layout.state_home.mkdir(parents=True, exist_ok=True)
     _schema_ten_store(layout.store_path, monkeypatch)
 
-    report = join(line_for(hub), set_aside_local=True)
+    report = join(hub.address, "alpha", code_reader(hub, "alpha"), set_aside_local=True)
 
     assert report.set_aside is not None
     assert not layout.store_path.exists()
@@ -251,7 +275,7 @@ def test_join_as_the_first_command_on_a_schema_ten_store_migrates_it_and_sets_it
     assert program_ids(layout.store_path) == ["old-program"]
 
 
-@pytest.mark.parametrize("failure", ["wrong_fingerprint", "hub_down"])
+@pytest.mark.parametrize("failure", ["wrong_code", "hub_down"])
 def test_a_failed_join_with_the_flag_changes_nothing_local(
     hub: InProcessHub, monkeypatch: pytest.MonkeyPatch, failure: str
 ) -> None:
@@ -261,15 +285,15 @@ def test_a_failed_join_with_the_flag_changes_nothing_local(
     # Close the connection's side files into the store, so the bytes are the store.
     with closing(sqlite3.connect(layout.store_path)) as connection:
         connection.execute("PRAGMA wal_checkpoint(TRUNCATE)")
-    line = line_for(hub)
-    if failure == "wrong_fingerprint":
-        line = line.replace(line.split(",")[1], "0" * 64)
+    code = code_for(hub, "alpha")
+    if failure == "wrong_code":
+        code = WRONG_CODE
     else:
         hub.stop()
     before = (files_of(layout.state_home), layout.store_path.read_bytes())
 
-    with pytest.raises((JoinError, HubUnreachableError)):
-        join(line, set_aside_local=True)
+    with pytest.raises((HubRefusedError, HubUnreachableError)):
+        join(hub.address, "alpha", lambda: code, set_aside_local=True)
 
     assert (files_of(layout.state_home), layout.store_path.read_bytes()) == before
     with closing(sqlite3.connect(layout.store_path)) as connection:
@@ -285,7 +309,7 @@ def test_a_legacy_store_stops_a_join_without_the_flag_and_is_not_moved(
     monkeypatch.setattr(wiring_door, "state_layout", lambda: layout)
 
     with pytest.raises(JoinError, match="--set-aside-local") as raised:
-        join(line_for(hub), set_aside_local=False)
+        join(hub.address, "alpha", code_reader(hub, "alpha"), set_aside_local=False)
 
     assert str(legacy_store) in str(raised.value)
     assert legacy_store.exists()
@@ -300,7 +324,7 @@ def test_a_leftover_partial_copy_is_replaced_by_join_and_deleted_by_leave(
     partial = Path(f"{layout.store_path}.set-aside.partial")
     partial.write_bytes(b"half a copy from a killed run")
 
-    join(line_for(hub), set_aside_local=True)
+    join(hub.address, "alpha", code_reader(hub, "alpha"), set_aside_local=True)
 
     assert not partial.exists()
     partial.write_bytes(b"another leftover")
@@ -314,7 +338,7 @@ def test_a_hand_placed_store_is_displaced_by_leave_and_nothing_is_deleted(
 ) -> None:
     layout = client_layout()
     make_local_store(layout, "original")
-    join(line_for(hub), set_aside_local=True)
+    join(hub.address, "alpha", code_reader(hub, "alpha"), set_aside_local=True)
     make_local_store(layout, "hand-placed")
     Path(f"{layout.store_path}-wal").write_bytes(b"")
 
@@ -331,7 +355,7 @@ def test_a_hand_placed_store_is_displaced_by_leave_and_nothing_is_deleted(
 def test_leave_keeps_only_the_newest_displaced_stores(hub: InProcessHub) -> None:
     layout = client_layout()
     make_local_store(layout, "original")
-    join(line_for(hub), set_aside_local=True)
+    join(hub.address, "alpha", code_reader(hub, "alpha"), set_aside_local=True)
     make_local_store(layout, "hand-placed")
     older = [
         Path(f"{layout.store_path}.displaced-2025010100000{n}Z")
@@ -371,7 +395,7 @@ def test_join_with_a_set_aside_and_a_hand_placed_store_is_refused_and_deletes_ne
                 connection.commit()
 
     with pytest.raises(StoreRelocateError) as raised:
-        join(line_for(hub), set_aside_local=True)
+        join(hub.address, "alpha", code_reader(hub, "alpha"), set_aside_local=True)
 
     assert str(aside) in str(raised.value)
     assert str(layout.store_path) in str(raised.value)
@@ -385,7 +409,7 @@ def test_put_back_runs_each_step_only_if_it_is_not_already_done(
 ) -> None:
     layout = client_layout()
     make_local_store(layout, "demo")
-    join(line_for(hub), set_aside_local=True)
+    join(hub.address, "alpha", code_reader(hub, "alpha"), set_aside_local=True)
     # The leave stopped after the mark was cleared and before the rename.
     (aside,) = set_aside_stores(layout.store_path)
     with closing(sqlite3.connect(aside, isolation_level=None)) as connection:

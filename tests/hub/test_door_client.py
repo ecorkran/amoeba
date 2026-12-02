@@ -35,7 +35,7 @@ from amoeba.operations.status import StatusResult
 from amoeba.upstream.squadron.run_list import ListedRun
 from amoeba.wiring_door import join
 from hub.in_process_hub import InProcessHub
-from hub.join_support import client_layout, line_for
+from hub.join_support import client_layout, code_reader
 
 SINCE = "2026-01-01T00:00:00+00:00"
 
@@ -66,7 +66,7 @@ def hub(tmp_path: Path, counter: _Counter) -> Iterator[InProcessHub]:
 
 @pytest.fixture
 def layout(hub: InProcessHub, counter: _Counter) -> StateLayout:
-    join(line_for(hub), set_aside_local=False)
+    join(hub.address, "alpha", code_reader(hub, "alpha"), set_aside_local=False)
     counter.reset()
     return client_layout()
 

@@ -171,9 +171,25 @@ def run_serve(layout: StateLayout, from_backup: Path | None) -> int:
 
 def _run_invite(layout: StateLayout, arguments: argparse.Namespace) -> int:
     made = admin.invite(layout, arguments.machine, _now())
+    ended = "(new)" if made.is_new else "(any earlier token or code has ended)"
+    text = "\n".join(
+        [
+            f"machine: {made.machine} {ended}",
+            f"on {made.machine} run: amoeba join {made.address} --id {made.machine}",
+            f"code: {made.code}",
+            f"good for one join, until {made.expires_at.isoformat()} "
+            f"({made.minutes:g} minutes)",
+        ]
+    )
     print_text_or_json(
-        made.join_line,
-        {"machine": made.machine, "join_line": made.join_line, "new": made.is_new},
+        text,
+        {
+            "machine": made.machine,
+            "new": made.is_new,
+            "address": made.address,
+            "code": made.code,
+            "expires_at": made.expires_at.isoformat(),
+        },
         arguments.json,
     )
     return EXIT_OK
