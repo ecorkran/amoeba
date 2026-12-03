@@ -12,6 +12,8 @@ dateUpdated: 20261202
 
 ## 20261202
 
+### Release 0.3.0
+Slices 264 (adopt a local store into an empty hub) and 270 (join by one-time code; `invite_minutes` now required in hub.yaml).
 
 **p6: devlog-4**
 - branch-0:branch-0: PASS

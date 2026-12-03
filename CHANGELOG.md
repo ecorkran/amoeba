@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-02
+
 ### Added
 
 - Slice 264: `amoeba adopt <line>` hands a laptop's local store to an empty hub and joins it; the store stays closed with a mark, and `amoeba leave` goes back to it. `amoeba hub empty [--yes]` deletes the hub's records after a backup. Hub schema 15 (`adoption` table, `closed_mark.reason`); the hub refuses a non-empty hub as `hub_not_empty`, another schema as `schema_differs` and a damaged upload as `copy_damaged`.
