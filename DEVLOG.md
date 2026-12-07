@@ -3,12 +3,17 @@ docType: devlog
 project: amoeba
 layer: project
 dateCreated: 20261009
-dateUpdated: 20261202
+dateUpdated: 20261207
 ---
 
 # Development Log
 
 ---
+
+## 20261207
+
+### Release 0.3.1
+The start gate is removed, and the stand-in rules on what the user named, finished (review included; a pipeline runs to its end; a short reply covers only what it answered).
 
 ## 20261202
 
