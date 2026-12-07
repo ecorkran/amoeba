@@ -10,7 +10,7 @@ import yaml
 from user_configs import example_config_text
 
 from amoeba.cli.main import EXIT_ERROR, EXIT_OK, main
-from amoeba.config.home import config_path, store_path
+from amoeba.config.home import client_file_path, config_path, store_path
 from amoeba.config.starter import starter_text, starter_values
 from amoeba.config.user_config import UserConfig, load_user_config
 
@@ -185,3 +185,21 @@ def test_a_config_home_that_cannot_be_written_is_one_error_line(
     assert code == EXIT_ERROR
     assert "cannot write" in err
     assert "Traceback" not in err
+
+
+def test_init_on_a_machine_joined_to_a_hub_still_sets_up_the_hooks(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """20261207: the 0.3.1 update ran `init` on a joined machine; it stopped at the
+    closed local store and never reached the hooks."""
+    assert main(["init"]) == EXIT_OK
+    client_file_path().write_text(
+        "address: hub.example:8443\nmachine: anemone\ntoken: t\n", encoding="utf-8"
+    )
+    capsys.readouterr()
+
+    assert main(["init"]) == EXIT_OK
+
+    out = capsys.readouterr().out
+    assert "store: this machine is joined to the hub at hub.example:8443" in out
+    assert "hooks: " in out

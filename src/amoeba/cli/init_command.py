@@ -1,10 +1,11 @@
 """``amoeba init``: take a machine from nothing to a working Amoeba.
 
 It writes the starter config when there is none, adds the keys an older config lacks,
-creates the store, and writes Amoeba's Claude Code hooks (the stand-in and the start
-gate) into the Claude Code settings. It is safe to repeat: a machine that is already set
-up is left exactly as it is, and the command says so. It never overwrites a value a
-person set. ``--remove-hooks`` takes Amoeba's hooks out and does nothing else.
+creates the store (a machine joined to a hub has none to create), and writes Amoeba's
+Claude Code hook (the stand-in) into the Claude Code settings. It is safe to repeat: a
+machine that is already set up is left exactly as it is, and the command says so. It
+never overwrites a value a person set. ``--remove-hooks`` takes Amoeba's hooks out and
+does nothing else.
 
 A CLI-only command: no ``OperationName`` and no MCP tool, since it sets up the machine
 of the person at the keyboard.
@@ -19,6 +20,7 @@ from typing import Any, Final
 from amoeba.cli.claude_hooks import BACKUP_SUFFIX, apply_hooks
 from amoeba.cli.exit_codes import EXIT_OK
 from amoeba.cli.help_format import add_command
+from amoeba.client.client_file import read_client_address
 from amoeba.config.home import (
     claude_settings_path,
     config_path,
@@ -64,9 +66,18 @@ def _set_up_config() -> str:
 
 
 def _set_up_store() -> str:
-    """Create the store, or bring an existing one up to date; the line saying which."""
+    """Create the store, or bring an existing one up to date; the line saying which.
+
+    A machine joined to a hub has no local store to open: its records are the hub's.
+    """
+    layout = state_layout()
+    if layout.client_file.exists():
+        address = read_client_address(layout.client_file)
+        return (
+            f"store: this machine is joined to the hub at {address}, which holds it\n"
+        )
     existed = store_path().exists()
-    with open_store(state_layout()):
+    with open_store(layout):
         pass  # opening creates the file and applies any migration it lacks
     state = "is already there" if existed else "created"
     return f"store: {store_path()} {state}\n"
