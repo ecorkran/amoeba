@@ -5,13 +5,12 @@ and what the agent said just before his last message, so it knows what a "yes" a
 
 It reads a Claude Code session transcript (JSONL, one entry per line, each content
 block its own entry) and imports only the standard library, because the stand-in hook
-runs at every turn's end and the start gate before shell commands, and both must start
-fast.
+runs at every turn's end and must start fast.
 
 ``transcript_newest_first`` is the one reader of the file; it splits on ``\\n`` only,
 never ``splitlines()``, which also breaks on U+2028 inside a JSON string.
 ``recent_pm_requests``, ``agent_words_before_last_request`` and ``last_agent_words``
-take its lines; ``last_pm_entry_id`` (slice 268) takes the path.
+take its lines.
 
 Shapes read, as Claude Code wrote them on 2026-11-21. The format has no published
 contract, so an entry in any other shape is passed over:
@@ -143,22 +142,6 @@ def _pm_words(entry: dict[str, Any]) -> str | None:
     if typed:
         return typed
     return IMAGE_ONLY_WORDS if _holds_image(content) else None
-
-
-def last_pm_entry_id(path: Path) -> str | None:
-    """The ``uuid`` of the PM's newest message, an image with no text included.
-
-    ``None`` when the transcript holds no message of the PM's, or the newest one has
-    no ``uuid``.
-
-    Raises:
-        OSError: The file could not be read.
-    """
-    for entry in _entries(transcript_newest_first(path)):
-        if _pm_words(entry) is not None:
-            uuid = entry.get("uuid")
-            return uuid if isinstance(uuid, str) else None
-    return None
 
 
 def recent_pm_requests(newest_first: Iterable[str], limit: int) -> list[str]:

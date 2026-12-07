@@ -34,7 +34,7 @@ Then set the machine up, once:
 amoeba init
 ```
 
-It writes the starter config, creates the store and adds Amoeba's Claude Code hooks (the stand-in and the start gate) to `~/.claude/settings.json`. It is safe to run again. `amoeba init --remove-hooks` takes the hooks out.
+It writes the starter config, creates the store and adds Amoeba's Claude Code hook (the stand-in) to `~/.claude/settings.json`. It is safe to run again. `amoeba init --remove-hooks` takes the hooks out.
 
 The package is `amoeba-ai` on PyPI; it installs the `amoeba` and `amoeba-mcp` commands. Amoeba calls `sq` (Squadron) and `cf` (Context Forge), which are installed separately.
 

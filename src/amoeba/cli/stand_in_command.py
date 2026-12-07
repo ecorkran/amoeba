@@ -1,13 +1,13 @@
 """``amoeba stand-in``: the Claude Code ``Stop`` hook's command line.
 
 Claude Code runs it at the end of every agent turn, with the hook's JSON on stdin. When
-the closing message hands the user something their rules settle, it writes the start
-gate's marker for the session (slice 268, D1), then prints a ``block`` decision whose
-reason is the stand-in's instruction, and the agent keeps working. Otherwise it prints
-nothing and the turn ends. Every judgement is a line in
+the closing message hands the user something their rules settle, it prints a ``block``
+decision whose reason is the stand-in's instruction, and the agent keeps working: the
+stand-in's answer counts as the user's. Otherwise it prints nothing and the turn ends.
+Every judgement is a line in
 ``<logs>/stand-in/<day>.jsonl``.
 
-A failure (no model, a timeout, an unreadable reply, a marker that cannot be written)
+A failure (no model, a timeout, an unreadable reply)
 is one line on stderr and exit 1, which Claude Code shows without stopping the session;
 the turn ends as it would have.
 CLI-only: no ``OperationName``, no tool, no ``-j``.
@@ -32,7 +32,6 @@ from amoeba.config.home import (
     AmoebaHomeError,
     claude_home,
     logs_dir,
-    state_home,
     user_home,
 )
 from amoeba.operations.list_registry import StandingView
@@ -40,7 +39,6 @@ from amoeba.operations.names import OperationName
 from amoeba.operations.pm_requests import (
     agent_words_before_last_request,
     last_agent_words,
-    last_pm_entry_id,
     recent_pm_requests,
     transcript_newest_first,
 )
@@ -55,7 +53,6 @@ from amoeba.operations.stand_in import (
     read_verdict,
     reason_for,
 )
-from amoeba.operations.start_marker import MarkerError, write_marker
 from amoeba.operations.status_models import StatusResult
 from amoeba.store.vocabulary import Door
 from amoeba.wire.times import TICK_TIMES
@@ -270,28 +267,6 @@ def judge(hook_input: dict[str, Any]) -> Judgement | None:
     return judgement
 
 
-def _mark_continued_turn(hook_input: dict[str, Any]) -> None:
-    """Write the start gate's marker for the session whose turn is being kept going.
-
-    The transcript is read now, after the model has replied, and its newest message of
-    the user's is the marker's baseline. A message already in it, one sent while the
-    model judged included, does not end the marker; one written to it later does.
-
-    Raises:
-        StandInError: No transcript path, or no newest message of the user's with an
-            id in it.
-        MarkerError: The hook gave no usable session id.
-        OSError: The transcript could not be read, or the marker written.
-    """
-    path = _transcript_path(hook_input)
-    entry_id = None if path is None else last_pm_entry_id(path)
-    if entry_id is None:
-        raise StandInError(
-            "no message of the user's with an id to mark the start gate with"
-        )
-    write_marker(state_home(), hook_input.get("session_id"), entry_id)
-
-
 def run_stand_in() -> int:
     """Read the hook's input, judge, print the decision; the process exit code."""
     if os.environ.get(CHILD_ENV_VAR):
@@ -301,10 +276,8 @@ def run_stand_in() -> int:
         judgement = judge(hook_input)
         if judgement is None or judgement.verdict is not Verdict.SETTLED:
             return EXIT_OK
-        _mark_continued_turn(hook_input)  # before the block: no ungated continuing
     except (
         StandInError,
-        MarkerError,
         AmoebaHomeError,
         PackageNotFoundError,  # no install record to choose the default home by
         OSError,

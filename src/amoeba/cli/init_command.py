@@ -81,7 +81,7 @@ def _hooks_line(*, install: bool) -> str:
     done = "added or updated in" if install else "removed from"
     backup = path.with_name(path.name + BACKUP_SUFFIX)
     kept = f" (previous file kept as {backup})" if backup.exists() else ""
-    return f"hooks: stand-in and start gate {done} {path}{kept}\n"
+    return f"hooks: stand-in {done} {path}{kept}\n"
 
 
 def run_init(*, remove_hooks: bool = False) -> int:

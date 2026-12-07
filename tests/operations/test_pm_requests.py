@@ -7,12 +7,10 @@ Code wrote in a real session transcript on 2026-11-21.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 import pytest
 from transcript_entries import (
     CUT_MID_CHARACTER,
-    CUT_SHORT_LINE,
     HOOK_FEEDBACK,
     PEER_MESSAGE,
     SLASH_COMMAND_INSTRUCTIONS,
@@ -23,7 +21,6 @@ from transcript_entries import (
     TOOL_USE,
     agent,
     newest_first,
-    pm_harness_only,
     pm_image_only,
     pm_mid_turn,
     pm_prompt,
@@ -35,7 +32,6 @@ from amoeba.operations.pm_requests import (
     IMAGE_ONLY_WORDS,
     agent_words_before_last_request,
     last_agent_words,
-    last_pm_entry_id,
     recent_pm_requests,
 )
 
@@ -142,64 +138,6 @@ def test_a_first_message_answers_nothing_the_agent_said() -> None:
 
 #: A message holding U+2028, which ``splitlines()`` takes for a line end.
 SEPARATED = pm_prompt("one\u2028two", "u2028")
-
-
-@pytest.mark.parametrize(
-    "newest",
-    [
-        pm_prompt("typed", "new"),
-        pm_mid_turn("queued", "new"),
-        pm_image_only("new"),
-        pm_prompt("one\u2028two", "new"),
-        {**SUMMARY_RESTORE, "uuid": "new"},
-    ],
-    ids=["typed", "queued", "image-only", "u2028", "slash-command"],
-)
-def test_the_last_pm_entry_is_his_newest_message(
-    tmp_path: Path, newest: dict[str, Any]
-) -> None:
-    path = write_transcript(
-        tmp_path / "s.jsonl", pm_prompt("older", "old"), TEXT, newest, TOOL_USE
-    )
-
-    assert last_pm_entry_id(path) == "new"
-
-
-@pytest.mark.parametrize(
-    "newer",
-    [
-        TASK_NOTIFICATION,
-        PEER_MESSAGE,
-        HOOK_FEEDBACK,
-        TOOL_RESULT,
-        pm_harness_only("new"),
-        {**pm_prompt("a subagent's", "new"), "isSidechain": True},
-    ],
-    ids=["task", "peer", "hook", "tool-result", "harness-only", "sidechain"],
-)
-def test_an_entry_that_is_not_his_does_not_count(
-    tmp_path: Path, newer: dict[str, Any]
-) -> None:
-    path = write_transcript(
-        tmp_path / "s.jsonl", pm_prompt("older", "old"), TEXT, newer
-    )
-
-    assert last_pm_entry_id(path) == "old"
-
-
-@pytest.mark.parametrize("tail", [CUT_SHORT_LINE, CUT_MID_CHARACTER])
-def test_a_line_still_being_written_is_passed_over(tmp_path: Path, tail: bytes) -> None:
-    path = write_transcript(
-        tmp_path / "s.jsonl", pm_prompt("older", "old"), TEXT, tail=tail
-    )
-
-    assert last_pm_entry_id(path) == "old"
-
-
-def test_a_transcript_with_no_message_of_his_has_no_last_entry(tmp_path: Path) -> None:
-    path = write_transcript(tmp_path / "s.jsonl", PEER_MESSAGE, TEXT, TOOL_RESULT)
-
-    assert last_pm_entry_id(path) is None
 
 
 def test_the_u2028_fixture_would_break_a_splitlines_reader(tmp_path: Path) -> None:

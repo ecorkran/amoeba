@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The start gate is removed.** When the stand-in tells a session to carry on, the session carries on: nothing refuses `sq run`, `sq review` or `cf build` afterwards. Before, the gate refused the very command the stand-in had just told the session to run. `amoeba-start-gate` is no longer installed, and `amoeba init` takes its hook out of `~/.claude/settings.json`.
+
 ## [0.3.0] - 2026-12-02
 
 ### Added

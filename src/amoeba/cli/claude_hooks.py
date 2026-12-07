@@ -1,10 +1,11 @@
 """Amoeba's Claude Code hooks: write them into the settings, check them, remove them.
 
-Amoeba has two hooks: the stand-in (``Stop``) and the start gate (``PreToolUse`` on
-``Bash``). ``amoeba init`` writes both; ``amoeba init --remove-hooks`` takes them out.
-Only Amoeba's own hook entries are touched: every other hook, and every other setting,
-is left exactly as it was. Amoeba's entries are recognised by their command, so an
-entry added by hand or by an older release is replaced, not duplicated.
+Amoeba has one hook: the stand-in (``Stop``). ``amoeba init`` writes it;
+``amoeba init --remove-hooks`` takes it out. Only Amoeba's own hook entries are
+touched: every other hook, and every other setting, is left exactly as it was. Amoeba's
+entries are recognised by their command, so an entry added by hand or by an older
+release is replaced, not duplicated. The start gate (``PreToolUse`` on ``Bash``) of
+releases up to 0.3.0 is gone, and its entry is taken out wherever it is found.
 """
 
 from __future__ import annotations
@@ -35,17 +36,9 @@ WANTED_ENTRIES: Final[dict[str, dict[str, Any]]] = {
             }
         ]
     },
-    "PreToolUse": {
-        "matcher": "Bash",
-        "hooks": [
-            {
-                "type": "command",
-                "command": f'"{HOOK_BIN}/amoeba-start-gate"',
-                "timeout": 10,
-            }
-        ],
-    },
 }
+#: Events an older release put an entry in; any Amoeba entry there is removed.
+RETIRED_EVENTS: Final = ("PreToolUse",)
 
 #: A hook command that is Amoeba's, however it was written (full path or bare name).
 _AMOEBA_COMMAND: Final = re.compile(r'amoeba"?\s+stand-in\b|amoeba-start-gate\b')
@@ -100,10 +93,10 @@ def _without_amoeba(groups: list[Any]) -> list[Any]:
 def _changed(settings: dict[str, Any], path: Path, *, install: bool) -> dict[str, Any]:
     """The settings with Amoeba's entries rewritten (install) or removed."""
     hooks = dict(settings.get(HOOKS_KEY, {}))
-    for event, wanted in WANTED_ENTRIES.items():
+    for event in (*WANTED_ENTRIES, *RETIRED_EVENTS):
         groups = _without_amoeba(_event_groups(settings, event, path))
-        if install:
-            groups.append(wanted)
+        if install and event in WANTED_ENTRIES:
+            groups.append(WANTED_ENTRIES[event])
         if groups:
             hooks[event] = groups
         else:
@@ -117,13 +110,14 @@ def _changed(settings: dict[str, Any], path: Path, *, install: bool) -> dict[str
 
 
 def stale_events(path: Path) -> list[str]:
-    """The hook events whose Amoeba entry is missing or differs from the wanted one."""
+    """The hook events whose Amoeba entry is missing, differs from the wanted one, or
+    is a retired one still there."""
     settings = read_settings(path)
     return [
         event
-        for event, wanted in WANTED_ENTRIES.items()
+        for event in (*WANTED_ENTRIES, *RETIRED_EVENTS)
         if [g for g in _event_groups(settings, event, path) if _is_amoeba_group(g)]
-        != [wanted]
+        != ([WANTED_ENTRIES[event]] if event in WANTED_ENTRIES else [])
     ]
 
 

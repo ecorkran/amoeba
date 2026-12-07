@@ -14,26 +14,17 @@ from transcript_entries import (
     SLASH_COMMAND_INSTRUCTIONS,
     SUMMARY_RESTORE,
     TEXT,
-    pm_mid_turn,
     pm_prompt,
     transcript_lines,
-    write_transcript,
 )
 
-from amoeba.cli import stand_in_command, start_gate_command
+from amoeba.cli import stand_in_command
 from amoeba.cli.stand_in_command import (
     StandInError,
     closing_message,
     run_stand_in,
 )
-from amoeba.config.home import state_home
 from amoeba.operations.stand_in import CHILD_ENV_VAR, Judgement, Verdict, reason_for
-from amoeba.operations.start_marker import (
-    START_GATE_DIR_NAME,
-    StartMarker,
-    marker_path,
-    read_marker,
-)
 
 SESSION = "3f2a9c1e-0000-4000-8000-000000000001"
 HANDOFF = "Want me to run the task review too?"
@@ -245,124 +236,6 @@ def test_the_judge_is_shown_what_the_pms_yes_answered(
     assert answered < prompt.index("Here is the answer.") < prompt.index(HANDOFF)
 
 
-def _marker() -> StartMarker | None:
-    return read_marker(marker_path(state_home(), SESSION))
-
-
-def _no_marker_file() -> bool:
-    directory = state_home() / START_GATE_DIR_NAME
-    return not directory.exists() or list(directory.iterdir()) == []
-
-
-def test_a_settled_handoff_marks_the_session_with_the_pms_newest_message(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    tmp_path: Path,
-) -> None:
-    _stub_model(monkeypatch, Judgement(Verdict.SETTLED, "Run it."))
-    session = _session(
-        tmp_path, pm_prompt("Design it.", "p1"), TEXT, pm_prompt("go", "p2"), TEXT
-    )
-
-    code, out, _ = _run(
-        monkeypatch, capsys, {**session, "last_assistant_message": HANDOFF}
-    )
-
-    assert code == 0
-    assert json.loads(out)["decision"] == "block"
-    assert _marker() == StartMarker(session_id=SESSION, pm_entry_id="p2")
-
-
-def test_a_message_sent_while_judging_is_in_the_marker(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    tmp_path: Path,
-) -> None:
-    """So the gate does not take it for something typed after the marker."""
-    asked = pm_prompt("Implement the slice.", "p1")
-    session = _session(tmp_path, asked, TEXT)
-    monkeypatch.setattr(stand_in_command, "gather_standing", _no_standing)
-
-    def judge_while_the_pm_types(prompt: str) -> Judgement:
-        write_transcript(
-            Path(session["transcript_path"]),
-            asked,
-            TEXT,
-            pm_mid_turn("and the review", "while-judging"),
-        )
-        return Judgement(Verdict.SETTLED, "Run it.")
-
-    monkeypatch.setattr(stand_in_command, "ask_model", judge_while_the_pm_types)
-
-    code, _, _ = _run(
-        monkeypatch, capsys, {**session, "last_assistant_message": HANDOFF}
-    )
-
-    assert code == 0
-    assert _marker() == StartMarker(session_id=SESSION, pm_entry_id="while-judging")
-
-
-def test_a_message_written_after_the_marker_lets_the_gate_pass_a_start(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    tmp_path: Path,
-) -> None:
-    """However early it was typed: only what the transcript held counts as seen."""
-    _stub_model(monkeypatch, Judgement(Verdict.SETTLED, "Run it."))
-    asked = pm_prompt("Implement the slice.", "p1")
-    session = _session(tmp_path, asked, TEXT)
-    _run(monkeypatch, capsys, {**session, "last_assistant_message": HANDOFF})
-    write_transcript(
-        Path(session["transcript_path"]),
-        asked,
-        TEXT,
-        pm_mid_turn("and the review", "written-late"),
-    )
-    call = {**session, "tool_input": {"command": "sq run p56 264"}}
-    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(call)))
-
-    code = start_gate_command.main()
-
-    assert (code, capsys.readouterr().out) == (0, "")
-    assert _marker() is None
-
-
-@pytest.mark.parametrize("session_id", [None, "../x"])
-def test_without_a_usable_session_id_the_turn_ends(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    tmp_path: Path,
-    session_id: str | None,
-) -> None:
-    _stub_model(monkeypatch, Judgement(Verdict.SETTLED, "Run it."))
-    hook_input = {**_asked(tmp_path), "last_assistant_message": HANDOFF}
-    del hook_input["session_id"]
-    if session_id is not None:
-        hook_input["session_id"] = session_id
-
-    code, out, err = _run(monkeypatch, capsys, hook_input)
-
-    assert (code, out) == (1, "")
-    assert len(err.splitlines()) == 1
-    assert _no_marker_file()
-
-
-def test_a_marker_that_cannot_be_written_ends_the_turn(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    tmp_path: Path,
-) -> None:
-    _stub_model(monkeypatch, Judgement(Verdict.SETTLED, "Run it."))
-    (state_home() / START_GATE_DIR_NAME).write_text("in the way", encoding="utf-8")
-
-    code, out, err = _run(
-        monkeypatch, capsys, {**_asked(tmp_path), "last_assistant_message": HANDOFF}
-    )
-
-    assert (code, out) == (1, "")
-    assert len(err.splitlines()) == 1
-
-
 @pytest.mark.parametrize("broken", BROKEN_HOMES)
 def test_a_home_that_cannot_be_found_is_one_stderr_line(
     monkeypatch: pytest.MonkeyPatch,
@@ -382,15 +255,3 @@ def test_a_home_that_cannot_be_found_is_one_stderr_line(
     assert (code, out) == (1, "")
     assert err.startswith("amoeba stand-in: ")
     assert len(err.splitlines()) == 1
-
-
-def test_a_question_for_the_pm_writes_no_marker(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    tmp_path: Path,
-) -> None:
-    _stub_model(monkeypatch, Judgement(Verdict.FOR_PM, "It starts work."))
-
-    _run(monkeypatch, capsys, {**_asked(tmp_path), "last_assistant_message": HANDOFF})
-
-    assert _no_marker_file()

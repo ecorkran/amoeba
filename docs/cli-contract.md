@@ -102,10 +102,11 @@ machine, and it is safe to repeat.
   comments gets every key. A config that is a link is written through the link.
 - **Store.** It creates the store in the state home, or brings an existing one up to
   date.
-- **Hooks.** It writes Amoeba's two Claude Code hooks into `~/.claude/settings.json`:
-  the stand-in on `Stop` (`"$HOME/.local/bin/amoeba" stand-in`, timeout 120) and the
-  start gate on `PreToolUse` for `Bash` (`"$HOME/.local/bin/amoeba-start-gate"`,
-  timeout 10). Every other hook and setting is kept as it was. An Amoeba entry already
+- **Hooks.** It writes Amoeba's Claude Code hook into `~/.claude/settings.json`:
+  the stand-in on `Stop` (`"$HOME/.local/bin/amoeba" stand-in`, timeout 120). It takes
+  out the start gate entry (`amoeba-start-gate` on `PreToolUse`) that releases up to
+  0.3.0 wrote; the start gate no longer exists. Every other hook and setting is kept
+  as it was. An Amoeba entry already
   there (recognised by its command, whether a full path or a bare name) is replaced,
   never duplicated. Before a change it copies the old file to
   `settings.json.amoeba-backup`, one file overwritten each time. With `AMOEBA_HOME` set,
@@ -542,69 +543,6 @@ reason); an exit-3 error, a `ConfigError` before any store opens included, is
 log write puts one line on stderr and changes neither the result nor the exit code. An
 `AmoebaHomeError` about the state home has nowhere to be logged and goes to stderr only.
 Day files older than `prune_after_days` are deleted.
-
-## `amoeba-start-gate` (the start gate hook, slice 268)
-
-A Claude Code `PreToolUse` hook on `Bash`: only the user's own words start work. When
-the stand-in keeps a turn going, it writes a marker for that session. While the marker
-stands and the user has typed nothing since, the gate refuses a command that starts new
-work. It reads no config, makes no hub call, and never blocks a `Stop`. It covers
-Claude Code's `Bash` tool only; a command the user runs with `!` is not gated. It stops
-an agent rolling on and is not a security boundary.
-
-**What it refuses:**
-
-| Command | Free (not a start) when the line has |
-|---|---|
-| `sq run` | `--resume`/`-r`, `--status`, `--dry-run`, `--validate`, `--explain`, `--help`. A resume is free whatever comes with it (`--instructions`, `--decision`, `--item`, `--flagged`, `--from`, `--replay`) |
-| `sq review` | `list` as the next word, or `--help` |
-| `cf build` | `--help`, `-h` |
-
-The list is fixed in code. The pair is matched anywhere on a line, the first word by its
-last path part, so `uv run sq run`, `cd x && sq run`, `bash -c "sq run x"`,
-`$(sq run x)` and a full path to `sq` are caught. Flags count from the match to the next
-separator (`;`, `&`, `&&`, `|`, `||`, `(`, `)`, newline; a redirection such as `2>&1`
-is not one) and are compared by the part before any `=`. A comment (an unquoted word
-starting with `#`) is ignored. A command with `\` line continuations is a start if it is
-one read line by line or with the lines joined. It errs toward refusing:
-`echo "sq run x"` is refused.
-
-A refusal is a `deny` decision on stdout (exit 0) whose reason names the command and
-tells the agent not to retry it, to end its turn and to say which command it was about
-to run. A command that is not refused prints nothing and exits 0.
-
-**The marker** is `<state home>/start-gate/<session_id>.json` (`session_id` and
-`pm_entry_id`, the uuid of the user's newest transcript entry when it was written). A
-user entry is a main-conversation entry whose `origin` is `{"kind": "human"}`, so
-background-task notices, messages from other sessions and the stand-in's own feedback
-never count; a prompt passed as a `claude -p` argument has no such origin. If the
-stand-in cannot write the marker (no usable `session_id`, no user entry with a `uuid`
-to name, or the write fails), it sends the agent nothing and the turn ends.
-
-A marker ends in one of four ways:
-
-- the user's next message: at the next start command the gate sees it, deletes the
-  marker and lets the command run;
-- the stand-in's next answer that keeps the turn going, which replaces it;
-- age: pruning removes it after `prune_after_days`;
-- a bad file (not JSON, or a field missing): the gate deletes it and says so on stderr.
-
-"Next" means written to the transcript after the marker. A message already there when
-the marker is written does not end it, even one typed while the stand-in was judging:
-send another. One written later ends it, whenever it was typed.
-
-Dead end: a newest user message with no `uuid` counts as nothing newer. So if Claude
-Code changes its transcript format so that user entries are no longer found, or carry no
-`uuid`, a marker refuses start commands in its session until pruning removes it. Run the
-command yourself with `!`, or open a new session.
-
-**Failure:** bad hook input, or an unreadable marker or transcript, is one line on
-stderr and exit 1; Claude Code shows it and runs the command.
-
-**Set-up:** `amoeba init` adds the gate (see `amoeba init`, Hooks). A release turns it
-on through `scripts/update_live.py`, which runs the released `amoeba init`.
-`amoeba init --remove-hooks` takes it out. A timed-out `PreToolUse` hook does not block
-the command.
 
 ## `amoeba answer RUN_ID [--paused-at TIMESTAMP] --text ANSWER`
 

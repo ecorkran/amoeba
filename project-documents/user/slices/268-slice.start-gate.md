@@ -12,6 +12,8 @@ status: complete
 
 # Slice Design: start-gate
 
+> **Removed 2026-12-07.** The start gate refused the commands the stand-in had just told a session to run, so it was deleted: the stand-in's answer counts as the user's. This document is kept as the record of what was built.
+
 ## Overview
 
 Only the user's own words start work. On 20261129 an agent ended a turn on "want me to run 264 here?", the stand-in answered yes, and the agent launched `sq run p56 264`.
