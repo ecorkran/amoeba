@@ -12,6 +12,9 @@ dateUpdated: 20261207
 
 ## 20261207
 
+### Release 0.3.2
+`amoeba init` and the live update script work on a machine joined to a hub.
+
 ### Release 0.3.1
 The start gate is removed, and the stand-in rules on what the user named, finished (review included; a pipeline runs to its end; a short reply covers only what it answered).
 

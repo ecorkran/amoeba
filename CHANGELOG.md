@@ -14,8 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-07
+
 ### Fixed
 
+- `scripts/update_live.py` updates a machine joined to a hub: it reads the machine back under the name it joined as, and leaves the closed local store alone.
 - `amoeba init` works on a machine joined to a hub. It stopped at the closed local store with `LocalStoreClosedError` and never reached the hooks, so an update on a joined machine left the old hooks in `~/.claude/settings.json`.
 
 ## [0.3.1] - 2026-12-07
