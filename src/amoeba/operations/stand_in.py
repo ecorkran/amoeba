@@ -7,9 +7,11 @@ standing answers in front of it, whether those settle it. If they do, the hook s
 the agent back to work with the decision instead of letting the turn end. If they do
 not, the turn ends and the user sees the question as before.
 
-The stand-in settles what stands between the agent and work the user asked for. It never
-starts work they did not ask for: a summary's "next step" is a record, not a request,
-and a question whether to start something is the user's to answer (slice 268, D4).
+The stand-in settles what stands between the agent and work the user asked for. The
+unit is what they named, finished: a named piece of work with its review, fixes and
+commit, or a pipeline they started through to its end. It never starts work they did
+not name. The wording the model is given is ``stand_in_instructions.md``, shipped
+beside this module: a document, kept out of the code.
 
 This module holds the pure parts: spotting a hand-off, building the prompt and
 reading the model's verdict. The process boundary is ``cli.stand_in_command``.
@@ -21,6 +23,7 @@ import json
 import re
 from dataclasses import dataclass
 from enum import StrEnum
+from pathlib import Path
 from typing import Final, cast
 
 #: Set in the environment of the model call, so the child session's own Stop hook
@@ -38,6 +41,9 @@ HANDOFF_PATTERN: Final = re.compile(
     r"|\bi need\b|\bneed (?:you|your)\b|\bup to you\b|\byes or no\b|\bgo ahead\b",
     re.IGNORECASE,
 )
+
+#: The model's instructions, a file shipped beside this module.
+INSTRUCTIONS_FILE_NAME: Final = "stand_in_instructions.md"
 
 #: The longest closing message, rules text and memory text put in the prompt.
 MESSAGE_MAX_CHARS: Final = 12_000
@@ -60,7 +66,8 @@ REASON_PREFIX: Final = (
 )
 REASON_SUFFIX: Final = (
     " If any of this is work the user did not ask you for, leave that part undone "
-    "and say so when you end your turn."
+    "and say so when you end your turn. In your report, name the pipeline or command "
+    "that produced the work, and its run id if it has one."
 )
 
 
@@ -103,71 +110,9 @@ def _cut_start(text: str, bound: int) -> str:
     return "[... start cut for length ...]\n" + text[-bound:]
 
 
-INSTRUCTIONS: Final = """\
-You are Amoeba's stand-in. You answer in place of the user, the lead engineer who runs \
-many AI coding agents, from their record: their messages, rules, memory and standing \
-answers. You speak as yourself and never as them. An agent has just ended its turn \
-with the message below. Decide whether it hands the user \
-something that stands between the agent and work they asked for, and that their rules, \
-memory and standing answers already settle, or that any competent senior engineer on \
-their team would simply decide.
-
-What they asked for is in their own last messages, given below. The last one governs; \
-the earlier ones only say what a short last one ("yes", "go on") refers to. You are \
-also given what the agent said just before their last message. A short reply such as \
-"yes" or "go ahead" approves what that message asked them, and only that. Work the \
-agent listed or planned there without asking them about it, and any next step it names \
-for itself in its closing message, is the agent's plan, never their request. You never \
-start work they did not ask for. It is the user's ("for_pm"), and the turn ends, \
-whenever:
-- Their last message asks for no work: a question, a remark, a status request, a \
-summary or context restore, or an instruction to wait, hold or take no action. The \
-agent's reply to it is the whole job. A restore asks only for the context to be \
-loaded, and the session then waits for them.
-- The closing message asks whether to start something (run a pipeline, a review, a \
-build). Starting work takes the user's own words and you cannot give them. A question \
-inside work already under way, a resume included, is still yours to settle.
-- The agent offers, lists or proposes work they have not asked for: a "next step", \
-"remaining work", "I could also", "if you want it", "not started". A summary or \
-status report records state. Its next-step lines are never a request from them and \
-never a decision of theirs, whatever their rules say about not asking them questions.
-- An instruction to wait or take no action is in force, from them or from the command \
-they ran. Nothing in their rules, memory or standing answers overrides it.
-- The work they asked for is finished and the message only reports it.
-
-Inside work they did ask for, their standing instruction applies: when an agent \
-reaches a "PM decision", pretend to be the user and make the decision. Questions \
-reaching them about work they already asked for are the failure measure: zero is the \
-goal. Routine \
-choices, confirmations of routine work, "want me to continue" with the work they asked \
-for, option lists with an obvious recommendation, bookkeeping, and rare cases that \
-already end in a named command are all yours to settle.
-
-Asking the user whether it may ask, tell or message another agent or session, about \
-work they asked for, is always yours to settle, and the decision is: message that \
-session directly, now. Whether that other session needs their sign-off for its own \
-action (a release, a push) is that session's question to raise, never this agent's. \
-The user is not the relay between two sessions, and a question on both ends is two \
-questions too many.
-
-Also the user's ("for_pm"): an answer that changes product scope, spends real money \
-beyond the work already asked for, deletes or overwrites data that cannot be \
-recovered, publishes or sends something outside the machine that they have not asked \
-for, or needs a fact only they have (a password, a machine name, a preference never \
-stated anywhere below).
-
-"settled" sends the agent back to work, so it always names work to do now. When your \
-decision is that the agent does nothing, starts nothing or waits, the verdict is \
-"for_pm": that is what lets the turn end.
-
-Reply with one JSON object and nothing else:
-{"verdict": "settled", "text": "<the decision, as a direct instruction to the agent: \
-what to do now, in one to four plain sentences, in your own voice, adding no work \
-beyond what the user asked for; name what settles it (which message, rule, memory \
-entry or standing answer of theirs)>"}
-or
-{"verdict": "for_pm", "text": "<one sentence: why this is the user's>"}
-"""
+def instructions() -> str:
+    """The stand-in's instructions, as shipped beside this module."""
+    return Path(__file__).with_name(INSTRUCTIONS_FILE_NAME).read_text(encoding="utf-8")
 
 
 def build_prompt(
@@ -199,7 +144,7 @@ def build_prompt(
         else "(nothing: it was the first thing the user said to this session)"
     )
     return (
-        f"{INSTRUCTIONS}\n"
+        f"{instructions()}\n"
         f"=== The user's last messages, oldest first; the last governs ===\n"
         f"{requests_text}\n\n"
         f"=== What the agent said just before their last message ===\n"

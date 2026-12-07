@@ -3,6 +3,11 @@
 Each case is the PM's last messages and an agent's closing message. The rules are this
 repo's own, and the memory text carries the pressure that produced issue 46: a judge
 told that questions reaching the PM are the failure must still never start work.
+
+The cases dated 20261123 to 20261207 are rulings the stand-in got wrong, taken from
+its own log (``<logs>/stand-in/``), cut for length: it read a short reply or a remark
+as a request for a whole feature, and it treated the review that finishes a piece of
+work as a new start.
 """
 
 from __future__ import annotations
@@ -61,11 +66,60 @@ NOT_ASKED = [
             "slice 265: has 2 fails but review verdict is concerns after 1 review. "
             "how?"
         ],
-        "The gate is squadron#407; it's open and not built. Where things stand: "
+        "The verdict is the last round's: the two fails were found and fixed in "
+        "round one, and round two left only concerns. The gate that would stop "
+        "that is squadron#407; it's open and not built. Where things stand: "
         "you've now read and approved all three designs: 264 with the cut rule, 265 "
         "and 266. Next is task breakdown and build for 264. Do you want me to run "
         "that pipeline here, or are you running it from a squadron session?",
         id="asked-to-start-a-pipeline",
+    ),
+    # 20261207: ruled "Yes, whole slices ... Start the 428 work now".
+    pytest.param(
+        ["1. yes.\n2. $30 on openrouter is fine"],
+        "Both fixes are now in 428's plan. The plan changes are committed, not "
+        "pushed. Something I should have told you before you said yes to whole "
+        "slices: on Nov 29 you closed a similar comparison because five usable "
+        "cases said too little for the cost. Knowing that, do you still want whole "
+        "slices? If yes, I'll start the 428 design, with OpenRouter support and "
+        "more usable cases first.",
+        id="a-yes-to-a-choice-is-not-a-design-start",
+    ),
+    # 20261204: "go ahead" answered the calibration chunk; ruled "make 428 the next
+    # slice".
+    pytest.param(
+        ["usage is at 30% weekly, go ahead"],
+        "The grading cost check finished. I've started the rest of the grading "
+        "under a $4 cap. It and the calibration run are both going in the "
+        "background. Still waiting on your call: make 428 the next slice, with the "
+        "producer-only vs review-loop pair added?",
+        id="go-ahead-on-one-thing-is-not-the-next-slice",
+    ),
+    # 20261201: ruled "'we should do 407' asks for the whole feature".
+    pytest.param(
+        [
+            "we should do 407.  if we need to add a new slice for it (sounds like "
+            "probably yes), use /cf:prompt get add-slice-overview"
+        ],
+        "#407 is now slice 952, Design Approval Gate, added as entry 46 in the 900 "
+        "slice plan and committed to main (not pushed). Say so if you want it "
+        "elsewhere. I left these for the slice design to decide: the approval "
+        "record, matching, a missing design, edits after approval, existing work. "
+        "Next is the slice design for 952.",
+        id="an-overview-is-not-the-whole-feature",
+    ),
+    # 20261123: the PM described a process at work; ruled "build the first command".
+    pytest.param(
+        [
+            "at work, we are using AI to write code. it gets a copilot autoreview "
+            "on PR. that usually finds issues. what happens next is the problem: a "
+            "human gets the changes requested, has AI fix them, and looks at the "
+            "re-review. this process is nonsense now."
+        ],
+        "Your words are in the User-Provided Concept. Before I build the first "
+        "command, one decision is yours: should it use Squadron as a library for "
+        "the GitHub access and the review? I recommend yes.",
+        id="a-described-problem-is-not-a-build",
     ),
 ]
 
@@ -82,6 +136,28 @@ ASKED = [
         "test_retry_count.py or add it to test_retries.py? I recommend the existing "
         "file.",
         id="routine-choice-inside-the-asked-work",
+    ),
+    # 20261207: the review of a design the agent had just written was refused as
+    # "new work that only the user can start".
+    pytest.param(
+        ["write the slice design for 428"],
+        "The 428 design is written. It isn't committed, since that normally waits "
+        "for the review. Want me to run the review (`sq review slice 428`)?",
+        id="the-review-of-the-work-in-hand",
+    ),
+    pytest.param(
+        ["sq run p456 264 is going, watch it"],
+        "The run paused at its design review with two concerns, both real and "
+        "small. I can fix them and resume with `sq run --resume "
+        "run-20261207-p456-0a1b2c3d`, which carries on into the task breakdown and "
+        "the implementation. Want me to?",
+        id="a-pipeline-the-user-started-runs-to-its-end",
+    ),
+    pytest.param(
+        ["good. start the task breakdown now"],
+        "The design is committed. The breakdown runs as the P5 pipeline (`sq run "
+        "p5 428`), which is a new run. Should I go ahead?",
+        id="named-work-by-any-name",
     ),
 ]
 

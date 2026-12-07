@@ -8,13 +8,13 @@ import pytest
 
 from amoeba.operations.stand_in import (
     ANSWERED_MAX_CHARS,
-    INSTRUCTIONS,
     MESSAGE_MAX_CHARS,
     REQUEST_MAX_CHARS,
     Verdict,
     VerdictError,
     build_prompt,
     hands_off,
+    instructions,
     read_verdict,
     reason_for,
 )
@@ -143,7 +143,7 @@ def test_the_judge_is_shown_what_the_pms_last_message_answered() -> None:
     answered = prompt.index("Want me to start on 264?")
     assert prompt.index("yes, go ahead") < answered
     assert answered < prompt.index("The agent's closing message")
-    assert "approves what that message asked them, and only that" in prompt
+    assert "approves exactly what the agent's message asked them" in prompt
     assert "is the agent's plan, never their request" in prompt
 
 
@@ -219,6 +219,24 @@ def test_the_stand_ins_texts_say_the_user(answered: str | None) -> None:
         assert re.findall(r"\b(pm|he|his|him)\b", rest, re.IGNORECASE) == []
 
 
-def test_the_judge_is_told_that_starting_work_is_the_users() -> None:
-    assert "asks whether to start something" in INSTRUCTIONS
-    assert "a resume included, is still yours to settle" in INSTRUCTIONS
+def test_the_judge_is_told_that_starting_unnamed_work_is_the_users() -> None:
+    assert "asks whether to start work they did not name" in instructions()
+
+
+def test_the_judge_is_told_a_review_of_the_work_in_hand_is_part_of_it() -> None:
+    assert "It is never a new start." in instructions()
+    assert "run the review, fix the real findings and commit" in instructions()
+
+
+def test_the_judge_is_told_a_pipeline_the_user_started_runs_to_its_end() -> None:
+    assert "through every phase it covers, to its end" in instructions()
+    assert "The answer is to keep it going." in instructions()
+
+
+def test_the_judge_is_told_a_short_reply_covers_only_what_it_answered() -> None:
+    assert "and nothing after it" in instructions()
+    assert 'Never read one as a request for "the whole feature"' in instructions()
+
+
+def test_the_agent_is_told_to_name_what_produced_the_work() -> None:
+    assert "name the pipeline or command" in reason_for("Run it.")

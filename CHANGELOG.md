@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The stand-in rules on what you named, finished.** A named piece of work includes its review, the fixes and the commit, so a review of what a session just wrote is no longer refused as new work. A pipeline you ran or said to run goes to its end with no stop in the middle. A short reply ("yes", "go ahead") covers only what it answered, and a remark is never read as a request for a whole feature or the next phase. Its instructions are now a text file shipped in the package (`operations/stand_in_instructions.md`), and it tells the session to name the pipeline and run id in its report.
 - **The start gate is removed.** When the stand-in tells a session to carry on, the session carries on: nothing refuses `sq run`, `sq review` or `cf build` afterwards. Before, the gate refused the very command the stand-in had just told the session to run. `amoeba-start-gate` is no longer installed, and `amoeba init` takes its hook out of `~/.claude/settings.json`.
 
 ## [0.3.0] - 2026-12-02
