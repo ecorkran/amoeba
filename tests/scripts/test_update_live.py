@@ -426,6 +426,55 @@ def test_a_status_with_another_machine_beside_local_has_no_machines_failure(
     assert not any("status machines" in failure for failure in failures)
 
 
+def _join_as(machine: str) -> None:
+    """Leave the client file `amoeba join` saves, naming this machine ``machine``."""
+    client_file = update_live.config_path().with_name(update_live.CLIENT_FILE_NAME)
+    client_file.write_text(
+        f"address: hub.example:8443\nmachine: {machine}\ntoken: t\n", encoding="utf-8"
+    )
+
+
+def test_a_joined_machine_is_read_back_under_its_own_name(live: Path) -> None:
+    """20261207: the first update after `amoeba adopt` failed for lack of `local`."""
+    _join_as("anemone")
+
+    assert update_live.joined_machine() == "anemone"
+    assert update_live.check_status(_status_document("anemone"), "anemone") == []
+
+
+def test_a_joined_machine_missing_from_status_fails(live: Path) -> None:
+    failures = update_live.check_status(_status_document("beta"), "anemone")
+
+    assert len(failures) == 1
+    assert "lack 'anemone'" in failures[0]
+
+
+def test_a_joined_machines_closed_local_store_is_not_read_back(
+    live: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The hub holds its records: the store it handed over is not what was updated."""
+    _join_as("anemone")
+
+    def never(expected_members: int, cf_projects: set[str]) -> list[str]:
+        raise AssertionError("a joined machine's local store is not read back")
+
+    monkeypatch.setattr(update_live, "check_store", never)
+    installed: list[str] = []
+    steps = update_live.Steps(
+        install=installed.append,
+        migrate=lambda: None,  # `amoeba list` goes to the hub, not the local store
+        cf_projects=set,
+        list_tools=lambda: ALL_TOOLS,
+        status=lambda: _status_document("anemone"),
+    )
+
+    assert update_live.update(VERSION, PREVIOUS, steps, NOW) == []
+
+
+def test_a_machine_that_is_not_joined_has_no_joined_name(live: Path) -> None:
+    assert update_live.joined_machine() is None
+
+
 def test_a_status_document_that_is_not_a_status_result_fails(live: Path) -> None:
     failures = update_live.check_status({"machines": ["local"]})
 

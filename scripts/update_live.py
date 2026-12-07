@@ -16,7 +16,8 @@ back (the schema version, integrity, foreign keys, the member count, that ``owne
 holds its one row, that ``status`` is a status result that lists the ``local``
 machine, that ``machine_runs`` and ``machines`` hold a ``local`` row, that no member
 lacks a name and every active member ``cf`` lists has a checkout here, and the MCP
-tool list).
+tool list). On a machine joined to a hub the records are the hub's: the read-back is
+that ``status`` lists the machine under the name it joined as, and the MCP tool list.
 Anything that fails after the install, a failed ``amoeba list`` included, restores
 automatically: the store, the config and the previous version, and exits 1 saying what
 failed. ``restore`` checks the newest backup is whole, then puts it back and
@@ -56,10 +57,13 @@ from pathlib import Path
 from typing import Any
 
 import anyio
+import yaml
 from mcp import ClientSession, StdioServerParameters, stdio_client
 from pydantic import ValidationError
 
+from amoeba.client.client_file import ClientFile
 from amoeba.config.home import (
+    CLIENT_FILE_NAME,
     CONFIG_FILE_NAME,
     STORE_FILE_NAME,
     installed_config_home,
@@ -88,6 +92,22 @@ def store_path() -> Path:
 
 def config_path() -> Path:
     return installed_config_home() / CONFIG_FILE_NAME
+
+
+def joined_machine() -> str | None:
+    """The name this machine joined a hub under, or ``None`` when it is not joined.
+
+    Raises:
+        UpdateError: The client file is there and cannot be read.
+    """
+    client_file = installed_config_home() / CLIENT_FILE_NAME
+    if not client_file.exists():
+        return None
+    try:
+        document = yaml.safe_load(client_file.read_text(encoding="utf-8"))
+        return ClientFile.model_validate(document).machine
+    except (OSError, yaml.YAMLError, ValidationError) as error:
+        raise UpdateError(f"{client_file} cannot be read: {error}") from error
 
 
 logger = logging.getLogger("update_live")
@@ -277,10 +297,13 @@ def check_store(expected_members: int, cf_projects: set[str]) -> list[str]:
     return failures
 
 
-def check_status(document: dict[str, Any]) -> list[str]:
+def check_status(document: dict[str, Any], joined_as: str | None = None) -> list[str]:
     """Read-back failures of ``amoeba status`` (slice 263): its ``machines`` list holds
-    the ``local`` machine, and so does ``machine_runs``. Another machine that joined
-    since is no failure."""
+    this machine, and so does ``machine_runs``. Another machine beside it is no failure.
+
+    This machine is ``local``, or ``joined_as`` when it joined a hub. A joined machine's
+    status comes from the hub, which also holds its ``machine_runs`` row, so the local
+    store is not read for it."""
     try:
         result = StatusResult.model_validate(document)
     except ValidationError as error:
@@ -289,8 +312,11 @@ def check_status(document: dict[str, Any]) -> list[str]:
         return [f"status document is not a status result: {error.errors()[0]['msg']}"]
     failures: list[str] = []
     names = [machine.name for machine in result.machines]
-    if LOCAL_MACHINE_NAME not in names:
-        failures.append(f"status machines {names} lack {LOCAL_MACHINE_NAME!r}")
+    this_machine = joined_as or LOCAL_MACHINE_NAME
+    if this_machine not in names:
+        failures.append(f"status machines {names} lack {this_machine!r}")
+    if joined_as is not None:
+        return failures
     with _read_only(store_path()) as connection:
         reported = [row[0] for row in connection.execute(SELECT_MACHINE_RUNS_NAMES)]
     if LOCAL_MACHINE_NAME not in reported:
@@ -418,9 +444,15 @@ def reusable_backup(previous: str) -> Path | None:
 def _read_back(expected_members: int, steps: Steps) -> list[str]:
     """Migrate and read the result back; the failures found. Anything this raises is a
     failed read-back too, and the caller restores."""
+    joined_as = joined_machine()
     steps.migrate()
-    failures = check_store(expected_members, steps.cf_projects())
-    failures += check_status(steps.status())
+    # A joined machine handed its store to the hub (`amoeba adopt`) or never used it
+    # (`amoeba join`): the install reads and writes through the hub, so the closed
+    # local store is not what was updated and is not read back.
+    failures = (
+        check_store(expected_members, steps.cf_projects()) if joined_as is None else []
+    )
+    failures += check_status(steps.status(), joined_as)
     tools = steps.list_tools()
     wanted = {name.value for name in OperationName}
     if tools != wanted:
