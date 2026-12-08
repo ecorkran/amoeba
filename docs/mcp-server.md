@@ -40,14 +40,20 @@ server with no channel, no resource and no session row until it is restarted.
 
 ## Register
 
-Once, at user scope, so every session has it:
+Once, at user scope, so every session has it. Register the installed command by its
+full path:
 
 ```
-claude mcp add --scope user amoeba -- amoeba-mcp
+claude mcp add --scope user amoeba -- "$(uv tool dir --bin)/amoeba-mcp"
 claude mcp list
 ```
 
 `amoeba` should show as connected.
+
+A bare `amoeba-mcp` is looked up on each session's `PATH`. In a session opened inside a
+checkout of this repo the virtual environment comes first, so the bare name starts the
+development build, which reads the `amoeba-dev` homes and stops with `no config at
+~/.config/amoeba-dev/config.yaml`.
 
 For Codex, add a table to `~/.codex/config.toml` (Codex's documented default
 location):
