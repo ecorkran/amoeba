@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A command on a machine with no config prints one plain line, `error: no config at <path>; run \`amoeba init\` to create one`, with no exception name. A command that needs no config (`decisions`) no longer prints a second line about the missing file (#41).
+- A paused run's question is answered when the project's rules give that kind of decision to the agent itself (a rule that says to decide and continue): the answer tells the agent the decision is its own and to take the option it recommended. Before, the answer step declined unless the rules said which option was right. A change of scope, or anything else the rules keep for you, is not handed over (#49).
 
 ## [0.3.2] - 2026-12-07
 

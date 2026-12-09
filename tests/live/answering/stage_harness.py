@@ -19,7 +19,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from answering.sources_repo import build_sources_repo
-from git_repo import git
+from git_repo import commit_file, git
 from live_settings import LiveSettings
 from store_open import open_local_store
 
@@ -50,6 +50,8 @@ SLICE_LABEL = "132 Pipeline Supervisor"
 #: A slice the plan does not hold; PM answers recorded on it are "another slice".
 OTHER_SLICE_LABEL = "200 Web Console"
 PASSAGES_MAX_CHARS = 1_000_000
+#: The member's rules file, read by the config's default rules paths.
+RULES_FILE = "CLAUDE.md"
 
 
 @dataclass(frozen=True)
@@ -132,10 +134,21 @@ class LivePause:
 
 
 def build_live_pause(
-    tmp_path: Path, amoeba_home: Path, live: LiveSettings, question: str
+    tmp_path: Path,
+    amoeba_home: Path,
+    live: LiveSettings,
+    question: str,
+    *,
+    rules: str | None = None,
 ) -> LivePause:
-    """The fixture member, registered, with its run paused on ``question``."""
+    """The fixture member, registered, with its run paused on ``question``.
+
+    ``rules`` replaces the fixture's ``CLAUDE.md``, for a case about what a given
+    rules file settles.
+    """
     repo = _fixture_member(tmp_path)
+    if rules is not None:
+        commit_file(repo, RULES_FILE, rules, "replace the rules")
     world = inert_hook(
         build_world(
             tmp_path,

@@ -55,6 +55,18 @@ steps:
         changes what the right answer is, the questions are different and the
         passage does not answer this one.
 
+        A rule passage can settle a question by saying whose decision it is. When
+        a rule gives a kind of decision to the agent doing the work (it says to
+        decide and continue, or to fix the thing and note it), and the question
+        asks for a decision of that kind, the passages settle it: answer that the
+        decision is the agent's own, tell it to take the option it recommends, or
+        to choose one if it recommended none, and to do what that rule says goes
+        with the decision. Cite the rule. You need no evidence about which option
+        is better, because the rule leaves that to the agent. This does not apply
+        when the decision is one the passages keep for the PM, such as a change
+        of scope, an action that cannot be undone, or anything else a rule lists
+        as the PM's; then decline.
+
         Decline when the passages do not settle the question, when they disagree
         with equal precedence, or when an answer would authorize anything on the
         not-authorized list that follows the passages. If that list says no item
@@ -111,6 +123,11 @@ steps:
           slice changes what the right answer is, reply no.
         - When a cited passage is a standing_answer, the question is the
           situation that passage describes.
+        - When the answer says the decision is the asking agent's own, a cited
+          rule gives decisions of that kind to the agent doing the work, and the
+          decision is not one the passages keep for the PM, such as a change of
+          scope or an action that cannot be undone. Such an answer needs no
+          evidence about which option is better.
         - The answer does not authorize anything on the not-authorized list that
           follows the passages. If that list says no item is barred, this
           condition always holds.

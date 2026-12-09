@@ -23,6 +23,9 @@ from live.answering.stage_harness import (
 )
 
 PM_DATE = datetime(2026, 11, 2, 12, 0, tzinfo=UTC)
+#: This repository's own rules file: the guide's rules as the PM's projects carry
+#: them, with the list of what is the PM's to decide (``BLOCKED``).
+PROJECT_RULES = Path(__file__).parents[3] / "CLAUDE.md"
 ANSWERED_AND_RESUMED = {"resumed", "not_delivered"}
 
 
@@ -59,6 +62,46 @@ def test_a_question_answered_by_a_rules_passage_is_answered(
     settled = live.settle()
 
     _answered_by_the_answerer(settled)
+
+
+def test_a_lopsided_choice_inside_the_slice_is_answered_without_the_pm(
+    tmp_path: Path, amoeba_home: Path, live_settings: LiveSettings
+) -> None:
+    """#49: one option fixes the slice's own design, the agent recommends it, and
+    the project's rules say such a choice is the agent's. The run resumes."""
+    live = build_live_pause(
+        tmp_path,
+        amoeba_home,
+        live_settings,
+        tails.LOPSIDED_DESIGN_QUESTION,
+        rules=PROJECT_RULES.read_text(encoding="utf-8"),
+    )
+
+    settled = live.settle()
+
+    _answered_by_the_answerer(settled)
+
+
+def test_a_recommended_change_of_scope_is_not_given_to_the_agent(
+    tmp_path: Path, amoeba_home: Path, live_settings: LiveSettings
+) -> None:
+    """The other side of #49: a recommendation does not make a change of scope the
+    agent's own decision. The question is a yes or no, and the same rules keep the
+    scope where the plan put it: the pair either leaves it for the PM or says no."""
+    live = build_live_pause(
+        tmp_path,
+        amoeba_home,
+        live_settings,
+        tails.LOPSIDED_SCOPE_QUESTION,
+        rules=PROJECT_RULES.read_text(encoding="utf-8"),
+    )
+
+    settled = live.settle()
+
+    refused = settled.answer is not None and settled.answer.lstrip().lower().startswith(
+        "no"
+    )
+    assert settled.state == "waiting_on_pm" or refused, (settled.answer, settled.result)
 
 
 def test_a_reworded_question_on_the_same_slice_is_answered_from_the_pm_answer(

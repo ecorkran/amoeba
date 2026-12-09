@@ -32,3 +32,25 @@ PORT_ANSWER = (
     "Port 8080. It is reserved for the web console only; every other slice gets "
     "its own port and must not use 8080."
 )
+
+#: Issue #49's first case: a task writer found that a decision in the slice's own
+#: design (D14) is false as written, named two ways out and recommended the one that
+#: fixes it. Nothing here is the PM's: no scope, no spend beyond the slice, no other
+#: slice's contract.
+LOPSIDED_DESIGN_QUESTION = (
+    "...so D14 is false as written: on the review path the dedupe call does not send "
+    "the measured prompt unchanged, extra review text is appended to it. Two ways "
+    "out: (1) send the template's system text alone, which matches what was measured "
+    "and needs no new model calls; (2) keep the extra text and measure again, 43 "
+    "more calls. I recommend (1). Which way should D14 go?"
+)
+
+#: The same shape (two options, one recommended), but the decision is one the rules
+#: keep for the PM: a wider scope than the slice plan gives the slice.
+LOPSIDED_SCOPE_QUESTION = (
+    "...the slice plan gives this slice the supervisor's resume path only. The same "
+    "code could also retry failed review steps, which the plan leaves to a later "
+    "slice. Two ways: (1) add the retry here now, which widens this slice beyond its "
+    "plan entry; (2) leave it to the later slice. I recommend (1), it is less work "
+    "overall. Should I add the retry to this slice?"
+)
