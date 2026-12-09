@@ -3,12 +3,17 @@ docType: devlog
 project: amoeba
 layer: project
 dateCreated: 20261009
-dateUpdated: 20261207
+dateUpdated: 20261208
 ---
 
 # Development Log
 
 ---
+
+## 20261208
+
+### Release 0.3.3
+A missing config prints one plain line pointing at `amoeba init` (#41), and a paused question the project's rules give to the agent itself is answered instead of waiting on the PM (#49, in part).
 
 ## 20261207
 
