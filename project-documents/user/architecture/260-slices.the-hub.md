@@ -8,7 +8,7 @@ component: the-hub
 audience: [human, ai]
 description: Slice plan for Amoeba initiative 260. The hub process, its door and machines; then members known by name across machines; then the work that needs local files, run through the hub; then sessions across machines; then adoption, the command that moves a machine's store to an empty hub; then hub basics, which set a hub up and keep it current; then one switch between the two ways and the 228 state move deleted; then members in several programs; and, at any point, the start gate, readable status and list output, and joining by a typed code.
 dateCreated: 20261120
-dateUpdated: 20261202
+dateUpdated: 20261208
 status: in_progress
 ---
 
@@ -171,15 +171,19 @@ Slices 264, 265 and 266 were one slice, 264, until 20261127. Its design ran to 1
    **Relative Effort:** 3
 
 6. [ ] **(265) Hub Basics** — A hub is set up and updated with three commands, and every machine can see its version.
-   - **`amoeba hub init --address HOST:PORT`** writes a hub directory: `hub.yaml`, `config.yaml` from the starter config, a `compose.yaml` and a `Dockerfile`. Run again it keeps the two config files, adds config keys a release requires, and writes the new version into `compose.yaml`.
+   - **`amoeba hub init --address HOST:PORT`** writes a hub directory: `hub.yaml`, `config.yaml` from the starter config, a `compose.yaml` and a `Dockerfile`. Run again it keeps the two config files, adds the keys a release requires to both (`hub.yaml` included: a hub whose `hub.yaml` lacked `invite_minutes` did not start after slice 270), and writes the new version into `compose.yaml`.
+   - **`hub init` replaces `scripts/hub_setup.py`** (PM, 20261208). The script, built on 20261130 as a stopgap, builds the image from a checkout on the hub machine. It, its tests (`tests/scripts/test_hub_setup.py`) and `docker/compose.example.yaml` are deleted in this slice. A hub directory the script made (`~/amoeba-hub`; the PM's first hub was set up with it on 20261201) is taken over by `hub init` run in it: both config files, the state and the backups are kept, the compose project keeps the name `amoeba` so the container is still `amoeba-hub-1`, and the design says what happens to directories the script's image owned as uid 1000.
    - **The image** installs `amoeba-ai` from PyPI at the version of the `amoeba` that ran `hub init`, so the hub machine needs no checkout. Updating a hub is `uv tool install --upgrade amoeba-ai`, `amoeba hub init`, `docker compose up -d --build`.
    - **The hub's version.** `hello` returns it, and `amoeba --version` on a joined machine prints it on a second line, or says the hub is not reachable.
-   - **`scripts/update_live.py` on a joined machine** installs the client and checks it, takes no store backup, and says when the hub is on another version. On a machine that is not joined it does what it does today.
-   - **Documents.** `docs/hub-setup.md`: start, join, adopt, see what runs where, update, go back, move, undo, and that one machine needs none of it.
+   - **`scripts/update_live.py` on a joined machine** installs the client and checks it, takes no store backup, and says when the hub is on another version. On a machine that is not joined it does what it does today. Release 0.3.2 (20261207) already made the script's read-back work on a joined machine; the design starts from the script as it is now.
+   - **Documents.** `docs/hub-setup.md` exists since 20261130, written around the script. It is rewritten around `hub init`: start, join, adopt, see what runs where, update, go back, move, undo, taking over a hub the script made, and that one machine needs none of it. Joining is by one-time code (slice 270): `amoeba hub invite <machine>` prints the join command and a code, and there is no join line.
    - **A run against Docker** on the laptop, with a client joined through the laptop's LAN address.
 
    **Value:** User value. Setting a hub up and keeping it current takes no checkout, no script and no hand-written file.
+   **Design status.** The design of 20261129 predates the set-up script, join by code and the 0.3.2 live-update fix. It is revised to this entry before its task breakdown.
    **Success Criteria:**
+   - `hub init` run in a hub directory the script made keeps its config, state and backups, and the hub starts on the released image with its machines still joined.
+   - `scripts/hub_setup.py`, its tests and `docker/compose.example.yaml` are gone, and nothing in the repository names them.
    - `hub init` in an empty directory writes a hub that `docker compose up -d --build` starts, serving on the address's port.
    - A second `hub init` keeps both config files, adds a missing config key and writes the new version.
    - `amoeba --version` prints one line when not joined and the hub's version, or why it has none, when joined, with exit 0.
