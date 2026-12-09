@@ -52,6 +52,12 @@ NonBlank = Annotated[StrictStr, StringConstraints(strip_whitespace=True, min_len
 class ConfigError(Exception):
     """The config cannot be used; the message names the file and each bad key."""
 
+    def __init__(self, message: str, *, missing_file: bool = False) -> None:
+        super().__init__(message)
+        #: No config file exists yet. The message is then the whole instruction to
+        #: the person (the file and how to get one), printed with no exception name.
+        self.missing_file = missing_file
+
 
 class NotAuthorizedItem(BaseModel):
     """One thing answers may be barred from authorizing."""
@@ -175,7 +181,9 @@ def read_config_text(path: Path, *, kind: str = USER_CONFIG_KIND) -> str:
     try:
         raw = path.read_bytes()
     except FileNotFoundError as error:
-        raise ConfigError(_missing_file(path, kind)) from error
+        raise ConfigError(
+            _missing_file(path, kind), missing_file=kind == USER_CONFIG_KIND
+        ) from error
     except OSError as error:
         raise ConfigError(f"{path}: cannot read: {error}") from error
     try:

@@ -247,6 +247,32 @@ def test_a_config_that_cannot_load_for_the_start_is_logged_not_raised(
     assert "Traceback" not in caplog.text
 
 
+def test_a_machine_with_no_config_gets_no_after_step_line(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    spawned: SpawnRecorder,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A command that needs no config says nothing about the missing file (#41)."""
+    expected = _replaced(monkeypatch, OperationName.REPLY)
+
+    real_load = wiring.load_config
+    loads: list[int] = []
+
+    def missing_for_the_after_step() -> UserConfig:
+        """The replaced operation's own load works; the after-step finds no file."""
+        loads.append(1)
+        if len(loads) > 1:
+            raise ConfigError("no config at config.yaml", missing_file=True)
+        return real_load()
+
+    monkeypatch.setattr(wiring, "load_config", missing_for_the_after_step)
+
+    assert wiring.invoke(OperationName.REPLY, {}, tmp_path, Door.CLI) is expected
+    assert spawned.calls == []
+    assert caplog.text == ""
+
+
 def test_an_mcp_answer_runs_no_after_step(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, spawned: SpawnRecorder
 ) -> None:

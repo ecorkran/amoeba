@@ -47,6 +47,7 @@ from amoeba.mcp.tools import (
     input_schema,
     prepare_arguments,
 )
+from amoeba.operations.errors import stderr_text
 from amoeba.wire.times import MCP_CALL_DEADLINE_SECONDS
 
 logger = logging.getLogger(__name__)
@@ -252,7 +253,7 @@ def _presence_deps() -> PresenceDeps:
 
 
 def _refuse_to_start(error: Exception) -> NoReturn:
-    sys.stderr.write(f"error: {type(error).__name__}: {error}\n")
+    sys.stderr.write(f"error: {stderr_text(error)}\n")
     raise SystemExit(EXIT_START_FAILED)
 
 

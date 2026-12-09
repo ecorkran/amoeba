@@ -207,6 +207,10 @@ def after_call(  # noqa: PLR0913 - the pieces of one after-step
     try:
         run_after_step(steps, deps, last, prunes=prunes)
     except (ConfigError, AmoebaHomeError) as error:
+        if isinstance(error, ConfigError) and error.missing_file:
+            # Nothing to report: a machine that was never set up has no held work to
+            # start, and a command that needs the config has said so itself (#41).
+            return
         # Not re-raised: the call this follows has committed, so raising would report a
         # failure for work that happened. One line and no traceback: a missing or
         # invalid config is the person's to fix, not a crash. The work is found again

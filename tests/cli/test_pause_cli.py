@@ -225,8 +225,10 @@ def test_a_missing_config_exits_three_naming_the_file(tmp_path: Path) -> None:
     completed = _run(tmp_path, "handle-pause", RUN)
 
     assert completed.returncode == EXIT_ERROR
-    assert "ConfigError" in completed.stderr
-    assert str(config_path()) in completed.stderr
+    assert f"error: no config at {config_path()}; run `amoeba init`" in (
+        completed.stderr
+    )
+    assert "ConfigError" not in completed.stderr
 
 
 def test_answer_with_no_question_is_rejected_with_exit_one(tmp_path: Path) -> None:

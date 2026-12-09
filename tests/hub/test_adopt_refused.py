@@ -223,7 +223,8 @@ def test_no_local_config_is_exit_3_and_the_hub_is_never_called(
     code, _document, err = adopt_json(capsys, hub)
 
     assert code == EXIT_ERROR
-    assert "ConfigError" in err
+    assert "error: no config at" in err
+    assert "ConfigError" not in err
     assert "amoeba init" in err
     assert tree_of(amoeba_home) == files
     _hub_never_called(home, hub)

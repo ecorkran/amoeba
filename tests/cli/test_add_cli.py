@@ -316,7 +316,11 @@ def test_a_missing_config_exits_three_naming_the_file(tmp_path: Path) -> None:
     completed = run_amoeba(tmp_path, "add")
 
     assert completed.returncode == EXIT_ERROR
-    assert f"error: ConfigError: no config at {config_path()}" in completed.stderr
+    # Plain words and the command that fixes it: no exception name, and the after-step
+    # does not report the same missing file a second time (#41).
+    assert completed.stderr == (
+        f"error: no config at {config_path()}; run `amoeba init` to create one\n"
+    )
 
 
 @pytest.mark.parametrize(

@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A command on a machine with no config prints one plain line, `error: no config at <path>; run \`amoeba init\` to create one`, with no exception name. A command that needs no config (`decisions`) no longer prints a second line about the missing file (#41).
+
 ## [0.3.2] - 2026-12-07
 
 ### Fixed

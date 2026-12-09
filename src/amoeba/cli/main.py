@@ -39,6 +39,7 @@ from amoeba.cli.wake_command import run_wake_run
 from amoeba.config.home import StateLayout, state_layout
 from amoeba.hub.backups import BackupError
 from amoeba.hub.errors import HubStartError
+from amoeba.operations.errors import stderr_text
 from amoeba.operations.names import OperationName
 from amoeba.operations.resume_run import RESUME_RUN_COMMAND
 from amoeba.operations.wake_run import WAKE_RUN_COMMAND, WakeRunError
@@ -117,7 +118,7 @@ def _run(parser: argparse.ArgumentParser, arguments: argparse.Namespace) -> int:
     ) as error:
         # The process boundary: these are the expected failures, reported once. With
         # no layout (no state home) there is no calls log to write: stderr only.
-        sys.stderr.write(f"error: {type(error).__name__}: {error}\n")
+        sys.stderr.write(f"error: {stderr_text(error)}\n")
         # A note is what the code that caught the error added on its way up (270 D6).
         for note in getattr(error, "__notes__", ()):
             sys.stderr.write(f"{note}\n")

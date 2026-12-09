@@ -184,7 +184,8 @@ def test_status_without_a_config_exits_three(tmp_path: Path) -> None:
     completed = _run(tmp_path, "status", listing=recorded_listing())
 
     assert completed.returncode == EXIT_ERROR
-    assert "ConfigError" in completed.stderr
+    assert "error: no config at" in completed.stderr
+    assert "ConfigError" not in completed.stderr
 
 
 def test_decisions_exits_zero_with_records_and_a_read_through(tmp_path: Path) -> None:

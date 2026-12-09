@@ -100,4 +100,4 @@ def test_the_server_refuses_to_start_without_a_config(tmp_path: Path) -> None:
         anyio.run(start)
 
     reported = stderr_log.read_text(encoding="utf-8")
-    assert "error: ConfigError: no config at" in reported, reported
+    assert "error: no config at" in reported, reported

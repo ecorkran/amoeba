@@ -46,6 +46,14 @@ class CallRefused(Exception):  # noqa: N818 - named for the refusal, as designed
         self.message = message
 
 
+def stderr_text(error: Exception) -> str:
+    """What a door prints after ``error: `` on stderr. A missing config reads as an
+    instruction, with no exception name; every other failure is named by its type."""
+    if isinstance(error, ConfigError) and error.missing_file:
+        return str(error)
+    return f"{type(error).__name__}: {error}"
+
+
 #: Config, home, Context Forge, Squadron and store failures.
 OPERATION_ERRORS: Final = (
     AmoebaHomeError,
