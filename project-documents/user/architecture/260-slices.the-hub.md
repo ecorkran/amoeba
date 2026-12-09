@@ -180,10 +180,10 @@ Slices 264, 265 and 266 were one slice, 264, until 20261127. Its design ran to 1
    - **A run against Docker** on the laptop, with a client joined through the laptop's LAN address.
 
    **Value:** User value. Setting a hub up and keeping it current takes no checkout, no script and no hand-written file.
-   **Design status.** The design of 20261129 predates the set-up script, join by code and the 0.3.2 live-update fix. It is revised to this entry before its task breakdown.
+   **Design status.** The design of 20261129 predated the set-up script, join by code and the 0.3.2 live-update fix. It was revised to this entry on 20261208. The image has one tag, `amoeba-hub`, and the version is its build argument in `compose.yaml`.
    **Success Criteria:**
    - `hub init` run in a hub directory the script made keeps its config, state and backups, and the hub starts on the released image with its machines still joined.
-   - `scripts/hub_setup.py`, its tests and `docker/compose.example.yaml` are gone, and nothing in the repository names them.
+   - `scripts/hub_setup.py`, its tests and `docker/compose.example.yaml` are gone, and nothing names them but the set-up page's take-over section, the changelog's past entries and the planning documents.
    - `hub init` in an empty directory writes a hub that `docker compose up -d --build` starts, serving on the address's port.
    - A second `hub init` keeps both config files, adds a missing config key and writes the new version.
    - `amoeba --version` prints one line when not joined and the hub's version, or why it has none, when joined, with exit 0.

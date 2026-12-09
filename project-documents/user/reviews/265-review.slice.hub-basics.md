@@ -3,378 +3,331 @@ docType: review
 layer: project
 reviewType: slice
 slice: hub-basics
-targetKind: slice
-rulesSource: project
 conventionsSource: AGENTS.md
-projectRules: []
+projectRules: [general.md]
 project: amoeba
-verdict: CONCERNS  # both fails and all concerns checked 20261129, see Resolution
+verdict: CONCERNS
 verdictSource: stated
 sourceDocument: project-documents/user/slices/265-slice.hub-basics.md
-aiModel: minimax/minimax-m3.1-flash
-aiProfile: openrouter
+aiModel: claude-haiku-5-5
+aiProfile: sdk
 status: complete
-dateCreated: 20261129
-dateUpdated: 20261129
-reviewedSha: 4e26ea77afd3584a93930c8d7f1ae0b68fd3a1e4
-reviewedBlob: 1f3f622b6a4c36b25b89119a11cd07ec8342186e
+dateCreated: 20261208
+dateUpdated: 20261208
+reviewedSha: 6f43eb97f110110e24e1cbc93927b1c03b520b01
+reviewedBlob: 554e58b6505fac97b69c23e2f417af68537a210e
 reviewedBlobCurrent: false
+revision_number: 2
 toolsGiven: [read_file, list_files, grep]
-toolCallsMade: 40
+toolCallsMade: 60
 injected:
   - key: input
     path: "project-documents/user/slices/265-slice.hub-basics.md"
-    chars: 22658
-    sha256: 86f3b7f97e7cce1b23bd69c04a31585eca40b7c39ddedfce556b47b132c43cc8
+    chars: 50134
+    sha256: 045d3408ae95130c47692768d0a3dfc9219350203ab47041e8ed81f7fc1003dc
     whole: true
   - key: against
     path: "project-documents/user/architecture/260-arch.the-hub.md"
-    chars: 47790
-    sha256: 1777c07e62911dba4b2f5cd6cbf2f4193ef0196621e22c8240d265872e7d478b
+    chars: 49440
+    sha256: 35d3cd8ea0bde7585794a18c5cbee84fd8db63cae2fa1760e9628aa87bda4b2d
     whole: true
   - key: conventions
     path: "AGENTS.md"
-    chars: 24525
-    sha256: 2387512002bb2a73aa247bc36bc98d7162c5b5110ded41f56319d098d282ddbc
+    chars: 27224
+    sha256: 62aa6301e7ed7db2443921b4ac1e450d9146d58fcce0f0d9ab08f8bd0efd2368
     whole: true
 filesRead:
-  - "src/amoeba/hub/calls.py"
-  - "src/amoeba/wire/protocol.py"
-  - "src/amoeba/wire/times.py"
-  - "src/amoeba/wire/atomic_file.py"
-  - "src/amoeba/hub/hub.yaml.example"
-  - "src/amoeba/cli/hub_commands.py"
-  - "src/amoeba/cli/parser.py"
-  - "src/amoeba/cli/main.py"
-  - "src/amoeba/config/starter.py"
-  - "src/amoeba/cli/init_command.py"
-  - "src/amoeba/config/home.py"
-  - "src/amoeba/hub/hub_config.py"
-  - "scripts/update_live.py"
-  - "docker/Dockerfile"
+  - "scripts/hub_setup.py"
   - "docker/compose.example.yaml"
-  - "project-documents/user/architecture/260-slices.the-hub.md"
+  - "docker/Dockerfile"
+  - "src/amoeba/cli/main.py"
+  - "src/amoeba/cli/parser.py"
+  - "src/amoeba/cli/hub_commands.py"
   - "src/amoeba/client/call.py"
-  - "src/amoeba/client/client_file.py"
-  - "src/amoeba/client/errors.py"
-  - "src/amoeba/wire/address.py"
-  - "tests/cli/test_version_cli.py"
-  - "tests/test_contract_docs.py"
-  - "src/amoeba/hub/start.py"
-  - "src/amoeba/hub/restore.py"
-  - "src/amoeba/program_version.py"
-  - "src/amoeba/hub/admin.py"
-  - "pyproject.toml"
-  - "tests/test_wheel_contents.py"
-  - "src/amoeba/hub/store_open.py"
-  - "src/amoeba/cli/join_command.py"
-  - "src/amoeba/client/join.py"
-  - "src/amoeba/config/user_config.py"
-  - "docs/cli-contract.md"
+  - "src/amoeba/wire/times.py"
+  - "scripts/update_live.py"
   - "tests/scripts/test_update_live.py"
-  - "tests/test_container_files.py"
+  - "src/amoeba/cli/init_command.py"
+  - "src/amoeba/config/starter.py"
+  - "src/amoeba/hub/hub_config.py"
+  - "src/amoeba/hub/hub.yaml.example"
+  - "src/amoeba/wire/atomic_file.py"
+  - "src/amoeba/config/user_config.py"
+  - "tests/cli/test_help_format.py"
   - "tests/test_import_boundaries.py"
-  - "tests/test_home_access.py"
-  - "src/amoeba/hub/app.py"
-  - "src/amoeba/operations/state_move.py"
-  - "src/amoeba/hub/backups.py"
-  - "src/amoeba/hub/call_work.py"
-  - "src/amoeba/operations/served.py"
-  - "src/amoeba/cli/exit_codes.py"
-  - "src/amoeba/cli/registration_arguments.py"
-  - ".dockerignore"
-  - "src/amoeba/wiring_door.py"
-  - "tests/hub/test_handle_call.py"
-  - ".gitignore"
+  - "tests/test_container_files.py"
+  - "tests/cli/test_version_cli.py"
+  - "tests/test_wheel_contents.py"
+  - "tests/hub/test_joined_entry_points.py"
+  - "tests/hub/test_hub_config.py"
+  - "tests/hub/test_admin.py"
+  - "tests/test_contract_docs.py"
   - "src/amoeba/wiring.py"
-  - "tests/conftest.py"
-  - "project-documents/user/slices/260-slice.hub-and-door.md"
-  - "CHANGELOG.md"
+  - "project-documents/user/architecture/260-slices.the-hub.md"
 searches:
-  - "list_files * in ."
-  - "list_files *.md in project-documents/user"
-  - "list_files * in src"
-  - "list_files * in docker"
-  - "list_files * in docs"
-  - "list_files * in scripts"
-  - "list_files * in tests"
-  - "grep refuse_local_store_if_joined|def refuse_unless_a_ready_hub in src"
-  - "grep def installed_version|def _amoeba_list|def _amoeba_status|def record_installed|def recorded_version|def take_backup|def add_missing_keys|def update\\(|def restore\\(|def main\\(|def check_checkout|def newest_backup in scripts/update_live.py"
-  - "grep ^### D\\d+|^## |Status: decided in project-documents/user/slices/260-slice.hub-and-door.md"
-  - "grep hello|HELLO in tests"
-  - "grep hub-update|hub-restore|hello|hub\\.yaml|Dockerfile in project-documents/user/slices/260-slice.hub-and-door.md"
-  - "grep compose\\.example|hub-update|hub-restore in ."
-  - "grep ^interfaces:|^dependencies:|^parent: in project-documents/user/slices"
-  - "grep --version|installed_version|\\\"-v\\\" in ."
-  - "grep hub_version|hub empty|hello|D10|compose|version in project-documents/user/slices/264-slice.adoption.md"
-  - "grep hub.yaml|backup_dir|Example|##  in docs/config-contract.md"
-sectionsInDocument: 37
-sectionsCovered: 33
-sectionsNotCovered:
-  - "Provides to Other Slices"
-  - "Consumes from Other Slices"
-  - "Functional Requirements"
-  - "Technical Requirements"
-turns: 20
-promptTokens: 2255424
-cachedTokens: 1835155
-completionTokens: 174401
-reasoningTokens: 163110
-durationSeconds: 656.7
-costUsd: 0.195208
-costBasis: alias_pricing
-squadronVersion: 0.24.38
+  - "grep def (fill_missing_keys|starter_text|starter_values|user_config_from_text|hub_config_from_text|load_hub_config|fill_missing_hub_keys|set_address|program_version|write_through_rename|joined_machine|installed_version|hub_version|run_hub|refuse_unless_a_ready_hub|refuse_local_store_if_joined|state_layou\u2026 in /Users/manta/source/repos/manta/amoeba"
+  - "grep UPGRADE_COMMAND|HELLO_VERSION_KEY|IMAGE_CONTRACT_DOC|TICK_TIMES|CONNECT_SECONDS|READ_SECONDS|class (HubRefusedError|HubUnreachableError|HubCertificateError|ClientFileError|HubConfigError|ConfigError|AdminRejection) in /Users/manta/source/repos/manta/amoeba"
+  - "list_files {scripts/**,docker/**,tests/scripts/**,tests/hub/**,tests/cli/**,src/amoeba/hub/**,src/amoeba/wire/**,src/amoeba/config/**,docs/**} in /Users/manta/source/repos/manta/amoeba"
+  - "grep UPGRADE_COMMAND\\s*=|HELLO_VERSION_KEY|IMAGE_CONTRACT_DOC|^TICK_TIMES|^CONNECT_SECONDS|^READ_SECONDS|^RETRY_SECONDS|class (HubRefusedError|HubUnreachableError|HubCertificateError|ClientFileError|HubConfigError|ConfigError|AdminRejection)\\b|DOOR_VERSION\\s*= in /Users/manta/source/repos/manta/amoeba/src"
+  - "list_files {scripts/hub_setup.py,docker/compose.example.yaml,docker/Dockerfile,tests/scripts/*.py,tests/test_container_files.py,tests/test_contract_docs.py,tests/test_wheel_contents.py,tests/hub/test_admin.py,tests/hub/test_hub_config.py,tests/hub/test_app.py,tests/hub/test_handle_call.py,tests/cli/test_help_f\u2026 in /Users/manta/source/repos/manta/amoeba"
+  - "grep UPGRADE_COMMAND|uv tool install|program_version|hub_version|\"--version\"|'--version'|\"-v\" in /Users/manta/source/repos/manta/amoeba"
+  - "grep OPERATIONAL_ERRORS|ConfigError in /Users/manta/source/repos/manta/amoeba/src/amoeba/wiring.py"
+  - "grep def pinned_context|def read_client_file|def load_client_file|def client_file|def joined_machine|ClientFileError\\(|raise HubCertificateError|def certificate_error|def result_of_reply|def parse_reply|def client_version|def address_hint in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+  - "grep ^def |^[A-Z_]+ *[:=]|^class  in /Users/manta/source/repos/manta/amoeba/scripts/update_live.py"
+  - "grep ^def |^class |^[A-Z_]+ *[:=] in /Users/manta/source/repos/manta/amoeba/tests/scripts/test_update_live.py"
+  - "grep \"work\": False|'work': False|IMAGE_CONTRACT|in the hub image|usr/share/amoeba|compose\\.example|hub_setup|hub\\.yaml\\.example|artifacts|hub init|\"init\",|\\\"invite\\\"|config-contract\\.md|hub-setup\\.md|\\bhello\\b.*== in /Users/manta/source/repos/manta/amoeba"
+  - "grep \"work\": False|'work': False|IMAGE_CONTRACT|in the hub image|usr/share/amoeba|compose\\.example|hub_setup|hub\\.yaml\\.example|config-contract\\.md|hub-setup\\.md|\\\"hub\\\"|\"rm-machine\"|\"empty\"|\"machines\"|Hosting the hub in /Users/manta/source/repos/manta/amoeba"
+  - "grep AMOEBA_HOME|def config_home|def state_home|def installed_config_home|def installed_state_home|def state_layout|client_file|CLIENT_FILE_NAME\\s*[:=]|class AmoebaHomeError in /Users/manta/source/repos/manta/amoeba/src/amoeba/config/home.py"
+  - "grep hub_setup|compose\\.example|hub-setup|IMAGE_CONTRACT|usr/share/amoeba in /Users/manta/source/repos/manta/amoeba"
+  - "grep v0\\.3\\.3|v0\\.3\\.2 in /Users/manta/source/repos/manta/amoeba/.git"
+  - "list_files {.git/refs/tags/*,.git/packed-refs,.github/**/*,.pre-commit-config.yaml,.gitignore,src/amoeba/store/schema/*.sql} in /Users/manta/source/repos/manta/amoeba"
+  - "grep hub_setup|compose\\.example|hub-setup|hub\\.yaml\\.example|docker/ in /Users/manta/source/repos/manta/amoeba/.github"
+  - "grep hello|HELLO|\"machine\": |\\\"work\\\" in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+  - "grep \"backups\"|BACKUPS_DIR|backups_dir|mkdir in /Users/manta/source/repos/manta/amoeba/src/amoeba/config/home.py"
+  - "grep \\\"backups\\\"|'backups'|BACKUPS in /Users/manta/source/repos/manta/amoeba/src"
+  - "grep ^OPERATION_ERRORS|^from amoeba.config|ConfigError|StoreError in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/errors.py"
+  - "grep \"--code\"|\"--set-aside-local\"|\"--address\"|\"--id\"|\"standing\"|add_argument\\(\\s*$|SUBJECT|may have none|--text in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli"
+  - "grep may have none|config.yaml in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/commands.py"
+  - "grep 265|hub-basics|hub basics|Hub basics in /Users/manta/source/repos/manta/amoeba/project-documents/user/architecture/260-slices.the-hub.md"
+  - "grep [Ll]oad test|network code in /Users/manta/source/repos/manta/amoeba/project-documents/ai-project-guide/project-guides/rules/python.md"
+  - "grep joined|client_file|client\\.yaml|config_path|write_client_file in /Users/manta/source/repos/manta/amoeba/tests/cli/test_init_command.py"
+  - "grep from_backup|replaced|empty|def prepare_start|refuse|raise |FROM_BACKUP_FLAG in /Users/manta/source/repos/manta/amoeba/src/amoeba/hub/start.py"
+  - "grep version in /Users/manta/source/repos/manta/amoeba/tests/cli/test_help_format.py"
+  - "grep ^version|^requires-python|artifacts in /Users/manta/source/repos/manta/amoeba/pyproject.toml"
+sectionsInDocument: 36
+sectionsCovered: 36
+effort: xhigh
+turns: 61
+promptTokens: 5072548
+cachedTokens: 4802614
+cacheWriteTokens: 269876
+completionTokens: 168990
+durationSeconds: 727.7
+costUsd: 0.793559
+costBasis: provider
+runId: run-20261209-p4-8c0700d3
+squadronVersion: 0.25.4
 findings:
   - id: F001
-    severity: fail
-    category: error-handling
-    summary: "The design's `hub init` writes a `hub.yaml` the hub cannot load, so the first-run success criterion cannot pass"
-    location: "project-documents/user/slices/265-slice.hub-basics.md:128"
+    severity: concern
+    category: state
+    summary: "The joined update fails on a machine with no backups directory"
+    location: "project-documents/user/slices/265-slice.hub-basics.md:230"
   - id: F002
-    severity: fail
-    category: error-handling
-    summary: "`hub init` is specified to write `compose.yaml` and `Dockerfile` into the hub directory, but the design never states how `docker compose` finds them, and the walkthrough cannot run as written"
-    location: "project-documents/user/slices/265-slice.hub-basics.md:304"
+    severity: concern
+    category: testing
+    summary: "Two test modules import the constant D7 removes, and the design does not list the imports"
+    location: "project-documents/user/slices/265-slice.hub-basics.md:272"
   - id: F003
     severity: concern
-    category: integration
-    summary: "The design says `hub init` \"opens no store, reads neither of the machine's own Amoeba homes\", but the mechanism it names writes into the config home by path"
-    location: "project-documents/user/slices/265-slice.hub-basics.md:122"
+    category: testing
+    summary: "A pinned list of hub actions fails when `hub init` is added"
+    location: "project-documents/user/slices/265-slice.hub-basics.md:219"
   - id: F004
     severity: concern
-    category: integration
-    summary: "The claim that `amoeba --version` \"prints the installed version on its first line, exactly as today\" is true, but the design's change to `cli/main.py` breaks an existing test it does not mention"
-    location: "project-documents/user/slices/265-slice.hub-basics.md:177"
+    category: testing
+    summary: "The new network call has no load-tier test"
+    location: "project-documents/user/slices/265-slice.hub-basics.md:275"
   - id: F005
     severity: concern
-    category: integration
-    summary: "The design's `hub_version` addition to `hello` breaks the exact-result assertion in two existing hub tests, and the design does not mention them"
-    location: "project-documents/user/slices/265-slice.hub-basics.md:162"
+    category: operations
+    summary: "The walkthrough's `amoeba` is never defined, so its steps run whatever is on PATH"
+    location: "project-documents/user/slices/265-slice.hub-basics.md:351"
   - id: F006
     severity: concern
-    category: integration
-    summary: "The design claims `hub init` \"writes the version of the `amoeba` that ran it into `compose.yaml`\", but never says where that version comes from, and the two candidate sources disagree"
-    location: "project-documents/user/slices/265-slice.hub-basics.md:102"
+    category: consistency
+    summary: "D1 says `backup_dir` has no example value, but the shipped example sets one"
+    location: "project-documents/user/slices/265-slice.hub-basics.md:142"
   - id: F007
     severity: concern
-    category: error-handling
-    summary: "D3's `--version` second line reads \"the hub's version\" from a `hello` call, but the design's own refusal rows require distinguishing refusals the client's `call()` raises as exceptions — and one row's exit-code claim contradicts `cli/main.py`"
-    location: "project-documents/user/slices/265-slice.hub-basics.md:170"
+    category: proportionality
+    summary: "`docker/Dockerfile` survives with no user and duplicates the generated Dockerfile"
+    location: "project-documents/user/slices/265-slice.hub-basics.md:167"
   - id: F008
     severity: concern
-    category: performance
-    summary: "D3's timing claim (\"at most 13 seconds\") is derived from constants the design never names, and one of the four rows is unreachable in the time budget"
-    location: "project-documents/user/slices/265-slice.hub-basics.md:175"
+    category: consistency
+    summary: "The upgrade command contradicts the parent architecture, and the departure table cites only the plan"
+    location: "project-documents/user/slices/265-slice.hub-basics.md:296"
+    conflictsWith: "project-documents/user/architecture/260-arch.the-hub.md"
   - id: F009
     severity: concern
-    category: performance
-    summary: "The parent's NFR about the client→hub latency is not restated with a target, even though this slice adds a client-side network call to `--version`"
-    location: "project-documents/user/slices/265-slice.hub-basics.md:175"
+    category: proportionality
+    summary: "Overweight: history, restated sections, and a second image-label mechanism"
+    location: "project-documents/user/slices/265-slice.hub-basics.md:36"
   - id: F010
-    severity: concern
-    category: error-handling
-    summary: "D4's joined-machine update drops the store backup but keeps the *config* backup logic it does not describe, and its \"restore on a joined machine\" contradicts the script's own `restore` implementation"
-    location: "project-documents/user/slices/265-slice.hub-basics.md:191"
+    severity: note
+    category: state
+    summary: "A restore killed after its reinstall leaves a stale record"
+    location: "project-documents/user/slices/265-slice.hub-basics.md:235"
   - id: F011
-    severity: concern
-    category: error-handling
-    summary: "D4's failure handling for a door-version refusal is stated but the mechanism is not: the script's failure path reinstalls the previous version, which is exactly the \"puts the old client back\" the design wants, but it does not detect a door refusal separately"
-    location: "project-documents/user/slices/265-slice.hub-basics.md:191"
+    severity: note
+    category: state
+    summary: "`--backup-dir` on an unmounted disk creates the directory on the system disk"
+    location: "project-documents/user/slices/265-slice.hub-basics.md:139"
   - id: F012
-    severity: concern
-    category: integration
-    summary: "The design's \"one run against Docker\" task cannot run as written: the walkthrough joins a client to a hub whose `hub.yaml` has no `hub_version`, but the run is required to prove the *version* row"
-    location: "project-documents/user/slices/265-slice.hub-basics.md:225"
+    severity: note
+    category: state
+    summary: "The build context holds the hub's private key and its backups"
+    location: "project-documents/user/slices/265-slice.hub-basics.md:163"
   - id: F013
-    severity: concern
-    category: integration
-    summary: "D5's page test requirement is under-specified against the existing contract-doc test harness"
-    location: "project-documents/user/slices/265-slice.hub-basics.md:214"
+    severity: note
+    category: operations
+    summary: "The image installs unpinned dependencies"
+    location: "project-documents/user/slices/265-slice.hub-basics.md:161"
   - id: F014
-    severity: concern
-    category: integration
-    summary: "The design deletes `docker/compose.example.yaml` but leaves `tests/test_container_files.py` reading it, and names no test change"
-    location: "project-documents/user/slices/265-slice.hub-basics.md:242"
+    severity: note
+    category: documentation
+    summary: "The Value section points to the plan instead of stating the value"
+    location: "project-documents/user/slices/265-slice.hub-basics.md:49"
   - id: F015
-    severity: concern
-    category: integration
-    summary: "The `docker/Dockerfile` is kept \"for building a hub from a checkout\", but it is not the image the generated `Dockerfile` builds, and the design never says how the two relate"
-    location: "project-documents/user/slices/265-slice.hub-basics.md:81"
+    severity: note
+    category: documentation
+    summary: "The design cites checks dated after today"
+    location: "project-documents/user/slices/265-slice.hub-basics.md:285"
   - id: F016
     severity: note
-    category: integration
-    summary: "The design's \"13 seconds\" and \"no retry\" for `amoeba --version` do not match the shape of `client.call`, but the pieces for it all exist"
-    location: "project-documents/user/slices/265-slice.hub-basics.md:175"
+    category: operations
+    summary: "The go-back step moves the store by hand, which the hub already does"
+    location: "project-documents/user/slices/265-slice.hub-basics.md:170"
   - id: F017
-    severity: note
-    category: scope
-    summary: "The design's D1 rejection of `amoeba hub add-config-keys` is sound, and its rejection of shell scripts is sound"
-    location: "project-documents/user/slices/265-slice.hub-basics.md:143"
+    severity: pass
+    category: integration
+    summary: "Interfaces Required resolve to existing code"
+    location: "project-documents/user/slices/265-slice.hub-basics.md:67"
   - id: F018
-    severity: note
-    category: scope
-    summary: "The design correctly keeps the slice inside the plan's scope and does not re-add the release-through-the-hub machinery"
-    location: "project-documents/user/slices/265-slice.hub-basics.md:231"
-  - id: F019
-    severity: note
-    category: integration
-    summary: "The design's `hub init` output contract names a result shape but not the `-j` flag handling"
-    location: "project-documents/user/slices/265-slice.hub-basics.md:251"
-  - id: F020
-    severity: note
-    category: integration
-    summary: "The design's claim that a second `hub init` \"keeps both config files byte for byte\" is untestable as stated for `config.yaml`"
-    location: "project-documents/user/slices/265-slice.hub-basics.md:219"
+    severity: pass
+    category: error-handling
+    summary: "The `--version` error rows match the client's error types"
+    location: "project-documents/user/slices/265-slice.hub-basics.md:217"
 ---
 
 # Review: slice — slice 265
 
 **Verdict:** CONCERNS
-**Model:** minimax/minimax-m3.1-flash
+**Model:** claude-haiku-5-5
 
 ## Findings
 
-### [FAIL] The design's `hub init` writes a `hub.yaml` the hub cannot load, so the first-run success criterion cannot pass
+### [CONCERN] The joined update fails on a machine with no backups directory
 
-D1's file table says the first run writes `config/hub.yaml` with "`address` from `--address`; `bind`, `port`, `backup_dir` and the limits from the shipped example". The shipped example is `src/amoeba/hub/hub.yaml.example`, whose `address` is the literal placeholder `replace-with-the-hub-host.example:8443` (hub.yaml.example:7). Replacing it with the `--address` value is correct for `address`, but the example's `address` is *also* the only place the host appears — and `hub.yaml`'s `port` is fixed at `8443` by the example, which the design says is right ("Inside the container the hub always listens on 8443").
+Description: D5 writes `joined-previous-version` into "the backups directory" before the install, and writes `installed-version` there on success (L237). Nothing on the joined path creates that directory. `record_installed` (`scripts/update_live.py:400-404`) writes with no `mkdir`. The only creator is `take_backup` (`:245`, `mkdir(parents=True)`), which D5 removes for joined machines. Nothing in `src/` creates `backups/`. A machine that joined from an invite and never had a backup has no `backups/`, so its first joined `update` raises `FileNotFoundError` before the install. `main` catches only `UpdateError` (`:657`), so the user sees a traceback. The live-update test cases (L447-461) do not cover this. Fix: state that the joined path creates `<state home>/backups/`, and add "first update on a machine with no backups directory succeeds" to the cases at L452.
 
-The real problem is the mismatch between the hub directory layout the design invents and the code that reads the hub's config. `hub_config.load_hub_config(path)` is called by `hub/start.py` as `load_hub_config(layout.hub_file)`, where `layout.hub_file` is `config_home() / "hub.yaml"` — i.e. the hub's *config home* inside the container, which the compose file mounts at `/home/amoeba/.config/amoeba`. The design's hub directory puts `hub.yaml` at `<hub dir>/config/hub.yaml` (line 128), which is consistent with that mount. But `hub_config.py`'s `HubConfig` has `extra="forbid"` and requires exactly eight keys (`bind`, `port`, `address`, `backup_dir`, `backup_hours`, `backups_kept`, `hub_log_max_bytes`, `hub_logs_kept`). The design says the limits come "from the shipped example", which is fine, but it never states which keys it writes or that the written file must satisfy `HubConfig` exactly. D6's test says "`hub.yaml` with the hub's own loader" — good — but the design never says the file must carry exactly those eight keys and no others, nor how a `--address` whose port differs from 8443 is reconciled with `hub.yaml`'s `port: 8443` while `compose.yaml` publishes "the address's port" to 8443. As written, the address's port and `hub.yaml`'s `port` are two different ports with no stated relationship beyond "the address's port is free to be anything"; the join line printed by `amoeba hub invite` carries `config.address` (`hub/admin.py:80`, `format_join_line(config.address, ...)`), so a client that dials the address's port reaches a container publishing that port to 8443 — correct — but only if the published-port mapping is written to `compose.yaml` exactly as `--address` says, which the design never pins.
+### [CONCERN] Two test modules import the constant D7 removes, and the design does not list the imports
 
-### [FAIL] `hub init` is specified to write `compose.yaml` and `Dockerfile` into the hub directory, but the design never states how `docker compose` finds them, and the walkthrough cannot run as written
+Description: D7 removes `IMAGE_CONTRACT_DOC` (L270). The design lists the assertion lines (`test_admin.py:401`, `test_hub_config.py:110`) and the `test_container_files.py` import (L273). It omits the module-level imports at `tests/hub/test_admin.py:21` and `tests/hub/test_hub_config.py:10`, both `from amoeba.config.user_config import IMAGE_CONTRACT_DOC, ConfigError`. Removing the constant makes both modules fail at import, so every test in them fails, including the nine-key tests in `test_hub_config.py`. Fix: add both import edits to L272.
 
-The Verification Walkthrough runs:
+### [CONCERN] A pinned list of hub actions fails when `hub init` is added
 
-```
-amoeba hub init --dir /tmp/hub-try --address <lan>:18443
-cd /tmp/hub-try && docker compose up -d --build
-```
+Description: `tests/cli/test_help_format.py:158` asserts `names == ["serve", "invite", "machines", "rm-machine", "backup", "empty"]`. A new `init` action makes that assertion fail. D4 (L219) names this file only for the `--version` help line, which does exist there (`test_help_format.py:32`). The action-list pin is not mentioned, and D8 (L278-281) does not list it. Fix: add to L219 that the pinned list gains `init`.
 
-`docker compose` reads `compose.yaml` from the current directory by default, so this works only if `compose.yaml` sits at the *top* of the hub directory. But D1's file table (line 126-132) puts `compose.yaml` and `Dockerfile` at the top of the hub directory (no `config/` prefix) while `config/hub.yaml` and `config/config.yaml` sit under `config/`. The design never states the directory layout explicitly, and the mounts it describes ("the three mounted directories") are not given host paths. `docker/compose.example.yaml` (the file being deleted) mounts `~/amoeba-hub/config`, `~/amoeba-hub/state` and `~/amoeba-hub/backups` — three *separate* directories, not a `config/` subdirectory inside one hub directory. The design's State Management table (line 106-111) instead lists "`config/hub.yaml`, `config/config.yaml` | The hub directory" and "`state/`, `backups/` | Made, mode 0700" — i.e. one hub directory with three subdirectories. The generated `compose.yaml` must therefore mount `<hub dir>/config`, `<hub dir>/state` and `<hub dir>/backups` into the three container paths `/home/amoeba/.config/amoeba`, `/home/amoeba/.local/state/amoeba` and `/backups` — but the design's D1 table never mentions the `state/` directory being the container's state mount, and the "three mounted directories" of D2 are never enumerated. A reader cannot write the template from this design.
+### [CONCERN] The new network call has no load-tier test
 
-### [CONCERN] The design says `hub init` "opens no store, reads neither of the machine's own Amoeba homes", but the mechanism it names writes into the config home by path
+Description: The Python rules require a `tests/load/` case for code on any network path, and CI gates it (`project-documents/ai-project-guide/project-guides/rules/python.md:57`). The parent restates the requirement (`260-arch.the-hub.md:290`). This slice adds a network call: `client.hub_version` (L217), run by every `amoeba --version` on a joined machine and by the joined live update. D8 (L278-281) has no load case. The bound test at L439 is a unit test against a stalled fake. Fix: add a `tests/load/` case that runs many `hub_version` calls against a hub that accepts and never answers, asserting each returns within `TICK_BOUND_SECONDS` (`src/amoeba/wire/times.py:50`, 13 s).
 
-D1 states the command "writes files in the hub directory and nothing else. It opens no store, reads neither of the machine's own Amoeba homes". But `config/starter.py`'s `write_starter(path)` and `fill_missing_keys(path, values)` — the two functions the design names in "Interfaces Required" (line 64) — are written against a *config* path and their docstring in `starter.py` says "``amoeba init`` writes it on a new machine and fills an older config's missing keys from it"; `fill_missing_keys` calls `read_config_text(path)`, which raises `ConfigError` when the file is missing. The design's D1 table says `config/config.yaml` gets "The starter config" on the first run and "Keys the starter has and the file lacks are added, as `amoeba init` does" on later runs — i.e. `write_starter` then `fill_missing_keys`. That is consistent, but the design never says the *hub's* `config.yaml` is a `UserConfig` file validated by `load_user_config`, and the hub's own loader path (`hub_config_loader` in `cli/hub_commands.py:90`) uses `kind=HUB_USER_CONFIG_KIND` precisely so a missing file does not tell the reader to run `amoeba init`. D6's test only says "`config.yaml` with the config loader", which will pass either way. The gap is that "as `amoeba init` does" is used to cover two different files with two different meanings: the *starter* file (comments and all) versus a config whose missing keys are filled. The hub's `config.yaml` will be the starter file, whose `answer_model`/`check_model` are placeholders — which D1 does say.
+### [CONCERN] The walkthrough's `amoeba` is never defined, so its steps run whatever is on PATH
 
-### [CONCERN] The claim that `amoeba --version` "prints the installed version on its first line, exactly as today" is true, but the design's change to `cli/main.py` breaks an existing test it does not mention
+Description: L351 says `amoeba` below means `uv run --project "$CHECKOUT" amoeba`, but nothing in the block defines it. Steps 2 to 6 call plain `amoeba` (L369-401), which resolves to the PM's installed release. That release has no `hub init` and no `hub_version`. Step 3's `amoeba hub init` would fail with an invalid-choice error, and step 2's `--version` would print the wrong line. Fix: after `CHECKOUT=$(pwd)` (L355), define `amoeba() { uv run --project "$CHECKOUT" amoeba "$@"; }`.
 
-D3 says "`--version` stops being `argparse`'s version action and becomes a flag `cli/main.py` handles before any command, since it now reads the client file." The existing test `tests/cli/test_version_cli.py:14` asserts that `main(["--version"])` raises `SystemExit` with code 0 and prints exactly `f"{version(PACKAGE_NAME)}\n"`. A hand-rolled flag handled in `main` will not raise `SystemExit`; it will return an exit code. The design's D6 test list mentions `tests/cli/test_version.py` (a new file) but never mentions that `tests/cli/test_version_cli.py` exists and asserts `SystemExit`. The design's Technical Requirements say "the full `pytest` run pass", so this existing test will fail unless the design says the flag still exits through `SystemExit` or that the old test is updated. The design names no file to change in `tests/cli/`. This is a concrete "existing test a changed signature/behavior fails" gap.
+### [CONCERN] D1 says `backup_dir` has no example value, but the shipped example sets one
 
-### [CONCERN] The design's `hub_version` addition to `hello` breaks the exact-result assertion in two existing hub tests, and the design does not mention them
+Description: `src/amoeba/hub/hub.yaml.example:14` sets `backup_dir: /backups`. The "not there" row (L135) writes the example text with only `address` replaced, so a first run writes `/backups`. L142 says `address` and `backup_dir` have no example value, and that a `hub.yaml` lacking `backup_dir` is rejected. A reader who follows L142 on a first run removes the key, and the next `hub init` rejects the file it wrote. Fix: say a first run keeps the example's `backup_dir: /backups` (the container path the mount uses), and that only `address` has no example value. Make L135's exception list agree.
 
-D3 says "`hello`'s reply gains `hub_version`, the hub's package version." But `tests/hub/test_handle_call.py:71` and `:371` assert equality against the whole result document:
+### [CONCERN] `docker/Dockerfile` survives with no user and duplicates the generated Dockerfile
 
-```python
-assert _done(result_of(reply)).result == {"machine": "alpha", "work": False}
-```
+Description: L167 keeps `docker/Dockerfile` "as the build of a checkout". After the deletions in D6 and D7, its only documented user is the build comment in `docker/compose.example.yaml:5-6`, which is deleted. Its only code user, `scripts/hub_setup.py`, is also deleted. Nothing in the design builds it. The generated Dockerfile (L158-165) is a second definition of the same image tag, `amoeba-hub`, and it installs from PyPI rather than from `uv.lock` (`docker/Dockerfile:10-18`). The parent says "Amoeba ships the image definition" (`260-arch.the-hub.md:84`). Fix: delete `docker/Dockerfile` and its tests in `tests/test_container_files.py`, or name the command that builds it.
 
-Adding `hub_version` makes that dict have a third key and both assertions fail. The design's D6 test plan (`tests/cli/test_version.py`: "the four rows of D3 against the in-process hub") does not mention updating `tests/hub/test_handle_call.py`, and the Component Structure table lists `amoeba.hub | calls | hello returns hub_version (D3)` but no test file. Since the design claims "the full `pytest` run pass", the two existing assertions must be updated and the design should say so.
+### [CONCERN] The upgrade command contradicts the parent architecture, and the departure table cites only the plan
 
-### [CONCERN] The design claims `hub init` "writes the version of the `amoeba` that ran it into `compose.yaml`", but never says where that version comes from, and the two candidate sources disagree
+Description: The departure table (L296) says the plan gives `uv tool install --upgrade amoeba-ai` and that the design uses `--force`, which is `UPGRADE_COMMAND` (`src/amoeba/wire/protocol.py:374`). The parent's operator walkthrough gives the same `--upgrade` command (`260-arch.the-hub.md:262`), and the table does not list it. Choosing the code's command is defensible, but the design contradicts the architecture without saying the architecture must change. Fix: list the architecture as a departure in L296. Either amend `260-arch.the-hub.md:262` and the plan's line 176 to `--force`, or record the choice as a PM decision.
 
-"The hub's image installs `amoeba-ai` from PyPI" and "`hub init` writes the version of the `amoeba` that ran it into `compose.yaml`. The build installs exactly that version from PyPI." There are two version sources in the codebase and they are not the same object: `cli/parser.py` uses `importlib.metadata.version(PACKAGE_NAME)` (the *installed distribution's* version), while `amoeba/program_version.py`'s `program_version()` does the same via `metadata.version("amoeba-ai")`. Both read the installed metadata, so the design's "the version of the `amoeba` that ran it" is the installed metadata version. That is consistent — but the design does not say so, and it matters for D2's own caveat: "**A version PyPI does not have** (a development build that ran `hub init`)". A development build is an *editable* install (`config/home.py`'s `is_dev_build()` reads `direct_url.json`), whose installed metadata version is the checkout's `pyproject.toml` version, not necessarily published. D6 says "Between releases the checkout's version is the one on PyPI (0.2.11 on 20261129)". The `pyproject.toml` currently reads `version = "0.2.11"` and the CHANGELOG shows 0.2.11 released 2026-11-29 — so the claim holds *today* — but the design states it as a standing fact ("the version is bumped as a release's first step"), which is a rule about the release process, not something this slice can rely on. A design that must be implementable cannot assert "the checkout's version is on PyPI" without a check; the build failing with "version not found" (which D2 does describe) is the actual behavior.
+### [CONCERN] Overweight: history, restated sections, and a second image-label mechanism
 
-### [CONCERN] D3's `--version` second line reads "the hub's version" from a `hello` call, but the design's own refusal rows require distinguishing refusals the client's `call()` raises as exceptions — and one row's exit-code claim contradicts `cli/main.py`
+Description: Cut or shorten in this order:
+1. L36, the revision history. It belongs in git.
+2. L512-521, the eight "dead ends". They restate decisions made above.
+3. L40-45 (Overview) and L80-95 (Component Structure), which restate D1–D7.
+4. The image label and labelled prune (L165, L189, L401). They add a `LABEL`, a filter, and a by-name removal in the take-over, for one cleanup. The page can tell the person to remove superseded images by ID and drop the label.
 
-D3's table has a row "Refuses (a removed machine's token, another door version) | `hub <address>: refused (<code>)`, and for `door_version` the upgrade command the refusal carries". `client/call.py`'s `_refusal()` raises `HubRefusedError` with the code and (for `door_version`) appends `Upgrade this client: \`uv tool install --force amoeba-ai\``, and for `bad_token` appends the invite/join advice. So the client already carries the code and the upgrade command in the exception's text; the new `amoeba.client.hub_version` module (Component Structure, line 77) would have to parse them back out of the message, or the design must say the client module catches `HubRefusedError` and reads `.code` (it does — `HubRefusedError` has a `code` attribute, `client/errors.py:22`) but then the *upgrade command* is only in the message text, not a structured field. The design does not say which. This is under-specification on the exact text a user sees, and the design's own success criterion requires "`refused`" to appear on the second line.
+The plan's scope for this slice is five bullets (`260-slices.the-hub.md:173-181`). The design runs to 521 lines.
 
-Separately: D3 says "The exit code is 0 in every case". `cli/main.py` currently catches `OPERATIONAL_ERRORS` (which includes `HubRefusedError`, `HubUnreachableError`, `HubCertificateError`) and returns `EXIT_ERROR` (3). If `amoeba --version` is handled "before any command" in `cli/main.py` as D3 says, it must catch these errors itself and return 0 — the design never says that, and the "not reachable" row in particular requires catching `HubUnreachableError` (and `HubCertificateError`, which is *not* in D3's table at all: a hub that presents the wrong certificate is neither "refused" nor "not reachable" nor "no hub_version").
+### [NOTE] A restore killed after its reinstall leaves a stale record
 
-### [CONCERN] D3's timing claim ("at most 13 seconds") is derived from constants the design never names, and one of the four rows is unreachable in the time budget
+Description: D5 writes `installed-version` last on a successful joined restore. If the restore is killed after the reinstall and before that write, the record still names the version the restore left behind. The next update then records the wrong previous version, and a failed update reinstalls the wrong version. This is not normal use. Fix: add one line to the Test Cases, or accept the gap.
 
-"It makes one `hello` with the connect and read times and no retry, so a hub that is down costs at most 13 seconds and not 260's retry time of 30." The 13 is `CONNECT_SECONDS` (3.0) + `READ_SECONDS` (10.0) from `wire/times.py` — correct arithmetic. But `client/call.py`'s `call()` loop uses `times.retry_seconds` and `times.retry_pause_seconds` to decide whether to retry; there is no "no retry" mode. The design therefore requires a new `DoorTimes` variant (e.g. `retry_seconds=0.0`) or a new call path, and does not say which, nor whether `TICK_TIMES` (which already has `retry_seconds=0.0`) is reused. With `retry_seconds=0.0`, the existing loop's condition `elapsed + retry_pause_seconds >= retry_seconds` is `0.0 + 0.5 >= 0.0` → true, so it raises after the first attempt — so `TICK_TIMES` is a viable reuse, but the design does not say so. The design also does not restate the *parent's* NFR here: `wire/times.py`'s own docstring says "A change to one of these constants changes the door version", and 260 D7's pinned tuple ties `DOOR_VERSION` to the times. The design adds a client call shape with a different retry policy and does not say whether that changes the door version. The architecture (line 123) says "an added call or field does not change it", and the design's `hub_version` field is genuinely an added field — but a *client-side* change to how long it waits is not covered by that sentence.
+### [NOTE] `--backup-dir` on an unmounted disk creates the directory on the system disk
 
-### [CONCERN] The parent's NFR about the client→hub latency is not restated with a target, even though this slice adds a client-side network call to `--version`
+Description: L139 creates the backups directory when it is missing, and L145 requires a different disk without checking for one. If the external disk is not mounted, `hub init --backup-dir /mnt/disk/backups` creates the path on the system disk and succeeds. Later backups land there, and when the disk returns its mount point hides them. Fix: create only the last path component, and reject a run whose parent directory is missing.
 
-The architecture's "Technical Considerations" (line 290) states the latency requirement: "**Latency.** A whole-on-hub CLI call is a `cf` call plus one round trip". This slice adds a command (`amoeba --version`) that makes a network round trip on a joined machine. The design does state a concrete bound ("inside 13 seconds", line 277), which satisfies the "restated with the specific target" rule for this path — so this is a borderline NOTE rather than a gap. But the design does not restate the parent's other NFR that bears on what it builds: the architecture's line 128 requires the network times to be "defined once in code that the client and the hub share" and that "a change to one of these constants changes the door version". A design that adds a client call with a bespoke retry policy sits against that rule without acknowledging it.
+### [NOTE] The build context holds the hub's private key and its backups
 
-### [CONCERN] D4's joined-machine update drops the store backup but keeps the *config* backup logic it does not describe, and its "restore on a joined machine" contradicts the script's own `restore` implementation
+Description: The generated `compose.yaml` names no build context, so the context is the hub directory. That directory holds `state/`, which has the hub's private key, and after a take-over `backups/` (L186). The image does not copy them, but the build sends them to the builder on every `up --build`, and a later `COPY .` would put the key into an image. Fix: name a `build.context` that holds only the Dockerfile, or add a `.dockerignore` that excludes `state/` and `backups/`.
 
-D4 says "On a machine with a client file, `update`: 1. Records the installed version as the previous one, as today. 2. Installs the new version from PyPI. 3. Runs `amoeba --version` and `amoeba list`. 4. Reads the MCP tool list, as today. It takes no store or config backup and reads back no store". Then: "If step 3 or 4 fails it reinstalls the previous version and exits 1 saying what failed."
+### [NOTE] The image installs unpinned dependencies
 
-The existing script's `update()` (scripts/update_live.py:424) does not merely "reinstall the previous version" on failure — it calls `restore(backup, steps)`, which copies the backup's *store* and *config* back over the live ones and *then* reinstalls. On a joined machine there is no store backup, so `restore()` cannot be reused as-is: `check_backup(backup)` requires `STORE_BACKUP`, `CONFIG_BACKUP` and `PREVIOUS_VERSION` to all be present in the backup directory, and raises `UpdateError("backup ... has no ...")` otherwise. The design says "It takes no store or config backup", so `newest_backup()` / `restore()` / `check_backup()` all have nothing to work with, and `main()`'s `restore` subcommand calls `newest_backup()` unconditionally — which raises "no backup in ..." on a joined machine that never took one. The design says "`restore` on a joined machine reinstalls the previous version and touches nothing else", which requires the *previous version* to be recorded somewhere that survives — but the script records it in `<state home>/backups/previous-version`, i.e. inside the backup directory that the joined path does not create. The design does not say where the previous version is recorded on a joined machine. This is a concrete under-specified state: "the installed version as the previous one, as today" is recorded in the backup that the joined path does not take.
+Description: The checkout image installs from `uv.lock`, so the hub runs the versions the tests ran against (`docker/Dockerfile:10-18`). The generated image runs `pip install amoeba-ai==<version>`, so dependency versions are whatever PyPI resolves on the build day. The design does not state this change. Fix: state it, and say whether the release pins its dependencies.
 
-Also: D4 says the joined path "Runs `amoeba --version` and `amoeba list`" — but `amoeba list` on a joined machine goes to the hub, and the hub's `list` requires the client's `here`/`runs` body keys; `wiring_door.route` handles that. However `scripts/update_live.py`'s `_amoeba_list()` runs the *installed* `amoeba list` binary with the inherited environment, and the script sets `installed_config_home()`/`installed_state_home()` — it does not set `AMOEBA_HOME`, so the joined machine's `client.yaml` is found under the installed config home. That part works. But the script also runs `amoeba status -j` today (`_amoeba_status`), and D4's list of steps drops `status` without saying so. `check_status` asserts the store holds a `local` machine — on a joined machine there is no local store at all, so the joined path must not call it, and D4 does not mention it. The design's step list is therefore incomplete relative to the script it modifies.
+### [NOTE] The Value section points to the plan instead of stating the value
 
-### [CONCERN] D4's failure handling for a door-version refusal is stated but the mechanism is not: the script's failure path reinstalls the previous version, which is exactly the "puts the old client back" the design wants, but it does not detect a door refusal separately
+Description: L49 reads "User value, as the plan entry states it." The plan's value is at `260-slices.the-hub.md:182`: "Setting a hub up and keeping it current takes no checkout, no script and no hand-written file." Restate it here.
 
-"When the failure is the hub refusing the new client's door version, it says to update the hub first and gives the three commands." To detect that, the script must read the exit code and stderr of `amoeba --version` / `amoeba list` and recognise a `door_version` refusal. `amoeba --version` per D3 *exits 0* and puts `refused (door_version)` on a second line — so the script must parse that line, not the exit code. `amoeba list` on a door mismatch exits 3 with `error: HubRefusedError: ...`. The design does not say how the script distinguishes a door refusal from any other failure, nor which of the two commands it inspects. Two different detection mechanisms are needed and neither is specified.
+### [NOTE] The design cites checks dated after today
 
-### [CONCERN] The design's "one run against Docker" task cannot run as written: the walkthrough joins a client to a hub whose `hub.yaml` has no `hub_version`, but the run is required to prove the *version* row
+Description: L285 says the environment variables were checked "on 20261209", and L287 gives PyPI's newest version as 0.3.3 "on 20261209". The frontmatter (L15) is also dated 20261209. Today is 2026-12-08, so these checks cannot have happened yet, and I could not repeat them. Re-run them before relying on them, and correct the dates.
 
-D6 says "That hub has no `hub_version` yet, so the run's `amoeba --version` shows the `version unknown` row; the row with a version is covered by the in-process hub in `tests/cli/test_version.py`." This is a reasonable scoping of the manual run, but it has a consequence the design does not follow through on: the run in D6 uses `hub init` from the *checkout* (a development build) and the image installs `amoeba-ai` from PyPI at the checkout's version (0.2.11), which does not contain this slice's `hub_version` field. So the manual run cannot exercise the slice's own new field at all, and the walkthrough comment at line 309 ("the hub's is \"version unknown\" until a release carries this slice") confirms it. The design's success criterion at line 279 — "The run against Docker in D6 passes each step, with the client joined through the LAN address and still joined after the hub was rebuilt and restarted" — is satisfiable, but the criterion at line 277 ("`amoeba --version` prints … the hub's version …") is satisfied only by the unit test. The design states this honestly; the issue is that the *page* it writes (D5) will document a second line the reader cannot see until a release, and the page has no statement of that. Minor, but the page is the slice's user-facing artifact.
+### [NOTE] The go-back step moves the store by hand, which the hub already does
 
-### [CONCERN] D5's page test requirement is under-specified against the existing contract-doc test harness
+Description: L170 has the operator move `amoeba.sqlite3` out of `state/` before `serve --from-backup`. `restore_from_backup` already moves the old state files aside (`src/amoeba/hub/start.py:275-278`, and `cli/hub_commands.py:141-144` reports where). The manual step is redundant, and the design gives no destination for the moved file. Fix: drop the manual move.
 
-"`tests/test_contract_docs.py` asserts the page names every `amoeba hub` action and `adopt`, `join` and `leave`." The existing `tests/test_contract_docs.py` pins docs against *code* (it derives command names from `OperationName`, config keys from `UserConfig`/`HubConfig`/`ClientFile` model fields, and flags from the parser). "Every `amoeba hub` action" is not derivable from any of those sources: `hub` actions are argparse subparsers of `hub_commands.register_hub` (`serve`, `invite`, `machines`, `rm-machine`, `backup`), and `hub init` and `hub empty` are being added by 265 and 264 respectively. The design does not say how the test enumerates them — by parsing the parser, by a hard-coded list, or by reading a registry. Given the project's rule against scattering comparison values, a hard-coded list in the test is the likely implementation and the design should say so, or specify the parser-derived source. The same test file also pins `docs/cli-contract.md` for every `OperationName` command and every exit code in a table; the design's Technical Requirements says `docs/cli-contract.md` gains `hub init`, `--version`'s second line and `hello`'s `hub_version`, and that `docs/config-contract.md` says where a hub's two config files are — but `test_the_config_contract_names_every_hub_and_client_key` already asserts every `HubConfig` field is named in `docs/config-contract.md`, and the design's D1 change to `hub.yaml` (address/port/backup_dir) does not add or remove any `HubConfig` key, so that existing test stays green. That part is fine.
+### [PASS] Interfaces Required resolve to existing code
 
-### [CONCERN] The design deletes `docker/compose.example.yaml` but leaves `tests/test_container_files.py` reading it, and names no test change
+Description: Checked each named symbol: `HubConfig` with nine keys (`src/amoeba/hub/hub_config.py:42-62`), `load_hub_config` (`:82`), `hello` (`src/amoeba/hub/calls.py:235-236`), `invite` output and `join`'s `--code`, `--set-aside-local` and `--address` (`cli/join_command.py`, `cli/join_input.py`), `adopt` and `hub empty` (`cli/hub_commands.py:84-95`), `fill_missing_keys`, `starter_text` and `starter_values` (`config/starter.py:32-69`), `program_version` (`src/amoeba/program_version.py:17`), `write_through_rename(path, data, mode)` (`wire/atomic_file.py:22`), `UPGRADE_COMMAND` (`wire/protocol.py:374`) and `TICK_TIMES` (`wire/times.py:48`).
 
-Migration Plan: "`docker/compose.example.yaml` is deleted, and its comments' content moves to the page." `tests/test_container_files.py:16` does `COMPOSE_TEXT = (ROOT / "docker" / "compose.example.yaml").read_text(encoding="utf-8")` at *module import time*, and five tests assert on its contents (`test_the_compose_example_has_one_service_named_hub`, `test_the_three_mounts_are_under_amoeba_hub_in_the_home`, `test_the_comment_gives_both_restore_commands_and_the_flag_is_never_configured`, and the build-command assertion inside the first). Deleting the file makes the whole module raise `FileNotFoundError` at collection, failing every test in it. The design's Component Structure table (line 81) says "`docker` | `Dockerfile`, `compose.example.yaml` | The example is deleted" and its D6 test list mentions only `tests/hub/test_hub_init.py`, `tests/cli/test_version.py` and `tests/scripts/`. No test file is named for deletion or rewrite. This is a concrete "the design as written breaks an existing test" gap.
+### [PASS] The `--version` error rows match the client's error types
 
-### [CONCERN] The `docker/Dockerfile` is kept "for building a hub from a checkout", but it is not the image the generated `Dockerfile` builds, and the design never says how the two relate
-
-"The `Dockerfile` stays for building a hub from a checkout, and its header says so." But `docker/Dockerfile` builds with `uv sync --locked` from `pyproject.toml`/`uv.lock`/`src` — it installs the *checkout's* code, not `amoeba-ai` from PyPI at a version argument. The generated `Dockerfile` (D2) "installs `amoeba-ai` at the version `compose.yaml` passes as a build argument, from PyPI, into a `python:3.13-slim` image". Two different `Dockerfile`s with the same name, in different places, doing different things. The design says the generated one is a "package file" (`hub.Dockerfile`) read with `importlib.resources` — and the wheel currently ships `src/amoeba/hub/hub.yaml.example` via `pyproject.toml`'s `artifacts` list, so a new `hub.Dockerfile`/`hub.compose.yaml` would need to be added there (the design mentions only "A test builds the wheel's file list and asserts both are in it"). The two-file coexistence is under-specified: nothing says the generated one may not be confused with `docker/Dockerfile`, or that `docker/Dockerfile`'s `USER amoeba` (uid 1000) is *not* the user the generated one runs as (D1: "runs the container as the user who ran `hub init` (the numeric user and group ids)"). Those two are different users, and the design's Risk/Mitigation section ("The container runs as the invoking user, which is the usual cause removed") acknowledges the difference without reconciling the two Dockerfiles.
-
-### [NOTE] The design's "13 seconds" and "no retry" for `amoeba --version` do not match the shape of `client.call`, but the pieces for it all exist
-
-`wire/times.py` already defines `TICK_TIMES = DoorTimes(retry_seconds=0.0)` for exactly this "one attempt, no retry" purpose, with the comment "A retry time of 0 gives it no retry of its own". `client/call.call()` takes `times: DoorTimes = DoorTimes()`. So the mechanism D3 needs is a parameter the caller already passes. The design names a new `amoeba.client.hub_version` module (line 77) with "One `hello`, with no retry (D3)" — it should say it passes `TICK_TIMES` (or an equivalent), because that is the codebase's existing answer and reusing it avoids a second definition of "no retry".
-
-### [NOTE] The design's D1 rejection of `amoeba hub add-config-keys` is sound, and its rejection of shell scripts is sound
-
-Both rejections are proportionate and match the architecture's "Set-up is one command per machine, once" goal. The `add-config-keys` rejection is correct because `hub init` runs before the hub starts and `config/starter.py` already holds the values — this is the lighter option the requirement meets, and the design correctly avoids a command that would have to run *inside* the image.
-
-### [NOTE] The design correctly keeps the slice inside the plan's scope and does not re-add the release-through-the-hub machinery
-
-The "Departures from the parent documents" table names four departures and justifies each. The first two (dropping `docker/hub-update.sh`, dropping `docker/hub-restore.sh --empty` in favour of 264's `amoeba hub empty`) are correct: neither script exists in the repository today (grep for `hub-update`/`hub-restore` finds only these two documents), so the design is not deleting live code, and it correctly attributes `hub empty` to 264 rather than re-implementing it. The scope is proportionate for a slice the plan rates "Low" effort / "Relative Effort: 2".
-
-### [NOTE] The design's `hub init` output contract names a result shape but not the `-j` flag handling
-
-"`hub init`'s result: `dir`, `address`, `version`, and `files`, each with `written`, `kept` or `added_keys`." The CLI convention in this codebase is that every command takes `-j`/`--json` through a shared parent parser and prints text by default (`cli/parser.py:_json_parent`, `cli/output.print_text_or_json`). D1's usage line is `amoeba hub init [--address HOST:PORT] [--dir DIR] [--backup-dir DIR] [-j]`, so `-j` is there — but D1's "Output" paragraph (line 139) describes only prose output ("What it wrote, kept and added, and the next commands"). The `hub_commands.register_hub` adds `parents=[json_parent]` to `invite`/`machines`/`rm-machine`/`backup` but *not* to `serve`. The design does not say whether `hub init` follows that pattern (it should, and it lists `[-j]`), nor what the JSON document looks like beyond the four keys. Given `cli/output.print_text_or_json` takes a text and a JSON document, the two must be built together; the design specifies only one.
-
-### [NOTE] The design's claim that a second `hub init` "keeps both config files byte for byte" is untestable as stated for `config.yaml`
-
-D6's test says "a second run keeps both config files byte for byte; … a `config.yaml` lacking a key gains it". These two are compatible only if the second run's config file is *not* byte-identical — i.e. "byte for byte" holds for `hub.yaml` (kept) and for `config.yaml` only when it is already complete. `config/starter.py`'s `fill_missing_keys` appends the missing keys' YAML to the end of the file and rewrites the whole file (`_write(path, filled)`), so a config that gains a key is not byte-identical to its earlier self. The design's Success Criteria at line 275 says the same thing in a different form ("A second `hub init` keeps `hub.yaml` and `config.yaml` as they were, writes the new version into `compose.yaml`, and adds a config key the file lacks") — which is the accurate statement. The D6 test wording is the looser one and should be tightened to match.
+Description: `client.call` and the client-file loader raise `HubRefusedError`, `HubUnreachableError`, `HubCertificateError` (`src/amoeba/client/errors.py`, `call.py:241-288`) and `ClientFileError` (`client/client_file.py:73-104`, `client/trust.py:41`). With `TICK_TIMES` the retry loop makes one attempt and raises `NoReplyError` (`call.py:222-226`), which `call` converts. The four-type list in D4 covers every raise I found.
 
 ### Run Digest
 
-- Response length: 37115 chars
+- Response length: 23389 chars
 - Response is newline-free: no
-- Tool calls made: 40
+- Tool calls made: 60
 - Tool calls failed: 0
-- Stop reason: stop
-- Output budget: 524288 tokens
-- System prompt: custom
-- Settings sources: n/a (non-SDK)
-- Reasoning characters: 655659
-- Effort: backend default
-- Turns: 20
-- Tokens — prompt / cached / cache write / completion / reasoning: 2255424 / 1835155 / not computed / 174401 / 163110
-- Duration: 656.7 s
-- Cost: $0.20 (alias_pricing)
+- Stop reason: end_turn
+- Output budget: backend default
+- System prompt: preset+append
+- Settings sources: none
+- Reasoning characters: 0
+- Effort: xhigh
+- Turns: 61
+- Tokens — prompt / cached / cache write / completion / reasoning: 5072548 / 4802614 / 269876 / 168990 / not computed
+- Duration: 727.7 s
+- Cost: $0.79 (provider)
 - `## Summary` located: yes
 - `## Findings` located: yes
-- Finding-shaped matches — whole response: 20
+- Finding-shaped matches — whole response: 18
 - Finding-shaped matches — inside fences: 0
-- Finding-shaped matches — in findings section: 20
-- Finding-shaped matches — surviving validation: 20
+- Finding-shaped matches — in findings section: 18
+- Finding-shaped matches — surviving validation: 18
 
 ## Resolution
 
-Both fails and all thirteen concerns were checked against the source on 20261129. The reviewer's frontmatter verdict is CONCERNS; its two fails were gaps in what the design stated, and both are closed.
+Applied to `project-documents/user/slices/265-slice.hub-basics.md` on 20261209.
 
-Changed in the design:
-
-- **The hub directory's layout** (both fails): D1 now draws the directory, names the three mounts and their container paths, lists the eight keys `hub.yaml` is written with, and pins the published port to the port in `hub.yaml`'s `address`, with a test.
-- **The hub's `config.yaml`** is stated to be the same `UserConfig` file a client has, written by `write_starter`.
-- **Where the version comes from:** the installed distribution's metadata.
-- **`--version`:** the constants are named, the two error types it catches are stated, and exit 0 holds for every row.
-- **Existing tests that change** are named: the two exact-result `hello` tests and `tests/test_container_files.py`.
-- **The two Dockerfiles** are told apart, and the templates are added to the wheel's `artifacts` list.
-- **The live update on a joined machine:** where the previous version is recorded, that `status`, the config keys and the store checks are skipped, how a door refusal is known, and what `restore` does with no record.
-
-No change:
-
-- The Docker run and the version row: the design already says the run shows `version unknown` and which test covers the row with a version.
-- The latency NFR: `--version` is not on the door's steady-state path, and its own bound is stated.
-- The page test's shape and `-j` handling are for the task breakdown.
-- "Byte for byte" for `config.yaml` holds when no key is added, which is what the test does.
+- [concern] The joined update fails on a machine with no backups directory: fixed. D5 says the joined path makes `<state home>/backups/`, and a Test Case covers the first update on a machine without it.
+- [concern] Two test modules import the constant D7 removes: fixed. D7 names the module-level imports in `tests/hub/test_admin.py:21` and `tests/hub/test_hub_config.py:10` beside the two assertions.
+- [concern] A pinned list of hub actions fails when `hub init` is added: fixed. D4 says the list at `tests/cli/test_help_format.py:158` gains `init`.
+- [concern] The new network call has no load-tier test: fixed. D8 adds `tests/load/test_hub_version_load.py`, and `hub_version` takes its times as an argument so the test can pass short ones.
+- [concern] The walkthrough's `amoeba` is never defined: fixed. The block defines `amoeba()` as `uv run --project "$CHECKOUT" amoeba` right after `CHECKOUT`.
+- [concern] D1 says `backup_dir` has no example value: fixed. D1 now says a first run writes the example's `backup_dir: /backups`, the container path the mount uses, and that the key is only never added to an existing file.
+- [concern] `docker/Dockerfile` survives with no user: fixed by deleting it, with `.dockerignore` and `tests/test_container_files.py`, after the run against Docker, whose first step builds from it. D7 lost its edits to that file.
+- [concern] The upgrade command contradicts the parent architecture: the Departures row now names the architecture's operator walkthrough as well as the plan entry. The two parent documents were not edited: this step revises the design only, and the departure is recorded where the review reads it.
+- [concern] Overweight: applied in part. Cut: the revision history, the Overview's six bullets (now one paragraph), and the image label with its labelled prune (the page gives `docker image prune -f` and says what it removes). Rejected: cutting the dead-end list, because the repository's design rules require the Operator Walkthrough to report every dead end, and the PM's ruling asked for that list to be corrected; one entry went with the label. Rejected: cutting Component Structure, which is the only place the new modules are named.
+- [note] A restore killed after its reinstall leaves a stale record: no change. The gap is accepted; `--previous` names the version by hand.
+- [note] `--backup-dir` on an unmounted disk: no change. A note, and it asks for new behavior.
+- [note] The build context holds the hub's private key and its backups: no change. A note, and it asks for new material.
+- [note] The image installs unpinned dependencies: no change. A note, and it asks for new material.
+- [note] The Value section points to the plan: no change. The statement is not wrong.
+- [note] The design cites checks dated after today: the two dated claims were removed. The run's first step repeats both checks.
+- [note] The go-back step moves the store by hand: rejected. `restore_from_backup` refuses a state directory that holds a working hub (`src/amoeba/hub/restore.py:139-143`) and moves aside only what is left of a broken one, so the store has to be moved out first, as `docs/cli-contract.md` says for `hub empty`'s undo.
+- [pass] Interfaces Required resolve to existing code: nothing to change.
+- [pass] The `--version` error rows match the client's error types: nothing to change.
