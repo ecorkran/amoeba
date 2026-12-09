@@ -171,9 +171,9 @@ Slices 264, 265 and 266 were one slice, 264, until 20261127. Its design ran to 1
    **Relative Effort:** 3
 
 6. [ ] **(265) Hub Basics** — A hub is set up and updated with three commands, and every machine can see its version.
-   - **`amoeba hub init --address HOST:PORT`** writes a hub directory: `hub.yaml`, `config.yaml` from the starter config, a `compose.yaml` and a `Dockerfile`. Run again it keeps the two config files, adds the keys a release requires to both (`hub.yaml` included: a hub whose `hub.yaml` lacked `invite_minutes` did not start after slice 270), and writes the new version into `compose.yaml`.
+   - **`amoeba hub init --address HOST:PORT --backup-dir DIR`** (both needed on a first run only; the backups directory has no default and belongs on another disk) writes a hub directory: `hub.yaml`, `config.yaml` from the starter config, a `compose.yaml` and a `Dockerfile`. Run again it keeps the two config files, adds the keys a release requires to both (`hub.yaml` included: a hub whose `hub.yaml` lacked `invite_minutes` did not start after slice 270), and writes the new version into `compose.yaml`.
    - **`hub init` replaces `scripts/hub_setup.py`** (PM, 20261208). The script, built on 20261130 as a stopgap, builds the image from a checkout on the hub machine. It, its tests (`tests/scripts/test_hub_setup.py`) and `docker/compose.example.yaml` are deleted in this slice. A hub directory the script made (`~/amoeba-hub`; the PM's first hub was set up with it on 20261201) is taken over by `hub init` run in it: both config files, the state and the backups are kept, the compose project keeps the name `amoeba` so the container is still `amoeba-hub-1`, and the design says what happens to directories the script's image owned as uid 1000.
-   - **The image** installs `amoeba-ai` from PyPI at the version of the `amoeba` that ran `hub init`, so the hub machine needs no checkout. Updating a hub is `uv tool install --upgrade amoeba-ai`, `amoeba hub init`, `docker compose up -d --build`.
+   - **The image** installs `amoeba-ai` from PyPI at the version of the `amoeba` that ran `hub init`, so the hub machine needs no checkout. Updating a hub is `uv tool install --force amoeba-ai` (the upgrade command the product prints everywhere), `amoeba hub init`, `docker compose up -d --build`.
    - **The hub's version.** `hello` returns it, and `amoeba --version` on a joined machine prints it on a second line, or says the hub is not reachable.
    - **`scripts/update_live.py` on a joined machine** installs the client and checks it, takes no store backup, and says when the hub is on another version. On a machine that is not joined it does what it does today. Release 0.3.2 (20261207) already made the script's read-back work on a joined machine; the design starts from the script as it is now.
    - **Documents.** `docs/hub-setup.md` exists since 20261130, written around the script. It is rewritten around `hub init`: start, join, adopt, see what runs where, update, go back, move, undo, taking over a hub the script made, and that one machine needs none of it. Joining is by one-time code (slice 270): `amoeba hub invite <machine>` prints the join command and a code, and there is no join line.
@@ -190,7 +190,7 @@ Slices 264, 265 and 266 were one slice, 264, until 20261127. Its design ran to 1
    - The live update on a joined fixture machine installs, checks and puts the previous version back when the check fails. On a machine that is not joined its existing tests pass unchanged.
    - The run against Docker passes with the client still joined after the hub was rebuilt and restarted.
 
-   **Dependencies:** 260, 261, 262, 263, 264.
+   **Dependencies:** 260, 261, 262, 263, 264, 270.
    **Interfaces:** Provides `hub init`, which every later slice that adds a config key relies on to reach a hub, and `hub_version` in `hello`.
    **Risk Level:** Low. It writes files and adds one field; it changes no store and no existing call.
    **Relative Effort:** 2

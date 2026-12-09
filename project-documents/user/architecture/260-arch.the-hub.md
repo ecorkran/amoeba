@@ -12,7 +12,7 @@ riskLevel: high
 audience: [human, ai]
 description: Architecture for Amoeba as one always-up process on a LAN machine, with every machine the PM works on as a client. On a joined machine the hub is the only thing that opens the store; a machine with no hub runs the same code on its own store. Clients reach it over an authenticated network door, resolve their own repo locally, and do the work that needs local files. Members get a name that holds across machines, sessions are listed across machines, every record names its owner, and the PM's live store moves to the hub. Revised 20261120 from three architecture reviews. Amended 20261127: the no-hub way is kept for a machine that is not joined. Amended 20261129: adoption loads into an empty hub only, and a hub is set up and updated with `amoeba hub init`.
 dateCreated: 20261120
-dateUpdated: 20261202
+dateUpdated: 20261209
 status: in_progress
 ---
 
@@ -259,7 +259,7 @@ If adoption went wrong in a way found later, there are two ways back. `amoeba le
 
 Done as the PM running it.
 
-1. **Start.** On the LAN machine: `amoeba hub init --address <host:port>` writes the hub directory (`hub.yaml`, `config.yaml` from the starter config, `compose.yaml` and a `Dockerfile` that installs the release from PyPI), and `docker compose up -d --build` starts it. The same three commands, after `uv tool install --upgrade amoeba-ai`, update it (amended 20261129, slice 265). A missing or bad key stops the start and names it. `amoeba hub invite laptop` prints the address and a code. On the laptop: `amoeba adopt <address> --id laptop`, and type the code. On each other machine: an invite, a join, and `amoeba add` in each repo there.
+1. **Start.** On the LAN machine: `amoeba hub init --address <host:port> --backup-dir <dir>` writes the hub directory (`hub.yaml`, `config.yaml` from the starter config, `compose.yaml` and a `Dockerfile` that installs the release from PyPI), and `docker compose up -d --build` starts it. The same three commands, after `uv tool install --force amoeba-ai` and without the two flags, update it (amended 20261129 and 20261209, slice 265). A missing or bad key stops the start and names it. `amoeba hub invite laptop` prints the address and a code. On the laptop: `amoeba adopt <address> --id laptop`, and type the code. On each other machine: an invite, a join, and `amoeba add` in each repo there.
 2. **Adoption is refused.** The hub is not empty: it says what it holds, and names `amoeba hub empty` and `join --set-aside-local`. A pause hook fires during the copy: it fails because the lock wait ran out or because it finds the store marked as adopted. Either way its run shows on `status` as a paused run with no record, with the command to handle it.
    - **A fresh hub, with no store to adopt** (a new user with more than one machine; one machine needs no hub). `hub init`, set the two models in `config.yaml`, start the hub, then an invite, a join and `amoeba add` in each repo.
 3. **Normal path.** A session on the desktop sends a request to `context-forge`. A session open in context-forge on the laptop gets the push within a tick and handles it. `status` on either machine shows the same requests, questions and sessions.
