@@ -218,13 +218,13 @@ revision_number: 1
 
 ## 5. `amoeba init` on a joined machine (D5; effort 1)
 
-- [ ] **5.1 Leave a joined machine's config alone**
-  - [ ] In `cli/init_command.py`, `_set_up_config` on a machine with a client file writes no starter, fills no key and validates nothing; its line says the config is the hub's at the client file's address (`read_client_address`). Store and hooks lines are as today
-  - [ ] Success: `tests/cli/test_init_command.py` passes unchanged
+- [x] **5.1 Leave a joined machine's config alone**
+  - [x] In `cli/init_command.py`, `_set_up_config` on a machine with a client file writes no starter, fills no key and validates nothing; its line says the config is the hub's at the client file's address (`read_client_address`). Store and hooks lines are as today
+  - [x] Success: `tests/cli/test_init_command.py` passes unchanged
 
-- [ ] **5.2 Tests** (in `tests/cli/test_init_command.py`)
-  - [ ] D5 `amoeba init`, joined test cases: no local `config.yaml` (none made, hooks set, exit 0); one lacking a key and one not valid (byte for byte as before, exit 0); the config line names the hub
-  - [ ] Success: checks pass
+- [x] **5.2 Tests** (in `tests/cli/test_init_command.py`)
+  - [x] D5 `amoeba init`, joined test cases: no local `config.yaml` (none made, hooks set, exit 0); one lacking a key and one not valid (byte for byte as before, exit 0); the config line names the hub
+  - [x] Success: checks pass
 
 **Commit**: `fix: leave the local config alone in amoeba init on a joined machine`
 
