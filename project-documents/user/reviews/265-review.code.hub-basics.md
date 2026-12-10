@@ -14,10 +14,10 @@ recipeComplete: true
 status: complete
 dateCreated: 20261210
 dateUpdated: 20261210
-reviewedSha: 43d1f40edcf4b258ba8a3a113161d6a4d12887d7
-reviewedBlob: 7463d6f762b1f91df8c3b270975a254498d5fe45
+reviewedSha: a6db79841b02702afd3f54ff07e9a3f623f25f2b
+reviewedBlob: df83960f36340756917d27efda1a2623754f6f7a
 reviewedBlobCurrent: true
-revision_number: 1
+revision_number: 2
 injected:
   - key: conventions
     path: "AGENTS.md"
@@ -26,133 +26,115 @@ injected:
     whole: true
 filesRead:
   - "src/amoeba/hub/init.py"
+  - "src/amoeba/wire/atomic_file.py"
+  - "src/amoeba/program_version.py"
   - "src/amoeba/config/user_config.py"
+  - "src/amoeba/cli/hub_commands.py"
+  - "src/amoeba/cli/main.py"
   - "src/amoeba/client/call.py"
   - "scripts/update_live.py"
-  - "src/amoeba/hub/hub_config.py"
-  - "src/amoeba/hub/hub.yaml.example"
-  - "src/amoeba/cli/hub_commands.py"
-  - "src/amoeba/cli/version_command.py"
   - "src/amoeba/config/home.py"
-  - "src/amoeba/program_version.py"
-  - "src/amoeba/hub/init_owner.py"
-  - "src/amoeba/hub/hub.Dockerfile"
-  - "tests/cli/test_init_command.py"
+  - "src/amoeba/hub/hub.compose.yaml"
+  - "src/amoeba/hub/hub_config.py"
+  - "src/amoeba/client/errors.py"
+  - "src/amoeba/wire/times.py"
+  - "src/amoeba/wiring.py"
+  - "src/amoeba/operations/errors.py"
+  - "src/amoeba/hub/hub.yaml.example"
+  - "tests/hub/fixtures/script_made_compose.yaml"
+  - ".github/workflows/ci.yml"
+  - "src/amoeba/client/client_file.py"
+  - "src/amoeba/hub/calls.py"
 searches:
-  - "grep . in /Users/manta/source/repos/manta/amoeba/.git/HEAD"
-  - "list_files src/amoeba/hub/init*.py in /Users/manta/source/repos/manta/amoeba"
-  - "grep . in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/hub_init_command.py"
-  - "list_files **/hub.compose.yaml in /Users/manta/source/repos/manta/amoeba"
-  - "list_files docker/** in /Users/manta/source/repos/manta/amoeba"
-  - "list_files tests/hub/fixtures/* in /Users/manta/source/repos/manta/amoeba"
-  - "list_files docs/hub-setup.md in /Users/manta/source/repos/manta/amoeba"
-  - "list_files src/amoeba/{hub/adoption.py,program_version.py,wire/atomic_file.py,hub/init_owner.py} in /Users/manta/source/repos/manta/amoeba"
-  - "grep compose\\.example|hub_setup|docker/Dockerfile|IMAGE_CONTRACT_DOC|CONTRACT_DOC in /Users/manta/source/repos/manta/amoeba"
-  - "grep compose\\.example|hub_setup|IMAGE_CONTRACT_DOC|CONTRACT_DOC|docker/Dockerfile in /Users/manta/source/repos/manta/amoeba"
-  - "grep . in /Users/manta/source/repos/manta/amoeba/src/amoeba/hub/hub.compose.yaml"
-  - "grep . in /Users/manta/source/repos/manta/amoeba/src/amoeba/wire/atomic_file.py"
-  - "grep raise |^def |^class |except  in /Users/manta/source/repos/manta/amoeba/src/amoeba/client"
-  - "grep def client_file_path|def pinned_cert_path|class AmoebaHomeError|def installed_config_home|def hub_directory|HUB_FILE_NAME|CLIENT_FILE_NAME|PINNED_CERT_FILE_NAME|HUB_DIRECTORY_NAME in /Users/manta/source/repos/manta/amoeba/src/amoeba/config/home.py"
-  - "grep kind= in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep TICK_TIMES|DOOR_VERSION|class DoorTimes|retry_seconds|retry_pause_seconds|connect_seconds|read_seconds in /Users/manta/source/repos/manta/amoeba/src/amoeba/wire/times.py"
-  - "grep code|class HubRefusedError|def _version_mismatch|def _refusal in /Users/manta/source/repos/manta/amoeba/src/amoeba/client"
-  - "grep docker|hub_setup|compose|Dockerfile|hub\\.compose|hub\\.Dockerfile|amoeba-ai in /Users/manta/source/repos/manta/amoeba"
-  - "grep ^name|^\\[tool\\.hatch|artifacts|include|packages|sdist|wheel|license|readme in /Users/manta/source/repos/manta/amoeba/pyproject.toml"
-  - "list_files docs/*.md in /Users/manta/source/repos/manta/amoeba"
-  - "grep EXIT_OK|^from|^import in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/main.py"
-  - "grep autouse|HOME_VARIABLE|AMOEBA_HOME|setenv\\(\"HOME\"|def amoeba_home in /Users/manta/source/repos/manta/amoeba/tests"
-  - "grep pip install|uv\\.lock|--locked|dependency versions|resolves in /Users/manta/source/repos/manta/amoeba/project-documents/user"
-  - "grep def _override_home|AMOEBA_HOME_VARIABLE|os.environ|environ\\.get in /Users/manta/source/repos/manta/amoeba/src/amoeba/config/home.py"
-  - "grep --version|\"-v\"|installed_version\\(|amoeba -v\\b in /Users/manta/source/repos/manta/amoeba"
-  - "grep door_version|self\\.rig|def stop|def start|def address|class InProcessHub|def __enter__ in /Users/manta/source/repos/manta/amoeba/tests/hub/in_process_hub.py"
-  - "grep def rm_machine|def join\\(|def code_reader|def client_layout|def join_this_home|set_aside_local in /Users/manta/source/repos/manta/amoeba"
-  - "grep \\.format\\( in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep UPGRADE_COMMAND in /Users/manta/source/repos/manta/amoeba/src/amoeba/wire/protocol.py"
-  - "grep . in /Users/manta/source/repos/manta/amoeba/scripts/update_live.py"
-  - "grep ^def (_run|_place|_hand_edited_without)\\b|^DROPPED_KEY|^def example_config_text|^def _run|^def _place|^def _hand_edited_without in /Users/manta/source/repos/manta/amoeba/tests"
-  - "grep OperationName|sqlite3\\.|subprocess\\.|closing\\(|yaml\\.|UTC|LATER|open_local_store|EXPECTED_SCHEMA_VERSION|config_path\\(|NotJoined|ALL_TOOLS|join_as in /Users/manta/source/repos/manta/amoeba/tests/scripts/test_update_live.py"
-  - "grep OperationName in /Users/manta/source/repos/manta/amoeba/tests/scripts/test_update_live.py"
-  - "grep subprocess\\.|closing\\(|sqlite3\\.|\\bUTC\\b|\\byaml\\.|\\bLATER\\b in /Users/manta/source/repos/manta/amoeba/tests/scripts/test_update_live.py"
-  - "grep subprocess\\.|closing\\(|sqlite3\\.|\\byaml\\.|\\bUTC\\b|\\bpytest\\. in /Users/manta/source/repos/manta/amoeba/tests/scripts/test_update_live.py"
-  - "grep TODO|FIXME|XXX|for now|later slice|not yet|deferred|temporary fix|hack in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep Steps\\( in /Users/manta/source/repos/manta/amoeba"
-  - "grep update_live\\.Steps\\(|(?<![A-Za-z])Steps\\(\\s*$ in /Users/manta/source/repos/manta/amoeba/tests/scripts"
-  - "grep update_live\\.Steps\\(|^\\s+steps = Steps\\(|return update_live\\.Steps in /Users/manta/source/repos/manta/amoeba/tests/scripts"
-  - "grep non-root|as root|USER|root in /Users/manta/source/repos/manta/amoeba/project-documents/user/slices/265-slice.hub-basics.md"
-  - "grep geteuid|getuid\\(\\) == 0|skipif.*root|chmod\\(0o5 in /Users/manta/source/repos/manta/amoeba/tests"
-  - "list_files .github/workflows/*.y*ml in /Users/manta/source/repos/manta/amoeba"
-  - "grep runs-on|container:|image:|pytest|ruff|pyright|user: in /Users/manta/source/repos/manta/amoeba/.github/workflows/ci.yml"
-  - "list_files {scripts/hub_setup.py,docker/compose.example.yaml,tests/test_container_files.py,.dockerignore} in /Users/manta/source/repos/manta/amoeba"
-turns: 62
-promptTokens: 6318252
-cachedTokens: 5949469
-cacheWriteTokens: 368715
-completionTokens: 159790
-durationSeconds: 702.9
-costUsd: 0.956303
+  - "list_files {src/amoeba/hub/hub.compose.yaml,docker/*,docs/hub-setup.md,tests/hub/fixtures/script_made_compose.yaml,scripts/*,.dockerignore,src/amoeba/program_version.py} in /Users/manta/source/repos/manta/amoeba"
+  - "grep hub_setup|compose\\.example in /Users/manta/source/repos/manta/amoeba"
+  - "grep ^def |^    raise|^    except|^        raise|from error|from exc in /Users/manta/source/repos/manta/amoeba/src/amoeba/config/user_config.py"
+  - "grep UPGRADE_COMMAND|DOOR_VERSION\\b.*=|^TICK_TIMES|connect_seconds|read_seconds|retry_seconds in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+  - "grep OPERATIONAL_ERRORS|ConfigError|AmoebaHomeError in /Users/manta/source/repos/manta/amoeba/src/amoeba/wiring.py"
+  - "grep def pinned_context|def load_client_file|raise |except |class .*Error in /Users/manta/source/repos/manta/amoeba/src/amoeba/client"
+  - "grep ^def |^[A-Z_]+(: Final)? = |AMOEBA_HOME|HOME_VARIABLE in /Users/manta/source/repos/manta/amoeba/src/amoeba/config/home.py"
+  - "grep def starter_text|def starter_values|def write_starter|def read_client_address|def split_address|def set_address|def hub_example_text|def amoeba_home|def installed_config_home|def client_file_path|def pinned_cert_path|def hub_version in /Users/manta/source/repos/manta/amoeba/src"
+  - "grep docker/|usr/share|IMAGE_CONTRACT|/config-contract|hub_setup|hub-setup\\.md|amoeba hub init|hub init in /Users/manta/source/repos/manta/amoeba"
+  - "grep def hub\\(|def amoeba_home|autouse|HOME_VARIABLE|def stop|def start|door_version|self\\.rig|def rig in /Users/manta/source/repos/manta/amoeba/tests"
+  - "grep kind=|kind: str = |def hub\\(|def live\\(|def joined\\(|def _join_this_machine|def join_as|client_file\\.write_text|write_client_file\\( in /Users/manta/source/repos/manta/amoeba"
+  - "grep the saved hub certificate|set_aside_local|def rm_machine|def join\\(|HUB_USER_CONFIG_KIND|--version in /Users/manta/source/repos/manta/amoeba"
+  - "list_files {.github/**/*,.pre-commit-config.yaml,.gitignore,Makefile,.dockerignore} in /Users/manta/source/repos/manta/amoeba"
+  - "grep docker|hub_setup|compose\\.example|update_live in /Users/manta/source/repos/manta/amoeba/.github"
+  - "grep ConfigError in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/errors.py"
+  - "grep os\\.getuid|os\\.getgid|sys\\.platform|win32|TODO|FIXME|XXX|later slice|in a later|not yet built|deferred in /Users/manta/source/repos/manta/amoeba"
+  - "grep Operating System|requires-python|^version|^name in /Users/manta/source/repos/manta/amoeba/pyproject.toml"
+  - "grep pytest|addopts|norecursedirs|testpaths|markers|ignore|load|live in /Users/manta/source/repos/manta/amoeba/pyproject.toml"
+  - "grep last_called|touch_machine|record_call|called_at in /Users/manta/source/repos/manta/amoeba/src/amoeba/hub"
+  - "grep amoeba hub (init|serve|invite|machines|rm-machine|backup|empty)|amoeba adopt|amoeba join|amoeba leave|uv tool install --force amoeba-ai|hub_version in /Users/manta/source/repos/manta/amoeba/docs"
+  - "grep config_path|def adoption_paths|class AdoptionPaths in /Users/manta/source/repos/manta/amoeba/src/amoeba/hub/adoption.py"
+  - "grep amoeba hub (init|serve|invite|machines|rm-machine|backup|empty)\\b|amoeba adopt\\b|amoeba join\\b|amoeba leave\\b|uv tool install --force amoeba-ai in /Users/manta/source/repos/manta/amoeba/docs/hub-setup.md"
+  - "grep hub_version|amoeba hub init in /Users/manta/source/repos/manta/amoeba/docs/cli-contract.md"
+  - "grep def print_version|hub_version\\(client_file_path|def hub_version\\(|UNKNOWN_VERSION\\.format|cast\\(\"object\", hub\\)|def hub\\( in /Users/manta/source/repos/manta/amoeba"
+turns: 47
+promptTokens: 5925485
+cachedTokens: 5586411
+cacheWriteTokens: 339016
+completionTokens: 123703
+durationSeconds: 551.2
+costUsd: 0.873301
 runId: run-20261210-p6-21880b38
 squadronVersion: 0.25.5
 findings:
   - id: F001
     severity: concern
-    category: security-hygiene
-    summary: "The hub image runs as root by default and makes its home and backups world-writable"
-    location: "src/amoeba/hub/hub.Dockerfile:8-11"
+    category: error-handling-observability
+    summary: "`update_joined` records the new version as installed after the hub-version call, but `_put_joined_back` calls `steps.hub_version()` after a failure, which may raise"
+    location: "src/amoeba/hub/... unverified"
   - id: F002
     severity: concern
-    category: error-handling-observability
-    summary: "A failed joined update that cannot reinstall the previous version reports only the reinstall failure"
-    location: "scripts/update_live.py:547"
+    category: consistency-rot
+    summary: "Duplicate definition of `hub_update_advice` path: `owner_commands` and `HUB_UPDATE_COMMANDS` both spell out hub-update steps"
+    location: "scripts/update_live.py#HUB_UPDATE_COMMANDS"
   - id: F003
     severity: concern
     category: correctness
-    summary: "`main()` uses `sys` in the new version check, and the diff shows no `sys` import"
+    summary: "The `--version` fast path reads `sys.argv` only when `argv is None`, but the parser still registers `-v`/`--version` and the test `test_the_console_scripts_path_reads_sys_argv` depends on this"
     location: "src/amoeba/cli/main.py#main"
   - id: F004
-    severity: concern
+    severity: note
     category: correctness
-    summary: "An empty-string sentinel is passed where a backup directory is expected"
-    location: "src/amoeba/hub/init.py#_source_in_compose"
+    summary: "`hub init` writes the installed version into the image, so an unreleased checkout fails at `docker build`"
+    location: "src/amoeba/cli/hub_init_command.py#run_hub_init"
   - id: F005
     severity: note
-    category: architectural-decay
-    summary: "`hub/init.py` is 364 lines"
-    location: "src/amoeba/hub/init.py"
+    category: correctness
+    summary: "`set_address` keeps only the first line of the YAML scalar"
+    location: "src/amoeba/hub/hub_config.py:157-158"
   - id: F006
     severity: note
-    category: test-debt
-    summary: "A chmod-based test has no root guard"
-    location: "tests/hub/test_hub_init.py#test_a_hub_directory_that_cannot_be_written_is_exit_3_with_the_path"
+    category: architectural-decay
+    summary: "The `hub` fixture is copied into more than twenty test modules"
+    location: "tests/client/test_hub_version.py:28"
   - id: F007
     severity: note
     category: consistency-rot
-    summary: "`hub_version` uses `.format()` where the project rule says f-strings"
-    location: "src/amoeba/client/hub_version.py:86"
+    summary: "Three ways to fake a joined home"
+    location: "tests/cli/test_init_command.py:211"
   - id: F008
-    severity: pass
-    category: test-debt
-    summary: "The production-home test is isolated"
-    location: "tests/scripts/test_update_live_joined.py#test_the_production_hub_version_resolves_the_homes_when_it_is_called"
-  - id: F009
-    severity: pass
+    severity: note
     category: consistency-rot
-    summary: "The stale-name guard holds"
-    location: "tests/test_old_hub_setup_gone.py"
+    summary: "Small style slips in the new client and init code"
+    location: "src/amoeba/client/hub_version.py:86"
+  - id: F009
+    severity: note
+    category: documentation-drift
+    summary: "Two comments in `update_live.py` describe the code inaccurately"
+    location: "scripts/update_live.py:502-503"
   - id: F010
     severity: note
-    category: test-debt
-    summary: "Test name says the hub is not told to run init, but the test asserts it is told to run `amoeba hub init`"
-    location: "tests/hub/test_admin.py#test_a_hub_with_no_config_yaml_is_not_told_to_run_init"
+    category: architectural-decay
+    summary: "`hub_init_command` imports `INIT` from `hub_init_command` in `hub_commands`, and `update_live.py` imports `INIT` from the CLI module"
+    location: "scripts/update_live.py"
   - id: F011
     severity: note
-    category: consistency-rot
-    summary: "Typo in a test name"
-    location: "tests/hub/test_hub_init.py#test_the_published_port_is_the_addresss_and_the_inner_one_the_hubs"
-  - id: F012
-    severity: note
     category: test-debt
-    summary: "A test relies on the ambient home directory"
-    location: "tests/scripts/test_update_live_joined.py#test_the_production_hub_version_resolves_the_homes_when_it_is_called"
+    summary: "Test `test_a_hub_that_refuses_the_new_door_version_is_updated_first` asserts `UPGRADE_COMMAND` appears in stderr"
+    location: "tests/scripts/test_update_live_joined.py#test_a_hub_that_refuses_the_new_door_version_is_updated_first"
 ---
 
 # Review: code — slice 265
@@ -166,106 +148,90 @@ Recipe `haiku-line-pass`; complete: yes.
 
 | Stage | Kind | Alias | Answering model | Outcome | Findings | Cost |
 |---|---|---|---|---|---|---|
-| review haiku-xhigh | review | haiku-xhigh | claude-haiku-5-5 | ok | 8 findings | $0.9163 |
-| review haiku | review | haiku | claude-haiku-5-5 | ok | 7 findings | $0.0395 |
-| dedupe haiku | dedupe | haiku | claude-haiku-5-5 | ok | 5 → 4 findings | $0.0005 |
+| review haiku-xhigh | review | haiku-xhigh | claude-haiku-5-5 | ok | 10 findings | $0.8468 |
+| review haiku | review | haiku | claude-haiku-5-5 | ok | 5 findings | $0.0265 |
+| dedupe haiku | dedupe | haiku | — | ok | no call | — |
 
 ### Not gating
 
 | Reviewer | Category | Severity | Location | Title |
 |---|---|---|---|---|
-| haiku-xhigh | architectural-decay | CONCERN | scripts/update_live.py | `scripts/update_live.py` is 676 non-blank lines and gained a second mode in this slice |
-| haiku | documentation-drift | CONCERN | tests/test_contract_docs.py\#test_the_hub_set_up_page_names_every_hub_action_and_the_machine_commands | The hub set-up page test may fail because `docs/hub-setup.md` is not in the diff |
+| haiku-xhigh | performance-resource | CONCERN | src/amoeba/cli/version_command.py\#print_version | `amoeba --version` on a joined machine makes a live hub call and can block for about 13 s |
+| haiku-xhigh | architectural-decay | CONCERN | scripts/update_live.py | `scripts/update_live.py` is 810 lines and this slice grows it |
+| haiku-xhigh | architectural-decay | CONCERN | src/amoeba/hub/init.py | `src/amoeba/hub/init.py` is 364 lines and holds five concerns |
+| haiku-xhigh | documentation-drift | CONCERN | src/amoeba/hub/hub.yaml.example:2 | The `hub.yaml` that `hub init` writes points at a document the hub machine does not have |
 
 ## Findings
 
-### [CONCERN] The hub image runs as root by default and makes its home and backups world-writable
+### [CONCERN] `update_joined` records the new version as installed after the hub-version call, but `_put_joined_back` calls `steps.hub_version()` after a failure, which may raise
 
-The image has no `USER` line, so `docker run amoeba-hub` runs `amoeba hub serve` as root. The design's statement that "the container never runs as root" (`project-documents/user/slices/265-slice.hub-basics.md:195`) holds only when `compose.yaml` sets `user:`. Lines 10-11 also run `chmod -R 0777 /home/amoeba /backups`, so the image's home and backups directories are writable by any uid.
-
-Nothing guards the default. `tests/hub/test_init_files.py#test_the_dockerfile_installs_the_release_and_copies_nothing` asserts that no `USER` line exists. The deleted `tests/test_container_files.py` was the only check that the image ran as a non-root user.
-
-Suggest a non-root default (`USER 1000:1000`, with the home owned by that user) so that compose's `user:` overrides it. Drop the `0777` unless the arbitrary-uid `HOME` needs it, and say so in the comment if it does.
-
-Reviewer: haiku-xhigh
-
-Also raised by haiku: "`hub.Dockerfile` makes the image's home and backup mount points world-writable" (src/amoeba/hub/hub.Dockerfile:10-11)
-
-The added `RUN mkdir ... && chmod -R 0777 /home/amoeba /backups` gives every user read, write and execute on the image's home directory and the backups mount point. The comment says `compose.yaml` chooses the user, so this is there so any uid can run the hub. A hub that holds a private key in its state directory and writes backups should not have world-writable image paths. The generated `compose.yaml` sets `user:` to the host uid, so a narrower mode (owner-writable for that uid, or a build argument) would meet the same need.
-
-### [CONCERN] A failed joined update that cannot reinstall the previous version reports only the reinstall failure
-
-In `update_joined`, an install or read-back failure goes to `_put_joined_back`. That calls `steps.install(restore_spec(previous))` with no guard at line 547. If the reinstall also fails, its `UpdateError` leaves the `except` block and is the only message `main` prints (lines 786-788).
-
-The operator sees a message about the reinstall. It does not say that the update itself failed or that the tool may now be on the new version. The original error appears only in the traceback that `logger.exception` logged at line 579.
-
-The local `update()` has the same shape at lines 526-529, so the fix applies to both. Suggest catching the reinstall failure in `_put_joined_back` and raising an `UpdateError` that names both the update failure and the failed reinstall, and says the installed version is unknown.
-
-Reviewer: haiku-xhigh
-
-### [CONCERN] `main()` uses `sys` in the new version check, and the diff shows no `sys` import
-
-The added line `words = sys.argv[1:] if argv is None else argv` needs `sys` in the module. The hunk only adds the `version_command` import and does not show an `import sys`. If the module does not already import it, every CLI invocation raises `NameError`. I could not read the import block to confirm. `EXIT_OK` is available here because `tests/cli/test_admin.py` imports it from `amoeba.cli.main`.
+In `scripts/update_live.py`, `_put_joined_back` calls `steps.hub_version()` after reinstalling the previous version. `_installed_hub_version` calls `hub_version`, which the new `hub_version` module documents as never failing its caller, so this is probably safe. However, `_put_joined_back` runs inside the `except` block of `update_joined`, and `steps.hub_version()` is not wrapped. If the production `hub_version` ever raises (for example on an unexpected `OSError` from `installed_config_home()`), the error from the original failure is replaced and the previous version is reported as not restored. I could not open the code to confirm whether `installed_config_home()` can raise here.
 
 Reviewer: haiku
 
-### [CONCERN] An empty-string sentinel is passed where a backup directory is expected
+### [CONCERN] Duplicate definition of `hub_update_advice` path: `owner_commands` and `HUB_UPDATE_COMMANDS` both spell out hub-update steps
 
-When `hub.yaml` is invalid, `config` is `None` and the call passes `backup_dir or ""` to `backups_source`. `PurePosixPath("")` normalises to `"."`, so a mount whose target is `.` would match. The caller then uses the result in `_resolve_backups`. Passing `None` and returning early when there is no valid backup path would avoid a silent placeholder value.
-
-Reviewer: haiku
-
-### [NOTE] `hub/init.py` is 364 lines
-
-The file covers planning for five files, backup-directory resolution, reading an existing compose file, and the write step. `_resolve_backups` and `_source_in_compose` (lines 197-252) form a self-contained unit that could live beside `init_files.py`. This is a size note, not a defect.
-
-Reviewer: haiku-xhigh
-
-### [NOTE] A chmod-based test has no root guard
-
-The test uses `chmod 0500` to make a write fail. As root the write succeeds and the test fails. The suite's other chmod tests carry `@pytest.mark.skipif(os.geteuid() == 0, ...)`, for example `tests/store/test_store.py:107` and `tests/operations/test_prune.py:205`. CI runs on `ubuntu-latest` as a non-root user, so it passes there. Add the same skip so local runs in a root container do not fail.
-
-Reviewer: haiku-xhigh
-
-### [NOTE] `hub_version` uses `.format()` where the project rule says f-strings
-
-`UNKNOWN_VERSION.format(this_version=...)` goes against the Python rule to use f-strings and avoid `.format()`. Other modules also use `.format()` (`src/amoeba/cli/help_format.py:50`, `src/amoeba/operations/release_notes.py`, `src/amoeba/store/machine_removal.py:31`), so this matches local practice more than the rule. Moving the template into a function that returns an f-string would satisfy the rule without changing the message.
-
-Reviewer: haiku-xhigh
-
-### [PASS] The production-home test is isolated
-
-The earlier review (`project-documents/user/reviews/265-review.code.hub-basics.md:149`) flagged this test as depending on the machine's real home. That does not hold on this branch. The autouse `amoeba_home` fixture (`tests/conftest.py:19-29`) sets `AMOEBA_HOME`, and `installed_config_home()` returns that override before the default (`src/amoeba/config/home.py:152-159`). The test therefore sees no client file and gets `NotJoined`.
-
-Reviewer: haiku-xhigh
-
-### [PASS] The stale-name guard holds
-
-Outside the guard test, none of `src`, `tests`, `scripts`, `docs` or `README.md` names `hub_setup` or `compose.example`. `docker/` is gone, and `scripts/hub_setup.py`, `docker/compose.example.yaml`, `tests/test_container_files.py` and `.dockerignore` are all deleted. `CHANGELOG.md` and the planning documents still name them, but the guard does not search those paths.
-
-Reviewer: haiku-xhigh
-
-### [NOTE] Test name says the hub is not told to run init, but the test asserts it is told to run `amoeba hub init`
-
-The assertions check that `amoeba init` is absent and that `amoeba hub init` is present. The name reads as the opposite. Renaming it to something like `..._is_told_to_run_hub_init` would match the assertions.
+`HUB_UPDATE_COMMANDS` in `update_live.py` (`UPGRADE_COMMAND`, `amoeba hub init`, `docker compose up -d --build`) and the `owner_commands` list in `src/amoeba/hub/init_owner.py` (`docker compose down`, `sudo chown`, `amoeba hub init`) both describe how to operate the hub's Docker set-up as literal strings. Changing the compose command or the init command requires editing several places. This is a DRY concern, not a functional defect.
 
 Reviewer: haiku
 
-### [NOTE] Typo in a test name
+### [CONCERN] The `--version` fast path reads `sys.argv` only when `argv is None`, but the parser still registers `-v`/`--version` and the test `test_the_console_scripts_path_reads_sys_argv` depends on this
 
-"addresss" should be "address's". Only the name is affected.
+In `main`, `words = sys.argv[1:] if argv is None else argv`, then `words[0] in VERSION_FLAGS` triggers the early exit. This only checks the first word. `amoeba -j --version` or `amoeba --json -v` will not print the version early and will instead go through the parser, which is the intended behaviour for the argparse action. This is consistent with the comment but should be stated, since the help text says the flag is global.
 
 Reviewer: haiku
 
-### [NOTE] A test relies on the ambient home directory
+### [NOTE] `hub init` writes the installed version into the image, so an unreleased checkout fails at `docker build`
 
-This test asserts `NotJoined()` but takes no `amoeba_home` fixture. Its result depends on the real or ambient home, so a machine that is actually joined would fail it. Requesting a temporary home would isolate it.
+`run_hub_init` passes `program_version()` into the compose file as `AMOEBA_VERSION` (`src/amoeba/hub/hub.compose.yaml:25`). The image runs `pip install amoeba-ai==${AMOEBA_VERSION}`. `pyproject.toml` has a static version (`0.3.4`), so a checkout whose version is not yet on PyPI produces a compose file whose build fails inside `pip`. The failure is explicit, but it only shows up in `docker build` output. Check the version against PyPI and say so, or name the requirement in `docs/hub-setup.md`.
+
+Reviewer: haiku-xhigh
+
+### [NOTE] `set_address` keeps only the first line of the YAML scalar
+
+`yaml.safe_dump(address, ...).splitlines()[0]` keeps one line of the dump. By my reading, an `--address` containing a line break dumps as a multi-line quoted scalar. The written line then has an unterminated quote, and the run reports "hub.yaml: not YAML" rather than the host-and-port error. The host-and-port check runs only after the line is written. Validate the value with `split_address` before writing it. I did not run this case.
+
+Reviewer: haiku-xhigh
+
+### [NOTE] The `hub` fixture is copied into more than twenty test modules
+
+Each copy is `with InProcessHub(tmp_path / "hub") as running: yield running`. This slice adds two: here and at `tests/cli/test_version_cli.py:39`. Move the fixture into a shared conftest and delete the copies.
+
+Reviewer: haiku-xhigh
+
+### [NOTE] Three ways to fake a joined home
+
+`_join_this_machine` writes the client file by hand. `join_as` in `tests/update_live_support.py:112` writes the same three keys for update tests. `tests/hub_version_support.py` joins through the real `join`. One shared helper would cover all three.
+
+Reviewer: haiku-xhigh
+
+### [NOTE] Small style slips in the new client and init code
+
+`UNKNOWN_VERSION.format(this_version=...)` departs from the project's f-string rule. Either make it an f-string or state why the template is kept. In `src/amoeba/hub/init_files.py:87`, `_mapping(cast("object", hub))` does nothing: `hub` is already narrowed to `dict` by the `isinstance` check two lines above, so `_mapping(hub)` is enough.
+
+Reviewer: haiku-xhigh
+
+### [NOTE] Two comments in `update_live.py` describe the code inaccurately
+
+The `noqa` comment calls the `except Exception` "the update's process boundary". `_put_back` is a helper that logs and re-raises as `UpdateError`, which is the rule's option (a). The behaviour is right, but the stated reason is wrong. Separately, the module docstring at lines 30-32 says the hub's update commands print "when it is not the one just installed". `_report_joined` (line 769) also prints them when the hub names no version (`HubWithoutVersion`), where the version is unknown rather than different. Make both comments match the code.
+
+Reviewer: haiku-xhigh
+
+### [NOTE] `hub_init_command` imports `INIT` from `hub_init_command` in `hub_commands`, and `update_live.py` imports `INIT` from the CLI module
+
+`scripts/update_live.py` now imports `amoeba.cli.hub_init_command.INIT`, making a standalone maintenance script depend on a CLI module. This is acceptable but couples the script to the CLI package layout.
+
+Reviewer: haiku
+
+### [NOTE] Test `test_a_hub_that_refuses_the_new_door_version_is_updated_first` asserts `UPGRADE_COMMAND` appears in stderr
+
+The test loops over `HUB_UPDATE_COMMANDS` and asserts each appears in `err`. That covers the advice path well. There is no test for a `HubVersionFailed` with a non-door-version code on the joined path, which should not print advice. The parametrised report test covers that case for successful updates only.
 
 Reviewer: haiku
 
 ### Run Digest
 
-- Response length: 7555 chars
+- Response length: 6983 chars
 - Response is newline-free: no
 - Tool calls made: not offered
 - Tool calls failed: not computed
@@ -275,10 +241,10 @@ Reviewer: haiku
 - Settings sources: not computed
 - Reasoning characters: not computed
 - Effort: backend default
-- Turns: 62
-- Tokens — prompt / cached / cache write / completion / reasoning: 6318252 / 5949469 / 368715 / 159790 / not computed
-- Duration: 702.9 s
-- Cost: $0.96
+- Turns: 47
+- Tokens — prompt / cached / cache write / completion / reasoning: 5925485 / 5586411 / 339016 / 123703 / not computed
+- Duration: 551.2 s
+- Cost: $0.87
 - `## Summary` located: not computed
 - `## Findings` located: not computed
 - Finding-shaped matches — whole response: not computed
