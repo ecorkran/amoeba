@@ -66,7 +66,17 @@ amoeba hub init --address <host:port> --backup-dir <dir>
 cd ~/amoeba-hub && docker compose up -d --build
 ```
 
-Joining machines, updates, backups, moving the hub and what to check when it won't start are in `docs/hub-setup.md`.
+### Updating the hub
+
+On the hub host, then `uv tool install --force amoeba-ai` on each joined machine:
+
+```
+uv tool install --force amoeba-ai
+amoeba hub init
+cd ~/amoeba-hub && docker compose up -d --build
+```
+
+Joining machines, backups, going back a version, moving the hub and what to check when it won't start are in [docs/hub-setup.md](docs/hub-setup.md).
 
 ## Where the design lives
 
