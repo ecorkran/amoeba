@@ -266,34 +266,37 @@ revision_number: 1
 
 ## 7. The run against Docker (D8; effort 3)
 
-- [ ] **7.1 The Verification Walkthrough's run, on the laptop, while `scripts/hub_setup.py` exists**
-  - [ ] Run the design's block under Verification Walkthrough in one shell, from the checkout, with `LAN` set from `ipconfig getifaddr en0` and `RELEASED` from PyPI's JSON. Print `$RUN_HOME` and `$CLIENT` when they are made, so a cut-off run can be cleaned up. Begin each of steps 1 to 5 with `[ "$HOME" = "$RUN_HOME" ] || { echo 'HOME is not the run home'; exit 1; }`, so a step run in another shell stops before it writes `~/amoeba-hub` in the real home
-  - [ ] The pre-checks print nothing (no `amoeba-hub-1`; no schema change since `v$RELEASED`)
-  - [ ] Step 1: the script prints the serving line, a join command and a code
-  - [ ] Step 2: the client joins; `--version`'s second line names the checkout's version; `standing --text "try"` succeeds
-  - [ ] Step 3: `hub init` reports `invite_minutes` added, `config.yaml` kept and the backups directory read from `compose.yaml`; after `up -d`, `list standing` shows `try` with no new code; `--version`'s second line is `version unknown`
-  - [ ] Step 3b (begins with the same `$HOME` check): after `down --rmi all`, `rm compose.yaml` and the script run again, the serving line prints, `--version`'s second line names the checkout's version and `list standing` shows `try`; after the second take-over `list standing` still shows `try`
-  - [ ] Step 4: both configs kept; after `restart`, `list standing` still works
-  - [ ] Step 5: the serving line, `0.0.0.0:18443`, and an invite whose join command names `<LAN>:18443`
-  - [ ] Step 6: `docker ps -a --filter name=amoeba-hub-1` prints nothing; `$RUN_HOME` and `$CLIENT` are gone; `docker images amoeba-hub` lists none
-  - [ ] Success: each step passed; note the outputs that prove each step under this task
+- [x] **7.1 The Verification Walkthrough's run, on the laptop, while `scripts/hub_setup.py` exists**
+  - [x] Run the design's block under Verification Walkthrough in one shell, from the checkout, with `LAN` set from `ipconfig getifaddr en0` and `RELEASED` from PyPI's JSON. Print `$RUN_HOME` and `$CLIENT` when they are made, so a cut-off run can be cleaned up. Begin each of steps 1 to 5 with `[ "$HOME" = "$RUN_HOME" ] || { echo 'HOME is not the run home'; exit 1; }`, so a step run in another shell stops before it writes `~/amoeba-hub` in the real home
+  - [x] The pre-checks print nothing (no `amoeba-hub-1`; no schema change since `v$RELEASED`)
+  - [x] Step 1: the script prints the serving line, a join command and a code
+  - [x] Step 2: the client joins; `--version`'s second line names the checkout's version; `standing --text "try"` succeeds
+  - [x] Step 3: `hub init` reports `invite_minutes` added, `config.yaml` kept and the backups directory read from `compose.yaml`; after `up -d`, `list standing` shows `try` with no new code; `--version`'s second line is `version unknown`
+  - [x] Step 3b (begins with the same `$HOME` check): after `down --rmi all`, `rm compose.yaml` and the script run again, the serving line prints, `--version`'s second line names the checkout's version and `list standing` shows `try`; after the second take-over `list standing` still shows `try`
+  - [x] Step 4: both configs kept; after `restart`, `list standing` still works
+  - [x] Step 5: the serving line, `0.0.0.0:18443`, and an invite whose join command names `<LAN>:18443`
+  - [x] Step 6: `docker ps -a --filter name=amoeba-hub-1` prints nothing; `$RUN_HOME` and `$CLIENT` are gone; `docker images amoeba-hub` lists none
+  - [x] Success: each step passed; note the outputs that prove each step under this task
   - When a step fails, diagnose and fix the code in the module the owning task built, as its own `fix:` commit on the slice branch, still run the steps that do not depend on it, and always run step 6. With the shell gone: if the printed `$RUN_HOME/amoeba-hub` still holds a `compose.yaml`, run `docker compose down --rmi all` there; then `docker rm -f amoeba-hub-1` and `docker rmi amoeba-hub` (each may report nothing to remove), and remove the two printed directories.
+  - Note: run 20261210, LAN 192.168.1.101, RELEASED 0.3.4. Step 1: `serving on 0.0.0.0:8443`, join command and code. Step 2: joined; `hub ...: 0.3.4`; standing #1 given. Step 3: `hub.yaml: added invite_minutes`, `config.yaml: kept`, backups `(read from compose.yaml)`; `try` listed; `version unknown (older than 0.3.4)`. Step 3b: script served again, `0.3.4`, `try` listed before and after the second take-over. Step 4: both configs kept, `try` after restart. Step 5: serving line, `0.0.0.0:18443`, `amoeba join 192.168.1.101:18443` and a code. Step 6: no container, both directories gone, no `amoeba-hub` image.
+  - Note: an unused `amoeba-hub` image from 20261123 was on the laptop before the run; it was tagged aside and tagged back afterwards, unchanged.
 
 No commit here: 7.1's notes go in the next commit.
 
 ## 8. The page, the README and the contracts (D6; effort 3)
 
-- [ ] **8.1 `docs/hub-setup.md`**
-  - [ ] Rewrite around `hub init` with D6's sections in order, each carrying what D6 says it must get right (whether you need one, start, join, adopt, see, update with the hub first and the config-key note and image pruning, go back a version with both endings from D2, stating that `<old>` must be this release or later, since an older release has no `hub init`, backups and restore, move or change the address, take over a hub the old set-up script made with its four commands, the warning that a hand-edited `compose.yaml` is replaced, keeping the checkout until the new hub serves, and D3's way back to the script's hub (`docker compose down --rmi all`, delete `compose.yaml`, run the set-up script from the checkout again, with the `chown` back to uid 1000 when the take-over changed the owner; the script is described, not named), undo, when the hub does not start with a taken port, and, for a hub whose log says it cannot use a file (for the store, `cannot use store at <path>: ...`), the owner commands `hub init` prints: `docker compose down`, `sudo chown -R <uid>:<gid> <dirs>`, `amoeba hub init`)
-  - [ ] The tool upgrade is `UPGRADE_COMMAND` everywhere. The page names neither `hub_setup` nor `compose.example`. Update the frontmatter `description`
-- [ ] **8.2 `README.md`**: "Hosting the hub" gives the three commands (`uv tool install amoeba-ai`, `amoeba hub init --address <host:port> --backup-dir <dir>`, `docker compose up -d --build` in `~/amoeba-hub`) and links to the page
-- [ ] **8.3 `docs/cli-contract.md` and `docs/config-contract.md`**
-  - [ ] cli-contract: `amoeba hub init` with its flags and exit codes (0, 1 and its rejections, 3), `--version`'s second line and its three forms, `hello`'s `hub_version`, and what `amoeba init` does on a joined machine
-  - [ ] config-contract: a hub's two config files are in the hub directory's `config/`, `hub init` writes them and adds the keys a release adds
-- [ ] **8.4 Tests** (in `tests/test_contract_docs.py`)
-  - [ ] `docs/hub-setup.md` names `amoeba hub <action>` for each of `INIT`, `SERVE`, `INVITE`, `MACHINES`, `RM_MACHINE`, `BACKUP` and `EMPTY`, `amoeba adopt`, `amoeba join`, `amoeba leave`, and `UPGRADE_COMMAND`
-  - [ ] cli-contract names `amoeba hub init` and `hub_version`
-  - [ ] Success: checks pass
+- [x] **8.1 `docs/hub-setup.md`**
+  - [x] Rewrite around `hub init` with D6's sections in order, each carrying what D6 says it must get right (whether you need one, start, join, adopt, see, update with the hub first and the config-key note and image pruning, go back a version with both endings from D2, stating that `<old>` must be this release or later, since an older release has no `hub init`, backups and restore, move or change the address, take over a hub the old set-up script made with its four commands, the warning that a hand-edited `compose.yaml` is replaced, keeping the checkout until the new hub serves, and D3's way back to the script's hub (`docker compose down --rmi all`, delete `compose.yaml`, run the set-up script from the checkout again, with the `chown` back to uid 1000 when the take-over changed the owner; the script is described, not named), undo, when the hub does not start with a taken port, and, for a hub whose log says it cannot use a file (for the store, `cannot use store at <path>: ...`), the owner commands `hub init` prints: `docker compose down`, `sudo chown -R <uid>:<gid> <dirs>`, `amoeba hub init`)
+  - [x] The tool upgrade is `UPGRADE_COMMAND` everywhere. The page names neither `hub_setup` nor `compose.example`. Update the frontmatter `description`
+  - Note: the page's restore steps (and the generated `compose.yaml` comment) also move the store out of `state/` first, which a restore requires.
+- [x] **8.2 `README.md`**: "Hosting the hub" gives the three commands (`uv tool install amoeba-ai`, `amoeba hub init --address <host:port> --backup-dir <dir>`, `docker compose up -d --build` in `~/amoeba-hub`) and links to the page
+- [x] **8.3 `docs/cli-contract.md` and `docs/config-contract.md`**
+  - [x] cli-contract: `amoeba hub init` with its flags and exit codes (0, 1 and its rejections, 3), `--version`'s second line and its three forms, `hello`'s `hub_version`, and what `amoeba init` does on a joined machine
+  - [x] config-contract: a hub's two config files are in the hub directory's `config/`, `hub init` writes them and adds the keys a release adds
+- [x] **8.4 Tests** (in `tests/test_contract_docs.py`)
+  - [x] `docs/hub-setup.md` names `amoeba hub <action>` for each of `INIT`, `SERVE`, `INVITE`, `MACHINES`, `RM_MACHINE`, `BACKUP` and `EMPTY`, `amoeba adopt`, `amoeba join`, `amoeba leave`, and `UPGRADE_COMMAND`
+  - [x] cli-contract names `amoeba hub init` and `hub_version`
+  - [x] Success: checks pass
 
 **Commit**: `docs: rewrite the hub set-up page around amoeba hub init`
 

@@ -4,6 +4,7 @@
 #
 # RESTORING a backup is one start, run by hand, with the service stopped:
 #   docker compose stop
+#   mv state/amoeba.sqlite3 ../amoeba.sqlite3.before-restore
 #   docker compose run --rm --service-ports hub --from-backup /backups/timed/<stamp>
 # When that start prints its serving line the restore is done and the hub is serving.
 # Stop it, then `docker compose up -d`.

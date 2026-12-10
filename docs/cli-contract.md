@@ -65,8 +65,19 @@ commands `wake-run`, `resume-run` and `stand-in` are not listed there but answer
 `--help`. A usage error prints the `Usage:` line and exits 2.
 
 `amoeba --version` (or `-v`) prints the installed `amoeba-ai` version, read from the
-package metadata, and exits 0 before any config or state is touched. `amoeba-mcp` has
-no flags; it is started by an MCP client, not by hand.
+package metadata, and exits 0. On a machine joined to a hub it then asks the hub, once,
+for the version it runs, and prints a second line in one of three forms (slice 265):
+
+| Second line | When |
+|---|---|
+| `hub <address>: <version>` | the hub answered with its version |
+| `hub <address>: version unknown (older than <this version>)` | the hub answered and named no version |
+| `hub: <message>` | no version could be had: the hub is down or refused the call, or the client file or saved certificate cannot be used |
+
+With no client file there is one line. The exit code is 0 in every case, no config is
+read and nothing is written. A hub that does not answer costs at most the connect and
+read times, not the retry time. `amoeba-mcp` has no flags; it is started by an MCP
+client, not by hand.
 
 The first command after an upgrade from a pre-228 install moves the old state out of
 `~/.config/amoeba/` into the state home before it does its own work, and writes one
@@ -78,8 +89,8 @@ the old store untouched.
 
 | Code | Meaning | Causes |
 |---|---|---|
-| 0 | The operation ran | `add` or `rm` applied or unchanged; `list` and `status` listed; `handle-pause` any outcome, including `skipped`; `answer` recorded; `dismiss` dismissed or unchanged; `retract` retracted or unchanged; `decisions` listed; `mark-read` moved or unchanged; `report-release` recorded, versioned, corrected, unchanged or withdrawn; `changes` listed; `send` sent or unchanged; `inbox` listed; `reply` applied; `cancel` cancelled |
-| 1 | The operation refused the request; the result says why | `add`, `rm`, `list`, `answer`, `dismiss`, `retract`, `status`, `decisions`, `mark-read`, `report-release`, `changes`, `send`, `inbox`, `reply` or `cancel` rejected |
+| 0 | The operation ran | `add` or `rm` applied or unchanged; `list` and `status` listed; `handle-pause` any outcome, including `skipped`; `answer` recorded; `dismiss` dismissed or unchanged; `retract` retracted or unchanged; `decisions` listed; `mark-read` moved or unchanged; `report-release` recorded, versioned, corrected, unchanged or withdrawn; `changes` listed; `send` sent or unchanged; `inbox` listed; `reply` applied; `cancel` cancelled; `hub init` wrote the hub directory |
+| 1 | The operation refused the request; the result says why | `add`, `rm`, `list`, `answer`, `dismiss`, `retract`, `status`, `decisions`, `mark-read`, `report-release`, `changes`, `send`, `inbox`, `reply` or `cancel` rejected; `hub init` rejected |
 | 2 | Usage | bad arguments (a missing or non-integer `mark-read --through`, an old command name, `--all` with `list members`, `--file` with another `add` flag, mutually exclusive rules flags, an empty side of `--concept`), or an `add --file` request file that cannot be read, is not UTF-8 or is not YAML, a `send --body-file` that cannot be read or is not UTF-8, or `send --body` with `--body-file` |
 | 3 | Operational failure; message on stderr as `error: <ExceptionName>: <message>`. A missing `config.yaml` is the one exception: `error: no config at <path>; run \`amoeba init\` to create one`, with no exception name | `ConfigError`, `AmoebaHomeError`, `ContextForgeError`, `SquadronError`, any `StoreError` (including `StoreRelocateError`, a legacy store that could not be moved, `LocalStoreClosedError`, `HubHomeError`, `NoActingMachineError` and `HubStoreMissingError`); and, from slice 260, `JoinError`, `ClientFileError`, `HubUnreachableError`, `HubCertificateError`, `HubRefusedError`, `HubConfigError`, `HubStartError` and `BackupError` (see "The hub and joined machines") |
 
@@ -124,6 +135,10 @@ are placeholders; `added <keys> to`; or `is already complete`), one line for the
 `already in`), and the next step.
 Exit 0. A config with a fault that adding keys does not fix (an unknown key, a bad
 value) is exit 3, naming the file and the key, and the file is left as it was.
+
+On a machine **joined** to a hub (slice 265) the config and the store are the hub's: no
+`config.yaml` is written, completed or checked, no store is opened, and their two lines
+name the hub. Only the hooks are set.
 
 CLI-only, like `wake-run`: it has no MCP tool and no `-j`. Every other command that
 finds no config fails with exit 3 and says to run it.
@@ -1435,10 +1450,40 @@ takes no more writes, and that `amoeba leave` puts the machine back on it or
 `amoeba join <address> --id <machine> --set-aside-local` finishes joining; `loading` (set on a hub's own
 store while an adoption loads) says an adoption is loading and to run the command again.
 
+### `hello`'s `hub_version`
+
+The `hello` call's result holds `machine`, `work` and, since slice 265, `hub_version`:
+the `amoeba-ai` version the hub runs. A hub from before it sends no such key. It is not
+a new door version.
+
+### `amoeba hub init [--address HOST:PORT] [--backup-dir DIR]`
+
+Writes the hub directory, `~/amoeba-hub` (slice 265). It works on that directory and on
+neither of the machine's Amoeba homes, so it runs on any machine, joined or not, and it
+starts nothing. CLI-only, with no `-j`.
+
+| Flag | Meaning |
+|---|---|
+| `--address HOST:PORT` | Where other machines reach the hub. Needed when there is no `hub.yaml` with an address; later it changes only that value |
+| `--backup-dir DIR` | The host directory backups go to. Needed when there is no `compose.yaml` to read it from; its parent must exist |
+
+`config/hub.yaml` and `config/config.yaml` are written when missing and otherwise kept,
+with the keys they lack appended (`address` and `backup_dir` are never added to an
+existing `hub.yaml` from the example). `compose.yaml`, `Dockerfile` and `.dockerignore`
+are written again each time. `state/` and the backups directory are made when missing.
+It prints one line per file, the backups directory and where it was read from, and the
+next command.
+
+| Exit | When |
+|---|---|
+| 0 | The directory was written |
+| 1 | Rejected, with one `rejected: <problem>` line for each problem, and nothing written: no `--address` or `--backup-dir` when one is needed; an address that is not `host:port`; a config with an unknown key, a bad value or no `backup_dir`; a `compose.yaml` that cannot be read or has no mount at `backup_dir` (with no `--backup-dir`); a backups directory whose parent is missing, that holds a colon or is not a directory; `config`, `state` or the backups directory owned by another uid (the message gives `docker compose down`, `sudo chown -R <uid>:<gid> <dirs>`, `amoeba hub init`) |
+| 3 | A directory or file could not be written (`ConfigError`, naming the path) |
+
 ### `amoeba hub ...`
 
-CLI-only (no MCP tool), run in a **hub home** (the config home holds `hub.yaml`). The
-first line of each refuses on a machine with a client file (`LocalStoreClosedError`),
+CLI-only (no MCP tool). Every action but `init` (above) is run in a **hub home** (the
+config home holds `hub.yaml`). The first line of each of them refuses on a machine with a client file (`LocalStoreClosedError`),
 before `hub.yaml` is read or any file is written. Each admin command (every one but
 `serve`) then refuses a home with no `hub.yaml` (`NotAHubHomeError`), so it never
 opens an ordinary machine's own store, and refuses a hub store whose schema is behind

@@ -120,7 +120,10 @@ authorize_items:
 
 ## The hub and the client (slice 260)
 
-Three more files, none of them `config.yaml`. Where each lives:
+Three more files, none of them `config.yaml`. On a hub, its two config files,
+`hub.yaml` and `config.yaml`, are in the hub directory's `config/` (`~/amoeba-hub/config/`):
+`amoeba hub init` writes them and adds the keys a release adds, changing no value a
+person set but `address`, and that only when `--address` is given. Where each lives:
 
 | File | Home | Written by | Meaning |
 |---|---|---|---|

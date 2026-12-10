@@ -14,6 +14,16 @@ from amoeba.answering.import_follow import IMPORT_DEPTH
 from amoeba.answering.passages import SourcesProblemKind
 from amoeba.answering.values import DeclineReason
 from amoeba.cli import main as cli
+from amoeba.cli.adopt_command import ADOPT_COMMAND
+from amoeba.cli.hub_commands import (
+    BACKUP,
+    EMPTY,
+    INVITE,
+    MACHINES,
+    RM_MACHINE,
+    SERVE,
+)
+from amoeba.cli.hub_init_command import INIT
 from amoeba.cli.join_command import BACK_ON_OWN_STORE_LINE
 from amoeba.cli.parser import build_parser
 from amoeba.client.client_file import ClientFile
@@ -68,7 +78,12 @@ from amoeba.operations.status_models import (
 )
 from amoeba.store.errors import StoreRelocateError
 from amoeba.store.vocabulary import ClosedReason, QuestionState
-from amoeba.wire.protocol import AdoptConfig, RefusalCode
+from amoeba.wire.protocol import (
+    HELLO_VERSION_KEY,
+    UPGRADE_COMMAND,
+    AdoptConfig,
+    RefusalCode,
+)
 from amoeba.wiring_messages import worst_case_seconds
 
 DOCS = Path(__file__).parents[1] / "docs"
@@ -79,6 +94,7 @@ IGNORED_FLAGS = ("--help", "--json")
 RULES_DOC = DOCS / "rules.md"
 MCP_DOC = DOCS / "mcp-server.md"
 HOOK_DOC = DOCS / "squadron-hook.md"
+HUB_SETUP_PAGE = DOCS / "hub-setup.md"
 INTERNAL_TABLE_PREFIX = "sqlite_"
 
 
@@ -488,3 +504,19 @@ def test_the_cli_contract_names_adopt_hub_empty_their_codes_and_leaves_new_line(
     missing = [name for name in names if f"`{name}" not in text]
 
     assert not missing, f"cli-contract.md does not name {missing} in backticks"
+
+
+def test_the_hub_set_up_page_names_every_hub_action_and_the_machine_commands() -> None:
+    text = HUB_SETUP_PAGE.read_text(encoding="utf-8")
+    actions = (INIT, SERVE, INVITE, MACHINES, RM_MACHINE, BACKUP, EMPTY)
+    named = [f"amoeba hub {action}" for action in actions]
+    named += [f"amoeba {ADOPT_COMMAND}", "amoeba join", "amoeba leave", UPGRADE_COMMAND]
+
+    assert [command for command in named if command not in text] == []
+
+
+def test_the_cli_contract_names_hub_init_and_the_hubs_version_key() -> None:
+    text = CLI_CONTRACT.read_text(encoding="utf-8")
+
+    assert f"amoeba hub {INIT}" in text
+    assert HELLO_VERSION_KEY in text

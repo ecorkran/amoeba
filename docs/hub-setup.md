@@ -3,71 +3,70 @@ docType: reference
 layer: project
 project: amoeba
 audience: [human, ai]
-description: Runbook for hosting the Amoeba hub on a Linux machine with Docker and joining machines to it, using scripts/hub_setup.py. Covers first setup, joining, upgrades, backups and what to check when the hub does not start.
+description: Runbook for hosting the Amoeba hub with `amoeba hub init` and Docker. Covers starting a hub, joining machines, updating, going back a version, backups and restore, moving the hub, taking over a hub the old set-up script made, and what to check when the hub does not start.
 dateCreated: 20261130
-dateUpdated: 20261201
+dateUpdated: 20261210
 status: complete
 ---
 
 # Hosting the hub
 
-The hub is one container that serves Amoeba's store to every joined machine. This
-runbook sets it up on a Linux host with Docker, joins machines to it and keeps it
-current. The file formats are in `config-contract.md` ("The hub and the client"), and
-the commands are in `cli-contract.md` ("The hub and joined machines").
+The hub is one container that serves Amoeba's store to every joined machine. The file
+formats are in `config-contract.md` ("The hub and the client"), and the commands are in
+`cli-contract.md` ("The hub and joined machines").
 
-## What the host needs
+## Whether you need one
 
-- Docker with the compose plugin. On Ubuntu:
-  `sudo apt install docker.io docker-compose-v2`, then `sudo usermod -aG docker $USER`,
-  then log out and back in.
-- `git` and `python3` (Ubuntu ships it). The setup script uses only the standard
-  library.
-- A clone of this repository. The image is built from the clone's current commit.
+One machine needs no hub and nothing on this page: `amoeba init` is enough. A hub is
+for sharing one store between machines.
 
-## First setup
+## Start a hub
 
-On the host, from the clone:
+The host needs Docker with the compose plugin and [uv](https://docs.astral.sh/uv/). On
+Ubuntu, Docker is `sudo apt install docker.io docker-compose-v2`, then
+`sudo usermod -aG docker $USER`, then log out and back in. No checkout of Amoeba is
+needed.
 
 ```bash
-python3 scripts/hub_setup.py --host <host-ip-or-name> --invite <machine> [--invite <machine> ...]
+uv tool install amoeba-ai
+amoeba hub init --address <host:port> --backup-dir <dir>
+cd ~/amoeba-hub && docker compose up -d --build
+docker exec amoeba-hub-1 amoeba hub invite <machine>
 ```
 
-`--host` is the name or IP the other machines use to reach this host. It becomes the
-hub's `address` (`<host>:8443`), and that address goes into every join command, so use one
-that every client can resolve. Add `--config <path>` to use an existing `config.yaml`
-(for example one copied from a machine that already runs Amoeba). Without it, the hub
-gets Amoeba's starter config.
+- `--address` is the name or IP the other machines use to reach this host, with the port,
+  as `host:port` (8443 is the usual port). It goes into every join command, so use one
+  every machine can resolve. That port is the one the host publishes.
+- `--backup-dir` is where the hub's backups go. Put it on another disk than
+  `~/amoeba-hub`: a backup on the disk it protects is lost with it. `hub init` makes
+  the directory itself, and only when its parent exists, so a disk that is not mounted
+  never gets a stand-in on the system disk.
+- Run `hub init` as the user who is to own the hub's files, without `sudo`. The
+  container runs as that user.
+- Open the port if a firewall is on: `sudo ufw allow <port>/tcp`.
+- `answer_model` and `check_model` in `~/amoeba-hub/config/config.yaml` are
+  placeholders. Set them to Squadron model aliases, then run `docker compose restart`
+  in `~/amoeba-hub`. `amoeba adopt` (below) replaces that file with a machine's own.
+- The hub is built from a released install of Amoeba. A development build's version is
+  not on PyPI, and the image build fails naming it.
 
-What the script does, in order:
+`hub init` writes `~/amoeba-hub` and starts nothing:
 
-1. Checks that `docker` and `docker compose` work.
-2. Builds the `amoeba-hub` image from the clone (`docker/Dockerfile`).
-3. Makes `~/amoeba-hub/config`, `~/amoeba-hub/state` and `~/amoeba-hub/backups`.
-4. Writes `~/amoeba-hub/config/hub.yaml` (the example with the address set),
-   `~/amoeba-hub/config/config.yaml` and `~/amoeba-hub/compose.yaml`. A file that
-   already exists is kept.
-5. Stops if the container's user (uid 1000) does not own the three directories, and
-   prints the `sudo chown` to run before running the script again.
-6. Runs `docker compose up -d` and waits up to 180 s for the line
-   `amoeba hub: serving on 0.0.0.0:8443`. If the line does not come, it prints the
-   hub's log and exits 1.
-7. For each `--invite`, prints the machine's join command and its one-time code
-   (below). The codes end after `invite_minutes` (10 in the example `hub.yaml`), so
-   join soon, or run `amoeba hub invite` again later.
+| Path | What it is |
+|---|---|
+| `config/hub.yaml`, `config/config.yaml` | Yours to edit. `hub init` keeps them and adds the keys a release adds |
+| `compose.yaml`, `Dockerfile`, `.dockerignore` | Written again by every `hub init`; do not edit them |
+| `state/` | The store, the certificate, machines and tokens, and the log |
 
-Then:
+The container is named `amoeba-hub-1`, and `docker exec` works from any directory. Its
+entry point is `amoeba hub serve`. For a shell in it:
+`docker exec -it amoeba-hub-1 bash`.
 
-- **Open the port** if a firewall is on: `sudo ufw allow 8443/tcp`.
-- **Set the model aliases** if the hub got the starter config: `answer_model` and
-  `check_model` in `~/amoeba-hub/config/config.yaml` are placeholders. Set them to
-  Squadron aliases, then run `docker compose restart` in `~/amoeba-hub`.
-
-The hub's three directories are deliberately not `~/.config/amoeba` or
+The hub's directories are deliberately not `~/.config/amoeba` or
 `~/.local/state/amoeba`. A config home that holds `hub.yaml` is a hub home, and
 ordinary `amoeba` commands refuse to run there.
 
-## Joining a machine
+## Join a machine
 
 A machine joins with a one-time code. To make one, or a new one for a machine whose
 token was lost or whose code ended (the machine's old token and any earlier code stop
@@ -78,11 +77,12 @@ docker exec amoeba-hub-1 amoeba hub invite <machine>
 ```
 
 It prints four lines: the machine, the command to run on it, the code (for example
-`K7QM-3XRT`) and when it ends. The code is good for one join, `invite_minutes`
-minutes, and five wrong tries. It is not a credential once used: the machine's token
-is made at the join and saved in its client file, so the code can be said aloud or sent
-in a message. On the machine joining, run the printed command and type the code at the
-`code:` prompt (or pass `--code`):
+`K7QM-3XRT`) and when it ends. The code is good for one join, `invite_minutes` minutes
+(10 in the example `hub.yaml`), and five wrong tries. It is not a credential once used:
+the machine's token is made at the join and saved in its client file, so the code can
+be said aloud or sent in a message. On the machine joining, run the printed command,
+type the code at the `code:` prompt (or pass `--code`), then run `amoeba add` in each
+repo:
 
 ```bash
 amoeba join <address> --id <machine> --set-aside-local
@@ -94,60 +94,175 @@ amoeba join <address> --id <machine> --set-aside-local
 - If a join fails after the code was accepted, the message says the code was used:
   run `amoeba hub invite <machine>` for a new one. `amoeba hub machines` shows a
   waiting code as `code: until <time>`.
-
-- The hub starts with an empty store. Joining does not copy local data up.
-  `--set-aside-local` renames the local store to
-  `amoeba.sqlite3.set-aside-<UTC stamp>` and stops using it. Without the flag,
-  `join` refuses while a local store exists.
+- Joining does not copy local data up. `--set-aside-local` renames the local store to
+  `amoeba.sqlite3.set-aside-<UTC stamp>` and stops using it. Without the flag, `join`
+  refuses while a local store exists.
 - Join when nothing is open locally (messages, questions, requests) and no pipeline run
   is using Amoeba on that machine. The run would otherwise write to two stores.
-- After joining, register each checkout again on the hub with `amoeba add` in it.
-- `amoeba leave` undoes a join: it removes the client file and puts the set-aside store
-  back. It makes no hub call, so it works while the hub is down.
 
-`docker exec amoeba-hub-1 amoeba hub machines` lists the joined machines, when each last
-called, and whether its door version is behind or ahead of the hub's.
+## Bring an existing store
 
-The container is named `amoeba-hub-1` (`name: amoeba` in `compose.yaml`), and
-`docker exec` works from any directory. For a shell in it:
-`docker exec -it amoeba-hub-1 bash`. A hub set up before 0.2.18 has no `name:` line and
-its container is `amoeba-hub-hub-1`; to rename it, run `docker compose down` in
-`~/amoeba-hub`, add `name: amoeba` as the first line of `compose.yaml`, then
-`docker compose up -d`.
-
-## Upgrading
+To start the hub with one machine's records instead of an empty store, adopt them in
+place of `join`, with a code from `amoeba hub invite`:
 
 ```bash
-git pull
-python3 scripts/hub_setup.py --host <same host>
+amoeba adopt <address> --id <machine>
 ```
 
-Running the script again rebuilds the image from the new commit and restarts the hub on
-it. Every existing file is kept. The hub takes a backup before it migrates its store.
+The hub must hold no record. `adopt` hands the machine's store to the hub and
+**replaces the hub's `config.yaml`** with that machine's. The other machines then
+`join`.
 
-Release 270 added a required key to `hub.yaml`. Before you rebuild, add
-`invite_minutes: 10` (how long a join code waits; any number above 0) to
-`~/amoeba-hub/config/hub.yaml`. A hub started without it does not start: it prints
-`error: HubConfigError: <path>/hub.yaml: invite_minutes: Field required` (see it
-with `docker compose logs` in `~/amoeba-hub`) and exits. The same
-release also changes `join` and `adopt`: they take the hub's address, `--id <machine>`
-and a code from `amoeba hub invite`, and a hub older than this release cannot be
-joined by code, so upgrade the hub first.
+## See what runs where
 
-When a release changes the door version, a client and a hub on different door versions
-refuse each other's calls, and the refusal says which side to upgrade. Upgrade the hub
-and every joined machine (`uv tool install --upgrade amoeba-ai`) together.
+```bash
+amoeba --version                                   # this machine, then the hub it joined
+docker exec amoeba-hub-1 amoeba hub machines       # each machine, its version, when it last called
+amoeba status                                      # what is waiting and running, on every machine
+```
+
+## Update
+
+The hub first, then each machine. On the hub host:
+
+```bash
+uv tool install --force amoeba-ai
+amoeba hub init
+cd ~/amoeba-hub && docker compose up -d --build
+```
+
+Run the last two one after the other. When a release adds a config key, `hub init` adds
+it while the old hub is still running, and that hub refuses every call that needs the
+config, naming the key, until `up` has replaced it. The hub takes a backup before it
+migrates its store.
+
+Then on each machine:
+
+```bash
+uv tool install --force amoeba-ai
+```
+
+Restart open agent sessions there. When a release changes the door version, a client
+and a hub on different door versions refuse each other's calls, and the refusal says
+which side to upgrade.
+
+Each rebuild leaves the previous image untagged. `docker image prune -f` removes it,
+**with every other untagged image on the machine**.
+
+## Go back a version
+
+`<old>` must be this release or later: an older release has no `hub init`. (To leave a
+hub taken over from the old set-up script, see "Take over" below.) On the hub host:
+
+```bash
+uv tool install --force amoeba-ai==<old>
+amoeba hub init
+cd ~/amoeba-hub
+```
+
+Then one of two endings. A release that migrated the store left a backup, stamped with
+the time of that update, under `pre-migration/` in the backups directory.
+
+**The newer release had no migration:**
+
+```bash
+docker compose up -d --build
+```
+
+**It had one.** The older hub refuses a migrated store, and under `restart: always`
+would restart in a loop, so do not start it on that store:
+
+```bash
+docker compose build
+docker compose stop
+mv state/amoeba.sqlite3 ../amoeba.sqlite3.from-newer
+docker compose run --rm --service-ports hub --from-backup /backups/pre-migration/<stamp>
+# when it prints its serving line, stop it (Ctrl-C)
+docker compose up -d
+```
+
+What the newer hub recorded after that backup is not in it. When the newer release also
+added a config key, the older hub does not start and names the key: delete that line.
 
 ## Backups and restore
 
-The hub takes a timed backup into `~/amoeba-hub/backups` every `backup_hours` and keeps
-`backups_kept` of each kind. `docker exec amoeba-hub-1 amoeba hub backup` takes one now.
-For more safety, put `backups/` on another disk by changing its line under `volumes:`
-in `compose.yaml`.
+The hub takes a timed backup every `backup_hours` and keeps `backups_kept` of each
+kind. `docker exec amoeba-hub-1 amoeba hub backup` takes one now. To move the backups to
+another disk, run `amoeba hub init --backup-dir <dir>`, then
+`docker compose up -d` in `~/amoeba-hub`.
 
-To restore, follow the steps in the comments at the top of `docker/compose.example.yaml`.
-They come down to one hand-run start with `--from-backup`, with the service stopped.
-Never put that flag in `compose.yaml`.
+A restore is one start, run by hand, with the service stopped. A restore refuses a
+working hub, so the store is moved out of `state/` first. In `~/amoeba-hub`:
+
+```bash
+docker compose stop
+mv state/amoeba.sqlite3 ../amoeba.sqlite3.before-restore
+docker compose run --rm --service-ports hub --from-backup /backups/timed/<stamp>
+# when it prints its serving line, stop it (Ctrl-C)
+docker compose up -d
+```
+
+Never put `--from-backup` in `compose.yaml`.
+
+## Move the hub, or change its address
+
+On the old host, `docker compose down` in `~/amoeba-hub`. Copy `~/amoeba-hub` and the
+backups directory to the new host, then there:
+
+```bash
+uv tool install amoeba-ai
+amoeba hub init --address <new-host:port>       # add --backup-dir <dir> if its path differs
+cd ~/amoeba-hub && docker compose up -d --build
+```
+
+On each machine: `amoeba join --address <new-host:port>`. The certificate and tokens
+moved with `state/`, so no machine needs a new code. To change only the address, run the
+same `hub init` and `up` where the hub is.
+
+## Take over a hub the old set-up script made
+
+Releases before this one set the hub up with a script run from a checkout of the
+repository. `hub init` takes that `~/amoeba-hub` over: the configs, the store, the
+backups and every machine's join are kept.
+
+**`compose.yaml` is replaced.** Only its backups directory is carried over; anything
+else you changed in that file is lost.
+
+On the hub host, in this order:
+
+```bash
+cd ~/amoeba-hub && docker compose down --rmi all
+uv tool install --force amoeba-ai
+amoeba hub init
+cd ~/amoeba-hub && docker compose up -d --build
+```
+
+The script's container ran as uid 1000. If your uid is another one, `hub init` writes
+nothing and prints the commands that hand the directories to you; run them. Keep the
+checkout until the new hub prints its serving line (`docker compose logs hub`): it is
+the way back.
+
+**To go back to the script's hub:**
+
+1. `docker compose down --rmi all` in `~/amoeba-hub`.
+2. Delete `~/amoeba-hub/compose.yaml`.
+3. If the take-over changed the owner of the directories, give them back:
+   `sudo chown -R 1000:1000` on `config`, `state` and the backups directory.
+4. Run the set-up script from the checkout again, with the same host. It keeps every
+   file that exists and starts its own hub on the untouched store.
+
+A `hub.yaml` key the checkout's hub does not know is named when it starts; delete that
+line.
+
+## Undo
+
+- On a machine: `amoeba leave` removes the client file and puts a set-aside or adopted
+  store back. It makes no hub call, so it works while the hub is down.
+- On the hub: `docker exec amoeba-hub-1 amoeba hub empty` says what it would delete,
+  and `--yes` deletes the records after a backup. Machines and tokens stay.
+  `docker exec amoeba-hub-1 amoeba hub rm-machine <machine>` removes one machine.
+- The whole hub: `docker compose down --rmi all` in `~/amoeba-hub`, then delete
+  `~/amoeba-hub` and the backups directory.
 
 ## When the hub does not start
 
@@ -156,6 +271,19 @@ Never put that flag in `compose.yaml`.
   in one pass.
 - `restart: always` restarts a hub that fails to start, so a bad config shows as a
   restart loop. Fix the file, then run `docker compose up -d`.
+- **The port is taken:** `docker compose up` fails naming the port. Run
+  `amoeba hub init --address <host:other-port>`, then start again.
+- **The hub cannot use a file** (for the store, `cannot use store at <path>: ...`): the
+  directories probably belong to another user. In this order, with your own uid and gid
+  (`id -u`, `id -g`):
+
+  ```bash
+  docker compose down                      # in ~/amoeba-hub
+  sudo chown -R <uid>:<gid> <dirs>         # config, state and the backups directory
+  amoeba hub init
+  ```
+
+  then `docker compose up -d --build`.
 - A client that cannot connect gets `HubUnreachableError`. Check the firewall, and check
   that `address` in `hub.yaml` is reachable from that client.
 - The hub's own rotating log is `~/amoeba-hub/state/logs/hub/hub.log`.
