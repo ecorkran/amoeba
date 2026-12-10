@@ -1,10 +1,11 @@
 """``amoeba hub ...``: the hub and its admin commands, CLI-only (slice 260, D13, D14).
 
-They are no ``OperationName`` and have no MCP tool. The first line of each refuses on a
-machine with a client file, before ``hub.yaml`` is read or any file is written. This
-module builds the layout and hands the hub the opener bound to it, so the hub never
-imports ``wiring``. A rejected request is exit 1; ``HubStartError``, ``BackupError`` and
-every operational error are exit 3 with one stderr line.
+They are no ``OperationName`` and have no MCP tool. ``init`` works on the hub directory
+alone (``cli.hub_init_command``; slice 265). The first lines of every other one refuse
+on a machine with a client file, before ``hub.yaml`` is read or any file is written.
+This module builds the layout and hands the hub the opener bound to it, so the hub
+never imports ``wiring``. A rejected request is exit 1; ``HubStartError``,
+``BackupError`` and every operational error are exit 3 with one stderr line.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from typing import Any, Final
 
 from amoeba.cli.exit_codes import EXIT_OK, EXIT_REJECTED
 from amoeba.cli.help_format import add_command, add_commands
+from amoeba.cli.hub_init_command import INIT, register_hub_init, run_hub_init
 from amoeba.cli.output import print_text_or_json
 from amoeba.config.home import StateLayout, state_layout
 from amoeba.config.user_config import UserConfig, load_user_config
@@ -33,6 +35,7 @@ from amoeba.hub.backups import (
 from amoeba.hub.calls import handle_call
 from amoeba.hub.hub_config import HubConfig
 from amoeba.hub.hub_log import start_hub_log
+from amoeba.hub.init import HubInitRejection
 from amoeba.hub.join_exchange import handle_join
 from amoeba.hub.serve import BackupCheck, make_server, run
 from amoeba.hub.start import FROM_BACKUP_FLAG, prepare_start
@@ -58,6 +61,7 @@ def register_hub(commands: Any, json_parent: argparse.ArgumentParser) -> None:
     hub = add_command(commands, HUB_COMMAND, "run the hub, and manage its machines")
     hub.set_defaults(cli_only=HUB_COMMAND)
     actions = add_commands(hub, dest=ACTION, metavar="ACTION")
+    register_hub_init(actions)
     serve = add_command(actions, SERVE, "serve the store over the network door")
     serve.add_argument(
         FROM_BACKUP_FLAG,
@@ -277,13 +281,16 @@ def _run_empty(layout: StateLayout, arguments: argparse.Namespace) -> int:
 
 
 def run_hub(arguments: argparse.Namespace) -> int:
-    """Run a hub command; the first line is the guard (D2)."""
-    layout = state_layout()
-    refuse_local_store_if_joined(layout)
+    """Run a hub command. Every action but ``init`` starts with the guard (D2)."""
     action: str = getattr(arguments, ACTION)
-    if action != SERVE:
-        refuse_unless_a_ready_hub(layout)
     try:
+        if action == INIT:
+            # Works on neither home, so it comes before both guards (265 D1).
+            return run_hub_init(arguments)
+        layout = state_layout()
+        refuse_local_store_if_joined(layout)
+        if action != SERVE:
+            refuse_unless_a_ready_hub(layout)
         if action == SERVE:
             return run_serve(layout, arguments.from_backup)
         if action == INVITE:
@@ -305,4 +312,8 @@ def run_hub(arguments: argparse.Namespace) -> int:
         return EXIT_OK
     except admin.AdminRejection as rejection:
         sys.stderr.write(f"rejected: {rejection}\n")
+        return EXIT_REJECTED
+    except HubInitRejection as rejection:
+        for problem in rejection.problems:
+            sys.stderr.write(f"rejected: {problem}\n")
         return EXIT_REJECTED

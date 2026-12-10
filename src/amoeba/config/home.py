@@ -68,6 +68,8 @@ CALLS_LOG_DIR_NAME: Final = "calls"
 #: Squadron's run files, relative to the user's home. Read only by ``run_file``.
 SQUADRON_RUNS_PARTS: Final = (".config", "squadron", "runs")
 CLAUDE_HOME_PARTS: Final = (".claude",)
+#: The directory ``amoeba hub init`` writes, in the user's home (slice 265, D1).
+HUB_DIRECTORY_NAME: Final = "amoeba-hub"
 CLAUDE_SETTINGS_NAME: Final = "settings.json"
 #: Where a sandboxed or development amoeba writes its hooks instead (config home).
 SANDBOX_CLAUDE_SETTINGS_NAME: Final = "claude-settings.json"
@@ -305,6 +307,12 @@ def user_home() -> Path:
     """The user's home directory: where the stand-in stops walking up for rules, and
     what a table path is shortened under (269 D1)."""
     return Path.home()
+
+
+def hub_directory() -> Path:
+    """The hub directory, ``~/amoeba-hub``: neither of this machine's Amoeba homes,
+    so ``AMOEBA_HOME`` does not move it."""
+    return Path.home() / HUB_DIRECTORY_NAME
 
 
 def claude_home() -> Path:

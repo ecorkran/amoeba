@@ -31,6 +31,11 @@ from amoeba.config.starter import fill_missing_keys, starter_values, write_start
 from amoeba.wiring import open_store
 
 INIT_COMMAND: Final = "init"
+#: Said wherever the starter config was just written.
+PLACEHOLDER_MODELS_NOTE: Final = (
+    "answer_model and check_model are placeholders; set them to Squadron "
+    "model aliases before Amoeba answers a paused pipeline run"
+)
 
 
 def register_init(commands: Any) -> argparse.ArgumentParser:
@@ -54,11 +59,7 @@ def _set_up_config() -> str:
     path = config_path()
     if not path.exists():
         write_starter(path)
-        return (
-            f"config: wrote {path}\n"
-            "  answer_model and check_model are placeholders; set them to Squadron "
-            "model aliases before Amoeba answers a paused pipeline run\n"
-        )
+        return f"config: wrote {path}\n  {PLACEHOLDER_MODELS_NOTE}\n"
     added = fill_missing_keys(path, starter_values())
     if added:
         return f"config: added {', '.join(added)} to {path}\n"
