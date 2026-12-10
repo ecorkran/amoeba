@@ -60,5 +60,10 @@ def list_view(
 ) -> ListOutcome:
     here = gather_caller(directory, deps.cf_run) if needs_here(document) else None
     return list_view_module.list_view(
-        store, config, document, here=here, clock=deps.clock
+        store,
+        config,
+        document,
+        here=here,
+        clock=deps.clock,
+        door_version=DOOR_VERSION,
     )

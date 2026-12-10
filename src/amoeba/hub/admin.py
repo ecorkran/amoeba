@@ -1,4 +1,4 @@
-"""The hub's admin commands (slice 260, D13): invite, machines, rm-machine, backup;
+"""The hub's admin commands (slice 260, D13): invite, machines, hub rm, backup;
 and ``empty`` (slice 264, D5).
 
 Each opens the store with ``open_hub_store``, which never creates one, so run on a hub

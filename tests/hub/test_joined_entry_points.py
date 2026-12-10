@@ -57,8 +57,8 @@ def joined_home() -> StateLayout:
     [
         ["hub", "serve"],
         ["hub", "invite", "alpha"],
-        ["hub", "machines"],
-        ["hub", "rm-machine", "alpha"],
+        ["hub", "list"],
+        ["hub", "rm", "alpha"],
         ["hub", "backup"],
     ],
 )
@@ -125,3 +125,16 @@ def test_a_running_mcp_server_that_is_then_joined_ticks_on_the_door_and_writes_n
         anyio.run(scenario)
 
     assert not [r for r in caplog.records if "presence stopped" in r.getMessage()]
+
+
+@pytest.mark.parametrize("action", ["invite", "list", "rm", "backup", "empty"])
+def test_an_admin_command_on_a_client_says_to_run_it_on_the_hub(
+    joined_home: StateLayout, capsys: pytest.CaptureFixture[str], action: str
+) -> None:
+    argv = ["hub", action, *(["alpha"] if action in ("invite", "rm") else [])]
+
+    assert main(argv) == EXIT_ERROR
+
+    err = capsys.readouterr().err
+    assert f"docker exec amoeba-hub-1 amoeba hub {action}" in err
+    assert "amoeba leave" not in err

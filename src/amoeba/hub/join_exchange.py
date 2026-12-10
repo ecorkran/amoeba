@@ -16,6 +16,7 @@ sees the cause in the hub log.
 
 from __future__ import annotations
 
+import logging
 import secrets
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -52,6 +53,8 @@ from amoeba.wire.protocol import (
     done_reply,
 )
 from amoeba.wire.times import DOOR_VERSION
+
+LOGGER: Final = logging.getLogger(__name__)
 
 #: How many bytes of randomness a token carries: 256 bits.
 TOKEN_BYTES: Final = 32
@@ -215,6 +218,8 @@ def handle_join(
     except Exception as error:  # noqa: BLE001 - the hub's boundary for a join
         return refuser.for_exception(error, machine)
     if verdict.reply is not None:
+        # After the commit, so the line means the code is spent and the token holds.
+        LOGGER.info("joined %s peer=%s machine=%s", clock(), post.peer, machine)
         return verdict.reply
     if verdict.cause is None:
         raise AssertionError("a join verdict holds neither a reply nor a cause")

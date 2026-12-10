@@ -268,8 +268,8 @@ amoeba list [SUBJECT] [--all] [--program ID] [-j]
 ```
 
 The members in scope, or what is registered. `SUBJECT` is `programs`, `members` or
-`dependencies` (the singular forms work too), or `standing`; with none it is the default
-view. The MCP `list` tool takes the same as `subject`, `all` and `program`, plus
+`dependencies` (the singular forms work too), `standing`, or `machines` (or `machine`);
+with none it is the default view. The MCP `list` tool takes the same as `subject`, `all` and `program`, plus
 `directory`. What needs the PM, runs, sessions, requests and waking are in `status`.
 
 **The default view** (slice 269) is the members in scope. The scope is `status`'s:
@@ -337,7 +337,14 @@ withdraw reasons. `No standing answers.` when there are none. `--program` does n
 apply (a reach `all` entry reaches every program) and is `rejected`, `malformed`. It is
 not part of the default view.
 
-`--all` with `members` or `dependencies` is a usage error, exit 2 (as an operation it
+**`machines`**: `{hub_door_version, machines: [{name, last_called_at, client_version,
+door_version, behind, calling}]}`: every machine with a token, and the calling one
+(`calling` true). No token or join code is shown, so every machine may ask; `hub list`
+on the hub has those. The table is `Machine` (the calling one ends `(this one)`),
+`Version` (marked `behind` or `ahead` as in `status`, with the same advice under it) and
+`Last call`. `--program` does not apply and is `rejected`, `malformed`.
+
+`--all` with `members`, `dependencies` or `machines` is a usage error, exit 2 (as an operation it
 is `rejected`, `malformed`). The registered views read the store and run no `cf`. An unknown `--program` is `rejected` with
 `unknown_program`.
 
@@ -713,7 +720,7 @@ that pause, judged from the one `sq runs list --json --all` listing it already m
 whose run file still exists keeps its question open: an incomplete listing closes
 nothing. `closed_reason` is `dismissed` (by `dismiss`), `run_moved_on` (the run is at a
 later pause, or finished; `closed_detail` is the run's state) `run_gone` (Squadron no
-longer knows the run) or `machine_removed` (`amoeba hub rm-machine` removed the machine the
+longer knows the run) or `machine_removed` (`amoeba hub rm` removed the machine the
 run paused on; `closed_detail` names it).
 
 **The text** opens with the **Here** line, then these sections, in order, each left out
@@ -783,9 +790,9 @@ its run cells `—`, for a machine with none; a report that does not validate ad
 **Versions.** In both tables **Version** is the client version, followed by `behind` for
 a door version below the hub's and `ahead` for one above it. Under the last of the two
 tables with a marked row come, as needed: `Behind the hub's door <n>. Upgrade, then
-restart the sessions marked: uv tool install --force amoeba-ai` when a session is
+restart the sessions marked: uv tool install --upgrade amoeba-ai` when a session is
 behind; `Behind the hub's door <n>. Upgrade the machines marked: uv tool install
---force amoeba-ai` when only machines are; and `A version marked ahead means the hub is
+--upgrade amoeba-ai` when only machines are; and `A version marked ahead means the hub is
 the one to upgrade.` when anything is ahead. Neither section counts as waiting on the
 PM or sets the `notice`.
 
@@ -1358,13 +1365,13 @@ local store's closed mark was cleared":
 
 | Error | Exit | When |
 |---|---|---|
-| `JoinError` | 3 | An address that does not parse; a hub that proves it does not hold the code (saves nothing); a local store without `--set-aside-local`; a hub home; `--address` with no client file. After the code has passed, the message gains the line that the code was used and `amoeba hub invite <machine>` makes a new one |
+| `JoinError` | 3 | An address that does not parse; a hub that proves it does not hold the code (saves nothing); a local store without `--set-aside-local` (found before the hub is called, and the message says the code was not used); a hub home; `--address` with no client file. After the code has passed, the message gains the line that the code was used and `amoeba hub invite <machine>` makes a new one |
 | `StoreRelocateError` | 3 | (also, as above) a set-aside store beside a store `join` did not make: the message names both files and says to run `amoeba leave` |
 | `AdoptStoreError` | 3 | `amoeba adopt` (slice 264): the store holds a machine other than `local`, or its copy for the hub could not be made or read; the message names the copy |
 | `ClientFileError` | 3 | The client file is readable by others (the message gives `chmod 600`), has a missing or unknown key, or the saved certificate is missing (join again with a new code from `amoeba hub invite`) |
 | `HubUnreachableError` | 3 | No reply within the retry time (30 s), or nothing at the address speaks TLS; a writing call adds that its outcome is unknown and what to run |
 | `HubCertificateError` | 3 | The hub did not present the saved certificate; never retried |
-| `HubRefusedError` | 3 | The hub refused the call; the message holds the hub's address, the code and its text. For another door version it holds both versions and names the side to upgrade: below the hub's, this client, with `uv tool install --force amoeba-ai`; above it, the hub; neither when the reply states no version. `bad_token` adds `hub invite` and `join`. `join_refused` (slice 270: the code was mistyped, expired, used or replaced; `join` and `adopt` save nothing) carries the message under `join` above. The adoption's refusals (slice 264): `hub_not_empty` (409) and `schema_differs` (409), which `amoeba adopt` prints as a rejection (exit 1) and every other command reports here, and `copy_damaged` (422: the uploaded copy's SHA-256, a row count or its schema check failed; the hub's store is untouched) |
+| `HubRefusedError` | 3 | The hub refused the call; the message holds the hub's address, the code and its text. For another door version it holds both versions and names the side to upgrade: below the hub's, this client, with `uv tool install --upgrade amoeba-ai`; above it, the hub; neither when the reply states no version. `bad_token` adds `hub invite` and `join`. `join_refused` (slice 270: the code was mistyped, expired, used or replaced; `join` and `adopt` save nothing) carries the message under `join` above. The adoption's refusals (slice 264): `hub_not_empty` (409) and `schema_differs` (409), which `amoeba adopt` prints as a rejection (exit 1) and every other command reports here, and `copy_damaged` (422: the uploaded copy's SHA-256, a row count or its schema check failed; the hub's store is untouched) |
 | `NotServedError` | 3 | Removed in slice 263: every operation is served, so no entry point raises it. The hub still refuses a call name it does not know with `not_served` |
 | `StepReplyError` | 3 | A step's reply did not fit its model (slice 262): names the step and the field, and for a writing step says the hub applied it |
 | `LocalStoreClosedError` | 3 | A command found the machine joined, or a local store set aside for a hub |
@@ -1497,8 +1504,8 @@ with one stderr line.
 |---|---|---|---|
 | `amoeba hub serve [--from-backup DIR]` (`DIR` may be relative) | Starts the hub (D14): loads `hub.yaml`, binds the socket, decides the start from what the state directory and `backup_dir` hold, migrates after a pre-migration backup, takes a timed backup if due, serves | — | no |
 | `amoeba hub invite MACHINE` | Makes the machine, or ends an existing one's token at once, and makes a one-time join code (8 characters of Crockford's base-32, printed `K7QM-3XRT`) that is good for `invite_minutes`, one join and five wrong tries; a second `invite` replaces the first code. The token is made when the machine joins. Prints four lines: `machine: <name> (new)` (for an existing machine `(any earlier token or code has ended)`), `on <name> run: amoeba join <address> --id <name>`, `code: <code>`, and `good for one join, until <ISO time> (<n> minutes)`; needs `hub.yaml` for the address and `invite_minutes` | the name is not `[a-z0-9][a-z0-9._-]*`, at most 64 characters | `{"machine", "new", "address", "code", "expires_at"}` |
-| `amoeba hub machines` | Lists each machine: name, whether it has a token, last call time, client version and door version; the first line is the hub's own door version, and a machine whose door version differs ends its line with `behind` or `ahead of the hub`; a machine with a join code that has not ended ends its line with `  code: until <ISO time>` (a read: a code whose time has passed is not shown, and nothing is written) | — | a list of `{"name", "has_token", "last_called_at", "client_version", "door_version", "behind", "code_expires_at"}`; `code_expires_at` is null when no code waits or it has ended; `door_version` is the last one a non-session call recorded, `behind` is true when it differs from the hub's (its sessions cannot take a wake) and both are null when none is recorded |
-| `amoeba hub rm-machine MACHINE` | In one transaction: closes what waits on the machine (its open questions as `machine_removed`, their undelivered answers as `not_delivered`, its unended wakes as `machine_removed`), then deletes the machine, its sessions, its stored runs report and its kept results; its next call is `bad_token`, and a wake wrapper still running there stops its command at its next step. A later `answer` to one of its questions is recorded and `not_delivered` | no such machine | `{"removed"}` |
+| `amoeba hub list` | Lists each machine: name, whether it has a token, last call time, client version and door version; the first line is the hub's own door version, and a machine whose door version differs ends its line with `behind` or `ahead of the hub`; a machine with a join code that has not ended ends its line with `  code: until <ISO time>` (a read: a code whose time has passed is not shown, and nothing is written) | — | a list of `{"name", "has_token", "last_called_at", "client_version", "door_version", "behind", "code_expires_at"}`; `code_expires_at` is null when no code waits or it has ended; `door_version` is the last one a non-session call recorded, `behind` is true when it differs from the hub's (its sessions cannot take a wake) and both are null when none is recorded |
+| `amoeba hub rm MACHINE` | In one transaction: closes what waits on the machine (its open questions as `machine_removed`, their undelivered answers as `not_delivered`, its unended wakes as `machine_removed`), then deletes the machine, its sessions, its stored runs report and its kept results; its next call is `bad_token`, and a wake wrapper still running there stops its command at its next step. A later `answer` to one of its questions is recorded and `not_delivered` | no such machine | `{"removed"}` |
 | `amoeba hub backup` | Takes a timed backup now and prints its path; safe while the hub serves | — | `{"path"}` |
 | `amoeba hub empty [--yes]` | With no flag changes nothing: prints each table that has rows with its count and says to add `--yes`. With `--yes` takes a timed backup first, prints its path, then in one write transaction deletes every row of every record table and of `sessions`, `call_results` and `adoption`, and prints the counts deleted. Machines, their tokens, the certificate, `config.yaml` and each machine's reported runs are kept, so no machine needs a new invite. Safe while the hub serves; refused (`LocalStoreClosedError`, exit 3) while an adoption is loading. The undo is the restore: stop the hub, move `amoeba.sqlite3` out of the state directory, start it once with `--from-backup <path>` | no flag: always, even when the hub holds no record (then it says so) | `{"emptied", "backup", "counts"}`; `emptied` is false and `backup` null with no flag |
 

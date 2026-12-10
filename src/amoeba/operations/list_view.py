@@ -5,7 +5,8 @@ it, with the caller's place; ``all`` adds the questions that settled within
 ``prune_after_days`` (``settled``). It reads no run and sweeps nothing. The subjects
 ``programs``, ``members`` and ``dependencies`` give the registered views of
 ``list_registry``, and ``standing`` the standing answers (slice 230, D4), with ``all``
-adding withdrawn ones. A rejected ``list`` is a rejected ``status`` result.
+adding withdrawn ones. ``machines`` is every machine that may call. A rejected
+``list`` is a rejected ``status`` result.
 """
 
 from __future__ import annotations
@@ -22,11 +23,13 @@ from amoeba.config.user_config import NonBlank, UserConfig
 from amoeba.operations.here_document import HereCaller, HereNotAProject
 from amoeba.operations.list_registry import (
     DependenciesView,
+    MachinesView,
     MemberRow,
     MembersView,
     ProgramsView,
     StandingView,
     dependencies_view,
+    machines_view,
     members_view,
     programs_view,
     standing_view,
@@ -53,6 +56,7 @@ class ListSubject(StrEnum):
     MEMBERS = "members"
     DEPENDENCIES = "dependencies"
     STANDING = "standing"
+    MACHINES = "machines"
 
 
 #: The singular forms the CLI and the tool also take; each names one subject.
@@ -60,12 +64,16 @@ SUBJECT_ALIASES: Final[Mapping[str, ListSubject]] = {
     "program": ListSubject.PROGRAMS,
     "member": ListSubject.MEMBERS,
     "dependency": ListSubject.DEPENDENCIES,
+    "machine": ListSubject.MACHINES,
 }
 #: The subjects ``all`` does not apply to.
-ALL_NOT_ACCEPTED: Final = frozenset({ListSubject.MEMBERS, ListSubject.DEPENDENCIES})
+ALL_NOT_ACCEPTED: Final = frozenset(
+    {ListSubject.MEMBERS, ListSubject.DEPENDENCIES, ListSubject.MACHINES}
+)
 #: The subjects ``program`` does not apply to: a standing answer of reach ``all``
-#: reaches every program, so no program narrows the list honestly.
-PROGRAM_NOT_ACCEPTED: Final = frozenset({ListSubject.STANDING})
+#: reaches every program, so no program narrows the list honestly; and a machine is
+#: not a program's.
+PROGRAM_NOT_ACCEPTED: Final = frozenset({ListSubject.STANDING, ListSubject.MACHINES})
 
 
 class ListRequest(FrozenModel):
@@ -121,6 +129,7 @@ type ListOutcome = (
     | MembersView
     | DependenciesView
     | StandingView
+    | MachinesView
 )
 
 
@@ -137,6 +146,7 @@ def list_view(
     *,
     here: HereCaller | HereNotAProject | None,
     clock: Callable[[], datetime],
+    door_version: int,
 ) -> ListOutcome:
     """Apply the ``list`` request ``document``, which is validated here.
 
@@ -176,6 +186,8 @@ def list_view(
             return dependencies_view(store, program=request.program)
         case ListSubject.STANDING:
             return standing_view(store, include_withdrawn=request.all)
+        case ListSubject.MACHINES:
+            return machines_view(store, door_version)
 
 
 def _default_view(

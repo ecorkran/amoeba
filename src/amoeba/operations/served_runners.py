@@ -161,7 +161,14 @@ def run_list(
     here = values.here
     if here is not None and not isinstance(here, HereCaller | HereNotAProject):
         raise AssertionError("list was given a checkout, not the caller")
-    return list_view(store, edges.load_config(), document, here=here, clock=edges.clock)
+    return list_view(
+        store,
+        edges.load_config(),
+        document,
+        here=here,
+        clock=edges.clock,
+        door_version=edges.door_version,
+    )
 
 
 def run_status(

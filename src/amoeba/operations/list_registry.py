@@ -13,6 +13,7 @@ from datetime import datetime
 
 from amoeba.config.user_config import UserConfig
 from amoeba.operations.set_up_models import FrozenModel
+from amoeba.operations.status_machines import read_machines
 from amoeba.store.checkouts import Checkout, checkout_listing, first_checkout_on
 from amoeba.store.errors import StoreRowError
 from amoeba.store.machines import acting_machine_id
@@ -40,6 +41,24 @@ class ProgramRow(FrozenModel):
 
 class ProgramsView(FrozenModel):
     programs: tuple[ProgramRow, ...]
+
+
+class MachineLine(FrozenModel):
+    """One machine that may call, as every machine may see it: no token, no code."""
+
+    name: str
+    last_called_at: datetime | None
+    client_version: str | None
+    door_version: int | None
+    #: As in ``status``'s machine entries.
+    behind: bool | None
+    #: True for the machine that made this call.
+    calling: bool
+
+
+class MachinesView(FrozenModel):
+    hub_door_version: int
+    machines: tuple[MachineLine, ...]
 
 
 class DependencyRef(FrozenModel):
@@ -270,4 +289,16 @@ def standing_view(store: Store, *, include_withdrawn: bool) -> StandingView:
             )
             for row in rows
         )
+    )
+
+
+def machines_view(store: Store, hub_door_version: int) -> MachinesView:
+    """The machines ``status`` reads, without their runs."""
+    kept = set(MachineLine.model_fields)
+    return MachinesView(
+        hub_door_version=hub_door_version,
+        machines=tuple(
+            MachineLine.model_validate(entry.model_dump(include=kept))
+            for entry in read_machines(store, hub_door_version)
+        ),
     )

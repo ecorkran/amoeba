@@ -346,3 +346,17 @@ def test_the_code_and_the_proof_never_reach_the_log(
     assert WRONG not in text
     assert client_proof(_key(WRONG, "gamma"), NONCE).hex() not in text
     assert NONCE.hex() not in text
+
+
+def test_an_accepted_join_is_logged_with_the_machine_and_never_the_token(
+    rig: HubRig, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO)
+    _invite(rig, "gamma")
+
+    done = result_of(_join(rig, _post(CODE, "gamma")))
+
+    assert isinstance(done, DoneReply)
+    [line] = [r.getMessage() for r in caplog.records if "joined" in r.getMessage()]
+    assert "machine=gamma" in line
+    assert str(done.result["token"]) not in line

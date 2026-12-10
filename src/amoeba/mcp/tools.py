@@ -88,7 +88,8 @@ TOOLS: Final = (
             "With no `subject`, the members in scope, and with `all` also the "
             "questions that settled recently. `programs`, `members` or "
             "`dependencies` show what is registered; `standing` shows the standing "
-            "answers (with `all`, withdrawn ones too). What needs the PM is "
+            "answers (with `all`, withdrawn ones too); `machines` shows who is on the "
+            "hub. What needs the PM is "
             f"`status`. {QUOTED_DATA_NOTICE} Same request and result as "
             "`amoeba list -j`."
         ),

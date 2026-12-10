@@ -139,7 +139,7 @@ class QuestionRecord:
     request_id: str | None
     #: When ``claim_work`` last started ``handle_pause`` for the row (242 D7, 262 D10).
     start_attempted_at: datetime | None
-    #: The machine the run paused on (262 D14); ``None`` after ``rm-machine``.
+    #: The machine the run paused on (262 D14); ``None`` after ``hub rm``.
     machine_id: int | None
     #: Automatic starts ``claim_work`` has handed out for the row (262 D10).
     start_count: int
@@ -297,7 +297,7 @@ class Wake:
     exit_code: int | None
     #: Why, for a start failure or an error; never argv text.
     detail: str | None
-    #: The machine the wake was claimed for; ``None`` after ``rm-machine`` (262 D13).
+    #: The machine the wake was claimed for; ``None`` after ``hub rm`` (262 D13).
     machine_id: int | None
 
 

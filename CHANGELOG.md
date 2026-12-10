@@ -14,6 +14,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `amoeba list machines` shows, from any machine, who is on the hub: each machine's version and last call, and which one you are on.
+
+### Changed
+
+- **Breaking:** `amoeba hub machines` is now `amoeba hub list`, and `amoeba hub rm-machine` is now `amoeba hub rm`.
+- Upgrade instructions and messages say `uv tool install --upgrade amoeba-ai`.
+- The hub logs each accepted join.
+
+### Fixed
+
+- An `amoeba hub` admin command run on a joined machine says to run it on the hub host, not to `amoeba leave`.
+- `amoeba join` refusing because of a local store says your code was not used.
+
 ## [0.3.5] - 2026-12-10
 
 ### Added

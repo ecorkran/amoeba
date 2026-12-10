@@ -17,6 +17,7 @@ from typing import Final
 from amoeba.cli.render.style import Painter, Tone
 from amoeba.cli.render.table import Cell, table
 from amoeba.cli.render.text import EVERY_PROGRAM, how_long, indented, section_title
+from amoeba.operations.list_registry import MachinesView
 from amoeba.operations.status_machine_models import MachineEntry, MachineRunLine
 from amoeba.operations.status_machines import is_ahead_of_hub
 from amoeba.operations.status_models import SessionEntry, StatusResult
@@ -36,6 +37,11 @@ MACHINE_HEADERS: Final = (
 #: The Reported cell of a machine that has sent no run list.
 NEVER_REPORTED: Final = "never"
 RUNS_UNREADABLE: Final = "runs unreadable"
+#: The ``list machines`` table (every machine, the calling one marked).
+MACHINES_TITLE: Final = section_title("Machines", EVERY_PROGRAM)
+MACHINES_HEADERS: Final = ("Machine", "Version", "Last call")
+THIS_MACHINE: Final = "(this one)"
+NEVER_CALLED: Final = "never"
 #: The run cells of a machine with no runs: each empty, so each prints the empty mark.
 _NO_RUN_CELLS: Final = ("", "", "", "")
 #: What to do when a session, or only a machine, is behind. The command follows each,
@@ -84,6 +90,13 @@ def upgrade_lines(result: StatusResult) -> list[str]:
         version_mark(entry.door_version, entry.behind, hub)
         for entry in other_machines(result)
     }
+    return _advice(hub, sessions, machines)
+
+
+def _advice(
+    hub: int, sessions: set[VersionMark | None], machines: set[VersionMark | None]
+) -> list[str]:
+    """What to do about the marks shown on sessions and on machines."""
     lines: list[str] = []
     if VersionMark.BEHIND in sessions:
         lines.append(_behind_line(hub, RESTART_SESSIONS_ADVICE))
@@ -92,6 +105,29 @@ def upgrade_lines(result: StatusResult) -> list[str]:
     if VersionMark.AHEAD in sessions | machines:
         lines.append(indented(UPGRADE_HUB_NOTE))
     return lines
+
+
+def render_machines(view: MachinesView, *, now: datetime, paint: Painter) -> str:
+    """``list machines``: name, version and last call of each."""
+    hub = view.hub_door_version
+    marks = {
+        line.name: version_mark(line.door_version, line.behind, hub)
+        for line in view.machines
+    }
+    rows: list[list[str | Cell]] = [
+        [
+            f"{line.name} {THIS_MACHINE}" if line.calling else line.name,
+            version_cell(line.client_version, marks[line.name]),
+            NEVER_CALLED
+            if line.last_called_at is None
+            else f"{how_long(line.last_called_at, now)} ago",
+        ]
+        for line in view.machines
+    ]
+    lines = table(MACHINES_HEADERS, rows, paint).lines
+    return "\n".join(
+        [MACHINES_TITLE, *lines, *_advice(hub, set(), set(marks.values()))]
+    )
 
 
 def _behind_line(hub_door_version: int, advice: str) -> str:

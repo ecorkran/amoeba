@@ -32,7 +32,7 @@ SELECT_QUESTION_MACHINE_NAME: Final = (
     "WHERE questions.run_id = ? AND questions.paused_at = ?"
 )
 #: A question's machine id, name and when it last called the hub. The id is null and
-#: the name and time null after ``rm-machine``. Parameters: run id, paused_at.
+#: the name and time null after ``hub rm``. Parameters: run id, paused_at.
 SELECT_QUESTION_MACHINE: Final = (
     "SELECT questions.machine_id, machines.name, machines.last_called_at "
     "FROM questions LEFT JOIN machines ON machines.machine_id = questions.machine_id "
@@ -131,7 +131,7 @@ COUNT_RESUME_START: Final = (
     "UPDATE answers SET resume_start_count = resume_start_count + 1 WHERE seq = ?"
 )
 
-# --- rm-machine (D13) ---------------------------------------------------------
+# --- hub rm (D13) ---------------------------------------------------------
 
 #: Parameter: answer seq.
 CLEAR_RESUME_CLAIM: Final = "UPDATE answers SET resume_claim_id = NULL WHERE seq = ?"

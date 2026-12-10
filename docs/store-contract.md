@@ -217,12 +217,12 @@ What a consumer sees follows its pair's `consumed`: `from_source` reads `reporte
 | `waiting_detail` | Migration `002`. Bounded detail for `waiting_reason`. Written with `waiting_reason`. |
 | `evidence` | Migration `002`. JSON object: `proposed_answer`, `cited`, `verdict`, `reason`, as far as the answering run got. Written when the claim settles, to `answered` or `waiting_on_pm`. |
 
-| `closed_reason` | Migration `003`. Null, or `dismissed`, `run_moved_on`, `run_gone` or `machine_removed` (`ClosedReason`, a `CHECK`; `machine_removed` from migration `013`, written by `rm-machine`). Written with the move to `closed` by `dismiss`, `handle_pause` and `status`; kept as history if `answer` later reopens the question. |
+| `closed_reason` | Migration `003`. Null, or `dismissed`, `run_moved_on`, `run_gone` or `machine_removed` (`ClosedReason`, a `CHECK`; `machine_removed` from migration `013`, written by `hub rm`). Written with the move to `closed` by `dismiss`, `handle_pause` and `status`; kept as history if `answer` later reopens the question. |
 | `closed_detail` | Migration `003`. The dismissal reason, or the run's state when the sweep closed it. Written with `closed_reason`. |
 | `closed_at` | Migration `003`. UTC time the question was closed. Written with `closed_reason`. |
 | `request_id` | Migration `008`. The request a held question waits on; null for any other question. Written by `handle_pause` with the held insert and never changed, so the row keeps it through every later state. No foreign key to `messages`, because 240's sweep prunes terminal requests by age. |
 | `start_attempted_at` | Migration `008`. UTC time `claim_work` last started `handle_pause` for a held row or a stale claim; null before the first start. Written by `claim_work` as a compare-and-set on the state and the value it read, so two concurrent callers never both start one row; it leaves `updated_at` alone, because `updated_at` is the close compare-and-set's guard. It also adds one to `start_count`. |
-| `machine_id` | Migration `013`. The machine the run paused on, references `machines`. Bound from the store's acting machine at insert and never changed; set to null by `rm-machine`, which closes the row. A `BEFORE INSERT` trigger (`questions_machine_required`) refuses a null. The local opener gives a row from before `013` the machine `local`. Index `(machine_id, state)`. |
+| `machine_id` | Migration `013`. The machine the run paused on, references `machines`. Bound from the store's acting machine at insert and never changed; set to null by `hub rm`, which closes the row. A `BEFORE INSERT` trigger (`questions_machine_required`) refuses a null. The local opener gives a row from before `013` the machine `local`. Index `(machine_id, state)`. |
 | `start_count` | Migration `013`. How many automatic starts `claim_work` has handed out for the row; at the cap the row moves to `waiting_on_pm` with the reason `starts_exhausted`. Never reset. |
 
 ### `answers` (written by slice 223; counted by slice 224)
@@ -351,9 +351,9 @@ retention.
 | `log_stem` | The log files' path without the `.stdout.log` and `.stderr.log` suffix; null when nothing was started. |
 | `command_pid` | The command's pid, also its process group id; written by the wrapper right after the command starts, null until then. It is a compare-and-set: only the first run of a wake records one, and a second `wake-run` of the same id stops its own command. Shown by `status` for an overdue row; Amoeba never signals it. |
 | `ended_at` | UTC time the wake was recorded as ended; null while it has not. |
-| `outcome` | `WakeOutcome` (a `CHECK`): `exited` (the command ran and exited), `timed_out` (it ran past `deadline_at` and its group was stopped), `start_failed` (it could not be started), `wrapper_failed` (the wrapper hit an unexpected error after the start), `machine_removed` (migration `013`: `rm-machine` ended a row of the removed machine). Null until `ended_at` is set. |
+| `outcome` | `WakeOutcome` (a `CHECK`): `exited` (the command ran and exited), `timed_out` (it ran past `deadline_at` and its group was stopped), `start_failed` (it could not be started), `wrapper_failed` (the wrapper hit an unexpected error after the start), `machine_removed` (migration `013`: `hub rm` ended a row of the removed machine). Null until `ended_at` is set. |
 | `exit_code` | The command's exit code; set only for `exited`. |
-| `machine_id` | Migration `013`. The machine the wake was claimed for, references `machines`; bound from the acting machine by `claim_wake`. Null after `rm-machine`, which also clears `log_stem`. A `BEFORE INSERT` trigger (`wakes_machine_required`) refuses a null. Index `(machine_id)`. |
+| `machine_id` | Migration `013`. The machine the wake was claimed for, references `machines`; bound from the acting machine by `claim_wake`. Null after `hub rm`, which also clears `log_stem`. A `BEFORE INSERT` trigger (`wakes_machine_required`) refuses a null. Index `(machine_id)`. |
 | `detail` | Why, for a failure, never the wake command's text: from the wrapper an exception class and its OS message (`wake_detail`, the one place it makes one); for a start failure `wake_after_send` sees, the launch error's or missing-script error's own text, which names a path. |
 
 `ended_at` and `outcome` are both null or both set, and `exit_code` is set only for
@@ -407,7 +407,7 @@ one per machine invited with `amoeba hub invite` on a hub. The migration makes n
 | `client_version` | The package version its last call reported; null until one. A session's tick or exit call does not set it (slice 263). |
 | `door_version` | Migration `014`. The door version its last call reported, an integer; null until one or when the header did not parse. Set with `client_version`. |
 | `invite_key` | Migration `016`. BLOB, nullable: the 32-byte key of the waiting join code; null when none waits. Set by `invite`; cleared by the exchange that uses the code, by the wrong try that is the fifth, by a try made after the end time, and by the next call of any machine after the end time (the call's scope clears every ended code). |
-| `invite_expires_at` | Migration `016`. Text, nullable: when the waiting code ends, on the hub's clock. Set and cleared with `invite_key`; `hub machines` also reads one at or before now as no code, and writes nothing. |
+| `invite_expires_at` | Migration `016`. Text, nullable: when the waiting code ends, on the hub's clock. Set and cleared with `invite_key`; `hub list` also reads one at or before now as no code, and writes nothing. |
 | `invite_wrong_tries` | Migration `016`. Integer, not null, default 0: wrong proofs since the `invite`; the fifth clears the code. Set to 0 by `invite` and by the exchange that uses or ends the code. |
 
 ### `machine_runs` (migration `014`, slice 263)
@@ -425,7 +425,7 @@ One row per machine: the `runs` document that machine last sent with `status`, s
 
 The kept result of a writing call, so a call repeated with the same id applies once.
 Written in the same transaction as the operation, and deleted by the next call once
-older than `CALL_RESULT_LIFETIME_SECONDS`, or with its machine by `rm-machine`.
+older than `CALL_RESULT_LIFETIME_SECONDS`, or with its machine by `hub rm`.
 
 | Column | Meaning |
 |---|---|
@@ -464,7 +464,7 @@ At most one row (a `CHECK` on `adoption_key`). Empty in a local store; only a hu
 
 One copy of a repo on one machine. A member has one per machine and clone, and all of
 them share the member's inbox. Written by `add`, deleted by `rm`, `rm --checkout` and
-`amoeba hub rm-machine`.
+`amoeba hub rm`.
 
 | Column | Meaning |
 |---|---|
@@ -703,7 +703,7 @@ machine, and `handle_call` sets the calling machine for the one call.
 | the join exchange (`POST /join`, slice 270) | in one write transaction: a right proof writes the machine's `token_hash` and clears the code columns; a wrong one counts `invite_wrong_tries` and clears the columns at the fifth; a try after the end time clears them |
 | every hub call | `machines.last_called_at` and `client_version` (the touch, committed even when the call is refused); for a writing call, a `call_results` row in the same transaction as the operation |
 | the next call scope | deletes `call_results` rows older than `CALL_RESULT_LIFETIME_SECONDS`, and clears the code columns of every machine whose `invite_expires_at` is at or before the hub's now (slice 270) |
-| `amoeba hub rm-machine` | in one transaction: closes the machine's open questions as `machine_removed` (detail naming the machine), marks each such answered question's latest answer `not_delivered` and clears its resume claim, ends its unended wakes as `machine_removed`, sets `machine_id` to null on its question and wake rows and `log_stem` to null on its wakes, then deletes its `sessions`, `call_results` and `machine_runs` rows and the machine (slices 262, 263) |
+| `amoeba hub rm` | in one transaction: closes the machine's open questions as `machine_removed` (detail naming the machine), marks each such answered question's latest answer `not_delivered` and clears its resume claim, ends its unended wakes as `machine_removed`, sets `machine_id` to null on its question and wake rows and `log_stem` to null on its wakes, then deletes its `sessions`, `call_results` and `machine_runs` rows and the machine (slices 262, 263) |
 | `amoeba join --set-aside-local` | the `closed_mark` row, on a plain connection, then the store is copied aside and the original deleted |
 | `amoeba leave` | deletes the `closed_mark` row of the set-aside store, which is renamed back |
 | `amoeba adopt` (slice 264) | on the laptop, in one write transaction that holds the lock through the upload: the `closed_mark` row with `reason` `handed_over` naming the hub; it carries the `local` machine's records only |
@@ -711,7 +711,7 @@ machine, and `handle_call` sets the calling machine for the one call.
 | `amoeba hub empty --yes` (slice 264) | after a timed backup, in one write transaction deletes every row of every record table and of `sessions`, `call_results` and `adoption`; keeps `machines`, `owners`, `schema_meta` and each machine's `machine_runs` |
 
 How each ends with nobody editing a file: a kept result is deleted by the next call
-after its lifetime; a machine ends with `rm-machine` (and a token with a re-invite); the
+after its lifetime; a machine ends with `hub rm` (and a token with a re-invite); the
 closed mark ends with `leave`, or with the same `join` run again. Every write transaction
 reads the mark first, so a store that is set aside takes no more writes
 (`LocalStoreClosedError`).
@@ -721,7 +721,7 @@ reads the mark first, so a store that is set aside takes no more writes
 Only a serving `amoeba-mcp` writes `sessions`, and only for its own row, from its
 tick (slice 263: the `session_tick` and `session_end` steps, a door call on a joined
 machine, so the row carries the calling machine and the hub's clock); `status`
-reads it. `amoeba hub rm-machine` deletes a removed machine's rows with its
+reads it. `amoeba hub rm` deletes a removed machine's rows with its
 stored runs. Nothing else touches the table. Migration `014` adds the two version
 columns and the `machine_runs` table (below).
 

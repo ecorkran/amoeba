@@ -12,6 +12,10 @@ dateUpdated: 20261210
 
 ## 20261210
 
+### Hub and join polish
+
+`amoeba list machines` shows the hub's machines from any machine. `hub machines` and `hub rm-machine` are now `hub list` and `hub rm`. An admin command on a client says to run it on the hub, the local-store refusal says the code was not used, the hub logs accepted joins, and upgrade text says `--upgrade`. No door version change: an older hub rejects `list machines` as malformed until it is upgraded. All tests pass.
+
 ### Release 0.3.5
 
 `amoeba hub init` replaces the hub set-up script, `--version` shows the hub's version on a joined machine, and the live update leaves a joined machine's store alone (slice 265).

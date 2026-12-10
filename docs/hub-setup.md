@@ -91,8 +91,9 @@ amoeba join <address> --id <machine> --set-aside-local
 - A refused code is one message whatever the cause (mistyped, expired, used, replaced);
   the hub's log (`~/amoeba-hub/state/logs/hub/hub.log`) says which, as `cause=...` on
   the `join_refused` line. Run `amoeba hub invite <machine>` again for a new code.
+  An accepted join is logged too, as `joined ... machine=<machine>`.
 - If a join fails after the code was accepted, the message says the code was used:
-  run `amoeba hub invite <machine>` for a new one. `amoeba hub machines` shows a
+  run `amoeba hub invite <machine>` for a new one. `amoeba hub list` shows a
   waiting code as `code: until <time>`.
 - Joining does not copy local data up. `--set-aside-local` renames the local store to
   `amoeba.sqlite3.set-aside-<UTC stamp>` and stops using it. Without the flag, `join`
@@ -117,7 +118,8 @@ The hub must hold no record. `adopt` hands the machine's store to the hub and
 
 ```bash
 amoeba --version                                   # this machine, then the hub it joined
-docker exec amoeba-hub-1 amoeba hub machines       # each machine, its version, when it last called
+docker exec amoeba-hub-1 amoeba hub list           # each machine, its version, when it last called
+amoeba list machines                               # from any machine: each one, its version, last call
 amoeba status                                      # what is waiting and running, on every machine
 ```
 
@@ -126,7 +128,7 @@ amoeba status                                      # what is waiting and running
 The hub first, then each machine. On the hub host:
 
 ```bash
-uv tool install --force amoeba-ai
+uv tool install --upgrade amoeba-ai
 amoeba hub init
 cd ~/amoeba-hub && docker compose up -d --build
 ```
@@ -139,7 +141,7 @@ migrates its store.
 Then on each machine:
 
 ```bash
-uv tool install --force amoeba-ai
+uv tool install --upgrade amoeba-ai
 ```
 
 Restart open agent sessions there. When a release changes the door version, a client
@@ -232,7 +234,7 @@ On the hub host, in this order:
 
 ```bash
 cd ~/amoeba-hub && docker compose down --rmi all
-uv tool install --force amoeba-ai
+uv tool install --upgrade amoeba-ai
 amoeba hub init
 cd ~/amoeba-hub && docker compose up -d --build
 ```
@@ -260,7 +262,7 @@ line.
   store back. It makes no hub call, so it works while the hub is down.
 - On the hub: `docker exec amoeba-hub-1 amoeba hub empty` says what it would delete,
   and `--yes` deletes the records after a backup. Machines and tokens stay.
-  `docker exec amoeba-hub-1 amoeba hub rm-machine <machine>` removes one machine.
+  `docker exec amoeba-hub-1 amoeba hub rm <machine>` removes one machine.
 - The whole hub: `docker compose down --rmi all` in `~/amoeba-hub`, then delete
   `~/amoeba-hub` and the backups directory.
 

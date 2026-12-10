@@ -1,4 +1,4 @@
-"""What ``rm-machine`` closes on the machine it removes (slice 262, D13).
+"""What ``hub rm`` closes on the machine it removes (slice 262, D13).
 
 In the caller's one transaction, before the machine row goes: every open question on
 the machine closes as ``machine_removed``; each such answered question's latest answer

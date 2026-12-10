@@ -68,10 +68,10 @@ cd ~/amoeba-hub && docker compose up -d --build
 
 ### Updating the hub
 
-On the hub host, then `uv tool install --force amoeba-ai` on each joined machine:
+On the hub host, then `uv tool install --upgrade amoeba-ai` on each joined machine:
 
 ```
-uv tool install --force amoeba-ai
+uv tool install --upgrade amoeba-ai
 amoeba hub init
 cd ~/amoeba-hub && docker compose up -d --build
 ```

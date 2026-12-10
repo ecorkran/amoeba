@@ -1,4 +1,4 @@
-"""``rm-machine`` closes what waits on the machine it removes (262 D13)."""
+"""``hub rm`` closes what waits on the machine it removes (262 D13)."""
 
 from __future__ import annotations
 

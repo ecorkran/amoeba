@@ -15,7 +15,7 @@ from user_configs import user_config
 
 from amoeba.answering.values import AnsweredBy
 from amoeba.operations.deps import Deps
-from amoeba.operations.list_registry import ProgramsView
+from amoeba.operations.list_registry import MachinesView, ProgramsView
 from amoeba.operations.list_view import (
     SUBJECT_ALIASES,
     DefaultListView,
@@ -32,6 +32,7 @@ from amoeba.store.question_closing import close_question
 from amoeba.store.questions import get_question, insert_question
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import ClosedReason, ResumeOutcome
+from amoeba.wire.times import DOOR_VERSION
 from operations.list_support import ListCf, project_entry
 from operations.status_placed import list_view
 from operations.status_support import CfAnswer, status_deps
@@ -300,6 +301,7 @@ def test_each_singular_form_names_the_same_subject_as_its_plural() -> None:
         "program": ListSubject.PROGRAMS,
         "member": ListSubject.MEMBERS,
         "dependency": ListSubject.DEPENDENCIES,
+        "machine": ListSubject.MACHINES,
     }
     for singular, subject in SUBJECT_ALIASES.items():
         assert ListRequest.model_validate({"subject": singular}).subject is subject
@@ -318,3 +320,23 @@ def test_the_default_view_sweeps_nothing(store: Store, tmp_path: Path) -> None:
     with store.read() as transaction:
         row = transaction.execute("SELECT count(*) FROM messages").fetchone()
         assert row is not None and row[0] == 1
+
+
+def test_machines_lists_the_calling_machine_and_marks_it(
+    store: Store, tmp_path: Path
+) -> None:
+    result = _list(store, tmp_path, {"subject": "machines"})
+
+    assert isinstance(result, MachinesView)
+    assert result.hub_door_version == DOOR_VERSION
+    assert [(row.name, row.calling) for row in result.machines] == [("local", True)]
+
+
+@pytest.mark.parametrize("extra", [{"all": True}, {"program": TRADING}])
+def test_machines_takes_neither_all_nor_a_program(
+    store: Store, tmp_path: Path, extra: dict[str, object]
+) -> None:
+    result = _list(store, tmp_path, {"subject": "machines", **extra})
+
+    assert isinstance(result, StatusResult)
+    assert result.rejection is RejectCode.MALFORMED

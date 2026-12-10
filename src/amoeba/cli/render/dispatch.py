@@ -6,6 +6,7 @@ from datetime import datetime
 from pathlib import Path
 
 from amoeba.cli.render.listing import render_default_list
+from amoeba.cli.render.machines import render_machines
 from amoeba.cli.render.messages import (
     render_cancel,
     render_inbox,
@@ -36,6 +37,7 @@ from amoeba.operations.decisions_models import DecisionsResult
 from amoeba.operations.dismiss import DismissResult
 from amoeba.operations.list_registry import (
     DependenciesView,
+    MachinesView,
     MembersView,
     ProgramsView,
     StandingView,
@@ -94,6 +96,8 @@ def render_result(
             return render_dependencies(result, program=program, paint=paint)
         case StandingView():
             return render_standing_view(result, show_all=show_all, paint=paint)
+        case MachinesView():
+            return render_machines(result, now=now, paint=paint)
         case AnswerResult():
             return render_answer(result)
         case DecisionsResult():

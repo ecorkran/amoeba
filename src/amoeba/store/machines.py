@@ -248,7 +248,7 @@ def machine_name(transaction: Transaction, machine_id: int) -> str:
 
 @dataclass(frozen=True)
 class MachineRow:
-    """What `amoeba hub machines` shows of one machine."""
+    """What `amoeba hub list` shows of one machine."""
 
     name: str
     has_token: bool

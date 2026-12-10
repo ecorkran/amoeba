@@ -308,7 +308,7 @@ def _serve(  # noqa: PLR0913 - one call's parts
             keep_versions=is_session_call(request.name),
         )
         if machine is None:
-            # The token ended between the read and the scope (rm-machine, re-invite).
+            # The token ended between the read and the scope (hub rm, re-invite).
             return refuser.refuse(RefusalCode.BAD_TOKEN, BAD_TOKEN_MESSAGE), False
         # Every read after this acts as the caller, a kept result's work flag too.
         store.act_as(machine)

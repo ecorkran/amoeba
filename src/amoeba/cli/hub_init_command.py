@@ -19,6 +19,8 @@ from amoeba.hub.init import HubInitPlan, plan_hub_init, write_hub_init
 from amoeba.hub.init_files import COMPOSE_NAME
 from amoeba.program_version import program_version
 
+#: The container compose makes from ``hub.compose.yaml`` (project ``amoeba``).
+HUB_CONTAINER: Final = "amoeba-hub-1"
 INIT: Final = "init"
 ADDRESS_FLAG: Final = "--address"
 BACKUP_DIR_FLAG: Final = "--backup-dir"
@@ -57,7 +59,8 @@ def _report(plan: HubInitPlan) -> str:
         )
     lines += [
         f"next, in {plan.hub_dir}: docker compose up -d --build",
-        "then, for each machine: docker exec amoeba-hub-1 amoeba hub invite <machine>",
+        f"then, for each machine: docker exec {HUB_CONTAINER} "
+        "amoeba hub invite <machine>",
     ]
     return "\n".join(lines) + "\n"
 

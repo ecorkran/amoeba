@@ -88,7 +88,7 @@ def test_no_token_a_bad_token_a_removed_and_a_reinvited_machines_token_are_refus
         assert hub.clients[FIRST].run("decisions", "-j").code == 0
 
         # A removed machine's token.
-        removed = hub.run_in(hub.home, "hub", "rm-machine", SECOND, "-j")
+        removed = hub.run_in(hub.home, "hub", "rm", SECOND, "-j")
         assert removed.code == 0, removed.err
         _bad_token_error(hub, SECOND)
 
@@ -128,7 +128,24 @@ def test_a_client_with_another_door_version_gets_both_versions_and_the_machine_s
         assert UPGRADE_COMMAND not in str(raised.value)
         monkeypatch.undo()
 
-        machines = hub.run_in(hub.home, "hub", "machines", "-j")
+        machines = hub.run_in(hub.home, "hub", "list", "-j")
         rows = {row["name"]: row for row in json.loads(machines.out)}
         assert rows[FIRST]["client_version"] == version("amoeba-ai")
         assert rows[FIRST]["last_called_at"] is not None
+
+
+def test_a_joined_machine_lists_the_hubs_machines_and_marks_its_own(
+    tmp_path: Path,
+) -> None:
+    with two_machine_hub(tmp_path) as hub:
+        done = hub.clients[FIRST].run("list", "machines", "-j")
+
+        assert done.code == 0, done.err
+        rows = {row["name"]: row for row in json.loads(done.out)["machines"]}
+        assert rows[FIRST]["calling"] is True
+        assert rows[SECOND]["calling"] is False
+
+        text = hub.clients[FIRST].run("list", "machines")
+
+        assert f"{FIRST} (this one)" in text.out
+        assert SECOND in text.out

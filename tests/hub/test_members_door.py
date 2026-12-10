@@ -167,7 +167,7 @@ def _direct_call(
 
 
 def _last_called(hub: FixtureHub, machine: str) -> str | None:
-    done = hub.run_in(hub.home, "hub", "machines", "-j")
+    done = hub.run_in(hub.home, "hub", "list", "-j")
     assert done.code == 0, done.err
     rows: list[dict[str, Any]] = json.loads(done.out)
     return next(row["last_called_at"] for row in rows if row["name"] == machine)

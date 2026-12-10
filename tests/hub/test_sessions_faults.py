@@ -117,7 +117,7 @@ def test_rm_machine_with_a_session_open_refuses_its_ticks_until_it_joins_again(
     async def scenario() -> None:
         async with world.beta.mcp(world.receiver_repo) as run:
             await run.wait_for_presence(SECOND)
-            removed = hub.run_in(hub.home, "hub", "rm-machine", SECOND)
+            removed = hub.run_in(hub.home, "hub", "rm", SECOND)
             assert removed.code == 0, removed.err
             await run.wait_for(
                 "a refused tick", lambda: bool(run.stderr_lines("bad_token"))

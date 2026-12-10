@@ -22,6 +22,7 @@ from amoeba.operations.here_document import (
 )
 from amoeba.operations.list_registry import (
     DependenciesView,
+    MachinesView,
     MembersView,
     ProgramsView,
     StandingView,
@@ -56,6 +57,7 @@ type ServedResult = (
     | MembersView
     | DependenciesView
     | StandingView
+    | MachinesView
     | StatusResult
     | InboxResult
     | ReplyResult

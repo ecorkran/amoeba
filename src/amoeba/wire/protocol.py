@@ -374,7 +374,7 @@ SESSION_DIRECTORY_MAX_LENGTH: Final = 4096
 
 #: What a machine on another door version than the hub's runs, and how it is told so
 #: (one text for ``machines``, ``status`` and a refused call).
-UPGRADE_COMMAND: Final = "uv tool install --force amoeba-ai"
+UPGRADE_COMMAND: Final = "uv tool install --upgrade amoeba-ai"
 AHEAD_OF_THE_HUB: Final = "ahead of the hub"
 
 

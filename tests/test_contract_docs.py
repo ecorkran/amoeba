@@ -19,8 +19,8 @@ from amoeba.cli.hub_commands import (
     BACKUP,
     EMPTY,
     INVITE,
-    MACHINES,
-    RM_MACHINE,
+    LIST,
+    RM,
     SERVE,
 )
 from amoeba.cli.hub_init_command import INIT
@@ -508,7 +508,7 @@ def test_the_cli_contract_names_adopt_hub_empty_their_codes_and_leaves_new_line(
 
 def test_the_hub_set_up_page_names_every_hub_action_and_the_machine_commands() -> None:
     text = HUB_SETUP_PAGE.read_text(encoding="utf-8")
-    actions = (INIT, SERVE, INVITE, MACHINES, RM_MACHINE, BACKUP, EMPTY)
+    actions = (INIT, SERVE, INVITE, LIST, RM, BACKUP, EMPTY)
     named = [f"amoeba hub {action}" for action in actions]
     named += [f"amoeba {ADOPT_COMMAND}", "amoeba join", "amoeba leave", UPGRADE_COMMAND]
 

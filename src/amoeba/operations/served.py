@@ -33,6 +33,7 @@ from amoeba.operations.here_document import (
 )
 from amoeba.operations.list_registry import (
     DependenciesView,
+    MachinesView,
     MembersView,
     ProgramsView,
     StandingView,
@@ -254,6 +255,7 @@ _LIST_VIEWS: Final[dict[ListSubject, type[ServedResult]]] = {
     ListSubject.MEMBERS: MembersView,
     ListSubject.DEPENDENCIES: DependenciesView,
     ListSubject.STANDING: StandingView,
+    ListSubject.MACHINES: MachinesView,
 }
 
 

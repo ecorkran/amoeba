@@ -10,6 +10,7 @@ from amoeba.operations.decisions import DecisionsOutcome, DecisionsResult
 from amoeba.operations.dismiss import DismissOutcome, DismissResult
 from amoeba.operations.list_registry import (
     DependenciesView,
+    MachinesView,
     MembersView,
     ProgramsView,
     StandingView,
@@ -54,6 +55,7 @@ type OperationResult = (
     | MembersView
     | DependenciesView
     | StandingView
+    | MachinesView
     | AnswerResult
     | StatusResult
     | DecisionsResult

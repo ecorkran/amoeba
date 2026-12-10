@@ -20,8 +20,14 @@ from typing import Any, Final
 
 from amoeba.cli.exit_codes import EXIT_OK, EXIT_REJECTED
 from amoeba.cli.help_format import add_command, add_commands
-from amoeba.cli.hub_init_command import INIT, register_hub_init, run_hub_init
+from amoeba.cli.hub_init_command import (
+    HUB_CONTAINER,
+    INIT,
+    register_hub_init,
+    run_hub_init,
+)
 from amoeba.cli.output import print_text_or_json
+from amoeba.client.client_file import read_client_address
 from amoeba.config.home import StateLayout, state_layout
 from amoeba.config.user_config import UserConfig, load_user_config
 from amoeba.hub import admin
@@ -43,6 +49,7 @@ from amoeba.hub.store_open import open_hub_store, refuse_unless_a_ready_hub
 from amoeba.hub.upload import UploadHandler
 from amoeba.operations.state_move import refuse_local_store_if_joined
 from amoeba.operations.status_machines import is_ahead_of_hub
+from amoeba.store.errors import LocalStoreClosedError
 from amoeba.wire.protocol import AHEAD_OF_THE_HUB
 from amoeba.wire.times import DOOR_VERSION
 
@@ -50,8 +57,8 @@ HUB_COMMAND: Final = "hub"
 ACTION: Final = "hub_action"
 SERVE: Final = "serve"
 INVITE: Final = "invite"
-MACHINES: Final = "machines"
-RM_MACHINE: Final = "rm-machine"
+LIST: Final = "list"
+RM: Final = "rm"
 BACKUP: Final = "backup"
 EMPTY: Final = "empty"
 YES_FLAG: Final = "--yes"
@@ -77,12 +84,8 @@ def register_hub(commands: Any, json_parent: argparse.ArgumentParser) -> None:
         parents=[json_parent],
     )
     invite.add_argument("machine", help="the machine's name")
-    add_command(
-        actions, MACHINES, "list the machines that may call", parents=[json_parent]
-    )
-    remove = add_command(
-        actions, RM_MACHINE, "end a machine's access", parents=[json_parent]
-    )
+    add_command(actions, LIST, "list the machines that may call", parents=[json_parent])
+    remove = add_command(actions, RM, "end a machine's access", parents=[json_parent])
     remove.add_argument("machine", help="the machine's name")
     add_command(actions, BACKUP, "take a timed backup now", parents=[json_parent])
     empty = add_command(
@@ -218,7 +221,7 @@ def _code_text(code_expires_at: datetime | None) -> str:
     return f"  code: until {code_expires_at.isoformat()}"
 
 
-def _run_machines(layout: StateLayout, arguments: argparse.Namespace) -> int:
+def _run_list(layout: StateLayout, arguments: argparse.Namespace) -> int:
     rows = admin.machines(layout, _now())
     heading = f"hub door version: {DOOR_VERSION}"
     lines = [
@@ -280,6 +283,18 @@ def _run_empty(layout: StateLayout, arguments: argparse.Namespace) -> int:
     return EXIT_REJECTED
 
 
+def _refuse_admin_on_a_client(layout: StateLayout, action: str) -> None:
+    """An admin command works on the hub's own store. On a joined machine, say where
+    to run it: the plain refusal says to `leave`, which would end the join."""
+    if layout.client_file.exists():
+        address = read_client_address(layout.client_file)
+        raise LocalStoreClosedError(
+            f"this machine is a client of the hub at {address}, and `amoeba hub "
+            f"{action}` runs on the hub host: docker exec {HUB_CONTAINER} amoeba hub "
+            f"{action}. From here, `amoeba list machines` shows the machines"
+        )
+
+
 def run_hub(arguments: argparse.Namespace) -> int:
     """Run a hub command. Every action but ``init`` starts with the guard (D2)."""
     action: str = getattr(arguments, ACTION)
@@ -288,6 +303,8 @@ def run_hub(arguments: argparse.Namespace) -> int:
             # Works on neither home, so it comes before both guards (265 D1).
             return run_hub_init(arguments)
         layout = state_layout()
+        if action != SERVE:
+            _refuse_admin_on_a_client(layout, action)
         refuse_local_store_if_joined(layout)
         if action != SERVE:
             refuse_unless_a_ready_hub(layout)
@@ -295,9 +312,9 @@ def run_hub(arguments: argparse.Namespace) -> int:
             return run_serve(layout, arguments.from_backup)
         if action == INVITE:
             return _run_invite(layout, arguments)
-        if action == MACHINES:
-            return _run_machines(layout, arguments)
-        if action == RM_MACHINE:
+        if action == LIST:
+            return _run_list(layout, arguments)
+        if action == RM:
             admin.rm_machine(layout, arguments.machine, datetime.now(UTC))
             print_text_or_json(
                 f"removed {arguments.machine}",

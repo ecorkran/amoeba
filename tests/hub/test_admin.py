@@ -148,7 +148,7 @@ def test_machines_lists_name_token_call_time_and_client_version(
     _invite(capsys, "alpha")
     _invite(capsys, "beta")
 
-    code, out, _err = _run(capsys, "hub", "machines", "-j")
+    code, out, _err = _run(capsys, "hub", "list", "-j")
 
     rows = json.loads(out)
     assert code == EXIT_OK
@@ -170,7 +170,7 @@ def _seed_code(hub_home: StateLayout, name: str, ends_in: timedelta) -> datetime
 
 
 def _code_json(capsys: pytest.CaptureFixture[str], name: str) -> dict[str, object]:
-    rows = json.loads(_run(capsys, "hub", "machines", "-j")[1])
+    rows = json.loads(_run(capsys, "hub", "list", "-j")[1])
     return next(row for row in rows if row["name"] == name)
 
 
@@ -179,7 +179,7 @@ def test_machines_shows_a_waiting_codes_end_time_in_text_and_json(
 ) -> None:
     ends = _seed_code(hub_home, "desktop", timedelta(minutes=10))
 
-    line = _run(capsys, "hub", "machines")[1].splitlines()[1]
+    line = _run(capsys, "hub", "list")[1].splitlines()[1]
     document = _code_json(capsys, "desktop")
 
     assert line.endswith(f"  code: until {ends.isoformat()}")
@@ -193,7 +193,7 @@ def test_machines_shows_no_code_after_the_join_spends_it(
     with open_hub_store(hub_home) as store, store.write() as transaction:
         spend_invite(transaction, "desktop", hash_token("a-token"))
 
-    line = _run(capsys, "hub", "machines")[1].splitlines()[1]
+    line = _run(capsys, "hub", "list")[1].splitlines()[1]
 
     assert "code:" not in line
     assert "token: yes" in line
@@ -207,7 +207,7 @@ def test_machines_shows_no_code_after_it_is_cleared(
     with open_hub_store(hub_home) as store, store.write() as transaction:
         clear_invite(transaction, "desktop")
 
-    assert "code:" not in _run(capsys, "hub", "machines")[1]
+    assert "code:" not in _run(capsys, "hub", "list")[1]
     assert _code_json(capsys, "desktop")["code_expires_at"] is None
 
 
@@ -217,7 +217,7 @@ def test_machines_shows_no_code_after_it_ends_and_writes_nothing(
     _seed_code(hub_home, "desktop", timedelta(seconds=-1))
     before = hub_home.store_path.read_bytes()
 
-    text = _run(capsys, "hub", "machines")[1]
+    text = _run(capsys, "hub", "list")[1]
     document = _code_json(capsys, "desktop")
 
     assert "code:" not in text
@@ -252,7 +252,7 @@ def test_machines_text_shows_each_door_version_and_which_way_it_differs(
 ) -> None:
     _machines_with_doors(hub_home, capsys)
 
-    code, out, _err = _run(capsys, "hub", "machines")
+    code, out, _err = _run(capsys, "hub", "list")
 
     lines = out.splitlines()
     assert code == EXIT_OK
@@ -270,7 +270,7 @@ def test_machines_json_has_door_version_and_behind(
     _machines_with_doors(hub_home, capsys)
 
     rows = {
-        row["name"]: row for row in json.loads(_run(capsys, "hub", "machines", "-j")[1])
+        row["name"]: row for row in json.loads(_run(capsys, "hub", "list", "-j")[1])
     }
 
     assert (rows["current"]["door_version"], rows["current"]["behind"]) == (
@@ -288,7 +288,7 @@ def test_machines_json_has_door_version_and_behind(
 def test_machines_with_none_still_names_the_hubs_door_version(
     hub_home: StateLayout, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    out = _run(capsys, "hub", "machines")[1]
+    out = _run(capsys, "hub", "list")[1]
 
     assert out.splitlines() == [f"hub door version: {DOOR_VERSION}", "no machines"]
 
@@ -296,7 +296,7 @@ def test_machines_with_none_still_names_the_hubs_door_version(
 def test_rm_machine_of_an_unknown_name_exits_1(
     hub_home: StateLayout, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    code, _out, err = _run(capsys, "hub", "rm-machine", "nobody")
+    code, _out, err = _run(capsys, "hub", "rm", "nobody")
 
     assert code == EXIT_REJECTED
     assert "nobody" in err
@@ -307,8 +307,8 @@ def test_rm_machine_removes_it(
 ) -> None:
     _invite(capsys, "alpha")
 
-    assert _run(capsys, "hub", "rm-machine", "alpha")[0] == EXIT_OK
-    assert json.loads(_run(capsys, "hub", "machines", "-j")[1]) == []
+    assert _run(capsys, "hub", "rm", "alpha")[0] == EXIT_OK
+    assert json.loads(_run(capsys, "hub", "list", "-j")[1]) == []
 
 
 def test_a_malformed_name_exits_1(
@@ -318,7 +318,7 @@ def test_a_malformed_name_exits_1(
 
     assert code == EXIT_REJECTED
     assert "machine name" in err
-    assert json.loads(_run(capsys, "hub", "machines", "-j")[1]) == []
+    assert json.loads(_run(capsys, "hub", "list", "-j")[1]) == []
 
 
 def test_invite_with_no_hub_yaml_exits_3_naming_it_and_adds_no_machine(
@@ -365,8 +365,8 @@ def test_backup_prints_a_timed_path(
     "argv",
     [
         ["hub", "invite", "alpha"],
-        ["hub", "machines"],
-        ["hub", "rm-machine", "alpha"],
+        ["hub", "list"],
+        ["hub", "rm", "alpha"],
         ["hub", "backup"],
     ],
 )
@@ -405,8 +405,8 @@ def test_a_hub_with_no_config_yaml_is_not_told_to_run_init(tmp_path: Path) -> No
 
 ADMIN_COMMANDS = [
     ["hub", "invite", "alpha"],
-    ["hub", "machines"],
-    ["hub", "rm-machine", "local"],
+    ["hub", "list"],
+    ["hub", "rm", "local"],
     ["hub", "backup"],
 ]
 
@@ -486,7 +486,7 @@ def test_rm_machine_deletes_its_checkouts_keeps_the_members_and_marks_one_with_n
                 now=NOW,
             )
 
-    assert _run(capsys, "hub", "rm-machine", "alpha")[0] == EXIT_OK
+    assert _run(capsys, "hub", "rm", "alpha")[0] == EXIT_OK
 
     with open_hub_store(hub_home) as store:
         with store.read() as transaction:

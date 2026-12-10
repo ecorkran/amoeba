@@ -159,8 +159,8 @@ def test_hub_help_lists_the_hubs_commands(
         "init",
         "serve",
         "invite",
-        "machines",
-        "rm-machine",
+        "list",
+        "rm",
         "backup",
         "empty",
     ]

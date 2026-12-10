@@ -179,7 +179,8 @@ def _refuse_a_local_store(layout: StateLayout) -> None:
     if existing is not None:
         raise JoinError(
             f"a local store exists at {existing}; run `amoeba join` again with "
-            "--set-aside-local to set it aside (and `amoeba leave` puts it back)"
+            "--set-aside-local to set it aside (and `amoeba leave` puts it back). "
+            "The hub was not called, so your code was not used"
         )
 
 

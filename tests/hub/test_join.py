@@ -378,6 +378,7 @@ def test_a_local_store_without_the_flag_is_refused_naming_it(
 
     assert str(store) in str(raised.value)
     assert "--set-aside-local" in str(raised.value)
+    assert "your code was not used" in str(raised.value)
     assert not layout.client_file.exists()
     assert program_ids(store) == ["demo"]
 
