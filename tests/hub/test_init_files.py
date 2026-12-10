@@ -19,7 +19,7 @@ from amoeba.hub.init_files import (
     render_compose,
 )
 
-#: ``docker/compose.example.yaml`` as the set-up script copied it.
+#: The compose file as the old set-up script copied it.
 SCRIPT_MADE = (
     Path(__file__).parent / "fixtures" / "script_made_compose.yaml"
 ).read_text(encoding="utf-8")
