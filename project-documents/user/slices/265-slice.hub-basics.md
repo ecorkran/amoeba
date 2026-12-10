@@ -13,7 +13,7 @@ dependencies:
 interfaces: []
 dateCreated: 20261127
 dateUpdated: 20261210
-status: not_started
+status: in_progress
 turns: 53
 promptTokens: 3973075
 cachedTokens: 3643605
@@ -73,15 +73,18 @@ What the plan entry lists, and one run of the whole set-up against Docker on the
 | Package | Modules | Change |
 |---|---|---|
 | `amoeba.hub` | `init` (new) | Plans and writes the hub directory (D1, D3). |
+| | `init_owner` (new) | The owner check (D3), apart so `init` stays near 300 lines. |
 | | `init_files` (new) | Reads an existing `compose.yaml`, renders the two generated files (D2). |
 | | `hub.Dockerfile`, `hub.compose.yaml` (new package files) | The two templates (D2). |
 | | `hub_config` | `hub_config_from_text`, `fill_missing_hub_keys` and `set_address` (D1). |
 | | `calls` | `hello` returns `hub_version` (D4). |
-| `amoeba.config` | `starter` | The key-adding core of `fill_missing_keys` becomes a function that returns text and is shared with `hub.yaml` (D1). |
+| `amoeba.config` | `home` | `hub_directory()` and `HUB_DIRECTORY_NAME`: `home` is the one module that may call `Path.home()`. |
+| | `starter` | The key-adding core of `fill_missing_keys` becomes a function that returns text and is shared with `hub.yaml` (D1). |
 | | `user_config` | The missing-file message for a hub's files names `amoeba hub init` (D7). |
 | `amoeba.wire` | `protocol` | `HELLO_VERSION_KEY`. |
 | `amoeba.client` | `hub_version` (new) | One `hello` with `TICK_TIMES`, returned as a value (D4). |
-| `amoeba.cli` | `hub_commands`, `parser`, `main` | `hub init`. `--version` is handled before the arguments are parsed (D4). |
+| `amoeba.cli` | `hub_init_command` (new) | `hub init`'s arguments, run function and output. It imports nothing from `hub_commands`, which is already past 300 lines. |
+| | `hub_commands`, `parser`, `main` | `hub_commands` registers and dispatches `init`. `--version` is handled before the arguments are parsed (D4). |
 | | `init_command` | `amoeba init` on a joined machine leaves the local config alone (D5). |
 | `scripts` | `update_live.py` | The joined path (D5). `hub_setup.py` is deleted. |
 | `docker` | `Dockerfile`, `compose.example.yaml` | Both deleted (D2), with the repository's `.dockerignore`. |
@@ -108,7 +111,7 @@ amoeba hub init [--address HOST:PORT] [--backup-dir DIR]
 
 It writes files in the hub directory, makes the backups directory when it is not there, and does nothing else. It opens no store, reads neither of the machine's own Amoeba homes and starts nothing, so it runs on any machine: joined, not joined, or with no store. It is the one `hub` action `run_hub` dispatches first, before `state_layout()` and both guards (`refuse_local_store_if_joined`, `refuse_unless_a_ready_hub`), because it works on neither home.
 
-The hub directory is `~/amoeba-hub`, the one the script made, so a script-made directory is already in shape:
+The hub directory is `~/amoeba-hub`, the one the script made, so a script-made directory is already in shape. It comes from `config.home.hub_directory()`:
 
 ```
 ~/amoeba-hub/
@@ -133,7 +136,7 @@ What each run does:
 | `state/`, the backups directory | Made, mode `0700` | Left alone |
 
 - **Check everything, then write.** `hub init` first works out the result for all five files in memory and validates both config texts. If anything is wrong (an unknown key, a bad value, no address, no backups directory, a `compose.yaml` it cannot read, an owner problem from D3), it exits 1 naming every problem and has written nothing. Only then does it write. A run cut off between writes is finished by running it again.
-- **`address` is never taken from the example, and `backup_dir` is never added to an existing file.** The example's address is a placeholder, so `address` comes only from `--address` or the existing file. With neither, the run is rejected saying what `--address` must be: the name or address other machines reach this one at, and the port. A first run writes the example's `backup_dir: /backups` with the rest of the example text; it is the container path, and `compose.yaml` mounts the backups directory there. An existing `hub.yaml` that lacks `backup_dir` is not given it: the run is rejected naming the key, because a value added to a file a person wrote could name a path nothing is mounted at.
+- **`address` is never taken from the example, and `backup_dir` is never added to an existing file.** The example's address is a placeholder, so `address` comes only from `--address` or the existing file. With neither, the run is rejected saying what `--address` must be: the name or address other machines reach this one at, and the port. A first run (no `hub.yaml`) with no `--address` is rejected before any text is built, because the example text has a placeholder `address`; a later run takes the address from the file. A first run writes the example's `backup_dir: /backups` with the rest of the example text; it is the container path, and `compose.yaml` mounts the backups directory there. An existing `hub.yaml` that lacks `backup_dir` is not given it: the run is rejected naming the key, because a value added to a file a person wrote could name a path nothing is mounted at.
 - **One key-adder for both files, working on text.** Today `fill_missing_keys` reads the file, appends the missing keys as YAML text after the existing text (so comments and order are kept), validates and writes. Its middle becomes a function that takes the text, the required keys, the example values and a validator, and returns the new text and the keys added. It writes nothing. `fill_missing_keys` is that function between a read and a write, and behaves as today. `hub init` calls it for `config.yaml` with `user_config_from_text`, and `fill_missing_hub_keys` calls it with `HubConfig.model_fields`, the example's values without `address` and `backup_dir`, and `hub_config_from_text`, the text form of `load_hub_config` that `load_hub_config` itself now calls. `set_address` takes text and returns text: it replaces the value on the top-level `address:` line whatever its spacing, or appends the line when there is none. `set_address` runs first and the key-adder second, on the example text in a first run and on the existing text after it.
 - **The port.** `compose.yaml`'s one `ports` entry is `"<P>:<port>"`: `<P>` is the port in `hub.yaml`'s `address` and `<port>` is `hub.yaml`'s `port`, both read from the file on every run. `invite` prints the address in the join command, so a client dials `<host>:<P>` and reaches the hub. A test asserts this for 8443 and for another port.
 - **The backups directory has no default.** It is `--backup-dir` when given (made absolute), else the source of the mount in the existing `compose.yaml` whose container path is `hub.yaml`'s `backup_dir`. With neither, the run is rejected: the message says `--backup-dir` is needed, that any directory will do, and that it belongs on another disk than the hub directory because a backup on the disk it protects is lost with it. So the value lives in one place, `compose.yaml`, and a later run keeps it. The reader takes Compose's short volume form, `source:target[:mode]`, and keeps the source as written, a leading `~` included (the script's file has one). A `compose.yaml` that is not YAML, has no `services.hub`, has a volume in another form, or has no mount at `backup_dir` when no flag is given, is rejected with the file named. There is no fallback. Only the last component of the backups path is made: a `--backup-dir` whose parent directory does not exist is rejected naming it, so a disk that is not mounted never gets a directory made on the system disk in its place.
@@ -156,12 +159,12 @@ The generated `Dockerfile` is a `python:3.13-slim` image that runs `pip install 
 
 `compose.yaml` holds the project name `amoeba` and one service, `hub`: the build with its version argument, `image: amoeba-hub`, the published port, the three mounts (`./config`, `./state` and the backups directory), the user, `HOME` and `restart: always`. The project name keeps the container `amoeba-hub-1`, the name every command on the page and every `docker exec` the PM already uses.
 
-- **The build sends nothing.** The build context is the hub directory, which holds `state/` (the hub's private key) and can hold the backups. `hub init` writes a `.dockerignore` holding `*` beside the `Dockerfile`, so `docker compose build` sends the builder no file from the directory (the `Dockerfile` itself is always sent) and a build does not slow as backups grow. It is generated like the other two and starts with the same comment.
+- **The build sends nothing.** The build context is the hub directory, which holds `state/` (the hub's private key) and can hold the backups. `hub init` writes a `.dockerignore` beside the `Dockerfile`, holding the generated-file comment and one other line, `*`, so `docker compose build` sends the builder no file from the directory (the `Dockerfile` itself is always sent) and a build does not slow as backups grow. It is generated like the other two and starts with the same comment.
 - **Dependencies are not locked.** `pip install amoeba-ai==<version>` resolves the release's dependencies on the build day, inside the ranges `pyproject.toml` declares, where the checkout image installed from `uv.lock`. This is the same resolution every client's `uv tool install` makes, and it is accepted for the hub.
 - **One image tag.** The image is `amoeba-hub` with no version in the tag. A rebuild moves the tag and leaves the old image untagged, which `docker image prune -f` removes. A tag per version would leave one tagged image per release, which that command does not remove. The version a hub runs is read from `amoeba --version` (D4), not from a tag.
 - **A version PyPI does not have** (a development build ran `hub init`): the build fails, and `pip` names the version. The page says a hub is built from a released install.
 - **`docker/Dockerfile` is deleted.** Its only users were the script and the compose example, both deleted here, and it would be a second definition of the image `amoeba-hub`. The repository's `.dockerignore`, which only that build read, and `tests/test_container_files.py` go with it. The image definition Amoeba ships is the generated `Dockerfile`. They are deleted after the run against Docker, whose first step builds from it (D8).
-- **Going back a version.** `uv tool install --force amoeba-ai==<old>`, `amoeba hub init`, then one of two endings, and the page gives both in full:
+- **Going back a version.** Only to this release or a later one, since an earlier release has no `hub init`; going back from a take-over is D3's own route. `uv tool install --force amoeba-ai==<old>`, `amoeba hub init`, then one of two endings, and the page gives both in full:
   - The newer release had no migration: `docker compose up -d --build`.
   - It had one. An older hub refuses a store a newer one migrated, and under `restart: always` would restart in a loop, so it is never started on that store: `docker compose build`, `docker compose stop`, move `amoeba.sqlite3` out of `state/`, then `docker compose run --rm --service-ports hub --from-backup /backups/pre-migration/<stamp>`, the backup the newer hub took before it migrated (260 D15). When that prints its serving line, stop it and `docker compose up -d`.
 
@@ -212,7 +215,7 @@ Status: decided
 
 With no client file there is no second line. In a hub's own home, the container included, there is none either: the first line is the hub's version. The exit code is 0 in every case; `--version` reports, it does not check.
 
-`client.hub_version` calls `client.call` for `hello` with `TICK_TIMES`, so a hub that is down costs at most 13 seconds and not the 30 of the retry time. It catches every error type `client.call` and the client file loader raise (`HubRefusedError`, `HubUnreachableError`, `HubCertificateError`, `ClientFileError`) and returns a value: a version, no version, or the error with its refusal code when it has one. `--version` prints it; the live update reads it (D5). The live update's `installed_version()` reads the first printed line; nothing parses the second.
+`client.hub_version` takes the client file path and the saved certificate path, so `--version` passes the running build's homes and the live update passes the installed tool's. It calls `client.call` for `hello` with `TICK_TIMES`, so a hub that is down costs at most 13 seconds and not the 30 of the retry time. It catches every error type `client.call` and the client file loader raise (`HubRefusedError`, `HubUnreachableError`, `HubCertificateError`, `ClientFileError`) and returns a value: a version, no version, or the error with its refusal code when it has one. `--version` prints it; the live update reads it (D5). The live update's `installed_version()` reads the first printed line; nothing parses the second.
 
 `cli/main.py` looks at the arguments before it parses them, because `argparse`'s version action prints one string fixed when the parser is built and the second line needs a hub call. When the first argument is `--version` or `-v` it prints and raises `SystemExit(0)`, as the action did, so the two existing tests in `tests/cli/test_version_cli.py` pass as written; the file gains the rows above. The parser keeps its `--version` entry, so the help line pinned in `tests/cli/test_help_format.py` stays. That file's pinned list of `hub` actions (line 158) gains `init`. Three hub tests assert `hello`'s exact result, `{"machine": ..., "work": False}`, and gain the version: `tests/hub/test_app.py:81`, `tests/hub/test_handle_call.py:72` and `:373`.
 
@@ -225,13 +228,15 @@ Since 0.3.2 the script reads a joined machine back under the name it joined as a
 
 Whether a machine is joined is one test, the client file (`joined_machine()`, as today). On a machine with a client file:
 
-- **`update`** opens no local store and reads no local `config.yaml`. It takes no backup set. It makes `<state home>/backups/` when it is not there and writes the previous version to one file in it, `joined-previous-version`, installs, and reads back as it does since 0.3.2: `amoeba list`, `status` naming this machine, the MCP tool list.
+- **`update`** opens no local store and reads no local `config.yaml`. It takes no backup set. It makes `<state home>/backups/` when it is not there and writes the previous version to one file in it, `joined-previous-version` (and to `installed-version` when there is no record yet, so an update killed after its install and run again does not take the new version as previous), installs, and reads back as it does since 0.3.2: `amoeba list`, `status` naming this machine, the MCP tool list.
 - **The previous version** comes from the chain `main` uses today: `--previous`, else the `installed-version` record, else the version the installed tool reports before the install. A successful joined update and a joined restore write `installed-version` last, as the other path does. So a second update goes back to the first one's version, and an update killed after its install and run again still finds the old version in the record and writes the same `joined-previous-version`.
 - **A failed install or read-back** reinstalls the previous version and exits 1 saying what failed. It does not go through `restore()`'s whole-backup check, which is for a set with a store. It then asks the hub for its version (D4, run from the checkout, which is the release's code). When the hub refuses with `door_version`, the message adds that the hub must be updated first, with the three commands.
 - **On success** it prints the client's version and D4's outcome for the hub. When the hub's version is the client's that is all. When it is another version, or unknown because the hub is older than this release, it adds the three hub commands.
 - **The hooks.** `main` still runs `amoeba init` after a successful update, for the hooks a release adds. `amoeba init` on a machine with a client file leaves the local config alone: it writes no starter, fills no key and does not validate one that is there, and its config line says the config is the hub's. Its store line already does the same.
 - **`restore`** reinstalls the version in `joined-previous-version` and does nothing else. With no such file it exits 1 saying there is no update to undo.
 - **Backup sets** are not read, written or deleted. One taken before the machine joined stays as it is; the first update after an `amoeba leave` treats it as it does today.
+- **Asking the hub in tests.** The script's `Steps` gains a sixth field, `hub_version`, a callable returning `client.hub_version`'s outcome. Production binds it to the installed homes' client file and saved certificate.
+- **The read-back.** `_read_back`'s status and tool checks are extracted into `_status_and_tool_failures`, which it and the joined update both call.
 - **Reading the installed version.** `installed_version()` takes the first line of `amoeba --version`, since a joined machine's output now has two.
 
 On a machine with no client file both commands do exactly what they do today, and their tests pass unchanged. `joined-previous-version` is a file, not a set, so no set lookup sees it and a machine that has left the hub is not affected by it.
@@ -251,12 +256,12 @@ Status: decided
 - **Bring an existing store.** `amoeba adopt`, and that it replaces the hub's `config.yaml`.
 - **See what runs where.** `amoeba --version`, `amoeba hub machines`, `amoeba status`.
 - **Update.** The hub first: `uv tool install --force amoeba-ai`, `amoeba hub init`, `docker compose up -d --build`. Then each client's one command. When a release adds a config key, `hub init` adds it while the old hub is still running, and the old hub refuses every call that needs the config, naming the key, until `up` has replaced it; the page says to run the two commands one after the other. A client refused for its door version is told its own command. Pruning old images.
-- **Go back a version** (D2).
+- **Go back a version** (D2), to this release or later.
 - **Backups and restore.** The two restore commands, and that `--from-backup` is never put in `compose.yaml`.
 - **Move the hub, or change its address.** `docker compose down`, copy the hub directory and the backups directory, `hub init --address <new>` there (with `--backup-dir` when the backups directory has another path there), start it, and `amoeba join --address <new>` on each machine. The tokens and the certificate moved with `state/`, so no machine needs a new code.
 - **Take over a hub the old set-up script made** (D3). The page describes the script and names neither deleted file.
 - **Undo.** `amoeba leave` on a machine. `amoeba hub empty`. Removing a hub: `docker compose down --rmi all`, then delete the hub directory and the backups directory.
-- **When the hub does not start.** Kept from the present page, with the owner message and a port already taken.
+- **When the hub does not start.** Kept from the present page, with a port already taken, and for a hub that cannot use a file (the store says `cannot use store at <path>: <error>`) the owner commands from `hub init`'s rejection. The hub prints no new message for it.
 
 `tests/test_contract_docs.py` asserts the page names every `amoeba hub` action, `adopt`, `join` and `leave`. Before `tests/test_container_files.py` is deleted (D2), its compose assertions (one service named `hub`, the three mounts, both restore commands in the comment, no `--from-backup`) move to the generated `compose.yaml` in `tests/hub/test_hub_init.py`.
 
@@ -265,7 +270,7 @@ Status: decided
 ### D7 — The hub's missing-file message
 Status: decided
 
-A hub that finds no `hub.yaml` or `config.yaml` says today to see the config contract "in the hub image" at `/usr/share/amoeba/config-contract.md`. An image built from PyPI has no such file. The message becomes: no file at the path, and `amoeba hub init` on the hub machine writes it. These go: `IMAGE_CONTRACT_DOC`, the line in `hub.yaml.example`'s header and the sentence in `docs/config-contract.md`. `tests/hub/test_admin.py` and `tests/hub/test_hub_config.py` each import the constant at module level (lines 21 and 10) and assert it (lines 401 and 110): the imports go and the two assertions check the new message. Its third importer, `tests/test_container_files.py`, is deleted with `docker/Dockerfile` (D2).
+A hub that finds no `hub.yaml` or `config.yaml` says today to see the config contract "in the hub image" at `/usr/share/amoeba/config-contract.md`. An image built from PyPI has no such file. The message becomes: no file at the path, and `amoeba hub init` on the hub machine writes it. These go: `IMAGE_CONTRACT_DOC`, the line in `hub.yaml.example`'s header and the sentence in `docs/config-contract.md`. `tests/hub/test_admin.py` and `tests/hub/test_hub_config.py` each import the constant at module level (lines 21 and 10) and assert it (lines 401 and 110): the imports go and the two assertions check the new message. Its third importer, `tests/test_container_files.py`, is deleted with `docker/Dockerfile` (D2), so D7 is done after that deletion.
 
 ### D8 — Tests, and the run against Docker
 Status: decided
@@ -274,7 +279,7 @@ Status: decided
 - `tests/hub/fixtures/script_made_compose.yaml`: the text of `docker/compose.example.yaml` as the script copied it, so the backups reader is tested on the real file.
 - `tests/cli/test_version_cli.py`: the rows of D4 against the in-process hub.
 - `tests/load/test_hub_version_load.py`: many `client.hub_version` calls at once against a listener that accepts and never answers; each returns inside the connect plus read time it was given. `hub_version` takes the times as an argument that defaults to `TICK_TIMES`, as `client.call` does, so the test passes short ones.
-- `tests/scripts/test_update_live.py`: the joined cases, with the fake steps it already uses. Its one test that runs a joined home through `update()` (`test_a_joined_machines_closed_local_store_is_not_read_back`) is rewritten for the joined path.
+- `tests/scripts/test_update_live_joined.py`: the joined cases, with the fake steps `tests/scripts/test_update_live.py` already uses, moved with its loader to `tests/update_live_support.py` (that file is already near 1000 lines). Its one test that runs a joined home through `update()` (`test_a_joined_machines_closed_local_store_is_not_read_back`) is rewritten for the joined path and moves there.
 
 **The run against Docker** is a task of the slice, done on the laptop (Docker 28.1.1, checked 20261208), with the commands under Verification Walkthrough. It is done before the script is deleted, because its first step runs the script: the script makes a real hub directory, a client joins it, and `hub init` takes that directory over. It then covers a second `hub init`, a restart, and a first set-up in an empty directory.
 
@@ -487,11 +492,11 @@ The live update, joined:
 1. `hello`'s `hub_version`, `client.hub_version` and `amoeba --version`.
 2. The text-returning key-adder, `hub_config_from_text`, `fill_missing_hub_keys` and `set_address`.
 3. The two templates, the compose reader and `hub init`, with the owner check.
-4. The missing-file message (D7).
-5. `amoeba init` on a joined machine, and `update_live.py` on a joined machine.
-6. The run against Docker, while the script still exists.
-7. Delete the script, its tests, the compose example, `docker/Dockerfile`, `.dockerignore` and `tests/test_container_files.py`; move the compose tests.
-8. The page, the README and the contract documents.
+4. `amoeba init` on a joined machine, and `update_live.py` on a joined machine.
+5. The run against Docker, while the script still exists.
+6. The page, the README and the contract documents.
+7. Delete the script, its tests, the compose example, `docker/Dockerfile`, `.dockerignore` and `tests/test_container_files.py`; move the compose tests and add D6's no-names test.
+8. The missing-file message (D7).
 
 ### Special Considerations
 

@@ -16,7 +16,7 @@ projectState: Slices 260 to 264 and 268 to 270 are complete and merged on main. 
   20261209.
 dateCreated: 20261209
 dateUpdated: 20261210
-status: not_started
+status: in_progress
 turns: 38
 promptTokens: 3351409
 cachedTokens: 3187194
@@ -65,12 +65,14 @@ revision_number: 1
 
 ## 0. Setup (effort 1)
 
-- [ ] **0.1 Target, prerequisites and design text**
-  - [ ] Read `cf config get git.integration_branch`; the target is its value, or `main` if empty. `git checkout {target}`. The design and this task file are committed there, with no other uncommitted change
-  - [ ] Confirm: `grep -rn` finds each name in the Context Summary's list; `docker info` succeeds; `curl -s https://pypi.org/pypi/amoeba-ai/json` reports a version
-  - [ ] Update the design text for each difference in the Context Summary, in the section it touches (Component Structure, D1, D2, D4, D5, D6, D7, D8, Implementation Notes). Note each section touched under this task
-  - [ ] Success: the target is checked out and clean apart from the design edits; the design names what this file builds
+- [x] **0.1 Target, prerequisites and design text**
+  - [x] Read `cf config get git.integration_branch`; the target is its value, or `main` if empty. `git checkout {target}`. The design and this task file are committed there, with no other uncommitted change
+  - [x] Confirm: `grep -rn` finds each name in the Context Summary's list; `docker info` succeeds; `curl -s https://pypi.org/pypi/amoeba-ai/json` reports a version
+  - [x] Update the design text for each difference in the Context Summary, in the section it touches (Component Structure, D1, D2, D4, D5, D6, D7, D8, Implementation Notes). Note each section touched under this task
+  - [x] Success: the target is checked out and clean apart from the design edits; the design names what this file builds
   - If a prerequisite is missing, write `BLOCKED: <what is missing>` under this task and stop.
+  - Note: design sections touched: Component Structure, D1, D2, D4, D5, D6, D7, D8, Implementation Notes (Development Approach)
+  - Note: pyproject is at 0.3.4 and PyPI's newest is 0.3.3 (the task file says both 0.3.3); the run against Docker takes RELEASED from PyPI, so nothing changes
 
 **Commit**: `docs: update slice 265 design to match the task breakdown` (a planning commit on the target, before 0.2 branches from it)
 
