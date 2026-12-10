@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-09
+
+### Fixed
+
+- A paused run's question is answered from the agent's whole reply, so options listed before its last lines are no longer cut off. Before, only the last 400 characters reached the answer. Needs Squadron 0.25.5 or later; with an older Squadron the last 400 characters are used as before (#49).
+
 ## [0.3.3] - 2026-12-08
 
 ### Fixed

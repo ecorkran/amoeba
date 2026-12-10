@@ -3,12 +3,17 @@ docType: devlog
 project: amoeba
 layer: project
 dateCreated: 20261009
-dateUpdated: 20261208
+dateUpdated: 20261209
 ---
 
 # Development Log
 
 ---
+
+## 20261209
+
+### Release 0.3.4
+A paused run's question is answered from the agent's whole reply (Squadron 0.25.5's `checkpoint.reply`), not its last 400 characters (#49, in part).
 
 ## 20261208
 
