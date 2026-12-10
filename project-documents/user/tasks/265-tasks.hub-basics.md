@@ -133,16 +133,16 @@ revision_number: 1
 
 **Commit**: `refactor: extract a text key-adder from fill_missing_keys`
 
-- [ ] **2.3 `hub/hub_config.py`: text functions**
-  - [ ] `hub_config_from_text(path, text) -> HubConfig`, raising `HubConfigError` as `load_hub_config` does. `load_hub_config` reads with `read_config_text(path, kind="hub config")` inside its existing `try`, so a read failure is still `HubConfigError`, then calls `hub_config_from_text`
-  - [ ] `hub_example_text()` reads `hub.yaml.example` with `importlib.resources`; `fill_missing_hub_keys(path, text)` calls `filled_text` with `HubConfig.model_fields`, the example's values without `address` and `backup_dir`, and `hub_config_from_text`
-  - [ ] `set_address(text, address) -> str`: the value is written as a YAML scalar (`yaml.safe_dump`'d, so a value needing quotes is quoted); replaces the value on the top-level `address:` line whatever its spacing (`address : x`), keeping a trailing comment; appends `address: <value>` when there is no such line. Indented `address:` lines are not top-level
-  - [ ] Success: `tests/hub/test_hub_config.py` passes unchanged
+- [x] **2.3 `hub/hub_config.py`: text functions**
+  - [x] `hub_config_from_text(path, text) -> HubConfig`, raising `HubConfigError` as `load_hub_config` does. `load_hub_config` reads with `read_config_text(path, kind="hub config")` inside its existing `try`, so a read failure is still `HubConfigError`, then calls `hub_config_from_text`
+  - [x] `hub_example_text()` reads `hub.yaml.example` with `importlib.resources`; `fill_missing_hub_keys(path, text)` calls `filled_text` with `HubConfig.model_fields`, the example's values without `address` and `backup_dir`, and `hub_config_from_text`
+  - [x] `set_address(text, address) -> str`: the value is written as a YAML scalar (`yaml.safe_dump`'d, so a value needing quotes is quoted); replaces the value on the top-level `address:` line whatever its spacing (`address : x`), keeping a trailing comment; appends `address: <value>` when there is no such line. Indented `address:` lines are not top-level
+  - [x] Success: `tests/hub/test_hub_config.py` passes unchanged
 
-- [ ] **2.4 Tests for 2.3** (in `tests/hub/test_hub_config.py`)
-  - [ ] D1 test cases on `set_address`: odd spacing, a trailing comment, no line (appended); only the value changes, comments elsewhere kept
-  - [ ] `fill_missing_hub_keys`: lacking `invite_minutes` appends the example's value and the result loads; lacking `address` or `backup_dir` is not filled (the "no example" error names it); an unknown key raises naming the file and the key
-  - [ ] Success: checks pass
+- [x] **2.4 Tests for 2.3** (in `tests/hub/test_hub_config.py`)
+  - [x] D1 test cases on `set_address`: odd spacing, a trailing comment, no line (appended); only the value changes, comments elsewhere kept
+  - [x] `fill_missing_hub_keys`: lacking `invite_minutes` appends the example's value and the result loads; lacking `address` or `backup_dir` is not filled (the "no example" error names it); an unknown key raises naming the file and the key
+  - [x] Success: checks pass
 
 **Commit**: `feat: add hub.yaml text functions for hub init`
 
