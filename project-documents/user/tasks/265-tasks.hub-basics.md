@@ -148,25 +148,27 @@ revision_number: 1
 
 ## 3. The two templates and the compose reader (D1, D2; effort 3)
 
-- [ ] **3.1 Templates as package files**
-  - [ ] `hub/hub.Dockerfile`: `python:3.13-slim`; `ARG AMOEBA_VERSION`; `pip install amoeba-ai==${AMOEBA_VERSION}`; makes `/home/amoeba`, `/home/amoeba/.config/amoeba`, `/home/amoeba/.local/state/amoeba` and `/backups` writable by any user; `ENV PYTHONUNBUFFERED=1`; `ENTRYPOINT ["amoeba", "hub", "serve"]`. It copies nothing. Static: the version comes from the build argument
-  - [ ] `hub/hub.compose.yaml`: project `name: amoeba`; one service `hub` with `build` (context `.`, `dockerfile: Dockerfile`, and `args` in the mapping form, `AMOEBA_VERSION: "<version>"`), `image: amoeba-hub`, one `ports` entry, mounts `./config:/home/amoeba/.config/amoeba`, `./state:/home/amoeba/.local/state/amoeba` and `<backups source>:<backup_dir>`, `user: "<uid>:<gid>"`, `environment: HOME=/home/amoeba`, `restart: always`. Named placeholders for the version, published port, container port, backups source, container backups path, uid and gid
-  - [ ] Both start with the generated-file comment (written by `amoeba hub init`; an edit is lost at the next run). The compose comment also gives the two restore commands from `docker/compose.example.yaml` and that `--from-backup` is never added to the file
-  - [ ] Add both to `artifacts` in `pyproject.toml`
-  - [ ] Success: `uv build --wheel` holds both
+- [x] **3.1 Templates as package files**
+  - [x] `hub/hub.Dockerfile`: `python:3.13-slim`; `ARG AMOEBA_VERSION`; `pip install amoeba-ai==${AMOEBA_VERSION}`; makes `/home/amoeba`, `/home/amoeba/.config/amoeba`, `/home/amoeba/.local/state/amoeba` and `/backups` writable by any user; `ENV PYTHONUNBUFFERED=1`; `ENTRYPOINT ["amoeba", "hub", "serve"]`. It copies nothing. Static: the version comes from the build argument
+  - [x] `hub/hub.compose.yaml`: project `name: amoeba`; one service `hub` with `build` (context `.`, `dockerfile: Dockerfile`, and `args` in the mapping form, `AMOEBA_VERSION: "<version>"`), `image: amoeba-hub`, one `ports` entry, mounts `./config:/home/amoeba/.config/amoeba`, `./state:/home/amoeba/.local/state/amoeba` and `<backups source>:<backup_dir>`, `user: "<uid>:<gid>"`, `environment: HOME=/home/amoeba`, `restart: always`. Named placeholders for the version, published port, container port, backups source, container backups path, uid and gid
+  - [x] Both start with the generated-file comment (written by `amoeba hub init`; an edit is lost at the next run). The compose comment also gives the two restore commands from `docker/compose.example.yaml` and that `--from-backup` is never added to the file
+  - [x] Add both to `artifacts` in `pyproject.toml`
+  - [x] Success: `uv build --wheel` holds both
+  - Note: the generated-file comment is one constant, init_files.GENERATED_HEADER, put in front of each template when it is rendered, so .dockerignore shares it
 
-- [ ] **3.2 `hub/init_files.py`**
-  - [ ] `backups_source(path, text, backup_dir) -> str | None`: parses `compose.yaml`; returns the source of the short-form volume (`source:target[:mode]`) under `services.hub.volumes` whose target is `backup_dir`, as written (a leading `~` kept), or `None` when no mount targets it. Raises `ComposeFileError` (defined in `init_files.py`, which imports nothing from `hub/init.py`) naming the file for text that is not YAML, no `services.hub`, or a volume in the mapping form; `hub/init.py` turns it into a problem
-  - [ ] `render_compose(version, published_port, container_port, backups_source, backup_dir, uid, gid) -> str` and `dockerfile_text() -> str`, reading the templates with `importlib.resources`
-  - [ ] Success: the rendered compose parses as YAML with the values given
+- [x] **3.2 `hub/init_files.py`**
+  - [x] `backups_source(path, text, backup_dir) -> str | None`: parses `compose.yaml`; returns the source of the short-form volume (`source:target[:mode]`) under `services.hub.volumes` whose target is `backup_dir`, as written (a leading `~` kept), or `None` when no mount targets it. Raises `ComposeFileError` (defined in `init_files.py`, which imports nothing from `hub/init.py`) naming the file for text that is not YAML, no `services.hub`, or a volume in the mapping form; `hub/init.py` turns it into a problem
+  - [x] `render_compose(version, published_port, container_port, backups_source, backup_dir, uid, gid) -> str` and `dockerfile_text() -> str`, reading the templates with `importlib.resources`
+  - [x] Success: the rendered compose parses as YAML with the values given
+  - Note: a named volume or a variable as a source counts as another volume form (a generated file could not declare it); a literal $ is written $$ and read back as $
 
-- [ ] **3.3 Tests: `tests/hub/test_init_files.py` and `tests/hub/fixtures/script_made_compose.yaml`**
-  - [ ] The fixture is the current text of `docker/compose.example.yaml`, as the script copies it
-  - [ ] The fixture's source `~/amoeba-hub/backups` is kept as written; the fixture with the backups line changed to another path keeps that path; not YAML, no `services.hub`, a mapping-form volume each raise naming the file; no mount at `backup_dir` returns `None`
-  - [ ] The rendered compose: one service `hub`, the three mounts, the ports entry `"<P>:<port>"` for 8443 and for 18443 with `port: 8443`, `user`, `HOME`, `restart: always`, the version argument, both restore commands in the comment, no `--from-backup` outside the comment, and `build.args` a mapping whose `AMOEBA_VERSION` is the version given
-  - [ ] The Dockerfile text: the exec-form entry point `["amoeba", "hub", "serve"]`, `pip install amoeba-ai==${AMOEBA_VERSION}`, no `COPY`, no `VOLUME` (compose names all three mounts), the four directories made writable, `PYTHONUNBUFFERED=1`; neither the Dockerfile nor the compose text sets `AMOEBA_HOME`
-  - [ ] `tests/test_wheel_contents.py` gains both template names in its asserted list
-  - [ ] Success: checks pass
+- [x] **3.3 Tests: `tests/hub/test_init_files.py` and `tests/hub/fixtures/script_made_compose.yaml`**
+  - [x] The fixture is the current text of `docker/compose.example.yaml`, as the script copies it
+  - [x] The fixture's source `~/amoeba-hub/backups` is kept as written; the fixture with the backups line changed to another path keeps that path; not YAML, no `services.hub`, a mapping-form volume each raise naming the file; no mount at `backup_dir` returns `None`
+  - [x] The rendered compose: one service `hub`, the three mounts, the ports entry `"<P>:<port>"` for 8443 and for 18443 with `port: 8443`, `user`, `HOME`, `restart: always`, the version argument, both restore commands in the comment, no `--from-backup` outside the comment, and `build.args` a mapping whose `AMOEBA_VERSION` is the version given
+  - [x] The Dockerfile text: the exec-form entry point `["amoeba", "hub", "serve"]`, `pip install amoeba-ai==${AMOEBA_VERSION}`, no `COPY`, no `VOLUME` (compose names all three mounts), the four directories made writable, `PYTHONUNBUFFERED=1`; neither the Dockerfile nor the compose text sets `AMOEBA_HOME`
+  - [x] `tests/test_wheel_contents.py` gains both template names in its asserted list
+  - [x] Success: checks pass
 
 **Commit**: `feat: add the hub image and compose templates and the compose reader`
 

@@ -1,0 +1,35 @@
+#
+# The Amoeba hub. Run `docker compose up -d --build` in this directory. `restart:
+# always` starts the hub at boot and restarts it on failure.
+#
+# RESTORING a backup is one start, run by hand, with the service stopped:
+#   docker compose stop
+#   docker compose run --rm --service-ports hub --from-backup /backups/timed/<stamp>
+# When that start prints its serving line the restore is done and the hub is serving.
+# Stop it, then `docker compose up -d`.
+#
+# Never add `--from-backup` to this file: after the restore the state directory holds
+# a working hub, so every restart with the flag would be refused, and under
+# `restart: always` that repeats until the flag is taken out.
+
+# The project name, so the container is `amoeba-hub-1` wherever this directory is.
+name: amoeba
+
+services:
+  hub:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        AMOEBA_VERSION: "$version"
+    image: amoeba-hub
+    ports:
+      - "$published_port:$container_port"
+    volumes:
+      - ./config:/home/amoeba/.config/amoeba
+      - ./state:/home/amoeba/.local/state/amoeba
+      - "$backups_mount"
+    user: "$uid:$gid"
+    environment:
+      HOME: /home/amoeba
+    restart: always

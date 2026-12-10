@@ -33,6 +33,8 @@ artifacts = [
     "src/amoeba/operations/stand_in_instructions.md",
     "src/amoeba/store/schema/*.sql",
     "src/amoeba/hub/hub.yaml.example",
+    "src/amoeba/hub/hub.Dockerfile",
+    "src/amoeba/hub/hub.compose.yaml",
 ]
 
 [dependency-groups]
