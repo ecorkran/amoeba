@@ -206,7 +206,7 @@ def _source_in_compose(path: Path, backup_dir: str | None) -> str | None:
     if text is None:
         return None
     # With no valid hub.yaml there is no mount to look for; the reading still counts.
-    return backups_source(path, text, backup_dir or "")
+    return backups_source(path, text, backup_dir)
 
 
 def _resolve_backups(

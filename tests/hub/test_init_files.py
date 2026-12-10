@@ -62,6 +62,12 @@ def test_no_mount_at_the_backup_dir_is_none() -> None:
     assert backups_source(COMPOSE_PATH, SCRIPT_MADE, "/elsewhere") is None
 
 
+def test_with_no_backup_dir_no_mount_matches() -> None:
+    text = SCRIPT_MADE.replace(SCRIPT_BACKUPS_LINE, "/mnt/disk:.")
+
+    assert backups_source(COMPOSE_PATH, text, None) is None
+
+
 @pytest.mark.parametrize(
     "text",
     [
@@ -134,10 +140,11 @@ def test_the_dockerfile_installs_the_release_and_copies_nothing() -> None:
     assert "ARG AMOEBA_VERSION" in lines
     assert json.loads(entry.removeprefix("ENTRYPOINT ")) == ["amoeba", "hub", "serve"]
     assert "pip install amoeba-ai==${AMOEBA_VERSION}" in text
-    assert not any(line.startswith(("COPY", "ADD", "VOLUME", "USER")) for line in lines)
+    assert not any(line.startswith(("COPY", "ADD", "VOLUME")) for line in lines)
     for directory in ("/home/amoeba", CONFIG_TARGET, STATE_TARGET, "/backups"):
         assert directory in text
-    assert "chmod -R 0777 /home/amoeba /backups" in text
+    assert "USER 1000:1000" in lines
+    assert "chmod" not in text
     assert "ENV PYTHONUNBUFFERED=1" in lines
 
 

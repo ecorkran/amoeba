@@ -495,6 +495,19 @@ def _status_and_tool_failures(steps: Steps, joined_as: str | None) -> list[str]:
     return failures
 
 
+def _put_back[T](what: str, put_back: Callable[[], T]) -> T:
+    """Run ``put_back`` after the failure ``what``; if it fails too, report both."""
+    try:
+        return put_back()
+    except Exception as error:  # noqa: BLE001 - the update's process boundary: whatever
+        # stops the put-back, the report must still name the failure before it.
+        logger.exception("putting the previous version back failed")
+        raise UpdateError(
+            f"{what}; and the previous version could not be put back: {error}. "
+            "The installed version is unknown"
+        ) from error
+
+
 def update(version: str, previous: str, steps: Steps, now: datetime) -> list[str]:
     """Run the update; returns the config keys added. Restores on a failed check, and
     on anything that goes wrong after the install."""
@@ -523,13 +536,13 @@ def update(version: str, previous: str, steps: Steps, now: datetime) -> list[str
         # caught, which is the killed update the next run recovers from (#45). The
         # traceback is logged first: the `UpdateError` carries only the message.
         logger.exception("the update failed after the install")
-        restored = restore(backup, steps)
-        raise UpdateError(
-            f"{type(error).__name__} after the install: {error}; restored {restored}"
-        ) from error
+        what = f"{type(error).__name__} after the install: {error}"
+        restored = _put_back(what, lambda: restore(backup, steps))
+        raise UpdateError(f"{what}; restored {restored}") from error
     if failures:
-        restored = restore(backup, steps)
-        raise UpdateError(f"read-back failed {failures}; restored {restored}")
+        what = f"read-back failed {failures}"
+        restored = _put_back(what, lambda: restore(backup, steps))
+        raise UpdateError(f"{what}; restored {restored}")
     for old in backups_root().iterdir():
         if old.is_dir() and old != backup:
             shutil.rmtree(old)
@@ -544,7 +557,7 @@ def hub_update_advice() -> str:
 def _put_joined_back(previous: str, what: str, steps: Steps) -> UpdateError:
     """Reinstall ``previous``; the error to raise, which names a hub that must be
     updated first."""
-    steps.install(restore_spec(previous))
+    _put_back(what, lambda: steps.install(restore_spec(previous)))
     record_installed(previous)
     outcome = steps.hub_version()
     message = f"{what}; reinstalled {previous}"

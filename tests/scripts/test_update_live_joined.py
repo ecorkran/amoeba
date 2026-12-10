@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import subprocess
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -48,7 +48,7 @@ class JoinedSteps:
     migrate: Callable[[], None] = lambda: None
     installed: list[str] = field(default_factory=list[str])
 
-    def steps(self) -> object:
+    def steps(self) -> Any:
         return update_live.Steps(
             install=self.installed.append,
             migrate=self.migrate,
@@ -218,6 +218,22 @@ def test_a_failed_read_back_reinstalls_the_previous_version(
     assert "tools differ" in err
     assert f"reinstalled {PREVIOUS}" in err
     assert "Update the hub first" not in err
+
+
+def test_a_failed_reinstall_is_reported_with_the_failure_before_it(
+    joined: Path,
+) -> None:
+    def install(spec: str) -> None:
+        if spec == update_live.restore_spec(PREVIOUS):
+            raise update_live.UpdateError("uv could not install it")
+
+    steps = replace(JoinedSteps(tools=set()).steps(), install=install)
+
+    with pytest.raises(update_live.UpdateError) as raised:
+        update_live.update_joined(VERSION, PREVIOUS, steps)
+
+    for part in ("tools differ", "uv could not install it", "version is unknown"):
+        assert part in str(raised.value)
 
 
 def test_a_failed_install_reinstalls_the_previous_version(joined: Path) -> None:

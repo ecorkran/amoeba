@@ -155,7 +155,7 @@ What each run does:
 ### D2 — The image
 Status: decided
 
-The generated `Dockerfile` is a `python:3.13-slim` image that runs `pip install amoeba-ai==<version>`, the version being the build argument `AMOEBA_VERSION` from `compose.yaml`. It copies nothing from the hub machine, so the build needs no checkout. It makes `/home/amoeba` and the three mount points (the config directory, the state directory and `/backups`) writable by any user, because the user is chosen by `compose.yaml` and is not known at build time. Its entry point is `amoeba hub serve` in exec form, as 260's is, with `PYTHONUNBUFFERED=1`.
+The generated `Dockerfile` is a `python:3.13-slim` image that runs `pip install amoeba-ai==<version>`, the version being the build argument `AMOEBA_VERSION` from `compose.yaml`. It copies nothing from the hub machine, so the build needs no checkout. It makes `/home/amoeba` and the three mount points (the config directory, the state directory and `/backups`), owned by uid 1000, and sets `USER 1000:1000`, so the image never runs as root. `compose.yaml` replaces that user with the person's, and the three places the hub writes are then their mounted directories, so nothing in the image is world-writable. Its entry point is `amoeba hub serve` in exec form, as 260's is, with `PYTHONUNBUFFERED=1`.
 
 `compose.yaml` holds the project name `amoeba` and one service, `hub`: the build with its version argument, `image: amoeba-hub`, the published port, the three mounts (`./config`, `./state` and the backups directory), the user, `HOME` and `restart: always`. The project name keeps the container `amoeba-hub-1`, the name every command on the page and every `docker exec` the PM already uses.
 
@@ -506,6 +506,7 @@ The live update, joined:
 - Two updates in a row: the second's `joined-previous-version` is the first one's version.
 - An update killed after its install and run again: `joined-previous-version` still names the version from before the first run.
 - A failed read-back: the previous version is reinstalled; exit 1.
+- A failed read-back whose reinstall also fails, joined or not: exit 1 naming both failures and saying the installed version is unknown.
 - A failed read-back where the hub refuses with `door_version`: the message says to update the hub first and gives the three commands.
 - Success with the hub on another version: both versions and the three commands. On the same version: one line. With a hub that gives no `hub_version`: the `version unknown` line and the three commands. With a `hello` that fails: the error's line and no commands.
 - `restore`: the recorded version is reinstalled; a store, a config and a backup set that are there are untouched.

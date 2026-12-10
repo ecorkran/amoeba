@@ -106,15 +106,18 @@ def _source_and_target(path: Path, volume: object) -> tuple[str, str]:
     return source.replace("$$", "$"), target.replace("$$", "$")
 
 
-def backups_source(path: Path, text: str, backup_dir: str) -> str | None:
+def backups_source(path: Path, text: str, backup_dir: str | None) -> str | None:
     """The source of the mount at ``backup_dir`` in the compose ``text``, as written
-    (a leading ``~`` kept), or ``None`` when nothing is mounted there.
+    (a leading ``~`` kept), or ``None`` when nothing is mounted there. With no
+    ``backup_dir`` the text is only checked, and the answer is ``None``.
 
     Raises:
         ComposeFileError: The text is not YAML, has no ``services.hub``, or has a
             volume in another form.
     """
     mounts = [_source_and_target(path, volume) for volume in _hub_volumes(path, text)]
+    if backup_dir is None:
+        return None
     wanted = PurePosixPath(backup_dir)
     return next(
         (source for source, target in mounts if PurePosixPath(target) == wanted), None

@@ -142,7 +142,7 @@ class FakeSteps:
         self.patch: pytest.MonkeyPatch | None = None
         self.hub: HubVersionOutcome = NotJoined()
 
-    def steps(self) -> object:
+    def steps(self) -> Any:
         return update_live.Steps(
             install=self.installed.append,
             migrate=self._migrate,

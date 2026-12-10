@@ -5,10 +5,11 @@ FROM python:3.13-slim
 ARG AMOEBA_VERSION
 RUN pip install amoeba-ai==${AMOEBA_VERSION} --no-cache-dir
 
-# compose.yaml chooses the user, which is not known here: the home and the three mount
-# points are writable by any user.
+# compose.yaml chooses the user, and mounts a directory of that user's at each of the
+# three places the hub writes. Without it the image runs as 1000, never as root.
 RUN mkdir -p /home/amoeba/.config/amoeba /home/amoeba/.local/state/amoeba /backups \
-    && chmod -R 0777 /home/amoeba /backups
+    && chown -R 1000:1000 /home/amoeba /backups
+USER 1000:1000
 
 # Stderr lines (the serving line, a start-up failure) show up in the log at once.
 ENV PYTHONUNBUFFERED=1

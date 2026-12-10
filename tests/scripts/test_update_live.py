@@ -5,6 +5,7 @@ from __future__ import annotations
 import sqlite3
 import subprocess
 from contextlib import closing
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -136,6 +137,21 @@ def test_missing_mcp_tools_fail_the_read_back(live: Path) -> None:
     with pytest.raises(update_live.UpdateError, match="tools differ"):
         update_live.update(VERSION, PREVIOUS, fake.steps(), NOW)
     assert fake.installed[-1] == update_live.restore_spec(PREVIOUS)
+
+
+def test_a_failed_restore_is_reported_with_the_failure_before_it(live: Path) -> None:
+    def install(spec: str) -> None:
+        if spec == update_live.restore_spec(PREVIOUS):
+            raise update_live.UpdateError("uv could not install it")
+
+    fake = FakeSteps(tools=ALL_TOOLS - {OperationName.STATUS.value})
+    steps = replace(fake.steps(), install=install)
+
+    with pytest.raises(update_live.UpdateError) as raised:
+        update_live.update(VERSION, PREVIOUS, steps, NOW)
+
+    for part in ("tools differ", "uv could not install it", "version is unknown"):
+        assert part in str(raised.value)
 
 
 def test_restore_puts_the_newest_backup_back(live: Path) -> None:
