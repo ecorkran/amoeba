@@ -19,6 +19,7 @@ from store.seed import insert_member, insert_program
 from store_open import open_local_store
 from user_configs import example_config_text
 
+from amoeba.client.hub_version import HubVersionOutcome, NotJoined
 from amoeba.config.home import config_path, state_layout, store_path
 from amoeba.operations.names import OperationName
 from amoeba.operations.runs_document import RunsDocument
@@ -139,6 +140,7 @@ class FakeSteps:
         self.stub_projects: list[dict[str, str]] = []
         self.bin_dir: Path | None = None
         self.patch: pytest.MonkeyPatch | None = None
+        self.hub: HubVersionOutcome = NotJoined()
 
     def steps(self) -> object:
         return update_live.Steps(
@@ -147,6 +149,7 @@ class FakeSteps:
             cf_projects=lambda: self.cf_ids,
             list_tools=lambda: self.tools,
             status=fake_status,
+            hub_version=lambda: self.hub,
         )
 
     def _migrate(self) -> None:

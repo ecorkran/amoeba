@@ -33,6 +33,7 @@ from update_live_support import (
 )
 from user_configs import example_config_text
 
+from amoeba.client.hub_version import NotJoined
 from amoeba.config.home import config_path, store_path
 from amoeba.operations.names import OperationName
 from amoeba.store.migrations import EXPECTED_SCHEMA_VERSION
@@ -115,6 +116,7 @@ def test_a_failed_read_back_restores_store_config_and_tool(live: Path) -> None:
         cf_projects=set,
         list_tools=lambda: ALL_TOOLS,
         status=fake_status,
+        hub_version=NotJoined,
     )
     with pytest.raises(update_live.UpdateError, match="members 1 != 2"):
         update_live.update(VERSION, PREVIOUS, steps, NOW)
@@ -300,28 +302,6 @@ def test_a_joined_machine_missing_from_status_fails(live: Path) -> None:
     assert "lack 'anemone'" in failures[0]
 
 
-def test_a_joined_machines_closed_local_store_is_not_read_back(
-    live: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The hub holds its records: the store it handed over is not what was updated."""
-    join_as("anemone")
-
-    def never(expected_members: int, cf_projects: set[str]) -> list[str]:
-        raise AssertionError("a joined machine's local store is not read back")
-
-    monkeypatch.setattr(update_live, "check_store", never)
-    installed: list[str] = []
-    steps = update_live.Steps(
-        install=installed.append,
-        migrate=lambda: None,  # `amoeba list` goes to the hub, not the local store
-        cf_projects=set,
-        list_tools=lambda: ALL_TOOLS,
-        status=lambda: status_document("anemone"),
-    )
-
-    assert update_live.update(VERSION, PREVIOUS, steps, NOW) == []
-
-
 def test_a_machine_that_is_not_joined_has_no_joined_name(live: Path) -> None:
     assert update_live.joined_machine() is None
 
@@ -348,6 +328,7 @@ def test_a_store_with_no_local_machine_fails_the_read_back(live: Path) -> None:
         cf_projects=set,
         list_tools=lambda: ALL_TOOLS,
         status=fake_status,
+        hub_version=NotJoined,
     )
 
     with pytest.raises(update_live.UpdateError, match="machines holds"):
@@ -432,6 +413,7 @@ def test_a_member_with_no_name_fails_the_read_back(old_live: FakeSteps) -> None:
         cf_projects=set,
         list_tools=lambda: ALL_TOOLS,
         status=fake_status,
+        hub_version=NotJoined,
     )
 
     with pytest.raises(update_live.UpdateError, match="2 members have no name"):
@@ -450,6 +432,7 @@ def test_a_cf_projects_that_raises_restores_the_same_way(old_live: FakeSteps) ->
         cf_projects=cf_down,
         list_tools=lambda: ALL_TOOLS,
         status=fake_status,
+        hub_version=NotJoined,
     )
 
     with pytest.raises(update_live.UpdateError, match="cf could not list"):
@@ -470,6 +453,7 @@ def test_a_list_tools_that_raises_restores_the_same_way(old_live: FakeSteps) -> 
         cf_projects=lambda: old_live.cf_ids,
         list_tools=server_down,
         status=fake_status,
+        hub_version=NotJoined,
     )
 
     with pytest.raises(update_live.UpdateError, match="TimeoutError"):
@@ -493,6 +477,7 @@ def test_a_failed_amoeba_list_restores_the_store_config_and_version_then_a_rerun
         cf_projects=lambda: old_live.cf_ids,
         list_tools=lambda: ALL_TOOLS,
         status=fake_status,
+        hub_version=NotJoined,
     )
 
     with pytest.raises(update_live.UpdateError, match="CalledProcessError") as raised:
@@ -530,6 +515,7 @@ def test_a_killed_update_after_the_migration_keeps_its_backup_on_the_rerun(
         cf_projects=lambda: old_live.cf_ids,
         list_tools=lambda: ALL_TOOLS,
         status=fake_status,
+        hub_version=NotJoined,
     )
 
     with pytest.raises(KeyboardInterrupt):
@@ -562,6 +548,7 @@ def test_a_rerun_after_a_kill_before_the_migration_takes_a_new_backup(
         cf_projects=lambda: old_live.cf_ids,
         list_tools=lambda: ALL_TOOLS,
         status=fake_status,
+        hub_version=NotJoined,
     )
     with pytest.raises(KeyboardInterrupt):
         update_live.update(VERSION, PREVIOUS, killed, NOW)
@@ -605,6 +592,7 @@ def test_main_returns_1_and_says_what_failed_and_which_version_was_restored(
         cf_projects=lambda: old_live.cf_ids,
         list_tools=lambda: ALL_TOOLS,
         status=fake_status,
+        hub_version=NotJoined,
     )
     monkeypatch.setattr(update_live, "PRODUCTION", broken)
     monkeypatch.setattr(update_live, "check_checkout", lambda: VERSION)
@@ -685,6 +673,7 @@ def test_a_failed_read_back_logs_the_traceback(
         cf_projects=lambda: old_live.cf_ids,
         list_tools=lambda: ALL_TOOLS,
         status=fake_status,
+        hub_version=NotJoined,
     )
 
     with pytest.raises(update_live.UpdateError):
@@ -711,6 +700,7 @@ def test_a_failed_install_puts_the_config_back_and_the_store_is_untouched(
         cf_projects=lambda: old_live.cf_ids,
         list_tools=lambda: ALL_TOOLS,
         status=fake_status,
+        hub_version=NotJoined,
     )
 
     with pytest.raises(update_live.UpdateError, match="uv could not install"):

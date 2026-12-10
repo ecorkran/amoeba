@@ -237,28 +237,30 @@ revision_number: 1
 
 **Commit**: `test: extract the live update's test support`
 
-- [ ] **6.2 `Steps.hub_version` and the installed version**
-  - [ ] `Steps` gains `hub_version: Callable[[], HubVersionOutcome]`; `PRODUCTION` binds a function that calls `client.hub_version.hub_version(installed_config_home() / CLIENT_FILE_NAME, installed_state_home() / PINNED_CERT_FILE_NAME)` when run, so the homes resolve at call time, never at import
-  - [ ] `installed_version()` returns the first line of `amoeba --version`
-  - [ ] Mechanical: every `Steps(...)` built in the tests (13 today: `FakeSteps.steps()` and 12 direct ones) passes a fake `hub_version`
-  - [ ] Extract `_status_and_tool_failures(steps, joined_as)` (status check and tool list) from `_read_back`, which calls it; behavior unchanged
+- [x] **6.2 `Steps.hub_version` and the installed version**
+  - [x] `Steps` gains `hub_version: Callable[[], HubVersionOutcome]`; `PRODUCTION` binds a function that calls `client.hub_version.hub_version(installed_config_home() / CLIENT_FILE_NAME, installed_state_home() / PINNED_CERT_FILE_NAME)` when run, so the homes resolve at call time, never at import
+  - [x] `installed_version()` returns the first line of `amoeba --version`
+  - [x] Mechanical: every `Steps(...)` built in the tests (13 today: `FakeSteps.steps()` and 12 direct ones) passes a fake `hub_version`
+  - [x] Extract `_status_and_tool_failures(steps, joined_as)` (status check and tool list) from `_read_back`, which calls it; behavior unchanged
 
-- [ ] **6.3 The joined update**
-  - [ ] `JOINED_PREVIOUS_VERSION: Final = "joined-previous-version"`. Small functions beside `update` and `restore`, not branches inside them (D8 file-size note)
-  - [ ] `update_joined(version, previous, steps)`: makes `backups_root()` when missing; writes `previous` to `joined-previous-version`, and to `installed-version` when no record exists; installs `install_spec(version)`; reads back with `steps.migrate` then `_status_and_tool_failures(steps, joined_as)`. No local store opened, no `config.yaml` read, no backup set read, written or deleted
-  - [ ] A failed install or read-back: install `restore_spec(previous)`, `record_installed(previous)`, then `steps.hub_version()`; raise `UpdateError` saying what failed, and when the outcome is refused with `RefusalCode.DOOR_VERSION`, that the hub must be updated first, with the three hub commands
-  - [ ] Success: `record_installed(version)` last; returns the hub outcome for `main`
+- [x] **6.3 The joined update**
+  - [x] `JOINED_PREVIOUS_VERSION: Final = "joined-previous-version"`. Small functions beside `update` and `restore`, not branches inside them (D8 file-size note)
+  - [x] `update_joined(version, previous, steps)`: makes `backups_root()` when missing; writes `previous` to `joined-previous-version`, and to `installed-version` when no record exists; installs `install_spec(version)`; reads back with `steps.migrate` then `_status_and_tool_failures(steps, joined_as)`. No local store opened, no `config.yaml` read, no backup set read, written or deleted
+  - [x] A failed install or read-back: install `restore_spec(previous)`, `record_installed(previous)`, then `steps.hub_version()`; raise `UpdateError` saying what failed, and when the outcome is refused with `RefusalCode.DOOR_VERSION`, that the hub must be updated first, with the three hub commands
+  - [x] Success: `record_installed(version)` last; returns the hub outcome for `main`
 
-- [ ] **6.4 The joined restore and `main`**
-  - [ ] `restore_joined(steps)`: reads `joined-previous-version`; none is `UpdateError` saying there is no update to undo, nothing installed; else installs `restore_spec` of it and records it. Nothing else
-  - [ ] `main`: `joined_machine()` decides. Joined `update`: previous from the same chain (`--previous`, `recorded_version()`, `installed_version()`), `update_joined`, then print the client's version and `hub_version_line`; when the hub's version differs or is unknown, add the three hub commands. Then `install_hooks()` as today. Joined `restore`: `restore_joined`. Not joined: both commands as today
-  - [ ] Update the module docstring for the joined path
-  - [ ] Success: `tests/scripts/test_update_live.py` passes, its one joined `update()` test aside (6.5)
+- [x] **6.4 The joined restore and `main`**
+  - [x] `restore_joined(steps)`: reads `joined-previous-version`; none is `UpdateError` saying there is no update to undo, nothing installed; else installs `restore_spec` of it and records it. Nothing else
+  - [x] `main`: `joined_machine()` decides. Joined `update`: previous from the same chain (`--previous`, `recorded_version()`, `installed_version()`), `update_joined`, then print the client's version and `hub_version_line`; when the hub's version differs or is unknown, add the three hub commands. Then `install_hooks()` as today. Joined `restore`: `restore_joined`. Not joined: both commands as today
+  - [x] Update the module docstring for the joined path
+  - [x] Success: `tests/scripts/test_update_live.py` passes, its one joined `update()` test aside (6.5)
+  - Note: a hub version that could not be had counts as unknown, so the three commands are printed for it too.
 
-- [ ] **6.5 Tests: `tests/scripts/test_update_live_joined.py`**
-  - [ ] Rewrite `test_a_joined_machines_closed_local_store_is_not_read_back` for `update_joined` and move it here; note it under this task
-  - [ ] D5 live update, joined test cases: no store and no config (neither opened or made); `main(["update"])` with `install_hooks` running `amoeba.cli.main.main(["init"])` in-process and no `config.yaml` made; a config lacking a key unchanged; no backups directory (made); `joined-previous-version` written and no backup set, a pre-join set untouched; two updates in a row; an update killed after its install (the fake `migrate` raises `KeyboardInterrupt`) and run again, both with and without an `installed-version` record before the first run; a failed read-back (previous reinstalled, exit 1); a failed read-back with a `door_version` refusal (hub first, three commands); success with the hub on another version, the same version, and no `hub_version`; `restore` (reinstalled, store, config and set untouched); `restore` with no file (exit 1, nothing installed); not joined with a leftover `joined-previous-version` (today's behavior); `installed_version()` on two lines of output (patched `subprocess.run`)
-  - [ ] Success: checks pass
+- [x] **6.5 Tests: `tests/scripts/test_update_live_joined.py`**
+  - [x] Rewrite `test_a_joined_machines_closed_local_store_is_not_read_back` for `update_joined` and move it here; note it under this task
+  - [x] D5 live update, joined test cases: no store and no config (neither opened or made); `main(["update"])` with `install_hooks` running `amoeba.cli.main.main(["init"])` in-process and no `config.yaml` made; a config lacking a key unchanged; no backups directory (made); `joined-previous-version` written and no backup set, a pre-join set untouched; two updates in a row; an update killed after its install (the fake `migrate` raises `KeyboardInterrupt`) and run again, both with and without an `installed-version` record before the first run; a failed read-back (previous reinstalled, exit 1); a failed read-back with a `door_version` refusal (hub first, three commands); success with the hub on another version, the same version, and no `hub_version`; `restore` (reinstalled, store, config and set untouched); `restore` with no file (exit 1, nothing installed); not joined with a leftover `joined-previous-version` (today's behavior); `installed_version()` on two lines of output (patched `subprocess.run`)
+  - [x] Success: checks pass
+  - Note: `test_a_joined_machines_closed_local_store_is_not_read_back` rewritten for `update_joined` and moved to `test_update_live_joined.py`.
 
 **Commit**: `feat: update a joined machine without its local store or config`
 
