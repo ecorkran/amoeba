@@ -121,14 +121,15 @@ revision_number: 1
 
 ## 2. Config keys from text (D1; effort 2)
 
-- [ ] **2.1 The text key-adder in `config/starter.py`**
-  - [ ] Extract the middle of `fill_missing_keys` into `filled_text(path, text, required, values, validate) -> tuple[str, list[str]]`: `required` is the key names, `values` the example values, `validate(path, text)` the validator. It keeps `_holds_no_keys`, the "lacks [...] and there is no example" error, appending after the existing text, and validating the result. It writes nothing; `path` only names the file in messages
-  - [ ] `fill_missing_keys(path, values)` becomes read, `filled_text(..., UserConfig.model_fields, values, user_config_from_text)`, and `_write` only when keys were added. Its behavior and docstring contract do not change
-  - [ ] Success: `tests/cli/test_init_command.py` and `tests/scripts/test_update_live.py` pass unchanged
+- [x] **2.1 The text key-adder in `config/starter.py`**
+  - [x] Extract the middle of `fill_missing_keys` into `filled_text(path, text, required, values, validate) -> tuple[str, list[str]]`: `required` is the key names, `values` the example values, `validate(path, text)` the validator. It keeps `_holds_no_keys`, the "lacks [...] and there is no example" error, appending after the existing text, and validating the result. It writes nothing; `path` only names the file in messages
+  - [x] `fill_missing_keys(path, values)` becomes read, `filled_text(..., UserConfig.model_fields, values, user_config_from_text)`, and `_write` only when keys were added. Its behavior and docstring contract do not change
+  - [x] Success: `tests/cli/test_init_command.py` and `tests/scripts/test_update_live.py` pass unchanged
 
-- [ ] **2.2 Tests for `filled_text`** (in the existing starter tests, or `tests/config/test_starter_text.py` if none exist)
-  - [ ] Returns the text unchanged and no keys for a complete text; appends missing keys and keeps comments and order; raises for a key with no example and for a result that does not validate; writes no file
-  - [ ] Success: checks pass
+- [x] **2.2 Tests for `filled_text`** (in the existing starter tests, or `tests/config/test_starter_text.py` if none exist)
+  - [x] Returns the text unchanged and no keys for a complete text; appends missing keys and keeps comments and order; raises for a key with no example and for a result that does not validate; writes no file
+  - [x] Success: checks pass
+  - Note: in tests/config/test_starter_text.py
 
 **Commit**: `refactor: extract a text key-adder from fill_missing_keys`
 

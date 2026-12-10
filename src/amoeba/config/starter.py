@@ -12,6 +12,7 @@ a value that is already in it.
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import Any, Final, cast
 
@@ -66,6 +67,39 @@ def _holds_no_keys(text: str) -> bool:
     return all(not line or line.startswith(COMMENT_MARK) for line in lines)
 
 
+def filled_text(
+    path: Path,
+    text: str,
+    required: Iterable[str],
+    values: Mapping[str, Any],
+    validate: Callable[[Path, str], object],
+) -> tuple[str, list[str]]:
+    """``text`` with each ``required`` key it lacks appended from ``values``.
+
+    The text is only added to, so comments and order are kept. Nothing is written;
+    ``path`` only names the file in messages.
+
+    Returns:
+        The new text (``text`` itself when complete) and the keys added.
+
+    Raises:
+        ConfigError: The text is not a mapping, a missing key has no value in
+            ``values``, or ``validate`` rejects the result.
+    """
+    present = {} if _holds_no_keys(text) else config_document(path, text)
+    missing = [key for key in required if key not in present]
+    unknown = [key for key in missing if key not in values]
+    if unknown:
+        raise ConfigError(f"{path} lacks {unknown} and there is no example for them")
+    if not missing:
+        validate(path, text)
+        return text, []
+    addition = yaml.safe_dump({key: values[key] for key in missing}, sort_keys=False)
+    filled = text + ("" if not text or text.endswith("\n") else "\n") + addition
+    validate(path, filled)
+    return filled, missing
+
+
 def fill_missing_keys(path: Path, values: dict[str, Any]) -> list[str]:
     """Add each required key the config at ``path`` lacks, taken from ``values``.
 
@@ -79,17 +113,13 @@ def fill_missing_keys(path: Path, values: dict[str, Any]) -> list[str]:
         ConfigError: The file is missing, unreadable or cannot be written, a missing
             key has no value in ``values``, or the result is not a valid config.
     """
-    text = read_config_text(path)
-    present = {} if _holds_no_keys(text) else config_document(path, text)
-    missing = [key for key in UserConfig.model_fields if key not in present]
-    unknown = [key for key in missing if key not in values]
-    if unknown:
-        raise ConfigError(f"{path} lacks {unknown} and there is no example for them")
-    if not missing:
-        user_config_from_text(path, text)
-        return []
-    addition = yaml.safe_dump({key: values[key] for key in missing}, sort_keys=False)
-    filled = text + ("" if not text or text.endswith("\n") else "\n") + addition
-    user_config_from_text(path, filled)
-    _write(path, filled)
-    return missing
+    filled, added = filled_text(
+        path,
+        read_config_text(path),
+        UserConfig.model_fields,
+        values,
+        user_config_from_text,
+    )
+    if added:
+        _write(path, filled)
+    return added
