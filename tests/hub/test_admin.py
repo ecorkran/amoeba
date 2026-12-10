@@ -18,8 +18,9 @@ from amoeba.cli.hub_commands import hub_config_loader
 from amoeba.cli.main import EXIT_ERROR, EXIT_OK, EXIT_REJECTED, main
 from amoeba.cli.render.registry import render_members
 from amoeba.config.home import StateLayout, layout_under, state_layout
-from amoeba.config.user_config import IMAGE_CONTRACT_DOC, ConfigError
+from amoeba.config.user_config import ConfigError
 from amoeba.hub.admin import machines
+from amoeba.hub.adoption import adoption_paths
 from amoeba.hub.start import prepare_start
 from amoeba.hub.store_open import open_hub_store
 from amoeba.operations.list_registry import members_view
@@ -391,14 +392,15 @@ def test_before_the_first_serve_each_admin_command_fails_and_writes_nothing(
 
 
 def test_a_hub_with_no_config_yaml_is_not_told_to_run_init(tmp_path: Path) -> None:
-    # `amoeba init` fails in a hub home, so the message must point at the contract.
+    # `amoeba init` fails in a hub home, so the message names `amoeba hub init`.
     layout = layout_under(tmp_path, tmp_path, None)
 
     with pytest.raises(ConfigError) as raised:
         hub_config_loader(layout)()
 
     assert "amoeba init" not in str(raised.value)
-    assert IMAGE_CONTRACT_DOC in str(raised.value)
+    assert str(adoption_paths(layout).config_path) in str(raised.value)
+    assert "amoeba hub init" in str(raised.value)
 
 
 ADMIN_COMMANDS = [

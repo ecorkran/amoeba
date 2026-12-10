@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from amoeba.config.user_config import IMAGE_CONTRACT_DOC, ConfigError
+from amoeba.config.user_config import ConfigError
 from amoeba.hub import hub_config
 from amoeba.hub.hub_config import (
     HubConfig,
@@ -113,9 +113,7 @@ def test_a_missing_file_is_a_hub_config_error_naming_it(tmp_path: Path) -> None:
 
     assert str(path) in str(raised.value)
     assert isinstance(raised.value, ConfigError)
-    # Inside the hub image there is no docs/ directory: the message names where the
-    # contract is there.
-    assert IMAGE_CONTRACT_DOC in str(raised.value)
+    assert "amoeba hub init" in str(raised.value)
 
 
 def test_a_file_that_is_not_a_mapping_fails(tmp_path: Path) -> None:

@@ -152,8 +152,7 @@ listed in one pass.
 | `hub_logs_kept` | integer, at least 2 | Log files kept, counting the current one |
 | `invite_minutes` | number, above 0 | How long a join code made by `amoeba hub invite` waits before it ends (example: 10) |
 
-A complete example ships in the wheel as `amoeba/hub/hub.yaml.example`, and in the
-container image at `/usr/share/amoeba/hub.yaml.example`.
+A complete example ships in the wheel as `amoeba/hub/hub.yaml.example`.
 
 ### `client.yaml`
 

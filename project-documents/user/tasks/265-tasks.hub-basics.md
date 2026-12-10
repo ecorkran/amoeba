@@ -313,15 +313,17 @@ No commit here: 7.1's notes go in the next commit.
 
 ## 10. The hub's missing-file message, and final validation (D7; effort 2)
 
-- [ ] **10.1 The message**
-  - [ ] `config/user_config.py::_missing_file` for a hub's file: `no <kind> at <path>; run \`amoeba hub init\` on the hub machine to write it`. Delete `IMAGE_CONTRACT_DOC` and its comment
-  - [ ] Delete the clause `or /usr/share/amoeba/config-contract.md in the hub image` from `hub/hub.yaml.example`'s header, keeping its `docs/config-contract.md` pointer, and the container-image clause from `docs/config-contract.md` ("and in the container image at ...")
-  - [ ] `tests/hub/test_admin.py` and `tests/hub/test_hub_config.py`: drop the import; the two assertions check for `amoeba hub init` (D7 reverses what they pinned; note both under this task)
-- [ ] **10.2 Tests**: a missing `hub.yaml` and a missing hub `config.yaml` each name the path and `amoeba hub init`; the user config's message still says `amoeba init`; `git grep -n "usr/share/amoeba" -- src tests docs ':!tests/hub/fixtures'` prints nothing (the 3.3 fixture is the old file's text)
-- [ ] **10.3 Final validation**
-  - [ ] The design's two test commands pass (`uv run pytest tests/hub/test_hub_init.py tests/cli/test_version_cli.py tests/cli/test_init_command.py tests/scripts tests/test_contract_docs.py`, then `uv run pytest`)
-  - [ ] Checks pass; `tests/test_wheel_contents.py` passes (both templates in the wheel)
-  - [ ] Confirm the checks that 1.5, 4.4 to 4.6, 5.2, 6.5, 7.1, 8.4 and 9.3 record all passed; no `~/amoeba-hub` in the real home and no `amoeba-hub` image or container was left by this slice
-- [ ] Success: checks pass; `git status` is clean after the commit below
+- [x] **10.1 The message**
+  - [x] `config/user_config.py::_missing_file` for a hub's file: `no <kind> at <path>; run \`amoeba hub init\` on the hub machine to write it`. Delete `IMAGE_CONTRACT_DOC` and its comment
+  - [x] Delete the clause `or /usr/share/amoeba/config-contract.md in the hub image` from `hub/hub.yaml.example`'s header, keeping its `docs/config-contract.md` pointer, and the container-image clause from `docs/config-contract.md` ("and in the container image at ...")
+  - [x] `tests/hub/test_admin.py` and `tests/hub/test_hub_config.py`: drop the import; the two assertions check for `amoeba hub init` (D7 reverses what they pinned; note both under this task)
+  - Note: `CONTRACT_DOC` had no other user once the message changed and went with `IMAGE_CONTRACT_DOC`. D7 reverses what the two assertions in `tests/hub/test_admin.py` and `tests/hub/test_hub_config.py` pinned; both now check for `amoeba hub init`.
+- [x] **10.2 Tests**: a missing `hub.yaml` and a missing hub `config.yaml` each name the path and `amoeba hub init`; the user config's message still says `amoeba init`; `git grep -n "usr/share/amoeba" -- src tests docs ':!tests/hub/fixtures'` prints nothing (the 3.3 fixture is the old file's text)
+- [x] **10.3 Final validation**
+  - [x] The design's two test commands pass (`uv run pytest tests/hub/test_hub_init.py tests/cli/test_version_cli.py tests/cli/test_init_command.py tests/scripts tests/test_contract_docs.py`, then `uv run pytest`)
+  - [x] Checks pass; `tests/test_wheel_contents.py` passes (both templates in the wheel)
+  - [x] Confirm the checks that 1.5, 4.4 to 4.6, 5.2, 6.5, 7.1, 8.4 and 9.3 record all passed; no `~/amoeba-hub` in the real home and no `amoeba-hub` image or container was left by this slice
+- [x] Success: checks pass; `git status` is clean after the commit below
+  - Note: full suite 6535 passed; no `~/amoeba-hub`, no container; the one `amoeba-hub` image on the laptop is the 20261123 one that was there before.
 
 **Commit**: `fix: point a hub's missing config at amoeba hub init`
