@@ -14,6 +14,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `amoeba hub init` writes a hub directory (`~/amoeba-hub`): its two config files and the Docker files, with an image built from the release on PyPI, so a hub needs no checkout. Run again, it keeps your configs, adds the keys a release adds and takes over a hub the old set-up script made.
+- On a machine joined to a hub, `amoeba --version` prints a second line with the version the hub runs.
+
+### Changed
+
+- `docs/hub-setup.md` is rewritten around `amoeba hub init`, with updating, going back a version, restoring, moving the hub and taking over an older one.
+- The live update on a joined machine no longer touches a local store or config, and says when the hub needs updating.
+
+### Fixed
+
+- `amoeba init` on a machine joined to a hub writes and checks no local `config.yaml`.
+- A hub missing a config file says to run `amoeba hub init`, instead of naming a document the image no longer holds.
+
+### Removed
+
+- The hub set-up script, the checkout's Dockerfile and the compose example. A hub they set up is taken over as `docs/hub-setup.md` says.
+
 ## [0.3.4] - 2026-12-09
 
 ### Fixed
