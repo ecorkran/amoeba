@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from amoeba.program_version import program_version
 from amoeba.wire.fingerprint import fingerprint
 from amoeba.wire.protocol import (
     DOCUMENT_KEY,
@@ -78,7 +79,11 @@ def test_a_hello_over_pinned_tls_gets_done(hub: InProcessHub) -> None:
     assert status == 200
     reply = parse_reply(body)
     assert isinstance(reply, DoneReply)
-    assert reply.result == {"machine": "alpha", "work": False}
+    assert reply.result == {
+        "machine": "alpha",
+        "work": False,
+        "hub_version": program_version(),
+    }
     assert fingerprint(hub.cert_path.read_text(encoding="utf-8"))
 
 

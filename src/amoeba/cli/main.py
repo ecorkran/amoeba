@@ -35,6 +35,7 @@ from amoeba.cli.registration_arguments import check_usage
 from amoeba.cli.resume_command import run_resume_run
 from amoeba.cli.stand_in_command import STAND_IN_COMMAND, run_stand_in
 from amoeba.cli.terminal_log import terminal_log
+from amoeba.cli.version_command import VERSION_FLAGS, print_version
 from amoeba.cli.wake_command import run_wake_run
 from amoeba.config.home import StateLayout, state_layout
 from amoeba.hub.backups import BackupError
@@ -56,6 +57,11 @@ __all__ = [
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the command; returns the exit code."""
+    words = sys.argv[1:] if argv is None else argv
+    if words and words[0] in VERSION_FLAGS:
+        # Before the parser: its version action can print only a fixed string.
+        print_version()
+        raise SystemExit(EXIT_OK)
     parser = build_parser()
     arguments = parser.parse_args(argv)
     check_usage(parser, arguments)

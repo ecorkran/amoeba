@@ -76,42 +76,46 @@ revision_number: 1
 
 **Commit**: `docs: update slice 265 design to match the task breakdown` (a planning commit on the target, before 0.2 branches from it)
 
-- [ ] **0.2 Branch and baseline**
-  - [ ] `git checkout -b 265-slice.hub-basics {target}`; if it exists, `git checkout 265-slice.hub-basics`
-  - [ ] Run the checks once and list, by test name, any failure already there. Do not fix them
-  - [ ] Success: `git branch --show-current` prints the slice branch; the baseline is noted
+- [x] **0.2 Branch and baseline**
+  - [x] `git checkout -b 265-slice.hub-basics {target}`; if it exists, `git checkout 265-slice.hub-basics`
+  - [x] Run the checks once and list, by test name, any failure already there. Do not fix them
+  - [x] Success: `git branch --show-current` prints the slice branch; the baseline is noted
+  - Note: baseline: 6411 passed, no failures. The slice branch already existed with no commits of its own; fast-forwarded to the target after 0.1's commit
 
 ## 1. The hub's version (D4; effort 3)
 
-- [ ] **1.1 `hello` returns `hub_version`**
-  - [ ] Add `HELLO_VERSION_KEY: Final = "hub_version"` beside `HELLO_MACHINE_KEY` in `wire/protocol.py`
-  - [ ] In `hub/calls.py::_operation_reply`, `hello`'s result document is `{HELLO_MACHINE_KEY: machine_label, HELLO_VERSION_KEY: program_version()}` (`work` is added to the reply as today). `DOOR_VERSION` does not change
-  - [ ] Mechanical: the three exact `hello` results (`tests/hub/test_app.py:81`, `tests/hub/test_handle_call.py:72` and `:373`) gain `"hub_version": program_version()`
-  - [ ] Success: `client/join.py` still reads the machine name from `hello`; checks pass
+- [x] **1.1 `hello` returns `hub_version`**
+  - [x] Add `HELLO_VERSION_KEY: Final = "hub_version"` beside `HELLO_MACHINE_KEY` in `wire/protocol.py`
+  - [x] In `hub/calls.py::_operation_reply`, `hello`'s result document is `{HELLO_MACHINE_KEY: machine_label, HELLO_VERSION_KEY: program_version()}` (`work` is added to the reply as today). `DOOR_VERSION` does not change
+  - [x] Mechanical: the three exact `hello` results (`tests/hub/test_app.py:81`, `tests/hub/test_handle_call.py:72` and `:373`) gain `"hub_version": program_version()`
+  - [x] Success: `client/join.py` still reads the machine name from `hello`; checks pass
+  - Note: touched tests/hub/test_app.py and tests/hub/test_handle_call.py
 
-- [ ] **1.2 `client/hub_version.py`**
-  - [ ] An outcome type with four cases, frozen: the hub's version (address, version); no version (address; a hub older than this release); failed (the error's message, and its `RefusalCode` when it is a `HubRefusedError`); and not joined (no client file)
-  - [ ] `hub_version(client_path, cert_path, times=TICK_TIMES)`: no file at `client_path` is "not joined". Otherwise `load_client_file`, then one `call(..., HELLO_CALL, {}, times)`; a result with a string `hub_version` is the version, one without is "no version". Catches exactly `ClientFileError`, `HubRefusedError`, `HubUnreachableError`, `HubCertificateError`, each with a comment saying the outcome reports it
-  - [ ] `hub_version_line(outcome, this_version)`: the second line of D4's table (`hub <address>: <version>`; `hub <address>: version unknown (older than <this_version>)`; `hub: <message>`), or `None` when not joined
-  - [ ] Success: no import of `amoeba.store`, `amoeba.hub` or `amoeba.upstream` (`tests/test_import_boundaries.py` passes)
+- [x] **1.2 `client/hub_version.py`**
+  - [x] An outcome type with four cases, frozen: the hub's version (address, version); no version (address; a hub older than this release); failed (the error's message, and its `RefusalCode` when it is a `HubRefusedError`); and not joined (no client file)
+  - [x] `hub_version(client_path, cert_path, times=TICK_TIMES)`: no file at `client_path` is "not joined". Otherwise `load_client_file`, then one `call(..., HELLO_CALL, {}, times)`; a result with a string `hub_version` is the version, one without is "no version". Catches exactly `ClientFileError`, `HubRefusedError`, `HubUnreachableError`, `HubCertificateError`, each with a comment saying the outcome reports it
+  - [x] `hub_version_line(outcome, this_version)`: the second line of D4's table (`hub <address>: <version>`; `hub <address>: version unknown (older than <this_version>)`; `hub: <message>`), or `None` when not joined
+  - [x] Success: no import of `amoeba.store`, `amoeba.hub` or `amoeba.upstream` (`tests/test_import_boundaries.py` passes)
 
-- [ ] **1.3 Tests: `tests/client/test_hub_version.py` and `tests/load/test_hub_version_load.py`**
-  - [ ] Against `InProcessHub` with a joined client home (`tests/hub_fixture.py` or the helpers `tests/hub/` already use): a version; a hub that answers without `hub_version` (patch the hub's `hello` reply in the test, no production switch); refused for `door_version` (code kept) and for a removed machine; a hub that is down; another certificate; a missing saved certificate; an unreadable client file; no client file
-  - [ ] Each case's `hub_version_line` text
-  - [ ] Load: in `tests/load/`, so the bare `pytest` CI step and `tests/test_ci_gates_load.py` already gate it, with no marker. Many `hub_version` calls on threads at once against a listener that accepts TCP and never sends a byte, with `DoorTimes` of short connect and read times and `retry_seconds=0.0` (one attempt, as `TICK_TIMES`); each returns "failed" inside its connect plus read time plus a small margin
-  - [ ] Success: both files pass
+- [x] **1.3 Tests: `tests/client/test_hub_version.py` and `tests/load/test_hub_version_load.py`**
+  - [x] Against `InProcessHub` with a joined client home (`tests/hub_fixture.py` or the helpers `tests/hub/` already use): a version; a hub that answers without `hub_version` (patch the hub's `hello` reply in the test, no production switch); refused for `door_version` (code kept) and for a removed machine; a hub that is down; another certificate; a missing saved certificate; an unreadable client file; no client file
+  - [x] Each case's `hub_version_line` text
+  - [x] Load: in `tests/load/`, so the bare `pytest` CI step and `tests/test_ci_gates_load.py` already gate it, with no marker. Many `hub_version` calls on threads at once against a listener that accepts TCP and never sends a byte, with `DoorTimes` of short connect and read times and `retry_seconds=0.0` (one attempt, as `TICK_TIMES`); each returns "failed" inside its connect plus read time plus a small margin
+  - [x] Success: both files pass
+  - Note: the failure cases are shared with 1.5 in tests/hub_version_support.py
 
-- [ ] **1.4 `amoeba --version` with the hub's line**
-  - [ ] In `cli/main.py::main`, before `build_parser`: the arguments are `argv`, or `sys.argv[1:]` when `argv` is `None`; when the first of them is `--version` or `-v`, print `program_version()`, flush, then the second line from `hub_version(client_file_path(), pinned_cert_path())` when there is one, and raise `SystemExit(0)`. The first line is printed before any network call
-  - [ ] An `AmoebaHomeError` from resolving the home paths is printed as `hub: <message>`; the exit stays 0 (`--version` reports, it does not check)
-  - [ ] `cli/parser.py` keeps its `--version` entry, so the help line stays
-  - [ ] Success: `amoeba --version` with no client file prints exactly what it printed before
+- [x] **1.4 `amoeba --version` with the hub's line**
+  - [x] In `cli/main.py::main`, before `build_parser`: the arguments are `argv`, or `sys.argv[1:]` when `argv` is `None`; when the first of them is `--version` or `-v`, print `program_version()`, flush, then the second line from `hub_version(client_file_path(), pinned_cert_path())` when there is one, and raise `SystemExit(0)`. The first line is printed before any network call
+  - [x] An `AmoebaHomeError` from resolving the home paths is printed as `hub: <message>`; the exit stays 0 (`--version` reports, it does not check)
+  - [x] `cli/parser.py` keeps its `--version` entry, so the help line stays
+  - [x] Success: `amoeba --version` with no client file prints exactly what it printed before
+  - Note: the printing is in a small new cli/version_command.py, which owns the two flag names for main and parser
 
-- [ ] **1.5 Tests: `tests/cli/test_version_cli.py`**
-  - [ ] The two existing tests pass as written
-  - [ ] `main()` with no argument and `sys.argv` patched to `["amoeba", "--version"]` prints the version and exits 0 (the console script's path)
-  - [ ] D4's `--version` test cases: one line with no client file (`-v` the same); the first two rows against the in-process hub; each failure of 1.3 gives the third row with that error's message, the first line still printed, exit 0; a hub home (a home with `hub.yaml` and no client file) prints one line
-  - [ ] Success: checks pass
+- [x] **1.5 Tests: `tests/cli/test_version_cli.py`**
+  - [x] The two existing tests pass as written
+  - [x] `main()` with no argument and `sys.argv` patched to `["amoeba", "--version"]` prints the version and exits 0 (the console script's path)
+  - [x] D4's `--version` test cases: one line with no client file (`-v` the same); the first two rows against the in-process hub; each failure of 1.3 gives the third row with that error's message, the first line still printed, exit 0; a hub home (a home with `hub.yaml` and no client file) prints one line
+  - [x] Success: checks pass
 
 **Commit**: `feat: report the hub's version in hello and amoeba --version`
 

@@ -101,6 +101,9 @@ WRITING_STEPS: Final[frozenset[str]] = frozenset(
 HELLO_CALL: Final = "hello"
 #: The key of ``hello``'s result document.
 HELLO_MACHINE_KEY: Final = "machine"
+#: Its key for the hub's program version (265 D4); an added key, so the door version
+#: does not change.
+HELLO_VERSION_KEY: Final = "hub_version"
 
 #: The request body key holding the operation's document.
 DOCUMENT_KEY: Final = "document"

@@ -25,11 +25,10 @@ from amoeba.cli.registration_arguments import (
 from amoeba.cli.registration_messages import register_messages
 from amoeba.cli.resume_command import register_resume_run
 from amoeba.cli.stand_in_command import register_stand_in
+from amoeba.cli.version_command import VERSION_FLAGS
 from amoeba.cli.wake_command import register_wake_run
 from amoeba.config.home import PACKAGE_NAME
 from amoeba.operations.names import OperationName
-
-#: The distribution whose installed metadata ``--version`` reports.
 
 
 def _json_parent() -> argparse.ArgumentParser:
@@ -63,9 +62,9 @@ def _add_paused_at(parser: argparse.ArgumentParser) -> None:
 def build_parser() -> argparse.ArgumentParser:
     """The command's parser; one subcommand per ``OperationName``."""
     parser = top_parser("Amoeba: the program tool.")
+    # ``cli.main`` prints it before parsing; the entry here is the help line.
     parser.add_argument(
-        "-v",
-        "--version",
+        *VERSION_FLAGS,
         action="version",
         version=version(PACKAGE_NAME),
         help="print the installed version and exit",
