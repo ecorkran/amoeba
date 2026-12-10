@@ -7,9 +7,17 @@ from pathlib import Path
 import pytest
 import yaml
 
-from amoeba.config.user_config import IMAGE_CONTRACT_DOC, ConfigError
+from amoeba.config.user_config import ConfigError
 from amoeba.hub import hub_config
-from amoeba.hub.hub_config import HubConfig, HubConfigError, load_hub_config
+from amoeba.hub.hub_config import (
+    HubConfig,
+    HubConfigError,
+    fill_missing_hub_keys,
+    hub_config_from_text,
+    hub_example_text,
+    load_hub_config,
+    set_address,
+)
 
 EXAMPLE = Path(hub_config.__file__).with_name("hub.yaml.example")
 KEYS = tuple(HubConfig.model_fields)
@@ -105,9 +113,7 @@ def test_a_missing_file_is_a_hub_config_error_naming_it(tmp_path: Path) -> None:
 
     assert str(path) in str(raised.value)
     assert isinstance(raised.value, ConfigError)
-    # Inside the hub image there is no docs/ directory: the message names where the
-    # contract is there.
-    assert IMAGE_CONTRACT_DOC in str(raised.value)
+    assert "amoeba hub init" in str(raised.value)
 
 
 def test_a_file_that_is_not_a_mapping_fails(tmp_path: Path) -> None:
@@ -122,3 +128,64 @@ def test_a_fractional_invite_time_is_allowed(tmp_path: Path) -> None:
     path = _write(tmp_path, {**_example(), "invite_minutes": 0.5})
 
     assert load_hub_config(path).invite_minutes == 0.5
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        ("address: old:1\n", "address: new:2\n"),
+        ("address : old:1\n", "address : new:2\n"),
+        ("address:    old:1\n", "address:    new:2\n"),
+        ("address: old:1  # the LAN name\n", "address: new:2  # the LAN name\n"),
+        ("address:\n", "address: new:2\n"),
+        ("address: old:1\r\nport: 1\r\n", "address: new:2\r\nport: 1\r\n"),
+        (
+            "# the address: below\naddress: old:1\nport: 1  # kept\n",
+            "# the address: below\naddress: new:2\nport: 1  # kept\n",
+        ),
+        ("port: 1\n", "port: 1\naddress: new:2\n"),
+        ("port: 1", "port: 1\naddress: new:2\n"),
+        ("a:\n  address: old:1\n", "a:\n  address: old:1\naddress: new:2\n"),
+    ],
+)
+def test_set_address_changes_only_the_top_level_value(before: str, after: str) -> None:
+    assert set_address(before, "new:2") == after
+
+
+def test_set_address_quotes_a_value_that_needs_it() -> None:
+    text = set_address("address: old:1\n", "[::1]:8443")
+
+    assert yaml.safe_load(text) == {"address": "[::1]:8443"}
+
+
+def test_a_missing_key_is_appended_with_the_examples_value(tmp_path: Path) -> None:
+    document = _example()
+    del document["invite_minutes"]
+    path = _write(tmp_path, document)
+
+    text, added = fill_missing_hub_keys(path, path.read_text(encoding="utf-8"))
+
+    assert added == ["invite_minutes"]
+    assert hub_config_from_text(path, text).invite_minutes == 10
+
+
+@pytest.mark.parametrize("key", ["address", "backup_dir"])
+def test_the_address_and_backup_dir_are_never_filled(tmp_path: Path, key: str) -> None:
+    document = _example()
+    del document[key]
+
+    with pytest.raises(ConfigError, match=f"{key}.*no example"):
+        fill_missing_hub_keys(tmp_path / "hub.yaml", yaml.safe_dump(document))
+
+
+def test_filling_a_file_with_an_unknown_key_fails_naming_both(tmp_path: Path) -> None:
+    path = tmp_path / "hub.yaml"
+
+    with pytest.raises(HubConfigError, match="colour") as raised:
+        fill_missing_hub_keys(path, yaml.safe_dump({**_example(), "colour": "blue"}))
+
+    assert str(path) in str(raised.value)
+
+
+def test_the_example_text_is_the_shipped_file() -> None:
+    assert hub_example_text() == EXAMPLE.read_text(encoding="utf-8")

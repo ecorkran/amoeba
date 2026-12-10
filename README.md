@@ -58,13 +58,15 @@ The first run needs `--previous <commit>`, because nothing has recorded which co
 
 ## Hosting the hub
 
-To share one store across machines, run the hub on a Linux host with Docker and join the other machines to it. One script does the host side: it builds the image, writes the config, starts the hub and prints, for each machine you invite, the `amoeba join` command and a one-time code to type there. Run it again after `git pull` to upgrade.
+To share one store across machines, run the hub on a Linux host with Docker and join the other machines to it. No checkout is needed:
 
 ```
-python3 scripts/hub_setup.py --host <host-ip-or-name> --invite <machine>
+uv tool install amoeba-ai
+amoeba hub init --address <host:port> --backup-dir <dir>
+cd ~/amoeba-hub && docker compose up -d --build
 ```
 
-The runbook covers joining, upgrades, backups and what to check when the hub won't start: `docs/hub-setup.md`.
+Joining machines, updates, backups, moving the hub and what to check when it won't start are in `docs/hub-setup.md`.
 
 ## Where the design lives
 

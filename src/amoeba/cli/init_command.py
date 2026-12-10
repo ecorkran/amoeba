@@ -1,11 +1,11 @@
 """``amoeba init``: take a machine from nothing to a working Amoeba.
 
 It writes the starter config when there is none, adds the keys an older config lacks,
-creates the store (a machine joined to a hub has none to create), and writes Amoeba's
-Claude Code hook (the stand-in) into the Claude Code settings. It is safe to repeat: a
-machine that is already set up is left exactly as it is, and the command says so. It
-never overwrites a value a person set. ``--remove-hooks`` takes Amoeba's hooks out and
-does nothing else.
+creates the store, and writes Amoeba's Claude Code hook (the stand-in) into the Claude
+Code settings. A machine joined to a hub keeps its config and store there, so neither
+is touched here. It is safe to repeat: a machine that is already set up is left exactly
+as it is, and the command says so. It never overwrites a value a person set.
+``--remove-hooks`` takes Amoeba's hooks out and does nothing else.
 
 A CLI-only command: no ``OperationName`` and no MCP tool, since it sets up the machine
 of the person at the keyboard.
@@ -31,6 +31,11 @@ from amoeba.config.starter import fill_missing_keys, starter_values, write_start
 from amoeba.wiring import open_store
 
 INIT_COMMAND: Final = "init"
+#: Said wherever the starter config was just written.
+PLACEHOLDER_MODELS_NOTE: Final = (
+    "answer_model and check_model are placeholders; set them to Squadron "
+    "model aliases before Amoeba answers a paused pipeline run"
+)
 
 
 def register_init(commands: Any) -> argparse.ArgumentParser:
@@ -49,16 +54,25 @@ def register_init(commands: Any) -> argparse.ArgumentParser:
     return parser
 
 
+def _hub_address() -> str | None:
+    """The address of the hub this machine is joined to, or ``None``."""
+    client_file = state_layout().client_file
+    return read_client_address(client_file) if client_file.exists() else None
+
+
 def _set_up_config() -> str:
-    """Write or complete the config; the line that says what was done."""
+    """Write or complete the config; the line that says what was done.
+
+    A machine joined to a hub reads no local config (its config is the hub's), so
+    none is written, completed or checked there (slice 265, D5).
+    """
+    address = _hub_address()
+    if address is not None:
+        return f"config: this machine uses the config of the hub at {address}\n"
     path = config_path()
     if not path.exists():
         write_starter(path)
-        return (
-            f"config: wrote {path}\n"
-            "  answer_model and check_model are placeholders; set them to Squadron "
-            "model aliases before Amoeba answers a paused pipeline run\n"
-        )
+        return f"config: wrote {path}\n  {PLACEHOLDER_MODELS_NOTE}\n"
     added = fill_missing_keys(path, starter_values())
     if added:
         return f"config: added {', '.join(added)} to {path}\n"
@@ -70,14 +84,13 @@ def _set_up_store() -> str:
 
     A machine joined to a hub has no local store to open: its records are the hub's.
     """
-    layout = state_layout()
-    if layout.client_file.exists():
-        address = read_client_address(layout.client_file)
+    address = _hub_address()
+    if address is not None:
         return (
             f"store: this machine is joined to the hub at {address}, which holds it\n"
         )
     existed = store_path().exists()
-    with open_store(layout):
+    with open_store(state_layout()):
         pass  # opening creates the file and applies any migration it lacks
     state = "is already there" if existed else "created"
     return f"store: {store_path()} {state}\n"

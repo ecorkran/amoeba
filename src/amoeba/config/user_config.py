@@ -31,14 +31,11 @@ from pydantic import (
 from amoeba.answering.settings import ModelAlias, RulesPath
 from amoeba.store.vocabulary import ConsumedMode
 
-CONTRACT_DOC: Final = "docs/config-contract.md"
-#: Where the hub image keeps that document (the Dockerfile copies it there), for a
-#: message a person reads inside the container, which has no ``docs/``.
-IMAGE_CONTRACT_DOC: Final = "/usr/share/amoeba/config-contract.md"
 #: How the user config is named in a missing-file message, and the default ``kind``.
 USER_CONFIG_KIND: Final = "config"
 #: The command a missing user config points at. It writes a complete starter config.
 INIT_HINT: Final = "amoeba init"
+HUB_INIT_HINT: Final = "amoeba hub init"
 #: The longest a request may stay open: ten years, in hours. Stated in the contract.
 MAX_REQUEST_OPEN_TTL_HOURS: Final = 24 * 365 * 10
 #: ``session_stale_seconds`` is at least this many heartbeats, so one missed beat
@@ -166,13 +163,11 @@ class UserConfig(BaseModel):
 
 
 def _missing_file(path: Path, kind: str) -> str:
-    """The missing-file message. Only the user config has a command that writes it."""
+    """The missing-file message: the command that writes the user config, or the one
+    that writes a hub's two config files."""
     if kind == USER_CONFIG_KIND:
         return f"no {kind} at {path}; run `{INIT_HINT}` to create one"
-    return (
-        f"no {kind} at {path}; see {CONTRACT_DOC} "
-        f"(in the hub image: {IMAGE_CONTRACT_DOC})"
-    )
+    return f"no {kind} at {path}; run `{HUB_INIT_HINT}` on the hub machine to write it"
 
 
 def read_config_text(path: Path, *, kind: str = USER_CONFIG_KIND) -> str:

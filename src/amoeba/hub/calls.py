@@ -25,6 +25,7 @@ from amoeba.hub.call_work import call_result, flagged, needs_config
 from amoeba.operations.errors import OPERATION_ERRORS, CallRefused
 from amoeba.operations.served import SERVED, ServedEdges
 from amoeba.operations.steps.models_session import SESSION_TICK
+from amoeba.program_version import program_version
 from amoeba.store.call_results import delete_expired, find_kept, keep
 from amoeba.store.machine_invites import clear_expired_invites
 from amoeba.store.machines import (
@@ -47,6 +48,7 @@ from amoeba.wire.protocol import (
     HEADER_VALUE_MAX_LENGTH,
     HELLO_CALL,
     HELLO_MACHINE_KEY,
+    HELLO_VERSION_KEY,
     MAX_CALL_BYTES,
     SERVED_OPERATIONS,
     STEP_CALLS,
@@ -233,7 +235,12 @@ def _operation_reply(  # noqa: PLR0913 - one call's parts
     store.act_as(machine)
     with store.write() as transaction:
         if request.name == HELLO_CALL:
-            return done_reply({HELLO_MACHINE_KEY: machine_label})
+            return done_reply(
+                {
+                    HELLO_MACHINE_KEY: machine_label,
+                    HELLO_VERSION_KEY: program_version(),
+                }
+            )
         config = checked.config
         edges = ServedEdges(
             clock=clock,

@@ -203,3 +203,43 @@ def test_init_on_a_machine_joined_to_a_hub_still_sets_up_the_hooks(
     out = capsys.readouterr().out
     assert "store: this machine is joined to the hub at hub.example:8443" in out
     assert "hooks: " in out
+
+
+HUB_ADDRESS = "hub.example:8443"
+
+
+def _join_this_machine() -> None:
+    client_file = client_file_path()
+    client_file.parent.mkdir(parents=True, exist_ok=True)
+    client_file.write_text(
+        f"address: {HUB_ADDRESS}\nmachine: anemone\ntoken: t\n", encoding="utf-8"
+    )
+
+
+def test_init_on_a_joined_machine_writes_no_config(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _join_this_machine()
+
+    code, out, _ = _run(capsys)
+
+    assert code == EXIT_OK
+    assert not config_path().exists()
+    assert f"config: this machine uses the config of the hub at {HUB_ADDRESS}" in out
+    assert "hooks: " in out
+
+
+@pytest.mark.parametrize(
+    "text", [_hand_edited_without(DROPPED_KEY), "no_such_key: [\n"]
+)
+def test_init_on_a_joined_machine_leaves_a_local_config_as_it_is(
+    capsys: pytest.CaptureFixture[str], text: str
+) -> None:
+    _join_this_machine()
+    path = _place(text)
+    before = path.read_bytes()
+
+    code, _, err = _run(capsys)
+
+    assert code == EXIT_OK, err
+    assert path.read_bytes() == before

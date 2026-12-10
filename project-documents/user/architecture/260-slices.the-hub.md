@@ -8,7 +8,7 @@ component: the-hub
 audience: [human, ai]
 description: Slice plan for Amoeba initiative 260. The hub process, its door and machines; then members known by name across machines; then the work that needs local files, run through the hub; then sessions across machines; then adoption, the command that moves a machine's store to an empty hub; then hub basics, which set a hub up and keep it current; then one switch between the two ways and the 228 state move deleted; then members in several programs; and, at any point, the start gate, readable status and list output, and joining by a typed code.
 dateCreated: 20261120
-dateUpdated: 20261208
+dateUpdated: 20261210
 status: in_progress
 ---
 
@@ -170,7 +170,7 @@ Slices 264, 265 and 266 were one slice, 264, until 20261127. Its design ran to 1
    **Risk Level:** High. It is the code that moves the PM's live store, and the load replaces a store that is being served.
    **Relative Effort:** 3
 
-6. [ ] **(265) Hub Basics** — A hub is set up and updated with three commands, and every machine can see its version.
+6. [x] **(265) Hub Basics** — A hub is set up and updated with three commands, and every machine can see its version.
    - **`amoeba hub init --address HOST:PORT --backup-dir DIR`** (both needed on a first run only; the backups directory has no default and belongs on another disk) writes a hub directory: `hub.yaml`, `config.yaml` from the starter config, a `compose.yaml` and a `Dockerfile`. Run again it keeps the two config files, adds the keys a release requires to both (`hub.yaml` included: a hub whose `hub.yaml` lacked `invite_minutes` did not start after slice 270), and writes the new version into `compose.yaml`.
    - **`hub init` replaces `scripts/hub_setup.py`** (PM, 20261208). The script, built on 20261130 as a stopgap, builds the image from a checkout on the hub machine. It, its tests (`tests/scripts/test_hub_setup.py`) and `docker/compose.example.yaml` are deleted in this slice. A hub directory the script made (`~/amoeba-hub`; the PM's first hub was set up with it on 20261201) is taken over by `hub init` run in it: both config files, the state and the backups are kept, the compose project keeps the name `amoeba` so the container is still `amoeba-hub-1`, and the design says what happens to directories the script's image owned as uid 1000.
    - **The image** installs `amoeba-ai` from PyPI at the version of the `amoeba` that ran `hub init`, so the hub machine needs no checkout. Updating a hub is `uv tool install --force amoeba-ai` (the upgrade command the product prints everywhere), `amoeba hub init`, `docker compose up -d --build`.

@@ -16,13 +16,21 @@ back (the schema version, integrity, foreign keys, the member count, that ``owne
 holds its one row, that ``status`` is a status result that lists the ``local``
 machine, that ``machine_runs`` and ``machines`` hold a ``local`` row, that no member
 lacks a name and every active member ``cf`` lists has a checkout here, and the MCP
-tool list). On a machine joined to a hub the records are the hub's: the read-back is
-that ``status`` lists the machine under the name it joined as, and the MCP tool list.
-Anything that fails after the install, a failed ``amoeba list`` included, restores
-automatically: the store, the config and the previous version, and exits 1 saying what
-failed. ``restore`` checks the newest backup is whole, then puts it back and
+tool list). Anything that fails after the install, a failed ``amoeba list`` included,
+restores automatically: the store, the config and the previous version, and exits 1
+saying what failed. ``restore`` checks the newest backup is whole, then puts it back and
 reinstalls the version that was installed before it. Everything written to the store or
 the config after the backup was taken is lost by a restore, automatic or not.
+
+On a machine joined to a hub (it has a client file) the records and the config are the
+hub's, so neither command opens a local store, reads a local ``config.yaml`` or touches
+a backup set. ``update`` writes the previous version to
+``<state home>/backups/joined-previous-version``, installs, and reads back that ``amoeba
+list`` runs, ``status`` lists the machine under the name it joined as and the MCP tool
+list is whole; a failure reinstalls the previous version. A finished update prints the
+hub's version and, when it is not the one just installed, the commands that update the
+hub (the hub is updated first). ``restore`` reinstalls the version in that file and does
+nothing else.
 
 Backups live in ``<state home>/backups/<stamp>/``; a successful update deletes
 every older one, so one set is kept, and records the version it installed in
@@ -54,17 +62,28 @@ from contextlib import closing
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Final
 
 import anyio
 import yaml
 from mcp import ClientSession, StdioServerParameters, stdio_client
 from pydantic import ValidationError
 
+from amoeba.cli.hub_init_command import INIT
 from amoeba.client.client_file import ClientFile
+from amoeba.client.hub_version import (
+    HubAtVersion,
+    HubVersionFailed,
+    HubVersionOutcome,
+    HubWithoutVersion,
+    hub_version,
+    hub_version_line,
+)
 from amoeba.config.home import (
     CLIENT_FILE_NAME,
     CONFIG_FILE_NAME,
+    HUB_DIRECTORY_NAME,
+    PINNED_CERT_FILE_NAME,
     STORE_FILE_NAME,
     installed_config_home,
     installed_state_home,
@@ -79,6 +98,7 @@ from amoeba.store.migrations import EXPECTED_SCHEMA_VERSION
 from amoeba.store.store import BUSY_TIMEOUT_SECONDS
 from amoeba.upstream.context_forge.cli_call import CfCallFailed
 from amoeba.upstream.context_forge.projects import project_details
+from amoeba.wire.protocol import UPGRADE_COMMAND, RefusalCode
 
 
 def state_home() -> Path:
@@ -119,6 +139,14 @@ CONFIG_BACKUP = "config.yaml"
 PREVIOUS_VERSION = "previous-version"
 #: The version the last successful update (or restore) left installed, written last.
 INSTALLED_VERSION_RECORD = "installed-version"
+#: On a joined machine, the version its ``restore`` reinstalls (slice 265, D5).
+JOINED_PREVIOUS_VERSION: Final = "joined-previous-version"
+#: What the person runs on the hub machine to update the hub (slice 265, D5).
+HUB_UPDATE_COMMANDS: Final = (
+    UPGRADE_COMMAND,
+    f"amoeba hub {INIT}",
+    f"docker compose up -d --build  (in ~/{HUB_DIRECTORY_NAME})",
+)
 #: A backup still being copied is under this prefix; no lookup reads such a directory.
 PARTIAL_PREFIX = "."
 MCP_LIST_TIMEOUT_SECONDS = 30
@@ -153,6 +181,8 @@ class Steps:
     #: ``amoeba status -j`` as the installed program prints it, parsed; it also stores
     #: this machine's runs report (slice 263).
     status: Callable[[], dict[str, Any]]
+    #: What version the hub runs; only a joined machine asks (slice 265).
+    hub_version: Callable[[], HubVersionOutcome]
 
 
 def backups_root() -> Path:
@@ -452,12 +482,30 @@ def _read_back(expected_members: int, steps: Steps) -> list[str]:
     failures = (
         check_store(expected_members, steps.cf_projects()) if joined_as is None else []
     )
-    failures += check_status(steps.status(), joined_as)
+    return failures + _status_and_tool_failures(steps, joined_as)
+
+
+def _status_and_tool_failures(steps: Steps, joined_as: str | None) -> list[str]:
+    """The read-back every machine gets: ``status`` and the MCP tool list."""
+    failures = check_status(steps.status(), joined_as)
     tools = steps.list_tools()
     wanted = {name.value for name in OperationName}
     if tools != wanted:
         failures.append(f"amoeba-mcp tools differ: {sorted(tools ^ wanted)}")
     return failures
+
+
+def _put_back[T](what: str, put_back: Callable[[], T]) -> T:
+    """Run ``put_back`` after the failure ``what``; if it fails too, report both."""
+    try:
+        return put_back()
+    except Exception as error:  # noqa: BLE001 - the update's process boundary: whatever
+        # stops the put-back, the report must still name the failure before it.
+        logger.exception("putting the previous version back failed")
+        raise UpdateError(
+            f"{what}; and the previous version could not be put back: {error}. "
+            "The installed version is unknown"
+        ) from error
 
 
 def update(version: str, previous: str, steps: Steps, now: datetime) -> list[str]:
@@ -488,18 +536,83 @@ def update(version: str, previous: str, steps: Steps, now: datetime) -> list[str
         # caught, which is the killed update the next run recovers from (#45). The
         # traceback is logged first: the `UpdateError` carries only the message.
         logger.exception("the update failed after the install")
-        restored = restore(backup, steps)
-        raise UpdateError(
-            f"{type(error).__name__} after the install: {error}; restored {restored}"
-        ) from error
+        what = f"{type(error).__name__} after the install: {error}"
+        restored = _put_back(what, lambda: restore(backup, steps))
+        raise UpdateError(f"{what}; restored {restored}") from error
     if failures:
-        restored = restore(backup, steps)
-        raise UpdateError(f"read-back failed {failures}; restored {restored}")
+        what = f"read-back failed {failures}"
+        restored = _put_back(what, lambda: restore(backup, steps))
+        raise UpdateError(f"{what}; restored {restored}")
     for old in backups_root().iterdir():
         if old.is_dir() and old != backup:
             shutil.rmtree(old)
     record_installed(version)
     return added
+
+
+def hub_update_advice() -> str:
+    return "\n".join(f"  {command}" for command in HUB_UPDATE_COMMANDS)
+
+
+def _put_joined_back(previous: str, what: str, steps: Steps) -> UpdateError:
+    """Reinstall ``previous``; the error to raise, which names a hub that must be
+    updated first."""
+    _put_back(what, lambda: steps.install(restore_spec(previous)))
+    record_installed(previous)
+    outcome = steps.hub_version()
+    message = f"{what}; reinstalled {previous}"
+    if isinstance(outcome, HubVersionFailed) and outcome.code is (
+        RefusalCode.DOOR_VERSION
+    ):
+        message += (
+            f"\n{outcome.message}\nUpdate the hub first, on the hub machine:\n"
+            f"{hub_update_advice()}"
+        )
+    return UpdateError(message)
+
+
+def update_joined(version: str, previous: str, steps: Steps) -> HubVersionOutcome:
+    """Update a joined machine: the install and its read-back, nothing local besides
+    the version records. Returns what the hub says its version is."""
+    joined_as = joined_machine()
+    backups_root().mkdir(parents=True, exist_ok=True)
+    (backups_root() / JOINED_PREVIOUS_VERSION).write_text(
+        previous + "\n", encoding="utf-8"
+    )
+    if recorded_version() is None:
+        # So that an update killed after its install, run again, does not take the new
+        # version for the previous one.
+        record_installed(previous)
+    try:
+        steps.install(install_spec(version))
+        steps.migrate()
+        failures = _status_and_tool_failures(steps, joined_as)
+    except Exception as error:  # noqa: BLE001 - the update's process boundary, as in
+        # `update`: whatever fails, the previous version goes back before the report.
+        logger.exception("the update failed")
+        raise _put_joined_back(
+            previous, f"{type(error).__name__}: {error}", steps
+        ) from error
+    if failures:
+        raise _put_joined_back(previous, f"read-back failed {failures}", steps)
+    outcome = steps.hub_version()
+    record_installed(version)
+    return outcome
+
+
+def restore_joined(steps: Steps) -> str:
+    """Reinstall the version the last joined update replaced; returns it.
+
+    Raises:
+        UpdateError: No joined update left a version to go back to.
+    """
+    record = backups_root() / JOINED_PREVIOUS_VERSION
+    if not record.is_file():
+        raise UpdateError(f"no {record}: there is no update to undo")
+    previous = record.read_text(encoding="utf-8").strip()
+    steps.install(restore_spec(previous))
+    record_installed(previous)
+    return previous
 
 
 def _uv_install(spec: str) -> None:
@@ -547,14 +660,15 @@ def tool_command(name: str) -> str:
 
 
 def installed_version() -> str:
-    """The version of the tool install, before any update."""
+    """The version of the tool install, before any update: the first line it prints,
+    which on a joined machine is followed by the hub's."""
     done = subprocess.run(
         [tool_command("amoeba"), "--version"],
         capture_output=True,
         text=True,
         check=True,
     )
-    return done.stdout.strip()
+    return done.stdout.strip().partition("\n")[0]
 
 
 def _amoeba_list() -> None:
@@ -619,12 +733,22 @@ def running_servers() -> list[str]:
     return lines
 
 
+def _installed_hub_version() -> HubVersionOutcome:
+    """The hub as the installed tool's client file names it; the homes are resolved
+    when this runs, never at import."""
+    return hub_version(
+        installed_config_home() / CLIENT_FILE_NAME,
+        installed_state_home() / PINNED_CERT_FILE_NAME,
+    )
+
+
 PRODUCTION = Steps(
     install=_uv_install,
     migrate=_amoeba_list,
     cf_projects=_cf_projects,
     list_tools=_installed_tools,
     status=_amoeba_status,
+    hub_version=_installed_hub_version,
 )
 
 
@@ -632,6 +756,18 @@ def install_hooks() -> None:
     """Run the released `amoeba init`: it turns on any hook the release added (the
     store and config are already done, so only its hooks line does work)."""
     subprocess.run([tool_command("amoeba"), "init"], check=True)
+
+
+def _report_joined(version: str, outcome: HubVersionOutcome) -> None:
+    """The client's version, the hub's, and how to update a hub that is on another
+    release. A hub that could not be asked gets its error line and no advice."""
+    print(f"updated to {version}")
+    line = hub_version_line(outcome, version)
+    if line is not None:
+        print(line)
+    behind = isinstance(outcome, HubAtVersion) and outcome.version != version
+    if behind or isinstance(outcome, HubWithoutVersion):
+        print(f"Update the hub, on the hub machine:\n{hub_update_advice()}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -645,12 +781,18 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     logging.basicConfig(format="%(message)s")
     try:
+        joined = joined_machine() is not None
         if args.command == "update":
             version = check_checkout()
             previous = args.previous or recorded_version() or installed_version()
-            added = update(version, previous, PRODUCTION, datetime.now(UTC))
-            print(f"updated to {version}; config keys added: {added or 'none'}")
+            if joined:
+                _report_joined(version, update_joined(version, previous, PRODUCTION))
+            else:
+                added = update(version, previous, PRODUCTION, datetime.now(UTC))
+                print(f"updated to {version}; config keys added: {added or 'none'}")
             install_hooks()
+        elif joined:
+            print(f"reinstalled {restore_joined(PRODUCTION)}")
         else:
             backup = newest_backup()
             print(f"restored {backup.name}; reinstalled {restore(backup, PRODUCTION)}")

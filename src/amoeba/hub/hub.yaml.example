@@ -1,6 +1,5 @@
 # The hub's own config: `hub.yaml` in the hub's config directory. Every key is
-# required; there is no default in code. See docs/config-contract.md, or
-# /usr/share/amoeba/config-contract.md in the hub image.
+# required; there is no default in code. See docs/config-contract.md.
 
 # The interface to listen on. 0.0.0.0 is every interface, which a container needs.
 bind: 0.0.0.0

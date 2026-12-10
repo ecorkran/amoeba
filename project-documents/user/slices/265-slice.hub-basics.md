@@ -13,7 +13,7 @@ dependencies:
 interfaces: []
 dateCreated: 20261127
 dateUpdated: 20261210
-status: in_progress
+status: complete
 turns: 53
 promptTokens: 3973075
 cachedTokens: 3643605
@@ -155,7 +155,7 @@ What each run does:
 ### D2 — The image
 Status: decided
 
-The generated `Dockerfile` is a `python:3.13-slim` image that runs `pip install amoeba-ai==<version>`, the version being the build argument `AMOEBA_VERSION` from `compose.yaml`. It copies nothing from the hub machine, so the build needs no checkout. It makes `/home/amoeba` and the three mount points (the config directory, the state directory and `/backups`) writable by any user, because the user is chosen by `compose.yaml` and is not known at build time. Its entry point is `amoeba hub serve` in exec form, as 260's is, with `PYTHONUNBUFFERED=1`.
+The generated `Dockerfile` is a `python:3.13-slim` image that runs `pip install amoeba-ai==<version>`, the version being the build argument `AMOEBA_VERSION` from `compose.yaml`. It copies nothing from the hub machine, so the build needs no checkout. It makes `/home/amoeba` and the three mount points (the config directory, the state directory and `/backups`), owned by uid 1000, and sets `USER 1000:1000`, so the image never runs as root. `compose.yaml` replaces that user with the person's, and the three places the hub writes are then their mounted directories, so nothing in the image is world-writable. Its entry point is `amoeba hub serve` in exec form, as 260's is, with `PYTHONUNBUFFERED=1`.
 
 `compose.yaml` holds the project name `amoeba` and one service, `hub`: the build with its version argument, `image: amoeba-hub`, the published port, the three mounts (`./config`, `./state` and the backups directory), the user, `HOME` and `restart: always`. The project name keeps the container `amoeba-hub-1`, the name every command on the page and every `docker exec` the PM already uses.
 
@@ -192,7 +192,7 @@ A script-made directory holds `config/hub.yaml`, `config/config.yaml`, `state/`,
 - **The same** (a Mac, or a Linux machine whose user is uid 1000, the usual first user): nothing to do.
 - **Different:** exit 1, nothing written. The message names the directories and both uids and gives the commands: `docker compose down` in the hub directory, `sudo chown -R <uid>:<gid> <the directories>`, then `amoeba hub init` again. The hub is stopped first because changing the owner under a running hub would stop it writing its store.
 
-The check is not specific to the script: any hub directory owned by someone else gets the same message.
+The check is not specific to the script: any hub directory owned by someone else gets the same message. A run as uid 0 (as root, or under `sudo`) is rejected instead, so the container never runs as root.
 
 **The page's take-over section** is four commands in this order: `docker compose down --rmi all` in `~/amoeba-hub` (with the old `compose.yaml`, so the old container and the script's image are gone whatever the container was named), `uv tool install --force amoeba-ai`, `amoeba hub init`, `docker compose up -d --build`. The checkout on the hub machine is deleted only once the new hub prints its serving line, because it is the way back. The hub is down for the length of one build; a client call in that time fails as not reachable and changes nothing.
 
@@ -339,19 +339,28 @@ Provides `hub init`, which every later slice that adds a config key to either fi
 
 ### Verification Walkthrough
 
-The tests:
+Run 20261210 on the finished slice. The tests:
 
 ```bash
 uv run pytest tests/hub/test_hub_init.py tests/cli/test_version_cli.py tests/cli/test_init_command.py tests/scripts tests/test_contract_docs.py
 uv run pytest
 ```
 
-The run against Docker, from the checkout on the laptop, in one shell, while `scripts/hub_setup.py` still exists. `amoeba` is defined in the block as the checkout's.
+Both pass (the whole suite: 6535 passed). The whole suite takes about 16 minutes in one process; `uv run --with pytest-xdist pytest -n 8` takes about 5.
+
+The run against Docker, from the checkout on the laptop, in one shell. `amoeba` is defined in the block as the checkout's. The old set-up script is deleted by this slice, so steps 1 and 3b run it from a temporary worktree at `27c1c620`, the last commit that holds it. Every step below passed.
+
+Caveats:
+
+- A laptop that already has an `amoeba-hub` image loses its tag to the run and the image to step 6. Tag it aside first (`docker tag amoeba-hub amoeba-hub-preserved`) and tag it back afterwards.
+- Right after `docker compose up -d` the hub may not serve yet. `serving` below waits for its line; `--version` asks only once.
+- `RELEASED` was 0.3.4, the same number as the checkout. The released 0.3.4 predates this slice, so it gives `version unknown`.
 
 ```bash
 docker ps -a --filter name=amoeba-hub-1 --format '{{.Names}}'    # must print nothing; stop if it does
 CHECKOUT=$(pwd)
 amoeba() { uv run --project "$CHECKOUT" amoeba "$@"; }
+serving() { until docker compose logs hub 2>&1 | grep -q 'serving on'; do sleep 2; done; }   # Ctrl-C if it never comes
 LAN=<the laptop's LAN address>
 RELEASED=<the newest amoeba-ai version on PyPI>
 git diff --stat "v$RELEASED" -- src/amoeba/store/schema          # must print nothing; stop if it does
@@ -360,9 +369,10 @@ export DOCKER_CONFIG="${DOCKER_CONFIG:-$REAL_HOME/.docker}" UV_CACHE_DIR="$(uv c
 RUN_HOME=$(mktemp -d); CLIENT=$(mktemp -d)
 export HOME="$RUN_HOME"                                  # ~/amoeba-hub is now under a temporary directory
 HUB="$RUN_HOME/amoeba-hub"
+OLD="$RUN_HOME/old-checkout"; git worktree add --detach "$OLD" 27c1c620
 
 # 1. The script makes a hub, on its own image built from the checkout.
-python3 scripts/hub_setup.py --host "$LAN" --invite try-client    # the serving line, the join command and a code
+python3 "$OLD/scripts/hub_setup.py" --host "$LAN" --invite try-client    # the serving line, the join command and a code
 
 # 2. A client joins through the LAN address.
 AMOEBA_HOME="$CLIENT" amoeba join "$LAN:8443" --id try-client --code <code>
@@ -375,28 +385,40 @@ docker compose down --rmi all                            # the script's containe
 sed -i '' '/^invite_minutes/d' config/hub.yaml           # so the run shows a key being added
 amoeba hub init                                          # hub.yaml: added invite_minutes; config.yaml kept; backups read from compose.yaml
 docker compose build --build-arg AMOEBA_VERSION="$RELEASED"
-docker compose up -d
+docker compose up -d; serving
 AMOEBA_HOME="$CLIENT" amoeba list standing               # "try" is there; still joined, no new code
-AMOEBA_HOME="$CLIENT" amoeba --version                   # second line: hub ...: version unknown
+AMOEBA_HOME="$CLIENT" amoeba --version                   # second line: hub ...: version unknown (older than 0.3.4)
 
 # 3b. Going back from the take-over to the script's hub, then taking over again.
 docker compose down --rmi all
 rm compose.yaml
 cd "$CHECKOUT"
-python3 scripts/hub_setup.py --host "$LAN"               # the serving line; it writes its own compose.yaml again
+python3 "$OLD/scripts/hub_setup.py" --host "$LAN"        # the serving line; it writes its own compose.yaml again
 AMOEBA_HOME="$CLIENT" amoeba --version                   # second line: hub ...: <the checkout's version>
 AMOEBA_HOME="$CLIENT" amoeba list standing               # "try" is there; still joined
 cd "$HUB"
 docker compose down --rmi all
 amoeba hub init                                          # both configs kept
 docker compose build --build-arg AMOEBA_VERSION="$RELEASED"
-docker compose up -d
+docker compose up -d; serving
 AMOEBA_HOME="$CLIENT" amoeba list standing               # "try" is there
 
 # 4. A second run keeps both config files, and a restart keeps the client.
 amoeba hub init                                          # both configs kept; compose.yaml and Dockerfile written again
-docker compose restart
+docker compose restart; serving
 AMOEBA_HOME="$CLIENT" amoeba list standing
+
+# 4b. A restore, as the page gives it.
+docker exec amoeba-hub-1 amoeba hub backup               # /backups/timed/<stamp>
+STAMP=$(ls backups/timed | tail -1)
+docker compose stop
+docker compose run --rm --service-ports hub --from-backup "/backups/timed/$STAMP"    # exit 3: already holds a working hub
+mv state/amoeba.sqlite3 ../amoeba.sqlite3.before-restore
+docker compose run -d --rm --service-ports --name amoeba-restore hub --from-backup "/backups/timed/$STAMP"
+until docker logs amoeba-restore 2>&1 | grep 'serving on'; do sleep 1; done          # the old files moved to state/replaced-<stamp>
+docker stop amoeba-restore
+docker compose up -d; serving
+AMOEBA_HOME="$CLIENT" amoeba list standing               # "try" is there
 
 # 5. A first set-up with no hub directory.
 docker compose down --rmi all
@@ -404,7 +426,7 @@ cd "$CHECKOUT"; rm -rf "$HUB"
 amoeba hub init --address "$LAN:18443" --backup-dir "$RUN_HOME/hub-backups"
 cd "$HUB"
 docker compose build --build-arg AMOEBA_VERSION="$RELEASED"
-docker compose up -d
+docker compose up -d; serving
 docker compose logs hub                                  # the serving line
 docker compose port hub 8443                             # 0.0.0.0:18443
 docker exec amoeba-hub-1 amoeba hub invite other-client  # the join command, with <LAN>:18443, and a code
@@ -412,9 +434,23 @@ docker exec amoeba-hub-1 amoeba hub invite other-client  # the join command, wit
 # 6. Clean up.
 docker compose down --rmi all
 cd "$CHECKOUT"; export HOME="$REAL_HOME"
+git worktree remove --force "$OLD"
 rm -rf "$RUN_HOME" "$CLIENT"
 docker ps -a --filter name=amoeba-hub-1 --format '{{.Names}}'    # prints nothing
 ```
+
+Output that proves each step (20261210):
+
+| Step | Output |
+|---|---|
+| 1 | `amoeba hub: serving on 0.0.0.0:8443`, then `on try-client run: amoeba join <LAN>:8443 --id try-client` and a code |
+| 2 | `joined the hub at <LAN>:8443 as try-client`; `0.3.4` / `hub <LAN>:8443: 0.3.4`; `given: standing answer #1` |
+| 3 | `config/hub.yaml: added invite_minutes`, `config/config.yaml: kept`, `backups: .../amoeba-hub/backups (read from compose.yaml)`; `try` listed; `version unknown (older than 0.3.4)` |
+| 3b | the script's `serving on` line; `hub <LAN>:8443: 0.3.4`; `try` listed both times |
+| 4 | `config/hub.yaml: kept`, `config/config.yaml: kept`; `try` after the restart |
+| 4b | `error: HubStartError: ... already holds a working hub`; after the `mv`, `the old files were moved to .../replaced-<stamp>` and the serving line; `try` listed |
+| 5 | the serving line; `0.0.0.0:18443`; `amoeba join <LAN>:18443 --id other-client` and a code |
+| 6 | no container, no `amoeba-hub` image, both directories gone |
 
 The run starts no Squadron pipeline and registers no Context Forge project, and touches neither of the PM's Amoeba homes: the client's home is `$CLIENT`, and the hub directory is under `$RUN_HOME`.
 
@@ -444,6 +480,8 @@ The run starts no Squadron pipeline and registers no Context Forge project, and 
 - `config`, `state` or the backups directory owned by another uid: exit 1 naming them, both uids and the three commands; nothing written. The same for a backups directory outside the hub directory.
 - Run in a joined home, a hub home and an empty home, and with `AMOEBA_HOME` set to a relative path: neither home changes and the run succeeds.
 - The hub directory cannot be written: exit 3 with the path, and no traceback.
+- Run as uid 0: exit 1 saying to run without `sudo`, with no `chown` command; nothing written.
+- `hub.yaml` still holding the example's placeholder host, whatever its port, and no `--address`: exit 1 saying what `--address` must be; nothing written.
 
 `--version`:
 
@@ -468,8 +506,9 @@ The live update, joined:
 - Two updates in a row: the second's `joined-previous-version` is the first one's version.
 - An update killed after its install and run again: `joined-previous-version` still names the version from before the first run.
 - A failed read-back: the previous version is reinstalled; exit 1.
+- A failed read-back whose reinstall also fails, joined or not: exit 1 naming both failures and saying the installed version is unknown.
 - A failed read-back where the hub refuses with `door_version`: the message says to update the hub first and gives the three commands.
-- Success with the hub on another version: both versions and the three commands. On the same version: one line. With a hub that gives no `hub_version`: the `version unknown` line and the three commands.
+- Success with the hub on another version: both versions and the three commands. On the same version: one line. With a hub that gives no `hub_version`: the `version unknown` line and the three commands. With a `hello` that fails: the error's line and no commands.
 - `restore`: the recorded version is reinstalled; a store, a config and a backup set that are there are untouched.
 - `restore` with no `joined-previous-version`: exit 1; nothing installed.
 - A machine that is not joined, with a `joined-previous-version` left from before a `leave`: `update` and `restore` do what they do today.

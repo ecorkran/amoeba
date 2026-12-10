@@ -14,6 +14,7 @@ STARTER_CONFIG = "amoeba/config/starter_config.yaml"
 STAND_IN_INSTRUCTIONS = "amoeba/operations/stand_in_instructions.md"
 ENTRY_POINT = "amoeba = amoeba.cli.main:main"
 HUB_CONFIG_EXAMPLE = "amoeba/hub/hub.yaml.example"
+HUB_TEMPLATES = ("amoeba/hub/hub.Dockerfile", "amoeba/hub/hub.compose.yaml")
 
 
 def test_wheel_contains_the_baseline_migration_and_the_entry_point(
@@ -42,3 +43,4 @@ def test_wheel_contains_the_baseline_migration_and_the_entry_point(
     assert ENTRY_POINT in entry_points
     assert "amoeba-start-gate" not in entry_points
     assert HUB_CONFIG_EXAMPLE in names
+    assert set(HUB_TEMPLATES) <= set(names)

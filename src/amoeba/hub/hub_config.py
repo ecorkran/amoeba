@@ -8,9 +8,13 @@ the key, as ``load_user_config`` does.
 
 from __future__ import annotations
 
+import math
+import re
+from importlib import resources
 from pathlib import Path, PurePath
-from typing import Annotated
+from typing import Annotated, Any, Final
 
+import yaml
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -23,9 +27,11 @@ from pydantic import (
     field_validator,
 )
 
+from amoeba.config.starter import filled_text
 from amoeba.config.user_config import (
     ConfigError,
-    read_yaml_document,
+    config_document,
+    read_config_text,
     validation_problems,
 )
 from amoeba.wire.address import PORT_MAX, PORT_MIN, split_address
@@ -33,6 +39,19 @@ from amoeba.wire.address import PORT_MAX, PORT_MIN, split_address
 type NonBlankText = Annotated[
     StrictStr, StringConstraints(strip_whitespace=True, min_length=1)
 ]
+
+
+HUB_CONFIG_KIND: Final = "hub config"
+HUB_EXAMPLE_NAME: Final = "hub.yaml.example"
+ADDRESS_KEY: Final = "address"
+BACKUP_DIR_KEY: Final = "backup_dir"
+#: A top-level ``address:`` line however it is spaced; an indented one is not it.
+_ADDRESS_LINE: Final = re.compile(
+    r"""^(?P<key>(?:address|"address"|'address')[ \t]*:)(?=[ \t\r\n]|\Z)"""
+    r"""(?P<gap>[ \t]*)(?P<value>[^\r\n]*?)(?P<comment>[ \t]+\#[^\r\n]*)?"""
+    r"""(?P<end>\r?)$""",
+    re.MULTILINE,
+)
 
 
 class HubConfigError(ConfigError):
@@ -88,11 +107,62 @@ def load_hub_config(path: Path) -> HubConfig:
             listed, one per line, naming the file and the key.
     """
     try:
-        document = read_yaml_document(path, kind="hub config")
-        if not isinstance(document, dict):
-            raise ConfigError(f"{path}: the top level must be a mapping of keys")
-        return HubConfig.model_validate(document)
+        text = read_config_text(path, kind=HUB_CONFIG_KIND)
+    except ConfigError as error:
+        raise HubConfigError(str(error)) from error
+    return hub_config_from_text(path, text)
+
+
+def hub_config_from_text(path: Path, text: str) -> HubConfig:
+    """The hub config in ``text``; ``path`` only names the file in each problem.
+
+    Raises:
+        HubConfigError: As ``load_hub_config``, for everything but reading the file.
+    """
+    try:
+        return HubConfig.model_validate(config_document(path, text))
     except ConfigError as error:
         raise HubConfigError(str(error)) from error
     except ValidationError as error:
         raise HubConfigError("\n".join(validation_problems(path, error))) from error
+
+
+def hub_example_text() -> str:
+    """The shipped ``hub.yaml.example``, comments included."""
+    example = resources.files(__package__).joinpath(HUB_EXAMPLE_NAME)
+    return example.read_text(encoding="utf-8")
+
+
+def fill_missing_hub_keys(path: Path, text: str) -> tuple[str, list[str]]:
+    """``text`` with each key it lacks appended with the example's value, and the keys
+    added. ``address`` and ``backup_dir`` are never added: the example's address is a
+    placeholder, and an added path could name one nothing is mounted at.
+
+    Raises:
+        ConfigError: The text is not a mapping, lacks one of those two keys, or the
+            result is not a valid hub config.
+    """
+    values: dict[str, Any] = {
+        key: value
+        for key, value in yaml.safe_load(hub_example_text()).items()
+        if key not in (ADDRESS_KEY, BACKUP_DIR_KEY)
+    }
+    return filled_text(path, text, HubConfig.model_fields, values, hub_config_from_text)
+
+
+def set_address(text: str, address: str) -> str:
+    """``text`` with the top-level ``address`` set: the line's value is replaced, its
+    trailing comment kept, or the line is appended when there is none."""
+    # One YAML scalar on one line, quoted when the value needs it.
+    scalar = yaml.safe_dump(address, default_flow_style=True, width=math.inf)
+    scalar = scalar.splitlines()[0]
+
+    def replaced(line: re.Match[str]) -> str:
+        gap = line["gap"] or " "
+        return f"{line['key']}{gap}{scalar}{line['comment'] or ''}{line['end']}"
+
+    changed, count = _ADDRESS_LINE.subn(replaced, text)
+    if count:
+        return changed
+    separator = "" if not text or text.endswith("\n") else "\n"
+    return f"{text}{separator}{ADDRESS_KEY}: {scalar}\n"

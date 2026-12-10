@@ -17,6 +17,7 @@ from amoeba.hub.calls import DoorHooks, handle_call
 from amoeba.hub.store_open import open_hub_store
 from amoeba.operations import served
 from amoeba.operations.served import SERVED, ServedOperation
+from amoeba.program_version import program_version
 from amoeba.store.errors import NoActingMachineError, StoreError
 from amoeba.store.machines import (
     ActingMachine,
@@ -69,7 +70,11 @@ def _standing_count(rig: HubRig) -> int:
 def test_hello_returns_the_machine_name_and_keeps_no_result(rig: HubRig) -> None:
     reply = rig.call("hello", {})
 
-    assert _done(result_of(reply)).result == {"machine": "alpha", "work": False}
+    assert _done(result_of(reply)).result == {
+        "machine": "alpha",
+        "work": False,
+        "hub_version": program_version(),
+    }
     assert reply.status == 200
     assert rig.rows("SELECT COUNT(*) FROM call_results") == [(0,)]
 
@@ -370,7 +375,11 @@ def test_hello_with_an_empty_document_keeps_no_result_and_handle_pause_is_not_se
     hello = rig.call("hello", {})
     unserved = rig.call("handle_pause", {"x": 1})
 
-    assert _done(result_of(hello)).result == {"machine": "alpha", "work": False}
+    assert _done(result_of(hello)).result == {
+        "machine": "alpha",
+        "work": False,
+        "hub_version": program_version(),
+    }
     assert _refused(result_of(unserved), RefusalCode.NOT_SERVED)
     assert rig.rows("SELECT COUNT(*) FROM call_results") == [(0,)]
 
