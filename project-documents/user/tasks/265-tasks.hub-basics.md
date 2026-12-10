@@ -230,9 +230,10 @@ revision_number: 1
 
 ## 6. The live update on a joined machine (D5; effort 4)
 
-- [ ] **6.1 `tests/update_live_support.py`** (test infrastructure)
-  - [ ] Move from `tests/scripts/test_update_live.py`: the script loader (loaded once, exposed as `update_live`), `VERSION`, `PREVIOUS`, `NOW`, `ALL_TOOLS`, `_status_document`, `fake_status`, `_join_as`, `_write_cf_projects`, `_seed_member`, the `live` fixture and `FakeSteps`, with the imports they use, renamed without the leading underscore. Both test files import them, the `live` fixture by name
-  - [ ] Success: `tests/scripts/test_update_live.py` passes with no assertion changed
+- [x] **6.1 `tests/update_live_support.py`** (test infrastructure)
+  - [x] Move from `tests/scripts/test_update_live.py`: the script loader (loaded once, exposed as `update_live`), `VERSION`, `PREVIOUS`, `NOW`, `ALL_TOOLS`, `_status_document`, `fake_status`, `_join_as`, `_write_cf_projects`, `_seed_member`, the `live` fixture and `FakeSteps`, with the imports they use, renamed without the leading underscore. Both test files import them, the `live` fixture by name
+  - [x] Success: `tests/scripts/test_update_live.py` passes with no assertion changed
+  - Note: the `live` fixture reaches both test files through `tests/scripts/conftest.py` (importing it by name into a test module trips ruff F811 on every parameter).
 
 **Commit**: `test: extract the live update's test support`
 

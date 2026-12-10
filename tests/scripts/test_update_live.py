@@ -2,18 +2,11 @@
 
 from __future__ import annotations
 
-import importlib.util
-import json
-import os
 import sqlite3
-import stat
 import subprocess
-import sys
 from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
-from types import ModuleType
-from typing import Any
 
 import pytest
 import yaml
@@ -25,160 +18,26 @@ from store.schema_12 import (
     build_schema_12_store,
 )
 from store.schema_13 import build_schema_13_store
-from store.seed import insert_member, insert_program
 from store_open import open_local_store
+from update_live_support import (
+    ALL_TOOLS,
+    NOW,
+    PREVIOUS,
+    VERSION,
+    FakeSteps,
+    fake_status,
+    join_as,
+    seed_member,
+    status_document,
+    update_live,
+)
 from user_configs import example_config_text
 
-from amoeba.config.home import config_path, state_layout, store_path
+from amoeba.config.home import config_path, store_path
 from amoeba.operations.names import OperationName
-from amoeba.operations.runs_document import RunsDocument
-from amoeba.operations.state_move import open_state_store
-from amoeba.operations.status import StatusResult
-from amoeba.operations.status_machine_models import MachineEntry
-from amoeba.operations.status_machines import store_calling_runs
-from amoeba.operations.status_models import StatusOutcome
-from amoeba.store.machines import list_machines
 from amoeba.store.migrations import EXPECTED_SCHEMA_VERSION
-from amoeba.store.store import Store
 
-SCRIPT = Path(__file__).parents[2] / "scripts" / "update_live.py"
-NOW = datetime(2026, 11, 15, 12, 0, tzinfo=UTC)
 LATER = datetime(2026, 11, 16, 12, 0, tzinfo=UTC)
-VERSION = "0.2.8"
-PREVIOUS = "0.2.7"
-ALL_TOOLS = {name.value for name in OperationName}
-
-
-def _load() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("update_live", SCRIPT)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules["update_live"] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-update_live = _load()
-
-
-def _seed_member(store: Store, project_id: str) -> None:
-    with store.write() as transaction:
-        insert_program(
-            transaction,
-            program_id=f"p-{project_id}",
-            concept_member=None,
-            concept_path=None,
-            registered_at=NOW,
-            updated_at=NOW,
-        )
-        insert_member(
-            transaction,
-            project_id=project_id,
-            program_id=f"p-{project_id}",
-            rules_paths=("CLAUDE.md",),
-            authorize_allow=(),
-            authorize_deny=(),
-            registered_at=NOW,
-            updated_at=NOW,
-        )
-
-
-@pytest.fixture
-def live(amoeba_home: Path) -> Path:
-    """A home with a migrated store holding two members and the example config."""
-    store = open_local_store(store_path())
-    _seed_member(store, "one")
-    _seed_member(store, "two")
-    store.close()
-    config_path().write_text(example_config_text(), encoding="utf-8")
-    return amoeba_home
-
-
-def _status_document(*names: str) -> dict[str, Any]:
-    """A status result as ``amoeba status -j`` prints it, listing ``names``."""
-    machines = tuple(
-        MachineEntry(
-            name=name,
-            last_called_at=None,
-            client_version=None,
-            door_version=None,
-            behind=None,
-        )
-        for name in names
-    )
-    result = StatusResult(outcome=StatusOutcome.LISTED, machines=machines)
-    return result.model_dump(mode="json")
-
-
-def fake_status() -> dict[str, Any]:
-    """What ``amoeba status -j`` leaves: this machine's runs report stored, and a
-    document whose ``machines`` lists the machines the store holds."""
-    with closing(open_state_store(state_layout())) as store:
-        store_calling_runs(store, RunsDocument(), NOW)
-        with store.read() as transaction:
-            rows = list_machines(transaction)
-    return _status_document(*(row.name for row in rows))
-
-
-class FakeSteps:
-    """The steps ``update`` and ``restore`` call, over fakes.
-
-    ``cf_ids`` is what ``cf list projects`` lists with a path. With ``naming`` the
-    migration is ``amoeba list`` as it really runs: ``open_state_store`` under a ``cf``
-    stub on ``PATH`` that lists ``stub_projects``, so it names the members and gives
-    each listed member with a path its checkout."""
-
-    def __init__(
-        self,
-        tools: set[str] = ALL_TOOLS,
-        *,
-        naming: bool = False,
-        cf_ids: set[str] | None = None,
-    ) -> None:
-        self.installed: list[str] = []
-        self.migrations = 0
-        self.tools = tools
-        self.naming = naming
-        self.cf_ids: set[str] = set() if cf_ids is None else cf_ids
-        self.stub_projects: list[dict[str, str]] = []
-        self.bin_dir: Path | None = None
-        self.patch: pytest.MonkeyPatch | None = None
-
-    def steps(self) -> object:
-        return update_live.Steps(
-            install=self.installed.append,
-            migrate=self._migrate,
-            cf_projects=lambda: self.cf_ids,
-            list_tools=lambda: self.tools,
-            status=fake_status,
-        )
-
-    def _migrate(self) -> None:
-        """What `amoeba list` does: the local opener, which migrates the store and
-        makes the machine `local`; with ``naming``, under the ``cf`` stub."""
-        self.migrations += 1
-        if self.naming:
-            assert self.bin_dir is not None and self.patch is not None
-            _write_cf_projects(self.bin_dir, self.stub_projects)
-            self.patch.setenv("PATH", f"{self.bin_dir}{os.pathsep}{os.environ['PATH']}")
-        open_state_store(state_layout()).close()
-
-
-def _write_cf_projects(bin_dir: Path, projects: list[dict[str, str]]) -> None:
-    """A ``cf`` that answers ``list projects --json`` with ``projects`` and fails any
-    other command."""
-    bin_dir.mkdir(parents=True, exist_ok=True)
-    document = json.dumps(projects)
-    script = bin_dir / "cf"
-    script.write_text(
-        "#!/bin/sh\n"
-        'if [ "$1" = "list" ] && [ "$2" = "projects" ]; then\n'
-        f"  cat <<'EOF'\n{document}\nEOF\n"
-        "  exit 0\nfi\n"
-        "echo 'stub cf: unexpected command' >&2\nexit 1\n",
-        encoding="utf-8",
-    )
-    script.chmod(script.stat().st_mode | stat.S_IXUSR)
 
 
 def _drop_key(key: str) -> None:
@@ -281,7 +140,7 @@ def test_restore_puts_the_newest_backup_back(live: Path) -> None:
     fake = FakeSteps()
     update_live.update(VERSION, PREVIOUS, fake.steps(), NOW)
     held = open_local_store(store_path())  # stays open, as a running server's does
-    _seed_member(held, "three")
+    seed_member(held, "three")
 
     restored = update_live.restore(update_live.newest_backup(), fake.steps())
 
@@ -409,7 +268,7 @@ def test_update_and_restore_against_a_copy_of_a_schema_13_store(
 def test_a_status_without_the_local_machine_or_its_runs_row_fails(
     live: Path,
 ) -> None:
-    failures = update_live.check_status(_status_document("beta"))
+    failures = update_live.check_status(status_document("beta"))
 
     assert len(failures) == 2
     assert "status machines" in failures[0]
@@ -419,31 +278,23 @@ def test_a_status_without_the_local_machine_or_its_runs_row_fails(
 def test_a_status_with_another_machine_beside_local_has_no_machines_failure(
     live: Path,
 ) -> None:
-    document = _status_document(update_live.LOCAL_MACHINE_NAME, "beta")
+    document = status_document(update_live.LOCAL_MACHINE_NAME, "beta")
 
     failures = update_live.check_status(document)
 
     assert not any("status machines" in failure for failure in failures)
 
 
-def _join_as(machine: str) -> None:
-    """Leave the client file `amoeba join` saves, naming this machine ``machine``."""
-    client_file = update_live.config_path().with_name(update_live.CLIENT_FILE_NAME)
-    client_file.write_text(
-        f"address: hub.example:8443\nmachine: {machine}\ntoken: t\n", encoding="utf-8"
-    )
-
-
 def test_a_joined_machine_is_read_back_under_its_own_name(live: Path) -> None:
     """20261207: the first update after `amoeba adopt` failed for lack of `local`."""
-    _join_as("anemone")
+    join_as("anemone")
 
     assert update_live.joined_machine() == "anemone"
-    assert update_live.check_status(_status_document("anemone"), "anemone") == []
+    assert update_live.check_status(status_document("anemone"), "anemone") == []
 
 
 def test_a_joined_machine_missing_from_status_fails(live: Path) -> None:
-    failures = update_live.check_status(_status_document("beta"), "anemone")
+    failures = update_live.check_status(status_document("beta"), "anemone")
 
     assert len(failures) == 1
     assert "lack 'anemone'" in failures[0]
@@ -453,7 +304,7 @@ def test_a_joined_machines_closed_local_store_is_not_read_back(
     live: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The hub holds its records: the store it handed over is not what was updated."""
-    _join_as("anemone")
+    join_as("anemone")
 
     def never(expected_members: int, cf_projects: set[str]) -> list[str]:
         raise AssertionError("a joined machine's local store is not read back")
@@ -465,7 +316,7 @@ def test_a_joined_machines_closed_local_store_is_not_read_back(
         migrate=lambda: None,  # `amoeba list` goes to the hub, not the local store
         cf_projects=set,
         list_tools=lambda: ALL_TOOLS,
-        status=lambda: _status_document("anemone"),
+        status=lambda: status_document("anemone"),
     )
 
     assert update_live.update(VERSION, PREVIOUS, steps, NOW) == []
