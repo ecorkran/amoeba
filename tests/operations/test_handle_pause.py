@@ -299,6 +299,42 @@ def test_the_answering_run_runs_in_a_scratch_holding_the_members_inputs(
         assert "deploy" not in barred  # not denied by default, and not denied here
 
 
+#: The agent's whole reply: options a 400-character tail would have cut off.
+WHOLE_REPLY = f"Option A: keep the flag.\nOption B: drop it.\n\n{QUESTION}"
+
+
+def _pause_with_reply(reply: str | None) -> Any:
+    assert PAUSE.checkpoint is not None
+    checkpoint = PAUSE.checkpoint.model_copy(update={"reply": reply})
+    return PAUSE.model_copy(update={"checkpoint": checkpoint})
+
+
+def test_the_answering_run_reads_the_agents_whole_reply_when_squadron_gives_it(
+    tmp_path: Path,
+) -> None:
+    polls = (_pause_with_reply(WHOLE_REPLY), *HAPPY_PAUSED_POLLS[1:])
+    with world(tmp_path, paused_polls=polls) as w:
+        w.handle()
+
+        asked = (w.spawned.cwds[0] / "question.md").read_text(encoding="utf-8")
+        assert asked.endswith(WHOLE_REPLY)
+        # The stored question is still Squadron's tail: the row and the PM's view.
+        assert _record(w).question == QUESTION
+
+
+@pytest.mark.parametrize("reply", [None, "", "  \n"])
+def test_the_answering_run_reads_the_question_when_there_is_no_reply(
+    tmp_path: Path, reply: str | None
+) -> None:
+    polls = (_pause_with_reply(reply), *HAPPY_PAUSED_POLLS[1:])
+    with world(tmp_path, paused_polls=polls) as w:
+        w.handle()
+
+        asked = (w.spawned.cwds[0] / "question.md").read_text(encoding="utf-8")
+        assert asked.endswith(f"\n\n{QUESTION}")
+        assert "Option A" not in asked
+
+
 @pytest.mark.parametrize("way", WAYS)
 def test_an_answer_the_check_rejects_waits_and_is_not_resumed(
     tmp_path: Path, way: str

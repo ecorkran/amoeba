@@ -56,6 +56,8 @@ class ObservedPause:
     #: The checkpoint's ``paused_at`` as ``sq runs wait --json`` prints it.
     paused_at: str | None
     question: str | None
+    #: The agent's whole reply, when the report carries it (``sq runs wait`` does).
+    reply: str | None = None
 
 
 def classify_run_only(observed: ObservedPause) -> PauseClass | None:

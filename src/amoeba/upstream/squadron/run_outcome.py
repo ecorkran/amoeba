@@ -122,6 +122,9 @@ class RunCheckpoint(BaseModel):
     #: An ``agent_question`` pause: the end of the agent's reply, at most
     #: ``QUESTION_TAIL_CHARS`` long.
     question: str | None = None
+    #: An ``agent_question`` pause: the agent's whole final text, uncut. ``None``
+    #: when there is none, or from a Squadron before 0.25.5.
+    reply: str | None = None
 
     @property
     def paused_at_text(self) -> str | None:

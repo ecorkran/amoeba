@@ -102,6 +102,7 @@ def _handle_checked(
         member=checked.member,
         cf_project_id=checked.cf_project_id,
         run_facts=checked.run_facts,
+        reply=checked.observed.reply,
     )
     existing = checked.existing
     begun = checked.begun

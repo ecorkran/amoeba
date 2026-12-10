@@ -45,6 +45,16 @@ class PauseTarget:
     #: The Context Forge id of ``checkout``, the id every ``cf -p`` call takes (261 D6).
     cf_project_id: str
     run_facts: RunFacts
+    #: The agent's whole reply, when Squadron gave one. ``question`` is only its end.
+    reply: str | None = None
+
+    @property
+    def asked(self) -> str:
+        """What the answering run reads: the whole reply, so options stated before
+        the last lines are there; ``question`` when Squadron gave no reply."""
+        if self.reply is not None and self.reply.strip():
+            return self.reply
+        return self.question
 
 
 def waiting_result(

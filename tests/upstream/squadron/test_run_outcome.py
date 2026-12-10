@@ -335,3 +335,20 @@ def test_the_stub_answers_every_outcome_through_the_real_subprocess(
 
     assert isinstance(result, RunOutcomeDocument)
     assert result.outcome is outcome
+
+
+@pytest.mark.parametrize("reply", ["Option A.\nOption B.\n\nWhich one?", None])
+def test_a_checkpoints_reply_is_kept_whole_beside_its_question(
+    monkeypatch: pytest.MonkeyPatch, reply: str | None
+) -> None:
+    # Squadron 0.25.5: `reply` is the agent's whole final text, `null` when none.
+    checkpoint = {"paused_at": PAUSED_AT, "question": "Which one?", "reply": reply}
+    document = _state_document(RunOutcome.PAUSED, checkpoint=checkpoint)
+    _patch_run(monkeypatch, code=3, stdout=json.dumps(document))
+
+    poll = poll_run(RUN_ID, timeout_seconds=TIMEOUT_SECONDS)
+
+    assert isinstance(poll, RunOutcomeDocument)
+    assert poll.checkpoint is not None
+    assert poll.checkpoint.reply == reply
+    assert poll.checkpoint.question == "Which one?"

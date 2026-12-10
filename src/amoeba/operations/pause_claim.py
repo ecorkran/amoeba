@@ -298,7 +298,7 @@ def _prepare(  # noqa: PLR0913 - the pieces of one gather
     made = make_scratch(
         deps.answering_dir,
         run_id,
-        QuestionInput(context.slice_label, target.question),
+        QuestionInput(context.slice_label, target.asked),
         context.passages_markdown,
         settings.max_cost_usd,
         answering.not_authorized,

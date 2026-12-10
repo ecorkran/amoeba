@@ -33,6 +33,7 @@ def observed_from_document(document: RunOutcomeDocument) -> ObservedPause:
         kind=None if checkpoint is None else checkpoint.kind,
         paused_at=None if checkpoint is None else checkpoint.paused_at_text,
         question=None if checkpoint is None else checkpoint.question,
+        reply=None if checkpoint is None else checkpoint.reply,
     )
 
 
