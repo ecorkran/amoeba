@@ -12,7 +12,7 @@ dependencies:
 - 270
 interfaces: []
 dateCreated: 20261127
-dateUpdated: 20261209
+dateUpdated: 20261210
 status: not_started
 turns: 53
 promptTokens: 3973075
@@ -191,7 +191,9 @@ A script-made directory holds `config/hub.yaml`, `config/config.yaml`, `state/`,
 
 The check is not specific to the script: any hub directory owned by someone else gets the same message.
 
-**The page's take-over section** is four commands in this order: `docker compose down --rmi all` in `~/amoeba-hub` (with the old `compose.yaml`, so the old container and the script's image are gone whatever the container was named), `uv tool install --force amoeba-ai`, `amoeba hub init`, `docker compose up -d --build`. The checkout on the hub machine can then be deleted. The hub is down for the length of one build; a client call in that time fails as not reachable and changes nothing.
+**The page's take-over section** is four commands in this order: `docker compose down --rmi all` in `~/amoeba-hub` (with the old `compose.yaml`, so the old container and the script's image are gone whatever the container was named), `uv tool install --force amoeba-ai`, `amoeba hub init`, `docker compose up -d --build`. The checkout on the hub machine is deleted only once the new hub prints its serving line, because it is the way back. The hub is down for the length of one build; a client call in that time fails as not reachable and changes nothing.
+
+**Going back from a take-over.** D2's "Going back a version" needs `hub init` in the older release, which no release before this one has, so the take-over section carries its own way back, to the script's hub: `docker compose down --rmi all` in `~/amoeba-hub`, delete `compose.yaml` there, and run the set-up script from the checkout again with the same host. The script keeps every file that exists, writes its own `compose.yaml` again, builds its image and starts the hub on the untouched `state/`. If the take-over changed the owner of the directories, `sudo chown -R 1000:1000` on them first, the uid the script's image runs as. A `hub.yaml` key the checkout's hub does not know is named when it starts; delete that line. The run against Docker goes back once and takes over again (D8).
 
 The PM's own hub is taken over by the PM running those four commands after the release. No task runs them there. The take-over is proved in D8 on a directory the script makes on the laptop.
 
@@ -372,6 +374,20 @@ docker compose up -d
 AMOEBA_HOME="$CLIENT" amoeba list standing               # "try" is there; still joined, no new code
 AMOEBA_HOME="$CLIENT" amoeba --version                   # second line: hub ...: version unknown
 
+# 3b. Going back from the take-over to the script's hub, then taking over again.
+docker compose down --rmi all
+rm compose.yaml
+cd "$CHECKOUT"
+python3 scripts/hub_setup.py --host "$LAN"               # the serving line; it writes its own compose.yaml again
+AMOEBA_HOME="$CLIENT" amoeba --version                   # second line: hub ...: <the checkout's version>
+AMOEBA_HOME="$CLIENT" amoeba list standing               # "try" is there; still joined
+cd "$HUB"
+docker compose down --rmi all
+amoeba hub init                                          # both configs kept
+docker compose build --build-arg AMOEBA_VERSION="$RELEASED"
+docker compose up -d
+AMOEBA_HOME="$CLIENT" amoeba list standing               # "try" is there
+
 # 4. A second run keeps both config files, and a restart keeps the client.
 amoeba hub init                                          # both configs kept; compose.yaml and Dockerfile written again
 docker compose restart
@@ -494,7 +510,7 @@ Done as the PM taking over his hub on the Linux machine, then keeping it, and as
 - **Take-over, a hand-edited `compose.yaml`.** The backups line is kept; anything else is replaced, and the page says so before the command. A file `hub init` cannot read is rejected with nothing written; `--backup-dir` names the directory and the run goes through.
 - **`hub init` is killed while it writes.** Every file is whole, old or new. Run it again.
 - **The build fails** (no network, PyPI lacks the version). On an update the old container is still running. When the release added a config key it refuses calls that need the config until the build works; run it again, or go back a version (D2). On a take-over the hub is down until the build works.
-- **The new hub fails to start** (a bad key, a migration that fails, a file it cannot write). `restart: always` shows it as a restart loop; `docker compose logs hub` names the file and the key. Going back is the page's section: with a migration in between, the older hub is started once from the backup in `pre-migration/` and never on the migrated store, so it does not loop.
+- **The new hub fails to start** (a bad key, a migration that fails, a file it cannot write). `restart: always` shows it as a restart loop; `docker compose logs hub` names the file and the key. After a take-over, going back is the take-over section's own route to the script's hub (D3). Otherwise going back is the page's section: with a migration in between, the older hub is started once from the backup in `pre-migration/` and never on the migrated store, so it does not loop.
 - **A release.** The PM updates the hub with the three commands, then runs the live update on the laptop, which prints both versions. If the door version changed, the laptop's old client is refused with its own upgrade command until the live update has run. If the PM runs the live update first and the door version changed, the read-back fails, the previous version goes back and the message says to update the hub first.
 - **The first release after this slice.** The PM's hub is the script's and gives no version. The live update succeeds, prints `version unknown` and the three commands; the PM's way on is the take-over section.
 - **The live update fails on a joined machine for another reason.** The previous version is back; the message says what failed. `restore` by hand does the same. No local store or config is needed for either, and none is touched or made, by the update or by the `amoeba init` it runs.

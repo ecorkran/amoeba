@@ -351,6 +351,7 @@ Verified: the `IMAGE_CONTRACT_DOC` importers at test_admin.py:21/401, test_hub_c
 - F005 (concern, `.dockerignore` text): Changed to match the design. `.dockerignore` is the generated-file comment plus `*` (4.1, 4.5, Closed values), and D2 is added to 0.1's sections.
 - F006 (concern, owner message): Changed, no new code. 8.1's page quotes what the hub prints (`cannot use store at <path>: ...`) and gives the owner commands from `hub init`'s rejection. This is recorded as a design difference for D6 in 0.1.
 - F007 (concern, rollback before this release): Changed. The page limits going back to this release or later, because an older release has no `hub init`. This is recorded as a D2 difference for 0.1.
+  - After the run (2026-12-10): limiting the section left a failed take-over with no way back, and the take-over is the first real use. The design (D3, "Going back from a take-over") now gives the route to the script's hub from the checkout, the page carries it (8.1), and the run against Docker does it once (7.1, step 3b).
 - F008 (concern, HOME isolation): Changed. 7.1 starts each of steps 1 to 5 with a check that `$HOME` is `$RUN_HOME`, and stops if it is not.
 - F009 (note, unreachable joined branch): No change. A note needs no change, and removing the branch would add material no concern asks for.
 - F010 (note, joined-test file split): Changed. The Context Summary now says the new joined cases and the rewritten test go in the new file, and the existing `check_status`/`joined_machine` tests stay.
