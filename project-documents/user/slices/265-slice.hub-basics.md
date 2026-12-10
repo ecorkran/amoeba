@@ -192,7 +192,7 @@ A script-made directory holds `config/hub.yaml`, `config/config.yaml`, `state/`,
 - **The same** (a Mac, or a Linux machine whose user is uid 1000, the usual first user): nothing to do.
 - **Different:** exit 1, nothing written. The message names the directories and both uids and gives the commands: `docker compose down` in the hub directory, `sudo chown -R <uid>:<gid> <the directories>`, then `amoeba hub init` again. The hub is stopped first because changing the owner under a running hub would stop it writing its store.
 
-The check is not specific to the script: any hub directory owned by someone else gets the same message.
+The check is not specific to the script: any hub directory owned by someone else gets the same message. A run as uid 0 (as root, or under `sudo`) is rejected instead, so the container never runs as root.
 
 **The page's take-over section** is four commands in this order: `docker compose down --rmi all` in `~/amoeba-hub` (with the old `compose.yaml`, so the old container and the script's image are gone whatever the container was named), `uv tool install --force amoeba-ai`, `amoeba hub init`, `docker compose up -d --build`. The checkout on the hub machine is deleted only once the new hub prints its serving line, because it is the way back. The hub is down for the length of one build; a client call in that time fails as not reachable and changes nothing.
 
@@ -480,6 +480,8 @@ The run starts no Squadron pipeline and registers no Context Forge project, and 
 - `config`, `state` or the backups directory owned by another uid: exit 1 naming them, both uids and the three commands; nothing written. The same for a backups directory outside the hub directory.
 - Run in a joined home, a hub home and an empty home, and with `AMOEBA_HOME` set to a relative path: neither home changes and the run succeeds.
 - The hub directory cannot be written: exit 3 with the path, and no traceback.
+- Run as uid 0: exit 1 saying to run without `sudo`, with no `chown` command; nothing written.
+- `hub.yaml` still holding the example's placeholder host, whatever its port, and no `--address`: exit 1 saying what `--address` must be; nothing written.
 
 `--version`:
 
@@ -505,7 +507,7 @@ The live update, joined:
 - An update killed after its install and run again: `joined-previous-version` still names the version from before the first run.
 - A failed read-back: the previous version is reinstalled; exit 1.
 - A failed read-back where the hub refuses with `door_version`: the message says to update the hub first and gives the three commands.
-- Success with the hub on another version: both versions and the three commands. On the same version: one line. With a hub that gives no `hub_version`: the `version unknown` line and the three commands.
+- Success with the hub on another version: both versions and the three commands. On the same version: one line. With a hub that gives no `hub_version`: the `version unknown` line and the three commands. With a `hello` that fails: the error's line and no commands.
 - `restore`: the recorded version is reinstalled; a store, a config and a backup set that are there are untouched.
 - `restore` with no `joined-previous-version`: exit 1; nothing installed.
 - A machine that is not joined, with a `joined-previous-version` left from before a `leave`: `update` and `restore` do what they do today.

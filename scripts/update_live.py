@@ -75,6 +75,7 @@ from amoeba.client.hub_version import (
     HubAtVersion,
     HubVersionFailed,
     HubVersionOutcome,
+    HubWithoutVersion,
     hub_version,
     hub_version_line,
 )
@@ -745,12 +746,14 @@ def install_hooks() -> None:
 
 
 def _report_joined(version: str, outcome: HubVersionOutcome) -> None:
-    """The client's version, the hub's, and how to update a hub that differs."""
+    """The client's version, the hub's, and how to update a hub that is on another
+    release. A hub that could not be asked gets its error line and no advice."""
     print(f"updated to {version}")
     line = hub_version_line(outcome, version)
     if line is not None:
         print(line)
-    if not (isinstance(outcome, HubAtVersion) and outcome.version == version):
+    behind = isinstance(outcome, HubAtVersion) and outcome.version != version
+    if behind or isinstance(outcome, HubWithoutVersion):
         print(f"Update the hub, on the hub machine:\n{hub_update_advice()}")
 
 

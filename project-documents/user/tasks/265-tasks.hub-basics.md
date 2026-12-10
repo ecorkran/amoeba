@@ -254,7 +254,7 @@ revision_number: 1
   - [x] `main`: `joined_machine()` decides. Joined `update`: previous from the same chain (`--previous`, `recorded_version()`, `installed_version()`), `update_joined`, then print the client's version and `hub_version_line`; when the hub's version differs or is unknown, add the three hub commands. Then `install_hooks()` as today. Joined `restore`: `restore_joined`. Not joined: both commands as today
   - [x] Update the module docstring for the joined path
   - [x] Success: `tests/scripts/test_update_live.py` passes, its one joined `update()` test aside (6.5)
-  - Note: a hub version that could not be had counts as unknown, so the three commands are printed for it too.
+  - Note: code review changed this: a hub version that could not be had prints its error line and no commands (D5).
 
 - [x] **6.5 Tests: `tests/scripts/test_update_live_joined.py`**
   - [x] Rewrite `test_a_joined_machines_closed_local_store_is_not_read_back` for `update_joined` and move it here; note it under this task

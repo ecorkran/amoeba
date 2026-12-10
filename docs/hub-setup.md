@@ -248,8 +248,8 @@ the way back.
 2. Delete `~/amoeba-hub/compose.yaml`.
 3. If the take-over changed the owner of the directories, give them back:
    `sudo chown -R 1000:1000` on `config`, `state` and the backups directory.
-4. Run the set-up script from the checkout again, with the same host. It keeps every
-   file that exists and starts its own hub on the untouched store.
+4. Run the set-up script from a checkout of `v0.3.4` again, with the same host. It keeps
+   every file that exists and starts its own hub on the untouched store.
 
 A `hub.yaml` key the checkout's hub does not know is named when it starts; delete that
 line.

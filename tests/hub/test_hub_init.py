@@ -256,6 +256,31 @@ def test_a_directory_of_another_user_gets_the_commands_that_hand_it_over(
 # --- what a run writes -----------------------------------------------------------
 
 
+def test_root_is_refused(home: HubHome, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(os, "getuid", lambda: 0)
+
+    run = _rejected(
+        home,
+        ["--address", ADDRESS, "--backup-dir", str(home.backups)],
+        "without sudo",
+    )
+
+    assert "chown" not in run.err
+
+
+@pytest.mark.parametrize("port", ["8443", "9000"], ids=["as shipped", "port edited"])
+def test_the_examples_placeholder_address_is_rejected(home: HubHome, port: str) -> None:
+    config_dir = home.hub / "config"
+    config_dir.mkdir(parents=True)
+    (config_dir / "hub.yaml").write_text(
+        _hub_yaml(address=f"{PLACEHOLDER_HOST}.example:{port}")
+    )
+
+    _rejected(
+        home, ["--backup-dir", str(home.backups)], "placeholder", "--address is needed"
+    )
+
+
 def _mode(path: Path) -> int:
     return stat.S_IMODE(path.stat().st_mode)
 

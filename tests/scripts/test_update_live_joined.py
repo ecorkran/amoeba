@@ -266,8 +266,9 @@ def test_a_hub_that_refuses_the_new_door_version_is_updated_first(
         (HubAtVersion(ADDRESS, VERSION), f"hub {ADDRESS}: {VERSION}", False),
         (HubAtVersion(ADDRESS, PREVIOUS), f"hub {ADDRESS}: {PREVIOUS}", True),
         (HubWithoutVersion(ADDRESS), f"hub {ADDRESS}: version unknown", True),
+        (HubVersionFailed("no reply", None), "hub: no reply", False),
     ],
-    ids=["same", "another", "no hub_version"],
+    ids=["same", "another", "no hub_version", "hello failed"],
 )
 def test_a_finished_update_prints_the_hubs_version(
     joined: Path,

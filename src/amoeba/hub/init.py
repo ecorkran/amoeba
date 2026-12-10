@@ -52,6 +52,11 @@ HUB_YAML_NAME: Final = "hub.yaml"
 CONFIG_YAML_NAME: Final = "config.yaml"
 #: The mode of a directory this makes: the state holds the hub's private key.
 DIRECTORY_MODE: Final = 0o700
+ROOT_UID: Final = 0
+ROOT_REFUSED: Final = (
+    "the hub runs as the user who runs this, and it does not run as root: run "
+    "`amoeba hub init` as an ordinary user, without sudo"
+)
 WRITTEN: Final = "written"
 KEPT: Final = "kept"
 
@@ -168,6 +173,13 @@ def _plan_hub_yaml(path: Path, address: str | None) -> tuple[PlannedFile, HubCon
         )
     text, added = fill_missing_hub_keys(path, text)
     config = hub_config_from_text(path, text)
+    example_address = config_document(path, hub_example_text())[ADDRESS_KEY]
+    # The host alone: a placeholder with an edited port is still a placeholder.
+    if split_address(config.address)[0] == split_address(str(example_address))[0]:
+        raise ConfigError(
+            f"{path}: {ADDRESS_KEY} still has the example's placeholder host. "
+            f"{ADDRESS_NEEDED}"
+        )
     return _config_file(path, before, text, [*notes, *_added(added)]), config
 
 
@@ -290,9 +302,13 @@ def plan_hub_init(  # noqa: PLR0913 - the directory, the two flags and who runs 
         problems, lambda: _resolve_backups(hub_dir, backup_dir, hub_config)
     )
     owned = [config_dir, state_dir, *([] if backups is None else [backups.directory])]
-    owner = _checked(problems, lambda: owner_problem(owned, uid, gid))
-    if owner is not None:
-        problems.append(owner)
+    if uid == ROOT_UID:
+        # No owner check: its commands would hand the directories to root.
+        problems.append(ROOT_REFUSED)
+    else:
+        owner = _checked(problems, lambda: owner_problem(owned, uid, gid))
+        if owner is not None:
+            problems.append(owner)
     if problems or hub_part is None or config_part is None or backups is None:
         raise HubInitRejection(problems)
     hub_file, config = hub_part
