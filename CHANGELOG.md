@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-10
+
 ### Added
 
 - `amoeba hub init` writes a hub directory (`~/amoeba-hub`): its two config files and the Docker files, with an image built from the release on PyPI, so a hub needs no checkout. Run again, it keeps your configs, adds the keys a release adds and takes over a hub the old set-up script made.

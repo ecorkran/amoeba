@@ -12,6 +12,10 @@ dateUpdated: 20261210
 
 ## 20261210
 
+### Release 0.3.5
+
+`amoeba hub init` replaces the hub set-up script, `--version` shows the hub's version on a joined machine, and the live update leaves a joined machine's store alone (slice 265).
+
 **p6: devlog-4**
 - branch-0:branch-0: PASS
 - implement-1:cf-op-0: PASS
