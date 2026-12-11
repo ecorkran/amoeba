@@ -67,6 +67,17 @@ def test_a_verdict_inside_a_code_fence_is_read() -> None:
 
 
 @pytest.mark.parametrize(
+    ("standing", "number"),
+    [("1", 1), ('"#2"', 2), ('" 3 "', 3), ("null", None), ('"the first"', None)],
+)
+def test_the_standing_number_is_read_leniently(
+    standing: str, number: int | None
+) -> None:
+    reply = f'{{"verdict": "settled", "text": "Do B.", "standing": {standing}}}'
+    assert read_verdict(reply).standing == number
+
+
+@pytest.mark.parametrize(
     "reply",
     [
         "no object here",

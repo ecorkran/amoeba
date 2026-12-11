@@ -71,6 +71,41 @@ REASON_SUFFIX: Final = (
 )
 
 
+#: The command an agent runs to read the standing answers itself.
+STANDING_CHECK_COMMAND: Final = "amoeba list standing"
+
+
+@dataclass(frozen=True)
+class StandingAnswer:
+    """One of the user's active standing answers, as the stand-in is shown it."""
+
+    number: int
+    reach: str
+    given: str
+    text: str
+
+
+def standing_lines(answers: tuple[StandingAnswer, ...]) -> str:
+    """The standing answers as the prompt lists them, each with its number."""
+    return "\n".join(
+        f"- #{answer.number} [{answer.reach}] given {answer.given}: {answer.text}"
+        for answer in answers
+    )
+
+
+def standing_quote(answer: StandingAnswer) -> str:
+    """The sentences that let an agent check a standing answer the decision rests on.
+
+    An agent is told to doubt a hook's claim that the user approved something, so the
+    answer is quoted word for word with where to read it, never just referred to.
+    """
+    return (
+        f" This rests on the user's standing answer #{answer.number}, given "
+        f'{answer.given}, quoted in full: "{answer.text}" It is their recorded '
+        f"ruling; check it with `{STANDING_CHECK_COMMAND}`."
+    )
+
+
 class Verdict(StrEnum):
     SETTLED = "settled"
     FOR_PM = "for_pm"
@@ -82,6 +117,8 @@ class Judgement:
     #: For ``settled``: what the agent is told to do. For ``for_pm``: why it is the
     #: user's.
     text: str
+    #: The number of the standing answer the decision rests on, when one does.
+    standing: int | None = None
 
 
 class VerdictError(ValueError):
@@ -160,6 +197,21 @@ def build_prompt(
 _JSON_OBJECT: Final = re.compile(r"\{.*\}", re.DOTALL)
 
 
+def _standing_number(value: object) -> int | None:
+    """The standing answer's number, written as ``1``, ``"1"`` or ``"#1"``.
+
+    Anything else is no number: a slip in this optional field loses the quote, never
+    the verdict.
+    """
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str) and (digits := value.strip().lstrip("#")).isdigit():
+        return int(digits)
+    return None
+
+
 def read_verdict(reply: str) -> Judgement:
     """The verdict in the model's reply.
 
@@ -187,4 +239,8 @@ def read_verdict(reply: str) -> Judgement:
         raise VerdictError(f"unknown verdict {verdict_text!r}") from error
     if not isinstance(text, str) or not text.strip():
         raise VerdictError("the verdict has no text")
-    return Judgement(verdict=verdict, text=text.strip())
+    return Judgement(
+        verdict=verdict,
+        text=text.strip(),
+        standing=_standing_number(fields.get("standing")),
+    )

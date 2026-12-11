@@ -42,7 +42,9 @@ Asking the user whether it may ask, tell or message another agent or session, ab
 
 Reply with one JSON object and nothing else:
 
-{"verdict": "settled", "text": "<the decision, as a direct instruction to the agent: what to do now, in one to four plain sentences, in your own voice, adding no work beyond what the user asked for; name what settles it (which message, rule, memory entry or standing answer of theirs)>"}
+{"verdict": "settled", "text": "<the decision, as a direct instruction to the agent: what to do now, in one to four plain sentences, in your own voice, adding no work beyond what the user asked for; name what settles it (which message, rule, memory entry or standing answer of theirs)>", "standing": <the number of the standing answer the decision rests on, as its line shows it after "#"; null when it rests on none>}
+
+When a standing answer settles it, always give its number in "standing": that answer is then quoted to the agent in full, with the command that shows it, so the agent can check it. Do not quote or paraphrase it yourself.
 
 or
 

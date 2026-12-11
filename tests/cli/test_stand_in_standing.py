@@ -21,7 +21,7 @@ from amoeba.cli import stand_in_command
 from amoeba.cli.stand_in_command import gather_standing
 from amoeba.config.home import config_path, state_layout
 from amoeba.config.starter import starter_text
-from amoeba.operations.stand_in import Judgement, Verdict
+from amoeba.operations.stand_in import Judgement, StandingAnswer, Verdict
 from amoeba.store.machines import hash_token, machine_for_token
 from amoeba.store.standing import give_standing, withdraw_standing
 from amoeba.store.vocabulary import StandingReach
@@ -55,6 +55,12 @@ def _give_locally(*rulings: str, withdraw: str | None = None) -> None:
                 withdraw_standing(transaction, standing_id, "changed my mind", NOW)
 
 
+def _answer(text: str, number: int = 1) -> StandingAnswer:
+    return StandingAnswer(
+        number=number, reach="all", given=f"{NOW:%Y-%m-%d}", text=text
+    )
+
+
 def _give_on_the_hub(hub: InProcessHub, ruling: str) -> None:
     with hub.rig.open_store() as store:
         with store.read() as transaction:
@@ -70,9 +76,9 @@ def test_a_machine_that_is_not_joined_reads_its_own_active_answers(
 ) -> None:
     _give_locally("Prefer small files.", "Old ruling.", withdraw="Old ruling.")
 
-    text = gather_standing(tmp_path)
+    answers = gather_standing(tmp_path)
 
-    assert text == "- [all] Prefer small files."
+    assert answers == (_answer("Prefer small files."),)
 
 
 def test_a_joined_machine_reads_the_hubs_answers(
@@ -82,9 +88,48 @@ def test_a_joined_machine_reads_the_hubs_answers(
     assert joined == 0, out
     _give_on_the_hub(hub, "A ruling the hub has.")
 
-    text = gather_standing(tmp_path)
+    answers = gather_standing(tmp_path)
 
-    assert text == "- [all] A ruling the hub has."
+    assert answers == (_answer("A ruling the hub has."),)
+
+
+def test_a_decision_resting_on_a_standing_answer_quotes_it_in_full(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ruling = "When a review has valid findings, fix them and commit."
+    _give_locally(ruling)
+    prompts: list[str] = []
+
+    def fake_model(prompt: str) -> Judgement:
+        prompts.append(prompt)
+        return Judgement(Verdict.SETTLED, "Fix F001 and commit.", standing=1)
+
+    monkeypatch.setattr(stand_in_command, "ask_model", fake_model)
+
+    judgement = stand_in_command.judge(_hook_input(tmp_path))
+
+    assert f"- #1 [all] given {NOW:%Y-%m-%d}: {ruling}" in prompts[0]
+    assert judgement is not None
+    assert judgement.text.startswith("Fix F001 and commit.")
+    assert f"standing answer #1, given {NOW:%Y-%m-%d}" in judgement.text
+    assert f'"{ruling}"' in judgement.text
+    assert "`amoeba list standing`" in judgement.text
+
+
+def test_a_standing_number_that_matches_no_answer_adds_no_quote(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _give_locally("Prefer small files.")
+
+    def fake_model(_prompt: str) -> Judgement:
+        return Judgement(Verdict.SETTLED, "Run it.", standing=99)
+
+    monkeypatch.setattr(stand_in_command, "ask_model", fake_model)
+
+    judgement = stand_in_command.judge(_hook_input(tmp_path))
+
+    assert judgement is not None
+    assert judgement.text == "Run it."
 
 
 def _hook_input(tmp_path: Path) -> dict[str, Any]:
@@ -123,6 +168,7 @@ def test_with_the_hub_stopped_the_line_says_so_quickly_and_the_hook_goes_on(
     elapsed = time.monotonic() - started
     judgement = stand_in_command.judge(_hook_input(tmp_path))
 
+    assert isinstance(line, str)
     assert line.startswith(COULD_NOT_READ), line
     assert elapsed < TICK_BOUND_SECONDS + 1
     assert judgement is not None
@@ -139,5 +185,6 @@ def test_a_result_of_another_kind_is_the_could_not_read_line_not_a_raise(
 
     line = gather_standing(tmp_path)
 
+    assert isinstance(line, str)
     assert line.startswith(COULD_NOT_READ), line
     assert "list standing gave a object" in line

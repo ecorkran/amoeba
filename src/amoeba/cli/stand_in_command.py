@@ -22,6 +22,7 @@ import os
 import subprocess
 import sys
 import tempfile
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from importlib.metadata import PackageNotFoundError
 from pathlib import Path
@@ -46,12 +47,15 @@ from amoeba.operations.stand_in import (
     CHILD_ENV_VAR,
     PM_REQUESTS_SHOWN,
     Judgement,
+    StandingAnswer,
     Verdict,
     VerdictError,
     build_prompt,
     hands_off,
     read_verdict,
     reason_for,
+    standing_lines,
+    standing_quote,
 )
 from amoeba.operations.status_models import StatusResult
 from amoeba.store.vocabulary import Door
@@ -142,7 +146,7 @@ def gather_memory(cwd: Path) -> str:
     )
 
 
-def gather_standing(cwd: Path) -> str:
+def gather_standing(cwd: Path) -> tuple[StandingAnswer, ...] | str:
     """The PM's active standing answers, or a line saying why none could be read.
 
     Read through ``wiring.invoke`` as ``amoeba list standing`` is, so a joined machine
@@ -164,7 +168,15 @@ def gather_standing(cwd: Path) -> str:
         logger.exception("stand-in could not read standing answers")
         return f"(the standing answers could not be read: {error})"
     if isinstance(result, StandingView):
-        return "\n".join(f"- [{row.reach.value}] {row.text}" for row in result.standing)
+        return tuple(
+            StandingAnswer(
+                number=row.standing_id,
+                reach=row.reach.value,
+                given=f"{row.given_at:%Y-%m-%d}",
+                text=row.text,
+            )
+            for row in result.standing
+        )
     # A rejection, or a result of another kind: both are the line, never a raise, so
     # the hook is not cut off from the model by what `list` answered.
     if isinstance(result, StatusResult) and is_rejected(result):
@@ -244,16 +256,23 @@ def judge(hook_input: dict[str, Any]) -> Judgement | None:
     if not requests:
         return None  # the PM asked this session for nothing: nothing of his to settle
     cwd = Path(str(hook_input.get("cwd") or Path.cwd()))
+    standing = gather_standing(cwd)
+    answers = () if isinstance(standing, str) else standing
     prompt = build_prompt(
         requests=requests,
         answered=agent_words_before_last_request(newest_first),
         message=message,
         rules=gather_rules(cwd),
         memory=gather_memory(cwd),
-        standing=gather_standing(cwd),
+        standing=standing if isinstance(standing, str) else standing_lines(answers),
         cwd=str(cwd),
     )
     judgement = ask_model(prompt)
+    for answer in answers:
+        if answer.number == judgement.standing:
+            # Quoted by the code, word for word, so the agent can check it (not the
+            # model's paraphrase of it).
+            judgement = replace(judgement, text=judgement.text + standing_quote(answer))
     write_log(
         {
             "cwd": str(cwd),
