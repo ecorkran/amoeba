@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-12-10
+
 ### Added
 
 - `amoeba list machines` shows, from any machine, who is on the hub: each machine's version and last call, and which one you are on.
