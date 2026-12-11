@@ -4,7 +4,7 @@ layer: project
 project: amoeba
 source: user/project-guides/000-concept.amoeba.md
 dateCreated: 20260620
-dateUpdated: 20261201
+dateUpdated: 20261211
 status: in_progress
 ---
 
@@ -72,6 +72,22 @@ Initiatives 100 to 240 are built. They are not redone. Each new initiative says 
 11. [ ] **(300) Amoeba on the Kit** — Retired 20261121 by the PM, and it stays retired: no separate move is needed, because 320 is built on `agent-kit` from its start. The parts 300 would have held (the runner, timers, the scheduler) are the kit's. Amoeba's own copies of kit parts (the inbox and the bounded-run wrapper) are deleted when 320 lands. Status: deprecated
 12. [ ] **(340) Git Agent** — Retired 20261121. Status: deprecated
 13. [ ] **(360) Kit Extraction** — Retired 20261121. Status: deprecated
+14. [ ] **(380) Hub View** — Added 20261211 by the PM. A web page served by the hub, where the PM sees everything Amoeba knows and can reach any agent. Today a person can list machines and little else: programs, sessions, messages between repos and Amoeba's own decisions are visible only one narrow command at a time, or only to agents. It works with today's sessions and waits on no new kind of agent. Scope:
+    - **Agents, grouped by program and then machine:** one card per running session with what it is doing and a status. The board sorts them by state, and "waiting on a person" is the main column.
+    - **Needs you:** every session, run or question waiting on the PM is flagged in one place, on any provider.
+    - **Activity:** one running list across everything: what agents did, answers Amoeba gave, requests and notes between repos, releases reported.
+    - **What Amoeba knows:** programs, members and where each is checked out, dependencies, standing answers, and the rules it reads.
+    - **A message box:** the PM writes to any one agent from its page and reads the reply there.
+    - **What a session reports to the hub.** Today that is roughly that it is alive and in which repo. The view needs what it is doing and whether it waits on a person. This report is designed here, over MCP so no provider is assumed, and 400 uses the same one.
+
+    Ideas for the layout come from Claude Code Agent Monitor (dashboard cards, the board by state, the activity feed, the session page). None of its code is used: it reads Claude Code's own files. Out of scope: cost and token analytics, and reach beyond the LAN. Dependencies: [240, 260]. Status: not_started
+15. [ ] **(400) Agent Host** — Added 20261211 by the PM. Long-running agents on any provider, started, given tasks, messaged and stopped through the hub. Squadron had the outline of this (`sq serve` with `spawn`, `task`, `message`, `shutdown`, `list`, `history`); it was frozen, never joined to Squadron's pipelines, and the PM removed it from Squadron on 20261211. Nothing else provides it: an agent feature that works inside one provider's tool is not a replacement. Scope:
+    - **Starting and keeping an agent alive** on each provider the PM uses, and stopping it. Every agent has a stated end: finished, stopped by command, or expired.
+    - **The coordinator:** one long-running agent on the hub that knows what is going on across programs and machines, and that the PM talks to. Its architecture says how it divides with 320, whose stand-in is one function of Amoeba's persistent agent.
+    - **Talking to any running agent as it works.** Messages are already durable (240), but an agent sees one only when it next checks. The architecture finds what each provider's client accepts mid-session and says what happens where one accepts nothing.
+    - **A shared chat:** the PM and several agents in one conversation, starting with the members of a program.
+
+    Its agents appear in 380's view, and it uses 380's session report. Dependencies: [240, 260, 380]. Status: not_started
 
 <!-- Status takes only: not_started | in_progress | complete | deferred | deprecated -->
 
@@ -79,6 +95,8 @@ Initiatives 100 to 240 are built. They are not redone. Each new initiative says 
 
 - **320 depends on 220 and 240,** both built, and on 260. It carries its case record to every machine through the hub. It widens 140's question record into the case record, keeps 220's standing answers as the PM's instructions, keeps 220's pause entry, and deletes 140's answering pipeline.
 - **260 depends on 240.** It carries 240's messages, presence and waking across machines. It reverses "no process kept running" and changes member lookup, which goes through the local Context Forge for every call today.
+- **380 depends on 260 and 240.** It shows 260's directory and 240's messages and presence, and adds what a session reports about itself.
+- **400 depends on 380, 260 and 240.** Its agents report through 380's session report and are shown and messaged in 380's view. It overlaps 320 at the persistent agent, and its architecture settles the split.
 
 ## External Dependencies
 
@@ -90,6 +108,8 @@ Initiatives 100 to 240 are built. They are not redone. Each new initiative says 
 ## Sequencing
 
 `260 → 320`. 320 waits on nothing else (20261201).
+
+`260 → 380 → 400` (added 20261211). 380 is useful before 400 exists. Its order against 320 is the PM's to set.
 
 Within each initiative: architecture, then the slice plan, then slices. 320's first slice, the turn-end hook, was built ahead of its architecture on 20261121, and its architecture starts from what that hook did in use, including its misses.
 
