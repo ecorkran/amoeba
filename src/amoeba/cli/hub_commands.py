@@ -289,9 +289,11 @@ def _refuse_admin_on_a_client(layout: StateLayout, action: str) -> None:
     if layout.client_file.exists():
         address = read_client_address(layout.client_file)
         raise LocalStoreClosedError(
-            f"this machine is a client of the hub at {address}, and `amoeba hub "
-            f"{action}` runs on the hub host: docker exec {HUB_CONTAINER} amoeba hub "
-            f"{action}. From here, `amoeba list machines` shows the machines"
+            f"this machine is a client of the hub at {address}.\n"
+            f"`amoeba hub {action}` runs on the hub host, which passes it to the "
+            "hub's container. That is:\n"
+            f"  docker exec {HUB_CONTAINER} amoeba hub {action}\n"
+            "From here, `amoeba list machines` shows the machines."
         )
 
 

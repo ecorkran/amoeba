@@ -36,9 +36,9 @@ def refuse_unless_a_ready_hub(layout: StateLayout) -> None:
     """
     if not layout.hub_file.exists():
         raise NotAHubHomeError(
-            f"this home is not a hub's: there is no hub config at {layout.hub_file}. "
-            "Hub commands run on the machine that serves the hub, and nothing here "
-            "was opened"
+            f"this home is not a hub's: there is no hub config at {layout.hub_file}.\n"
+            "Hub commands run on the machine that serves the hub. Nothing here was "
+            "opened."
         )
     if not layout.store_path.exists():
         return  # ``open_hub_store`` reports the missing store

@@ -28,6 +28,8 @@ from amoeba.cli.exit_codes import (
     EXIT_USAGE,
 )
 from amoeba.cli.hub_commands import ACTION, HUB_COMMAND, SERVE, run_hub
+from amoeba.cli.hub_container import hub_container_command, run_in_hub_container
+from amoeba.cli.hub_init_command import INIT
 from amoeba.cli.init_command import INIT_COMMAND, run_init
 from amoeba.cli.join_command import JOIN_COMMAND, LEAVE_COMMAND, run_join, run_leave
 from amoeba.cli.parser import build_parser
@@ -65,11 +67,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     arguments = parser.parse_args(argv)
     check_usage(parser, arguments)
+    if _is_hub_admin(arguments) and (
+        command := hub_container_command(state_layout(), list(words))
+    ):
+        return run_in_hub_container(command)
     if _serves_a_hub(arguments):
         # The serving process logs to its rotating file and nowhere else (260 D16).
         return _run(parser, arguments)
     with terminal_log(sys.stderr):
         return _run(parser, arguments)
+
+
+def _is_hub_admin(arguments: argparse.Namespace) -> bool:
+    return getattr(arguments, "cli_only", None) == HUB_COMMAND and getattr(
+        arguments, ACTION
+    ) not in (INIT, SERVE)
 
 
 def _serves_a_hub(arguments: argparse.Namespace) -> bool:
