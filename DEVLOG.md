@@ -3,12 +3,18 @@ docType: devlog
 project: amoeba
 layer: project
 dateCreated: 20261009
-dateUpdated: 20261210
+dateUpdated: 20261211
 ---
 
 # Development Log
 
 ---
+
+## 20261211
+
+### Release 0.3.7
+
+Hub admin commands on the hub host run in the container by themselves; hub refusals are easier to read.
 
 ## 20261210
 

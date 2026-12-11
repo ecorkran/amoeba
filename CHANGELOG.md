@@ -14,6 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.7] - 2026-12-11
+
+### Changed
+
+- On the hub host, `amoeba hub list`, `invite`, `rm`, `backup` and `empty` run in the hub's container by themselves and print the `docker exec` line they ran.
+- Hub refusals on a client or a non-hub machine are split into lines, with the docker command on its own line.
+
 ## [0.3.6] - 2026-12-10
 
 ### Added
