@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.8] - 2026-12-12
+
+### Changed
+
+- When the stand-in's decision rests on one of your standing answers, its message quotes that answer in full, with its number, its date and the command that shows it (`amoeba list standing`), so an agent can check it.
+
 ## [0.3.7] - 2026-12-11
 
 ### Changed

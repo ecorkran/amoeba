@@ -3,12 +3,18 @@ docType: devlog
 project: amoeba
 layer: project
 dateCreated: 20261009
-dateUpdated: 20261211
+dateUpdated: 20261212
 ---
 
 # Development Log
 
 ---
+
+## 20261212
+
+### Release 0.3.8
+
+The stand-in quotes the standing answer a decision rests on, so an agent can check it.
 
 ## 20261211
 
