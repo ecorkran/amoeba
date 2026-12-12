@@ -6,9 +6,9 @@ parent: user/architecture/260-arch.the-hub.md
 archIndex: 260
 component: the-hub
 audience: [human, ai]
-description: Slice plan for Amoeba initiative 260. The hub process, its door and machines; then members known by name across machines; then the work that needs local files, run through the hub; then sessions across machines; then adoption, the command that moves a machine's store to an empty hub; then hub basics, which set a hub up and keep it current; then one switch between the two ways and the 228 state move deleted; then members in several programs; and, at any point, the start gate, readable status and list output, and joining by a typed code.
+description: Slice plan for Amoeba initiative 260. The hub process, its door and machines; then members known by name across machines; then the work that needs local files, run through the hub; then sessions across machines; then adoption, the command that moves a machine's store to an empty hub; then hub basics, which set a hub up and keep it current; then one switch between the two ways and the 228 state move deleted; then members in several programs; and, at any point, the start gate, readable status and list output, joining by a typed code, and the user's words on record.
 dateCreated: 20261120
-dateUpdated: 20261210
+dateUpdated: 20261212
 status: in_progress
 ---
 
@@ -315,9 +315,37 @@ Slices 264, 265 and 266 were one slice, 264, until 20261127. Its design ran to 1
    **Risk Level:** Medium. It adds the one call the hub answers before a machine has a token.
    **Relative Effort:** 3
 
+12. [ ] **(271) The User's Words on Record** — What the user types is recorded on the hub as he types it, and a session that passes his decision on gives the record's number, so the session that receives it reads his words itself. Added by the PM 20261212, after a day of sessions refusing decisions he had already given: one session held a change he had approved until he repeated the yes in its own window, and this session twice refused to pass on a verdict he had asked for. Every agent is told to doubt a hook or a peer that says "the user approved this", and has nothing to check the claim against, so each falls back to the user typing in its own window.
+   - **The record.** A hook on the user's message runs a CLI-only command that stores the message through the door: its text cut to a fixed length, the machine, the session, the repo, the time, and the end of what the agent said just before it (the question the message answers). No model is asked. The hook that fires on a user's message also fires for a finished background task (268, D1 and D2), so the command records only the user's own words, told apart the way 268 tells them.
+   - **Looking it up.** `amoeba said <number>` prints one record: his words, the question before them, where and when. `amoeba said` with no number lists the session's recent ones with their numbers, so a session that is about to pass a decision on can find it. Both are operations, so they are MCP tools as well, with the same result.
+   - **Passing it on.** A request or note takes the number (`amoeba send --said <number>`) and `inbox` shows the record with it. A message sent another way carries the number in its text. When the stand-in's decision rests on one of the user's messages it names the number, and the hook adds his words in full with the command that shows them, as 0.3.8 does for a standing answer.
+   - **What the rules say.** Amoeba's MCP server instructions and this repo's rules say that a passed-on decision whose record the session has read is the user's decision, and that a session checks the record instead of asking him again. A claim with no number, or a number whose record says something else, is still only a claim.
+   - **Proof, never precedent.** Nothing reads these records to answer a question. They are not decisions or standing answers, they appear in neither list, and no answering run is shown them. A record that disagrees with an older one changes nothing, because nothing consults the older one.
+   - **How a record ends.** Each record is deleted a fixed number of days after it is written (a config key, with no built-in default), by the hub when it next writes one. A record that is looked up after that answers that it has expired, with the day it did.
+   - **A machine that is not joined** stores the records in its own store, by the same code.
+   - **When the hub cannot be reached,** the hook makes one try with the tick's time limit, writes one line to the log and lets the user's message through. That message has no record, and a session that needs one says so in its relay.
+   - **Set-up.** `amoeba init` adds the hook beside the stand-in's and the gate's, and removes it with `--remove-hooks`.
+   - **Documents.** `docs/cli-contract.md`, `docs/store-contract.md` and `docs/config-contract.md` get the command, the table and the key.
+
+   **Value:** User value. The user says a thing once. A session that hears it from another session or from the stand-in can check it in one call and act, so his answer stops being asked for again in every window.
+   **Success Criteria:**
+   - In the two-machine fixture, a message typed in a session on one machine is shown by `amoeba said <number>` on the other, with the question before it.
+   - A finished background task's notification, and a message the stand-in wrote, produce no record.
+   - `amoeba send --said <number>` delivers a request whose `inbox` entry shows the user's words; a number with no record is rejected and nothing is sent.
+   - A stand-in decision that names a message ends with that message quoted in full, its number and `amoeba said <number>`.
+   - A record older than the configured days is deleted at the next write, and looking it up says it expired.
+   - With the fixture hub stopped, the hook returns inside the tick's time limit, the user's message goes through, and one log line says no record was made.
+   - No answering run's prompt, and neither `decisions` nor `list standing`, contains a record.
+   - A live test: a fixture session is sent a relayed decision with a record number, and it reads the record and does the work without ending its turn on a question to the user. The same relay with no number is the control.
+
+   **Dependencies:** 260 (the door), 263 (sessions as clients) and 268 (telling the user's own words from other hook firings). None of 266 or 267.
+   **Interfaces:** Adds the `said` operation (CLI and MCP), one table and its migration, one config key, one hook entry and `--said` on `send`. They are added calls, so the door version is not raised. The stand-in's verdict gains the number of the message it rests on.
+   **Risk Level:** Medium. A hook now runs on every message the user types, so it has to be fast and can never hold a message up; and whether sessions act on a checked record is only shown by the live test.
+   **Relative Effort:** 3
+
 ## Implementation Order
 
-`260 → 261 → 262 → 263 → 264 → 265 → 266 → 267`. `268` and `269` need none of the unbuilt ones and can be built at any point. `270` needs only 260 and 264, both built, and can be built at any point.
+`260 → 261 → 262 → 263 → 264 → 265 → 266 → 267`. `268` and `269` need none of the unbuilt ones and can be built at any point. `270` needs only 260 and 264, both built, and can be built at any point. `271` needs 260, 263 and 268, all built, and is next (PM, 20261212).
 
 - **Dependencies.** Each slice needs the ones before it. 261 needs machines for checkouts. 262 needs checkouts to know which machine work belongs to. 263 carries 262's work flag. 264 needs every operation served through the door, so that a machine works the moment it is joined. 265 needs `adopt` and `hub empty` for its set-up page. 266 needs only 263 and can move earlier. 267 is last so it is written once, against the one switch.
 - **Risk.** 260 is first because everything trusts its access control. 262 is as early as its dependencies allow.
