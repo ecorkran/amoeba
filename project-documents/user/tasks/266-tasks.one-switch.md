@@ -196,11 +196,11 @@ The move's modules stay until section 4. After this section nothing in `src/` ou
 
 Before each deletion, `grep -rnw` the names in `src/`, `tests/` and `scripts/` and update every hit in the same task.
 
-- [ ] **4.1 The move's modules**
-  - [ ] Delete `operations/state_move.py`, `state_move_store.py`, `state_move_dirs.py` and `state_move_types.py`
-  - [ ] Delete their tests: `tests/operations/test_state_move.py`, `test_state_move_concurrent.py`, `test_state_move_directories.py`, `state_move_support.py` and `state_move_worker.py`
-  - [ ] Reword the comment in `hub/calls.py` that compares its fault seam to `MoveHooks`
-  - [ ] Success: checks pass
+- [x] **4.1 The move's modules**
+  - [x] Delete `operations/state_move.py`, `state_move_store.py`, `state_move_dirs.py` and `state_move_types.py`
+  - [x] Delete their tests: `tests/operations/test_state_move.py`, `test_state_move_concurrent.py`, `test_state_move_directories.py`, `state_move_support.py` and `state_move_worker.py`
+  - [x] Reword the comment in `hub/calls.py` that compares its fault seam to `MoveHooks`
+  - [x] Success: checks pass
 
 **Commit**: `refactor: delete the 228 state move`
 

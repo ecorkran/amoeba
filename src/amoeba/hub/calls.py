@@ -76,7 +76,7 @@ class CallRequest:
 
 @dataclass(frozen=True)
 class DoorHooks:
-    """The fault seam of a call, like ``MoveHooks``. Production passes none.
+    """The fault seam of a call. Production passes none.
 
     ``after_commit`` runs after the transaction committed and outside
     ``handle_call``'s promise never to raise: an exception it raises passes out, so
