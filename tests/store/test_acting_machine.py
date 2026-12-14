@@ -19,6 +19,7 @@ from amoeba.store.answers import add_pm_answer
 from amoeba.store.deliveries import write_delivery
 from amoeba.store.errors import NoActingMachineError, StoreError
 from amoeba.store.machines import LOCAL_MACHINE_NAME, the_owner
+from amoeba.store.memberships import add_membership
 from amoeba.store.message_rejections import record_rejection
 from amoeba.store.messages import insert_request
 from amoeba.store.models import MemberSettings, QuestionKey, Session
@@ -42,7 +43,8 @@ from store.seed import insert_question as seed_question
 
 NOW = datetime(2026, 11, 20, 12, 0, tzinfo=UTC)
 RECORD_TABLES = (
-    "programs", "members", "dependency_pairs", "releases", "questions", "answers",
+    "programs", "members", "memberships", "dependency_pairs", "releases", "questions",
+    "answers",
     "standing_answers", "messages", "deliveries", "message_rejections", "sessions",
     "wakes",
 )  # fmt: skip
@@ -61,6 +63,14 @@ def _seed(path: Path) -> None:
         insert_program(
             transaction,
             program_id="demo",
+            concept_member=None,
+            concept_path=None,
+            registered_at=NOW,
+            updated_at=NOW,
+        )
+        insert_program(
+            transaction,
+            program_id="spare",
             concept_member=None,
             concept_path=None,
             registered_at=NOW,
@@ -139,9 +149,8 @@ def _inserts() -> dict[str, Callable[[Transaction], object]]:
         "programs": lambda tx: upsert_program(
             tx, program_id="other", concept_member=None, concept_path=None, now=NOW
         ),
-        "members": lambda tx: upsert_member(
-            tx, program_id="demo", settings=settings, name="m3", now=NOW
-        ),
+        "members": lambda tx: upsert_member(tx, settings=settings, name="m3", now=NOW),
+        "memberships": lambda tx: add_membership(tx, "m1", "spare", NOW),
         "dependency_pairs": lambda tx: upsert_pair(
             tx,
             program_id="demo",
@@ -240,7 +249,6 @@ def test_records_written_through_the_local_opener_carry_the_owner_and_machine() 
         )
         upsert_member(
             tx,
-            program_id="demo",
             settings=MemberSettings("m1", (), (), (), RulesFrom.NAMED),
             name="m1",
             now=NOW,

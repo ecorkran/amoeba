@@ -59,9 +59,8 @@ class MemberSettings:
 
 @dataclass(frozen=True)
 class Member:
-    """A repo in a program."""
+    """A repo in one or more programs; ``store.memberships`` says which."""
 
-    program_id: str
     settings: MemberSettings
     registered_at: datetime
     updated_at: datetime
@@ -79,7 +78,7 @@ class Member:
 
 @dataclass(frozen=True)
 class DependencyPair:
-    """``consumer_id`` depends on ``provider_id``; both are members of one program."""
+    """``consumer_id`` depends on ``provider_id``, in a program both are in."""
 
     program_id: str
     provider_id: str

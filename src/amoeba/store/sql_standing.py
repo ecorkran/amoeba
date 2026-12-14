@@ -39,11 +39,13 @@ _NEWEST_FIRST: Final = "ORDER BY given_at DESC, id DESC"
 SELECT_ACTIVE_STANDING: Final = f"{_SELECT_STANDING} WHERE {ACTIVE} {_NEWEST_FIRST}"
 SELECT_ALL_STANDING: Final = f"{_SELECT_STANDING} {_NEWEST_FIRST}"
 #: Active rows reaching one member (D5); never reads ``members``. Parameters: reach
-#: ``all``; reach ``program``, the member's program id; reach ``member``, the
-#: member's project id.
+#: ``all``; reach ``program``, the member's project id, whose memberships say which
+#: programs' rows reach it (267 D3); reach ``member``, the member's project id.
 SELECT_STANDING_REACHING: Final = (
     f"{_SELECT_STANDING} WHERE {ACTIVE} AND (reach = ? "
-    "OR (reach = ? AND program_id = ?) OR (reach = ? AND member_id = ?)) ORDER BY id"
+    "OR (reach = ? AND program_id IN "
+    "(SELECT program_id FROM memberships WHERE member_id = ?)) "
+    "OR (reach = ? AND member_id = ?)) ORDER BY id"
 )
 #: Withdraws a member's active member-reach rows (D8). Parameters: now, reason,
 #: reach ``member``, member id.

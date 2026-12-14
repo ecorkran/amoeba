@@ -11,8 +11,9 @@ from __future__ import annotations
 
 from amoeba.answering.passages import standing_chars
 from amoeba.operations.standing_sources import standing_answers_of
+from amoeba.store.memberships import active_members
 from amoeba.store.models import Member
-from amoeba.store.programs import get_member, list_programs, members_of
+from amoeba.store.programs import get_member, members_of
 from amoeba.store.standing import standing_reaching
 from amoeba.store.store import Transaction
 from amoeba.store.vocabulary import StandingReach
@@ -28,7 +29,7 @@ def overflow(
     """A problem line naming the first reached member whose standing answers render
     past ``max_chars``; ``None`` when every one fits."""
     for member in _reached(transaction, reach, program_id, member_id):
-        rows = standing_reaching(transaction, member.project_id, member.program_id)
+        rows = standing_reaching(transaction, member.project_id)
         size = standing_chars(standing_answers_of(rows))
         if size > max_chars:
             return (
@@ -48,11 +49,7 @@ def _reached(
     """The active members a row of this reach reaches now."""
     match reach:
         case StandingReach.ALL:
-            return tuple(
-                member
-                for program in list_programs(transaction)
-                for member in members_of(transaction, program.program_id)
-            )
+            return active_members(transaction)
         case StandingReach.PROGRAM:
             if program_id is None:
                 raise ValueError("reach program needs a program id")

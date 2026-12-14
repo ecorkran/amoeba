@@ -10,6 +10,7 @@ from amoeba.config.user_config import UserConfig
 from amoeba.operations.set_up_models import SetUpProblem, SetUpProblemCode
 from amoeba.operations.set_up_remove import check_removal
 from amoeba.operations.set_up_resolve import ResolvedMember, ResolvedRequest
+from amoeba.store.memberships import is_in_program, programs_of
 from amoeba.store.programs import get_member, get_program, members_of
 from amoeba.store.store import Transaction
 
@@ -78,12 +79,17 @@ def check_request(
     } - request.removal.member_ids
     for member in request.members:
         stored = get_member(transaction, member.project_id)
-        if stored is not None and stored.program_id != program_id:
+        if stored is not None and not is_in_program(
+            transaction, member.project_id, program_id
+        ):
+            listed = ", ".join(
+                repr(other) for other in programs_of(transaction, member.project_id)
+            )
             problems.append(
                 _problem(
                     SetUpProblemCode.MEMBER_OF_OTHER_PROGRAM,
                     f"members.{member.index}: {member.project_id} already belongs "
-                    f"to program {stored.program_id!r}",
+                    f"to program {listed}",
                 )
             )
         else:

@@ -17,6 +17,7 @@ from amoeba.operations.deps import Deps
 from amoeba.operations.processes import Spawner, WaitableChild
 from amoeba.operations.prune_models import PruneReport
 from amoeba.operations.steps.models_runs import OpenRunsReply
+from amoeba.store.memberships import add_membership
 from amoeba.store.models import Member, MemberSettings
 from amoeba.store.programs import get_member, upsert_member, upsert_program
 from amoeba.store.store import Store
@@ -196,7 +197,6 @@ def register_member(
         )
         upsert_member(
             transaction,
-            program_id="demo",
             settings=MemberSettings(
                 project_id=project_id,
                 rules_paths=rules_paths,
@@ -207,6 +207,7 @@ def register_member(
             name=project_id,
             now=START,
         )
+        add_membership(transaction, project_id, "demo", START)
         # The stub ``cf`` answers a directory with this project id, which a pause
         # looks up as the checkout (261 D6).
         insert_checkout(

@@ -142,7 +142,6 @@ def program(
 
 def member(project_id: str, *, updated: datetime = REGISTERED) -> Member:
     return Member(
-        program_id=PROGRAM_ID,
         settings=MemberSettings(
             project_id=project_id,
             rules_paths=("CLAUDE.md",),

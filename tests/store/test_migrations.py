@@ -304,6 +304,22 @@ def _version_two_store_with_every_state(
     return connection
 
 
+def _member_rows(connection: sqlite3.Connection) -> list[tuple[object, ...]]:
+    """``MEMBER_OLD_COLUMNS`` of every member; after migration 017 the program is
+    read through its membership."""
+    columns = [row[1] for row in connection.execute("PRAGMA table_info(members)")]
+    if "program_id" in columns:
+        statement = f"SELECT {MEMBER_OLD_COLUMNS} FROM members ORDER BY project_id"
+    else:
+        statement = (
+            "SELECT members.project_id, memberships.program_id, rules_paths, "
+            "authorize_allow, authorize_deny, registered_at, updated_at FROM members "
+            "JOIN memberships ON memberships.member_id = members.project_id "
+            "ORDER BY members.project_id"
+        )
+    return connection.execute(statement).fetchall()
+
+
 def _snapshot(connection: sqlite3.Connection) -> dict[str, list[tuple[object, ...]]]:
     return {
         "questions": connection.execute(
@@ -312,9 +328,7 @@ def _snapshot(connection: sqlite3.Connection) -> dict[str, list[tuple[object, ..
         "answers": connection.execute(
             f"SELECT {ANSWER_OLD_COLUMNS} FROM answers ORDER BY seq"
         ).fetchall(),
-        "members": connection.execute(
-            f"SELECT {MEMBER_OLD_COLUMNS} FROM members ORDER BY project_id"
-        ).fetchall(),
+        "members": _member_rows(connection),
         "pairs": connection.execute(
             f"SELECT {PAIR_OLD_COLUMNS} FROM dependency_pairs"
         ).fetchall(),
@@ -374,9 +388,9 @@ def test_a_closed_question_needs_a_known_reason() -> None:
         f"INSERT INTO programs VALUES ('demo', NULL, NULL, 't', 't', {owner})"
     )
     connection.execute(
-        "INSERT INTO members (project_id, program_id, rules_paths, authorize_allow, "
+        "INSERT INTO members (project_id, rules_paths, authorize_allow, "
         "authorize_deny, registered_at, updated_at, removed_at, name, owner_id) "
-        f"VALUES ('m1', 'demo', '[]', '[]', '[]', 't', 't', NULL, 'm1', {owner})"
+        f"VALUES ('m1', '[]', '[]', '[]', 't', 't', NULL, 'm1', {owner})"
     )
     connection.execute(
         f"INSERT INTO machines (name, owner_id, created_at) VALUES ('m', {owner}, 't')"

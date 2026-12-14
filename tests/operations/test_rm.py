@@ -27,6 +27,7 @@ from amoeba.operations.set_up_models import (
     SetUpResult,
 )
 from amoeba.store.member_names import set_member_origin
+from amoeba.store.memberships import programs_of
 from amoeba.store.models import QuestionKey
 from amoeba.store.programs import get_member_any, get_program
 from amoeba.store.questions import dismiss_question, get_question, insert_question
@@ -370,8 +371,9 @@ def test_a_removed_members_add_with_program_revives_it_in_that_one(
     assert result.program.program_id == "second"
     with store.read() as transaction:
         member = get_member_any(transaction, "consumer-id")
+        programs = programs_of(transaction, "consumer-id")
     assert member is not None
-    assert (member.program_id, member.removed_at) == ("second", None)
+    assert (programs, member.removed_at) == (("second",), None)
 
 
 def test_a_held_question_refuses_rm_until_it_is_dismissed(store: Store) -> None:
@@ -458,5 +460,5 @@ def test_registering_the_member_again_does_not_bring_its_rows_back(
 
     assert readded.outcome is SetUpOutcome.APPLIED
     with store.read() as transaction:
-        reaching = standing_reaching(transaction, "consumer-id", "demo")
+        reaching = standing_reaching(transaction, "consumer-id")
     assert [row.text for row in reaching] == ["all", "program"]

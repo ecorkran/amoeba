@@ -24,6 +24,7 @@ from amoeba.operations.set_up_remove_resolve import (
     ResolvedRemoval,
 )
 from amoeba.store.checkouts import delete_checkouts_of_member
+from amoeba.store.memberships import is_in_program
 from amoeba.store.message_transitions import cancel_member_requests
 from amoeba.store.models import Member
 from amoeba.store.programs import (
@@ -44,11 +45,10 @@ def _problem(code: SetUpProblemCode, detail: str) -> SetUpProblem:
 def _member_of_program(
     transaction: Transaction, program_id: str, reference: Reference
 ) -> Member | None:
-    """The member row, removed or not, when it belongs to this program."""
-    member = get_member_any(transaction, reference.project_id)
-    if member is None or member.program_id != program_id:
+    """The member row, removed or not, when it has a row in this program."""
+    if not is_in_program(transaction, reference.project_id, program_id):
         return None
-    return member
+    return get_member_any(transaction, reference.project_id)
 
 
 def _not_a_member(path: str, program_id: str, reference: Reference) -> SetUpProblem:
@@ -138,13 +138,16 @@ def check_removal(
 
 
 def apply_removal(
-    transaction: Transaction, removal: ResolvedRemoval, now: datetime
+    transaction: Transaction,
+    program_id: str,
+    removal: ResolvedRemoval,
+    now: datetime,
 ) -> list[Change]:
     """Remove what is still there; one change record per removal made."""
     changes: list[Change] = []
     for pair in removal.pairs:
         provider, consumer = pair.provider.project_id, pair.consumer.project_id
-        if remove_pair(transaction, provider, consumer):
+        if remove_pair(transaction, program_id, provider, consumer):
             changes.append(
                 Change(
                     verb=ChangeVerb.REMOVED,

@@ -112,8 +112,9 @@ def build_schema_11_store(path: Path, members: Sequence[OldMember]) -> None:
         _insert_pair_and_message(connection, members)
 
 
-#: Every table of schemas 11 and 12, so the count statements below are built from
-#: constants only (no table name comes from the database).
+#: Every table of schemas 11 and 12 and those later migrations add, so the count
+#: statements below are built from constants only (no table name comes from the
+#: database).
 TABLES: Final = (
     "adoption",
     "answers",
@@ -125,6 +126,7 @@ TABLES: Final = (
     "machine_runs",
     "machines",
     "members",
+    "memberships",
     "message_rejections",
     "messages",
     "owners",

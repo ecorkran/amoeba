@@ -18,6 +18,7 @@ from amoeba.store.answers import pm_precedent
 from amoeba.store.checkouts import first_checkout_on
 from amoeba.store.errors import StoreRowError
 from amoeba.store.machines import acting_machine_id
+from amoeba.store.memberships import programs_of, sole_program
 from amoeba.store.programs import get_member, get_program, members_of
 from amoeba.store.standing import standing_reaching
 
@@ -34,7 +35,8 @@ def pause_sources(
     member = get_member(transaction, request.member_id)
     if member is None:
         raise StoreRowError(f"member {request.member_id} is not stored")
-    program = get_program(transaction, member.program_id)
+    program_id = sole_program(programs_of(transaction, member.project_id))
+    program = get_program(transaction, program_id)
     if program is None:
         raise StoreRowError(f"member {member.project_id} has no program record")
     concept = None
@@ -51,9 +53,9 @@ def pause_sources(
     )
     return PauseSourcesReply(
         program=program,
-        members=members_of(transaction, member.program_id),
+        members=members_of(transaction, program_id),
         precedent=pm_precedent(transaction, member.project_id),
-        standing=standing_reaching(transaction, member.project_id, member.program_id),
+        standing=standing_reaching(transaction, member.project_id),
         concept_checkout=concept,
         request=facts,
     )

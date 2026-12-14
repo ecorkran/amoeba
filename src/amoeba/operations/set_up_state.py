@@ -25,8 +25,14 @@ from amoeba.operations.set_up_models import (
 )
 from amoeba.operations.set_up_resolve import Gathered
 from amoeba.store.machines import acting_machine_id
+from amoeba.store.memberships import programs_of, sole_program
 from amoeba.store.models import DependencyPair, Member
-from amoeba.store.programs import get_program, members_of, pairs_of
+from amoeba.store.programs import (
+    get_program,
+    members_of,
+    pairs_consumed_by,
+    pairs_of,
+)
 from amoeba.store.store import Transaction
 
 #: What a validation problem names when pydantic has no field to point at.
@@ -83,8 +89,9 @@ def working_directory_of(
         return WorkingDirectoryNotAProject(not_a_project=found.message)
     if isinstance(found, NotInProgram):
         return WorkingDirectoryNotInProgram(not_in_program=found.cf_id)
-    state = member_state(found, pairs_of(transaction, found.program_id))
-    return WorkingDirectoryMember(member=state, program=found.program_id)
+    state = member_state(found, pairs_consumed_by(transaction, found.project_id))
+    program = sole_program(programs_of(transaction, found.project_id))
+    return WorkingDirectoryMember(member=state, program=program)
 
 
 def rejected(

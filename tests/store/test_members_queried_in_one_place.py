@@ -2,8 +2,7 @@
 
 "A removed member is not a member" is written once, as ``sql.ACTIVE_MEMBER``. This
 scan keeps it that way: no SQL string in ``src/amoeba`` may name the ``members`` table
-except the member and pair statements below and the ``decisions`` join, which must keep
-seeing removed members because their answers are the record.
+except the member and pair statements below.
 """
 
 from __future__ import annotations
@@ -25,6 +24,8 @@ ACTIVE_READS = frozenset(
     {
         "SELECT_MEMBER",
         "SELECT_MEMBERS_OF",
+        "SELECT_ACTIVE_MEMBERS",  # 267
+        "SELECT_PROGRAMS_OF_PAIR",  # 267
         "SELECT_PAIRS_OF",
         "SELECT_PAIRS_CONSUMED_BY",
         "SELECT_PAIRS_PROVIDED_BY",  # 243
@@ -50,15 +51,6 @@ OTHER_MEMBER_STATEMENTS = frozenset(
         "SELECT_UNNAMED_MEMBERS",  # 261: naming reads rows no one has named yet
     }
 )
-#: The one named exception: the decisions join keeps removed members (D8).
-DECISIONS_JOIN = frozenset(
-    {
-        "_SELECT_DECISIONS",
-        "SELECT_DECISIONS_AFTER_SEQ",
-        "SELECT_DECISIONS_SINCE",
-        "SELECT_SETTLED_SINCE",  # 229: settled questions keep removed members too
-    }
-)
 #: Pair-read helper that holds the sub-select over active members.
 PAIR_HELPER = frozenset({"_PAIR_ENDS_ACTIVE"})
 
@@ -82,7 +74,7 @@ def _string_literals(source: str) -> list[str]:
 
 
 def test_only_the_named_sql_constants_query_members() -> None:
-    allowed = ACTIVE_READS | OTHER_MEMBER_STATEMENTS | DECISIONS_JOIN | PAIR_HELPER
+    allowed = ACTIVE_READS | OTHER_MEMBER_STATEMENTS | PAIR_HELPER
 
     querying = {
         name for name, value in _sql_constants().items() if MEMBERS_TABLE.search(value)

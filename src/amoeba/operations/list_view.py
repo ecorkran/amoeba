@@ -43,6 +43,7 @@ from amoeba.operations.set_up_models import FrozenModel
 from amoeba.operations.status import ScopeRejected, here_entry, resolve_scope
 from amoeba.operations.status_models import HereEntry, StatusOutcome, StatusResult
 from amoeba.store.errors import StoreRowError
+from amoeba.store.memberships import sole_program
 from amoeba.store.programs import get_member_any
 from amoeba.store.settled import SettledQuestion, settled_since
 from amoeba.store.store import Store, Transaction
@@ -251,12 +252,12 @@ def needs_here(document: object) -> bool:
 
 
 def _in_scope(item: SettledQuestion, program: str | None) -> bool:
-    return program is None or item.program_id == program
+    return program is None or program in item.programs
 
 
 def _entry(item: SettledQuestion, names: Mapping[str, str]) -> SettledEntry:
     return SettledEntry(
-        program=item.program_id,
+        program=sole_program(item.programs),
         member_id=item.member_id,
         member_name=names[item.member_id],
         run_id=item.key.run_id,

@@ -12,6 +12,7 @@ from store_open import open_local_store
 
 from amoeba.store import sql
 from amoeba.store.errors import StoreIntegrityError
+from amoeba.store.memberships import add_membership, programs_of
 from amoeba.store.models import DependencyPair, MemberSettings
 from amoeba.store.programs import (
     get_member,
@@ -90,7 +91,6 @@ def test_program_unchanged_upsert_keeps_updated_at_and_changed_moves_it(
     with store.write() as transaction:
         upsert_member(
             transaction,
-            program_id="demo",
             settings=_settings(),
             name="a",
             now=FIRST,
@@ -135,15 +135,14 @@ def test_member_is_created_read_back_and_its_lists_replace_whole(store: Store) -
     with store.write() as transaction:
         assert upsert_member(
             transaction,
-            program_id="demo",
             settings=_settings(rules_paths=("CLAUDE.md", "docs/*.md")),
             name="a",
             now=FIRST,
         )
+        add_membership(transaction, "a", "demo", FIRST)
     with store.write() as transaction:
         assert upsert_member(
             transaction,
-            program_id="demo",
             settings=_settings(
                 rules_paths=("AGENTS.md",), authorize_allow=("merge_to_main",)
             ),
@@ -152,12 +151,13 @@ def test_member_is_created_read_back_and_its_lists_replace_whole(store: Store) -
         )
     with store.read() as transaction:
         member = get_member(transaction, "a")
+        programs = programs_of(transaction, "a")
         settings = member_settings(transaction, "a")
         missing = member_settings(transaction, "zz")
 
     assert member is not None
     assert member.project_id == "a"
-    assert member.program_id == "demo"
+    assert programs == ("demo",)
     assert member.settings.rules_paths == ("AGENTS.md",)
     assert member.settings.authorize_allow == ("merge_to_main",)
     assert member.registered_at == FIRST
@@ -171,7 +171,6 @@ def test_member_unchanged_upsert_keeps_updated_at(store: Store) -> None:
     with store.write() as transaction:
         upsert_member(
             transaction,
-            program_id="demo",
             settings=_settings(),
             name="a",
             now=FIRST,
@@ -179,7 +178,6 @@ def test_member_unchanged_upsert_keeps_updated_at(store: Store) -> None:
     with store.write() as transaction:
         changed = upsert_member(
             transaction,
-            program_id="demo",
             settings=_settings(),
             name="a",
             now=LATER,
@@ -190,35 +188,6 @@ def test_member_unchanged_upsert_keeps_updated_at(store: Store) -> None:
     assert not changed
     assert member is not None
     assert member.updated_at == FIRST
-
-
-def test_a_member_in_a_second_program_is_refused(store: Store) -> None:
-    _program(store)
-    with store.write() as transaction:
-        upsert_program(
-            transaction,
-            program_id="other",
-            concept_member=None,
-            concept_path=None,
-            now=FIRST,
-        )
-        upsert_member(
-            transaction,
-            program_id="demo",
-            settings=_settings(),
-            name="a",
-            now=FIRST,
-        )
-
-    with pytest.raises(StoreIntegrityError, match="belongs to program 'demo'"):
-        with store.write() as transaction:
-            upsert_member(
-                transaction,
-                program_id="other",
-                settings=_settings(),
-                name="a",
-                now=LATER,
-            )
 
 
 def test_the_unique_key_refuses_a_second_row_for_one_member(store: Store) -> None:
@@ -258,11 +227,11 @@ def test_pair_is_created_read_back_and_consumed_changes_in_place(store: Store) -
         for project_id in ("provider", "consumer"):
             upsert_member(
                 transaction,
-                program_id="demo",
                 settings=_settings(project_id),
                 name=project_id,
                 now=FIRST,
             )
+            add_membership(transaction, project_id, "demo", FIRST)
 
     def upsert(now: datetime, consumed: ConsumedMode) -> bool:
         with store.write() as transaction:
@@ -280,8 +249,8 @@ def test_pair_is_created_read_back_and_consumed_changes_in_place(store: Store) -
     assert upsert(LATER, ConsumedMode.FROM_RELEASE)
     with store.read() as transaction:
         pairs = pairs_of(transaction, "demo")
-        one = get_pair(transaction, "provider", "consumer")
-        none = get_pair(transaction, "consumer", "provider")
+        one = get_pair(transaction, "demo", "provider", "consumer")
+        none = get_pair(transaction, "demo", "consumer", "provider")
 
     assert pairs == (
         DependencyPair(
@@ -310,11 +279,11 @@ def test_members_of_lists_one_program_in_id_order(store: Store) -> None:
         for program_id, project_id in (("demo", "b"), ("demo", "a"), ("other", "c")):
             upsert_member(
                 transaction,
-                program_id=program_id,
                 settings=_settings(project_id),
                 name=project_id,
                 now=FIRST,
             )
+            add_membership(transaction, project_id, program_id, FIRST)
     with store.read() as transaction:
         members = members_of(transaction, "demo")
 

@@ -42,6 +42,7 @@ from amoeba.operations.pause_eligibility import Eligible, Skip, check_eligibilit
 from amoeba.operations.pause_models import SkipReason
 from amoeba.operations.steps.dispatch import StepEdges
 from amoeba.operations.store_steps import LocalSteps
+from amoeba.store.memberships import programs_of
 from amoeba.store.models import QuestionKey
 from amoeba.store.programs import get_member
 from amoeba.store.questions import NewQuestion, insert_question
@@ -222,9 +223,9 @@ def test_a_project_in_no_program_is_registered_with_the_defaults_and_handled(
     assert result.member.name == PROJECT_NAME
     assert result.cf_project_id == PROJECT_ID
     # A one-member program named after the Context Forge project, as `amoeba add`.
-    assert result.member.program_id == PROJECT_NAME
     with store.read() as transaction:
         assert get_member(transaction, result.member.project_id) == result.member
+        assert programs_of(transaction, result.member.project_id) == (PROJECT_NAME,)
 
 
 def test_a_prompt_only_run_is_skipped(tmp_path: Path, store: Store) -> None:

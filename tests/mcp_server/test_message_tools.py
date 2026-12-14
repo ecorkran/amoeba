@@ -262,7 +262,7 @@ def _add_a_second_member() -> None:
     has someone to reach."""
     with open_local_store(store_path()) as store, store.write() as transaction:
         row = transaction.execute(
-            "SELECT program_id, registered_at FROM members"
+            "SELECT program_id, added_at FROM memberships"
         ).fetchone()
         assert row is not None
         insert_member(
@@ -279,7 +279,7 @@ def _add_a_second_member() -> None:
 
 def _program_id() -> str:
     with open_local_store(store_path()) as store, store.read() as transaction:
-        row = transaction.execute("SELECT program_id FROM members").fetchone()
+        row = transaction.execute("SELECT program_id FROM memberships").fetchone()
     assert row is not None
     return str(row[0])
 

@@ -26,7 +26,7 @@ from operations.set_up_support import (
 
 PROJECTS = [("provider-id", "provider"), ("consumer-id", "consumer")]
 RULES = {"rules_paths": ["CLAUDE.md"]}
-EMPTY = {"programs": 0, "members": 0, "dependency_pairs": 0}
+EMPTY = {"programs": 0, "members": 0, "memberships": 0, "dependency_pairs": 0}
 
 
 @pytest.fixture

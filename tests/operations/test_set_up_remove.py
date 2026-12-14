@@ -110,7 +110,7 @@ def test_removes_a_pair_then_a_member_and_a_repeat_is_unchanged(store: Store) ->
     assert repeat.outcome is SetUpOutcome.UNCHANGED
     assert repeat.changes == ()
     with store.read() as transaction:
-        assert get_pair(transaction, "provider-id", "consumer-id") is None
+        assert get_pair(transaction, "demo", "provider-id", "consumer-id") is None
     assert _removed_at(store, "consumer-id") is not None
 
 
@@ -119,7 +119,7 @@ def test_removing_a_member_takes_its_pairs_with_it(store: Store) -> None:
 
     assert result.changes == ("removed member provider",)
     with store.read() as transaction:
-        assert get_pair(transaction, "provider-id", "consumer-id") is None
+        assert get_pair(transaction, "demo", "provider-id", "consumer-id") is None
 
 
 def test_removing_an_absent_pair_between_members_changes_nothing(store: Store) -> None:
@@ -283,4 +283,4 @@ def test_one_blocked_removal_rejects_the_whole_request(store: Store) -> None:
     assert _removed_at(store, "provider-id") is None
     assert _removed_at(store, "consumer-id") is None
     with store.read() as transaction:
-        assert get_pair(transaction, "provider-id", "consumer-id") is not None
+        assert get_pair(transaction, "demo", "provider-id", "consumer-id") is not None

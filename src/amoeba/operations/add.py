@@ -39,7 +39,7 @@ from amoeba.operations.set_up_models import (
 )
 from amoeba.operations.set_up_resolve import RUN_ADD_THERE, Gathered
 from amoeba.operations.set_up_state import malformed_result, working_directory_of
-from amoeba.store.programs import get_member_any
+from amoeba.store.memberships import programs_of, sole_program
 from amoeba.store.store import Store, Transaction
 from amoeba.store.vocabulary import ConsumedMode
 
@@ -189,7 +189,9 @@ def _add_one(
                 f"that id; {RUN_ADD_THERE}",
             )
             return rejected_result([problem], working_directory_of(transaction, here))
-        program = request.program or named.program_id
+        program = request.program or sole_program(
+            programs_of(transaction, named.project_id)
+        )
     else:
         planned = _plan_for(transaction, request, here)
         if isinstance(planned, SetUpResult):
@@ -241,7 +243,4 @@ def _program_of(transaction: Transaction, plan: MemberPlan) -> str:
     """The program the plan puts the member in: its own for an existing member."""
     if plan.program_id is not None:
         return plan.program_id
-    stored = get_member_any(transaction, plan.member_id)
-    if stored is None:
-        raise ValueError(f"member {plan.member_id!r} is planned but not stored")
-    return stored.program_id
+    return sole_program(programs_of(transaction, plan.member_id))

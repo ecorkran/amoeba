@@ -34,6 +34,7 @@ from amoeba.store.member_names import (
     name_is_other_members_id,
     removed_member_by_origin,
 )
+from amoeba.store.memberships import programs_of, sole_program
 from amoeba.store.models import Member
 from amoeba.store.programs import get_member_any
 from amoeba.store.store import Transaction
@@ -215,7 +216,9 @@ def _by_origin(
         renamed_from=None if wanted == removed.name else removed.name,
         is_new=False,
         reregister=True,
-        program_id=removed.program_id if program is None else program,
+        program_id=sole_program(programs_of(transaction, removed.project_id))
+        if program is None
+        else program,
         attach=here,
         stale_checkout_id=stale,
         origin=None,

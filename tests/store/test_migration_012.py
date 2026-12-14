@@ -23,9 +23,9 @@ MEMBERS = (
     OldMember("m4", removed=True),
 )
 INSERT_MEMBER = (
-    "INSERT INTO members (project_id, program_id, rules_paths, authorize_allow, "
+    "INSERT INTO members (project_id, rules_paths, authorize_allow, "
     "authorize_deny, registered_at, updated_at, removed_at, name, origin, owner_id) "
-    f"VALUES (?, 'demo', '[]', '[]', '[]', 't', 't', ?, ?, ?, {OWNER})"
+    f"VALUES (?, '[]', '[]', '[]', 't', 't', ?, ?, ?, {OWNER})"
 )
 INSERT_CHECKOUT = (
     "INSERT INTO checkouts (member_id, machine_id, cf_project_id, path, owner_id, "

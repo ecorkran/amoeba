@@ -197,6 +197,7 @@ def members_view(
                 rows.append(
                     _member_row(
                         member,
+                        entry.program_id,
                         pairs,
                         config,
                         listing,
@@ -209,6 +210,7 @@ def members_view(
 
 def _member_row(  # noqa: PLR0913 - one row's inputs, all read in one transaction
     member: Member,
+    program_id: str,
     pairs: tuple[DependencyPair, ...],
     config: UserConfig,
     listing: tuple[tuple[Checkout, str], ...],
@@ -222,7 +224,7 @@ def _member_row(  # noqa: PLR0913 - one row's inputs, all read in one transactio
         name=member.name,
         path=None if here is None else here.path,
         in_context_forge=here is not None,
-        program=member.program_id,
+        program=program_id,
         rules_from=settings.rules_from,
         rules_paths=config.default_rules_paths if default else settings.rules_paths,
         authorize_allow=settings.authorize_allow,

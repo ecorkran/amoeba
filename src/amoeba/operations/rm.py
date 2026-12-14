@@ -39,6 +39,7 @@ from amoeba.operations.set_up_models import (
 from amoeba.operations.set_up_state import malformed_result
 from amoeba.store.checkouts import checkouts_on_machine, delete_checkouts_at_path
 from amoeba.store.machines import acting_machine_id
+from amoeba.store.memberships import programs_of, sole_program
 from amoeba.store.programs import get_program
 from amoeba.store.store import Store, Transaction
 
@@ -213,7 +214,8 @@ def _program_of(
         if stored is None:
             problems.append(_not_a_member(reference))
         else:
-            programs.setdefault(stored.program_id, set()).add(reference)
+            own = sole_program(programs_of(transaction, stored.project_id))
+            programs.setdefault(own, set()).add(reference)
     named_exists = (
         request.program is not None
         and get_program(transaction, request.program) is not None

@@ -108,6 +108,7 @@ def test_a_failed_read_back_restores_store_config_and_tool(live: Path) -> None:
     def lose_a_member() -> None:
         store = open_local_store(store_path())
         with store.write() as transaction:
+            transaction.execute("DELETE FROM memberships WHERE member_id = 'two'")
             transaction.execute("DELETE FROM members WHERE project_id = 'two'")
         store.close()
 

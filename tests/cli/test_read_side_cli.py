@@ -100,6 +100,12 @@ def _seed_one_answer() -> int:
             # The member is re-keyed to the default worktree's project, so its
             # checkout is made again under the new key.
             transaction.execute("DELETE FROM checkouts WHERE member_id = 'member-core'")
+            # The member and its membership are re-keyed together.
+            transaction.execute("PRAGMA defer_foreign_keys = ON")
+            transaction.execute(
+                "UPDATE memberships SET member_id = ? WHERE member_id = 'member-core'",
+                (PROJECT_ID,),
+            )
             transaction.execute(
                 "UPDATE members SET project_id = ? WHERE project_id = 'member-core'",
                 (PROJECT_ID,),

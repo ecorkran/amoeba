@@ -26,6 +26,7 @@ TABLES = {
     "schema_meta",
     "programs",
     "members",
+    "memberships",
     "dependency_pairs",
     "releases",
     "questions",
@@ -127,7 +128,7 @@ def test_a_pair_cannot_have_equal_ends(store: Store) -> None:
         _pair(transaction, "one", "a", "a")
 
 
-def test_a_member_needs_an_existing_program(store: Store) -> None:
+def test_a_membership_needs_an_existing_program(store: Store) -> None:
     with pytest.raises(StoreIntegrityError), store.write() as transaction:
         _member(transaction, "a", "missing")
 

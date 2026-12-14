@@ -47,6 +47,7 @@ from amoeba.operations.set_up_state import (
 )
 from amoeba.operations.set_up_wake import apply_wake_commands
 from amoeba.store.member_names import set_member_name
+from amoeba.store.memberships import add_membership, keep_only_program
 from amoeba.store.models import MemberSettings
 from amoeba.store.programs import (
     get_member,
@@ -144,11 +145,13 @@ def _write_member(
     program_id = request.program_id
     changed = upsert_member(
         transaction,
-        program_id=program_id,
         settings=_merged_settings(member, None if stored is None else stored.settings),
         name=member.name,
         now=now,
     )
+    add_membership(transaction, member.project_id, program_id, now)
+    if plan is not None and plan.reregister:
+        keep_only_program(transaction, member.project_id, program_id)
     changes: list[Change] = []
     if changed:
         verb = ChangeVerb.ADDED if stored is None else ChangeVerb.UPDATED
@@ -177,7 +180,12 @@ def _write_pairs(
 ) -> list[Change]:
     changes: list[Change] = []
     for dependency in member.depends_on:
-        stored = get_pair(transaction, dependency.provider_id, member.project_id)
+        stored = get_pair(
+            transaction,
+            request.program_id,
+            dependency.provider_id,
+            member.project_id,
+        )
         changed = upsert_pair(
             transaction,
             program_id=request.program_id,
@@ -212,7 +220,7 @@ def _apply(
     # Pairs after every member exists: a provider may be added in this request.
     for member in request.members:
         changes += _write_pairs(transaction, request, member, now)
-    changes += apply_removal(transaction, request.removal, now)
+    changes += apply_removal(transaction, request.program_id, request.removal, now)
     return SetUpResult(
         outcome=SetUpOutcome.APPLIED if changes else SetUpOutcome.UNCHANGED,
         change_records=tuple(changes),

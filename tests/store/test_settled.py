@@ -129,7 +129,7 @@ def test_closed_and_answered_questions_inside_the_window_are_newest_first(
     assert [row.settled_at for row in rows] == sorted(
         (row.settled_at for row in rows), reverse=True
     )
-    assert rows[0].program_id == "demo"
+    assert rows[0].programs == ("demo",)
     assert rows[0].member_id == OTHER_MEMBER_ID
     assert rows[0].question == "What is the file length limit?"
 

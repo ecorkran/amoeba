@@ -389,7 +389,7 @@ add: rejected
 
 ### Technical Requirements
 
-- No code reads a program from the member row: `Member` has no program field, and a test asserts that no file under `src/` or `tests/` names `members.program_id` or selects `program_id` from `members`, apart from the schema files `001` to `016`, the `schema_NN.py` fixtures and the tests of migrations up to `017`.
+- No code reads a program from the member row: `Member` has no program field, and a test asserts that no file under `src/` or `tests/` names `members.program_id` or selects `program_id` from `members`, apart from the schema files `001` to `016`, the `schema_NN.py` fixtures, the tests of migrations up to `017` and `tests/scripts/test_update_live.py`, which builds a schema-10 store.
 - The migration test runs against a fixture store at schema 16 and checks every table's row count and the rebuilt tables' definitions.
 - `STORE_TABLES` lists `memberships`, and adoption's and `hub empty`'s tests cover it.
 - The door version is 6, and the existing version-mismatch tests pass against it.

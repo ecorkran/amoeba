@@ -69,6 +69,7 @@ from amoeba.operations.wake_status import read_member_wakes
 from amoeba.store.checkouts import checkouts_on_machine
 from amoeba.store.errors import StoreRowError
 from amoeba.store.machines import acting_machine_id, machines_called
+from amoeba.store.memberships import programs_of, sole_program
 from amoeba.store.models import Member
 from amoeba.store.programs import get_program, list_programs, members_of
 from amoeba.store.question_closing import sweep_candidates_on_machine
@@ -120,7 +121,7 @@ def resolve_scope(
     """The programs ``status`` covers (D2).
 
     ``program`` given: that program, or ``unknown_program`` listing the known ids.
-    Otherwise the program of the member whose checkout is ``here``, or every program
+    Otherwise the programs of the member whose checkout is ``here``, or every program
     when it is in none.
     """
     if program is not None:
@@ -136,24 +137,27 @@ def resolve_scope(
                 _scoped(transaction, entry.program_id)
                 for entry in list_programs(transaction)
             )
-        return (_scoped(transaction, resolved.program_id),)
+        return tuple(
+            _scoped(transaction, program_id)
+            for program_id in programs_of(transaction, resolved.project_id)
+        )
 
 
 def here_entry(store: Store, here: HereCaller | HereNotAProject) -> HereEntry:
     """What the calling directory is, as ``cf status`` says of its own projects."""
     with store.read() as transaction:
         resolved = find_caller(transaction, acting_machine_id(transaction), here)
-    match resolved:
-        case NotAProject():
-            return HereEntry(kind=HereKind.NOT_A_PROJECT)
-        case NotInProgram():
-            return HereEntry(kind=HereKind.NOT_IN_PROGRAM)
-        case Member():
-            return HereEntry(
-                kind=HereKind.MEMBER,
-                member=resolved.name,
-                program=resolved.program_id,
-            )
+        match resolved:
+            case NotAProject():
+                return HereEntry(kind=HereKind.NOT_A_PROJECT)
+            case NotInProgram():
+                return HereEntry(kind=HereKind.NOT_IN_PROGRAM)
+            case Member():
+                return HereEntry(
+                    kind=HereKind.MEMBER,
+                    member=resolved.name,
+                    program=sole_program(programs_of(transaction, resolved.project_id)),
+                )
 
 
 def _scoped(transaction: Transaction, program_id: str) -> ScopedProgram:

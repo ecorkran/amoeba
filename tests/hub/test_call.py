@@ -172,17 +172,20 @@ def test_a_client_ahead_of_the_hub_is_told_to_upgrade_the_hub(
     assert UPGRADE_COMMAND not in str(raised.value)
 
 
+@pytest.mark.parametrize("behind", [1, 5])
 def test_a_client_behind_the_hub_is_told_to_upgrade_this_client(
-    hub: InProcessHub,
+    hub: InProcessHub, behind: int
 ) -> None:
     hub.stop()
-    hub.door_version = DOOR_VERSION + 5
+    hub.door_version = DOOR_VERSION + behind
     hub.start()
 
     with pytest.raises(HubRefusedError) as raised:
         call(_client(hub), hub.cert_path, "decisions", {}, SHORT)
 
     assert raised.value.code is RefusalCode.DOOR_VERSION
+    assert str(DOOR_VERSION) in str(raised.value)
+    assert str(DOOR_VERSION + behind) in str(raised.value)
     assert UPGRADE_THIS_CLIENT in str(raised.value)
     assert UPGRADE_COMMAND in str(raised.value)
     assert UPGRADE_THE_HUB not in str(raised.value)

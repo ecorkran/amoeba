@@ -25,6 +25,7 @@ from amoeba.operations.steps.models_pause import (
     PauseSourcesRequest,
 )
 from amoeba.operations.store_steps import LocalSteps
+from amoeba.store.memberships import add_membership
 from amoeba.store.models import Member, MemberSettings
 from amoeba.store.programs import get_member, upsert_member, upsert_program
 from amoeba.store.store import Store
@@ -116,7 +117,6 @@ def gather_rig(tmp_path: Path, *, with_concept: bool = True) -> Generator[Gather
             for project_id in (CONCEPT_MEMBER, ASKING_MEMBER):
                 upsert_member(
                     transaction,
-                    program_id=PROGRAM_ID,
                     settings=MemberSettings(
                         project_id=project_id,
                         rules_paths=("CLAUDE.md",),
@@ -127,6 +127,7 @@ def gather_rig(tmp_path: Path, *, with_concept: bool = True) -> Generator[Gather
                     name=project_id,
                     now=NOW,
                 )
+                add_membership(transaction, project_id, PROGRAM_ID, NOW)
             for project_id, cf_id, path in (
                 (CONCEPT_MEMBER, CONCEPT_CF_ID, concept_repo),
                 (ASKING_MEMBER, ASKER_CF_ID, asker),

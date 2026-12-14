@@ -39,6 +39,7 @@ class TableKind(StrEnum):
 STORE_TABLES: Final[tuple[tuple[str, TableKind], ...]] = (
     ("programs", TableKind.RECORD),
     ("members", TableKind.RECORD),
+    ("memberships", TableKind.RECORD),
     ("checkouts", TableKind.RECORD),
     ("dependency_pairs", TableKind.RECORD),
     ("releases", TableKind.RECORD),

@@ -82,71 +82,73 @@ One commit at the end of the section: dropping the column breaks every statement
 
 At the end of part A, `uv run pytest tests/store/test_migration_017.py` and `uv run pyright src/amoeba/store` pass. Failures anywhere else are expected until 2.8, because the callers and the seeding helpers still use the dropped column; a failure in those two is a mistake.
 
-- [ ] **2.1 Migration `017` and the table lists**
-  - [ ] `store/schema/017_memberships.sql`: the statements of D9 in its order, with the DDL of D1 and D9 as written. Keep D9's order for `members`: copy into `members_new`, drop, rename, then recreate the triggers. A store from before `012` can hold a member with no name, and the copy must go into a table that has no name trigger yet
-  - [ ] Take the text of the recreated indexes and triggers from `011_hub_and_door.sql` and `012_members_by_name.sql`, unchanged. The header comment says why the tables are rebuilt and that rows are only copied
-  - [ ] `store/migrations.py`: `EXPECTED_SCHEMA_VERSION` 17. `store/adoption.py`: `("memberships", TableKind.RECORD)` in `STORE_TABLES`, after `members`
+- [x] **2.1 Migration `017` and the table lists**
+  - [x] `store/schema/017_memberships.sql`: the statements of D9 in its order, with the DDL of D1 and D9 as written. Keep D9's order for `members`: copy into `members_new`, drop, rename, then recreate the triggers. A store from before `012` can hold a member with no name, and the copy must go into a table that has no name trigger yet
+  - [x] Take the text of the recreated indexes and triggers from `011_hub_and_door.sql` and `012_members_by_name.sql`, unchanged. The header comment says why the tables are rebuilt and that rows are only copied
+  - [x] `store/migrations.py`: `EXPECTED_SCHEMA_VERSION` 17. `store/adoption.py`: `("memberships", TableKind.RECORD)` in `STORE_TABLES`, after `members`
 
-- [ ] **2.2 Migration tests** (`tests/store/test_migration_017.py`)
-  - [ ] Every assertion of the design's Migration Plan, "Data": the `memberships` count equals the `members` count, each (member, program) is what the column held, pairs unchanged, every other table's count unchanged, `foreign_key_check` empty
-  - [ ] Definitions: `PRAGMA table_xinfo` of `members` and `dependency_pairs` matches D9 column by column; the `sqlite_master` text matches D9 with whitespace normalized and the renamed table's quoted name allowed for; `members` has the same named indexes and triggers as before, `dependency_pairs` the same triggers, and `memberships` its index and trigger
-  - [ ] The member with no name is copied. A name typed in another letter case is found by `SELECT ... WHERE name = ?`. An insert into `members` with no name, and one into each of the three tables with no owner, is refused
-  - [ ] A statement that fails partway (patch `migration_files` to append a bad statement to `017`) leaves the store at 16 with its rows and tables unchanged
-  - [ ] The design's Test Case of a schema-17 store opened by the previous release needs no new test: `test_a_newer_stamp_error_tells_the_operator_to_upgrade_then_restart` (`tests/store/test_migrations.py`) and `test_a_newer_store_is_two_plain_lines_at_a_terminal` (`tests/cli/test_terminal_errors.py`) cover it for any newer stamp. Confirm both pass
-  - [ ] Success: this file passes now, before the store code changes
+- [x] **2.2 Migration tests** (`tests/store/test_migration_017.py`)
+  - [x] Every assertion of the design's Migration Plan, "Data": the `memberships` count equals the `members` count, each (member, program) is what the column held, pairs unchanged, every other table's count unchanged, `foreign_key_check` empty
+  - [x] Definitions: `PRAGMA table_xinfo` of `members` and `dependency_pairs` matches D9 column by column; the `sqlite_master` text matches D9 with whitespace normalized and the renamed table's quoted name allowed for; `members` has the same named indexes and triggers as before, `dependency_pairs` the same triggers, and `memberships` its index and trigger
+  - [x] The member with no name is copied. A name typed in another letter case is found by `SELECT ... WHERE name = ?`. An insert into `members` with no name, and one into each of the three tables with no owner, is refused
+  - [x] A statement that fails partway (patch `migration_files` to append a bad statement to `017`) leaves the store at 16 with its rows and tables unchanged
+  - [x] The design's Test Case of a schema-17 store opened by the previous release needs no new test: `test_a_newer_stamp_error_tells_the_operator_to_upgrade_then_restart` (`tests/store/test_migrations.py`) and `test_a_newer_store_is_two_plain_lines_at_a_terminal` (`tests/cli/test_terminal_errors.py`) cover it for any newer stamp. Confirm both pass
+  - [x] Success: this file passes now, before the store code changes
 
-- [ ] **2.3 `store/memberships.py` and `store/sql_memberships.py`**
-  - [ ] The functions of D3 with the names and results it gives: `programs_of`, `is_in_program`, `add_membership`, `leave_program`, `keep_only_program`, `programs_of_pair`, `active_members`
-  - [ ] The SQL for `memberships` goes in `sql_memberships.py`. The statements that read the `members` table (`SELECT_MEMBERS_OF`, now through `memberships`, and the one behind `active_members`) stay in `sql.py`, because `test_members_queried_in_one_place` requires it; add the new constant to that test's `ACTIVE_READS`
-  - [ ] `add_membership` binds the owner from `transaction.acting("memberships")`
-  - [ ] Add `sole_program(programs: tuple[str, ...]) -> str`: the one program, and a `StoreRowError` for none or several. Its docstring says it is temporary and that task 6.2 deletes it
+- [x] **2.3 `store/memberships.py` and `store/sql_memberships.py`**
+  - [x] The functions of D3 with the names and results it gives: `programs_of`, `is_in_program`, `add_membership`, `leave_program`, `keep_only_program`, `programs_of_pair`, `active_members`
+  - [x] The SQL for `memberships` goes in `sql_memberships.py`. The statements that read the `members` table (`SELECT_MEMBERS_OF`, now through `memberships`, and the one behind `active_members`) stay in `sql.py`, because `test_members_queried_in_one_place` requires it; add the new constant to that test's `ACTIVE_READS`
+  - [x] `add_membership` binds the owner from `transaction.acting("memberships")`
+  - [x] Add `sole_program(programs: tuple[str, ...]) -> str`: the one program, and a `StoreRowError` for none or several. Its docstring says it is temporary and that task 6.2 deletes it
 
-- [ ] **2.4 `Member`, the member and pair functions**
-  - [ ] `store/models.py`: `Member` loses `program_id`. `store/sql.py` and `store/programs.py`: the column lists, `member_from_row`'s positions, `INSERT_MEMBER` and `REREGISTER_MEMBER` lose the program; `upsert_member` loses the parameter and its "belongs to another program" error
-  - [ ] `get_pair`, `upsert_pair`, `remove_pair`, `SELECT_PAIR`, `UPDATE_PAIR` and `DELETE_PAIR` take the program id. `pairs_consumed_by` and `pairs_provided_by` order by the other end, then by program id
-  - [ ] `remove_member` still deletes the member's pairs in every program and deletes no membership row
+- [x] **2.4 `Member`, the member and pair functions**
+  - [x] `store/models.py`: `Member` loses `program_id`. `store/sql.py` and `store/programs.py`: the column lists, `member_from_row`'s positions, `INSERT_MEMBER` and `REREGISTER_MEMBER` lose the program; `upsert_member` loses the parameter and its "belongs to another program" error
+  - [x] `get_pair`, `upsert_pair`, `remove_pair`, `SELECT_PAIR`, `UPDATE_PAIR` and `DELETE_PAIR` take the program id. `pairs_consumed_by` and `pairs_provided_by` order by the other end, then by program id
+  - [x] `remove_member` still deletes the member's pairs in every program and deletes no membership row
 
-- [ ] **2.5 Standing answers, decisions and settled questions**
-  - [ ] `standing_reaching(transaction, project_id)`: no program argument, the subselect of D3; correct the module docstring and the constant's comment
-  - [ ] `DecisionRow.program_id` and `SettledQuestion.program_id` become `programs: tuple[str, ...]`, read with `programs_of` in the same transaction. `SELECT_SETTLED_SINCE` and `_SELECT_DECISIONS` stop selecting the column, and drop the join to `members` that only it used. The positions after it move down one: `SELECT_SETTLED_SINCE` ends `ORDER BY 6 DESC, 2, 3`, `_settled` reads `row[0]` to `row[5]`, and `_decision` reads the prior answer at `question_end`. `DECISIONS_PROGRAM_CLAUSE` becomes the `EXISTS` of D3
+- [x] **2.5 Standing answers, decisions and settled questions**
+  - [x] `standing_reaching(transaction, project_id)`: no program argument, the subselect of D3; correct the module docstring and the constant's comment
+  - [x] `DecisionRow.program_id` and `SettledQuestion.program_id` become `programs: tuple[str, ...]`, read with `programs_of` in the same transaction. `SELECT_SETTLED_SINCE` and `_SELECT_DECISIONS` stop selecting the column, and drop the join to `members` that only it used. The positions after it move down one: `SELECT_SETTLED_SINCE` ends `ORDER BY 6 DESC, 2, 3`, `_settled` reads `row[0]` to `row[5]`, and `_decision` reads the prior answer at `question_end`. `DECISIONS_PROGRAM_CLAUSE` becomes the `EXISTS` of D3
 
 ### Part B: callers, tests and the store contract (2.6 to 2.12)
 
-- [ ] **2.6 The callers keep today's behavior**
-  - [ ] Written in their final form now: `status.resolve_scope` (one scoped program per id in `programs_of`), `standing_fit` (`active_members()` for reach `all`, no program argument), `set_up_remove._member_of_program` (`is_in_program`), `set_up_state.working_directory_of` (its pairs from `pairs_consumed_by`), `list_view._in_scope` (the `--program` is one of the item's `programs`)
-  - [ ] `set_up._write_member`: after `upsert_member`, call `add_membership` with the request's program; when the plan's `reregister` is true, then call `keep_only_program`, so `rm` then `add --program other` still moves the member (D4, rule 5). `_write_pairs` and `apply_removal` pass the program id
-  - [ ] `set_up_checks`: the other-program check refuses a registered member for which `is_in_program` is false
-  - [ ] `members_view` sets `program` from the program it is listing. Through `sole_program(programs_of(...))` until their own tasks: `add.py`, `add_member.py`, `rm.py`, `steps/sources.py`, `here_entry`, the `program` of `WorkingDirectoryMember`, and the `program` of a decisions record and a settled entry (from the row's `programs`)
+- [x] **2.6 The callers keep today's behavior**
+  - [x] Written in their final form now: `status.resolve_scope` (one scoped program per id in `programs_of`), `standing_fit` (`active_members()` for reach `all`, no program argument), `set_up_remove._member_of_program` (`is_in_program`), `set_up_state.working_directory_of` (its pairs from `pairs_consumed_by`), `list_view._in_scope` (the `--program` is one of the item's `programs`)
+  - [x] `set_up._write_member`: after `upsert_member`, call `add_membership` with the request's program; when the plan's `reregister` is true, then call `keep_only_program`, so `rm` then `add --program other` still moves the member (D4, rule 5). `_write_pairs` and `apply_removal` pass the program id
+  - [x] `set_up_checks`: the other-program check refuses a registered member for which `is_in_program` is false
+  - [x] `members_view` sets `program` from the program it is listing. Through `sole_program(programs_of(...))` until their own tasks: `add.py`, `add_member.py`, `rm.py`, `steps/sources.py`, `here_entry`, the `program` of `WorkingDirectoryMember`, and the `program` of a decisions record and a settled entry (from the row's `programs`)
 
-- [ ] **2.7 The door version (D8)**: `wire/times.py` `DOOR_VERSION` 5 → 6 and the pin in `tests/wire/test_times.py`. It is raised here because `Member` is in step replies; sections 3 and 4 change more of the shape under the same version
-  - [ ] The existing version-mismatch tests pass, and one covers a client one version behind the hub: refused with both versions and the upgrade command (check `tests/hub/test_call.py` and `test_access.py` first; add it only if it is missing)
+- [x] **2.7 The door version (D8)**: `wire/times.py` `DOOR_VERSION` 5 → 6 and the pin in `tests/wire/test_times.py`. It is raised here because `Member` is in step replies; sections 3 and 4 change more of the shape under the same version
+  - [x] The existing version-mismatch tests pass, and one covers a client one version behind the hub: refused with both versions and the upgrade command (check `tests/hub/test_call.py` and `test_access.py` first; add it only if it is missing)
 
-- [ ] **2.8 Test helpers and raw SQL**
-  - [ ] `tests/store/seed.py`: `insert_member` keeps its signature and also inserts the membership (`added_at` from `registered_at`); add `insert_membership(transaction, *, member_id, program_id, added_at)`. `set_up_support.row_counts` counts `memberships`
-  - [ ] Raw SQL on `members.program_id` at the current schema: the three files the design names, and `tests/store/test_machines.py:115` and `tests/store/test_migrations.py:377`. `test_migrations.py`'s `MEMBER_OLD_COLUMNS` is read after a migration to the latest version: compare the program through `memberships` there
-  - [ ] Tests that call `upsert_member` directly no longer get a membership from it. Add `add_membership` after the call in `tests/operations/pause_support.py`, `tests/operations/gather_rig.py`, `tests/mcp_server/presence_rig.py`, `tests/cli/test_pause_cli.py`, `tests/store/test_message_cascade.py`, `tests/store/test_member_removal.py` (its test of a return in another program also calls `keep_only_program`), and wherever `tests/store/test_programs.py` or `tests/store/test_acting_machine.py` reads the member's program, pairs or `members_of` afterward
-  - [ ] `tests/scripts/test_update_live.py`, `lose_a_member`: delete the member's `memberships` row before its `members` row, which the new foreign key otherwise refuses
-  - [ ] Tests that build a `Member` or read `member.program_id` move to `programs_of` (for example `test_rm.py`'s revival tests, `program_rig.py`, `gather_rig.py`)
-  - [ ] `tests/store/test_schema.py`: `memberships` in `TABLES`; "a member needs an existing program" is now about the membership row. `test_store_tables.py`: 22 tables, thirteen record tables. `test_acting_machine.py`: `memberships` in its tuple and `_inserts`
+- [x] **2.8 Test helpers and raw SQL**
+  - [x] `tests/store/seed.py`: `insert_member` keeps its signature and also inserts the membership (`added_at` from `registered_at`); add `insert_membership(transaction, *, member_id, program_id, added_at)`. `set_up_support.row_counts` counts `memberships`
+  - [x] Raw SQL on `members.program_id` at the current schema: the three files the design names, and `tests/store/test_machines.py:115` and `tests/store/test_migrations.py:377`. `test_migrations.py`'s `MEMBER_OLD_COLUMNS` is read after a migration to the latest version: compare the program through `memberships` there
+  - [x] Tests that call `upsert_member` directly no longer get a membership from it. Add `add_membership` after the call in `tests/operations/pause_support.py`, `tests/operations/gather_rig.py`, `tests/mcp_server/presence_rig.py`, `tests/cli/test_pause_cli.py`, `tests/store/test_message_cascade.py`, `tests/store/test_member_removal.py` (its test of a return in another program also calls `keep_only_program`), and wherever `tests/store/test_programs.py` or `tests/store/test_acting_machine.py` reads the member's program, pairs or `members_of` afterward
+  - [x] `tests/scripts/test_update_live.py`, `lose_a_member`: delete the member's `memberships` row before its `members` row, which the new foreign key otherwise refuses
+  - [x] Tests that build a `Member` or read `member.program_id` move to `programs_of` (for example `test_rm.py`'s revival tests, `program_rig.py`, `gather_rig.py`)
+  - [x] `tests/store/test_schema.py`: `memberships` in `TABLES`; "a member needs an existing program" is now about the membership row. `test_store_tables.py`: 22 tables, thirteen record tables. `test_acting_machine.py`: `memberships` in its tuple and `_inserts`
+  - Note: also changed beyond the files listed: `tests/store/schema_11.py` `TABLES` gained `memberships` (its count helper refuses an unlisted table; the schema-11 store it builds is unchanged), `test_migration_012.py` inserts into the migrated schema without the column, `test_read_side_cli.py` re-keys the membership with the member, `test_contract_docs.py` counts 22 tables, and the pinned row-count dictionaries include `memberships`.
 
-- [ ] **2.9 Store tests** (new `tests/store/test_memberships.py`, and the touched files)
-  - [ ] Each function of 2.3, with a member in two programs and with a removed member. `add_membership` twice: `False` and one row. `leave_program` deletes the pairs in that program only, and the same pair in another program stays. `keep_only_program` leaves one row. `active_members` gives a member in two programs once
-  - [ ] The same pair in two programs: `upsert_pair`, `get_pair` and `remove_pair` touch only the named program's. A pair whose program one end is not in is refused by the foreign key, and so is deleting a membership a pair names
-  - [ ] `remove_member` on a member in two programs: both rows stay, no pair is left
-  - [ ] `standing_reaching` for a member in P and Q: rows for P, for Q, for all and for the member; not one for R
-  - [ ] `answers_since(program=P)` lists a member in P and Q, with both programs, and a removed member's answer with the programs its rows name. `settled_since` gives both programs
-  - [ ] Delete `test_a_member_in_a_second_program_is_refused` (`tests/store/test_programs.py`) and `test_an_active_member_in_another_program_is_still_refused` (`tests/store/test_member_removal.py`): D3 deletes the error
+- [x] **2.9 Store tests** (new `tests/store/test_memberships.py`, and the touched files)
+  - [x] Each function of 2.3, with a member in two programs and with a removed member. `add_membership` twice: `False` and one row. `leave_program` deletes the pairs in that program only, and the same pair in another program stays. `keep_only_program` leaves one row. `active_members` gives a member in two programs once
+  - [x] The same pair in two programs: `upsert_pair`, `get_pair` and `remove_pair` touch only the named program's. A pair whose program one end is not in is refused by the foreign key, and so is deleting a membership a pair names
+  - [x] `remove_member` on a member in two programs: both rows stay, no pair is left
+  - [x] `standing_reaching` for a member in P and Q: rows for P, for Q, for all and for the member; not one for R
+  - [x] `answers_since(program=P)` lists a member in P and Q, with both programs, and a removed member's answer with the programs its rows name. `settled_since` gives both programs
+  - [x] Delete `test_a_member_in_a_second_program_is_refused` (`tests/store/test_programs.py`) and `test_an_active_member_in_another_program_is_still_refused` (`tests/store/test_member_removal.py`): D3 deletes the error
+  - Note: the two tests of the deleted "another program" error are gone, as the design's Migration Plan says.
 
-- [ ] **2.10 No code reads a program from the member row** (new `tests/store/test_no_program_on_members.py`)
-  - [ ] Scan the string constants (`tests/ast_strings.py`) of every `.py` file under `src/` and `tests/` for `members.program_id`, and for a statement that selects `program_id` from `members` or names it in an `INSERT INTO members` or `UPDATE members`. The scan resolves aliases per file: it collects each `<alias>` of `FROM` or `JOIN members AS <alias>` (with or without `AS`) and refuses `<alias>.program_id` in any string of that file, since a clause can be its own constant
-  - [ ] Exempt: `tests/store/schema_NN.py`, the migration tests (`test_migrations.py`, `test_migration_NNN.py`), this file, and `tests/scripts/test_update_live.py`, which builds a schema-10 store. The design's list lacks the last one: add it there
-  - [ ] Self-tests: one sample of each forbidden form is caught, `JOIN members AS m` with `m.program_id` included; a statement on `memberships`, `programs` or `dependency_pairs` is not
+- [x] **2.10 No code reads a program from the member row** (new `tests/store/test_no_program_on_members.py`)
+  - [x] Scan the string constants (`tests/ast_strings.py`) of every `.py` file under `src/` and `tests/` for `members.program_id`, and for a statement that selects `program_id` from `members` or names it in an `INSERT INTO members` or `UPDATE members`. The scan resolves aliases per file: it collects each `<alias>` of `FROM` or `JOIN members AS <alias>` (with or without `AS`) and refuses `<alias>.program_id` in any string of that file, since a clause can be its own constant
+  - [x] Exempt: `tests/store/schema_NN.py`, the migration tests (`test_migrations.py`, `test_migration_NNN.py`), this file, and `tests/scripts/test_update_live.py`, which builds a schema-10 store. The design's list lacks the last one: add it there
+  - [x] Self-tests: one sample of each forbidden form is caught, `JOIN members AS m` with `m.program_id` included; a statement on `memberships`, `programs` or `dependency_pairs` is not
 
-- [ ] **2.11 `docs/store-contract.md`**
-  - [ ] The changes of the design's "Database / Storage Schema": the `memberships` table, `members` without `program_id`, the `dependency_pairs` key and references, the **ownership** and **membership** column groups (with `COLUMN_REASONS` in the test), and a sentence for migration `017` in the owner section with the number of tables that now carry `owner_id`
-  - [ ] The `project_id` row says "A member belongs to one program", and "The reach read" says `program_id` is bound as a parameter: correct both. Say that a removed member keeps its rows
+- [x] **2.11 `docs/store-contract.md`**
+  - [x] The changes of the design's "Database / Storage Schema": the `memberships` table, `members` without `program_id`, the `dependency_pairs` key and references, the **ownership** and **membership** column groups (with `COLUMN_REASONS` in the test), and a sentence for migration `017` in the owner section with the number of tables that now carry `owner_id`
+  - [x] The `project_id` row says "A member belongs to one program", and "The reach read" says `program_id` is bound as a parameter: correct both. Say that a removed member keeps its rows
 
-- [ ] **2.12 Success**: checks pass; `grep -rn "sole_program" src` finds only the callers 2.6 names; `tests/hub/test_hub_empty.py` and the adoption tests pass with `memberships` counted and emptied
+- [x] **2.12 Success**: checks pass; `grep -rn "sole_program" src` finds only the callers 2.6 names; `tests/hub/test_hub_empty.py` and the adoption tests pass with `memberships` counted and emptied
 
 **Commit**: `feat: store memberships as their own record`
 
