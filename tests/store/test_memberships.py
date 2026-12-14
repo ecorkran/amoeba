@@ -10,7 +10,7 @@ import pytest
 from store_open import open_local_store
 
 from amoeba.store.decisions import answers_since
-from amoeba.store.errors import StoreIntegrityError, StoreRowError
+from amoeba.store.errors import StoreIntegrityError
 from amoeba.store.memberships import (
     active_members,
     add_membership,
@@ -19,7 +19,6 @@ from amoeba.store.memberships import (
     leave_program,
     programs_of,
     programs_of_pair,
-    sole_program,
 )
 from amoeba.store.programs import (
     get_pair,
@@ -240,10 +239,3 @@ def test_decisions_and_settled_questions_carry_every_program(
         assert answers_since(transaction, after_seq=0, program=R) == ()
         (settled,) = settled_since(transaction, NOW - timedelta(days=1))
         assert settled.programs == (P, Q)
-
-
-def test_sole_program_refuses_none_and_several() -> None:
-    assert sole_program((P,)) == P
-    for programs in ((), (P, Q)):
-        with pytest.raises(StoreRowError, match="one program"):
-            sole_program(programs)

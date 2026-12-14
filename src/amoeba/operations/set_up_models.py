@@ -194,7 +194,6 @@ class SetUpProblemCode(StrEnum):
     MALFORMED = "malformed"
     NOT_A_PROJECT = "not_a_project"
     EMPTY_PROGRAM = "empty_program"
-    MEMBER_OF_OTHER_PROGRAM = "member_of_other_program"
     UNKNOWN_PROVIDER = "unknown_provider"
     SELF_DEPENDENCY = "self_dependency"
     UNKNOWN_AUTHORIZE_ITEM = "unknown_authorize_item"

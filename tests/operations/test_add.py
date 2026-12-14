@@ -190,12 +190,23 @@ def test_a_project_that_is_no_member_is_not_a_member_naming_the_way_on(
     }
 
 
-def test_a_member_of_another_program_is_refused(store: Store) -> None:
+def test_a_member_naming_a_program_that_does_not_exist_is_unknown_program(
+    store: Store,
+) -> None:
     _add(store, {"program": "one"})
 
     result = _add(store, {"program": "two"})
 
-    assert _codes(result) == [SetUpProblemCode.MEMBER_OF_OTHER_PROGRAM]
+    assert _codes(result) == [SetUpProblemCode.UNKNOWN_PROGRAM]
+
+
+def test_a_member_joins_a_program_that_is_there(store: Store) -> None:
+    _add(store, {"program": "one"})
+    _add_from(store, "cf-other", "other", {"program": "two"})
+
+    result = _add(store, {"program": "two"})
+
+    assert result.changes == (f"added membership {RECORDED_NAME} in program two",)
 
 
 def test_a_provider_that_is_not_a_member_is_not_a_member(store: Store) -> None:

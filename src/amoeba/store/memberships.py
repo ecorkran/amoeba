@@ -10,7 +10,6 @@ from __future__ import annotations
 from datetime import datetime
 
 from amoeba.store import sql, sql_memberships
-from amoeba.store.errors import StoreRowError
 from amoeba.store.models import Member
 from amoeba.store.programs import member_from_row
 from amoeba.store.row_values import encode_timestamp, text
@@ -83,16 +82,3 @@ def active_members(transaction: Transaction) -> tuple[Member, ...]:
     """Every active member once, however many programs it is in, by id."""
     rows = transaction.execute(sql.SELECT_ACTIVE_MEMBERS).fetchall()
     return tuple(member_from_row(row) for row in rows)
-
-
-def sole_program(programs: tuple[str, ...]) -> str:
-    """The one program in ``programs``. Temporary: it holds callers to today's
-    behavior while nothing can put a member in two programs, and task 6.2 of slice
-    267 deletes it.
-
-    Raises:
-        StoreRowError: ``programs`` is empty or has several.
-    """
-    if len(programs) != 1:
-        raise StoreRowError(f"expected a member of one program, found {programs!r}")
-    return programs[0]

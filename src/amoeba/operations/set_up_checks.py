@@ -11,7 +11,6 @@ from amoeba.operations.reject_codes import unknown_program_problem
 from amoeba.operations.set_up_models import SetUpProblem, SetUpProblemCode
 from amoeba.operations.set_up_remove import check_removal
 from amoeba.operations.set_up_resolve import ResolvedMember, ResolvedRequest
-from amoeba.store.memberships import is_in_program, programs_of
 from amoeba.store.programs import get_member, get_program, members_of
 from amoeba.store.store import Transaction
 
@@ -84,39 +83,26 @@ def _program_required_problems(request: ResolvedRequest) -> list[SetUpProblem]:
     ]
 
 
-def _membership_problems(
+def _unknown_program_problems(
     transaction: Transaction, program_id: str, request: ResolvedRequest
-) -> tuple[list[SetUpProblem], frozenset[str]]:
-    """The entries that may not be in the program, and who is in it afterwards."""
-    problems: list[SetUpProblem] = []
-    members_after = {
-        member.project_id for member in members_of(transaction, program_id)
-    } - request.removal.leaving_ids
-    for member in request.members:
-        stored = get_member(transaction, member.project_id)
-        if stored is not None and not is_in_program(
-            transaction, member.project_id, program_id
-        ):
-            listed = ", ".join(
-                repr(other) for other in programs_of(transaction, member.project_id)
-            )
-            problems.append(
-                _problem(
-                    SetUpProblemCode.MEMBER_OF_OTHER_PROGRAM,
-                    f"members.{member.index}: {member.project_id} already belongs "
-                    f"to program {listed}",
-                )
-            )
-        else:
-            members_after.add(member.project_id)
-    return problems, frozenset(members_after)
+) -> list[SetUpProblem]:
+    """A registered member joins only a program that exists (267 D4, rule 1), so a
+    typo cannot make one. A member created or coming back creates it."""
+    unknown = unknown_program_problem(transaction, program_id)
+    if unknown is None:
+        return []
+    return [
+        _problem(SetUpProblemCode.UNKNOWN_PROGRAM, f"members.{member.index}: {unknown}")
+        for member in request.members
+        if get_member(transaction, member.project_id) is not None
+    ]
 
 
 def _program_problems(
     transaction: Transaction, program_id: str, request: ResolvedRequest
 ) -> list[SetUpProblem]:
     """The checks of a request against its program: entries, pairs and concept."""
-    problems: list[SetUpProblem] = []
+    problems = _unknown_program_problems(transaction, program_id, request)
     if get_program(transaction, program_id) is None and not request.members:
         problems.append(
             _problem(
@@ -124,10 +110,9 @@ def _program_problems(
                 f"program {program_id!r} does not exist and the request adds no member",
             )
         )
-    membership_problems, members_after = _membership_problems(
-        transaction, program_id, request
-    )
-    problems += membership_problems
+    members_after = frozenset(
+        member.project_id for member in members_of(transaction, program_id)
+    ) - request.removal.leaving_ids | {member.project_id for member in request.members}
     for member in request.members:
         problems += _dependency_problems(program_id, member, members_after)
     concept = request.concept

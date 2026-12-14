@@ -4,10 +4,12 @@
 every result field is the engine's. The request is either ``bulk`` (a whole
 ``SetUpRequest``, handed over as given) or the fields of one member; never both.
 
-Program choice (D5): the request's ``program``; else the program the member already
-belongs to (a removed member's too, so ``rm`` then ``add`` revives it where it was);
-else a new program named for the member. The member for this directory's checkout is
-chosen by ``add_member`` (261 D7).
+Program choice (267 D4): the request's ``program``, which a registered member joins;
+else the program a new member gets, named for it; else the member's one program (a
+removed member's too, so ``rm`` then ``add`` revives it where it was). A member in
+several programs keeps them all, and the request has no program: ``--depends-on`` and
+``--concept`` work on one, so they are refused without ``--program``. The member for
+this directory's checkout is chosen by ``add_member`` (261 D7).
 """
 
 from __future__ import annotations
@@ -37,9 +39,10 @@ from amoeba.operations.set_up_models import (
     WorkingDirectoryNotAProject,
     rejected_result,
 )
+from amoeba.operations.set_up_programs import call_program, program_required
 from amoeba.operations.set_up_resolve import RUN_ADD_THERE, Gathered
 from amoeba.operations.set_up_state import malformed_result, working_directory_of
-from amoeba.store.memberships import programs_of, sole_program
+from amoeba.store.memberships import programs_of
 from amoeba.store.store import Store, Transaction
 from amoeba.store.vocabulary import ConsumedMode
 
@@ -104,7 +107,7 @@ class AddRequest(FrozenModel):
 
 
 def single_member_request(
-    request: AddRequest, config: UserConfig, program_id: str
+    request: AddRequest, config: UserConfig, program_id: str | None
 ) -> SetUpRequest:
     """The ``SetUpRequest`` for the one member; omitted fields stay omitted.
 
@@ -189,15 +192,22 @@ def _add_one(
                 f"that id; {RUN_ADD_THERE}",
             )
             return rejected_result([problem], working_directory_of(transaction, here))
-        program = request.program or sole_program(
-            programs_of(transaction, named.project_id)
-        )
+        member_id, name = named.project_id, named.name
     else:
         planned = _plan_for(transaction, request, here)
         if isinstance(planned, SetUpResult):
             return planned
         plan = planned
-        program = request.program or _program_of(transaction, plan)
+        member_id, name = plan.member_id, plan.name
+    programs = programs_of(transaction, member_id)
+    program = (
+        plan.program_id
+        if plan is not None and plan.is_new
+        else call_program(request.program, programs)
+    )
+    if program is None and (needs := _needs_a_program(request)) is not None:
+        problem = program_required(needs, f"{name} is", programs)
+        return rejected_result([problem], working_directory_of(transaction, here))
     try:
         built = single_member_request(request, config, program)
     except ValidationError as error:
@@ -205,6 +215,13 @@ def _add_one(
         # and denied) are checked here, so they are `malformed` like any bad request.
         return malformed_result(error)
     return apply_set_up(transaction, config, built, here, plan)
+
+
+def _needs_a_program(request: AddRequest) -> str | None:
+    """What in the request works on one program, or ``None``."""
+    if request.depends_on:
+        return "--depends-on"
+    return "--concept" if "concept" in request.model_fields_set else None
 
 
 def _plan_for(
@@ -237,10 +254,3 @@ def _plan_for(
     if isinstance(planned, SetUpProblem):
         return rejected_result([planned], working_directory_of(transaction, here))
     return planned
-
-
-def _program_of(transaction: Transaction, plan: MemberPlan) -> str:
-    """The program the plan puts the member in: its own for an existing member."""
-    if plan.program_id is not None:
-        return plan.program_id
-    return sole_program(programs_of(transaction, plan.member_id))

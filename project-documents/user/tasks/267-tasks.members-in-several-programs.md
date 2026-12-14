@@ -277,27 +277,28 @@ The new behavior is tested in `tests/operations/test_membership_reads.py` (the w
 
 ## 6. `add`: joining a program (D4, D5; effort 3)
 
-- [ ] **6.1 Joining in the engine**
-  - [ ] Delete the other-program check in `set_up_checks.py` and `SetUpProblemCode.MEMBER_OF_OTHER_PROGRAM`
-  - [ ] `SetUpProblemCode.UNKNOWN_PROGRAM`, also in `WRAPPED_DETAIL_CODES`. `check_request`: a program that does not exist is `unknown_program` (the text of `unknown_program_problem`) for each entry that is an active member (D4, rule 1), whatever else the request holds. With no members it stays `empty_program`. A request whose entries are all created or brought back still creates its program
-  - [ ] `_write_member` adds the record `added membership NAME in program ID` when `add_membership` wrote a row for a member that was already active; a created or returning member's membership stays part of its `added member` record
-  - [ ] `keep_only_program` runs only when the request has a program and the member is coming back (D4, rule 5)
+- [x] **6.1 Joining in the engine**
+  - [x] Delete the other-program check in `set_up_checks.py` and `SetUpProblemCode.MEMBER_OF_OTHER_PROGRAM`
+  - [x] `SetUpProblemCode.UNKNOWN_PROGRAM`, also in `WRAPPED_DETAIL_CODES`. `check_request`: a program that does not exist is `unknown_program` (the text of `unknown_program_problem`) for each entry that is an active member (D4, rule 1), whatever else the request holds. With no members it stays `empty_program`. A request whose entries are all created or brought back still creates its program
+  - [x] `_write_member` adds the record `added membership NAME in program ID` when `add_membership` wrote a row for a member that was already active; a created or returning member's membership stays part of its `added member` record
+  - [x] `keep_only_program` runs only when the request has a program and the member is coming back (D4, rule 5)
 
-- [ ] **6.2 `add`**
-  - [ ] `_add_one` takes the program from 5.1's function for a registered member, from the plan for a new one, and from the removed member's rows for one coming back. With none, and a `depends_on` or a concept in the request, it refuses with the fuller `program_required` before the engine runs; otherwise it sends the request with no program
-  - [ ] `MemberPlan.program_id` is `None` for a member coming back with no `--program`. Correct the docstrings of `add.py` and `add_member.py`
-  - [ ] Delete `sole_program` and its tests; `grep -rn "sole_program" src tests` finds nothing
+- [x] **6.2 `add`**
+  - [x] `_add_one` takes the program from 5.1's function for a registered member, from the plan for a new one, and from the removed member's rows for one coming back. With none, and a `depends_on` or a concept in the request, it refuses with the fuller `program_required` before the engine runs; otherwise it sends the request with no program
+  - [x] `MemberPlan.program_id` is `None` for a member coming back with no `--program`. Correct the docstrings of `add.py` and `add_member.py`
+  - [x] Delete `sole_program` and its tests; `grep -rn "sole_program" src tests` finds nothing
 
-- [ ] **6.3 Tests** (`test_add.py`, `test_add_member.py`, `test_set_up_*.py`, `tests/cli/`)
-  - [ ] The design's Test Cases for `add`, for the bulk request, and for a removed member that comes back, one test each. The unknown-program case also asserts that no row of any table changed
-  - [ ] `add --program P` joins from the member's checkout and with `--project`; the change line is as in D5. `add --rules` with no `--program` on a member in two programs changes the rules and no membership, and its result has `program` null
-  - [ ] `add --depends-on X` with no `--program` on a member in two programs: `program_required`, listing both. With `--program` the pair is in that program only
-  - [ ] A bulk file that names a program that does not exist, with one entry that would create a member and one registered member, is `unknown_program` and writes nothing
-  - [ ] Join, then `rm NAME --program`: the store's rows are what they were before the join
-  - [ ] Known reversals to note: `test_add.py:188` and `test_set_up_checks.py:77-84`. Neither creates the program it names, so each becomes two tests: `unknown_program` as it stands, and the member joins when the program is there
+- [x] **6.3 Tests** (`test_add.py`, `test_add_member.py`, `test_set_up_*.py`, `tests/cli/`)
+  - [x] The design's Test Cases for `add`, for the bulk request, and for a removed member that comes back, one test each. The unknown-program case also asserts that no row of any table changed
+  - [x] `add --program P` joins from the member's checkout and with `--project`; the change line is as in D5. `add --rules` with no `--program` on a member in two programs changes the rules and no membership, and its result has `program` null
+  - [x] `add --depends-on X` with no `--program` on a member in two programs: `program_required`, listing both. With `--program` the pair is in that program only
+  - [x] A bulk file that names a program that does not exist, with one entry that would create a member and one registered member, is `unknown_program` and writes nothing
+  - [x] Join, then `rm NAME --program`: the store's rows are what they were before the join
+  - [x] Known reversals to note: `test_add.py:188` and `test_set_up_checks.py:77-84`. Neither creates the program it names, so each becomes two tests: `unknown_program` as it stands, and the member joins when the program is there
+  - Note: the multi-program cases are in a new `tests/operations/test_add_memberships.py`. `test_add_member.py`'s "comes back in its program" now expects no program in the plan (6.2)
 
-- [ ] **6.4 Docs and help for `add`**: `docs/cli-contract.md`'s `add` section (the `--program` row with the rules of D4, `unknown_program` in the code list, `program` null) and "Which member" step 3. The `--program` help and the `add` tool description say the same
-  - [ ] Success: checks pass; `grep -rn "member_of_other_program\|MEMBER_OF_OTHER_PROGRAM" src docs tests` finds nothing
+- [x] **6.4 Docs and help for `add`**: `docs/cli-contract.md`'s `add` section (the `--program` row with the rules of D4, `unknown_program` in the code list, `program` null) and "Which member" step 3. The `--program` help and the `add` tool description say the same
+  - [x] Success: checks pass; `grep -rn "member_of_other_program\|MEMBER_OF_OTHER_PROGRAM" src docs tests` finds nothing
 
 **Commit**: `feat: let a registered member join another program`
 

@@ -152,8 +152,11 @@ def _write_member(
         now=now,
     )
     # With no program the member stays in the ones its rows name (267 D4).
+    joined = False
     if program_id is not None:
-        add_membership(transaction, member.project_id, program_id, now)
+        added = add_membership(transaction, member.project_id, program_id, now)
+        # A new or returning member's membership is part of its ``added member``.
+        joined = added and stored is not None
         if plan is not None and plan.reregister:
             keep_only_program(transaction, member.project_id, program_id)
     changes: list[Change] = []
@@ -161,6 +164,14 @@ def _write_member(
         verb = ChangeVerb.ADDED if stored is None else ChangeVerb.UPDATED
         changes.append(
             Change(verb=verb, subject=ChangeSubject.MEMBER, detail=member.name)
+        )
+    if joined:
+        changes.append(
+            Change(
+                verb=ChangeVerb.ADDED,
+                subject=ChangeSubject.MEMBERSHIP,
+                detail=f"{member.name} in program {program_id}",
+            )
         )
     if plan is not None and isinstance(here, HereCheckout):
         changes += apply_plan(transaction, plan, here, now)

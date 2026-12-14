@@ -164,7 +164,7 @@ Context Forge project, on the default rules. A repeat changes nothing and is
 
 | Flag | Request field | Meaning |
 |---|---|---|
-| `--program ID` | `program` | The program (created when new). Without it: the member's own program when it is registered (a removed member's too), else a new program named for its Context Forge project. A program that already exists by that name is joined, and the text says `added member Y to existing program X` instead of `created program X` |
+| `--program ID` | `program` | The program. A registered member **joins** it (`added membership Y in program X`), staying in the ones it has; it must exist, else `unknown_program`. A new member, or a removed one coming back, creates it when new; one that already exists is joined, and the text says `added member Y to existing program X` instead of `created program X`. Without it: a new member gets a new program named for its Context Forge project; a member in one program means that one; a member in several (slice 267) means none ("A member in several programs", below) |
 | `--project NAME` | `project` | An existing member's name or id (slice 261); default this directory's checkout, which `add` finds or creates the member for ("Which member", below). It never creates a member and runs no `cf`, so it works from any directory. A directory with no project and no `--project` is `not_a_project` and nothing is written |
 | `--name NAME` | `name` | Sets or changes the member's name (default: the Context Forge name). A name is `[A-Za-z0-9][A-Za-z0-9._-]*`, at most 64 characters, compared without case; one that another active member has, or that is another member's id, is `name_taken` |
 | `--attach-to NAME` | `attach_to` | Attach this checkout to that member when it has no checkout on any machine (`member_has_checkouts` otherwise): the way to give a checkout back to a member with no `origin` to match on. `malformed` when this checkout is already on record (`amoeba rm --checkout` first) |
@@ -206,7 +206,7 @@ of them is. `working_directory`, for a member, is `{member, programs}`: the memb
 stored and every program it is in, sorted.
 
 Each problem has a `code`, a `detail` naming the field at fault, `open_questions` (empty except for `member_has_open_questions`, where it lists each blocking question as `{run_id, paused_at}`) and `concept_programs` (empty except for a refused removal of a concept member, where it lists the programs whose concept that member holds). Codes: `malformed`,
-`not_a_project`, `empty_program`, `member_of_other_program`,
+`not_a_project`, `empty_program`,
 `unknown_provider`, `self_dependency`, `unknown_authorize_item`,
 `concept_member_not_member`, `member_has_open_questions`, `not_a_member`, from slice
 267 `program_required` (the call works on one program and does not say which) and
@@ -219,6 +219,13 @@ says `rules: default` alone, since the config that applies is the hub's.
 Any problem rejects the whole request and writes nothing. A new member needs no rules: it gets the
 default.
 
+**A member in several programs (slice 267).** With no `--program`, a call for such a
+member changes what belongs to the member (rules, authorize lists, name, checkout, wake
+command), joins and leaves nothing, and its result has `program` null. `--depends-on`
+and `--concept` work on one program, so with either the call is `program_required`,
+listing the member's programs. `add` never moves a member: `rm NAME --program ID` takes
+it out of one.
+
 **Which member (slice 261).** With no `--project`, `add` reads this directory's
 checkout (the Context Forge project id and path, and the repo's `origin` remote reduced
 to `host[:port]/path`, with no scheme, user or password) and chooses the member in this
@@ -227,7 +234,8 @@ arrived; the member's `origin` is recorded when it has none, kept when the check
 none, and replaced (both values in the change record) when they differ, `origin_taken`
 when another active member has the new one; (2) an active member has this `origin`: the
 checkout is added to it; (3) a removed member has this `origin`: the most recent one is
-registered again, `name_taken` if its name is taken now and no `--name` is given; (4) a
+registered again, in every program it was in, or in `--program` alone when it is given,
+`name_taken` if its name is taken now and no `--name` is given; (4) a
 free name (`--name`, else the Context Forge name) makes a new member with id
 `uuid4().hex`; (5) a name an active member has is `name_taken` when this checkout has an
 `origin` (naming both remotes and the way on) and `no_origin` when it has none (a repo

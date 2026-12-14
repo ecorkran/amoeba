@@ -43,16 +43,21 @@ def _codes(result: SetUpResult) -> list[SetUpProblemCode]:
     return [problem.code for problem in result.problems]
 
 
-def _seed_other_program(store: Store, member_id: str, name: str) -> None:
+def _seed_program(store: Store, program_id: str) -> None:
     with store.write() as transaction:
         insert_program(
             transaction,
-            program_id="other",
+            program_id=program_id,
             concept_member=None,
             concept_path=None,
             registered_at=NOW,
             updated_at=NOW,
         )
+
+
+def _seed_other_program(store: Store, member_id: str, name: str) -> None:
+    _seed_program(store, "other")
+    with store.write() as transaction:
         insert_member(
             transaction,
             project_id=member_id,
@@ -74,18 +79,30 @@ def test_empty_program(store: Store) -> None:
     assert result.program is None
 
 
-def test_member_of_other_program(store: Store) -> None:
+def test_a_registered_member_cannot_make_a_program(store: Store) -> None:
     _seed_other_program(store, "provider-id", "provider")
+    document = {"program": "demo", "members": [{"project": "provider", **RULES}]}
+    before = row_counts(store)
 
-    result = _rejected(
-        store, {"program": "demo", "members": [{"project": "provider", **RULES}]}
+    result = run_set_up(store, document, config=user_config())
+
+    assert _codes(result) == [SetUpProblemCode.UNKNOWN_PROGRAM]
+    assert result.problems[0].detail.startswith("members.0: ")
+    assert "other" in result.problems[0].detail
+    assert row_counts(store) == before
+
+
+def test_a_member_of_another_program_joins_one_that_is_there(store: Store) -> None:
+    _seed_other_program(store, "provider-id", "provider")
+    _seed_program(store, "demo")
+
+    result = run_set_up(
+        store,
+        {"program": "demo", "members": [{"project": "provider", **RULES}]},
+        config=user_config(),
     )
 
-    assert _codes(result) == [SetUpProblemCode.MEMBER_OF_OTHER_PROGRAM]
-    detail = result.problems[0].detail
-    assert "members.0" in detail
-    assert "provider-id" in detail
-    assert "other" in detail
+    assert "added membership provider in program demo" in result.changes
 
 
 def test_a_removed_member_is_no_member_by_name(store: Store) -> None:
