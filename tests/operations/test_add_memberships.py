@@ -177,6 +177,8 @@ def test_a_removed_member_comes_back_in_every_program_it_was_in(store: Store) ->
     result = _add(store, "linter", {})
 
     assert "added member linter" in result.changes
+    # A returning member's memberships are part of that line.
+    assert not any("membership" in change for change in result.changes)
     assert result.program is None
     assert _programs(store, "linter") == ("tools", "trading")
 
@@ -188,6 +190,7 @@ def test_a_removed_member_comes_back_in_the_program_given_only(store: Store) -> 
     result = _add(store, "linter", {"program": "elsewhere"})
 
     assert result.outcome is SetUpOutcome.APPLIED
+    assert not any("membership" in change for change in result.changes)
     assert _programs(store, "linter") == ("elsewhere",)
     with store.read() as transaction:
         assert get_program(transaction, "elsewhere") is not None

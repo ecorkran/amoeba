@@ -110,9 +110,12 @@ def _program_problems(
                 f"program {program_id!r} does not exist and the request adds no member",
             )
         )
-    members_after = frozenset(
+    members_before = frozenset(
         member.project_id for member in members_of(transaction, program_id)
-    ) - request.removal.leaving_ids | {member.project_id for member in request.members}
+    )
+    members_after = (members_before - request.removal.leaving_ids) | {
+        member.project_id for member in request.members
+    }
     for member in request.members:
         problems += _dependency_problems(program_id, member, members_after)
     concept = request.concept
