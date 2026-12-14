@@ -151,7 +151,7 @@ Checked on 20261214 with Claude Code 2.1.325, in headless sessions fed stream-js
 
 So the hook itself cannot tell the user's message from a task notice: the only thing that tells them apart, the `origin`, is written after the hook returns. And a hook that waited would hold every message up, which is the slice's main risk.
 
-`amoeba record-said` therefore does two things and exits 0: it reads the hook's JSON, and it starts a detached child, `amoeba record-said --session <id> --transcript <path> --directory <cwd>`, with `operations.processes.start_child`. The child does D2's work. The prompt's text is not passed on; nothing reads it. The command prints nothing.
+`amoeba record-said` therefore does two things and exits 0: it reads the hook's JSON, and it starts a detached child, `amoeba record-said --session <id> --transcript <path> --directory <cwd>`, with `operations.processes.start_child`. The child does D2's work. The prompt's text is not passed on; nothing reads it. The command prints nothing. `start_child` gives each child two log files, under `<logs>/said/children/`; they stay empty unless the child crashes, and the file clean-up (`operations/prune.py`) removes them by age like any other log.
 
 Rejected: deciding from the prompt's text (nothing promises its shape for every firing, and a wrong record here is a false proof). Rejected: `"async": true` on the entry. It worked on 2.1.325, but a Claude Code that ran the entry in step would hold each message for the whole wait, and nothing in Amoeba could tell.
 
@@ -169,9 +169,9 @@ The detached child, in order:
 3. Read the transcript every `ENTRY_POLL_SECONDS` (0.2) for the whole of `ENTRY_WAIT_SECONDS` (10). At each read, send every fresh entry of the user's that this child has not sent yet, oldest first, each in its own `said_record` call. A fresh entry is a main-conversation entry that is either a message `pm_requests` counts as the user's (human origin, with typed words or an image) or a dialog answer (below), whose `timestamp` is no older than `FRESH_SECONDS` (10) before the child started.
 4. Exit 0 when the wait ends. A child that sent nothing writes no log line: that is the ordinary end for a task notice, and for a headless `claude -p "<prompt>"` prompt, which has no origin, so pipeline agents, woken agents and the stand-in's model call make no record.
 
-A dialog answer is a `user` entry with no `origin`, whose `toolUseResult` holds `questions` and `answers` and whose `permissionDecision` has `decision` `accept` and a `source` that starts with `user`. Any other source, or none, is not recorded. Seen on 20261214 in 11 answered dialogs, Claude Code 2.1.326 to 2.1.334, all in the VS Code extension (`source` `user_temporary`); the terminal client was not observed. A dismissed dialog has no `answers` and makes no record.
+A dialog answer is a `user` entry with no `origin`, whose `toolUseResult` holds `questions` and `answers` and whose `permissionDecision` has `decision` `accept` and a `source` that starts with `user`. Any other source, or none, is not recorded. Seen on 20261214 in 11 answered dialogs, Claude Code 2.1.326 to 2.1.334, all in the VS Code extension (`source` `user_temporary`); the terminal client was not observed. A dismissed dialog has no `answers` and makes no record. Neither does one whose `toolUseResult` holds `afkTimeoutMs`: Claude Code sets that field when a dialog resolved itself because nobody was there, and leaves it out on every answer a person gave (read in the 2.1.325 program on 20261214).
 
-Its words are the answers, with any notes the user added, one line each, numbered when there is more than one question. Its question is each dialog question with the description of the option chosen. Both are cut as any entry is. An option label is the agent's text that the user chose, so it is read with its question and description, which the record keeps.
+Its words are the answers, with any notes the user added (`annotations`, keyed by the question's text, field `notes`), one line each, numbered when there is more than one question, and then the free text of `response` when the user typed that instead of choosing. Its question is each dialog question with the description of the option chosen. Both are cut as any entry is. An option label is the agent's text that the user chose, so it is read with its question and description, which the record keeps.
 
 Whether a message is the user's is decided as 268 decides it, by `pm_requests`, unchanged. One limit comes with that reader: it does not count a text block that opens with a lower-case tag (`HARNESS_BLOCK`), so a message that is only pasted markup gets no record.
 
@@ -209,7 +209,7 @@ Status: decided
 | `session` | That session's newest `SAID_LIST_LIMIT` (20) records, newest first (`listed`) |
 | neither | The newest 20 written from the caller's project on the calling machine (`listed`). A directory in no project is rejected `not_a_project`, and the message says to give `--session` or a number |
 
-A list row holds the number, the session, the entry `uuid`, the time and the words. The list leaves out expired rows. Only the bare form gathers the caller: `gather_said` in `operations/served_runners.py` answers `CALLER_GATHER` for it and nothing for the other two, as `gather_list` does by subject. So the stand-in's read (D7) runs no `cf`.
+A list row is a whole record, the same shape as `number` gives, because the stand-in builds its prompt and its quote from one `session` read (D7). The text output shows the number, the time, the session and the words of each. The list leaves out expired rows. Only the bare form gathers the caller: `gather_said` in `operations/served_runners.py` answers `CALLER_GATHER` for it and nothing for the other two, as `gather_list` does by subject. So the stand-in's read (D7) runs no `cf`. The MCP tool requires `directory` on every call, as `list` and `rm` do, and only the bare form uses it.
 
 `said` runs in a write transaction, because it deletes expired rows first (D5). Like `status`, its write is safe to run twice, so it keeps no result and is not in `WRITING_CALLS`. The architecture's table of kinds gains it under "Client gathers, hub writes".
 
@@ -243,7 +243,7 @@ Status: decided
 
 `said_record` sets `expires_at` to the write time plus `said_keep_days`. Changing the key changes new records only.
 
-One store function deletes every row whose `expires_at` has passed. It is called in three places: by `said_record` before it inserts, by `said` before it reads, and by the hub in the sweep it already runs at every door call (beside the kept results and the invites). So on a hub an expired row goes at the next call from any machine, a session's tick included. On a machine with no hub it goes at the next record or the next `amoeba said`; a machine that does neither keeps the row until it does. Every read treats a row whose `expires_at` is not after the read's time as not there, swept or not.
+One store function deletes every row whose `expires_at` has passed. It is called in three places: by `said_record` before it inserts, by `said` before it reads, and by the hub in the sweep it already runs at every door call it serves (beside the kept results and the invites). So on a hub an expired row goes at the next call from any machine, a session's tick included. On a machine with no hub it goes at the next record or the next `amoeba said`; a machine that does neither keeps the row until it does. Every read treats a row whose `expires_at` is not after the read's time as not there, swept or not.
 
 Looking a number up:
 
@@ -290,9 +290,9 @@ Status: decided
 
 > This rests on the user's words, record 412, given 2026-12-14 13:55 UTC in `<directory>` on `<machine>`, quoted in full: "merge it now" It is the hub's record of their words; check it with `amoeba said 412`.
 
-A dialog answer is not among the shown messages, so the prompt also lists the session's dialog records (those whose entry `uuid` is none of the messages'), each with its number, question and words, and the verdict may name one of them.
+A dialog answer is not among the shown messages, so the prompt also lists the session's dialog records (those whose entry `uuid` belongs to none of the user's messages anywhere in the transcript, so an older typed message is not taken for a dialog answer), each with its number, question and words, and the verdict may name one of them. Only the session's newest 20 records are read (D4), so an older dialog answer is not listed and cannot be named.
 
-A record whose text was cut says "quoted as recorded, cut at 4,000 characters" in place of "quoted in full". A verdict may carry both a `standing` and a `said` quote.
+A record whose text was cut says "quoted as recorded, cut at 4,000 characters" in place of "quoted in full". A verdict may carry both a `standing` and a `said` quote. The stand-in's judgement log gets the number and never the `said` quote; the model's own text is logged as it is today.
 
 `stand_in_instructions.md` gains the field and one sentence, in the wording it uses for `standing`.
 
@@ -307,7 +307,7 @@ Added to `INSTRUCTIONS` in `mcp/server.py`, in its voice:
 
 Added to this repo's `CLAUDE.md` and `AGENTS.md`, under "Amoeba Design Rules":
 
-> **Check a relayed decision's record.** When you relay a decision of the Project Manager's, give its `said` number. When a relayed decision comes with a number, run `amoeba said <number>`: if the words he typed or chose say what was claimed (a short "yes" is read against the question shown with it), act on it and do not ask him again; if they say something else, tell the peer and the Project Manager. This adds a check. Who may decide what stays as Agent Communication says.
+> **Check a relayed decision's record.** When you relay a decision of the Project Manager's, give its `said` number. When a relayed decision comes with a number, run `amoeba said <number>`: if the words he typed or chose say what was claimed (a short "yes" is read against the question shown with it), act on it and do not ask him again; if they say something else, tell the peer and the Project Manager. This adds a check. It does not change who may decide what.
 
 **What a record proves.** The hook writes the user's words from the transcript entry: what he typed, or the answer he gave in a dialog. An option label he picked was written by the agent, and picking it made it his answer. The question stored with them is the agent's text. So only the words typed or chosen are the user's: a claim is checked against them, read as the answer to the question he had in front of him. "yes" decides what that question asked and nothing beyond it; the question alone decides nothing. It is printed as the agent's text everywhere it appears.
 
@@ -332,7 +332,7 @@ The plan entry said the version is not raised. It is amended. The release after 
 ### D11 — `said_keep_days`
 Status: decided
 
-A required `UserConfig` key, a whole number of days of at least 1, with no default in code. `starter_config.yaml` and the example in `docs/config-contract.md` carry 30. `amoeba hub init` adds it to a hub's config, which every joined machine uses. `amoeba init` and `scripts/update_live.py update` add it to the local config of a machine with no hub.
+A required `UserConfig` key, a whole number of days from 1 to 3650 (ten years, the bound `request_open_ttl_hours` has, so the expiry is always a time the store can hold), with no default in code. `starter_config.yaml` and the example in `docs/config-contract.md` carry 30. `amoeba hub init` adds it to a hub's config, which every joined machine uses. `amoeba init` and `scripts/update_live.py update` add it to the local config of a machine with no hub.
 
 ### Patterns and Conventions
 
@@ -345,7 +345,7 @@ A required `UserConfig` key, a whole number of days of at least 1, with no defau
 
 Migration `018_said_records.sql`; `EXPECTED_SCHEMA_VERSION` becomes 18. It only adds. The live store is migrated at the release by `scripts/update_live.py update`, which backs up first; `scripts/update_live.py restore` is the restore path. The hub backs up before it migrates at its start.
 
-`store/adoption.py` lists `said_records` as a record table, so `amoeba adopt` carries a machine's records to the hub and `amoeba hub empty` counts them.
+`store/adoption.py` lists `said_records` as a record table, so `amoeba adopt` carries a machine's records to the hub and `amoeba hub empty` counts them. The records of a machine with no hub name it `local`; the load that renames that machine renames it in `said_records` too, or bare `amoeba said` would no longer list them.
 
 ### API Contracts
 
@@ -424,14 +424,15 @@ The machine and project are kept as text so that `hub rm-machine` and `rm` need 
 - With the fixture hub stopped, the child makes one call, writes one log line and exits 0, and `amoeba status` then warns with the hub's address and the log's path.
 - `amoeba record-said` returns while its child is still waiting.
 - No answering run's prompt, and neither `decisions` nor `list standing`, contains a record.
-- `amoeba init` writes the `UserPromptSubmit` entry beside the stand-in's and its hooks line names both; `--remove-hooks` takes both out; `amoeba status` warns when it is missing.
+- `amoeba init` writes the `UserPromptSubmit` and `PostToolUse` entries beside the stand-in's and its hooks line names both commands; `--remove-hooks` takes all three out; `amoeba status` warns when one is missing.
 - A client at door version 6 is refused with both versions and the upgrade command.
 
 ### Technical Requirements
 
 - Format, lint, strict type check and the default test tier pass.
 - Existing tests that pin what this slice changes, each updated:
-  - `tests/wire/test_protocol.py`: `len(STEP_CALLS)` 18 becomes 19; the served names gain `said`; the door version pin becomes 7.
+  - `tests/wire/test_protocol.py`: `len(STEP_CALLS)` 18 becomes 19; the served names gain `said`.
+  - `tests/wire/test_times.py`: the door version pin becomes 7.
   - `tests/operations/test_served.py` and the step-table tests: the new names.
   - `tests/load/test_door_steps_load.py`: `_step_documents()` gains a `said_record` document. `said_record` is held to the call-time bound that test already asserts for every step, and the test's check that no tick is starved runs with `said_record` calls in the load.
   - `tests/store/test_migrations.py`: version 18.
@@ -473,7 +474,7 @@ uv run pytest tests/store/test_said.py tests/operations/test_said.py \
 ```bash
 WALK=$(mktemp -d); export AMOEBA_HOME="$WALK/home"; T="$WALK/session.jsonl"
 uv run amoeba init
-grep -c record-said "$AMOEBA_HOME/claude-settings.json"     # 1
+grep -c record-said "$AMOEBA_HOME/claude-settings.json"     # 2: UserPromptSubmit and PostToolUse
 NOW=$(date -u +%Y-%m-%dT%H:%M:%S.000Z)
 printf '{"type":"assistant","isSidechain":false,"message":{"role":"assistant","content":[{"type":"text","text":"Merge 267 now, or hold it?"}]}}\n' >> "$T"
 printf '{"type":"user","uuid":"u1","isSidechain":false,"timestamp":"%s","origin":{"kind":"human"},"message":{"role":"user","content":"merge it now"}}\n' "$NOW" >> "$T"
@@ -513,14 +514,14 @@ Each test removes what it made outside its temporary directory when it ends, pas
 - **Hub down.** That message has no record unless another message follows within ten seconds. `amoeba status` warns, naming the hub's address. The message is missing from `amoeba said`'s list, the session says "no record" in its relay, and the receiver treats it as a claim.
 - **A session already open at the upgrade.** Claude Code may keep the settings it started with; such a session makes no records until it is restarted, and its messages are missing from the list in the same way.
 - **End state.** On a hub, a record is deleted at the first call after its keep time. On a machine with no hub, at the next record or `amoeba said`.
-- **A store that is set aside.** `join --set-aside-local` and adoption keep the machine's old store as a file, as 260 and 264 built them. That file holds these records with everything else the store held, and nothing sweeps it while it is aside. It ends when the user deletes the file, or when `amoeba leave` puts it back and the sweep applies again.
+- **A store that is set aside.** `join --set-aside-local` and adoption keep the machine's old store as a file, as 260 and 264 built them. That file holds these records with everything else the store held, and nothing sweeps it while it is aside. It ends when the user deletes the file, or when `amoeba leave` puts it back and the sweep applies again. It is bounded: nothing is added to it while it is aside.
 - **Limits, stated.** There is no command to delete one record early: a secret pasted into a prompt stays on the hub until the first call after `said_keep_days`, and in the hub's backups until they rotate. There is no switch that turns recording off and keeps the stand-in on, other than editing the settings file, which `amoeba init` puts back; the plan has recording on wherever Amoeba is set up. A number belongs to one store (D5).
 
 ### Test Cases
 
 - A typed message, a mid-turn `queued_command` and a slash command: each one record.
 - An answered dialog: one record holding the answer, and the question with the chosen option's description. Two questions: numbered lines. Typed "Other" text and notes are in the words.
-- A dialog entry whose `permissionDecision.source` does not start with `user`, or is missing, and a dismissed dialog: no record.
+- A dialog entry whose `permissionDecision.source` does not start with `user`, or is missing, a dismissed dialog, and one that resolved itself (`afkTimeoutMs`): no record.
 - A stand-in verdict naming a dialog record of the session: quoted like any other.
 - `init` writes the `PostToolUse` entry with its matcher and leaves another tool's `PostToolUse` hooks as they were.
 - An image-only message: one record whose text is `[an image, no text]` (`IMAGE_ONLY_WORDS`).
@@ -538,7 +539,7 @@ Each test removes what it made outside its temporary directory when it ends, pas
 - A directory in no project: a record with a null project; bare `amoeba said` there is rejected `not_a_project`.
 - `said` with both `number` and `session`: rejected `malformed`.
 - `said --session` with `cf` failing: listed.
-- A row past `expires_at`: deleted by the next `said`, by the next `said_record`, and by the hub's sweep at any door call.
+- A row past `expires_at`: deleted by the next `said`, by the next `said_record`, and by the hub's sweep at any door call it serves.
 - A deleted number at or below the highest given: `expired`; one above it: `no_such_record`.
 - `send --said` naming a deleted record: rejected `unknown_said`, nothing sent.
 - The same `send` id again with a different `said`: `id_reused`.
@@ -563,7 +564,7 @@ Each test removes what it made outside its temporary directory when it ends, pas
 ### Mitigation Strategies
 
 - A format change fails closed: no record, never a wrong record. The live recording test fails on it at the next release.
-- The live relay test runs with the rule text as shipped; if it fails, the text is reworked inside this slice until it passes.
+- The live relay test runs with the rule text as shipped; if it fails, the text is reworked inside this slice, at most three times. If it still fails, the task stays open with the failing output and the slice is not complete.
 
 ## Implementation Notes
 
