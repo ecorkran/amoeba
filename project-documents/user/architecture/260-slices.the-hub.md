@@ -215,10 +215,10 @@ Slices 264, 265 and 266 were one slice, 264, until 20261127. Its design ran to 1
 ## Feature Slices After Adoption
 
 8. [ ] **(267) Members in Several Programs** — A member can be in more than one program at once. Added by the PM 20261120: a repo that two programs both depend on (the agent kit is the first) has to be a member of both.
-   - **Schema.** A migration adds a membership table keyed by member and program, fills it with one row per member from today's `program_id` column, and drops the column. Rules, authorize lists and checkouts stay on the member. Dependency pairs already name their program and do not change.
-   - **`add --program ID`** on a member that is already registered adds that program to it. It no longer moves the member and no longer refuses with `member_of_other_program`. `add` with no `--program` on a registered member changes no membership.
+   - **Schema.** A migration adds a membership table keyed by member and program, fills it with one row per member from today's `program_id` column, and drops the column. Rules, authorize lists and checkouts stay on the member. Dependency pairs already name their program; the pairs table is rebuilt so its foreign keys point at the membership table and its key includes the program, so two repos that share two programs can depend on each other in each (slice design, D2).
+   - **`add --program ID`** on a member that is already registered adds that program to it. It no longer moves the member and no longer refuses with `member_of_other_program`. The program must exist: an unknown one is refused with the known ids, so a typo makes no program (slice design, D4). `add` with no `--program` on a registered member changes no membership.
    - **`rm NAME --program ID`** takes the member out of that one program and deletes its pairs there. `rm NAME` with no `--program` removes the member from every program, as removal does today. Leaving the last program is removing the member.
-   - **A command that works on one program** (`--depends-on`, `--pair`, `--concept`) uses the member's program when it has one. For a member in several it needs `--program`, and without it is refused with the member's programs listed.
+   - **A command that works on one program** (`--depends-on`, `--pair`, `--concept`) uses the member's program when it has one. For a member in several it needs `--program`, and without it is refused with the member's programs listed. `rm --pair` with no `--program` means the program the pair is in, and needs `--program` only when the pair is in several (slice design, D4).
    - **Reads follow every membership.** `send` to a program reaches its other members, and the sender must be in it. `changes` and release notes cover the pairs in every program the member is in. A standing answer with reach `program` applies to a member in that program. An answering run reads the concept and sources of every program the member is in.
    - **Views.** `list` and `status` show a member under each of its programs, and `list members` shows all of them on the member's line. `--program` narrows as today.
    - **Documents.** `docs/store-contract.md`, `docs/cli-contract.md` and `docs/program-rules.md` are brought in line.
@@ -233,9 +233,9 @@ Slices 264, 265 and 266 were one slice, 264, until 20261127. Its design ran to 1
    - After the migration every member has exactly the membership it had, with the row count checked, and the hub's before-migration backup path is in the slice notes.
    - No code reads a program from the member row.
 
-   **Dependencies:** 260, 261.
-   **Interfaces:** Provides membership as its own record. 320's stand-in reads a member's programs from it.
-   **Risk Level:** Low. It is wide (about 150 references in 26 files) but mechanical. The migration is an ordinary one: the hub runs it at its start, and a machine that is not joined runs it on its next command.
+   **Dependencies:** 260, 261, 266; 263 and 264 for its two-machine and adoption tests; 269 for the tables it changes.
+   **Interfaces:** Provides membership as its own record. 320's stand-in reads a member's programs from it. Results that gave a member's one program give a list, so the door version is raised (slice design, D7 and D8).
+   **Risk Level:** Low. It is wide (about 45 source files, listed in the slice design) but mechanical. The migration is an ordinary one: the hub runs it at its start, and a machine that is not joined runs it on its next command.
    **Relative Effort:** 3
 
 9. [x] **(268) Start Gate** — In an agent session, only the user's own words start work. Added by the PM 20261129, after the stand-in answered a question with "go" and a pipeline was started that he had not asked for.
