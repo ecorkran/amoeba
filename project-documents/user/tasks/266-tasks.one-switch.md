@@ -101,29 +101,37 @@ usageByModel:
 
 ## 2. One function decides (D1; effort 3)
 
-- [ ] **2.1 `steps_for` moves beside `joined()`**
-  - [ ] Move `steps_for` from `wiring_steps.py` to `wiring_door.py`. It tests `joined() is not None`, and its yield type is `DoorSteps | LocalSteps`
-  - [ ] Add a keyword parameter `clock: Callable[[], datetime]`, defaulting to the current UTC time, used for the local steps' `StepEdges`
-  - [ ] Update the importers: `wiring.py`, `wiring_pause.py`, `cli/resume_command.py`, `cli/wake_command.py`, and the tests (`tests/hub/test_door_steps.py`, `test_joined_entry_points.py`, `test_sessions_work.py`, `session_door_support.py`). Update the docstrings of `wiring_steps.py` and `wiring_door.py` that say where it lives
-  - [ ] A client file that does not load now raises `ClientFileError` when the steps are picked instead of at the first step: the same error, earlier. Confirm the session paths still handle it (`mcp/tick.TICK_ERRORS` and the after-step's errors both hold `ClientFileError`)
-- [ ] **2.2 `wiring.invoke`**
-  - [ ] Delete the `client_file_path().exists()` test. Start with the door steps as `steps`. When `route` returns `None` the machine is not joined: set `steps` to `None` before opening the store, then to the local steps, as today
-  - [ ] The after-step still runs on every path, a raise included. A store that fails to open still gets no after-step; a client file that does not load still raises from inside `route`
-- [ ] **2.3 `wiring_pause.handle_pause_in`**
-  - [ ] Pick the register callable by `steps.way`; both `isinstance` tests and the `AssertionError` branch go. Pass `clock=deps.clock` to `steps_for`
-- [ ] **2.4 The session tick**
-  - [ ] `wiring_presence.py`: delete `way_of`, `WAY_DOOR` and `WAY_LOCAL`; re-export `Way`; `machine_name` returns the machine of `joined()`, or `LOCAL_MACHINE_NAME` when it is `None`
-  - [ ] `mcp/tick.py` reads `steps.way`. `TickOutcome.way`, `Baseline.way`, the `way` parameter of `_request`, and `PresenceState.way` in `mcp/presence.py` become `Way` (or `Way | None`). `amoeba.mcp` takes `Way` from `wiring_presence`, as it does its other types
-  - [ ] `tests/mcp_server/test_tick.py::test_a_changed_way_takes_a_new_baseline_and_sends_nothing` sets the way to `"another-way"`; it sets `Way.DOOR` instead. Its assertions stay
-- [ ] **2.5 Tests: the way changes between two calls** (new `tests/hub/test_one_switch.py`, on `InProcessHub`)
-  - [ ] For each of `wiring.invoke`, `steps_for` and `handle_pause_in`: a client file that appears between two calls sends the second through the door, and one that goes away (`leave`) sends the next to the local store. Joining beside a store uses `set_aside_local=True`. For `handle_pause_in`, record `steps.way` by wrapping `wiring_pause.handle_pause_with`
-  - [ ] For the tick, a client file that goes away starts a new baseline on the local way with no event (the other direction is already `tests/hub/test_session_door.py::test_a_client_file_appearing_between_two_ticks_is_a_new_baseline_with_no_event`)
-  - [ ] A client file that does not load raises `ClientFileError` from `steps_for`, and no local store is created
-- [ ] **2.6 The two rules** (in `tests/test_import_boundaries.py`, in its style; that file is 472 lines, so put both in a new `tests/test_one_switch_rules.py` if it grows past about 520)
-  - [ ] No source file tests the client file's existence except in a fixed set of (module, function) pairs: the list D1 gives (0.1). The scan walks the parsed source under `src/amoeba` for `.exists()` and `.is_file()` on `client_file_path()`, on a name bound to it, on a name `client_file` or `client_path`, and on any `.client_file` attribute. Each pair has a one-line reason, and a pair that no longer makes the test fails
-  - [ ] No source file calls `isinstance` with `Steps`, `DoorSteps` or `LocalSteps`, a tuple or union holding one included
-  - [ ] Each rule has a self-test that a planted violation is caught and an unrelated call is not
-  - [ ] Success: checks pass
+- [x] **2.1 `steps_for` moves beside `joined()`**
+  - [x] Move `steps_for` from `wiring_steps.py` to `wiring_door.py`. It tests `joined() is not None`, and its yield type is `DoorSteps | LocalSteps`
+  - [x] Add a keyword parameter `clock: Callable[[], datetime]`, defaulting to the current UTC time, used for the local steps' `StepEdges`
+  - [x] Update the importers: `wiring.py`, `wiring_pause.py`, `cli/resume_command.py`, `cli/wake_command.py`, and the tests (`tests/hub/test_door_steps.py`, `test_joined_entry_points.py`, `test_sessions_work.py`, `session_door_support.py`). Update the docstrings of `wiring_steps.py` and `wiring_door.py` that say where it lives
+  - [x] A client file that does not load now raises `ClientFileError` when the steps are picked instead of at the first step: the same error, earlier. Confirm the session paths still handle it (`mcp/tick.TICK_ERRORS` and the after-step's errors both hold `ClientFileError`)
+  - Confirmed: `TICK_ERRORS` and `AFTER_STEP_ERRORS` both hold `ClientFileError`; `wake-run` and `resume-run` now get it before their first step and report it through the CLI's operational errors, exit 3 as before
+
+- [x] **2.2 `wiring.invoke`**
+  - [x] Delete the `client_file_path().exists()` test. Start with the door steps as `steps`. When `route` returns `None` the machine is not joined: set `steps` to `None` before opening the store, then to the local steps, as today
+  - [x] The after-step still runs on every path, a raise included. A store that fails to open still gets no after-step; a client file that does not load still raises from inside `route`
+
+- [x] **2.3 `wiring_pause.handle_pause_in`**
+  - [x] Pick the register callable by `steps.way`; both `isinstance` tests and the `AssertionError` branch go. Pass `clock=deps.clock` to `steps_for`
+
+- [x] **2.4 The session tick**
+  - [x] `wiring_presence.py`: delete `way_of`, `WAY_DOOR` and `WAY_LOCAL`; re-export `Way`; `machine_name` returns the machine of `joined()`, or `LOCAL_MACHINE_NAME` when it is `None`
+  - [x] `mcp/tick.py` reads `steps.way`. `TickOutcome.way`, `Baseline.way`, the `way` parameter of `_request`, and `PresenceState.way` in `mcp/presence.py` become `Way` (or `Way | None`). `amoeba.mcp` takes `Way` from `wiring_presence`, as it does its other types
+  - [x] `tests/mcp_server/test_tick.py::test_a_changed_way_takes_a_new_baseline_and_sends_nothing` sets the way to `"another-way"`; it sets `Way.DOOR` instead. Its assertions stay
+
+- [x] **2.5 Tests: the way changes between two calls** (new `tests/hub/test_one_switch.py`, on `InProcessHub`)
+  - [x] For each of `wiring.invoke`, `steps_for` and `handle_pause_in`: a client file that appears between two calls sends the second through the door, and one that goes away (`leave`) sends the next to the local store. Joining beside a store uses `set_aside_local=True`. For `handle_pause_in`, record `steps.way` by wrapping `wiring_pause.handle_pause_with`
+  - [x] For the tick, a client file that goes away starts a new baseline on the local way with no event (the other direction is already `tests/hub/test_session_door.py::test_a_client_file_appearing_between_two_ticks_is_a_new_baseline_with_no_event`)
+  - [x] A client file that does not load raises `ClientFileError` from `steps_for`, and no local store is created
+
+- [x] **2.6 The two rules** (in `tests/test_import_boundaries.py`, in its style; that file is 472 lines, so put both in a new `tests/test_one_switch_rules.py` if it grows past about 520)
+  - [x] No source file tests the client file's existence except in a fixed set of (module, function) pairs: the list D1 gives (0.1). The scan walks the parsed source under `src/amoeba` for `.exists()` and `.is_file()` on `client_file_path()`, on a name bound to it, on a name `client_file` or `client_path`, and on any `.client_file` attribute. Each pair has a one-line reason, and a pair that no longer makes the test fails
+  - [x] No source file calls `isinstance` with `Steps`, `DoorSteps` or `LocalSteps`, a tuple or union holding one included
+  - [x] Each rule has a self-test that a planted violation is caught and an unrelated call is not
+  - [x] Success: checks pass
+  - In `tests/test_one_switch_rules.py`, as `test_import_boundaries.py` would have passed 520 lines
+  - Checks: format, ruff and pyright clean; 6569 tests outside `tests/load` pass under `pytest -n 6` (`uv run --with pytest-xdist`, no project change), and the 27 load tests pass serially
 
 **Commit**: `refactor: decide which way a call goes in one function`
 

@@ -1,12 +1,14 @@
-"""The door's side of ``wiring``: the mode switch and the steps of `join` and `leave`
-(slice 260, D2, D4).
+"""The door's side of ``wiring``: the one function that decides whether a machine is
+joined, the steps picked by it (``steps_for``) and the steps of `join` and `leave`
+(slice 260, D2, D4; slice 266, D1).
 
 It imports nothing from ``wiring``, which imports it, so there is no cycle.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Generator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -30,6 +32,8 @@ from amoeba.operations.names import OperationName
 from amoeba.operations.served import ServedEdges
 from amoeba.operations.set_up_models import SetUpResult
 from amoeba.operations.state_move import open_state_store, prepare_state_home
+from amoeba.operations.steps.dispatch import StepEdges
+from amoeba.operations.store_steps import LocalSteps
 from amoeba.store.set_aside import (
     PutBack,
     SetAsideHooks,
@@ -40,10 +44,11 @@ from amoeba.store.set_aside import (
     set_aside_stores,
 )
 from amoeba.store.vocabulary import Door
+from amoeba.wire.protocol import SessionIdentity
 from amoeba.wire.times import DOOR_VERSION, DoorTimes
 from amoeba.wiring_gather import body_keys, finish_client_part, gather_values
 from amoeba.wiring_results import OperationResult, result_from_document
-from amoeba.wiring_steps import DoorSteps, take_work_keys
+from amoeba.wiring_steps import DoorSteps, LastReply, take_work_keys
 
 #: How the two commands are named in a message.
 JOIN_COMMAND: Final = "join"
@@ -76,6 +81,35 @@ def joined() -> ClientFile | None:
     if not client_path.exists():
         return None
     return load_client_file(client_path, pinned_cert_path())
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+@contextmanager
+def steps_for(  # noqa: PLR0913 - the two ways' edges, picked in one place
+    layout: StateLayout,
+    last: LastReply,
+    load_config: Callable[[], UserConfig],
+    times: DoorTimes = DoorTimes(),  # noqa: B008  frozen
+    identity: SessionIdentity | None = None,
+    *,
+    clock: Callable[[], datetime] = _utc_now,
+) -> Generator[DoorSteps | LocalSteps]:
+    """The steps one command uses to its end: ``DoorSteps`` when this machine is
+    joined, otherwise ``LocalSteps`` on the local store, opened here and closed when
+    the command is done. ``load_config`` and ``clock`` are the local steps'; ``times``
+    and ``identity`` are the door's.
+
+    Raises:
+        ClientFileError: The client file or the saved certificate cannot be used.
+    """
+    if joined() is not None:
+        yield DoorSteps(last, times, identity)
+        return
+    with open_state_store(layout) as store:
+        yield LocalSteps(store, StepEdges(clock, load_config))
 
 
 def route(  # noqa: PLR0913 - invoke's arguments, the deps and the door's steps

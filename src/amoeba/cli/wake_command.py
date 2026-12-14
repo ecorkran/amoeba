@@ -24,7 +24,8 @@ from amoeba.operations.resume_run import RESUME_RUN_COMMAND
 from amoeba.operations.wake_run import WAKE_RUN_COMMAND, run_wake
 from amoeba.store.vocabulary import WakeOutcome
 from amoeba.wiring import load_config
-from amoeba.wiring_steps import LastReply, steps_for
+from amoeba.wiring_door import steps_for
+from amoeba.wiring_steps import LastReply
 
 #: Commands that are not operations: no ``OperationName`` and no tool.
 CLI_ONLY_COMMANDS: Final = frozenset(

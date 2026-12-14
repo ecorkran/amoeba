@@ -35,7 +35,7 @@ from amoeba.store.deliveries import write_delivery
 from amoeba.store.sessions import live_sessions
 from amoeba.store.vocabulary import DeliveryEvent
 from amoeba.wire.times import TICK_TIMES
-from amoeba.wiring_steps import steps_for
+from amoeba.wiring_door import steps_for
 from hub.call_support import ALPHA_TOKEN, NOW
 from hub.in_process_hub import InProcessHub
 

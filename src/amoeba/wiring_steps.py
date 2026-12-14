@@ -11,18 +11,16 @@ changes the result of the call it follows.
 ``work`` flag, or the problem text that stands in for it. With the local steps no reply
 carries a flag, so the flag is one read of ``work_waiting``.
 
-``DoorSteps`` sends each step as one door call (D3); ``steps_for`` picks it or
-``LocalSteps`` once per command, by whether a client file exists.
+``DoorSteps`` sends each step as one door call (D3); ``wiring_door.steps_for`` picks it
+or ``LocalSteps`` once per command, by whether this machine is joined.
 """
 
 from __future__ import annotations
 
 import logging
 import sys
-from collections.abc import Callable, Generator
-from contextlib import contextmanager
+from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from typing import Final, Literal
 
 from pydantic import ValidationError
@@ -37,20 +35,17 @@ from amoeba.client.errors import (
 )
 from amoeba.config.home import (
     AmoebaHomeError,
-    StateLayout,
     client_file_path,
     pinned_cert_path,
 )
-from amoeba.config.user_config import ConfigError, UserConfig
+from amoeba.config.user_config import ConfigError
 from amoeba.operations.deps import Deps
 from amoeba.operations.names import OperationName
-from amoeba.operations.state_move import open_state_store
-from amoeba.operations.steps.dispatch import StepEdges
 from amoeba.operations.steps.models import CLAIM_WORK, OPEN_RUNS, Step, StepModel
 from amoeba.operations.steps.models_runs import OpenRunsReply, OpenRunsRequest
 from amoeba.operations.steps.models_session import SESSION_END, SESSION_TICK
 from amoeba.operations.steps.models_work import ClaimWorkRequest
-from amoeba.operations.store_steps import LocalSteps, Steps, Way
+from amoeba.operations.store_steps import Steps, Way
 from amoeba.operations.work_start import start_claimed
 from amoeba.store.errors import StoreError
 from amoeba.store.store import BUSY_TIMEOUT_SECONDS
@@ -162,26 +157,6 @@ class DoorSteps:
                 f"the reply to step {step.name} does not fit its model at {fields}."
                 f"{applied}"
             ) from error
-
-
-@contextmanager
-def steps_for(
-    layout: StateLayout,
-    last: LastReply,
-    load_config: Callable[[], UserConfig],
-    times: DoorTimes = DoorTimes(),  # noqa: B008  frozen
-    identity: SessionIdentity | None = None,
-) -> Generator[Steps]:
-    """The steps one command uses to its end: ``DoorSteps`` when a client file
-    exists, otherwise ``LocalSteps`` on the local store, opened here and closed when
-    the command is done. ``load_config`` is called only by a local step that needs
-    the config. ``times`` and ``identity`` are the door's; the local store ignores
-    them."""
-    if client_file_path().exists():
-        yield DoorSteps(last, times, identity)
-        return
-    with open_state_store(layout) as store:
-        yield LocalSteps(store, StepEdges(lambda: datetime.now(UTC), load_config))
 
 
 def after_operation(

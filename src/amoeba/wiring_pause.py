@@ -24,12 +24,12 @@ from amoeba.operations.set_up_models import SetUpResult
 from amoeba.operations.steps.dispatch import StepEdges
 from amoeba.operations.steps.models import OPEN_RUNS
 from amoeba.operations.steps.models_runs import OpenRunsReply, OpenRunsRequest
-from amoeba.operations.store_steps import LocalSteps, Steps
+from amoeba.operations.store_steps import LocalSteps, Steps, Way
 from amoeba.store.errors import StoreError
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import Door
-from amoeba.wiring_door import route
-from amoeba.wiring_steps import DoorSteps, LastReply, after_call, steps_for
+from amoeba.wiring_door import route, steps_for
+from amoeba.wiring_steps import DoorSteps, LastReply, after_call
 
 logger = logging.getLogger(__name__)
 
@@ -46,16 +46,15 @@ def handle_pause_in(
     when this machine is joined, the local store's otherwise (262 D3).
 
     Raises:
-        As ``handle_pause`` does, and ``ClientFileError`` when the client file goes.
+        As ``handle_pause`` does, and ``ClientFileError`` when the client file does
+        not load or goes.
     """
     last = LastReply()
-    with steps_for(layout, last, load_config) as steps:
-        if isinstance(steps, DoorSteps):
+    with steps_for(layout, last, load_config, clock=deps.clock) as steps:
+        if steps.way is Way.DOOR:
             register = _door_register(steps, deps)
-        elif isinstance(steps, LocalSteps):
-            register = in_process_register(steps.store, load_config, deps)
         else:
-            raise AssertionError(f"steps_for gave {type(steps).__name__}")
+            register = in_process_register(steps.store, load_config, deps)
         return handle_pause_with(steps, last, run_id, directory, deps, register)
 
 

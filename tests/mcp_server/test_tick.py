@@ -21,7 +21,7 @@ from amoeba.mcp.tick import run_ticks
 from amoeba.store.deliveries import write_delivery
 from amoeba.store.row_values import encode_timestamp
 from amoeba.store.vocabulary import DeliveryEvent, MessageKind
-from amoeba.wiring_presence import LastReply, SessionIdentity
+from amoeba.wiring_presence import LastReply, SessionIdentity, Way
 from mcp_server.presence_rig import (
     MEMBER_ID,
     PEER,
@@ -123,7 +123,7 @@ def test_a_changed_way_takes_a_new_baseline_and_sends_nothing(
     async def scenario() -> None:
         await eventually(replied(state), "the baseline")
         way = state.way
-        state.way = "another-way"
+        state.way = Way.DOOR
         deliver(store_path, DeliveryEvent.SENT)
         await eventually(lambda: state.way == way, "the way back to this one")
         await anyio.sleep(QUIET_SECONDS)

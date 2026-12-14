@@ -30,7 +30,6 @@ from amoeba.client.errors import (
 )
 from amoeba.config.home import (
     StateLayout,
-    client_file_path,
     config_path,
     squadron_runs_dir,
     state_layout,
@@ -58,6 +57,7 @@ from amoeba.wire.times import TICK_TIMES, DoorTimes
 from amoeba.wiring_door import (
     joined,
     route,
+    steps_for,
 )
 from amoeba.wiring_gather import place_served
 from amoeba.wiring_presence import StepSource
@@ -67,7 +67,6 @@ from amoeba.wiring_steps import (
     LastReply,
     StepReplyError,
     after_operation,
-    steps_for,
 )
 
 __all__ = [
@@ -198,7 +197,7 @@ def invoke(
     # A joined machine's steps are the door's; the store, when opened, closes only
     # after the after-step ran.
     door_steps = DoorSteps(last)
-    steps: Steps | None = door_steps if client_file_path().exists() else None
+    steps: Steps | None = door_steps
     with ExitStack() as stack:
         try:
             served = route(
@@ -206,6 +205,9 @@ def invoke(
             )
             if served is not None:
                 return served
+            # Not joined: there are no steps until the store opens, and a store that
+            # fails to open gets no after-step.
+            steps = None
             store = stack.enter_context(open_store(layout))
             steps = LocalSteps(store, local_edges())
             return _dispatch(name, document, directory, door, store, layout)
@@ -218,7 +220,7 @@ def invoke(
 
 def session_step_source(layout: StateLayout) -> StepSource:
     """The steps a serving session's worker threads open, each in its own thread: the
-    door when a client file exists, otherwise the local store (263 D1)."""
+    door when this machine is joined, otherwise the local store (263 D1)."""
 
     def source(
         last: LastReply, identity: SessionIdentity | None
