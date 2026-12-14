@@ -135,6 +135,8 @@ def test_yes_backs_up_then_empties_every_record_and_hub_table(
     assert document["counts"] == before
     assert Path(document["backup"]).is_dir()
     assert set(_counts(hub_home).values()) == {0}
+    assert before["memberships"] > 0
+    assert _rows_in(hub_home, "memberships") == 0
     for table in ("sessions", "call_results", "adoption"):
         assert _rows_in(hub_home, table) == 0
     for table in KEPT_TABLES:

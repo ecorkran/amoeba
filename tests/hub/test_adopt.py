@@ -7,7 +7,9 @@ the name given with ``--id``.
 from __future__ import annotations
 
 import json
+import sqlite3
 from collections.abc import Iterator
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -32,6 +34,10 @@ from hub.in_process_hub import InProcessHub
 from hub.join_support import join_words
 
 LAPTOP_TABLES = ("sessions", "machine_runs", "call_results")
+MEMBERSHIP_ROWS = (
+    "SELECT member_id, program_id, added_at FROM memberships "
+    "ORDER BY member_id, program_id"
+)
 
 
 @pytest.fixture
@@ -67,10 +73,15 @@ def test_a_fixture_laptop_store_is_adopted(
     home: LaptopHome, hub: InProcessHub, capsys: pytest.CaptureFixture[str]
 ) -> None:
     laptop = home.counts()
+    with closing(sqlite3.connect(home.store_path)) as connection:
+        memberships = connection.execute(MEMBERSHIP_ROWS).fetchall()
 
     code, document, _err = adopt_json(capsys, hub)
 
     assert code == EXIT_OK, document
+    assert _hub_rows(hub, MEMBERSHIP_ROWS) == [tuple(row) for row in memberships]
+    # One member is in two programs, and both rows arrive.
+    assert len(memberships) > len({row[0] for row in memberships})
     assert document["outcome"] == "adopted"
     assert document["machine"] == LAPTOP_MACHINE
     assert document["counts"] == laptop

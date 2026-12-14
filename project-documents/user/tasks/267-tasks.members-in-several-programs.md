@@ -304,12 +304,14 @@ The new behavior is tested in `tests/operations/test_membership_reads.py` (the w
 
 ## 7. The hub and adoption (effort 2)
 
-- [ ] **7.1 Two machines** (`tests/hub/test_members_door.py`): a member joined to a second program from one machine is listed with both programs from the other, and leaves it from the other. The refusals `unknown_program` and `sender_not_in_program` read the same over the door as locally
+- [x] **7.1 Two machines** (`tests/hub/test_members_door.py`): a member joined to a second program from one machine is listed with both programs from the other, and leaves it from the other. The refusals `unknown_program` and `sender_not_in_program` read the same over the door as locally
+  - Note: the local side of the comparison is the same machine after `amoeba leave` and `amoeba init`, running the same commands on its own store
 
-- [ ] **7.2 Adoption**: `tests/store/seed_all.py` puts one member in a second program. `tests/hub/test_adopt.py` asserts that the hub's `memberships` count and rows match the laptop's; `test_hub_empty.py` asserts the table is emptied
+- [x] **7.2 Adoption**: `tests/store/seed_all.py` puts one member in a second program. `tests/hub/test_adopt.py` asserts that the hub's `memberships` count and rows match the laptop's; `test_hub_empty.py` asserts the table is emptied
 
-- [ ] **7.3 A hub at schema 16** (`tests/hub/`): a fixture hub whose store is the schema-16 fixture starts, has one backup for version 16 under `pre-migration/` in its `backup_dir`, and is at 17 with every membership. Started from that backup, it migrates again and has the same rows
-  - [ ] Write the backup path, relative to `backup_dir`, into the design's Migration Plan under "A hub", which asks for it
+- [x] **7.3 A hub at schema 16** (`tests/hub/`): a fixture hub whose store is the schema-16 fixture starts, has one backup for version 16 under `pre-migration/` in its `backup_dir`, and is at 17 with every membership. Started from that backup, it migrates again and has the same rows
+  - [x] Write the backup path, relative to `backup_dir`, into the design's Migration Plan under "A hub", which asks for it
+  - Note: the second start is given a later time, since its own pre-migration backup is named by it. The rows compared leave out `members.updated_at`, which the hub stamps when it names a nameless member on open
 
 **Commit**: `test: cover shared members over the hub and in adoption`
 
