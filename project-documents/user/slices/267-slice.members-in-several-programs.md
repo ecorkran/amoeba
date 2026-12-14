@@ -232,6 +232,7 @@ Every result field that gave a member's one program becomes `programs`, a list s
 | `DecisionsRecord`, `SettledEntry`, the closed-now entry | `program` | `programs` |
 | `DependencyRef` (a member row's `depends_on`), `DependencyRow` (`list dependencies`) | no program | `program` added |
 | `ProviderPair` (`changes`) | one per pair | one per provider, `programs` added |
+| `DependencyState` (`depends_on` in an `add` or `rm` result) | one per pair | one per provider, `programs` added |
 
 - **Scope.** `status` and bare `list` in a member's checkout cover every program the member is in. `--program` narrows as today.
 - **`status`,** in `-j` and in text, keeps the per-program grouping it has. A member in two programs in scope is listed under each, with the same runs, questions, messages and sessions under each. In the text tables that is one row per program, with the program in the Program column (269 D2). Counts are per program, so a consumer that sums across programs counts such a member's items once for each.
@@ -244,7 +245,7 @@ Every result field that gave a member's one program becomes `programs`, a list s
 ### D8 — The door version is raised
 Status: decided
 
-`DOOR_VERSION` goes from 5 to 6. Replies change shape (D7) and the `pause_sources` step reply changes (D6), and an older client would misread them. What an operator sees is in the Operator Walkthrough.
+`DOOR_VERSION` goes from 5 to 6. Replies change shape (D7), the `pause_sources` step reply changes (D6), and the `Member` in the `pause_begin` and `pause_sources` replies has no program (D3), and an older client would misread them. What an operator sees is in the Operator Walkthrough.
 
 ### D9 — The migration rebuilds `members` and `dependency_pairs`
 Status: decided
@@ -315,7 +316,7 @@ The number is the next free one, `017` today. If 271 merges first and takes it, 
   | `tests/store/test_store_tables.py:59`, twelve record tables | thirteen |
   | `tests/store/test_acting_machine.py:44-47`, its own `RECORD_TABLES` tuple | gains `memberships` |
   | `tests/test_json_unchanged_269.py`, the captured `-j` documents | recaptured with the `programs` fields of D7 |
-  | `tests/operations/test_send_note.py`, a program note from outside the program | `sender_not_in_program` |
+  | none today; a new test for a program note from outside the program | `sender_not_in_program` |
 
 - **Data.** The fill of step 2 is one `INSERT ... SELECT`. `tests/store/test_migration_017.py` builds a store at schema 16 from a new `tests/store/schema_16.py` fixture with active members, a removed member, pairs and every table that refers to `members`, migrates it, and asserts: the `memberships` row count equals the `members` row count before; each (member, program) is what the column held; every pair is unchanged; every other table's row count is unchanged; `foreign_key_check` is empty; and `PRAGMA table_xinfo` and the `sqlite_master` text of `members` and `dependency_pairs` match the DDL of D9, with the same indexes and triggers as before.
 - **A machine that is not joined** migrates its store on its next command. The PM's install is updated by the release's last step, `scripts/update_live.py update`, which backs up the live store and config first; the restore path is `uv run python scripts/update_live.py restore`. The PM's live store and config are designated for this by the repo's rules.
@@ -420,7 +421,7 @@ cd "$T/walk/home/repos/trading-data"
 6. `"$A" send --note --id walk-2 --to-program tools --subject hello --body two` — refused `sender_not_in_program`, naming `trading`.
 7. `"$A" standing --program tools --text "Use tabs."`, then `"$A" list standing` — the row has reach `program tools`. That it reaches `linter`'s answering run, and that `changes` shows a provider from each program, are shown by `tests/operations/test_membership_reads.py`, because both need a run or a release report that this fixture home does not make.
 8. `"$A" add --project linter --depends-on trading-data` — refused `program_required`, listing `tools, trading`.
-9. `"$A" add --project linter --depends-on trading-data --program trading` — added. `"$A" list dependencies` shows the pair in `trading`.
+9. `"$A" add --project linter --depends-on trading-data --program trading` — added. `"$A" list dependencies --program trading` shows the pair.
 10. `"$A" add --project linter --program tradng` — refused `unknown_program`, listing `tools` and `trading`. `"$A" list programs --all` has no `tradng`.
 11. `"$A" rm linter --program trading` — prints `removed membership linter in program trading`. `"$A" list members` shows `linter` in `tools` only, and `"$A" list dependencies` no longer has the pair.
 12. `"$A" rm linter --program tools` — its last program, so the member is removed: `"$A" list members` has no `linter`.
