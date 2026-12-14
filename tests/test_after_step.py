@@ -49,14 +49,14 @@ from amoeba.operations.names import Door, OperationName
 from amoeba.operations.prune import PRUNE_MARKER_NAME
 from amoeba.operations.prune_models import PruneReport
 from amoeba.operations.steps.models import OPEN_RUNS, Step, StepModel
-from amoeba.operations.store_steps import LocalSteps
+from amoeba.operations.store_steps import LocalSteps, Way
 from amoeba.store.errors import StoreBusyError
 from amoeba.store.message_transitions import StateFields, change_state
 from amoeba.store.messages import get_message
 from amoeba.store.models import QuestionKey
 from amoeba.store.vocabulary import DeliveryEvent, RequestState
 from amoeba.wiring_door import take_work_keys
-from amoeba.wiring_steps import LastReply
+from amoeba.wiring_steps import DoorSteps, LastReply
 
 SCRIPT = Path("/installed/bin/amoeba")
 HELD = QuestionKey("held-run", "2026-11-10T11:00:00+00:00")
@@ -363,6 +363,25 @@ def test_a_reply_with_no_work_keys_leaves_the_holder_empty() -> None:
 
     assert result == {"read": 2}
     assert last == LastReply()
+
+
+@pytest.mark.parametrize(
+    ("flag", "waiting"), [(True, True), (False, False), (None, False)]
+)
+def test_the_door_steps_work_flag_is_the_last_replys_with_no_call(
+    monkeypatch: pytest.MonkeyPatch, flag: bool | None, waiting: bool
+) -> None:
+    def no_call(*_arguments: object, **_keywords: object) -> NoReturn:
+        raise AssertionError("work_waiting made a door call")
+
+    monkeypatch.setattr(wiring_steps, "call", no_call)
+
+    assert DoorSteps(LastReply(work=flag)).work_waiting() is waiting
+
+
+def test_each_steps_class_names_its_way() -> None:
+    assert DoorSteps.way is Way.DOOR
+    assert LocalSteps.way is Way.LOCAL
 
 
 @pytest.mark.parametrize(

@@ -6,7 +6,8 @@ transaction as today. ``DoorSteps`` (``wiring_steps``) sends each as one door ca
 
 from __future__ import annotations
 
-from typing import Protocol
+from enum import StrEnum
+from typing import Literal, Protocol
 
 from amoeba.operations.steps.dispatch import StepEdges, run_step
 from amoeba.operations.steps.models import Step, StepModel
@@ -15,8 +16,22 @@ from amoeba.store.machines import acting_machine_id
 from amoeba.store.store import Store
 
 
+class Way(StrEnum):
+    """Which way a ``Steps`` goes. The two stores' delivery numbers are unrelated."""
+
+    DOOR = "door"
+    LOCAL = "local"
+
+
 class Steps(Protocol):
-    """One method: run ``step`` with ``request`` and give its reply model."""
+    """Run ``step`` with ``request`` and give its reply model."""
+
+    @property
+    def way(self) -> Way: ...
+
+    def work_waiting(self) -> bool:
+        """Whether the calling machine has work waiting to be claimed."""
+        ...
 
     def run[Request: StepModel, Reply: StepModel](
         self, step: Step[Request, Reply], request: Request
@@ -25,6 +40,8 @@ class Steps(Protocol):
 
 class LocalSteps:
     """``run_step`` on a store opened by the caller, who keeps it open."""
+
+    way: Literal[Way.LOCAL] = Way.LOCAL
 
     def __init__(self, store: Store, edges: StepEdges) -> None:
         self._store = store

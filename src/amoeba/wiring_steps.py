@@ -23,7 +23,7 @@ from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Final
+from typing import Final, Literal
 
 from pydantic import ValidationError
 
@@ -50,7 +50,7 @@ from amoeba.operations.steps.models import CLAIM_WORK, OPEN_RUNS, Step, StepMode
 from amoeba.operations.steps.models_runs import OpenRunsReply, OpenRunsRequest
 from amoeba.operations.steps.models_session import SESSION_END, SESSION_TICK
 from amoeba.operations.steps.models_work import ClaimWorkRequest
-from amoeba.operations.store_steps import LocalSteps, Steps
+from amoeba.operations.store_steps import LocalSteps, Steps, Way
 from amoeba.operations.work_start import start_claimed
 from amoeba.store.errors import StoreError
 from amoeba.store.store import BUSY_TIMEOUT_SECONDS
@@ -112,6 +112,8 @@ class DoorSteps:
     on ``session_tick`` and ``session_end`` only.
     """
 
+    way: Literal[Way.DOOR] = Way.DOOR
+
     def __init__(
         self,
         last: LastReply,
@@ -122,6 +124,11 @@ class DoorSteps:
         self.last = last
         self._times = times
         self._identity = identity
+
+    def work_waiting(self) -> bool:
+        """The work flag the last reply carried; ``False`` when none did. No call is
+        made: the hub sends the flag with every reply."""
+        return self.last.work is True
 
     def run[Request: StepModel, Reply: StepModel](
         self, step: Step[Request, Reply], request: Request
@@ -262,9 +269,8 @@ def _prune(steps: Steps, deps: Deps) -> None:
 
 
 def _work_waiting(steps: Steps, last: LastReply) -> bool:
-    """The reply's flag when it carried one; with the local steps, one read."""
+    """The reply's flag when it carried one; otherwise what the steps say (one read
+    on the local way)."""
     if last.work is not None:
         return last.work
-    if isinstance(steps, LocalSteps):
-        return steps.work_waiting()
-    return False
+    return steps.work_waiting()

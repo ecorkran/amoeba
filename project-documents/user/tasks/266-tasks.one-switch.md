@@ -82,18 +82,20 @@ usageByModel:
 
 ## 1. The way of a `Steps` (D1; effort 2)
 
-- [ ] **1.1 `Way` and the two new members**
-  - [ ] In `operations/store_steps.py` add `Way(StrEnum)` with `DOOR = "door"` and `LOCAL = "local"` (the values `wiring_presence` uses today)
-  - [ ] The `Steps` protocol gains a read-only property `way -> Way` and `work_waiting() -> bool`
-  - [ ] `LocalSteps` declares `way: Literal[Way.LOCAL]`; its `work_waiting` is unchanged
-  - [ ] `DoorSteps` (`wiring_steps.py`) declares `way: Literal[Way.DOOR]`; its `work_waiting` returns the flag its last reply carried (`self.last.work`), and `False` when none did. It makes no call
-  - [ ] The test fakes of `Steps` gain both members: `_DeadHub` in `tests/operations/test_status_open_runs.py` and in `tests/operations/test_work_start.py` (door, no work waiting), and `FaultySteps` in `tests/operations/test_wake_run_faults.py` (the inner steps' way, no work waiting, as it gets today). Pyright names any other
-- [ ] **1.2 The after-step asks the steps**
-  - [ ] `wiring_steps._work_waiting` keeps its first rule (the holder's flag when a reply carried one) and otherwise returns `steps.work_waiting()`. The `isinstance` goes
-- [ ] **1.3 Tests** (in `tests/test_after_step.py`)
-  - [ ] `DoorSteps.work_waiting` is `True`, `False` and `False` for a holder whose flag is `True`, `False` and `None`, with no door call made
-  - [ ] `way` is `Way.DOOR` and `Way.LOCAL` on the two classes
-  - [ ] Success: checks pass; the existing after-step tests pass with their assertions unchanged
+- [x] **1.1 `Way` and the two new members**
+  - [x] In `operations/store_steps.py` add `Way(StrEnum)` with `DOOR = "door"` and `LOCAL = "local"` (the values `wiring_presence` uses today)
+  - [x] The `Steps` protocol gains a read-only property `way -> Way` and `work_waiting() -> bool`
+  - [x] `LocalSteps` declares `way: Literal[Way.LOCAL]`; its `work_waiting` is unchanged
+  - [x] `DoorSteps` (`wiring_steps.py`) declares `way: Literal[Way.DOOR]`; its `work_waiting` returns the flag its last reply carried (`self.last.work`), and `False` when none did. It makes no call
+  - [x] The test fakes of `Steps` gain both members: `_DeadHub` in `tests/operations/test_status_open_runs.py` and in `tests/operations/test_work_start.py` (door, no work waiting), and `FaultySteps` in `tests/operations/test_wake_run_faults.py` (the inner steps' way, no work waiting, as it gets today). Pyright names any other
+
+- [x] **1.2 The after-step asks the steps**
+  - [x] `wiring_steps._work_waiting` keeps its first rule (the holder's flag when a reply carried one) and otherwise returns `steps.work_waiting()`. The `isinstance` goes
+
+- [x] **1.3 Tests** (in `tests/test_after_step.py`)
+  - [x] `DoorSteps.work_waiting` is `True`, `False` and `False` for a holder whose flag is `True`, `False` and `None`, with no door call made
+  - [x] `way` is `Way.DOOR` and `Way.LOCAL` on the two classes
+  - [x] Success: checks pass; the existing after-step tests pass with their assertions unchanged
 
 **Commit**: `refactor: give steps their way and their work flag`
 
