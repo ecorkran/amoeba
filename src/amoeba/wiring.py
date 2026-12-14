@@ -40,14 +40,17 @@ from amoeba.operations.answering_run import STDERR_LOG_SUFFIX, STDOUT_LOG_SUFFIX
 from amoeba.operations.deadline import check_within_deadline
 from amoeba.operations.deps import Deps, production_deps
 from amoeba.operations.errors import OPERATION_ERRORS, DeadlineError
-from amoeba.operations.local_store import open_state_store
+from amoeba.operations.local_store import (
+    open_state_store,
+    refuse_joined_or_hub_home,
+    refuse_old_store,
+)
 from amoeba.operations.names import Door, OperationName
 from amoeba.operations.processes import start_child
 from amoeba.operations.prune import prune
 from amoeba.operations.prune_models import Prune, PruneReport
 from amoeba.operations.resume import LOG_STAMP_FORMAT
 from amoeba.operations.resume_timing import resume_bound_seconds
-from amoeba.operations.state_move import prepare_state_home
 from amoeba.operations.steps.dispatch import StepEdges
 from amoeba.operations.steps.models_runs import OpenRunsReply
 from amoeba.operations.store_steps import LocalSteps, Steps
@@ -83,6 +86,7 @@ __all__ = [
     "UserConfig",
     "answer_bound_seconds",
     "check_deadline",
+    "check_local_home",
     "default_deps",
     "detached_logs",
     "invoke",
@@ -90,7 +94,6 @@ __all__ = [
     "is_rejected",
     "load_config",
     "open_store",
-    "prepare_home",
     "session_step_source",
     "state_layout",
     "result_document",
@@ -124,19 +127,23 @@ def load_config() -> UserConfig:
     return load_user_config(config_path())
 
 
-def prepare_home() -> None:
-    """Move legacy state to the state home once, before any call is served (228).
+def check_local_home() -> None:
+    """Refuse a home that no local call could be served from, before any is (266 D2).
+    It only looks.
 
     Raises:
         AmoebaHomeError: ``AMOEBA_HOME`` is set but empty or relative.
-        StoreBusyError: The legacy store stayed locked past the timeout.
-        StoreRelocateError: A copy failed, did not verify, or a move failed.
+        LocalStoreClosedError: This machine is joined to a hub.
+        HubHomeError: This home is a hub's.
+        StoreError: The only store is a pre-228 one.
     """
-    prepare_state_home(state_layout())
+    layout = state_layout()
+    refuse_joined_or_hub_home(layout)
+    refuse_old_store(layout)
 
 
 def open_store(layout: StateLayout) -> Store:
-    """The store at the state home, after any legacy move (228 D2)."""
+    """The local store, through its only opener (``operations.local_store``)."""
     return open_state_store(layout)
 
 
@@ -178,7 +185,7 @@ def invoke(
 ) -> OperationResult:
     """Run the in-process operation ``name`` on ``document`` and return its result.
 
-    Opens the store (after the legacy move), places the arguments exactly as the CLI
+    Opens the store, places the arguments exactly as the CLI
     always has, and closes the store whether the operation returns or raises.
     ``directory`` is the caller's checkout: required by ``add``, ``rm``, ``list``,
     ``status``, ``report_release``, ``changes`` and the four message operations,
@@ -319,8 +326,9 @@ def detached_logs(
     )
 
 
-#: Store waits ``answer`` can make before its resume: the legacy-move lock, the
-#: store open and the answer's own write transaction, each at most one busy timeout.
+#: Store waits ``answer`` can make before its resume: the store open, the opener's own
+#: write (it makes the machine ``local`` and names members) and the answer's write
+#: transaction, each at most one busy timeout.
 ANSWER_STORE_WAITS: Final = 3
 
 

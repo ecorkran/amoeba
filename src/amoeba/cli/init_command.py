@@ -28,6 +28,7 @@ from amoeba.config.home import (
     store_path,
 )
 from amoeba.config.starter import fill_missing_keys, starter_values, write_starter
+from amoeba.operations.local_store import refuse_old_store
 from amoeba.wiring import open_store
 
 INIT_COMMAND: Final = "init"
@@ -69,6 +70,8 @@ def _set_up_config() -> str:
     address = _hub_address()
     if address is not None:
         return f"config: this machine uses the config of the hub at {address}\n"
+    # Before any write: a machine with only a pre-228 store is left as it is.
+    refuse_old_store(state_layout())
     path = config_path()
     if not path.exists():
         write_starter(path)

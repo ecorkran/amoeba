@@ -1,7 +1,8 @@
 """Naming the members that exist (slice 261, D2, D4).
 
-``open_state_store`` runs :func:`name_members` after it has the ``local`` machine, so
-every command names the members from before migration 012 before anything reads one.
+``local_store.open_state_store`` runs :func:`name_members` after it has the ``local``
+machine, so every command names the members from before migration 012 before anything
+reads one.
 
 Gather, then write: one ``cf list projects`` call and one ``git remote get-url origin``
 per member with a path, all before the write transaction (nothing runs ``cf`` or

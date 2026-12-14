@@ -34,8 +34,9 @@ MESSAGE_LOOKUPS: Final = {
     OperationName.REPLY: 1,
     OperationName.CANCEL: 1,
 }
-#: Store waits one call can make, each at most one busy timeout: the legacy-move lock,
-#: the store open and the operation's own transaction.
+#: Store waits one call can make, each at most one busy timeout: the store open, the
+#: opener's own write (it makes the machine ``local`` and names members) and the
+#: operation's own transaction.
 MESSAGE_STORE_WAITS: Final = 3
 
 

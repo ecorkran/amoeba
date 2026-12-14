@@ -122,3 +122,25 @@ def test_with_the_variable_set_no_old_store_is_looked_for(
 
     assert (home / "amoeba.sqlite3").exists()
     assert old_store.read_bytes() == before
+
+
+def test_init_refuses_and_leaves_an_incomplete_config_as_it_is(
+    old_store: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    config = old_store.with_name("config.yaml")
+    complete = config.read_text(encoding="utf-8")
+    incomplete = "".join(
+        line
+        for line in complete.splitlines(keepends=True)
+        if not line.startswith("resume_wait_seconds:")
+    )
+    assert incomplete != complete
+    config.write_text(incomplete, encoding="utf-8")
+    before = old_store.read_bytes()
+
+    exit_code = cli.main(["init"])
+
+    _assert_refused(exit_code, capsys.readouterr().err, old_store, before)
+    assert config.read_text(encoding="utf-8") == incomplete
+    assert _state_files(tmp_path) == []
+    assert not (tmp_path / ".claude").exists()

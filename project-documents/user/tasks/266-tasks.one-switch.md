@@ -173,20 +173,22 @@ The move's modules stay until section 4. After this section nothing in `src/` ou
 
 **Commit**: `refactor: open the local store from its own module and refuse old state`
 
-- [ ] **3.5 The other callers**
-  - [ ] `wiring.py`: delete `prepare_home` and its `__all__` entry; add `check_local_home()`, which runs `refuse_joined_or_hub_home` and `refuse_old_store` on `state_layout()`
-  - [ ] `mcp/server.py::main`: call `wiring.check_local_home()` where `prepare_home` was, still only when `joined()` is `None`. Correct its docstring
-  - [ ] `wiring_door.py`: `join`, when the machine was not joined before, calls `refuse_old_store` first, with or without `--set-aside-local` and before the hub is called; delete its `prepare_state_home` call. `_refuse_a_local_store` then looks only at the store path
-  - [ ] `operations/adopt_local.py`: `check_laptop` calls `refuse_old_store` before it returns `NO_STORE`; add `StoreError` to its `Raises`
-  - [ ] `cli/init_command.py::_set_up_config`: on a machine that is not joined, call `refuse_old_store` before the config is written or completed
-  - [ ] Update comments and docstrings that name the move or the opener's old home: `wiring.py` (the module docstring, `open_store` and `invoke`), `operations/naming.py`, and the three waits D2 names (0.1) with `tests/test_message_timing.py` and `tests/load/test_messages_load.py`. No bound's value changes
-- [ ] **3.6 Tests of the callers**
-  - [ ] `tests/cli/test_old_state_cli.py`: `amoeba init` exits 3 with the same message, no store is made, and a `config.yaml` with a key missing keeps its bytes
-  - [ ] `tests/hub/test_set_aside.py::test_a_legacy_store_stops_a_join_without_the_flag_and_is_not_moved`: parametrize over the flag; each raises the old-state `StoreError`, no code is used, no client file is written and the old store stays (it pinned `--set-aside-local` as the way on, which F007 reverses)
-  - [ ] `tests/hub/test_adopt_refused.py`: `adopt` with only an old store raises the same error before the hub is called
-  - [ ] `tests/mcp_server/test_server_main.py`: delete `test_the_legacy_state_is_moved_before_the_server_serves` and `test_a_failed_move_exits_non_zero_with_the_clis_text_and_serves_nothing`, with the `_Serve` and `LegacyWorld` fields only they read. Add that an old store refuses the start with one stderr line and serves nothing. The hub-home test passes unchanged
-  - [ ] In the same file, `test_a_config_whose_bound_is_not_below_the_deadline_names_the_key` stops using `legacy_world`, whose old store would now refuse the start first: it writes only a config, at `config_path()` in the test's home. Its assertions stay
-  - [ ] Success: checks pass; `grep -rnE "prepare_state_home|prepare_home" src` prints only lines in `operations/state_move.py`
+- [x] **3.5 The other callers**
+  - [x] `wiring.py`: delete `prepare_home` and its `__all__` entry; add `check_local_home()`, which runs `refuse_joined_or_hub_home` and `refuse_old_store` on `state_layout()`
+  - [x] `mcp/server.py::main`: call `wiring.check_local_home()` where `prepare_home` was, still only when `joined()` is `None`. Correct its docstring
+  - [x] `wiring_door.py`: `join`, when the machine was not joined before, calls `refuse_old_store` first, with or without `--set-aside-local` and before the hub is called; delete its `prepare_state_home` call. `_refuse_a_local_store` then looks only at the store path
+  - [x] `operations/adopt_local.py`: `check_laptop` calls `refuse_old_store` before it returns `NO_STORE`; add `StoreError` to its `Raises`
+  - [x] `cli/init_command.py::_set_up_config`: on a machine that is not joined, call `refuse_old_store` before the config is written or completed
+  - [x] Update comments and docstrings that name the move or the opener's old home: `wiring.py` (the module docstring, `open_store` and `invoke`), `operations/naming.py`, and the three waits D2 names (0.1) with `tests/test_message_timing.py` and `tests/load/test_messages_load.py`. No bound's value changes
+
+- [x] **3.6 Tests of the callers**
+  - [x] `tests/cli/test_old_state_cli.py`: `amoeba init` exits 3 with the same message, no store is made, and a `config.yaml` with a key missing keeps its bytes
+  - [x] `tests/hub/test_set_aside.py::test_a_legacy_store_stops_a_join_without_the_flag_and_is_not_moved`: parametrize over the flag; each raises the old-state `StoreError`, no code is used, no client file is written and the old store stays (it pinned `--set-aside-local` as the way on, which F007 reverses)
+  - [x] `tests/hub/test_adopt_refused.py`: `adopt` with only an old store raises the same error before the hub is called
+  - [x] `tests/mcp_server/test_server_main.py`: delete `test_the_legacy_state_is_moved_before_the_server_serves` and `test_a_failed_move_exits_non_zero_with_the_clis_text_and_serves_nothing`, with the `_Serve` and `LegacyWorld` fields only they read. Add that an old store refuses the start with one stderr line and serves nothing. The hub-home test passes unchanged
+  - [x] In the same file, `test_a_config_whose_bound_is_not_below_the_deadline_names_the_key` stops using `legacy_world`, whose old store would now refuse the start first: it writes only a config, at `config_path()` in the test's home. Its assertions stay
+  - [x] Success: checks pass; `grep -rnE "prepare_state_home|prepare_home" src` prints only lines in `operations/state_move.py`
+  - Note: the reversed pin in test_set_aside is now test_a_pre_228_store_stops_a_join_with_or_without_the_flag (F007).
 
 **Commit**: `refactor: refuse old state at init, join, adopt and the MCP start`
 

@@ -19,7 +19,6 @@ from amoeba.client.call import call
 from amoeba.client.client_file import ClientFile, load_client_file
 from amoeba.client.errors import HubUnreachableError, JoinError
 from amoeba.config.home import (
-    STORE_FILE_NAME,
     StateLayout,
     client_file_path,
     pinned_cert_path,
@@ -28,11 +27,10 @@ from amoeba.config.home import (
 from amoeba.config.user_config import UserConfig
 from amoeba.operations.adopt_local import delete_adoption_copy
 from amoeba.operations.deps import Deps
-from amoeba.operations.local_store import open_state_store
+from amoeba.operations.local_store import open_state_store, refuse_old_store
 from amoeba.operations.names import OperationName
 from amoeba.operations.served import ServedEdges
 from amoeba.operations.set_up_models import SetUpResult
-from amoeba.operations.state_move import prepare_state_home
 from amoeba.operations.steps.dispatch import StepEdges
 from amoeba.operations.store_steps import LocalSteps
 from amoeba.store.set_aside import (
@@ -204,17 +202,12 @@ def _migrate_before_marking(layout: StateLayout) -> None:
 
 
 def _refuse_a_local_store(layout: StateLayout) -> None:
-    """Without ``--set-aside-local`` a local store, in the state home or still in the
-    legacy home, stops the join. It only looks: nothing is moved or opened."""
-    legacy = layout.legacy_home
-    found = [layout.store_path]
-    if legacy is not None:
-        found.append(legacy / STORE_FILE_NAME)
-    existing = next((path for path in found if path.exists()), None)
-    if existing is not None:
+    """Without ``--set-aside-local`` a local store stops the join. It only looks:
+    nothing is moved or opened."""
+    if layout.store_path.exists():
         raise JoinError(
-            f"a local store exists at {existing}; run `amoeba join` again with "
-            "--set-aside-local to set it aside (and `amoeba leave` puts it back). "
+            f"a local store exists at {layout.store_path}; run `amoeba join` again "
+            "with --set-aside-local to set it aside (and `amoeba leave` puts it back). "
             "The hub was not called, so your code was not used"
         )
 
@@ -236,6 +229,7 @@ def join(
         JoinError: A hub home, an address that is not one, a local store without
             ``--set-aside-local``, a set-aside store beside a store that is not its
             original, or a hub that does not know the code.
+        StoreError: The only store on this machine is a pre-228 one.
         HubUnreachableError, HubRefusedError, HubCertificateError: From the network
             steps.
     """
@@ -243,8 +237,11 @@ def join(
     _refuse_in_a_hub_home(layout, JOIN_COMMAND)
     address = client_join.hub_address(hub_text)
     joined_before = layout.client_file.exists()
-    if not joined_before and not set_aside_local:
-        _refuse_a_local_store(layout)
+    if not joined_before:
+        # A pre-228 store is refused with or without --set-aside-local (266 D2).
+        refuse_old_store(layout)
+        if not set_aside_local:
+            _refuse_a_local_store(layout)
     aside: list[Path | None] = [None]
 
     def between(_probe: ClientFile) -> None:
@@ -253,7 +250,6 @@ def join(
         if not set_aside_local:
             return
         if not joined_before:
-            prepare_state_home(layout)
             _migrate_before_marking(layout)
         aside[0] = _set_aside_local(layout, address, datetime.now(UTC), hooks)
 

@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import shutil
 from collections.abc import Iterator
-from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
@@ -17,14 +16,19 @@ from user_configs import example_config_text
 
 from amoeba import wiring
 from amoeba.client.client_file import ClientFile, write_client_file
-from amoeba.config.home import HOME_VARIABLE, StateLayout, config_path, state_layout
+from amoeba.config.home import (
+    HOME_VARIABLE,
+    StateLayout,
+    config_path,
+    state_layout,
+    store_path,
+)
 from amoeba.mcp import server
 from amoeba.mcp.detached import AmoebaScriptMissing
 from amoeba.mcp.presence import PresenceDeps
 from amoeba.operations.here_document import HereNotAProject
 from amoeba.operations.names import Door, OperationName
 from amoeba.operations.steps.models_session import SessionTickRequest
-from amoeba.store.errors import StoreRelocateError
 from amoeba.wiring_presence import LastReply, SessionIdentity, tick_session
 from mcp_server.presence_rig import FAST
 
@@ -32,42 +36,27 @@ SCRIPT = Path("/x/amoeba")
 WAITING_SECONDS_LINE = "resume_wait_seconds: 60"
 
 
-@dataclass(frozen=True)
-class LegacyWorld:
-    """A ``HOME`` whose ``~/.config/amoeba`` holds a store and the config."""
-
-    legacy_store: Path
-    state_store: Path
-
-
 @pytest.fixture
-def legacy_world(
+def old_store(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, installed_build: None
-) -> LegacyWorld:
+) -> Path:
+    """A ``HOME`` whose only store is the pre-228 one, beside its config."""
     monkeypatch.delenv(HOME_VARIABLE)
     monkeypatch.setenv("HOME", str(tmp_path))
-    legacy = tmp_path / ".config" / "amoeba"
-    legacy_store = seed_store(legacy)
-    (legacy / "config.yaml").write_text(example_config_text(), encoding="utf-8")
-    state_store = tmp_path / ".local" / "state" / "amoeba" / "amoeba.sqlite3"
-    return LegacyWorld(legacy_store, state_store)
+    old_home = tmp_path / ".config" / "amoeba"
+    store = seed_store(old_home)
+    (old_home / "config.yaml").write_text(example_config_text(), encoding="utf-8")
+    return store
 
 
 class _Serve:
     """A stand-in for ``server.serve`` that records that it was reached."""
 
-    def __init__(self, world: LegacyWorld | None = None) -> None:
+    def __init__(self) -> None:
         self.reached = False
-        self.moved_when_reached: bool | None = None
-        self._world = world
 
     def __call__(self, deps: PresenceDeps) -> None:
         self.reached = True
-        if self._world is not None:
-            self.moved_when_reached = (
-                self._world.state_store.exists()
-                and not self._world.legacy_store.exists()
-            )
 
 
 def _main_exit_code() -> int:
@@ -97,58 +86,34 @@ def test_a_missing_amoeba_script_exits_non_zero_and_serves_nothing(
     assert not serve.reached
 
 
-def test_the_legacy_state_is_moved_before_the_server_serves(
-    monkeypatch: pytest.MonkeyPatch, legacy_world: LegacyWorld
-) -> None:
-    order: list[str] = []
-    real_prepare = wiring.prepare_home
-    serve = _Serve(legacy_world)
-
-    def recording_prepare() -> None:
-        order.append("prepare")
-        real_prepare()
-
-    def recording_serve(deps: PresenceDeps) -> None:
-        order.append("serve")
-        serve(deps)
-
-    monkeypatch.setattr(server, "resolve_amoeba_script", lambda: SCRIPT)
-    monkeypatch.setattr(wiring, "prepare_home", recording_prepare)
-    monkeypatch.setattr(server, "serve", recording_serve)
-
-    server.main()
-
-    assert order == ["prepare", "serve"]
-    assert serve.moved_when_reached is True
-
-
-def test_a_failed_move_exits_non_zero_with_the_clis_text_and_serves_nothing(
+def test_an_old_store_refuses_the_start_and_serves_nothing(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    legacy_world: LegacyWorld,
+    old_store: Path,
 ) -> None:
-    def failing() -> None:
-        raise StoreRelocateError("cannot move state")
-
+    before = old_store.read_bytes()
     serve = _Serve()
     monkeypatch.setattr(server, "resolve_amoeba_script", lambda: SCRIPT)
-    monkeypatch.setattr(wiring, "prepare_home", failing)
     monkeypatch.setattr(server, "serve", serve)
 
     assert _main_exit_code() != 0
 
-    assert "error: StoreRelocateError: cannot move state\n" in capsys.readouterr().err
+    lines = capsys.readouterr().err.splitlines()
+    assert len(lines) == 1
+    assert lines[0].startswith("error: StoreError: ")
+    assert str(old_store) in lines[0]
+    assert old_store.read_bytes() == before
+    assert not store_path().exists()
     assert not serve.reached
 
 
 def test_a_config_whose_bound_is_not_below_the_deadline_names_the_key(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    legacy_world: LegacyWorld,
-    tmp_path: Path,
 ) -> None:
-    config = tmp_path / ".config" / "amoeba" / "config.yaml"
-    text = config.read_text(encoding="utf-8")
+    config = config_path()
+    config.parent.mkdir(parents=True, exist_ok=True)
+    text = example_config_text()
     assert WAITING_SECONDS_LINE in text
     config.write_text(
         text.replace(WAITING_SECONDS_LINE, "resume_wait_seconds: 600"),
