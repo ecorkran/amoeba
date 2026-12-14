@@ -5,7 +5,7 @@ project: amoeba
 audience: [human, ai]
 description: Installing and registering amoeba-mcp, the MCP server that gives an agent session the amoeba commands, and what its tools, timeouts and start-up checks do.
 dateCreated: 20261112
-dateUpdated: 20261130
+dateUpdated: 20261214
 status: complete
 ---
 
@@ -89,8 +89,8 @@ on the CLI; it is not an error.
 
 | Tool | Notes |
 |---|---|
-| `add` | Registers a repo in a program. Takes `directory` (the caller's checkout, an absolute path) and the single-member fields (`program`, `project` (an existing member's name or id), `name`, `attach_to`, `new_member`, `rules_paths`, `rules_default`, `authorize_allow`, `authorize_deny`, `depends_on`, `concept`) or `bulk`, a whole multi-member request, never both. It does not take `wake_command` (the command Amoeba starts for a request when no agent is live in a repo): that is the PM's CLI setting, `amoeba add --wake-command`, and a call that passes it is rejected as an unknown field. |
-| `rm` | Removes members (each by name or id, from any directory), pairs (`PROVIDER:CONSUMER`) or the concept (`concept: true`), or, with `checkout` (an absolute path), one of this machine's checkouts and leaves its member. Also takes `directory`, which is read only when nothing says which program or checkout is meant: with nothing named it removes that repo's member. |
+| `add` | Registers a repo in a program. Takes `directory` (the caller's checkout, an absolute path) and the single-member fields (`program`, `project` (an existing member's name or id), `name`, `attach_to`, `new_member`, `rules_paths`, `rules_default`, `authorize_allow`, `authorize_deny`, `depends_on`, `concept`) or `bulk`, a whole multi-member request, never both. A member can be in several programs (slice 267): a registered member with `program` joins that program and keeps the others (`program` must exist, else `unknown_program`); with no `program`, a member in several is changed in what belongs to the member only, and `depends_on` or `concept` are `program_required`. In `bulk`, `program` is optional and `remove.memberships` (members to take out of `program` only) is new (`cli-contract.md`, "The request document"). It does not take `wake_command` (the command Amoeba starts for a request when no agent is live in a repo): that is the PM's CLI setting, `amoeba add --wake-command`, and a call that passes it is rejected as an unknown field. |
+| `rm` | Removes members (each by name or id, from any directory), pairs (`PROVIDER:CONSUMER`) or the concept (`concept: true`). A member is removed from every program, unless `program` names one for it to leave (slice 267); leaving its last program removes it. Or, with `checkout` (an absolute path), one of this machine's checkouts and leaves its member. Also takes `directory`, which is read only when nothing says which program or checkout is meant: with nothing named it removes that repo's member. |
 | `list` | With no `subject`, the members in scope (`outcome`, `here`, `programs`, `members`, and with `all` the questions that settled recently as `settled`; `cli-contract.md`, `DefaultListView`); `programs`, `members` and `dependencies` show what is registered, and `standing` the standing answers (`all` adds withdrawn ones). Also takes `directory`. What needs the PM, runs, sessions and waking are `status`'s. |
 | `status` | Also takes `directory`. Its listing gives each run's `run_id` and `directory` for `handle_pause`, and the question key for `answer`. After its listing it starts `handle_pause` for each held question whose request has ended (slice 242); the result does not change, and a held run (`waiting_on_request`) needs no call from you. A member with a wake command also has a `wake` object (slice 244: `command`, `running`, `stopped`, `last_problem`; `cli-contract.md`), shown in plain text. |
 | `decisions` | `read_through` goes to `mark_read`. Each record shows `via`, the door that carried a PM answer (`cli` or `mcp`). |
@@ -99,13 +99,20 @@ on the CLI; it is not an error.
 | `dismiss`, `retract` | |
 | `report_release` | Takes `directory` (the caller's checkout, an absolute path) and `commit` (the full hash), `changed`, `touched`, `version`, and `mode` (`report`, `correct` or `withdraw`; `report` when absent). |
 | `changes` | Takes `directory` (the caller's checkout, an absolute path) and `since` (ISO-8601 with a UTC offset). Writes nothing. |
-| `send` | Asks another repo for work. Takes `directory` (the sender's checkout, an absolute path), `id` (yours; a retry with the same `id` is safe), `kind` (`request`, or `note` for information that needs no reply; `request` when absent), `to`, `to_program` (a note to every other member of a program), `subject`, `body`, `parent` and `member`. Its result has `wake_problem` (slice 244): a line when the wake step for the recipient hit a store error, else null; the request is written either way. It also has `woke` (the wake claimed for the calling machine, which the server starts) and `wake_waiting_on` (the machines, each with `last_called_at`, that a due wake waits for; slice 262). |
+| `send` | Asks another repo for work. Takes `directory` (the sender's checkout, an absolute path), `id` (yours; a retry with the same `id` is safe), `kind` (`request`, or `note` for information that needs no reply; `request` when absent), `to`, `to_program` (a note to every other member of a program, sent only by a member of it, else `sender_not_in_program`), `subject`, `body`, `parent` and `member`. Its result has `wake_problem` (slice 244): a line when the wake step for the recipient hit a store error, else null; the request is written either way. It also has `woke` (the wake claimed for the calling machine, which the server starts) and `wake_waiting_on` (the machines, each with `last_called_at`, that a due wake waits for; slice 262). |
 | `inbox` | Takes `directory` and optional `since` and `member`. Writes nothing; pass its `as_of_seq` back as `since`. Returns `requests`, `notes` and `deliveries`. |
 | `reply` | Takes `directory`, `id`, `action` (`accept`, `decline` or `done`), `text`, `commit`, `version` and `member`. |
 | `cancel` | Takes `directory`, `id`, `reason` and `member`. |
 | `standing` | Records a standing answer (slice 230). Takes `text`, and `program` (a program id) or `member` (a member's name or id), never both; with neither it reaches every member. No `directory`. Like `answer`, `text` must be a ruling the PM actually gave, passed on as given. The same call again answers `unchanged` with the same id, so repeating a call that timed out is safe. |
 | `withdraw` | Withdraws a standing answer. Takes `standing_id` and `reason`; no `directory`. Under the same rule as `standing`. Repeating it answers `unchanged`. |
 | `handle_pause` | Takes `run_id` and `directory` (the run's checkout, from `status`). Starts the work detached and returns a receipt at once. |
+
+A member can be in several programs (slice 267), so the result fields that gave a
+member's one program are now `programs`, a sorted list: `here` and the member rows of
+`status` and `list`, `working_directory` in `add` and `rm`, the records of `decisions`,
+and the settled and closed-now entries. `changes` and the `depends_on` of an `add` or
+`rm` result give one entry per provider, with `programs`; dependency rows gain
+`program` (`cli-contract.md`).
 
 ### Requests between repos
 
@@ -121,8 +128,8 @@ no repo, give `member` instead.
 - `send` takes an `id` of your own choosing, so a retry is safe. A rejection after a
   timeout means the first call took effect; `inbox` shows the state.
 - `send` with `kind` `note` sends information that needs no reply, to `to` or, with
-  `to_program` (a program id), to every other member of that program; a note takes no
-  `parent`. `inbox` lists the notes the repo received under `notes`, beside `requests`
+  `to_program` (a program id), to every other member of that program, sent only by a
+  member of that program (`sender_not_in_program`); a note takes no `parent`. `inbox` lists the notes the repo received under `notes`, beside `requests`
   (with `since`, the notes after that delivery number). A note has no state: `reply`,
   `cancel` and a `parent` that names its id are rejected, saying the id is a note.
   `report_release` also writes a release note to each consumer that sees the report.

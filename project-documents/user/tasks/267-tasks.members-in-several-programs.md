@@ -317,13 +317,13 @@ The new behavior is tested in `tests/operations/test_membership_reads.py` (the w
 
 ## 8. The remaining documents (effort 1)
 
-- [ ] **8.1 `docs/program-rules.md`**: removing a repo from its last program is what cancels its requests, and leaving one of several does not; a program note is sent by a member of that program. The four pasted blocks do not change
+- [x] **8.1 `docs/program-rules.md`**: removing a repo from its last program is what cancels its requests, and leaving one of several does not; a program note is sent by a member of that program. The four pasted blocks do not change
 
-- [ ] **8.2 `docs/mcp-server.md`**: the `add`, `rm` and `send` rows and the notes bullet; the changed result fields; that `bulk`'s `program` is optional and `remove.memberships` is new
+- [x] **8.2 `docs/mcp-server.md`**: the `add`, `rm` and `send` rows and the notes bullet; the changed result fields; that `bulk`'s `program` is optional and `remove.memberships` is new
 
-- [ ] **8.3 `CHANGELOG.md`**, under `[Unreleased]`: a member can be in several programs (`add --program` joins, `rm NAME --program` leaves one); the renamed `-j` fields; `sender_not_in_program`; and that the hub is upgraded before its clients, because the door version changed
+- [x] **8.3 `CHANGELOG.md`**, under `[Unreleased]`: a member can be in several programs (`add --program` joins, `rm NAME --program` leaves one); the renamed `-j` fields; `sender_not_in_program`; and that the hub is upgraded before its clients, because the door version changed
 
-- [ ] **8.4 Success**: read the four documents of the design's Technical Scope once against the code: every field, code and flag they give for this slice exists, and the last Technical Requirement about documents holds. Checks pass
+- [x] **8.4 Success**: read the four documents of the design's Technical Scope once against the code: every field, code and flag they give for this slice exists, and the last Technical Requirement about documents holds. Checks pass
 
 **Commit**: `docs: describe members in several programs`
 

@@ -5,7 +5,7 @@ project: amoeba
 audience: [human, ai]
 description: The four rule blocks a program member pastes into its rules file, so a provider reports what it changed, a consumer reads those reports before designing a slice, a repo asks other repos for work and every member answers the requests it receives.
 dateCreated: 20261114
-dateUpdated: 20261117
+dateUpdated: 20261214
 status: complete
 ---
 
@@ -76,8 +76,10 @@ Other repos can send this repo requests through Amoeba. Run `amoeba inbox -j` in
 ```
 
 A request that waits longer than `request_open_ttl_hours` expires; one this repo
-accepted never does, so finish or decline it. Removing a repo from its program cancels
-its open and accepted requests, with reason `member_removed`.
+accepted never does, so finish or decline it. A repo can be in several programs.
+Removing it from its last program (or removing it whole) cancels its open and accepted
+requests, with reason `member_removed`; leaving one of several does not. A note to a
+program (`send --note --to-program`) is sent only by a member of that program.
 
 ## Choosing what a consumer sees
 

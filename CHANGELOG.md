@@ -14,6 +14,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A member can be in several programs: `add --program ID` joins a registered member to one more, and `rm NAME --program ID` takes it out of one. With no `--program`, `rm NAME` still removes it whole.
+
+### Changed
+
+- In `-j` output, the fields that gave a member's one program are now `programs`, a list (`here`, member rows, `working_directory`, `decisions` records, settled and closed-now entries). `changes` and `depends_on` give one entry per provider with `programs`, and dependency rows gain `program`.
+- A note to a program is sent only by a member of it; from outside it is refused `sender_not_in_program`.
+- Upgrade the hub before its clients: the door version changed (6). The store migrates to schema 17; a hub backs itself up first.
+
 ### Removed
 
 - The move of state out of `~/.config/amoeba` that releases up to 0.3.8 made on first use. A machine that still has only that store is told to install 0.3.8, run `amoeba list` once, then upgrade; nothing is moved or deleted.
