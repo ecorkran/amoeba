@@ -14,7 +14,7 @@ from store_open import open_local_store
 
 import amoeba.store
 from amoeba.config.home import state_layout
-from amoeba.operations.state_move import open_state_store
+from amoeba.operations.local_store import open_state_store
 from amoeba.store.answers import add_pm_answer
 from amoeba.store.deliveries import write_delivery
 from amoeba.store.errors import NoActingMachineError, StoreError

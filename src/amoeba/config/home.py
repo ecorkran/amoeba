@@ -251,6 +251,8 @@ class StateLayout:
     calls_log_dir: Path
     #: The pre-228 home to move state out of, or ``None`` when there is none.
     legacy_home: Path | None
+    #: Where the store was before slice 228, or ``None``. Only looked at.
+    old_store: Path | None
     #: The client file (config home): its presence means this machine is joined.
     client_file: Path
     #: ``hub.yaml`` (config home): its presence makes this home a hub's.
@@ -278,6 +280,7 @@ def layout_under(state: Path, config: Path, legacy_home: Path | None) -> StateLa
         logs_dir=logs,
         calls_log_dir=logs / CALLS_LOG_DIR_NAME,
         legacy_home=legacy_home,
+        old_store=None if legacy_home is None else legacy_home / STORE_FILE_NAME,
         client_file=config / CLIENT_FILE_NAME,
         hub_file=config / HUB_FILE_NAME,
         pinned_cert=state / PINNED_CERT_FILE_NAME,

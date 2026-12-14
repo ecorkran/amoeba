@@ -22,8 +22,7 @@ from typing import Final
 
 from amoeba.client.client_file import read_client_address
 from amoeba.config.home import StateLayout
-from amoeba.operations.local_store import refuse_hub_home
-from amoeba.operations.state_move import open_state_store
+from amoeba.operations.local_store import open_state_store, refuse_hub_home
 from amoeba.store.adoption import holds_other_machines, record_counts
 from amoeba.store.errors import AdoptStoreError
 from amoeba.store.machines import write_closed_mark

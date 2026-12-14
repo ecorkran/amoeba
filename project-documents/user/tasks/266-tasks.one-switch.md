@@ -148,26 +148,28 @@ The move's modules stay until section 4. After this section nothing in `src/` ou
 
 **Commit**: `refactor: move the local store guards to their own module`
 
-- [ ] **3.2 The old store's path on the layout**
-  - [ ] `StateLayout` gains `old_store: Path | None`: where the store was before slice 228, or `None`. For now `layout_under` fills it from its `legacy_home` parameter (that directory and `STORE_FILE_NAME`); 4.3 removes `legacy_home`
-  - [ ] `tests/config/test_home.py`: `old_store` is `<legacy home>/amoeba.sqlite3` for the installed build, and `None` with `AMOEBA_HOME` set and for a development build
-- [ ] **3.3 The refusal and the opener**, in `operations/local_store.py`
-  - [ ] `LAST_RELEASE_THAT_MOVES_STATE`: one constant, the `version` in `pyproject.toml` when this task is done. Check `git tag -l "v<version>"` prints it and PyPI lists it. If that version was never released, use the newest released one and say so under this task
-  - [ ] `refuse_old_store(layout)`: raises `StoreError` when there is no store at `store_path`, no set-aside store beside it (that refusal comes first and names `amoeba leave`), and a file exists at `layout.old_store`. It only looks. The message names the old file, gives the command that installs that release (`uv tool install`, then `PACKAGE_NAME` and the constant joined by `==`), says to run `amoeba list` once, then to upgrade with `UPGRADE_COMMAND` (`wire/protocol.py`)
-  - [ ] Move `_refuse_set_aside_without_store` and `open_state_store` here. The opener runs the joined and hub guards, the set-aside guard, `refuse_old_store`, then the lock-file cleanup, then opens as today. It no longer calls `prepare_state_home`
-  - [ ] The cleanup deletes `<state home>/.state-move.lock` when it is an empty regular file, and leaves one that holds anything. Name its constant `LEFTOVER_MOVE_LOCK_NAME`; a missing state home or a file another process just deleted is no error
-  - [ ] Importers of the opener: `wiring.py`, `wiring_door.py`, `operations/adopt_local.py`
-  - [ ] Rename `tests/test_store_opened_only_by_state_move.py` to `tests/test_store_opened_only_by_openers.py` (D4); its openers are `operations/local_store.py` and `hub/store_open.py`. Keep its self-test and correct its docstring
-- [ ] **3.4 Tests of the opener** (new `tests/operations/test_local_store.py`, and `test_store_guard.py`)
-  - [ ] Old store and no store: `open_state_store` raises `StoreError` naming the old file, the release, `amoeba list` and `UPGRADE_COMMAND`; nothing is created, moved or changed, the state home included
-  - [ ] Old store beside a store at the store path: opens. Old store beside a set-aside store: the set-aside refusal, naming `amoeba leave`. `old_store` is `None`: a new store is made
-  - [ ] An empty `.state-move.lock` is gone after an open; one with content stays; with no state home the open works
-  - [ ] `test_store_guard.py`: the `prepare_state_home` assertions go, and the case about a client file stopping a move is deleted (D2); every assertion about the two openers stays
-  - [ ] Tests that stay and need an old store write it with `seed_store(layout.old_store.parent)` (`tests/store/relocate_support.py`), here and in 3.6, so nothing that stays uses `state_move_support.seed_legacy_home`, which 4.1 deletes
-  - [ ] Replace `tests/cli/test_legacy_move_cli.py` with `tests/cli/test_old_state_cli.py` (D2 reverses what it pinned; keep its throwaway `HOME`, with `AMOEBA_HOME` unset and `installed_build`). It runs one command line for every `OperationName`, plus `wake-run` and `resume-run`, and fails when an `OperationName` has none. Each exits 3 with the old file and the release on stderr, the old store's bytes are unchanged and no store is made. For `handle-pause` the calls log is the only thing written
-  - [ ] In the same file: with `AMOEBA_HOME` set, a store under `<HOME>/.config/amoeba` is not looked for
-  - [ ] `tests/mcp_server/test_server_main.py::test_two_first_calls_at_once_both_succeed_and_the_state_moves_once` is deleted: `invoke` no longer moves state (D2)
-  - [ ] Success: checks pass; the state-move tests still pass, as they call `prepare_state_home` directly
+- [x] **3.2 The old store's path on the layout**
+  - [x] `StateLayout` gains `old_store: Path | None`: where the store was before slice 228, or `None`. For now `layout_under` fills it from its `legacy_home` parameter (that directory and `STORE_FILE_NAME`); 4.3 removes `legacy_home`
+  - [x] `tests/config/test_home.py`: `old_store` is `<legacy home>/amoeba.sqlite3` for the installed build, and `None` with `AMOEBA_HOME` set and for a development build
+
+- [x] **3.3 The refusal and the opener**, in `operations/local_store.py`
+  - [x] `LAST_RELEASE_THAT_MOVES_STATE`: one constant, the `version` in `pyproject.toml` when this task is done. Check `git tag -l "v<version>"` prints it and PyPI lists it. If that version was never released, use the newest released one and say so under this task
+  - [x] `refuse_old_store(layout)`: raises `StoreError` when there is no store at `store_path`, no set-aside store beside it (that refusal comes first and names `amoeba leave`), and a file exists at `layout.old_store`. It only looks. The message names the old file, gives the command that installs that release (`uv tool install`, then `PACKAGE_NAME` and the constant joined by `==`), says to run `amoeba list` once, then to upgrade with `UPGRADE_COMMAND` (`wire/protocol.py`)
+  - [x] Move `_refuse_set_aside_without_store` and `open_state_store` here. The opener runs the joined and hub guards, the set-aside guard, `refuse_old_store`, then the lock-file cleanup, then opens as today. It no longer calls `prepare_state_home`
+  - [x] The cleanup deletes `<state home>/.state-move.lock` when it is an empty regular file, and leaves one that holds anything. Name its constant `LEFTOVER_MOVE_LOCK_NAME`; a missing state home or a file another process just deleted is no error
+  - [x] Importers of the opener: `wiring.py`, `wiring_door.py`, `operations/adopt_local.py`
+  - [x] Rename `tests/test_store_opened_only_by_state_move.py` to `tests/test_store_opened_only_by_openers.py` (D4); its openers are `operations/local_store.py` and `hub/store_open.py`. Keep its self-test and correct its docstring
+
+- [x] **3.4 Tests of the opener** (new `tests/operations/test_local_store.py`, and `test_store_guard.py`)
+  - [x] Old store and no store: `open_state_store` raises `StoreError` naming the old file, the release, `amoeba list` and `UPGRADE_COMMAND`; nothing is created, moved or changed, the state home included
+  - [x] Old store beside a store at the store path: opens. Old store beside a set-aside store: the set-aside refusal, naming `amoeba leave`. `old_store` is `None`: a new store is made
+  - [x] An empty `.state-move.lock` is gone after an open; one with content stays; with no state home the open works
+  - [x] `test_store_guard.py`: the `prepare_state_home` assertions go, and the case about a client file stopping a move is deleted (D2); every assertion about the two openers stays
+  - [x] Tests that stay and need an old store write it with `seed_store(layout.old_store.parent)` (`tests/store/relocate_support.py`), here and in 3.6, so nothing that stays uses `state_move_support.seed_legacy_home`, which 4.1 deletes
+  - [x] Replace `tests/cli/test_legacy_move_cli.py` with `tests/cli/test_old_state_cli.py` (D2 reverses what it pinned; keep its throwaway `HOME`, with `AMOEBA_HOME` unset and `installed_build`). It runs one command line for every `OperationName`, plus `wake-run` and `resume-run`, and fails when an `OperationName` has none. Each exits 3 with the old file and the release on stderr, the old store's bytes are unchanged and no store is made. For `handle-pause` the calls log is the only thing written
+  - [x] In the same file: with `AMOEBA_HOME` set, a store under `<HOME>/.config/amoeba` is not looked for
+  - [x] `tests/mcp_server/test_server_main.py::test_two_first_calls_at_once_both_succeed_and_the_state_moves_once` is deleted: `invoke` no longer moves state (D2)
+  - [x] Success: checks pass; the state-move tests still pass, as they call `prepare_state_home` directly
 
 **Commit**: `refactor: open the local store from its own module and refuse old state`
 

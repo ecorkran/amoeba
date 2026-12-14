@@ -1,4 +1,4 @@
-"""The guard on both store openers and `prepare_state_home` (slice 260, D2, D12)."""
+"""The guard on both store openers (slice 260, D2, D12)."""
 
 from __future__ import annotations
 
@@ -7,18 +7,18 @@ from contextlib import closing
 from pathlib import Path
 
 import pytest
+from store.relocate_support import seed_store
 
 from amoeba.client.client_file import ClientFile, write_client_file
 from amoeba.config.home import StateLayout
 from amoeba.hub.store_open import open_hub_store
-from amoeba.operations.state_move import open_state_store, prepare_state_home
+from amoeba.operations.local_store import open_state_store
 from amoeba.store.errors import (
     HubHomeError,
     HubStoreMissingError,
     LocalStoreClosedError,
 )
 from operations.layout_support import make_layout
-from operations.state_move_support import seed_legacy_home
 
 HUB = "hub.example:8443"
 
@@ -55,9 +55,7 @@ def layout(tmp_path: Path) -> StateLayout:
     return make_layout(tmp_path)
 
 
-def test_a_client_file_stops_both_openers_and_the_move(
-    layout: StateLayout, tmp_path: Path
-) -> None:
+def test_a_client_file_stops_both_openers(layout: StateLayout, tmp_path: Path) -> None:
     _join_files(layout)
     before = _tree(tmp_path)
 
@@ -66,24 +64,9 @@ def test_a_client_file_stops_both_openers_and_the_move(
     # The hub's opener may not import the client package, so it names the file.
     with pytest.raises(LocalStoreClosedError, match="client file"):
         open_hub_store(layout)
-    with pytest.raises(LocalStoreClosedError, match=HUB):
-        prepare_state_home(layout)
 
     assert _tree(tmp_path) == before
     assert not layout.state_home.exists() or not layout.store_path.exists()
-
-
-def test_a_client_file_stops_a_move_of_a_legacy_store(
-    layout: StateLayout, tmp_path: Path
-) -> None:
-    legacy_store = seed_legacy_home(layout)
-    _join_files(layout)
-
-    with pytest.raises(LocalStoreClosedError):
-        prepare_state_home(layout)
-
-    assert legacy_store.exists()
-    assert not layout.store_path.exists()
 
 
 def test_a_set_aside_store_and_no_store_makes_the_opener_refuse(
@@ -92,7 +75,8 @@ def test_a_set_aside_store_and_no_store_makes_the_opener_refuse(
     layout.state_home.mkdir(parents=True)
     aside = layout.state_home / "amoeba.sqlite3.set-aside-20261121T100000Z"
     aside.write_bytes(b"")
-    legacy_store = seed_legacy_home(layout)
+    assert layout.old_store is not None
+    old_store = seed_store(layout.old_store.parent)
     before = _tree(layout.state_home)
 
     with pytest.raises(LocalStoreClosedError, match="amoeba leave") as raised:
@@ -100,7 +84,7 @@ def test_a_set_aside_store_and_no_store_makes_the_opener_refuse(
 
     assert aside.name in str(raised.value)
     assert _tree(layout.state_home) == before
-    assert legacy_store.exists()
+    assert old_store.exists()
 
 
 def test_open_hub_store_on_a_fresh_home_refuses_and_changes_nothing(
@@ -124,7 +108,7 @@ def test_open_hub_store_with_create_makes_a_store_with_no_local_machine(
     assert _tables(layout.store_path)["owners"] == 1
 
 
-def test_a_hub_home_refuses_the_local_opener_and_the_move(
+def test_a_hub_home_refuses_the_local_opener(
     layout: StateLayout,
 ) -> None:
     open_hub_store(layout, create=True).close()
@@ -134,8 +118,6 @@ def test_a_hub_home_refuses_the_local_opener_and_the_move(
 
     with pytest.raises(HubHomeError, match="hub"):
         open_state_store(layout)
-    with pytest.raises(HubHomeError):
-        prepare_state_home(layout)
 
     assert _tables(layout.store_path) == rows_before
     assert rows_before["machines"] == 0

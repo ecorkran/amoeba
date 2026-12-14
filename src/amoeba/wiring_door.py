@@ -28,10 +28,11 @@ from amoeba.config.home import (
 from amoeba.config.user_config import UserConfig
 from amoeba.operations.adopt_local import delete_adoption_copy
 from amoeba.operations.deps import Deps
+from amoeba.operations.local_store import open_state_store
 from amoeba.operations.names import OperationName
 from amoeba.operations.served import ServedEdges
 from amoeba.operations.set_up_models import SetUpResult
-from amoeba.operations.state_move import open_state_store, prepare_state_home
+from amoeba.operations.state_move import prepare_state_home
 from amoeba.operations.steps.dispatch import StepEdges
 from amoeba.operations.store_steps import LocalSteps
 from amoeba.store.set_aside import (

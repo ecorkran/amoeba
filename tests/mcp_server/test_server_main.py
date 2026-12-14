@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import shutil
 from collections.abc import Iterator
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -23,7 +22,6 @@ from amoeba.mcp import server
 from amoeba.mcp.detached import AmoebaScriptMissing
 from amoeba.mcp.presence import PresenceDeps
 from amoeba.operations.here_document import HereNotAProject
-from amoeba.operations.mark_read import MarkReadResult
 from amoeba.operations.names import Door, OperationName
 from amoeba.operations.steps.models_session import SessionTickRequest
 from amoeba.store.errors import StoreRelocateError
@@ -164,25 +162,6 @@ def test_a_config_whose_bound_is_not_below_the_deadline_names_the_key(
 
     assert "resume_wait_seconds" in capsys.readouterr().err
     assert not serve.reached
-
-
-def test_two_first_calls_at_once_both_succeed_and_the_state_moves_once(
-    capsys: pytest.CaptureFixture[str], legacy_world: LegacyWorld
-) -> None:
-    def call() -> str:
-        result = wiring.invoke(OperationName.MARK_READ, {"through": 0}, None, Door.MCP)
-        assert isinstance(result, MarkReadResult)
-        return result.outcome.value
-
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        outcomes = [
-            future.result() for future in [pool.submit(call), pool.submit(call)]
-        ]
-
-    assert outcomes == ["unchanged", "unchanged"]
-    assert capsys.readouterr().err.count("moved state from") == 1
-    assert legacy_world.state_store.exists()
-    assert not legacy_world.legacy_store.exists()
 
 
 # --- a machine joined to a hub (slice 263, D8) --------------------------------

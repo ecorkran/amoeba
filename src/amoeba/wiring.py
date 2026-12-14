@@ -40,13 +40,14 @@ from amoeba.operations.answering_run import STDERR_LOG_SUFFIX, STDOUT_LOG_SUFFIX
 from amoeba.operations.deadline import check_within_deadline
 from amoeba.operations.deps import Deps, production_deps
 from amoeba.operations.errors import OPERATION_ERRORS, DeadlineError
+from amoeba.operations.local_store import open_state_store
 from amoeba.operations.names import Door, OperationName
 from amoeba.operations.processes import start_child
 from amoeba.operations.prune import prune
 from amoeba.operations.prune_models import Prune, PruneReport
 from amoeba.operations.resume import LOG_STAMP_FORMAT
 from amoeba.operations.resume_timing import resume_bound_seconds
-from amoeba.operations.state_move import open_state_store, prepare_state_home
+from amoeba.operations.state_move import prepare_state_home
 from amoeba.operations.steps.dispatch import StepEdges
 from amoeba.operations.steps.models_runs import OpenRunsReply
 from amoeba.operations.store_steps import LocalSteps, Steps

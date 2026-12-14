@@ -21,9 +21,9 @@ from user_configs import example_config_text
 
 from amoeba.client.hub_version import HubVersionOutcome, NotJoined
 from amoeba.config.home import config_path, state_layout, store_path
+from amoeba.operations.local_store import open_state_store
 from amoeba.operations.names import OperationName
 from amoeba.operations.runs_document import RunsDocument
-from amoeba.operations.state_move import open_state_store
 from amoeba.operations.status import StatusResult
 from amoeba.operations.status_machine_models import MachineEntry
 from amoeba.operations.status_machines import store_calling_runs
