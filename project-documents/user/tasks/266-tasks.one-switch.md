@@ -237,11 +237,11 @@ Before each deletion, `grep -rnw` the names in `src/`, `tests/` and `scripts/` a
 
 ## 6. The deleted names stay gone (D4; effort 1)
 
-- [ ] **6.1 The scan** (`tests/test_old_command_names_gone.py`)
-  - [ ] Add a second pattern with word boundaries for the deleted modules, functions, classes and constants: `state_move`, `state_move_store`, `state_move_dirs`, `state_move_types`, `prepare_state_home`, `prepare_home`, `MoveHooks`, `MoveReport`, `MoveStep`, `MOVE_LOCK_NAME`, `has_legacy_state`, `move_directories`, `move_store`, `copy_store`, `verify_copy`, `compare_stores`, `summarize_store`, `legacy_home`, `scratch_roots`, `way_of`, `WAY_DOOR`, `WAY_LOCAL`, `local_served_edges`, `handle_pause_locally`, and the SQL names 4.2 deletes except `count_rows` (a test helper of `tests/operations/test_send_note.py` has that name)
-  - [ ] Scan `scripts` as well. If that finds an old command name in `scripts`, correct it there
-  - [ ] Self-tests: each name is found as a word; `each_way_of_importing` and `LEFTOVER_MOVE_LOCK_NAME` are not matched
-  - [ ] Success: checks pass
+- [x] **6.1 The scan** (`tests/test_old_command_names_gone.py`)
+  - [x] Add a second pattern with word boundaries for the deleted modules, functions, classes and constants: `state_move`, `state_move_store`, `state_move_dirs`, `state_move_types`, `prepare_state_home`, `prepare_home`, `MoveHooks`, `MoveReport`, `MoveStep`, `MOVE_LOCK_NAME`, `has_legacy_state`, `move_directories`, `move_store`, `copy_store`, `verify_copy`, `compare_stores`, `summarize_store`, `legacy_home`, `scratch_roots`, `way_of`, `WAY_DOOR`, `WAY_LOCAL`, `local_served_edges`, `handle_pause_locally`, and the SQL names 4.2 deletes except `count_rows` (a test helper of `tests/operations/test_send_note.py` has that name)
+  - [x] Scan `scripts` as well. If that finds an old command name in `scripts`, correct it there
+  - [x] Self-tests: each name is found as a word; `each_way_of_importing` and `LEFTOVER_MOVE_LOCK_NAME` are not matched
+  - [x] Success: checks pass
 
 **Commit**: `test: keep the deleted names out of the code and docs`
 
