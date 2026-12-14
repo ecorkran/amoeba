@@ -69,16 +69,16 @@ Code facts checked on 20261214 (the tasks rely on them). Source paths are under 
 
 ## 1. Test infrastructure (effort 2)
 
-- [ ] **1.1 Confirm the number.** `ls src/amoeba/store/schema`: the last file is `017_memberships.sql`. If `018` is taken, use the next number everywhere the design names it, and update the design
+- [x] **1.1 Confirm the number.** `ls src/amoeba/store/schema`: the last file is `017_memberships.sql`. If `018` is taken, use the next number everywhere the design names it, and update the design
 
-- [ ] **1.2 `tests/store/schema_17.py`**
-  - [ ] Modeled on `schema_16.py`: migrate with the migration list cut at 17, then insert rows by plain SQL: one program, two members with memberships, one request and one note with their deliveries
-  - [ ] Success: a short test in a new `tests/store/test_migration_018.py` asserts the stamp is 17 and `PRAGMA foreign_key_check` is empty
+- [x] **1.2 `tests/store/schema_17.py`**
+  - [x] Modeled on `schema_16.py`: migrate with the migration list cut at 17, then insert rows by plain SQL: one program, two members with memberships, one request and one note with their deliveries
+  - [x] Success: a short test in a new `tests/store/test_migration_018.py` asserts the stamp is 17 and `PRAGMA foreign_key_check` is empty
 
-- [ ] **1.3 Transcript entries** (`tests/transcript_entries.py`)
-  - [ ] `pm_prompt` and `pm_mid_turn` take an optional `timestamp` and write it as Claude Code does (`2026-12-14T13:55:00.123Z`), with `promptId` on the entry. Callers that give none keep today's entry
-  - [ ] `dialog_answer(...)`: the entry of the code fact above, with parameters for the questions, the answers, `annotations`, `response`, `afkTimeoutMs`, and the `permissionDecision` (default `accept` from `user_temporary`), so each Test Case about dialogs is one call
-  - [ ] Success: `tests/operations/test_pm_requests.py` and the stand-in tests pass unchanged
+- [x] **1.3 Transcript entries** (`tests/transcript_entries.py`)
+  - [x] `pm_prompt` and `pm_mid_turn` take an optional `timestamp` and write it as Claude Code does (`2026-12-14T13:55:00.123Z`), with `promptId` on the entry. Callers that give none keep today's entry
+  - [x] `dialog_answer(...)`: the entry of the code fact above, with parameters for the questions, the answers, `annotations`, `response`, `afkTimeoutMs`, and the `permissionDecision` (default `accept` from `user_temporary`), so each Test Case about dialogs is one call
+  - [x] Success: `tests/operations/test_pm_requests.py` and the stand-in tests pass unchanged
 
 **Commit**: `test: add the schema-17 fixture and timed transcript entries`
 

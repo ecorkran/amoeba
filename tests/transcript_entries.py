@@ -7,13 +7,33 @@ Each carries the fields Claude Code wrote in a real session transcript on 2026-1
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 
-def pm_prompt(text: str, uuid: str) -> dict[str, Any]:
-    """A message the PM typed that starts a turn."""
+def stamp(when: datetime) -> str:
+    """``when`` as Claude Code writes a ``timestamp``."""
+    return when.astimezone(UTC).isoformat(timespec="milliseconds")[:-6] + "Z"
+
+
+def _timed(entry: dict[str, Any], timestamp: datetime | None) -> dict[str, Any]:
+    """``entry`` with the ``timestamp`` and ``promptId`` of a written one, when a
+    time is given."""
+    if timestamp is None:
+        return entry
     return {
+        **entry,
+        "timestamp": stamp(timestamp),
+        "promptId": f"prompt-of-{entry['uuid']}",
+    }
+
+
+def pm_prompt(
+    text: str, uuid: str, timestamp: datetime | None = None
+) -> dict[str, Any]:
+    """A message the PM typed that starts a turn."""
+    entry: dict[str, Any] = {
         "type": "user",
         "uuid": uuid,
         "isSidechain": False,
@@ -22,11 +42,14 @@ def pm_prompt(text: str, uuid: str) -> dict[str, Any]:
         "origin": {"kind": "human"},
         "message": {"role": "user", "content": [{"type": "text", "text": text}]},
     }
+    return _timed(entry, timestamp)
 
 
-def pm_mid_turn(text: str, uuid: str) -> dict[str, Any]:
+def pm_mid_turn(
+    text: str, uuid: str, timestamp: datetime | None = None
+) -> dict[str, Any]:
     """A message the PM sent while the agent was working."""
-    return {
+    entry: dict[str, Any] = {
         "type": "attachment",
         "uuid": uuid,
         "isSidechain": False,
@@ -36,6 +59,64 @@ def pm_mid_turn(text: str, uuid: str) -> dict[str, Any]:
             "commandMode": "prompt",
             "origin": {"kind": "human"},
         },
+    }
+    return _timed(entry, timestamp)
+
+
+def dialog_question(
+    question: str, *options: tuple[str, str], multi_select: bool = False
+) -> dict[str, Any]:
+    """One question of a dialog; each option is ``(label, description)``."""
+    return {
+        "question": question,
+        "header": "Choose",
+        "options": [
+            {"label": label, "description": description}
+            for label, description in options
+        ],
+        "multiSelect": multi_select,
+    }
+
+
+def dialog_answer(
+    questions: list[dict[str, Any]],
+    answers: dict[str, str],
+    uuid: str,
+    timestamp: datetime,
+    *,
+    annotations: dict[str, dict[str, str]] | None = None,
+    response: str | None = None,
+    afk_timeout_ms: int | None = None,
+    decision: str = "accept",
+    source: str | None = "user_temporary",
+) -> dict[str, Any]:
+    """An answered question dialog, as Claude Code wrote 11 of them on 2026-12-14.
+    ``annotations``, ``response`` and ``afkTimeoutMs`` are as Claude Code 2.1.325's
+    program names them. ``source=None`` leaves the source out."""
+    result: dict[str, Any] = {"questions": questions, "answers": answers}
+    for key, value in (
+        ("annotations", annotations),
+        ("response", response),
+        ("afkTimeoutMs", afk_timeout_ms),
+    ):
+        if value is not None:
+            result[key] = value
+    permission = {"decision": decision}
+    if source is not None:
+        permission["source"] = source
+    return {
+        "type": "user",
+        "uuid": uuid,
+        "timestamp": stamp(timestamp),
+        "isSidechain": False,
+        "message": {
+            "role": "user",
+            "content": [
+                {"type": "tool_result", "tool_use_id": "t-ask", "content": "answered"}
+            ],
+        },
+        "permissionDecision": permission,
+        "toolUseResult": result,
     }
 
 
