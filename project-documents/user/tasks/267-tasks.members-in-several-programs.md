@@ -15,8 +15,8 @@ projectState: amoeba 0.3.8 plus slice 266, merged to main and unreleased. A memb
   of another program is refused `member_of_other_program`. The store is at schema
   16 and `DOOR_VERSION` is 5.
 dateCreated: 20261213
-dateUpdated: 20261214
-status: not_started
+dateUpdated: 20261213
+status: in_progress
 turns: 52
 promptTokens: 3402687
 cachedTokens: 3037876
@@ -64,13 +64,13 @@ Code facts checked on 20261213 (the tasks rely on them):
 
 ## 1. The schema-16 fixture (test infrastructure; effort 2)
 
-- [ ] **1.1 Confirm the number.** `ls src/amoeba/store/schema`: the last file is `016_join_by_code.sql`. If `017` is taken, use the next number everywhere the design's D9 lists, and update the design
+- [x] **1.1 Confirm the number.** `ls src/amoeba/store/schema`: the last file is `016_join_by_code.sql`. If `017` is taken, use the next number everywhere the design's D9 lists, and update the design
 
-- [ ] **1.2 `tests/store/schema_16.py`**
-  - [ ] Modeled on `schema_15.py`: migrate with the migration list cut at 16, then insert rows by plain SQL, so the fixture does not depend on store functions this slice changes
-  - [ ] Rows: two programs (one with a concept), at least three active members with a `name` and an `origin` each, one removed member, one removed member whose `name` is null (drop `members_name_required` around the insert and recreate it), pairs in both `consumed` modes, and at least one row in every table that references `members` (`checkouts`, `releases`, `questions`, `messages`, `deliveries`, `message_rejections`, `sessions`, `wakes`, `standing_answers`) plus `answers`
-  - [ ] Export the member-to-program map as constants, for the value check in 2.2
-  - [ ] Success: building the store raises nothing, `PRAGMA foreign_key_check` is empty and the stamp is 16; a short test in `tests/store/test_migration_017.py` asserts this
+- [x] **1.2 `tests/store/schema_16.py`**
+  - [x] Modeled on `schema_15.py`: migrate with the migration list cut at 16, then insert rows by plain SQL, so the fixture does not depend on store functions this slice changes
+  - [x] Rows: two programs (one with a concept), at least three active members with a `name` and an `origin` each, one removed member, one removed member whose `name` is null (drop `members_name_required` around the insert and recreate it), pairs in both `consumed` modes, and at least one row in every table that references `members` (`checkouts`, `releases`, `questions`, `messages`, `deliveries`, `message_rejections`, `sessions`, `wakes`, `standing_answers`) plus `answers`
+  - [x] Export the member-to-program map as constants, for the value check in 2.2
+  - [x] Success: building the store raises nothing, `PRAGMA foreign_key_check` is empty and the stamp is 16; a short test in `tests/store/test_migration_017.py` asserts this
 
 **Commit**: `test: add the schema-16 store fixture`
 
