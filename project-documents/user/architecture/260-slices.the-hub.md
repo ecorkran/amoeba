@@ -8,7 +8,7 @@ component: the-hub
 audience: [human, ai]
 description: Slice plan for Amoeba initiative 260. The hub process, its door and machines; then members known by name across machines; then the work that needs local files, run through the hub; then sessions across machines; then adoption, the command that moves a machine's store to an empty hub; then hub basics, which set a hub up and keep it current; then one switch between the two ways and the 228 state move deleted; then members in several programs; and, at any point, the start gate, readable status and list output, joining by a typed code, and the user's words on record.
 dateCreated: 20261120
-dateUpdated: 20261212
+dateUpdated: 20261213
 status: in_progress
 ---
 
@@ -195,7 +195,7 @@ Slices 264, 265 and 266 were one slice, 264, until 20261127. Its design ran to 1
    **Risk Level:** Low. It writes files and adds one field; it changes no store and no existing call.
    **Relative Effort:** 2
 
-7. [ ] **(266) One Switch** — One function decides which way a call goes, and the 228 state move is deleted.
+7. [x] **(266) One Switch** — One function decides which way a call goes, and the 228 state move is deleted.
    - **The switch.** Whether a machine is joined is asked in one place. Today it is repeated as file-exists tests and type checks in six modules.
    - **Deleting.** The 228 state move, which is finished on the PM's install, with a message for a machine that still has state under `~/.config`. The local opener moves out of the state-move module. Code that only tests still call.
    - **Import rule.** `Store.open` is called in two modules only: the hub's opener and the local opener.

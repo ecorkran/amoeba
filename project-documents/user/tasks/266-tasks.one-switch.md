@@ -14,7 +14,7 @@ projectState: Slices 260 to 265 and 268 to 270 are complete and merged on main. 
   checked at breakdown, 20261213.
 dateCreated: 20261213
 dateUpdated: 20261213
-status: in_progress
+status: complete
 turns: 45
 promptTokens: 3532803
 cachedTokens: 3246219
@@ -269,16 +269,19 @@ Before each deletion, `grep -rnw` the names in `src/`, `tests/` and `scripts/` a
 
 ## 8. Walkthrough and final validation (effort 2)
 
-- [ ] **8.1 One laptop, no hub**: with `AMOEBA_HOME` at a new `mktemp -d` directory, run `uv run amoeba init` and `uv run amoeba list`. Both exit 0 and the store and `config.yaml` are there. Remove the directory
-- [ ] **8.2 A machine with old state, start to end**
-  - [ ] Build a wheel into a temporary directory (`uv build --wheel --out-dir <dir>`). For every step below, set `HOME`, `UV_TOOL_DIR` and `UV_TOOL_BIN_DIR` to temporary directories, put that bin directory first on `PATH`, and keep `UV_CACHE_DIR` at the real cache, so neither the installed amoeba nor its homes are touched. `<version>` is the value of `LAST_RELEASE_THAT_MOVES_STATE`
-  - [ ] Make the old state with the named release: `uv tool install amoeba-ai==<version>`, then `amoeba init` with `AMOEBA_HOME=<HOME>/.config/amoeba`
-  - [ ] Install the wheel (`uv tool install --force <wheel>`). With `AMOEBA_HOME` unset, `amoeba list` exits 3 with the message, and the state home holds no store
-  - [ ] `uv tool uninstall amoeba-ai` first (the wheel can carry the same version number as the release, and uv could then keep it). Run the install command exactly as the message prints it, then `amoeba list`: it moves the store
-  - [ ] Install the wheel again (it stands in for the upgrade, as this release is not on PyPI yet). `amoeba list` exits 0 on the moved store, and `.state-move.lock` is gone
-  - [ ] Remove the temporary directories, pass or fail
-- [ ] **8.3 Final validation**
-  - [ ] Confirm the checks recorded in 2.5, 2.6, 3.4, 3.6, 5.2, 6.1 and 7.6 all passed, and mark the design's success criteria that they cover
-  - [ ] Success: checks pass; `git status` is clean after the commit below
+- [x] **8.1 One laptop, no hub**: with `AMOEBA_HOME` at a new `mktemp -d` directory, run `uv run amoeba init` and `uv run amoeba list`. Both exit 0 and the store and `config.yaml` are there. Remove the directory
+
+- [x] **8.2 A machine with old state, start to end**
+  - [x] Build a wheel into a temporary directory (`uv build --wheel --out-dir <dir>`). For every step below, set `HOME`, `UV_TOOL_DIR` and `UV_TOOL_BIN_DIR` to temporary directories, put that bin directory first on `PATH`, and keep `UV_CACHE_DIR` at the real cache, so neither the installed amoeba nor its homes are touched. `<version>` is the value of `LAST_RELEASE_THAT_MOVES_STATE`
+  - [x] Make the old state with the named release: `uv tool install amoeba-ai==<version>`, then `amoeba init` with `AMOEBA_HOME=<HOME>/.config/amoeba`
+  - [x] Install the wheel (`uv tool install --force <wheel>`). With `AMOEBA_HOME` unset, `amoeba list` exits 3 with the message, and the state home holds no store
+  - [x] `uv tool uninstall amoeba-ai` first (the wheel can carry the same version number as the release, and uv could then keep it). Run the install command exactly as the message prints it, then `amoeba list`: it moves the store
+  - [x] Install the wheel again (it stands in for the upgrade, as this release is not on PyPI yet). `amoeba list` exits 0 on the moved store, and `.state-move.lock` is gone
+  - [x] Remove the temporary directories, pass or fail
+
+- [x] **8.3 Final validation**
+  - [x] Confirm the checks recorded in 2.5, 2.6, 3.4, 3.6, 5.2, 6.1 and 7.6 all passed, and mark the design's success criteria that they cover
+  - [x] Success: checks pass; `git status` is clean after the commit below
+  - Note: all passed; the final run was 6588 tests plus 27 load tests, ruff and pyright clean.
 
 **Commit**: `docs: complete slice 266, one switch`
