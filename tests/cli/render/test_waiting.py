@@ -380,7 +380,7 @@ def test_sections_come_in_order_separated_by_a_blank_line() -> None:
 
 def test_what_this_call_closed_is_listed_after_the_sections() -> None:
     closed = ClosedNowEntry(
-        program="trading",
+        programs=("trading",),
         member=MEMBER,
         run_id="run-4",
         paused_at=PAUSED_AT,
@@ -546,7 +546,7 @@ def _everything(*programs: str) -> StatusResult:
         *(ProgramStatus(program=name, members=()) for name in rest),
     )
     closed = ClosedNowEntry(
-        program=first,
+        programs=(first,),
         member=MEMBER,
         run_id="run-4",
         paused_at=PAUSED_AT,

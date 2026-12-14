@@ -147,7 +147,7 @@ def test_step_4_list_in_a_member_checkout_lists_its_program(
     lines = _run(home, "list").stdout.splitlines()
 
     rows = _table_rows(
-        lines, f"Members: program {TRADING}", "Member Program Rules Machines Path"
+        lines, f"Members: program {TRADING}", "Member Programs Rules Machines Path"
     )
     assert _first_cells(rows, len(TRADING_MEMBERS)) == list(TRADING_MEMBERS)
     assert MEMBER_NAMES[LINT] not in "\n".join(lines)
@@ -159,7 +159,7 @@ def test_step_4_list_outside_any_project_lists_every_member(
     lines = _run(home, "list", directory=home.elsewhere).stdout.splitlines()
 
     rows = _table_rows(
-        lines, "Members: every program", "Member Program Rules Machines Path"
+        lines, "Members: every program", "Member Programs Rules Machines Path"
     )
     members = [cell for cell in _first_cells(rows, len(rows)) if cell in ALL_MEMBERS]
     assert sorted(members) == sorted(ALL_MEMBERS)
@@ -183,7 +183,7 @@ def test_step_5_the_list_document_keys(
 @pytest.mark.parametrize(
     ("subject", "title", "headers"),
     [
-        ("members", "Members", "Member Program Rules Machines Path"),
+        ("members", "Members", "Member Programs Rules Machines Path"),
         ("programs", "Programs", "Program Members Concept"),
         ("dependencies", "Dependencies", "Provider Consumer Consumed"),
         ("standing", "Standing answers", "# Reach Given Text"),

@@ -257,7 +257,8 @@ class ClosedNowEntry(_Model):
     the run's state in both.
     """
 
-    program: str
+    #: Every program the member's rows name, sorted (267 D7).
+    programs: tuple[str, ...]
     member: MemberName
     run_id: str
     paused_at: str
@@ -282,11 +283,12 @@ class HereKind(StrEnum):
 
 
 class HereEntry(_Model):
-    """The calling directory; ``member`` and ``program`` are set for a member only."""
+    """The calling directory; ``member`` and ``programs`` are set for a member only."""
 
     kind: HereKind
     member: str | None = None
-    program: str | None = None
+    #: Every program the member is in, sorted; empty for a directory that is no member.
+    programs: tuple[str, ...] = ()
 
 
 class StatusResult(_Model):

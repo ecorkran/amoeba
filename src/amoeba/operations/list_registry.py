@@ -14,11 +14,18 @@ from datetime import datetime
 from amoeba.config.user_config import UserConfig
 from amoeba.operations.set_up_models import FrozenModel
 from amoeba.operations.status_machines import read_machines
-from amoeba.store.checkouts import Checkout, checkout_listing, first_checkout_on
+from amoeba.store.checkouts import checkout_listing, first_checkout_on
 from amoeba.store.errors import StoreRowError
 from amoeba.store.machines import acting_machine_id
-from amoeba.store.models import DependencyPair, Member, Program
-from amoeba.store.programs import get_member_any, list_programs, members_of, pairs_of
+from amoeba.store.memberships import programs_of
+from amoeba.store.models import Member, Program
+from amoeba.store.programs import (
+    get_member_any,
+    list_programs,
+    members_of,
+    pairs_consumed_by,
+    pairs_of,
+)
 from amoeba.store.standing import list_standing
 from amoeba.store.store import Store, Transaction
 from amoeba.store.vocabulary import ConsumedMode, RulesFrom, StandingReach
@@ -64,6 +71,8 @@ class MachinesView(FrozenModel):
 class DependencyRef(FrozenModel):
     provider: str
     consumed: ConsumedMode
+    #: The program this pair is in (267 D7).
+    program: str
 
 
 class CheckoutRow(FrozenModel):
@@ -83,7 +92,8 @@ class MemberRow(FrozenModel):
     path: str | None
     #: Whether the member has a checkout on the calling machine.
     in_context_forge: bool
-    program: str
+    #: Every program the member is in, sorted (267 D7).
+    programs: tuple[str, ...]
     rules_from: RulesFrom
     #: The stored entries for ``named``; the config's current ones for
     #: ``config_default``.
@@ -110,6 +120,8 @@ class DependencyRow(FrozenModel):
     consumer_id: str
     consumer_name: str
     consumed: ConsumedMode
+    #: The program this pair is in (267 D7).
+    program: str
 
 
 class DependenciesView(FrozenModel):
@@ -184,56 +196,43 @@ def programs_view(
 def members_view(
     store: Store, config: UserConfig, *, program: str | None
 ) -> MembersView:
-    """Each active member with its name, origin, checkouts and settings."""
-    rows: list[MemberRow] = []
+    """Each active member once, with its name, origin, checkouts and settings: by
+    program in id order, then by member id (267 D7). ``program`` keeps the members in
+    it, each with all its programs."""
+    rows: dict[str, MemberRow] = {}
     for entry in _programs(store, program):
         with store.read() as transaction:
-            members = members_of(transaction, entry.program_id)
-            pairs = pairs_of(transaction, entry.program_id)
-            machine_id = acting_machine_id(transaction)
-            for member in members:
-                listing = checkout_listing(transaction, member.project_id)
-                here = first_checkout_on(transaction, member.project_id, machine_id)
-                rows.append(
-                    _member_row(
-                        member,
-                        entry.program_id,
-                        pairs,
-                        config,
-                        listing,
-                        here,
-                        wake_command_of(transaction, member.project_id),
-                    )
-                )
-    return MembersView(members=tuple(rows))
+            for member in members_of(transaction, entry.program_id):
+                if member.project_id not in rows:
+                    rows[member.project_id] = _member_row(transaction, member, config)
+    return MembersView(members=tuple(rows.values()))
 
 
-def _member_row(  # noqa: PLR0913 - one row's inputs, all read in one transaction
-    member: Member,
-    program_id: str,
-    pairs: tuple[DependencyPair, ...],
-    config: UserConfig,
-    listing: tuple[tuple[Checkout, str], ...],
-    here: Checkout | None,
-    wake_command: str | None,
+def _member_row(
+    transaction: Transaction, member: Member, config: UserConfig
 ) -> MemberRow:
     settings = member.settings
     default = settings.rules_from is RulesFrom.CONFIG_DEFAULT
+    machine_id = acting_machine_id(transaction)
+    here = first_checkout_on(transaction, settings.project_id, machine_id)
     return MemberRow(
         project_id=settings.project_id,
         name=member.name,
         path=None if here is None else here.path,
         in_context_forge=here is not None,
-        program=program_id,
+        programs=programs_of(transaction, settings.project_id),
         rules_from=settings.rules_from,
         rules_paths=config.default_rules_paths if default else settings.rules_paths,
         authorize_allow=settings.authorize_allow,
         authorize_deny=settings.authorize_deny,
-        wake_command=wake_command,
+        wake_command=wake_command_of(transaction, settings.project_id),
         depends_on=tuple(
-            DependencyRef(provider=pair.provider_id, consumed=pair.consumed)
-            for pair in pairs
-            if pair.consumer_id == settings.project_id
+            DependencyRef(
+                provider=pair.provider_id,
+                consumed=pair.consumed,
+                program=pair.program_id,
+            )
+            for pair in pairs_consumed_by(transaction, settings.project_id)
         ),
         origin=member.origin,
         checkouts=tuple(
@@ -243,7 +242,7 @@ def _member_row(  # noqa: PLR0913 - one row's inputs, all read in one transactio
                 cf_project_id=checkout.cf_project_id,
                 wake_command=checkout.wake_command,
             )
-            for checkout, machine in listing
+            for checkout, machine in checkout_listing(transaction, settings.project_id)
         ),
     )
 
@@ -261,6 +260,7 @@ def dependencies_view(store: Store, *, program: str | None) -> DependenciesView:
                     consumer_id=pair.consumer_id,
                     consumer_name=_name_in(transaction, pair.consumer_id),
                     consumed=pair.consumed,
+                    program=pair.program_id,
                 )
                 for pair in pairs
             )

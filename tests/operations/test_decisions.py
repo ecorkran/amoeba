@@ -103,7 +103,7 @@ def test_program_narrows_the_listing_and_gives_no_read_through(
     result = _run(store, {"program": TOOLS})
 
     assert [record.seq for record in result.records] == [seqs[1]]
-    assert {record.program for record in result.records} == {TOOLS}
+    assert {record.programs for record in result.records} == {(TOOLS,)}
     assert result.read_through is None
 
 
@@ -148,7 +148,7 @@ def test_an_automatic_record_names_its_passages_check_and_resume(
     assert record.answered_by is AnsweredBy.ANSWERER
     assert record.member.id == CORE
     assert record.member.name == "core-name"
-    assert record.program == TRADING
+    assert record.programs == (TRADING,)
     assert record.run_id == FIRST.run_id
     assert record.paused_at == FIRST.paused_at
     assert record.slice_label == "223 pause-handling"

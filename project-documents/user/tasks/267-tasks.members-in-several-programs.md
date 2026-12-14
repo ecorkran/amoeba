@@ -166,7 +166,7 @@ The new behavior is tested in `tests/operations/test_membership_reads.py` (the w
   - [x] `ProviderPair` gains `programs`; its releases are read once, with the merged mode. The text of `changes` does not change. `release_note_recipients` returns each consumer once
   - [x] `docs/cli-contract.md`: `programs` in the `changes` result and in a `depends_on` entry of an `add` or `rm` result
   - [x] Tests: a member in two programs sees a report from a provider in each; two members that share two programs with the pair in both, `from_release` in one and `from_source` in the other: the provider is listed once with `from_source` and both programs, the working directory's `depends_on` says the same, and one release note is written
-  - Note: the helper is `operations/merged_pairs.py` (added to the design's component table). The `depends_on` test goes through `member_state`, which `working_directory_of` calls: its `program` field still refuses a member in two programs until 4.1, which moves the test onto `working_directory_of`.
+  - Note: the helper is `operations/merged_pairs.py` (added to the design's component table). The `depends_on` test reads `working_directory_of` (moved onto it in 4.1, which gave that result `programs`).
 
 - [x] **3.3 `pause_sources` returns every program**
   - [x] `steps/models_pause.py`: a step model with `program`, `members` and `concept_checkout`; `PauseSourcesReply` has `programs`, a tuple of it in program id order, and loses the three single fields. `steps/sources.py` builds one entry per `programs_of`
@@ -188,34 +188,39 @@ The new behavior is tested in `tests/operations/test_membership_reads.py` (the w
 
 ## 4. Results and views (D7; effort 4)
 
-- [ ] **4.1 The result fields**
-  - [ ] Rename `program` to `programs: tuple[str, ...]`, sorted, keeping each field's position: `HereEntry` (empty for a directory that is no member), `MemberRow`, `WorkingDirectoryMember`, `DecisionsRecord`, `SettledEntry`, `ClosedNowEntry`. Each holds every program the member's rows name, not only those in scope
-  - [ ] `DependencyRef` and `DependencyRow` gain `program`, as their last field. `ProgramStatus`, `ProgramRow`, `StandingRow` and `to_program` do not change
-  - [ ] `members_view`: one row per member, in today's order (programs in id order, then members by id; a member already listed is skipped). `depends_on` is every pair of the member, each with its program. `--program` keeps the members in that program, with all their programs
-  - [ ] Bare `list` keeps a row when any of its programs is in scope. `status` lists a member under each of its programs in scope; `closed_now` has one entry per question
-  - [ ] Delete the `sole_program` uses these fields had
+- [x] **4.1 The result fields**
+  - [x] Rename `program` to `programs: tuple[str, ...]`, sorted, keeping each field's position: `HereEntry` (empty for a directory that is no member), `MemberRow`, `WorkingDirectoryMember`, `DecisionsRecord`, `SettledEntry`, `ClosedNowEntry`. Each holds every program the member's rows name, not only those in scope
+  - [x] `DependencyRef` and `DependencyRow` gain `program`, as their last field. `ProgramStatus`, `ProgramRow`, `StandingRow` and `to_program` do not change
+  - [x] `members_view`: one row per member, in today's order (programs in id order, then members by id; a member already listed is skipped). `depends_on` is every pair of the member, each with its program. `--program` keeps the members in that program, with all their programs
+  - [x] Bare `list` keeps a row when any of its programs is in scope. `status` lists a member under each of its programs in scope; `closed_now` has one entry per question
+  - [x] Delete the `sole_program` uses these fields had
 
-- [ ] **4.2 Field tests**
-  - [ ] With a member in two programs: `status` from its checkout covers both and lists it under each with the same runs, questions and sessions; `--program` narrows to one; `here.programs` has both
-  - [ ] `list members` has it once with both programs, with and without `--program`; `list programs` has it under each; bare `list` from its checkout has the members of both, each once
-  - [ ] `decisions --program P` lists its answers with both programs; a removed member's answer has the programs its rows name; a closure appears once in `closed_now` with both
+- [x] **4.2 Field tests**
+  - [x] With a member in two programs: `status` from its checkout covers both and lists it under each with the same runs, questions and sessions; `--program` narrows to one; `here.programs` has both
+  - [x] `list members` has it once with both programs, with and without `--program`; `list programs` has it under each; bare `list` from its checkout has the members of both, each once
+  - [x] `decisions --program P` lists its answers with both programs; a removed member's answer has the programs its rows name; a closure appears once in `closed_now` with both
+  - Note: the field tests are in `test_membership_views.py`.
 
-- [ ] **4.3 The text**
-  - [ ] `here.py`: the line of D7, plural with several programs, unchanged with one. `registry.py`: the members table's column is `Programs`, the ids joined with `, `
-  - [ ] The dependencies table gains a `Program` column when its rows are in more than one program, so a store with one program prints what it does today
-  - [ ] `scope.py`, `listing.py`, `dispatch.py` and `table.py` change only if a test shows they must: the status tables already print one row per program entry
+- [x] **4.3 The text**
+  - [x] `here.py`: the line of D7, plural with several programs, unchanged with one. `registry.py`: the members table's column is `Programs`, the ids joined with `, `
+  - [x] The dependencies table gains a `Program` column when its rows are in more than one program, so a store with one program prints what it does today
+  - [x] `scope.py`, `listing.py`, `dispatch.py` and `table.py` change only if a test shows they must: the status tables already print one row per program entry
+  - Note: `scope.py`, `waiting.py` and `waking.py` changed: the status text's blocks are not tables, so a shared member's two blocks read the same. Their heading names the program (design D7 updated). `listing.py`, `dispatch.py` and `table.py` did not change.
 
-- [ ] **4.4 Text tests** (`tests/cli/render/`)
-  - [ ] The `Here` line with one program and with two. The members table matches the design's UI example. The dependencies table with pairs in one program (no `Program` column) and in two
-  - [ ] `status` with a member in two programs: its session, and a question waiting on you, is one row under each, with the program in the Program column
+- [x] **4.4 Text tests** (`tests/cli/render/`)
+  - [x] The `Here` line with one program and with two. The members table matches the design's UI example. The dependencies table with pairs in one program (no `Program` column) and in two
+  - [x] `status` with a member in two programs: its session, and a question waiting on you, is one row under each, with the program in the Program column
+  - Note: tests in `tests/cli/render/test_memberships.py`. A question waiting on you is a block, so the program is in its heading rather than a column.
 
-- [ ] **4.5 The captured 269 documents**
-  - [ ] Run `uv run python tests/readable_baseline.py`, then read `git diff tests/fixtures/before_269`. The only differences may be the D7 fields and the door version values. Anything else is a defect to fix in the code, not in the capture
-  - [ ] `tests/test_json_unchanged_269.py`: `CAPTURED_DOOR_VERSION` goes from 4 to 6, with the new capture and not before it. Its docstring and `readable_baseline.py`'s say the files were captured again in slice 267 and why
-  - [ ] Success: the test passes; the differences found are listed under this task
+- [x] **4.5 The captured 269 documents**
+  - [x] Run `uv run python tests/readable_baseline.py`, then read `git diff tests/fixtures/before_269`. The only differences may be the D7 fields and the door version values. Anything else is a defect to fix in the code, not in the capture
+  - [x] `tests/test_json_unchanged_269.py`: `CAPTURED_DOOR_VERSION` goes from 4 to 6, with the new capture and not before it. Its docstring and `readable_baseline.py`'s say the files were captured again in slice 267 and why
+  - [x] Success: the test passes; the differences found are listed under this task
+  - Differences found: `here.program: null` → `here.programs: []` and a member's `program` → `programs` (`list members`, `status`); `program` added to each `depends_on` entry and each `list dependencies` row; `door_version` and `hub_door_version` 4 → 6 (the capture was at 4, and it has been 5 since before this slice). Nothing else.
 
-- [ ] **4.6 `docs/cli-contract.md`**: the renamed and added fields in the `list`, `status` and `decisions` sections and in `add`'s `working_directory`; the scope of `status` and bare `list` from a member's checkout (every program it is in); the `Here` line; the `Programs` and `Program` columns; and that counts are per program, so adding them up counts a shared member's items once for each
-  - [ ] `grep -rnE "\"program\"|\.program\b" tests/live`: these tests are not in the default run, so update any that reads a renamed field
+- [x] **4.6 `docs/cli-contract.md`**: the renamed and added fields in the `list`, `status` and `decisions` sections and in `add`'s `working_directory`; the scope of `status` and bare `list` from a member's checkout (every program it is in); the `Here` line; the `Programs` and `Program` columns; and that counts are per program, so adding them up counts a shared member's items once for each
+  - [x] `grep -rnE "\"program\"|\.program\b" tests/live`: these tests are not in the default run, so update any that reads a renamed field
+  - Note: the live tests read `program` from a `SetUpResult` and a status `ProgramStatus` only, which did not change.
 
 **Commit**: `feat: show every program a member is in`
 

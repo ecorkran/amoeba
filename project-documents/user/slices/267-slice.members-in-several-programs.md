@@ -94,7 +94,7 @@ No new package. SQLite's own table rebuild is enough.
 | Store | new `store/memberships.py` and `store/sql_memberships.py`; `store/programs.py`, `store/sql.py`, `store/models.py`, `store/standing.py`, `store/sql_standing.py`, `store/decisions.py`, `store/settled.py` | D3. |
 | Registration | `operations/add.py`, `add_member.py`, `rm.py`, `set_up.py`, `set_up_models.py`, `set_up_resolve.py`, `set_up_checks.py`, `set_up_remove.py`, `set_up_remove_resolve.py`, `set_up_state.py` | D4, D5. |
 | Reads | `operations/send_note.py`, `changes.py`, `release_notes.py`, `standing_fit.py`, `steps/sources.py`, `steps/models_pause.py`, `pause_context.py`, `program_sources.py`, `reject_codes.py`, new `merged_pairs.py`, `answering/passages.py`, `answering/answering.yaml` | D6. |
-| Views | `operations/status.py`, `status_models.py`, `status_closed.py`, `list_view.py`, `list_registry.py`, `decisions.py`, `decisions_models.py`; `cli/render/here.py`, `scope.py`, `registry.py`, `registration.py`, `listing.py`, `dispatch.py`, `table.py` | D7. |
+| Views | `operations/status.py`, `status_models.py`, `status_closed.py`, `list_view.py`, `list_registry.py`, `decisions.py`, `decisions_models.py`; `cli/render/here.py`, `scope.py`, `registry.py`, `registration.py`, `listing.py`, `dispatch.py`, `table.py`, `waiting.py`, `waking.py` | D7. |
 | Door | `wire/times.py` | D8. |
 
 The table is the inventory: every file under `src/amoeba` that reads a member's program or renders it.
@@ -235,7 +235,7 @@ Every result field that gave a member's one program becomes `programs`, a list s
 | `DependencyState` (`depends_on` in an `add` or `rm` result) | one per pair | one per provider, `programs` added |
 
 - **Scope.** `status` and bare `list` in a member's checkout cover every program the member is in. `--program` narrows as today.
-- **`status`,** in `-j` and in text, keeps the per-program grouping it has. A member in two programs in scope is listed under each, with the same runs, questions, messages and sessions under each. In the text tables that is one row per program, with the program in the Program column (269 D2). Counts are per program, so a consumer that sums across programs counts such a member's items once for each.
+- **`status`,** in `-j` and in text, keeps the per-program grouping it has. A member in two programs in scope is listed under each, with the same runs, questions, messages and sessions under each. In the text tables that is one row per program, with the program in the Program column (269 D2). The sections that are blocks and not tables (waiting on you, paused and not handled, waking) repeat a shared member's block under each program, and its heading then names the program (`linter · tools · <run> · <age>`); a member listed under one program has the heading it has today. Counts are per program, so a consumer that sums across programs counts such a member's items once for each.
 - **Here line:** `Here: linter, a member of programs tools, trading`. With one program it reads as today.
 - **`list members`** and bare `list` print one row per member, and the Programs column holds all of its programs, as the plan asks. `--program` keeps the members in that program; a kept row still shows all of the member's programs. This is the column 269 left to this slice.
 - **`list dependencies`** gains a Program column when it covers several programs.

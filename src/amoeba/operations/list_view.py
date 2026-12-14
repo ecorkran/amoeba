@@ -43,7 +43,6 @@ from amoeba.operations.set_up_models import FrozenModel
 from amoeba.operations.status import ScopeRejected, here_entry, resolve_scope
 from amoeba.operations.status_models import HereEntry, StatusOutcome, StatusResult
 from amoeba.store.errors import StoreRowError
-from amoeba.store.memberships import sole_program
 from amoeba.store.programs import get_member_any
 from amoeba.store.settled import SettledQuestion, settled_since
 from amoeba.store.store import Store, Transaction
@@ -94,7 +93,8 @@ class ListRequest(FrozenModel):
 class SettledEntry(FrozenModel):
     """A question that settled recently, for the PM's own review."""
 
-    program: str
+    #: Every program the member's rows name, sorted (267 D7).
+    programs: tuple[str, ...]
     member_id: str
     #: Null when Context Forge no longer lists the member.
     member_name: str | None
@@ -209,7 +209,9 @@ def _default_view(
         outcome=StatusOutcome.LISTED,
         here=here_entry(store, here),
         programs=programs,
-        members=tuple(row for row in rows if row.program in programs),
+        members=tuple(
+            row for row in rows if not set(programs).isdisjoint(row.programs)
+        ),
         settled=_settled(store, config, request.program, clock())
         if request.all
         else None,
@@ -257,7 +259,7 @@ def _in_scope(item: SettledQuestion, program: str | None) -> bool:
 
 def _entry(item: SettledQuestion, names: Mapping[str, str]) -> SettledEntry:
     return SettledEntry(
-        program=sole_program(item.programs),
+        programs=item.programs,
         member_id=item.member_id,
         member_name=names[item.member_id],
         run_id=item.key.run_id,

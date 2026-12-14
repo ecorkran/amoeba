@@ -13,7 +13,13 @@ from datetime import datetime
 from typing import Final
 
 from amoeba.cli.render.scope import StatusScope
-from amoeba.cli.render.text import TIME_FORMAT, command_line, how_long, indented
+from amoeba.cli.render.text import (
+    SEPARATOR,
+    TIME_FORMAT,
+    command_line,
+    how_long,
+    indented,
+)
 from amoeba.operations.status_models import (
     WakeLastProblem,
     WakeRunning,
@@ -35,7 +41,7 @@ def waking_section(scope: StatusScope, now: datetime) -> list[str]:
     for placed in scope.members:
         if placed.status.wake is None:
             continue
-        lines.append(indented(placed.status.member.name))
+        lines.append(indented(SEPARATOR.join(scope.block_member(placed))))
         lines.extend(_member_lines(placed.status.wake, now))
     return [scope.title(WAKING), *lines] if lines else []
 

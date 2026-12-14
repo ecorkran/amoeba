@@ -142,7 +142,7 @@ def test_a_member_checkout_lists_its_program_and_that_programs_members(
 
     assert view.outcome is StatusOutcome.LISTED
     assert view.here.kind is HereKind.MEMBER
-    assert (view.here.member, view.here.program) == ("core-name", TRADING)
+    assert (view.here.member, view.here.programs) == ("core-name", (TRADING,))
     assert view.programs == (TRADING,)
     assert [row.project_id for row in view.members] == [CORE]
     assert view.settled is None
@@ -189,7 +189,7 @@ def test_the_document_has_settled_only_with_all_and_keeps_a_null_here(
     assert document["here"] == {
         "kind": "not_a_project",
         "member": None,
-        "program": None,
+        "programs": [],
     }
 
 
@@ -212,9 +212,9 @@ def test_settled_in_a_member_checkout_holds_every_programs_questions(
     narrowed = _default(store, tmp_path, {"all": True, "program": TOOLS}, CORE_CHECKOUT)
 
     assert everywhere.settled is not None
-    assert {entry.program for entry in everywhere.settled} == {TRADING, TOOLS}
+    assert {entry.programs for entry in everywhere.settled} == {(TRADING,), (TOOLS,)}
     assert narrowed.settled is not None
-    assert [entry.program for entry in narrowed.settled] == [TOOLS]
+    assert [entry.programs for entry in narrowed.settled] == [(TOOLS,)]
 
 
 def test_settled_holds_what_ended_inside_the_window_with_names(
@@ -231,7 +231,7 @@ def test_settled_holds_what_ended_inside_the_window_with_names(
         (RECENT.run_id, ClosedReason.DISMISSED),
     ]
     assert [e.member_name for e in result.settled] == ["lint-name", "core-name"]
-    assert [e.program for e in result.settled] == [TOOLS, TRADING]
+    assert [e.programs for e in result.settled] == [(TOOLS,), (TRADING,)]
 
 
 def test_a_settled_item_older_than_the_window_is_absent(

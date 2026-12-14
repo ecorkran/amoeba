@@ -24,14 +24,18 @@ from user_configs import user_config
 from amoeba.answering.passages import PassageKind
 from amoeba.operations import standing_fit
 from amoeba.operations.deps import Deps
+from amoeba.operations.here import gather_caller
 from amoeba.operations.message_models import SendOutcome
 from amoeba.operations.message_results import SendResult
 from amoeba.operations.pause_context import PauseContext
 from amoeba.operations.reject_codes import RejectCode
-from amoeba.operations.set_up_models import DependencyState
-from amoeba.operations.set_up_state import member_state
+from amoeba.operations.set_up_models import (
+    DependencyState,
+    WorkingDirectoryMember,
+)
+from amoeba.operations.set_up_state import working_directory_of
 from amoeba.store.memberships import leave_program
-from amoeba.store.programs import get_member_any, pairs_consumed_by, upsert_program
+from amoeba.store.programs import upsert_program
 from amoeba.store.standing import give_standing
 from amoeba.store.store import Store, Transaction
 from amoeba.store.vocabulary import ConsumedMode, StandingReach
@@ -252,12 +256,15 @@ def test_a_pair_in_two_programs_writes_one_release_note(
     assert notified(released) == [SOURCE_CONSUMER]
 
 
-def test_a_member_depends_on_each_provider_once(released: Store) -> None:
+def test_the_working_directory_depends_on_each_provider_once(
+    released: Store, released_deps: Deps
+) -> None:
+    here = gather_caller(SOURCE_CONSUMER_DIR, released_deps.cf_run)
     with released.read() as transaction:
-        member = get_member_any(transaction, SOURCE_CONSUMER)
-        assert member is not None
-        state = member_state(member, pairs_consumed_by(transaction, SOURCE_CONSUMER))
-    assert state.depends_on == (
+        found = working_directory_of(transaction, here)
+    assert isinstance(found, WorkingDirectoryMember)
+    assert found.programs == (PROGRAM, SECOND)
+    assert found.member.depends_on == (
         DependencyState(
             provider=OTHER_PROVIDER,
             consumed=ConsumedMode.FROM_SOURCE,

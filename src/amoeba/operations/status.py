@@ -69,7 +69,7 @@ from amoeba.operations.wake_status import read_member_wakes
 from amoeba.store.checkouts import checkouts_on_machine
 from amoeba.store.errors import StoreRowError
 from amoeba.store.machines import acting_machine_id, machines_called
-from amoeba.store.memberships import programs_of, sole_program
+from amoeba.store.memberships import programs_of
 from amoeba.store.models import Member
 from amoeba.store.programs import get_program, list_programs, members_of
 from amoeba.store.question_closing import sweep_candidates_on_machine
@@ -156,7 +156,7 @@ def here_entry(store: Store, here: HereCaller | HereNotAProject) -> HereEntry:
                 return HereEntry(
                     kind=HereKind.MEMBER,
                     member=resolved.name,
-                    program=sole_program(programs_of(transaction, resolved.project_id)),
+                    programs=programs_of(transaction, resolved.project_id),
                 )
 
 
@@ -235,15 +235,13 @@ def status(
         open_rows = open_questions(transaction, list(members))
         machines = machines_called(transaction)
         calling_machine = acting_machine_id(transaction)
+        member_programs = {each: programs_of(transaction, each) for each in members}
     waiting = waiting_entries(open_rows, standing, machines, calling_machine)
     messages = read_member_messages(store, members, clock())
     sessions = read_member_sessions(
         store, members, clock(), config.session_stale_seconds, door_version
     )
     wakes = read_member_wakes(store, members, clock(), config, door_version)
-    program_of = {
-        m.project_id: entry.program_id for entry in scope for m in entry.members
-    }
     return StatusResult(
         outcome=StatusOutcome.LISTED,
         here=here_entry(store, here),
@@ -257,7 +255,7 @@ def status(
             for entry in scope
         ),
         unplaced_runs=placement.unplaced,
-        closed_now=closed_now_entries(swept, program_of, names),
+        closed_now=closed_now_entries(swept, member_programs, names),
         sweep_problem=joined(message_problem, report_problem, swept.problem),
         file_problems=file_problems(runs, with_calls.problems, ()),
         hub_door_version=door_version,

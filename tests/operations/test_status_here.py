@@ -45,7 +45,7 @@ def test_a_members_checkout_names_the_member_and_its_program(
 
     assert result.here is not None
     assert result.here.kind is HereKind.MEMBER
-    assert result.here.program == TRADING
+    assert result.here.programs == (TRADING,)
     assert result.here.member is not None
 
 
@@ -67,7 +67,7 @@ def test_a_directory_outside_every_project_says_so(
     ("entry", "expected"),
     [
         (
-            HereEntry(kind=HereKind.MEMBER, member="core", program="trading"),
+            HereEntry(kind=HereKind.MEMBER, member="core", programs=("trading",)),
             "Here: core, a member of program trading",
         ),
         (

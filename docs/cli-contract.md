@@ -202,7 +202,8 @@ and `working_directory` (informational, or null for a malformed request). Exit 1
 A member's `depends_on`, in `program` and in `working_directory`, has one
 `{provider, consumed, programs}` per provider: `programs` are the programs that hold the
 pair, sorted (the one program under `program`), and `consumed` is `from_source` when any
-of them is.
+of them is. `working_directory`, for a member, is `{member, programs}`: the member as
+stored and every program it is in, sorted.
 
 Each problem has a `code`, a `detail` naming the field at fault, and `open_questions` (empty except for `member_has_open_questions`, where it lists each blocking question as `{run_id, paused_at}`). Codes: `malformed`,
 `not_a_project`, `empty_program`, `member_of_other_program`,
@@ -282,8 +283,8 @@ with none it is the default view. The MCP `list` tool takes the same as `subject
 `directory`. What needs the PM, runs, sessions, requests and waking are in `status`.
 
 **The default view** (slice 269) is the members in scope. The scope is `status`'s:
-`--program ID` is that program; with no flag, run from a member's checkout it is that
-member's program, and from anywhere else it is every program. It makes one `cf get` for
+`--program ID` is that program; with no flag, run from a member's checkout it is every
+program that member is in, and from anywhere else it is every program. It makes one `cf get` for
 the working directory and reads the store: no `sq` call, no sweep and no run report.
 Result (`DefaultListView`):
 
@@ -292,8 +293,8 @@ Result (`DefaultListView`):
 | `outcome` | `listed` |
 | `here` | what the calling directory is, as in the `status` result |
 | `programs` | the ids of the programs in scope, those with no members included |
-| `members` | the members of those programs, each as in `list members` |
-| `settled` | present only with `--all`: the questions answered or closed within `prune_after_days`, each `program`, `member_id`, `member_name`, `run_id`, `paused_at`, `question`, `ended` and `settled_at`. Only `--program` narrows it: without it, it holds every program's, even from a member's checkout |
+| `members` | the members of those programs, each once, as in `list members` |
+| `settled` | present only with `--all`: the questions answered or closed within `prune_after_days`, each `programs` (every program the member's rows name, sorted), `member_id`, `member_name`, `run_id`, `paused_at`, `question`, `ended` and `settled_at`. Only `--program` narrows it: without it, it holds every program's, even from a member's checkout |
 
 The text is the **Here** line, then the members table of `list members` (below), titled
 `Members: program <id>` or `Members: every program` for what `programs` holds (`No
@@ -313,9 +314,9 @@ left out unless `--all` is given; the row cannot be deleted (it is the target of
 records), and `add --program` refills it. The table is `Program`, `Members` and
 `Concept` (the member and its path).
 
-**`members`**: `{members: [{project_id, name, path, in_context_forge, program,
+**`members`**: `{members: [{project_id, name, path, in_context_forge, programs,
 rules_from, rules_paths, authorize_allow, authorize_deny, wake_command, depends_on:
-[{provider, consumed}], origin, checkouts: [{machine, path, cf_project_id,
+[{provider, consumed, program}], origin, checkouts: [{machine, path, cf_project_id,
 wake_command}]}]}` (slice 261). `project_id` is the member's own id (opaque) and `name`
 its name. `path` is the path of the member's first-added checkout on the calling
 machine, null when it has none there, and `in_context_forge` says whether it has one;
@@ -324,7 +325,11 @@ machine's name and the Context Forge project id that machine knows it by. `origi
 the reduced remote (`host[:port]/path`) or null. `rules_paths` is the stored entries
 for `named` rules and the config's current `default_rules_paths` for `config_default`.
 `wake_command` is the command a wake claimed on the calling machine would run, in plain
-text, or null. The table is `Member`, `Program`, `Rules` (`default`, the named entries
+text, or null. A member is one row however many programs it is in, ordered by program id
+and then member id; `programs` holds every program it is in, sorted, and `depends_on`
+every pair it consumes, each with the program the pair is in. `--program` keeps the
+members in that program, each still with all of its programs. The table is `Member`,
+`Programs` (the ids joined with `, `), `Rules` (`default`, the named entries
 or `none`), `Machines` (those with a checkout) and `Path` (this machine's checkout).
 Under it: `Default rules: <entries>` when any member reads the default rules, for each
 member named by its id the `amoeba add --project ID --name NAME` command that renames
@@ -332,7 +337,8 @@ it, and a line naming `amoeba list members -j`, which alone has the ids, origins
 and deny keys, wake commands and every checkout. A removed member is not listed.
 
 **`dependencies`**: `{dependencies: [{provider_id, provider_name, consumer_id,
-consumer_name, consumed}]}`. The table is `Provider`, `Consumer` and `Consumed`.
+consumer_name, consumed, program}]}`. The table is `Provider`, `Consumer` and `Consumed`,
+with a `Program` column when its rows are in more than one program.
 
 **`standing`**: `{standing: [{standing_id, reach, program, member, member_name,
 given_at, text, withdrawn_at, withdraw_reason}]}`, newest first (slice 230). Active
@@ -701,8 +707,8 @@ are untouched, and registering the member again does not bring them back.
 
 What is running, paused and waiting on the PM. Needs the config (for
 `answering_wait_seconds`) and `sq runs list --json`. Scope: `--program ID` is that
-program; with no flag, run from a member's checkout it is that member's program, and
-from anywhere else it is every program. A failing `cf` while finding the checkout's
+program; with no flag, run from a member's checkout it is every program that member is
+in, and from anywhere else it is every program. A failing `cf` while finding the checkout's
 project is exit 3, never a wider scope. Every member in scope is listed, even with
 nothing to show. After the result is built, the after-step (as after every call, "Work a
 machine has waiting") starts `handle-pause` for each held question whose request has
@@ -714,11 +720,11 @@ tool's are the same with and without it. Result (`StatusResult`):
 |---|---|
 | `outcome` | `listed` or `rejected` |
 | `rejection` | with `rejected`: `unknown_program` (`problems` lists the known ids) or `malformed` |
-| `here` | what the calling directory is, null when `rejected`: `{kind, member, program}`, `kind` one of `member` (with the member's name and program), `not_in_program` or `not_a_project`. The text opens with one **Here** line: `Here: <member>, a member of program <program>`, `Here: not in any program; amoeba add registers this repo` (with `amoeba add` in backticks), or `Here: not a Context Forge project` |
+| `here` | what the calling directory is, null when `rejected`: `{kind, member, programs}`, `kind` one of `member` (with the member's name and every program it is in, sorted; `programs` is empty for the other kinds), `not_in_program` or `not_a_project`. The text opens with one **Here** line: `Here: <member>, a member of program <program>` (`a member of programs <program>, <program>` for a member in several), `Here: not in any program; amoeba add registers this repo` (with `amoeba add` in backticks), or `Here: not a Context Forge project` |
 | `notice` | the quoted-data notice (`QUOTED_DATA_NOTICE`), set when any member shows a request, a rejected call, a `waiting_on_request` run or a waiting question with a `request_id`, and null otherwise: those subjects, recipients and request reasons are other agents' text |
-| `programs` | per program, `members`: each `{id, name}` with `runs`, `waiting_on_pm`, `requests`, `rejected_calls`, `sessions` and `wake` |
+| `programs` | per program, `members`: each `{id, name}` with `runs`, `waiting_on_pm`, `requests`, `rejected_calls`, `sessions` and `wake`. A member in two programs in scope is listed under each, with the same entries under each, so adding up counts across programs counts a shared member's items once for each |
 | `unplaced_runs` | paused runs no member could be found for: `run_id`, `status`, `reason`, `checkpoint_kind`, `detail` |
-| `closed_now` | what this call closed (closures made by `handle-pause` are in that call's calls-log `detail`, not here), so each automatic closure is seen once: `{program, member, run_id, paused_at, question, closed_reason, closed_detail}` for a question, and for an answer marked `not_delivered` the same with `answer_seq` and `resume_outcome` |
+| `closed_now` | what this call closed (closures made by `handle-pause` are in that call's calls-log `detail`, not here), so each automatic closure is seen once: `{programs, member, run_id, paused_at, question, closed_reason, closed_detail}` for a question, and for an answer marked `not_delivered` the same with `answer_seq` and `resume_outcome` |
 | `sweep_problem` | set when the closing, or the message sweep, could not take the store's lock; nothing was closed and the rows show as before (both texts, joined, when both fail) |
 | `file_problems` | calls-log day files that could not be read, a sentence naming how many runs of each kind were left out when the machine's runs document passed its size limit (paused runs are kept first, so the runs listed under each member are paused runs first, then the others), and entries `prune` could not remove |
 | `problems` | one line per problem when `rejected` |
@@ -742,7 +748,10 @@ four has anything), **Closed by this check**, **Requests**, **Rejected calls**, 
 sessions**, **Runs on other machines: every program**, **Waking** and, with `--all`,
 **Other runs**. A section about members ends its title with what the result covers,
 `program <id>` or `every program`, and its table has a `Program` column after `Member`
-when it covers several programs.
+when it covers several programs, with one row for each program a member is listed under.
+The blocks of **Waiting on you**, **Paused, not handled** and **Waking** repeat under
+each program too; those of a member listed under several name the program after the
+member.
 
 - **Unplaced runs** by default: each run whose lookup failed on its own lines, with
   `amoeba status` to run again, and the runs Amoeba has no record of as one count with
@@ -883,7 +892,7 @@ Result (`DecisionsResult`):
 | `outcome` | `listed` or `rejected` |
 | `rejection` | with `rejected`: `unknown_program` or `malformed` |
 | `notice` | the quoted-data notice (`QUOTED_DATA_NOTICE`), set when any record has a `request_id` and null otherwise: a request's result, reason and cited passage are another repo's text |
-| `records` | each: `seq`, `recorded_at`, `program`, `member` (`{id, name}`), `run_id`, `paused_at`, `slice_label`, `question`, `answered_by` (`answerer` or `pm`), `via` (`cli` or `mcp`, the door that carried a PM answer; null for an answer from before schema version 4 and for automatic answers), `answer`, `prior_answer_seq`, `based_on`, `resume`, `retracted_at`, `retract_reason`, `request_id` (the request a held question waited on, slice 242; null for any other question) |
+| `records` | each: `seq`, `recorded_at`, `programs` (every program the member's rows name, sorted; `--program` keeps the answers of members with a row in that program), `member` (`{id, name}`), `run_id`, `paused_at`, `slice_label`, `question`, `answered_by` (`answerer` or `pm`), `via` (`cli` or `mcp`, the door that carried a PM answer; null for an answer from before schema version 4 and for automatic answers), `answer`, `prior_answer_seq`, `based_on`, `resume`, `retracted_at`, `retract_reason`, `request_id` (the request a held question waited on, slice 242; null for any other question) |
 | `read_through` | the last listed `seq`, only when the listing started at the marker, was not narrowed and is not empty; else null. Give it to `mark-read` |
 | `marker` | the marker's value when read |
 | `problems` | one line per problem when `rejected` |

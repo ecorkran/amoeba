@@ -18,7 +18,7 @@ from amoeba.store.vocabulary import ClosedReason, RulesFrom
 
 HOME = Path("/home/nobody")
 SETTLED_AT = datetime(2026, 11, 12, 12, 0, tzinfo=UTC)
-HERE = HereEntry(kind=HereKind.MEMBER, member="core", program="trading")
+HERE = HereEntry(kind=HereKind.MEMBER, member="core", programs=("trading",))
 ROW = MemberRow(
     project_id="id-core",
     name="core",
@@ -33,7 +33,7 @@ ROW = MemberRow(
             wake_command=None,
         ),
     ),
-    program="trading",
+    programs=("trading",),
     rules_from=RulesFrom.CONFIG_DEFAULT,
     rules_paths=("CLAUDE.md",),
     authorize_allow=(),
@@ -65,7 +65,7 @@ def _text(view: DefaultListView, program: str | None = None) -> str:
 
 def _entry(**fields: object) -> SettledEntry:
     values: dict[str, object] = {
-        "program": "trading",
+        "programs": ("trading",),
         "member_id": "id-core",
         "member_name": "core",
         "run_id": "run-2",
@@ -82,9 +82,9 @@ def test_the_here_line_the_title_and_the_members_table() -> None:
         "Here: core, a member of program trading\n"
         "\n"
         "Members: program trading\n"
-        "  Member  Program  Rules    Machines  Path\n"
-        "  ──────  ───────  ───────  ────────  ──────\n"
-        "  core    trading  default  local     ~/core\n"
+        "  Member  Programs  Rules    Machines  Path\n"
+        "  ──────  ────────  ───────  ────────  ──────\n"
+        "  core    trading   default  local     ~/core\n"
         "  Default rules: CLAUDE.md\n"
         f"  {MEMBERS_IN_JSON_NOTE}\n"
     )

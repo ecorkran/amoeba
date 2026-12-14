@@ -18,5 +18,7 @@ HERE_TEXT: Final = {
 def here_line(here: HereEntry) -> str:
     """The line naming what the calling directory is."""
     if here.kind is HereKind.MEMBER:
-        return f"Here: {here.member}, a member of program {here.program}"
+        noun = "program" if len(here.programs) == 1 else "programs"
+        listed = ", ".join(here.programs)
+        return f"Here: {here.member}, a member of {noun} {listed}"
     return HERE_TEXT[here.kind]

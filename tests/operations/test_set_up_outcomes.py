@@ -219,7 +219,7 @@ def test_the_working_directory_reports_its_member_after_the_writes(
     result = _run(store, document)
 
     assert isinstance(result.working_directory, WorkingDirectoryMember)
-    assert result.working_directory.program == "demo"
+    assert result.working_directory.programs == ("demo",)
     assert result.working_directory.member.name == RECORDED_NAME
 
 

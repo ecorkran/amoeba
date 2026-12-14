@@ -26,7 +26,7 @@ from amoeba.operations.set_up_models import (
 )
 from amoeba.operations.set_up_resolve import Gathered
 from amoeba.store.machines import acting_machine_id
-from amoeba.store.memberships import programs_of, sole_program
+from amoeba.store.memberships import programs_of
 from amoeba.store.models import DependencyPair, Member
 from amoeba.store.programs import (
     get_program,
@@ -95,8 +95,9 @@ def working_directory_of(
     if isinstance(found, NotInProgram):
         return WorkingDirectoryNotInProgram(not_in_program=found.cf_id)
     state = member_state(found, pairs_consumed_by(transaction, found.project_id))
-    program = sole_program(programs_of(transaction, found.project_id))
-    return WorkingDirectoryMember(member=state, program=program)
+    return WorkingDirectoryMember(
+        member=state, programs=programs_of(transaction, found.project_id)
+    )
 
 
 def rejected(

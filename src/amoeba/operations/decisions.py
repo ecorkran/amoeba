@@ -40,7 +40,6 @@ from amoeba.operations.reject_codes import (
 from amoeba.operations.since import parse_since
 from amoeba.store.decisions import DecisionRow, answers_since, read_marker
 from amoeba.store.errors import StoreRowError
-from amoeba.store.memberships import sole_program
 from amoeba.store.programs import get_member_any
 from amoeba.store.store import Store, Transaction
 
@@ -141,7 +140,7 @@ def _record(row: DecisionRow, names: Mapping[str, str]) -> DecisionsRecord:
     return DecisionsRecord(
         seq=answer.seq,
         recorded_at=answer.recorded_at,
-        program=sole_program(row.programs),
+        programs=row.programs,
         member=MemberName(id=question.member_id, name=name),
         run_id=question.key.run_id,
         paused_at=question.key.paused_at,

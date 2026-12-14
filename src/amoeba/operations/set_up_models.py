@@ -261,7 +261,8 @@ class ProgramState(FrozenModel):
 
 class WorkingDirectoryMember(FrozenModel):
     member: MemberState
-    program: str
+    #: Every program the member is in, sorted (267 D7).
+    programs: tuple[str, ...]
 
 
 class WorkingDirectoryNotInProgram(FrozenModel):

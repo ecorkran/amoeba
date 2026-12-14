@@ -211,7 +211,7 @@ def test_the_notice_is_once_and_first() -> None:
 
 def test_the_message_sections_follow_what_this_call_closed() -> None:
     closed = ClosedNowEntry(
-        program="trading",
+        programs=("trading",),
         member=MEMBER,
         run_id="run-1",
         paused_at="2026-11-14T06:48:00+00:00",

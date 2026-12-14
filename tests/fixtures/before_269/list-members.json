@@ -5,7 +5,9 @@
       "name": "lint",
       "path": "/home/fixture/lint",
       "in_context_forge": true,
-      "program": "tools",
+      "programs": [
+        "tools"
+      ],
       "rules_from": "named",
       "rules_paths": [],
       "authorize_allow": [],
@@ -33,7 +35,9 @@
       "name": "trading-data",
       "path": "/home/fixture/data",
       "in_context_forge": true,
-      "program": "trading",
+      "programs": [
+        "trading"
+      ],
       "rules_from": "config_default",
       "rules_paths": [
         "CLAUDE.md",
@@ -58,7 +62,9 @@
       "name": "trading-ui",
       "path": "/home/fixture/ui",
       "in_context_forge": true,
-      "program": "trading",
+      "programs": [
+        "trading"
+      ],
       "rules_from": "named",
       "rules_paths": [
         "RULES.md"
@@ -69,7 +75,8 @@
       "depends_on": [
         {
           "provider": "data",
-          "consumed": "from_source"
+          "consumed": "from_source",
+          "program": "trading"
         }
       ],
       "origin": "github.com/fixture/trading-ui",
