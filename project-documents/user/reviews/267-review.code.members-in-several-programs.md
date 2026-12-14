@@ -14,9 +14,10 @@ recipeComplete: true
 status: complete
 dateCreated: 20261214
 dateUpdated: 20261214
-reviewedSha: cd332b7bbb539f21567f2515420b5981dd86e389
+reviewedSha: 8a2f999682202450908e900fd7f32aedf68255d7
 reviewedBlob: 7c31f5b409d749ada4536f3e415f96c65a4868a3
 reviewedBlobCurrent: true
+revision_number: 1
 injected:
   - key: conventions
     path: "AGENTS.md"
@@ -25,114 +26,101 @@ injected:
     whole: true
 filesRead:
   - "src/amoeba/store/migrations.py"
-  - "src/amoeba/answering/passages.py"
-  - "src/amoeba/operations/release_notes.py"
   - "src/amoeba/operations/add.py"
   - "src/amoeba/operations/set_up.py"
-  - "src/amoeba/operations/status.py"
   - "src/amoeba/operations/set_up_checks.py"
-  - "tests/test_json_unchanged_269.py"
-  - "tests/readable_baseline.py"
-  - "tests/fixtures/README.md"
-  - "src/amoeba/operations/program_sources.py"
-  - "src/amoeba/operations/rm_request.py"
+  - "src/amoeba/cli/render/commands.py"
+  - "src/amoeba/operations/send_note.py"
+  - "src/amoeba/operations/status.py"
+  - "src/amoeba/operations/set_up_remove.py"
+  - "src/amoeba/operations/set_up_resolve.py"
+  - "src/amoeba/operations/list_registry.py"
+  - "src/amoeba/cli/render/scope.py"
+  - "src/amoeba/operations/steps/sources.py"
+  - "src/amoeba/operations/reject_codes.py"
+  - "src/amoeba/operations/release_notes.py"
   - "src/amoeba/cli/render/registration.py"
-  - "src/amoeba/cli/render/waiting.py"
-  - "project-documents/user/tasks/267-tasks.members-in-several-programs.md"
+  - "src/amoeba/operations/merged_pairs.py"
+  - "src/amoeba/operations/rm_request.py"
 searches:
-  - "grep \\.program_id\\b|\\.program\\b in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep owner_id in /Users/manta/source/repos/manta/amoeba/src/amoeba/store/schema"
-  - "grep upsert_member\\(|get_pair\\(|remove_pair\\(|standing_reaching\\(|read_program_sources\\(|read_every_program\\(|ProgramRead\\(|upsert_pair\\(|apply_removal\\(|check_removal\\(|resolve_removal\\(|single_member_request\\(|member_from_row\\(|closed_now_entries\\(|build_request\\(|program_required\\(|call_program\\(|leav\u2026 in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep ^import shlex|^SEPARATOR|^from amoeba.cli.render.text import|SEPARATOR,|\\bCheckout\\b|\\bDependencyPair\\b|\\bget_program\\b|\\bfind_member_for_removal\\b in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/render/commands.py"
-  - "grep SEPARATOR in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/render/text.py"
-  - "grep \\bCheckout\\b|DependencyPair\\b|checkout_listing|first_checkout_on|wake_command_of|pairs_of\\b|pairs_consumed_by|Member\\b in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/list_registry.py"
-  - "grep sender in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/send_note.py"
-  - "list_files tests/fixtures/**/*269* in /Users/manta/source/repos/manta/amoeba"
-  - "grep BASELINE_DIR|before_269 in /Users/manta/source/repos/manta/amoeba"
-  - "list_files tests/fixtures/* in /Users/manta/source/repos/manta/amoeba"
-  - "grep fixtures in /Users/manta/source/repos/manta/amoeba/.gitignore"
-  - "list_files .gitignore in /Users/manta/source/repos/manta/amoeba"
-  - "grep RECORD_TABLES|EMPTIED_TABLES|DELETE FROM|foreign_keys in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep program_id=|def plan_member|program: str|is_new= in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/add_member.py"
-  - "grep closed_now|ClosedNowEntry|\\.programs\\b|block_member|member_headers in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/render"
-  - "grep StatusScope\\(|HereEntry\\(|WorkingDirectoryMember\\(|SettledEntry\\(|DecisionsRecord\\(|ClosedNowEntry\\(|DependencyState\\(|DependencyRef\\(|MemberRow\\( in /Users/manta/source/repos/manta/amoeba"
-  - "grep ^\\s+program= in /Users/manta/source/repos/manta/amoeba/tests/cli/render"
-  - "grep ^def (build_concept_repo|delivery_rows|seed_members|notified|release_deps|message_deps|open_message_store|rejection_rows|message_ids|send|report_release|changes|list_view|status|status_deps|waiting_then_pm|seed_programs|waiting_question|claimed_question|send_request|rm|run_set_up|project_entry|hub_h\u2026 in /Users/manta/source/repos/manta/amoeba/tests"
-  - "grep TODO|FIXME|XXX|for now|later slice|not yet|except Exception|except:|BaseException in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep clear_concept_command\\(|here_line\\(|_waiting_entry\\(|_paused_entry\\( in /Users/manta/source/repos/manta/amoeba"
-  - "list_files tests/fixtures/before_269/*.json in /Users/manta/source/repos/manta/amoeba"
-  - "grep . in /Users/manta/source/repos/manta/amoeba/tests/fixtures/before_269"
-  - "grep \"programs?\"|door_version in /Users/manta/source/repos/manta/amoeba/tests/fixtures/before_269"
-turns: 43
-promptTokens: 6035125
-cachedTokens: 5593635
-cacheWriteTokens: 441440
-completionTokens: 132254
-durationSeconds: 579.2
-costUsd: 1.191606
+  - "grep SEPARATOR\\s*[:=]|^class PlacedMember|def unknown_program_problem in /Users/manta/source/repos/manta/amoeba/src"
+  - "grep MEMBER_OF_OTHER_PROGRAM|member_of_other_program in /Users/manta/source/repos/manta/amoeba"
+  - "grep upsert_member\\(|remove_pair\\(|get_pair\\(|standing_reaching\\(|read_program_sources\\(|read_every_program\\( in /Users/manta/source/repos/manta/amoeba/src"
+  - "grep (member|stored|found|resolved|row|m|existing|target|provider|consumer)\\.program(_id)?\\b|\\bprogram_of\\[|\\.concept_checkout\\b|\\bprogram= in /Users/manta/source/repos/manta/amoeba/src"
+  - "list_files tests/fixtures/before_269*/** in /Users/manta/source/repos/manta/amoeba"
+  - "grep \"program(s)?\": in /Users/manta/source/repos/manta/amoeba/tests/fixtures/before_269"
+  - "grep door_version|\"programs\" in /Users/manta/source/repos/manta/amoeba/tests/fixtures/before_269"
+  - "grep ^from |^import |_concept_path\\(|def _read_from_asker|path =  in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/program_sources.py"
+  - "grep reregister|get_member_any|def member\\(|def for_removal|plan= in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations"
+  - "grep owner_required|owner_id\\s+INTEGER|ADD COLUMN owner_id|UPDATE members SET owner_id|backfill in /Users/manta/source/repos/manta/amoeba/src/amoeba/store/schema"
+  - "grep \\.concept_checkout|reply\\.members|reply\\.program\\b|sources\\.program\\b|sources\\.members\\b|PauseSourcesReply\\( in /Users/manta/source/repos/manta/amoeba"
+  - "grep program_required|sender_not_in_program|unknown_program|subject.*membership|memberships in /Users/manta/source/repos/manta/amoeba/docs"
+  - "grep \\bdef (find_member_for_removal|find_member|find_caller)\\b in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/caller.py"
+  - "grep working_directory in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/render"
+  - "grep resolve_removal\\(|RemovedMember\\(|ResolvedRemoval\\(|check_removal\\(|apply_removal\\(|build_request\\(|single_member_request\\(|call_program\\(|program_required\\( in /Users/manta/source/repos/manta/amoeba"
+  - "grep \\btext\\(|\\bCheckout\\b|\\bDependencyPair\\b|\\bget_program\\b|\\bpairs_of\\b|\\bmembers_of\\b|\\bStoreIntegrityError\\b|\\bget_member_any\\b|\\bfind_member_for_removal\\b|\\bget_program\\( in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+  - "grep def _decision\\(|def _settled\\(|programs=programs_of|programs=programs_of\\(transaction, member_id\\)|from_source`` when the pair is in any|working_directory=None|def _unchanged|was never a member of any|def _program_required_problems|def program_required|def test_the_size_check_of_reach_all in /Users/manta/source/repos/manta/amoeba"
+  - "grep . in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+turns: 40
+promptTokens: 6242590
+cachedTokens: 5790601
+cacheWriteTokens: 451941
+completionTokens: 94876
+durationSeconds: 440.1
+costUsd: 1.12163
 runId: run-20261214-p6-4d548e1b
 squadronVersion: 0.25.12
 findings:
   - id: F001
     severity: concern
     category: correctness
-    summary: "Refusing to leave a program tells the user to remove the member"
-    location: "src/amoeba/cli/render/registration.py:176"
+    summary: "`_write_member` marks a re-registered member as \"joined\" using a stale `stored` check"
+    location: "src/amoeba/operations/set_up.py#_write_member"
   - id: F002
     severity: concern
-    category: consistency-rot
-    summary: "`rm` reports an unknown program with a different code than `set_up`"
-    location: "src/amoeba/operations/rm_request.py:57"
+    category: correctness
+    summary: "`member_removed` ordering in `_program_problems` builds `members_after` with an operator-precedence-dependent expression"
+    location: "src/amoeba/operations/set_up_checks.py#_program_problems"
   - id: F003
     severity: concern
-    category: type-contract-debt
-    summary: "`ProgramRead.concept_checkout` defaults to `None`, which the field defines as a problem"
-    location: "src/amoeba/operations/program_sources.py:123"
+    category: correctness
+    summary: "Schema migration 017 rebuilds `members` and `dependency_pairs` while foreign keys are on"
+    location: "src/amoeba/store/schema/017_memberships.sql"
   - id: F004
-    severity: concern
-    category: correctness
-    summary: "`clear_concept_command` now calls `shlex.quote`, and the import is not visible in the diff"
-    location: "src/amoeba/cli/render/commands.py:70"
-  - id: F005
-    severity: concern
-    category: correctness
-    summary: "`SetUpProblemCode.MEMBER_OF_OTHER_PROGRAM` was removed; remaining references are unverified"
-    location: "src/amoeba/operations/set_up_models.py"
-  - id: F006
-    severity: pass
-    category: correctness
-    summary: "Migration 017's table rebuilds run with foreign keys off"
-    location: "src/amoeba/store/migrations.py:138"
-  - id: F007
-    severity: pass
-    category: correctness
-    summary: "Changed signatures have no stale callers"
-    location: "src/amoeba/store/programs.py#upsert_member"
-  - id: F008
-    severity: pass
-    category: test-debt
-    summary: "The 269 baseline fixtures were recaptured for the new keys"
-    location: "tests/fixtures/before_269/list-members.json"
-  - id: F009
-    severity: note
-    category: performance-resource
-    summary: "Two list reads query programs once per row"
-    location: "src/amoeba/store/decisions.py#_decision"
-  - id: F010
     severity: note
     category: consistency-rot
-    summary: "Migration 017 creates the memberships owner trigger before its copy"
-    location: "src/amoeba/store/schema/017_memberships.sql:23-30"
-  - id: F011
+    summary: "Unchanged `rm` result drops the working directory"
+    location: "src/amoeba/operations/rm_request.py:177"
+  - id: F005
     severity: note
+    category: architectural-decay
+    summary: "Same refusal worded two ways in two places"
+    location: "src/amoeba/operations/set_up_checks.py:65"
+  - id: F006
+    severity: note
+    category: architectural-decay
+    summary: "`set_up_resolve.py` is over the file-size guideline"
+    location: "src/amoeba/operations/set_up_resolve.py:256"
+  - id: F007
+    severity: note
+    category: test-debt
+    summary: "Test pins the call shape of `standing_reaching`, not the size result"
+    location: "tests/operations/test_membership_reads.py:318"
+  - id: F008
+    severity: pass
     category: correctness
-    summary: "`ProgramEntry(Protocol)` needs `Protocol` in scope"
-    location: "src/amoeba/operations/program_sources.py"
-  - id: F012
+    summary: "Migration 017 is safe with the foreign-key rebuilds"
+    location: "src/amoeba/store/migrations.py#migrate"
+  - id: F009
     severity: note
-    category: other
-    summary: "Verification scope"
-    location: "unverified"
+    category: architectural-decay
+    summary: "Several diff hunks are long, and some functions exceed the ~50-line guideline"
+    location: "src/amoeba/operations/rm_request.py#build_request"
+  - id: F010
+    severity: note
+    category: documentation-drift
+    summary: "Two comments and one docstring contain wording that differs from the code"
+    location: "src/amoeba/operations/set_up_remove.py#_concept_problems"
 ---
 
 # Review: code — slice 267
@@ -146,87 +134,82 @@ Recipe `haiku-line-pass`; complete: yes.
 
 | Stage | Kind | Alias | Answering model | Outcome | Findings | Cost |
 |---|---|---|---|---|---|---|
-| review haiku-xhigh | review | haiku-xhigh | claude-haiku-5-5 | ok | 8 findings | $0.8652 |
-| review haiku | review | haiku | claude-haiku-5-5 | ok | 4 findings | $0.3259 |
-| dedupe haiku | dedupe | haiku | claude-haiku-5-5 | ok | 5 → 5 findings | $0.0005 |
+| review haiku-xhigh | review | haiku-xhigh | claude-haiku-5-5 | ok | 7 findings | $0.8899 |
+| review haiku | review | haiku | claude-haiku-5-5 | ok | 5 findings | $0.2317 |
+| dedupe haiku | dedupe | haiku | — | ok | no call | — |
+
+### Not gating
+
+| Reviewer | Category | Severity | Location | Title |
+|---|---|---|---|---|
+| haiku-xhigh | performance-resource | CONCERN | src/amoeba/store/decisions.py:76-84 | Per-row `programs_of` query replaces the SQL join in decisions and settled reads |
+| haiku-xhigh | documentation-drift | CONCERN | src/amoeba/operations/set_up_models.py:248 | Public `consumed` field docs describe a rule the code does not apply |
 
 ## Findings
 
-### [CONCERN] Refusing to leave a program tells the user to remove the member
+### [CONCERN] `_write_member` marks a re-registered member as "joined" using a stale `stored` check
 
-`_rejection` shows `_concept_help` for every `CONCEPT_MEMBER_NOT_MEMBER` refusal from `rm` (lines 169–170). `_concept_help` always says "clear the concept first, then remove the member:" (line 180). The same code also fires when the member is only leaving one program (`remove.memberships`, from `set_up_remove.py`'s `_concept_problems`), where the user means `rm NAME --program P`. Following the text runs `amoeba rm --concept --program P` and then `amoeba rm NAME`, which removes the member from every program, which is broader than asked. The only render test for this, `test_removing_a_concept_member_says_to_clear_the_concept_first` in `tests/cli/render/test_registration.py`, covers whole removal, so nothing catches it. Fix: choose the closing line by whether the refusal is a whole removal or a leave, and add a render test for the leave case.
-
-Reviewer: haiku-xhigh
-
-### [CONCERN] `rm` reports an unknown program with a different code than `set_up`
-
-For `rm --concept --program TYPO` with no member or pair named, `build_request` returns `MALFORMED` (lines 57–62). The same missing program gets `UNKNOWN_PROGRAM` when members or pairs are named (`set_up_checks.check_request`, lines 137–143), and `UNKNOWN_PROGRAM` is the code this slice defines for that condition. A caller that branches on the code gets two answers for one condition. Fix: use `unknown_program_problem` and `UNKNOWN_PROGRAM` here, as `set_up_checks` does. Don't just delete the pre-check: a concept-only call would then fall through to `EMPTY_PROGRAM`. Add a test for the concept-only case.
-
-Reviewer: haiku-xhigh
-
-### [CONCERN] `ProgramRead.concept_checkout` defaults to `None`, which the field defines as a problem
-
-The field's comment says `None` means "no checkout here" and produces a `missing` problem. It defaults to `None`, and `pause_context.py` builds `ProgramRead` without it (lines 225–231), because `read_every_program` sets it per entry (line 158). Nothing reads the default today, since `read_program_sources` is only called from `read_every_program` in `src/`. But the default is a silent placeholder: a future caller that omits it gets "has no checkout on this machine" instead of an error, which breaks the rule against silent fallback values. The checkout belongs to each program entry, not to the read. Fix: remove the field from `ProgramRead` and pass it to `read_program_sources` as a required argument.
-
-Reviewer: haiku-xhigh
-
-### [CONCERN] `clear_concept_command` now calls `shlex.quote`, and the import is not visible in the diff
-
-The new body `_command(OperationName.RM, "--concept", "--program", shlex.quote(program))` needs `shlex` imported in this module. The hunk does not show the import block. If `shlex` is not already imported there, every call raises `NameError`, which breaks the rejection text for a concept refusal. The signature also changed from no arguments to `program: str`. The diff shows one caller, `_concept_help`, but other callers were not visible, and any that still call `clear_concept_command()` would raise `TypeError`.
+`joined = added and stored is not None` reads `stored` from before `upsert_member` ran. `stored` is the value read before the write, so for a returning removed member `stored` is not None (the row exists, with `removed_at` set), and the "added membership" change is reported. That matches the test `test_a_member_joins_a_program_that_is_there`. The concern is the reverse case: a brand-new member (`stored is None`) joining its first program gets no membership change line, while its `added member` line is written separately. That is intentional per the comment, but the boolean is hard to follow. Verify against the full function before relying on it, since I only see the hunk.
 
 Reviewer: haiku
 
-### [CONCERN] `SetUpProblemCode.MEMBER_OF_OTHER_PROGRAM` was removed; remaining references are unverified
+### [CONCERN] `member_removed` ordering in `_program_problems` builds `members_after` with an operator-precedence-dependent expression
 
-The enum member is deleted in this diff, and the tests that asserted it were changed. Any source file outside the diff that still refers to `MEMBER_OF_OTHER_PROGRAM` (a renderer, a wrapped-codes set, or the MCP layer) would fail at import or at runtime. I could not search for references.
-
-Reviewer: haiku
-
-### [PASS] Migration 017's table rebuilds run with foreign keys off
-
-`migrate` turns `foreign_keys` off before its immediate transaction (line 138), runs `foreign_key_check` before commit (line 143), and turns them back on in `finally`. So the `DROP TABLE members` and `DROP TABLE dependency_pairs` in 017 do not fail on child rows. The new foreign keys from `dependency_pairs` to `memberships` resolve against the unique index `memberships_by_program (program_id, member_id)`.
-
-Reviewer: haiku-xhigh
-
-### [PASS] Changed signatures have no stale callers
-
-I grepped `src/` for every signature this diff changes: `upsert_member`, `get_pair`, `remove_pair`, `standing_reaching`, `read_program_sources`, `ProgramRead`, `apply_removal`, `check_removal`, `resolve_removal`, `build_request`, `closed_now_entries`, `clear_concept_command` and `here_line`. Every call uses the new arity. No reads of the removed `Member.program_id`, `HereEntry.program`, `DecisionsRecord.program` or `SettledEntry.program` remain. The `plan` variable in `add.py` is bound on both branches (line 185).
-
-Reviewer: haiku-xhigh
-
-### [PASS] The 269 baseline fixtures were recaptured for the new keys
-
-The fixtures carry this slice's changes. Members have `programs` arrays (lines 8, 38, 65), dependency rows have `program` (`list-dependencies.json:9`), and the door version is 6 (`status.json:32`, `164`). `CAPTURED_DOOR_VERSION` in `tests/test_json_unchanged_269.py:26` matches. I did not run the test.
-
-Reviewer: haiku-xhigh
-
-### [NOTE] Two list reads query programs once per row
-
-`answers_since` calls `programs_of` for each row, and `settled_since` does the same through `_settled` in `src/amoeba/store/settled.py`. That is one extra query per answer or settled question. SQLite is in-process and result sets are small, so this is not a blocker. One query over the member ids in the result would remove it.
-
-Reviewer: haiku-xhigh
-
-### [NOTE] Migration 017 creates the memberships owner trigger before its copy
-
-The `memberships_owner_required` trigger is created before `INSERT INTO memberships ... SELECT ... FROM members`. The other rebuilds in this file create their triggers after the copy, which is the file's own pattern. If any member had a null `owner_id`, the copy would abort the migration and leave the store at schema 16. That is unlikely, because migration 011 backfilled `owner_id` for every existing member (`011_hub_and_door.sql:61–68`). Moving the trigger below the copy would make the file consistent.
-
-Reviewer: haiku-xhigh
-
-### [NOTE] `ProgramEntry(Protocol)` needs `Protocol` in scope
-
-The new class `ProgramEntry(Protocol)` depends on `from typing import Protocol`. That import is outside the shown hunks, so I could not confirm it is present.
+The expression is `frozenset(member.project_id for member in members_of(...)) - request.removal.leaving_ids | {member.project_id for member in request.members}`. In Python, `-` binds tighter than `|`, so the value is `(members - leaving) | new_members`, which is what is intended. It works, but it depends on operator precedence and no parentheses make it explicit. Add parentheses so a reader does not have to recall the precedence rule.
 
 Reviewer: haiku
 
-### [NOTE] Verification scope
+### [CONCERN] Schema migration 017 rebuilds `members` and `dependency_pairs` while foreign keys are on
 
-No tools were available. I did not read the surrounding files, the callers outside the diff, or the test fixtures they depend on. A PASS would need those checks.
+The migration drops `dependency_pairs` and `members` and renames the `_new` tables. SQLite only enforces foreign keys during that rebuild when `PRAGMA foreign_keys` is on, and `dependency_pairs` now references `memberships`, which is created earlier in the file. The migration test (`test_migration_017.py`) covers the happy path and a failing-partway case, so the rebuild is tested. I could not confirm from the diff alone that the migration runner disables foreign keys before the script, which the SQLite rename-table procedure requires. Check that the runner does this.
+
+Reviewer: haiku
+
+### [NOTE] Unchanged `rm` result drops the working directory
+
+`_unchanged` returns `working_directory=None`. Every other `set_up` result fills it with `working_directory_of(transaction, here)`, including `set_up._apply`. `build_request` never receives `here`, so `rm` of a pair in no program shows `working_directory: null` in `-j`, while its other unchanged results carry the object. Text output is unaffected: the renderer reads `working_directory` only on a rejection (`src/amoeba/cli/render/registration.py:77`). Passing `here` through would make the shape match.
+
+Reviewer: haiku-xhigh
+
+### [NOTE] Same refusal worded two ways in two places
+
+"is not and was never a member of any program" appears in `rm_request.py:150` and in `set_up_remove.py:55-64`. `PROGRAM_REQUIRED` also has two builders: `_program_required_problems` (`set_up_checks.py:65`, "a request with no program only changes registered members and removes members; add `program`") and `program_required` (`set_up_programs.py:22`, "... works on one program and ... is in ...; add --program ID"). The `add` pre-check (`add.py:209`) uses the second, so the same code reads differently depending on which check caught it. One builder per code would prevent the drift.
+
+Reviewer: haiku-xhigh
+
+### [NOTE] `set_up_resolve.py` is over the file-size guideline
+
+The file is 315 lines, past the ~300-line guideline. `_is_last_program` is a store predicate built from `get_member` and `programs_of`, so it belongs beside `programs_of` in `src/amoeba/store/memberships.py`. Moving it would bring the resolver back under the limit and let other callers reuse it.
+
+Reviewer: haiku-xhigh
+
+### [NOTE] Test pins the call shape of `standing_reaching`, not the size result
+
+`test_the_size_check_of_reach_all_measures_a_shared_member_once` monkeypatches `standing_fit.standing_reaching` and asserts the ids it was called with. That tests how `overflow` iterates, not what it decides. A test that pushes a shared member's standing answers over the limit and checks that `overflow` reports the same result as for a solo member would test behavior and survive a refactor.
+
+Reviewer: haiku-xhigh
+
+### [PASS] Migration 017 is safe with the foreign-key rebuilds
+
+`migrate` turns foreign keys off before its immediate transaction and runs `foreign_key_check` before commit, and it rolls back on any failure. So `DROP TABLE members`, which `memberships` rows reference, and the `dependency_pairs` rebuild do not trip constraints. The owner triggers that the copy relies on are safe because migration 011 backfilled `members.owner_id` before any member could lack one.
+
+Reviewer: haiku-xhigh
+
+### [NOTE] Several diff hunks are long, and some functions exceed the ~50-line guideline
+
+`rm_request.py` is a new 203-line file with several branching helpers. `set_up_remove.py` also grows past the project's file-size guidance. These are not defects, but they are the kind of growth the Code Structure rules ask to keep in check. Consider splitting the pair-resolution and concept-resolution helpers into their own module at a later point.
+
+Reviewer: haiku
+
+### [NOTE] Two comments and one docstring contain wording that differs from the code
+
+The docstring says a member removed whole "may hold no program's concept". The code refuses only when the held concept's program is not settled by this request, and it names the concept programs. The wording is close enough to mislead a reader who has not read the body. Tighten the docstring to match the check.
 
 Reviewer: haiku
 
 ### Run Digest
 
-- Response length: 6977 chars
+- Response length: 6443 chars
 - Response is newline-free: no
 - Tool calls made: not offered
 - Tool calls failed: not computed
@@ -236,10 +219,10 @@ Reviewer: haiku
 - Settings sources: not computed
 - Reasoning characters: not computed
 - Effort: backend default
-- Turns: 43
-- Tokens — prompt / cached / cache write / completion / reasoning: 6035125 / 5593635 / 441440 / 132254 / not computed
-- Duration: 579.2 s
-- Cost: $1.19
+- Turns: 40
+- Tokens — prompt / cached / cache write / completion / reasoning: 6242590 / 5790601 / 451941 / 94876 / not computed
+- Duration: 440.1 s
+- Cost: $1.12
 - `## Summary` located: not computed
 - `## Findings` located: not computed
 - Finding-shaped matches — whole response: not computed
