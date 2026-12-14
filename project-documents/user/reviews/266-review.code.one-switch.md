@@ -5,7 +5,7 @@ reviewType: code
 slice: one-switch
 projectRules: [general.md, python.md, sql.md, testing.md]
 project: amoeba
-verdict: CONCERNS
+verdict: PASS
 verdictSource: derived
 sourceDocument: project-documents/user/slices/266-slice.one-switch.md
 aiModel: haiku-line-pass
@@ -14,9 +14,10 @@ recipeComplete: true
 status: complete
 dateCreated: 20261213
 dateUpdated: 20261213
-reviewedSha: 91b6015fd61d903ab8f4bff1e9fc025a4723fbc1
-reviewedBlob: 13ac0c21525888fc3653fa0d7334f941bf505e5f
+reviewedSha: 48ef23572f7331bd2ad4efae32f498641e842e6c
+reviewedBlob: d263598f2cf25b178772f6dc1dbee34f1dbff1ee
 reviewedBlobCurrent: true
+revision_number: 1
 injected:
   - key: conventions
     path: "AGENTS.md"
@@ -24,93 +25,100 @@ injected:
     sha256: 965f3cf5607f0ae53fa41d3ab0d7963c16151c634d4de22c3e72e9e336ec3883
     whole: true
 filesRead:
-  - "src/amoeba/wiring_door.py"
-  - "src/amoeba/wiring.py"
-  - "src/amoeba/operations/store_steps.py"
-  - "src/amoeba/wiring_steps.py"
-  - "src/amoeba/store/set_aside.py"
-  - "src/amoeba/hub/backups.py"
-  - "src/amoeba/operations/adopt_local.py"
-  - "src/amoeba/cli/init_command.py"
   - "src/amoeba/operations/local_store.py"
+  - "src/amoeba/wiring_door.py"
+  - "src/amoeba/wiring_steps.py"
+  - "src/amoeba/operations/store_steps.py"
+  - "src/amoeba/wiring.py"
+  - "src/amoeba/cli/init_command.py"
+  - "src/amoeba/config/home.py"
   - "src/amoeba/wiring_pause.py"
+  - "src/amoeba/mcp/tick.py"
+  - "tests/store/relocate_support.py"
+  - "tests/operations/layout_support.py"
+  - "docs/cli-contract.md"
+  - "docs/mcp-server.md"
+  - "docs/store-contract.md"
   - "src/amoeba/mcp/server.py"
+  - "src/amoeba/operations/naming.py"
+  - "src/amoeba/hub/call_work.py"
   - "src/amoeba/cli/commands.py"
-  - "tests/mcp_server/test_tick.py"
-  - "tests/test_old_command_names_gone.py"
-  - "tests/store/test_relocate.py"
 searches:
-  - "grep backup_store|copy_store|verify_copy|compare_stores|summarize_store in /Users/manta/source/repos/manta/amoeba"
-  - "grep legacy_home|prepare_home|prepare_state_home|state_move|way_of|WAY_DOOR|WAY_LOCAL|handle_pause_locally|local_served_edges|scratch_roots|legacy-move|moved state from in /Users/manta/source/repos/manta/amoeba"
-  - "grep clock in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/deps.py"
-  - "grep isinstance\\([^)]*(Steps|DoorSteps|LocalSteps)|client_file_path\\(\\)\\.(exists|is_file)|client_file\\.(exists|is_file)\\(\\)|client_path\\.exists\\(\\) in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep \\b(state_move|state_move_store|state_move_dirs|state_move_types|prepare_state_home|prepare_home|legacy_home|way_of|WAY_DOOR|WAY_LOCAL|handle_pause_locally|local_served_edges|scratch_roots|count_rows|select_all_rows|copy_store|verify_copy|MoveHooks|MoveStep|legacy_state_home)\\b in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep ^(CLI_CONTRACT|MCP_DOC|STORE_CONTRACT|CONFIG_CONTRACT|DOCS?)\\b.*= in /Users/manta/source/repos/manta/amoeba/tests/test_contract_docs.py"
-  - "grep A machine with no hub|0\\.3\\.8 in /Users/manta/source/repos/manta/amoeba/docs"
-  - "grep handle_pause_in\\(|calls_log_dir|append_call\\( in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli"
-  - "grep os\\.path\\.(exists|isfile|isdir)|\\bexists\\(\\s*(layout\\.|client_file|client_path)|stat\\(\\) in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep PACKAGE_NAME|^version = |^name = |0\\.3\\.8|UPGRADE_COMMAND *[:=] in /Users/manta/source/repos/manta/amoeba"
-  - "grep def run\\[Request|class \\w+\\((?:.*)Steps\\b|way = |def work_waiting in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep \\\"door\\\"|\\\"local\\\"|'door'|'local' in /Users/manta/source/repos/manta/amoeba/src/amoeba/mcp"
-  - "grep log_failed_call\\(|except .*OPERATIONAL_ERRORS|except .*StoreError in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli"
-  - "grep def client_file_path|def pinned_cert_path|CLIENT_FILE_NAME\\)|client_file=|def state_layout|def count_rows in /Users/manta/source/repos/manta/amoeba"
-  - "grep f['\"]{1,3}\\s*(SELECT|UPDATE|DELETE|INSERT) in /Users/manta/source/repos/manta/amoeba/tests"
-  - "grep \\b(state_move|state_move_store|state_move_dirs|state_move_types|prepare_state_home|prepare_home|legacy_home|way_of|WAY_DOOR|WAY_LOCAL|handle_pause_locally|local_served_edges|scratch_roots|copy_store|verify_copy|compare_stores|summarize_store|MoveHooks|MoveStep|MOVE_LOCK_NAME|move_store|move_director\u2026 in /Users/manta/source/repos/manta/amoeba"
-turns: 34
-promptTokens: 2011736
-cachedTokens: 1715075
-cacheWriteTokens: 296635
-completionTokens: 105440
-durationSeconds: 450.8
-costUsd: 0.660365
+  - "grep . in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/local_store.py"
+  - "grep class StepEdges|door_version|def local_edges|UPGRADE_COMMAND\\s*[:=] in /Users/manta/source/repos/manta/amoeba/src"
+  - "grep state_move|legacy_home|prepare_home|prepare_state_home|way_of|WAY_DOOR|WAY_LOCAL|handle_pause_locally|scratch_roots|local_served_edges|copy_store|verify_copy|compare_stores|summarize_store|legacy_state_home|MOVE_LOCK|LEGACY_ASIDE|state-move in /Users/manta/source/repos/manta/amoeba"
+  - "grep state_move|legacy_home|prepare_home|prepare_state_home|way_of|WAY_DOOR|WAY_LOCAL|handle_pause_locally|scratch_roots|local_served_edges|copy_store|verify_copy|compare_stores|summarize_store|legacy_state_home|MOVE_LOCK|LEGACY_ASIDE|state-move in /Users/manta/source/repos/manta/amoeba"
+  - "grep (client_file|client_path|client_file_path\\(\\)|CLIENT_FILE|client)[\\w\\.\\(\\)]*\\.(exists|is_file)\\( in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+  - "grep ^def (_refuse_admin_on_a_client|hub_container_command|_hub_address|change_address|hub_version|open_hub_store|check_laptop|joined|refuse_local_store_if_joined)\\b in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+  - "grep outcome\\.machine|\\.machine\\b|machine_name\\(\\)|outcome\\.way|TickOutcome\\( in /Users/manta/source/repos/manta/amoeba/src/amoeba/mcp"
+  - "grep except|last_error|raise in /Users/manta/source/repos/manta/amoeba/src/amoeba/mcp/tick.py"
+  - "grep SELECT_MAX_ANSWER_SEQ|from amoeba\\.store\\.relocate import|from amoeba\\.store import sql|SIDECAR_SUFFIXES|open_read_only|backup_store|read_schema_version in /Users/manta/source/repos/manta/amoeba/src"
+  - "grep def run\\[Request: StepModel, Reply: StepModel\\] in /Users/manta/source/repos/manta/amoeba"
+  - "grep PACKAGE_NAME\\s*[:=]|def work_waiting|way\\s*[:=]\\s*Way in /Users/manta/source/repos/manta/amoeba/src"
+  - "grep PACKAGE_NAME in /Users/manta/source/repos/manta/amoeba"
+  - "grep A machine with no hub|^CLI_CONTRACT|^MCP_DOC|CLI_CONTRACT\\s*[:=]|MCP_DOC\\s*[:=] in /Users/manta/source/repos/manta/amoeba"
+  - "grep (moves? (legacy|the|state|its|old)|moved (on|at|by)|state move|legacy (store|state|home)|prepare|0\\.3\\.8|set aside|~/\\.config/amoeba) in /Users/manta/source/repos/manta/amoeba"
+  - "grep legacy-|set-aside-|\\.moving|state-move|the one exception|XDG_STATE_HOME in /Users/manta/source/repos/manta/amoeba/docs/store-contract.md"
+  - "grep Start-up|start-up|refuses|refuse|old store|before slice 228|pre-228 in /Users/manta/source/repos/manta/amoeba/docs/mcp-server.md"
+  - "grep open_state_store|refuse_hub_home|refuse_old_store|ANSWERING_DIR_NAME|\\bPath\\b in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/adopt_local.py"
+  - "grep \\bPath\\b|ANSWERING_DIR_NAME|from pathlib in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/run_gather.py"
+  - "grep self\\.path\\b|def path\\b|self\\._path\\b|def open\\(cls|def open\\( in /Users/manta/source/repos/manta/amoeba/src/amoeba/store/store.py"
+  - "grep place_served|def _dispatch|OperationName\\.DECISIONS in /Users/manta/source/repos/manta/amoeba/src/amoeba/wiring.py"
+  - "grep steps_for\\b in /Users/manta/source/repos/manta/amoeba"
+  - "grep ^\\s+[A-Z_]+ = \"[a-z_]+\" in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/names.py"
+  - "grep def cli_name|cli_name in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/names.py"
+  - "grep \\b(Door|OperationName|tick_session|SessionTickRequest|HereNotAProject|PresenceDeps|shutil|StateLayout|state_layout|ClientFile|write_client_file|seed_store|example_config_text|LastReply|SessionIdentity|AmoebaScriptMissing|FAST|Iterator|HOME_VARIABLE)\\b in /Users/manta/source/repos/manta/amoeba/tests/mcp_server/test_server_main.py"
+  - "grep \\b(Door|OperationName|tick_session|SessionTickRequest|HereNotAProject|PresenceDeps|shutil|StateLayout|state_layout|ClientFile|write_client_file|seed_store|example_config_text|LastReply|SessionIdentity|AmoebaScriptMissing|FAST|Iterator|HOME_VARIABLE|store_path|config_path)\\b in /Users/manta/source/repos/manta/amoeba/tests/mcp_server/test_server_main.py"
+  - "grep NoReturn|^from amoeba import|import wiring_steps|wiring_steps in /Users/manta/source/repos/manta/amoeba/tests/test_after_step.py"
+  - "grep def set_aside_stores|glob\\(|set-aside|SET_ASIDE|ASIDE_ in /Users/manta/source/repos/manta/amoeba/src/amoeba/store/set_aside.py"
+  - "grep WORK_REPLY_KEY|WORK_PROBLEM_REPLY_KEY in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+  - "grep with_work\\(|def work_keys_reply|STEP_CALLS|def done_work|_work_keys_for in /Users/manta/source/repos/manta/amoeba/src/amoeba/hub"
+  - "list_files tests/load/**/*.py in /Users/manta/source/repos/manta/amoeba"
+  - "grep tick|presence|steps_for|open_state_store|session_step_source in /Users/manta/source/repos/manta/amoeba/tests/load"
+  - "grep refuse_local_store_if_joined|ClientFileError|AmoebaHomeError|AFTER_STEP_ERRORS in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+  - "grep def name_members|unnamed_members\\(|if not .*unnamed|return$|project_details\\( in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/naming.py"
+  - "grep \\bmoved?\\b|the move|state move|legacy|prepare_|before any call is served|every reply in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+  - "grep handle_pause_in\\(|steps_for\\(layout|session_step_source\\(|open_state_store\\(|check_local_home\\(\\) in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+turns: 59
+promptTokens: 8108343
+cachedTokens: 7766009
+cacheWriteTokens: 342248
+completionTokens: 116962
+durationSeconds: 532.7
+costUsd: 1.039762
 runId: run-20261214-p6-ed802174
 squadronVersion: 0.25.11
 findings:
   - id: F001
-    severity: concern
-    category: consistency-rot
-    summary: "`steps_for` takes a layout but reads the way from the environment"
-    location: "src/amoeba/wiring_door.py:93"
-  - id: F002
-    severity: concern
-    category: correctness
-    summary: "The lock-file cleanup can delete a lock an old process still holds"
-    location: "src/amoeba/operations/local_store.py:105-115"
-  - id: F003
-    severity: concern
-    category: correctness
-    summary: "A pause command decides the way twice, so a client file removed mid-command gives a misleading assertion"
-    location: "src/amoeba/wiring_pause.py:85"
-  - id: F004
     severity: note
     category: documentation-drift
-    summary: "Refusing `handle-pause` writes a calls-log line, which contradicts \"nothing was changed\""
-    location: "src/amoeba/operations/local_store.py:80-84"
-  - id: F005
+    summary: "Comments and docstrings describe behaviour the code no longer has"
+    location: "src/amoeba/mcp/server.py:277"
+  - id: F002
     severity: note
-    category: architectural-decay
-    summary: "`DoorSteps.work_waiting` can only return False in production"
-    location: "src/amoeba/wiring_steps.py:123"
-  - id: F006
-    severity: note
-    category: security-hygiene
-    summary: "The test helper builds SQL with an f-string from runtime table names"
-    location: "tests/store/test_relocate.py:28"
-  - id: F007
-    severity: note
-    category: correctness
-    summary: "Removed names may still be imported elsewhere"
-    location: "unverified"
-  - id: F008
+    category: consistency-rot
+    summary: "`PACKAGE_NAME` is defined twice, and the new refusal imports one copy"
+    location: "src/amoeba/operations/local_store.py:15"
+  - id: F003
     severity: note
     category: test-debt
-    summary: "Route assertions in the one-switch test depend on code paths not shown in the diff"
-    location: "tests/hub/test_one_switch.py#test_invoke_goes_the_way_the_machine_is_on_each_call"
+    summary: "`handle_locally` takes a store it never uses"
+    location: "tests/operations/handle_rig.py#handle_locally"
+  - id: F004
+    severity: note
+    category: correctness
+    summary: "Removed imports may leave dangling references"
+    location: "unverified"
+  - id: F005
+    severity: note
+    category: correctness
+    summary: "Scan now includes a `scripts` directory that may not exist"
+    location: "tests/test_old_command_names_gone.py"
 ---
 
 # Review: code — slice 266
 
-**Verdict:** CONCERNS
+**Verdict:** PASS
 **Model:** haiku-line-pass
 
 ## Recipe
@@ -119,67 +127,60 @@ Recipe `haiku-line-pass`; complete: yes.
 
 | Stage | Kind | Alias | Answering model | Outcome | Findings | Cost |
 |---|---|---|---|---|---|---|
-| review haiku-xhigh | review | haiku-xhigh | claude-haiku-5-5 | ok | 6 findings | $0.5075 |
-| review haiku | review | haiku | claude-haiku-5-5 | ok | 3 findings | $0.1523 |
-| dedupe haiku | dedupe | haiku | claude-haiku-5-5 | ok | 4 → 3 findings | $0.0006 |
+| review haiku-xhigh | review | haiku-xhigh | claude-haiku-5-5 | ok | 4 findings | $0.9014 |
+| review haiku | review | haiku | claude-haiku-5-5 | ok | 3 findings | $0.1383 |
+| dedupe haiku | dedupe | haiku | — | ok | no call | — |
+
+### Not gating
+
+| Reviewer | Category | Severity | Location | Title |
+|---|---|---|---|---|
+| haiku-xhigh | architectural-decay | CONCERN | src/amoeba/wiring_door.py:96 | The way is decided in several places, and the local opener re-decides it from a different path source |
+| haiku | test-debt | CONCERN | tests/mcp_server/test_tick.py\#test_a_changed_way_takes_a_new_baseline_and_sends_nothing | A "changed way" test can pass without changing the way |
 
 ## Findings
 
-### [CONCERN] `steps_for` takes a layout but reads the way from the environment
+### [NOTE] Comments and docstrings describe behaviour the code no longer has
 
-`steps_for(layout, ...)` decides with `joined()` (lines 56-68), which reads `client_file_path()` and `pinned_cert_path()` from the environment (`config/home.py:198-210`). Its local branch then calls `open_state_store(layout)`, and that refusal reads `layout.client_file` (`operations/local_store.py:59`). In production the two agree, because `state_layout()` reads the same environment. For any other layout they can disagree, and `layout_under` exists to build those: its docstring says a test builds one "under its own directories". `tests/operations/handle_rig.py#handle_locally` passes such a layout to `handle_pause_in`, so the way it runs is set by the environment, not by the layout it was given. Deciding from the layout, for example with `joined_at(layout.client_file, layout.pinned_cert)` and `joined()` as the wrapper for `state_layout()`, would give one fact one source per run.
-
-Reviewer: haiku-xhigh
-
-Also raised by haiku: "`steps_for` decides "joined" from the environment, not from the layout it is given" (src/amoeba/wiring_door.py#steps_for)
-
-`steps_for(layout, ...)` chooses `DoorSteps` or `LocalSteps` by calling `joined()`. `joined()` derives its path from the process environment (`client_file_path()` and `pinned_cert_path()`), so the `layout` argument plays no part in that decision. The same `layout` is then passed to `open_state_store(layout)`, which refuses based on `layout.client_file`. Callers can build a layout that does not match the environment, and the test helper `handle_locally` in `tests/operations/handle_rig.py` does exactly that with `layout_under(home, home, None)`. In that case the steps picked and the refusal read different files. The module and the rules test both describe a single switch (D1), and this makes the switch depend on two sources. Fix: decide from `layout.client_file` and `layout.pinned_cert` (or pass the decision in explicitly), so that `steps_for` and `open_state_store` read the same path.
-
-### [CONCERN] The lock-file cleanup can delete a lock an old process still holds
-
-`_delete_leftover_move_lock` runs on every open (line 132) and unlinks `.state-move.lock` whenever it is an empty regular file. Size is the only test. The 0.3.8 move opens that file with `"a"` and never writes it, so a file that is still locked is also empty. The deleted `state_move.py` says the lock exists so that "two processes never both move directories", and it holds the lock across `move_directories`. If a new-version command unlinks the file during such a move, the next 0.3.8 mover creates a fresh file, takes the lock, and can move the same entries at the same time. `_move_entry` uses fixed `.name.moving` names, so the two movers collide. This needs a machine with legacy directories and two old processes running, so it is unlikely. Either drop the cleanup, since the file is harmless and 0.3.8 is its only writer, or take `LOCK_EX | LOCK_NB` and unlink only while holding it. `test_the_leftover_move_lock_goes_only_when_it_is_empty` does not cover a held lock.
+- `mcp/server.py:277-278` says "nothing local is moved or read". Nothing moves any more.
+- `wiring_door.py:93-94` lists only `ClientFileError` under `Raises` for `steps_for`. The local branch can also raise `LocalStoreClosedError`, `HubHomeError` and `StoreError` from `open_state_store` (`local_store.py:112-114`).
+- `wiring_steps.py:124-125` says "the hub sends the flag with every reply". The hub sets `work` only on done replies (`hub/call_work.py:125-128`, `flagged`), so refusals carry none. `DoorSteps.work_waiting` returns `False` for them, which is the intended behaviour, but the docstring does not say so.
 
 Reviewer: haiku-xhigh
 
-### [CONCERN] A pause command decides the way twice, so a client file removed mid-command gives a misleading assertion
+### [NOTE] `PACKAGE_NAME` is defined twice, and the new refusal imports one copy
 
-`handle_pause_in` picks its steps once with `steps_for` (line 51). `_door_register` then calls `route(...)` (line 85), and `route` checks `joined()` again (`src/amoeba/wiring_door.py:120`). If `amoeba leave` deletes the client file between those two checks, `route` returns `None`, and lines 86-87 raise `AssertionError("add through the door returns a set-up result")`. The message is wrong, and the user gets a crash rather than an error they can act on. The window is small. `invoke` does not have this problem: its second check, in `open_state_store`, refuses with a correct message. This is the one switch failing inside a single command. Either the register must stop re-deciding, or a `None` here should raise a `ClientFileError` that names the client file.
-
-Reviewer: haiku-xhigh
-
-### [NOTE] Refusing `handle-pause` writes a calls-log line, which contradicts "nothing was changed"
-
-`refuse_old_store` tells the user "nothing was changed". For `handle-pause`, `cli/main.py:143-144` calls `log_failed_call` on any exit-3 error, and `cli/commands.py:259-263` appends a line to the state home's calls log. `tests/cli/test_old_state_cli.py#test_every_command_refuses_an_old_store_and_makes_none` asserts that exception, so its name ("makes none") is also wrong for that command. Either word the message as "no store was changed", or rename the test to say that `handle-pause` logs its refusal.
+`config/home.py:41` and `program_version.py:13` both define `PACKAGE_NAME = "amoeba-ai"`. The duplication predates this diff, but the new refusal message adds another reader that picks `program_version`'s copy, while `cli/parser.py:30` and `config/home.py:116` use the other. Keep one definition and import it everywhere.
 
 Reviewer: haiku-xhigh
 
-### [NOTE] `DoorSteps.work_waiting` can only return False in production
+### [NOTE] `handle_locally` takes a store it never uses
 
-`_work_waiting` (lines 246-251) returns `last.work` whenever it is set, and calls `steps.work_waiting()` only when it is not. `DoorSteps.work_waiting` returns `self.last.work is True` (line 126), so once that check has passed, the method returns `False` wherever it is reached. The method exists to meet the new `Steps` protocol. Only the unit test `test_the_door_steps_work_flag_is_the_last_replys_with_no_call` exercises its `True` case. Having `_work_waiting` call `steps.work_waiting()` alone would keep the behaviour and leave one reader of `last.work`.
-
-Reviewer: haiku-xhigh
-
-### [NOTE] The test helper builds SQL with an f-string from runtime table names
-
-`_all_tables` runs `f'SELECT * FROM "{name}"'` on names read from `sqlite_master`. The project rule ("SQL composes from constants only", AGENTS.md) allows an f-string only from module-level constants. This runs on the test's own throwaway database, so the risk is nil. The diff removed `count_rows` and `select_all_rows` from `store/sql.py` for this reason, but this rewritten helper kept the pattern. Other test helpers do the same (e.g. `tests/hub/test_adopt.py:82`), so this is a repo-wide question rather than one for this diff alone.
+`handle_locally(store, ...)` reads only `store.path` and opens a new connection through `open_state_store`. That opener also runs `act_as_local` and `give_old_rows_the_machine` writes on every call. The race test `test_two_calls_racing_on_a_done_request_claim_once` (`tests/operations/test_pause_held.py`) still races two connections, so its intent survives. But the `own` store it opens is never used, and a helper that accepts a `Store` and ignores it misleads readers. Have it take the path or the layout instead.
 
 Reviewer: haiku-xhigh
 
-### [NOTE] Removed names may still be imported elsewhere
+### [NOTE] Removed imports may leave dangling references
 
-The diff removes `wiring_steps.steps_for`, `StateLayout.legacy_home`, `Deps.legacy_home`, `wiring.prepare_home`, `wiring_presence.way_of`, `wiring_pause.handle_pause_locally`, and the `operations.state_move*` modules. The changed files update every importer shown. Any module not in this diff that still uses those names will fail at import time. Run `ruff check` and the full suite, or search `src`, `tests` and `scripts` for these names, before merging.
+Several hunks remove imports that may still be used elsewhere in the same file. I could not confirm this from the diff:
+- `src/amoeba/wiring_steps.py` drops `UserConfig`, `StepEdges`, `LocalSteps` and `datetime`/`UTC`.
+- `tests/hub/test_set_aside.py` drops `JoinError`.
+- `src/amoeba/cli/init_command.py` calls `state_layout()` in a new line, but the hunk does not show it imported.
+- `src/amoeba/operations/run_gather.py` drops `ANSWERING_DIR_NAME`.
+
+Run ruff (F401/F821) or pyright to confirm.
 
 Reviewer: haiku
 
-### [NOTE] Route assertions in the one-switch test depend on code paths not shown in the diff
+### [NOTE] Scan now includes a `scripts` directory that may not exist
 
-The test counts `Way.LOCAL` only when `wiring.place_served` runs, and `Way.DOOR` only when `wiring_door.call` runs, for each `decisions` call. The diff does not show `decisions` routing through either function. Served operations are also reached through `operations.served` and `served_runners`, as the old CLI test shows. If `decisions` takes another path, `went` will be incomplete and the test may fail or pass without checking the switch. Confirm the route for `decisions`, or assert on the way through an observable that every operation passes through.
+`SCANNED` gains `"scripts"`. If the repo has no `scripts/` directory and `_files()` does not skip missing entries, the scan will fail. `_files()` is not in the diff, so I could not check how it handles a missing path.
 
 Reviewer: haiku
 
 ### Run Digest
 
-- Response length: 7614 chars
+- Response length: 3495 chars
 - Response is newline-free: no
 - Tool calls made: not offered
 - Tool calls failed: not computed
@@ -189,10 +190,10 @@ Reviewer: haiku
 - Settings sources: not computed
 - Reasoning characters: not computed
 - Effort: backend default
-- Turns: 34
-- Tokens — prompt / cached / cache write / completion / reasoning: 2011736 / 1715075 / 296635 / 105440 / not computed
-- Duration: 450.8 s
-- Cost: $0.66
+- Turns: 59
+- Tokens — prompt / cached / cache write / completion / reasoning: 8108343 / 7766009 / 342248 / 116962 / not computed
+- Duration: 532.7 s
+- Cost: $1.04
 - `## Summary` located: not computed
 - `## Findings` located: not computed
 - Finding-shaped matches — whole response: not computed
