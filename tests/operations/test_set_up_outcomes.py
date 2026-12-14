@@ -69,7 +69,7 @@ def _updated_at(store: Store) -> dict[str, datetime]:
         program = get_program(transaction, "demo")
         provider = get_member(transaction, "provider-id")
         consumer = get_member(transaction, "consumer-id")
-        pair = get_pair(transaction, "provider-id", "consumer-id")
+        pair = get_pair(transaction, "demo", "provider-id", "consumer-id")
     assert program and provider and consumer and pair
     return {
         "program": program.updated_at,
@@ -87,7 +87,12 @@ def test_a_valid_request_creates_everything_and_reports_one_line_per_row(
     assert result.outcome is SetUpOutcome.APPLIED
     assert result.problems == ()
     assert len(result.changes) == 4
-    assert row_counts(store) == {"programs": 1, "members": 2, "dependency_pairs": 1}
+    assert row_counts(store) == {
+        "programs": 1,
+        "members": 2,
+        "memberships": 2,
+        "dependency_pairs": 1,
+    }
     assert result.program is not None
     assert result.program.concept is not None
     assert result.program.concept.member == "provider-id"
@@ -214,7 +219,7 @@ def test_the_working_directory_reports_its_member_after_the_writes(
     result = _run(store, document)
 
     assert isinstance(result.working_directory, WorkingDirectoryMember)
-    assert result.working_directory.program == "demo"
+    assert result.working_directory.programs == ("demo",)
     assert result.working_directory.member.name == RECORDED_NAME
 
 

@@ -366,3 +366,48 @@ def test_add_and_rm_text_needs_no_config_on_a_joined_machine(hub: FixtureHub) ->
     assert f"added member {NAME}" in added.out
     assert "rules: default\n" in added.out
     assert removed.code == 0, removed.err
+
+
+def test_a_member_joins_and_leaves_a_program_from_either_machine(
+    hub: FixtureHub,
+) -> None:
+    (alpha, on_alpha), (beta, on_beta) = _shared(hub)
+    lib = beta.clone("lib", "https://github.com/org/lib", "cf-lib")
+    run(alpha, on_alpha, "add")
+    run(beta, on_beta, "add")
+    run(beta, lib, "add")
+
+    joined = run(alpha, on_alpha, "add", "--program", "lib")
+
+    assert joined["changes"] == [f"added membership {NAME} in program lib"]
+    assert members_seen_by(beta, lib)[NAME]["programs"] == ["lib", NAME]
+
+    left = run(beta, on_beta, "rm", NAME, "--program", "lib")
+
+    assert left["changes"] == [f"removed membership {NAME} in program lib"]
+    assert members_seen_by(alpha, on_alpha)[NAME]["programs"] == [NAME]
+
+
+def test_the_refusals_read_the_same_over_the_door_as_locally(hub: FixtureHub) -> None:
+    alpha = hub.clients[FIRST]
+    linter = alpha.clone("linter", "https://github.com/org/linter", "cf-linter")
+    lib = alpha.clone("lib", "https://github.com/org/lib", "cf-lib")
+
+    def refusals() -> tuple[object, dict[str, Any]]:
+        run(alpha, linter, "add")
+        run(alpha, lib, "add")
+        unknown = run(alpha, linter, "add", "--program", "typo", expect=1)
+        outside = run(
+            alpha, linter, "send", "--note", "--id", "note-1", "--to-program", "lib",
+            "--subject", "s", "--body", "b", expect=1,
+        )  # fmt: skip
+        return unknown["problems"], outside
+
+    over_the_door = refusals()
+    assert alpha.run_in(linter, "leave").code == 0
+    assert alpha.run_in(linter, "init").code == 0
+    locally = refusals()
+
+    assert over_the_door == locally
+    assert "unknown_program" in json.dumps(over_the_door[0])
+    assert "sender_not_in_program" in json.dumps(over_the_door[1])

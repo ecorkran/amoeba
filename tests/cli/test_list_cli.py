@@ -187,7 +187,7 @@ def test_list_members_text_and_json(tmp_path: Path) -> None:
 
     lines = text.splitlines()
     assert lines[0] == "Members: every program"
-    assert lines[1].split() == ["Member", "Program", "Rules", "Machines", "Path"]
+    assert lines[1].split() == ["Member", "Programs", "Rules", "Machines", "Path"]
     row = lines[3].split()
     assert row[:4] == [PROJECT_NAME, PROJECT_NAME, "default", "local"]
     assert "  Default rules: CLAUDE.md, AGENTS.md\n" in text
@@ -199,7 +199,7 @@ def test_list_members_text_and_json(tmp_path: Path) -> None:
         "name",
         "path",
         "in_context_forge",
-        "program",
+        "programs",
         "rules_from",
         "rules_paths",
         "authorize_allow",

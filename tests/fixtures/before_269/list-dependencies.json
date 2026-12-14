@@ -5,7 +5,8 @@
       "provider_name": "trading-data",
       "consumer_id": "ui",
       "consumer_name": "trading-ui",
-      "consumed": "from_source"
+      "consumed": "from_source",
+      "program": "trading"
     }
   ]
 }

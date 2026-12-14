@@ -17,7 +17,6 @@ from operations.status_support import in_directory, recorded_run
 
 MEMBER_ID = "project-in-scope"
 MEMBER = Member(
-    "demo",
     MemberSettings(MEMBER_ID, (), (), (), RulesFrom.NAMED),
     NOW,
     NOW,
@@ -134,7 +133,6 @@ def test_runs_of_two_worktrees_of_one_repo_land_on_one_member() -> None:
 
 def test_a_run_is_placed_by_the_checkout_id_not_by_the_member_id() -> None:
     other = Member(
-        "demo",
         MemberSettings("member-id-b", (), (), (), RulesFrom.NAMED),
         NOW,
         NOW,

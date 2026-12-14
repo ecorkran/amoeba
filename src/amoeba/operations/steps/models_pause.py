@@ -274,15 +274,23 @@ class PauseSourcesRequest(StepModel):
     request_id: str | None = None
 
 
-class PauseSourcesReply(StepModel):
-    """What the gather reads from the store (D4): the program, its members, the PM
-    precedent, the standing answers and the concept member's checkout here."""
+class PauseProgram(StepModel):
+    """One program the asking member is in: the program, its members and the concept
+    member's checkout on the calling machine."""
 
     program: Program
     members: tuple[Member, ...]
+    concept_checkout: CheckoutRef | None
+
+
+class PauseSourcesReply(StepModel):
+    """What the gather reads from the store (D4): each program of the member, the PM
+    precedent and the standing answers."""
+
+    #: In program id order (267 D6).
+    programs: tuple[PauseProgram, ...]
     precedent: tuple[PmPrecedent, ...]
     standing: tuple[StandingAnswerRow, ...]
-    concept_checkout: CheckoutRef | None
     request: RequestFacts | None
 
 

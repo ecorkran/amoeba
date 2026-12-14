@@ -5,7 +5,7 @@ project: amoeba
 audience: [human, ai]
 description: The amoeba command line: each command's arguments, its text and `-j` JSON output and the exit-code table.
 dateCreated: 20261110
-dateUpdated: 20261130
+dateUpdated: 20261214
 status: complete
 ---
 
@@ -164,7 +164,7 @@ Context Forge project, on the default rules. A repeat changes nothing and is
 
 | Flag | Request field | Meaning |
 |---|---|---|
-| `--program ID` | `program` | The program (created when new). Without it: the member's own program when it is registered (a removed member's too), else a new program named for its Context Forge project. A program that already exists by that name is joined, and the text says `added member Y to existing program X` instead of `created program X` |
+| `--program ID` | `program` | The program. A registered member **joins** it (`added membership Y in program X`), staying in the ones it has; it must exist, else `unknown_program`. A new member, or a removed one coming back, creates it when new; one that already exists is joined, and the text says `added member Y to existing program X` instead of `created program X`. Without it: a new member gets a new program named for its Context Forge project; a member in one program means that one; a member in several (slice 267) means none ("A member in several programs", below) |
 | `--project NAME` | `project` | An existing member's name or id (slice 261); default this directory's checkout, which `add` finds or creates the member for ("Which member", below). It never creates a member and runs no `cf`, so it works from any directory. A directory with no project and no `--project` is `not_a_project` and nothing is written |
 | `--name NAME` | `name` | Sets or changes the member's name (default: the Context Forge name). A name is `[A-Za-z0-9][A-Za-z0-9._-]*`, at most 64 characters, compared without case; one that another active member has, or that is another member's id, is `name_taken` |
 | `--attach-to NAME` | `attach_to` | Attach this checkout to that member when it has no checkout on any machine (`member_has_checkouts` otherwise): the way to give a checkout back to a member with no `origin` to match on. `malformed` when this checkout is already on record (`amoeba rm --checkout` first) |
@@ -199,16 +199,32 @@ its result (`SetUpResult`): `outcome` (`applied`, `unchanged` or `rejected`), `c
 and `working_directory` (informational, or null for a malformed request). Exit 1 when
 `rejected`.
 
-Each problem has a `code`, a `detail` naming the field at fault, and `open_questions` (empty except for `member_has_open_questions`, where it lists each blocking question as `{run_id, paused_at}`). Codes: `malformed`,
-`not_a_project`, `empty_program`, `member_of_other_program`,
+A member's `depends_on`, in `program` and in `working_directory`, has one
+`{provider, consumed, programs}` per provider: `programs` are the programs that hold the
+pair, sorted (the one program under `program`), and `consumed` is `from_source` when any
+of them is. `working_directory`, for a member, is `{member, programs}`: the member as
+stored and every program it is in, sorted.
+
+Each problem has a `code`, a `detail` naming the field at fault, `open_questions` (empty except for `member_has_open_questions`, where it lists each blocking question as `{run_id, paused_at}`) and `concept_programs` (empty except for a refused removal of a concept member, where it lists the programs whose concept that member holds). Codes: `malformed`,
+`not_a_project`, `empty_program`,
 `unknown_provider`, `self_dependency`, `unknown_authorize_item`,
-`concept_member_not_member`, `member_has_open_questions`, `not_a_member`, and from slice
-261 `name_taken`, `origin_taken`, `no_origin`, `member_has_checkouts` and `not_a_checkout`.
-Those five carry the way on in their `detail` (the remotes, the flags to give), and the text
+`concept_member_not_member`, `member_has_open_questions`, `not_a_member`, from slice
+267 `program_required` (the call works on one program and does not say which) and
+`unknown_program` (it names a program that does not exist, for something registered), and
+from slice 261 `name_taken`, `origin_taken`, `no_origin`, `member_has_checkouts` and
+`not_a_checkout`.
+`program_required`, `unknown_program` and those five carry the way on in their `detail` (the remotes, the flags to give), and the text
 prints the whole detail, wrapped, never cut; on a joined machine the text of `add` and `rm`
 says `rules: default` alone, since the config that applies is the hub's.
 Any problem rejects the whole request and writes nothing. A new member needs no rules: it gets the
 default.
+
+**A member in several programs (slice 267).** With no `--program`, a call for such a
+member changes what belongs to the member (rules, authorize lists, name, checkout, wake
+command), joins and leaves nothing, and its result has `program` null. `--depends-on`
+and `--concept` work on one program, so with either the call is `program_required`,
+listing the member's programs. `add` never moves a member: `rm NAME --program ID` takes
+it out of one.
 
 **Which member (slice 261).** With no `--project`, `add` reads this directory's
 checkout (the Context Forge project id and path, and the repo's `origin` remote reduced
@@ -218,7 +234,8 @@ arrived; the member's `origin` is recorded when it has none, kept when the check
 none, and replaced (both values in the change record) when they differ, `origin_taken`
 when another active member has the new one; (2) an active member has this `origin`: the
 checkout is added to it; (3) a removed member has this `origin`: the most recent one is
-registered again, `name_taken` if its name is taken now and no `--name` is given; (4) a
+registered again, in every program it was in, or in `--program` alone when it is given,
+`name_taken` if its name is taken now and no `--name` is given; (4) a
 free name (`--name`, else the Context Forge name) makes a new member with id
 `uuid4().hex`; (5) a name an active member has is `name_taken` when this checkout has an
 `origin` (naming both remotes and the way on) and `no_origin` when it has none (a repo
@@ -233,20 +250,44 @@ amoeba rm [MEMBER]... [--pair PROVIDER:CONSUMER]... [--concept] [--program ID] [
 amoeba rm --checkout PATH [-j]
 ```
 
-Also `amoeba remove`. With no `MEMBER`, no pair and no `--concept`, it removes the
+Also `amoeba remove`. With no `MEMBER`, no pair and no `--concept`, it means the
 caller's member: the one whose checkout is the working directory's Context Forge
 project on this machine (the only case that reads the working directory; `rm <name>`
 runs no `cf` and works from any directory and machine, and `working_directory` is null
-in its result). `MEMBER` is a member's name (any case) or id. Every named member and
-pair end must belong to one program, found from the store, or `--program` names it:
-members of different programs are `member_of_other_program`, a member that was never in
-a program is `not_a_member`. A removed member is found by its id only, so `rm <id>`
-twice is `unchanged` and `rm <name>` twice is `not_a_member` (a removed member's name is
-free for another member). `--concept` clears the program's concept, the only way to
-remove the concept's member (without it that member is `concept_member_not_member`).
-`rm` builds the `remove` section of a request (below), so soft removal and its refusals
-are the engine's. Removing a member also deletes its checkouts on every machine, and
-their wake commands with them. The MCP `rm` tool takes `members`, `pairs` (each
+in its result). `MEMBER` is a member's name (any case) or id. A removed member is found
+by its id only, so `rm <id>` twice is `unchanged` and `rm <name>` twice is
+`not_a_member` (a removed member's name is free for another member).
+
+A member may be in several programs (slice 267), and `--program` says which of two
+things happens to each member named:
+
+- **Without `--program`, the member is removed whole**, out of every program it is in.
+  The request has no program, and `program` in the result is null.
+- **With `--program ID`, the member leaves `ID`** and stays a member of its others.
+  Leaving its last program removes it. Its pairs in `ID` are deleted; its inbox,
+  requests, standing answers, checkouts and other programs are untouched. The change
+  record is `removed membership NAME in program ID`. A member that is not in `ID` is
+  `not_a_member`, and the detail lists the programs it is in. With nothing named, the
+  caller's member leaves `ID`.
+
+A pair or `--concept` works on one program. Without `--program`:
+
+- `--pair` means the program the pair is in. A pair in several, or pairs in different
+  programs, is `program_required`. A pair in no program is nothing to remove: when
+  nothing else is asked for, the result is `unchanged`, with the program its two ends
+  share when they share exactly one, else null. An end that was never a member is
+  `not_a_member`.
+- `--concept` means the program of the pairs given, else the one program of the members
+  named, or of the caller's member. Several is `program_required`. Members named beside
+  a pair or `--concept` are removed whole, and each must be in that program.
+
+`--concept` clears that program's concept. A member cannot leave a program whose concept
+it holds, and cannot be removed while it holds any program's, unless the same call
+clears that concept: `concept_member_not_member`, one problem naming every such program,
+and the text prints `amoeba rm --concept --program ID` for each. `rm` builds the
+`remove` section of a request (below), so soft removal and its refusals are the
+engine's. Removing a member also deletes its checkouts on every machine, and their wake
+commands with them. The MCP `rm` tool takes `members`, `pairs` (each
 `PROVIDER:CONSUMER`), `concept` (true), `program` and `checkout`, plus `directory`.
 
 `--checkout PATH` removes one checkout of this machine and leaves the member, the way to
@@ -263,7 +304,7 @@ A member with open questions is refused (`member_has_open_questions`); the text 
 each question's key and the `amoeba answer` and `amoeba dismiss` command that clears it.
 Removing an already removed member by id is `unchanged`. A removed member comes back
 with `amoeba add` in a checkout of its repo that has the same `origin` remote (step 3
-of "Which member"), in its old program unless `--program` names another.
+of "Which member"), in the programs it was in unless `--program` names one.
 
 ## `amoeba list`
 
@@ -277,8 +318,8 @@ with none it is the default view. The MCP `list` tool takes the same as `subject
 `directory`. What needs the PM, runs, sessions, requests and waking are in `status`.
 
 **The default view** (slice 269) is the members in scope. The scope is `status`'s:
-`--program ID` is that program; with no flag, run from a member's checkout it is that
-member's program, and from anywhere else it is every program. It makes one `cf get` for
+`--program ID` is that program; with no flag, run from a member's checkout it is every
+program that member is in, and from anywhere else it is every program. It makes one `cf get` for
 the working directory and reads the store: no `sq` call, no sweep and no run report.
 Result (`DefaultListView`):
 
@@ -287,8 +328,8 @@ Result (`DefaultListView`):
 | `outcome` | `listed` |
 | `here` | what the calling directory is, as in the `status` result |
 | `programs` | the ids of the programs in scope, those with no members included |
-| `members` | the members of those programs, each as in `list members` |
-| `settled` | present only with `--all`: the questions answered or closed within `prune_after_days`, each `program`, `member_id`, `member_name`, `run_id`, `paused_at`, `question`, `ended` and `settled_at`. Only `--program` narrows it: without it, it holds every program's, even from a member's checkout |
+| `members` | the members of those programs, each once, as in `list members` |
+| `settled` | present only with `--all`: the questions answered or closed within `prune_after_days`, each `programs` (every program the member's rows name, sorted), `member_id`, `member_name`, `run_id`, `paused_at`, `question`, `ended` and `settled_at`. Only `--program` narrows it: without it, it holds every program's, even from a member's checkout |
 
 The text is the **Here** line, then the members table of `list members` (below), titled
 `Members: program <id>` or `Members: every program` for what `programs` holds (`No
@@ -308,9 +349,9 @@ left out unless `--all` is given; the row cannot be deleted (it is the target of
 records), and `add --program` refills it. The table is `Program`, `Members` and
 `Concept` (the member and its path).
 
-**`members`**: `{members: [{project_id, name, path, in_context_forge, program,
+**`members`**: `{members: [{project_id, name, path, in_context_forge, programs,
 rules_from, rules_paths, authorize_allow, authorize_deny, wake_command, depends_on:
-[{provider, consumed}], origin, checkouts: [{machine, path, cf_project_id,
+[{provider, consumed, program}], origin, checkouts: [{machine, path, cf_project_id,
 wake_command}]}]}` (slice 261). `project_id` is the member's own id (opaque) and `name`
 its name. `path` is the path of the member's first-added checkout on the calling
 machine, null when it has none there, and `in_context_forge` says whether it has one;
@@ -319,7 +360,11 @@ machine's name and the Context Forge project id that machine knows it by. `origi
 the reduced remote (`host[:port]/path`) or null. `rules_paths` is the stored entries
 for `named` rules and the config's current `default_rules_paths` for `config_default`.
 `wake_command` is the command a wake claimed on the calling machine would run, in plain
-text, or null. The table is `Member`, `Program`, `Rules` (`default`, the named entries
+text, or null. A member is one row however many programs it is in, ordered by program id
+and then member id; `programs` holds every program it is in, sorted, and `depends_on`
+every pair it consumes, each with the program the pair is in. `--program` keeps the
+members in that program, each still with all of its programs. The table is `Member`,
+`Programs` (the ids joined with `, `), `Rules` (`default`, the named entries
 or `none`), `Machines` (those with a checkout) and `Path` (this machine's checkout).
 Under it: `Default rules: <entries>` when any member reads the default rules, for each
 member named by its id the `amoeba add --project ID --name NAME` command that renames
@@ -327,7 +372,8 @@ it, and a line naming `amoeba list members -j`, which alone has the ids, origins
 and deny keys, wake commands and every checkout. A removed member is not listed.
 
 **`dependencies`**: `{dependencies: [{provider_id, provider_name, consumer_id,
-consumer_name, consumed}]}`. The table is `Provider`, `Consumer` and `Consumed`.
+consumer_name, consumed, program}]}`. The table is `Provider`, `Consumer` and `Consumed`,
+with a `Program` column when its rows are in more than one program.
 
 **`standing`**: `{standing: [{standing_id, reach, program, member, member_name,
 given_at, text, withdrawn_at, withdraw_reason}]}`, newest first (slice 230). Active
@@ -370,10 +416,18 @@ members:
     depends_on:
       - {provider: some-provider, consumed: from_source}
 remove:
-  members: [other-member]         # members' names or ids
+  members: [other-member]         # members' names or ids, each removed whole
+  memberships: [third-member]     # members to take out of `program` only
   pairs:
     - {provider: some-provider, consumer: some-consumer}
 ```
+
+`program` may be omitted (slice 267). Such a request only changes registered members
+(rules, authorize lists, name, checkout, wake command) and removes members: a `concept`
+(null included), a `depends_on`, `remove.pairs`, `remove.memberships` or an entry that
+would create a member is `program_required`, and the result's `program` is null. With a
+program, a `remove` that names one that does not exist, beside no `members` entry, is
+`unknown_program`.
 
 `rules_paths` and `rules_default` together are `malformed`. `remove` is what `rm` builds:
 
@@ -388,16 +442,25 @@ remove:
 - Removing an already removed member or an absent pair is no change, so a repeat is
   `unchanged`. `changes` gains `removed member <name>` and `removed pair <provider> ->
   <consumer>`.
-- Removing the program's concept member while the concept stays is rejected
-  (`concept_member_not_member`). Clear the concept in the same request with
-  `concept: null` (the one way to remove a concept), or move it.
+- `remove.members` removes each member whole; in a request with a program, each must
+  be in that program.
+- `remove.memberships` takes each member out of the request's program: its pairs there
+  are deleted, then its membership, with the change `removed membership NAME in program
+  ID`. A member whose only program that is, is removed whole. A removed member with a row
+  there is no change.
+- Removing a concept member while the concept stays is rejected
+  (`concept_member_not_member`): a member leaving a program may not hold that program's
+  concept, and a member removed whole may not hold any program's. Clear the request's
+  concept in the same request with `concept: null` (the one way to remove a concept), or
+  move it.
 - `member_has_open_questions` (a `claimed` or `waiting_on_pm` question, or an
   `answered` one whose answer was not yet handed back; the detail lists the keys:
   `dismiss` or `answer` them first) and `not_a_member` (the reference is no member of
-  this program, past or present). `malformed` also covers a member under both
-  `members` and `remove.members`, a pair under both `depends_on` and `remove.pairs`,
-  and a removed member named as the end of a pair (in `remove.pairs` or as a
-  `depends_on` provider). Any problem rejects the whole request.
+  this program, past or present; with no program, of any). `malformed` also covers a
+  member under both `members` and a removal list, or under both removal lists, a pair
+  under both `depends_on` and `remove.pairs`, and a member being removed or leaving
+  named as the end of a pair (in `remove.pairs` or as a `depends_on` provider). Any
+  problem rejects the whole request.
 
 ## `amoeba wake-run WAKE_ID`
 
@@ -696,8 +759,8 @@ are untouched, and registering the member again does not bring them back.
 
 What is running, paused and waiting on the PM. Needs the config (for
 `answering_wait_seconds`) and `sq runs list --json`. Scope: `--program ID` is that
-program; with no flag, run from a member's checkout it is that member's program, and
-from anywhere else it is every program. A failing `cf` while finding the checkout's
+program; with no flag, run from a member's checkout it is every program that member is
+in, and from anywhere else it is every program. A failing `cf` while finding the checkout's
 project is exit 3, never a wider scope. Every member in scope is listed, even with
 nothing to show. After the result is built, the after-step (as after every call, "Work a
 machine has waiting") starts `handle-pause` for each held question whose request has
@@ -709,11 +772,11 @@ tool's are the same with and without it. Result (`StatusResult`):
 |---|---|
 | `outcome` | `listed` or `rejected` |
 | `rejection` | with `rejected`: `unknown_program` (`problems` lists the known ids) or `malformed` |
-| `here` | what the calling directory is, null when `rejected`: `{kind, member, program}`, `kind` one of `member` (with the member's name and program), `not_in_program` or `not_a_project`. The text opens with one **Here** line: `Here: <member>, a member of program <program>`, `Here: not in any program; amoeba add registers this repo` (with `amoeba add` in backticks), or `Here: not a Context Forge project` |
+| `here` | what the calling directory is, null when `rejected`: `{kind, member, programs}`, `kind` one of `member` (with the member's name and every program it is in, sorted; `programs` is empty for the other kinds), `not_in_program` or `not_a_project`. The text opens with one **Here** line: `Here: <member>, a member of program <program>` (`a member of programs <program>, <program>` for a member in several), `Here: not in any program; amoeba add registers this repo` (with `amoeba add` in backticks), or `Here: not a Context Forge project` |
 | `notice` | the quoted-data notice (`QUOTED_DATA_NOTICE`), set when any member shows a request, a rejected call, a `waiting_on_request` run or a waiting question with a `request_id`, and null otherwise: those subjects, recipients and request reasons are other agents' text |
-| `programs` | per program, `members`: each `{id, name}` with `runs`, `waiting_on_pm`, `requests`, `rejected_calls`, `sessions` and `wake` |
+| `programs` | per program, `members`: each `{id, name}` with `runs`, `waiting_on_pm`, `requests`, `rejected_calls`, `sessions` and `wake`. A member in two programs in scope is listed under each, with the same entries under each, so adding up counts across programs counts a shared member's items once for each |
 | `unplaced_runs` | paused runs no member could be found for: `run_id`, `status`, `reason`, `checkpoint_kind`, `detail` |
-| `closed_now` | what this call closed (closures made by `handle-pause` are in that call's calls-log `detail`, not here), so each automatic closure is seen once: `{program, member, run_id, paused_at, question, closed_reason, closed_detail}` for a question, and for an answer marked `not_delivered` the same with `answer_seq` and `resume_outcome` |
+| `closed_now` | what this call closed (closures made by `handle-pause` are in that call's calls-log `detail`, not here), so each automatic closure is seen once: `{programs, member, run_id, paused_at, question, closed_reason, closed_detail}` for a question, and for an answer marked `not_delivered` the same with `answer_seq` and `resume_outcome` |
 | `sweep_problem` | set when the closing, or the message sweep, could not take the store's lock; nothing was closed and the rows show as before (both texts, joined, when both fail) |
 | `file_problems` | calls-log day files that could not be read, a sentence naming how many runs of each kind were left out when the machine's runs document passed its size limit (paused runs are kept first, so the runs listed under each member are paused runs first, then the others), and entries `prune` could not remove |
 | `problems` | one line per problem when `rejected` |
@@ -737,7 +800,10 @@ four has anything), **Closed by this check**, **Requests**, **Rejected calls**, 
 sessions**, **Runs on other machines: every program**, **Waking** and, with `--all`,
 **Other runs**. A section about members ends its title with what the result covers,
 `program <id>` or `every program`, and its table has a `Program` column after `Member`
-when it covers several programs.
+when it covers several programs, with one row for each program a member is listed under.
+The blocks of **Waiting on you**, **Paused, not handled** and **Waking** repeat under
+each program too; those of a member listed under several name the program after the
+member.
 
 - **Unplaced runs** by default: each run whose lookup failed on its own lines, with
   `amoeba status` to run again, and the runs Amoeba has no record of as one count with
@@ -878,7 +944,7 @@ Result (`DecisionsResult`):
 | `outcome` | `listed` or `rejected` |
 | `rejection` | with `rejected`: `unknown_program` or `malformed` |
 | `notice` | the quoted-data notice (`QUOTED_DATA_NOTICE`), set when any record has a `request_id` and null otherwise: a request's result, reason and cited passage are another repo's text |
-| `records` | each: `seq`, `recorded_at`, `program`, `member` (`{id, name}`), `run_id`, `paused_at`, `slice_label`, `question`, `answered_by` (`answerer` or `pm`), `via` (`cli` or `mcp`, the door that carried a PM answer; null for an answer from before schema version 4 and for automatic answers), `answer`, `prior_answer_seq`, `based_on`, `resume`, `retracted_at`, `retract_reason`, `request_id` (the request a held question waited on, slice 242; null for any other question) |
+| `records` | each: `seq`, `recorded_at`, `programs` (every program the member's rows name, sorted; `--program` keeps the answers of members with a row in that program), `member` (`{id, name}`), `run_id`, `paused_at`, `slice_label`, `question`, `answered_by` (`answerer` or `pm`), `via` (`cli` or `mcp`, the door that carried a PM answer; null for an answer from before schema version 4 and for automatic answers), `answer`, `prior_answer_seq`, `based_on`, `resume`, `retracted_at`, `retract_reason`, `request_id` (the request a held question waited on, slice 242; null for any other question) |
 | `read_through` | the last listed `seq`, only when the listing started at the marker, was not narrowed and is not empty; else null. Give it to `mark-read` |
 | `marker` | the marker's value when read |
 | `problems` | one line per problem when `rejected` |
@@ -980,8 +1046,8 @@ point (the rule blocks in `docs/program-rules.md` say how). `--since` is ISO-860
 UTC offset and is required by the operation (an absent or offset-less value is
 `rejected` with `malformed`).
 
-For each pair where this member is the consumer, the provider's reports that the pair's
-`consumed` shows: `from_source` sees a report from when it was made or last corrected
+For each provider of this member, once however many programs hold the pair, the reports
+that the pair's `consumed` shows (`from_source` when any of its programs is): `from_source` sees a report from when it was made or last corrected
 (`reported_at` at or after `--since`), `from_release` sees only a report with a version,
 from when it was versioned or last corrected (`versioned_at` at or after `--since`).
 Every pair is listed, including one with nothing visible, so "checked, nothing new"
@@ -1000,7 +1066,8 @@ an `add` or `rm` result lists the rows that call changed, which is unrelated. Re
             "releases": [{"seq": 0, "commit": "<full hash>", "version": "<tag>",
                           "changed": "<text>", "touched": ["<item>"],
                           "reported_at": "<UTC ISO-8601>",
-                          "versioned_at": "<UTC ISO-8601>"}]}],
+                          "versioned_at": "<UTC ISO-8601>"}],
+            "programs": ["<program id>"]}],
  "problems": [],
  "warnings": []}
 ```
@@ -1140,6 +1207,7 @@ vocabulary:
 | Code | Meaning |
 |---|---|
 | `unknown_recipient` | `send` to a reference that is no active member |
+| `sender_not_in_program` | `send` of a note to a program the sender is not in; names the sender's programs |
 | `member_mismatch` | an explicit `member` names someone other than the member the directory is in |
 | `id_reused` | `send` with an id that exists and carries different content |
 | `request_ended` | `send` again of a request that is done, declined, cancelled or expired; names the state |
@@ -1184,10 +1252,13 @@ request. A `send` document carries `kind`, `request` (the default when absent) o
 - A **note** needs `subject`, `body`, `id` and exactly one of `to` and `to_program`,
   and takes no `parent`: it has no chain and no state. A violation is `malformed`,
   naming the field and the kind, and is recorded; the text limits are the request's.
-- A note to a program reaches the program's active members except the sender, each as
-  its own delivery, fixed when it is sent (a member added later gets nothing). An
-  unknown program, and a program with no one else in it, are `unknown_recipient`, the
-  detail saying which. A note to one's own member (`--to`) is delivered.
+- A note to a program is sent by a member of that program, and reaches the program's
+  other active members, each as its own delivery, fixed when it is sent (a member added
+  later gets nothing). An unknown program, and a program with no one else in it, are
+  `unknown_recipient`, the detail saying which; a sender that is not in the program is
+  `sender_not_in_program`, the detail listing the programs it is in. A resend of a note
+  already sent is `unchanged` even when its sender has since left the program. A note to
+  one's own member (`--to`) is delivered.
 - Resending a note with the same content is `unchanged` and writes no delivery; a
   reused id with other content, or another kind, is `id_reused`.
 - A note needs no reply and has no state. `reply` and `cancel` of a note's id are

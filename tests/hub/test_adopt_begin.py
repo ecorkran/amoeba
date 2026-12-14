@@ -78,9 +78,9 @@ def _make_hub_hold_a_member(rig: HubRig) -> None:
                 (owner,),
             )
             transaction.execute(
-                "INSERT INTO members (project_id, program_id, rules_paths, "
-                "authorize_allow, authorize_deny, registered_at, updated_at, name, "
-                "owner_id) VALUES ('m1', 'p', '[]', '[]', '[]', 't', 't', 'm', ?)",
+                "INSERT INTO members (project_id, rules_paths, authorize_allow, "
+                "authorize_deny, registered_at, updated_at, name, owner_id) "
+                "VALUES ('m1', '[]', '[]', '[]', 't', 't', 'm', ?)",
                 (owner,),
             )
 

@@ -49,8 +49,10 @@ DEPENDENCIES_TITLE: Final = "Dependencies"
 STANDING_TITLE: Final = "Standing answers"
 
 PROGRAMS_HEADERS: Final = ("Program", "Members", "Concept")
-MEMBERS_HEADERS: Final = ("Member", "Program", "Rules", "Machines", "Path")
+MEMBERS_HEADERS: Final = ("Member", "Programs", "Rules", "Machines", "Path")
 DEPENDENCIES_HEADERS: Final = ("Provider", "Consumer", "Consumed")
+#: Added to them when the rows are in more than one program (267 D7).
+DEPENDENCY_PROGRAM_HEADER: Final = "Program"
 STANDING_HEADERS: Final = ("#", "Reach", "Given")
 WITHDRAWN_HEADER: Final = "Withdrawn"
 TEXT_HEADER: Final = "Text"
@@ -103,7 +105,7 @@ def members_lines(
     rows = [
         [
             row.name,
-            row.program,
+            ", ".join(row.programs),
             _rules(row),
             ", ".join(dict.fromkeys(each.machine for each in row.checkouts)),
             "" if row.path is None else short_path(row.path, home),
@@ -145,16 +147,22 @@ def render_dependencies(
 ) -> str:
     if not view.dependencies:
         return NO_DEPENDENCIES + "\n"
+    several = len({row.program for row in view.dependencies}) > 1
     rows = [
         [
             _end(row.provider_name, row.provider_id),
             _end(row.consumer_name, row.consumer_id),
             row.consumed.value,
+            *([row.program] if several else []),
         ]
         for row in view.dependencies
     ]
+    headers = [
+        *DEPENDENCIES_HEADERS,
+        *([DEPENDENCY_PROGRAM_HEADER] if several else []),
+    ]
     title = _title(DEPENDENCIES_TITLE, program, paint)
-    return _text([title, *table(DEPENDENCIES_HEADERS, rows, paint).lines])
+    return _text([title, *table(headers, rows, paint).lines])
 
 
 def render_standing_view(

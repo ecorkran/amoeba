@@ -244,7 +244,7 @@ def test_the_checkout_attaches_to_the_member_with_its_origin(
 # --- step 3: a removed member has this origin --------------------------------------
 
 
-def test_the_most_recent_removed_member_comes_back_in_its_program(
+def test_the_most_recent_removed_member_comes_back_naming_no_program(
     store: Store,
 ) -> None:
     with store.write() as transaction:
@@ -253,7 +253,7 @@ def test_the_most_recent_removed_member_comes_back_in_its_program(
     plan = _is_plan(_plan(store, _here()))
 
     assert plan.reregister
-    assert (plan.member_id, plan.name, plan.program_id) == (FORGE_ID, "forge", "demo")
+    assert (plan.member_id, plan.name, plan.program_id) == (FORGE_ID, "forge", None)
     assert plan.attach is not None
 
 

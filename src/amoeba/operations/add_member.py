@@ -55,9 +55,9 @@ class MemberPlan:
     is_new: bool
     #: A removed member to register again.
     reregister: bool
-    #: The program a new or re-registered member joins: ``--program``, the removed
-    #: member's, or a new one named for the member. ``None`` for an existing member,
-    #: which stays in its own.
+    #: For a new member, the program it joins: ``--program``, or a new one named for
+    #: it. For one coming back, ``--program``, ``None`` without it: it returns to
+    #: the programs it was in. ``None`` for an existing member.
     program_id: str | None
     #: The checkout to insert for this call's directory; ``None`` when it is on record.
     attach: HereCheckout | None
@@ -215,7 +215,7 @@ def _by_origin(
         renamed_from=None if wanted == removed.name else removed.name,
         is_new=False,
         reregister=True,
-        program_id=removed.program_id if program is None else program,
+        program_id=program,
         attach=here,
         stale_checkout_id=stale,
         origin=None,

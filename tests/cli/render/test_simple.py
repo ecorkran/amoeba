@@ -152,7 +152,7 @@ def _record(seq: int, answered_by: AnsweredBy, **fields: object) -> DecisionsRec
     values: dict[str, object] = {
         "seq": seq,
         "recorded_at": WHEN,
-        "program": "trading",
+        "programs": ("trading",),
         "member": MemberName(id="id-core", name="core"),
         "run_id": "run-1",
         "paused_at": KEY.paused_at,

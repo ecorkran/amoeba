@@ -67,7 +67,8 @@ class DecisionsRecord(_Model):
 
     seq: int
     recorded_at: datetime
-    program: str
+    #: Every program the member's rows name, sorted (267 D7).
+    programs: tuple[str, ...]
     member: MemberName
     run_id: str
     paused_at: str

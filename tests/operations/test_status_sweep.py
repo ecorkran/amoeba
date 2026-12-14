@@ -119,7 +119,7 @@ def test_a_waiting_row_whose_run_completed_or_is_unknown_closes_once(
     assert by_run[WAITING.run_id].closed_detail == "completed"
     assert by_run[GONE.run_id].closed_reason is ClosedReason.RUN_GONE
     assert len(first.closed_now) == 2
-    assert by_run[WAITING.run_id].program == "trading"
+    assert by_run[WAITING.run_id].programs == ("trading",)
     assert by_run[WAITING.run_id].member.name == "core-name"
     assert by_run[WAITING.run_id].question == waiting_question().question
     assert first.programs[0].members[0].waiting_on_pm == ()

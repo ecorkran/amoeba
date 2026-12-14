@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from amoeba.cli.render.registration import render_registration
 from amoeba.cli.render.text import COLUMNS
 from amoeba.operations.set_up_models import (
@@ -289,20 +291,56 @@ def test_a_default_member_on_a_joined_machine_says_default_alone() -> None:
     assert "CLAUDE.md" not in text
 
 
-def test_removing_a_concept_member_says_to_clear_the_concept_first() -> None:
+@pytest.mark.parametrize("path", ["remove.members.0", "remove.memberships.0"])
+def test_a_concept_refusal_from_rm_says_to_clear_it_and_run_again(path: str) -> None:
+    """One wording for removing a member whole and for leaving one program."""
     result = _rejected(
         SetUpProblem(
             code=SetUpProblemCode.CONCEPT_MEMBER_NOT_MEMBER,
-            detail="remove.members.0: 'core' is the concept member",
+            detail=f"{path}: 'core' is the concept member",
+            concept_programs=("demo",),
         )
     )
 
     removing = render_registration(result, default_rules=DEFAULTS, removing=True)
 
     assert removing == (
-        "rejected: concept_member_not_member: remove.members.0: 'core' is the concept "
+        f"rejected: concept_member_not_member: {path}: 'core' is the concept "
         "member\n"
-        "  clear the concept first, then remove the member:\n"
-        "    amoeba rm --concept\n"
+        "  clear the concept first, then run your command again:\n"
+        "    amoeba rm --concept --program demo\n"
     )
     assert "rm --concept" not in _text(result)
+
+
+def test_a_concept_refusal_over_two_programs_has_both_commands_uncut() -> None:
+    programs = ("a-program-with-a-long-identifier-" * 3, "second")
+    result = _rejected(
+        SetUpProblem(
+            code=SetUpProblemCode.CONCEPT_MEMBER_NOT_MEMBER,
+            detail="remove.members.0: 'core' is the concept member",
+            concept_programs=programs,
+        )
+    )
+
+    text = render_registration(result, default_rules=DEFAULTS, removing=True)
+
+    for program in programs:
+        assert f"    amoeba rm --concept --program {program}\n" in text
+
+
+def test_a_call_that_needs_a_program_is_wrapped_and_never_cut() -> None:
+    detail = (
+        "--pair works on one program and the pair provider:consumer is in "
+        f"{', '.join(f'program-number-{index}' for index in range(9))}; "
+        "add --program ID"
+    )
+    result = _rejected(
+        SetUpProblem(code=SetUpProblemCode.PROGRAM_REQUIRED, detail=detail)
+    )
+
+    text = render_registration(result, default_rules=DEFAULTS, removing=True)
+
+    assert text.startswith("rejected: program_required:\n")
+    # The wrap may break at a hyphen, so compare without the white space.
+    assert "".join(text.split()[2:]) == "".join(detail.split())

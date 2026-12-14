@@ -28,6 +28,7 @@ from amoeba.config.home import store_path
 from amoeba.mcp import server
 from amoeba.operations.caller import find_member
 from amoeba.store import releases
+from amoeba.store.memberships import programs_of
 from amoeba.store.models import Member
 from amoeba.store.store import Transaction
 from amoeba.store.vocabulary import ConsumedMode
@@ -87,7 +88,7 @@ def _seed_provider(tmp_path: Path) -> None:
     include it, so the result also carries the warning."""
     with open_local_store(store_path()) as store, store.write() as transaction:
         consumer = _registered(transaction)
-        program = consumer.program_id
+        (program,) = programs_of(transaction, consumer.project_id)
         insert_member(
             transaction,
             project_id=PROVIDER_ID,

@@ -5,7 +5,7 @@ project: amoeba
 audience: [human, ai]
 description: The Amoeba store contract: the home, every table and column of the schema with its vocabulary and the operation that writes it, and the migration rule.
 dateCreated: 20261109
-dateUpdated: 20261130
+dateUpdated: 20261214
 status: complete
 ---
 
@@ -63,7 +63,7 @@ waits.
 ## Migrations
 
 - Numbered files in `src/amoeba/store/schema/` (`001_baseline.sql`, `002_pause_handling.sql`,
-  `003_question_lifecycle.sql`, `004_answer_via.sql`, `005_member_rules_from.sql`, `006_messages.sql`, `007_sessions.sql`, `008_waiting_on_request.sql`, `009_wakes.sql`, `010_standing_answers.sql`, `011_hub_and_door.sql`, `012_members_by_name.sql`, `013_local_work.sql`, `014_sessions_across_machines.sql`, `015_adoption.sql`, `016_join_by_code.sql`), shipped in the wheel. `EXPECTED_SCHEMA_VERSION` equals the highest number (16).
+  `003_question_lifecycle.sql`, `004_answer_via.sql`, `005_member_rules_from.sql`, `006_messages.sql`, `007_sessions.sql`, `008_waiting_on_request.sql`, `009_wakes.sql`, `010_standing_answers.sql`, `011_hub_and_door.sql`, `012_members_by_name.sql`, `013_local_work.sql`, `014_sessions_across_machines.sql`, `015_adoption.sql`, `016_join_by_code.sql`, `017_memberships.sql`), shipped in the wheel. `EXPECTED_SCHEMA_VERSION` equals the highest number (17).
 - Opening applies the missing files in order inside one write transaction and stamps
   `schema_meta.version`. A store stamped higher than the code expects is refused
   (`StoreSchemaError`) and left untouched.
@@ -118,8 +118,7 @@ a foreign key would be circular.
 
 | Column | Meaning |
 |---|---|
-| `project_id` | Key; the member's id, an opaque text key that is never parsed (slice 261, D1). A member that existed before migration `012` keeps the Context Forge project id it was registered under; a later one gets `uuid4().hex`. A member belongs to one program. |
-| `program_id` | The program. `UNIQUE (program_id, project_id)` backs the pair foreign keys. |
+| `project_id` | Key; the member's id, an opaque text key that is never parsed (slice 261, D1). A member that existed before migration `012` keeps the Context Forge project id it was registered under; a later one gets `uuid4().hex`. Which programs it is in is in `memberships`. |
 | `rules_paths` | JSON array of repo-relative rules paths (a `*` allowed in the last segment). |
 | `authorize_allow` | JSON array of config item keys taken off this member's not-authorized list. |
 | `authorize_deny` | JSON array of config item keys put on it. |
@@ -130,12 +129,30 @@ a foreign key would be circular.
 | `name` | Migration `012`, slice 261. Text with `COLLATE NOCASE`, matching `[A-Za-z0-9][A-Za-z0-9._-]*`, at most 64 characters. Null only on a row from before the migration, until the naming step runs (`operations.naming`, or `name_by_id` on a hub store); a `BEFORE INSERT` trigger refuses a new member with no name, so only old rows can be unnamed. A partial unique index over active members (`removed_at IS NULL`) makes a name unique among them, in any case; a removed member keeps its name for display and does not hold it against anyone. |
 | `origin` | Migration `012`. Text, nullable: the reduced remote (`host[:port]/path`, lower case, no scheme, user or password, no trailing slash or `.git`) that says which repo this is, so checkouts on other machines attach to one member. Null when the repo has none. A partial unique index over active members keeps two from sharing one; any number may have none. |
 
+### `memberships` (migration `017`, slice 267)
+
+One row per member and program: a member can be in any number of programs. Whether a
+membership is active is the member's `removed_at`, so the table has no state of its own.
+A removed member keeps its rows: they say which programs it was in, `decisions` and
+`list --all` still show them, and `add` brings the member back into them.
+
+| Column | Meaning |
+|---|---|
+| `member_id` | Key (with `program_id`); references `members`. |
+| `program_id` | The program; references `programs`. A unique index on `(program_id, member_id)` backs the pair foreign keys and the "who is in this program" read. |
+| `added_at` | UTC time the member joined the program. Migration `017` set it to the member's `registered_at`. |
+| `owner_id` | The owner; references `owners`; a `BEFORE INSERT` trigger (`memberships_owner_required`) aborts when it is null, as on the other record tables. |
+
+A row is written by `add` and by a bulk `set_up` request and deleted by `rm` taking the
+member out of one program, or by `add --program` bringing a removed member back into
+another. Removing the whole member deletes none.
+
 ### `dependency_pairs` (`set_up`; read by slice 227)
 
 | Column | Meaning |
 |---|---|
-| `program_id` | The program both ends belong to. |
-| `provider_id`, `consumer_id` | Key (together). Both reference `members (program_id, project_id)`, so a pair cannot cross programs. `CHECK (provider_id <> consumer_id)`. |
+| `program_id` | Key (with the two ends): the program the pair is in. Two members that share two programs can hold the pair in each. |
+| `provider_id`, `consumer_id` | Key (with `program_id`). Each, with `program_id`, references `memberships (program_id, member_id)`, so a pair cannot cross programs and a membership a pair names cannot be deleted. `CHECK (provider_id <> consumer_id)`. |
 | `consumed` | `from_source` or `from_release` (`ConsumedMode`): which of the provider's reports the consumer sees. |
 | `registered_at`, `updated_at` | As above. |
 
@@ -348,7 +365,7 @@ never deleted. See "Standing answers and who writes them" below.
 |---|---|
 | `id` | Key; `AUTOINCREMENT`, so an id is never reused. A delivered answer cites the row as `standing:<id>`. |
 | `text` | The PM's words, situation and ruling in one field, so the agent never rewrites what the PM said. Never edited: a changed ruling is a withdraw and a new row. Not blank (a `CHECK`). |
-| `reach` | `StandingReach` (a `CHECK`): `all` (every member), `program` (every member of `program_id`), `member` (the one member `member_id`). |
+| `reach` | `StandingReach` (a `CHECK`): `all` (every member), `program` (every member with a membership in `program_id`), `member` (the one member `member_id`). |
 | `program_id` | The program reached; set only for reach `program`; references `programs`. |
 | `member_id` | The member reached, by project id; set only for reach `member`; references `members`. |
 | `given_at` | UTC time the ruling was given; the date of its passage, so a newer ruling wins under the prompts' "later date wins" rule. |
@@ -468,7 +485,9 @@ Every insert binds it from the store's acting machine. A store with no acting ma
 fails its first insert with `NoActingMachineError`.
 
 Migration `012` adds `checkouts` with the same trigger (`checkouts_owner_required`), so
-the owner is on thirteen tables.
+the owner is on thirteen tables. Migration `017` adds `memberships` with the same trigger
+(`memberships_owner_required`), so fourteen tables now carry `owner_id`; `sessions` is
+emptied with the records but is not one of the thirteen record tables `STORE_TABLES` lists.
 
 Migration `013` adds `machine_id` to `questions` and `wakes`, with the same kind of trigger
 (`questions_machine_required`, `wakes_machine_required`) and an index on each table
@@ -499,7 +518,7 @@ are never read as Context Forge's or git's current state.
 
 - **record**: what happened, written once when it did and never updated to follow anything else. A column here is never read as current state: `questions.checkout` is where a pause ran and `questions.slice_label` the slice its passages were gathered for, not where the member is or what slice it is on. Columns: `answers.answer`, `answers.answered_by`, `answers.cited`, `answers.paused_at`, `answers.recorded_at`, `answers.resume_at`, `answers.resume_detail`, `answers.resume_log`, `answers.resume_outcome`, `answers.resume_claim_id`, `answers.resume_start_count`, `answers.resume_started_at`, `answers.retract_reason`, `answers.retracted_at`, `answers.run_id`, `answers.seq`, `answers.via`, `questions.answering_run_id`, `questions.checkout`, `questions.claimed_at`, `questions.closed_at`, `questions.closed_detail`, `questions.closed_reason`, `questions.evidence`, `questions.member_id`, `questions.passages`, `questions.paused_at`, `questions.question`, `questions.request_id`, `questions.run_id`, `questions.slice_label`, `questions.source_commit`, `questions.machine_id`, `questions.start_attempted_at`, `questions.start_count`, `questions.state`, `questions.updated_at`, `questions.waiting_detail`, `questions.waiting_reason`, `releases.changed`, `releases.commit_sha`, `releases.member_id`, `releases.reported_at`, `releases.seq`, `releases.touched`, `releases.version`, `releases.versioned_at`.
 
-- **membership**: who is in a program, the PM's registration and the one thing only Amoeba knows; a checkout is the registration of one copy of a repo on one machine. Columns: `checkouts.added_at`, `checkouts.cf_project_id`, `checkouts.checkout_id`, `checkouts.machine_id`, `checkouts.member_id`, `checkouts.path`, `checkouts.updated_at`, `dependency_pairs.consumer_id`, `dependency_pairs.program_id`, `dependency_pairs.provider_id`, `dependency_pairs.registered_at`, `dependency_pairs.updated_at`, `members.name`, `members.origin`, `members.program_id`, `members.project_id`, `members.registered_at`, `members.removed_at`, `members.updated_at`, `programs.program_id`, `programs.registered_at`, `programs.updated_at`.
+- **membership**: who is in a program, the PM's registration and the one thing only Amoeba knows; a checkout is the registration of one copy of a repo on one machine. Columns: `checkouts.added_at`, `checkouts.cf_project_id`, `checkouts.checkout_id`, `checkouts.machine_id`, `checkouts.member_id`, `checkouts.path`, `checkouts.updated_at`, `dependency_pairs.consumer_id`, `dependency_pairs.program_id`, `dependency_pairs.provider_id`, `dependency_pairs.registered_at`, `dependency_pairs.updated_at`, `members.name`, `members.origin`, `members.project_id`, `members.registered_at`, `members.removed_at`, `members.updated_at`, `memberships.added_at`, `memberships.member_id`, `memberships.program_id`, `programs.program_id`, `programs.registered_at`, `programs.updated_at`.
 
 - **settings**: what the PM chose for a program or member, and the store's own schema version. Columns: `checkouts.wake_command`, `dependency_pairs.consumed`, `members.authorize_allow`, `members.authorize_deny`, `members.rules_from`, `members.rules_paths`, `members.wake_command`, `programs.concept_member`, `programs.concept_path`, `schema_meta.id`, `schema_meta.version`.
 
@@ -511,7 +530,7 @@ are never read as Context Forge's or git's current state.
 
 - **marker**: how far the PM has read the decisions. Columns: `pm_marker.id`, `pm_marker.last_seen_seq`.
 
-- **ownership**: who owns each record and which machine wrote it, the machines that may call the hub, and the kept results and closed mark of the door (slice 260). Amoeba is the only place this exists. Columns: `answers.owner_id`, `call_results.call_id`, `call_results.machine_id`, `call_results.operation`, `call_results.recorded_at`, `call_results.reply`, `call_results.request_hash`, `checkouts.owner_id`, `closed_mark.closed_at`, `closed_mark.hub_address`, `closed_mark.mark_key`, `closed_mark.reason`, `adoption.adoption_key`, `adoption.counts`, `adoption.loaded_at`, `adoption.loaded_sha256`, `deliveries.owner_id`, `dependency_pairs.owner_id`, `machines.client_version`, `machines.door_version`, `machines.invite_expires_at`, `machines.invite_key`, `machines.invite_wrong_tries`, `machines.created_at`, `machines.last_called_at`, `machines.machine_id`, `machines.name`, `machines.owner_id`, `machines.token_hash`, `members.owner_id`, `message_rejections.owner_id`, `messages.owner_id`, `owners.created_at`, `owners.name`, `owners.owner_id`, `programs.owner_id`, `questions.owner_id`, `releases.owner_id`, `sessions.machine_id`, `sessions.owner_id`, `standing_answers.owner_id`, `wakes.owner_id`.
+- **ownership**: who owns each record and which machine wrote it, the machines that may call the hub, and the kept results and closed mark of the door (slice 260). Amoeba is the only place this exists. Columns: `answers.owner_id`, `call_results.call_id`, `call_results.machine_id`, `call_results.operation`, `call_results.recorded_at`, `call_results.reply`, `call_results.request_hash`, `checkouts.owner_id`, `closed_mark.closed_at`, `closed_mark.hub_address`, `closed_mark.mark_key`, `closed_mark.reason`, `adoption.adoption_key`, `adoption.counts`, `adoption.loaded_at`, `adoption.loaded_sha256`, `deliveries.owner_id`, `dependency_pairs.owner_id`, `machines.client_version`, `machines.door_version`, `machines.invite_expires_at`, `machines.invite_key`, `machines.invite_wrong_tries`, `machines.created_at`, `machines.last_called_at`, `machines.machine_id`, `machines.name`, `machines.owner_id`, `machines.token_hash`, `members.owner_id`, `memberships.owner_id`, `message_rejections.owner_id`, `messages.owner_id`, `owners.created_at`, `owners.name`, `owners.owner_id`, `programs.owner_id`, `questions.owner_id`, `releases.owner_id`, `sessions.machine_id`, `sessions.owner_id`, `standing_answers.owner_id`, `wakes.owner_id`.
 
 - **presence**: which `amoeba-mcp` processes are serving now, as their own heartbeats say, and what each machine last said its runs were (`machine_runs`, replaced by each `status` call of that machine, shown with when it was reported). Nothing else knows this, and a row that stops beating stops counting. Columns: `machine_runs.document`, `machine_runs.machine_id`, `machine_runs.owner_id`, `machine_runs.reported_at`, `sessions.client`, `sessions.client_version`, `sessions.directory`, `sessions.door_version`, `sessions.heartbeat_at`, `sessions.member_id`, `sessions.push_confirmed_at`, `sessions.session_id`, `sessions.started_at`.
 
@@ -740,9 +759,10 @@ columns and the `machine_runs` table (below).
   member-reach rows with reason `member_removed`. Program and `all` rows are untouched:
   `rm` never deletes a program.
 - **The reach read.** Each question's context reads the active rows whose reach is
-  `all`, the member's program, or the member, by the member's `project_id` and
-  `program_id` bound as parameters, without reading `members`. It runs in the same read
-  transaction as the PM precedent, before any claim is written.
+  `all`, any program the member is in, or the member, by the member's `project_id` bound
+  as a parameter: its `memberships` rows say which programs' rows reach it, and `members`
+  is not read. It runs in the same read transaction as the PM precedent, before any claim
+  is written.
 - **Rows are kept.** No statement deletes from `standing_answers`. A delivered answer
   cites a standing answer by its passage, and the question's stored passage record
   keeps the `standing:<id>` source, its id and date, never the text, so the row is

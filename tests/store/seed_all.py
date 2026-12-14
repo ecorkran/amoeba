@@ -33,6 +33,7 @@ from store.seed import (
     insert_answer,
     insert_checkout,
     insert_member,
+    insert_membership,
     insert_pair,
     insert_program,
     insert_question,
@@ -40,6 +41,7 @@ from store.seed import (
 
 NOW = datetime(2026, 11, 20, 12, 0, tzinfo=UTC)
 PROGRAM = "seeded"
+SECOND_PROGRAM = "seeded-too"
 PROVIDER = "provider"
 CONSUMER = "consumer"
 RUN_ID = "run-1"
@@ -83,6 +85,19 @@ def _registry(transaction: Transaction) -> None:
         consumed=ConsumedMode.FROM_SOURCE,
         registered_at=NOW,
         updated_at=NOW,
+    )
+    # The provider is in a second program, so a member with two memberships is one
+    # of the rows every consumer of this seed carries (267).
+    insert_program(
+        transaction,
+        program_id=SECOND_PROGRAM,
+        concept_member=None,
+        concept_path=None,
+        registered_at=NOW,
+        updated_at=NOW,
+    )
+    insert_membership(
+        transaction, member_id=PROVIDER, program_id=SECOND_PROGRAM, added_at=NOW
     )
     insert_release(transaction, PROVIDER, "abc123", "1.0.0", "a change", ("a",), NOW)
 

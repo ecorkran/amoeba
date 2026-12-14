@@ -152,13 +152,14 @@ STANDING_ANSWER_CONDITION = (
 KIND_SENTENCES = (
     "The kinds are rule, plan, pm_answer, program_concept, program_members, "
     "request_result or standing_answer. "
-    "A program_concept passage comes from the concept document of the program "
+    "A program_concept passage comes from the concept document of a program "
     "this project belongs to, held in the member project its member line names; "
-    "it describes how the program's projects fit together and what each one is "
-    "for. A program_members passage lists the program's projects and marks the "
-    "one the question comes from. A request_result passage is the reply another "
-    "project in the program gave to a request this project sent; its member line "
-    "names that project. " + STANDING_ANSWER_SENTENCE
+    "it describes how that program's projects fit together and what each one is "
+    "for. A program_members passage lists the projects of a program this project "
+    "belongs to and marks the one the question comes from. This project can belong "
+    "to more than one program, with passages for each. A request_result passage is "
+    "the reply another project in the program gave to a request this project sent; "
+    "its member line names that project. " + STANDING_ANSWER_SENTENCE
 )
 
 

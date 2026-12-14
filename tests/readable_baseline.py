@@ -7,8 +7,10 @@ come from an in-process listing and ``FakeCf``, never from a subprocess. Directo
 are relative to the capture's root, so no temporary path reaches a document.
 
 ``uv run python tests/readable_baseline.py`` writes ``tests/fixtures/before_269``.
-That was done once, before the slice's first source change; run it again only to
-change what the baseline covers, from source that predates the change being checked.
+That was done before slice 269's first source change, and again in slice 267, which
+changes the documents (``programs`` for a member's ``program``, a dependency's
+``program``). Run it again only to change what the baseline covers, from source that
+predates the change being checked, or for a slice that changes the documents.
 """
 
 from __future__ import annotations

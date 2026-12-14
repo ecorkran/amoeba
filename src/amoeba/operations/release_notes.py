@@ -13,6 +13,7 @@ from datetime import datetime
 from typing import Final
 from uuid import uuid4
 
+from amoeba.operations.merged_pairs import merged_pairs
 from amoeba.operations.names import OperationName
 from amoeba.operations.note_room import make_room_for_note
 from amoeba.operations.release_fields import FULL_HASH_LENGTHS, MAX_VERSION_LENGTH
@@ -68,7 +69,8 @@ def release_note_recipients(
 ) -> tuple[str, ...]:
     """The consumers that get a note for ``report``, by consumer id.
 
-    A consumer gets one exactly when ``changes`` shows it the report. For a written
+    Each consumer is named once, however many programs hold its pair, and gets one
+    exactly when ``changes`` shows it the report. For a written
     report that is ``visible_releases`` with ``since`` at ``now`` (this event moved the
     report's time to ``now``). For a withdrawal the report must still be stored, and
     ``since`` is its own ``reported_at``: the consumers that could see it at all.
@@ -81,7 +83,7 @@ def release_note_recipients(
     since = encode_timestamp(
         report.reported_at if outcome is ReportOutcome.WITHDRAWN else now
     )
-    pairs = pairs_provided_by(transaction, provider_id)
+    pairs = merged_pairs(pairs_provided_by(transaction, provider_id))
     seen_by: dict[ConsumedMode, set[int]] = {
         mode: {
             release.seq

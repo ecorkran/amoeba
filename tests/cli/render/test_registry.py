@@ -62,7 +62,7 @@ def _member(project_id: str, **fields: object) -> MemberRow:
         "in_context_forge": True,
         "origin": None,
         "checkouts": (_checkout("local", f"/work/{name}"),),
-        "program": "trading",
+        "programs": ("trading",),
         "rules_from": RulesFrom.CONFIG_DEFAULT,
         "rules_paths": ("CLAUDE.md", "AGENTS.md"),
         "authorize_allow": (),
@@ -101,6 +101,7 @@ def _dependencies(program: str | None = None) -> str:
                 consumer_id="id-lint",
                 consumer_name="lint",
                 consumed=ConsumedMode.FROM_SOURCE,
+                program="trading",
             ),
             DependencyRow(
                 provider_id="id-gone",
@@ -108,6 +109,7 @@ def _dependencies(program: str | None = None) -> str:
                 consumer_id="id-lint",
                 consumer_name="lint",
                 consumed=ConsumedMode.FROM_RELEASE,
+                program="trading",
             ),
         )
     )
@@ -132,16 +134,20 @@ def test_a_default_member_and_a_named_member() -> None:
         authorize_allow=("push",),
         authorize_deny=("deploy", "release"),
         depends_on=(
-            DependencyRef(provider="id-core", consumed=ConsumedMode.FROM_RELEASE),
+            DependencyRef(
+                provider="id-core",
+                consumed=ConsumedMode.FROM_RELEASE,
+                program="trading",
+            ),
         ),
     )
 
     assert _members_text(_member("id-core"), lint) == (
         "Members: every program\n"
-        "  Member  Program  Rules                 Machines  Path\n"
-        "  ──────  ───────  ────────────────────  ────────  ──────────\n"
-        "  core    trading  default               local     /work/core\n"
-        "  lint    trading  CLAUDE.md, docs/*.md  local     /work/lint\n"
+        "  Member  Programs  Rules                 Machines  Path\n"
+        "  ──────  ────────  ────────────────────  ────────  ──────────\n"
+        "  core    trading   default               local     /work/core\n"
+        "  lint    trading   CLAUDE.md, docs/*.md  local     /work/lint\n"
         "  Default rules: CLAUDE.md, AGENTS.md\n"
         f"  {MEMBERS_IN_JSON_NOTE}\n"
     )

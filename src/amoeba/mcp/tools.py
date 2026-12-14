@@ -54,8 +54,10 @@ TOOLS: Final = (
             "Register a repository so Amoeba answers its runs' questions. The repo is "
             "the one at `directory` (or the member `project` names). "
             "It becomes a member of a program, a group of related repos Amoeba "
-            "answers across; `program` names it, and with none the repo joins its "
-            "current program or starts a one-member program. Nothing else is "
+            "answers across; `program` names it. A registered member joins that "
+            "existing program too and keeps its others; with none, a new repo starts "
+            "a one-member program and `depends_on` or `concept` need the member to "
+            "be in only one. Nothing else is "
             "needed: the repo's CLAUDE.md and AGENTS.md are read as its rules. "
             "Optional `rules_paths` (or `rules_default`), `authorize_allow` and "
             "`authorize_deny`, `depends_on` (another member this one consumes) and "
@@ -75,7 +77,8 @@ TOOLS: Final = (
             "Remove members (each by name or id, from any directory), dependency "
             "pairs or a program's concept, or with `checkout` one of this machine's "
             "checkouts, leaving its member; with nothing named, the repository at "
-            "`directory`. Same request and result as `amoeba rm`."
+            "`directory`. A member is removed from every program, unless `program` "
+            "names one for it to leave. Same request and result as `amoeba rm`."
         ),
         timeout_advice=WRITE_ADVICE,
     ),

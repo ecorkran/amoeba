@@ -7,6 +7,7 @@ empty ones included: one program is named by its id, several are ``every program
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
 from typing import Final
 
@@ -34,10 +35,20 @@ class StatusScope:
     text: str
     #: True when a table of members needs a Program column.
     several_programs: bool
+    #: The ids of the members listed under more than one program.
+    shared: frozenset[str]
 
     def title(self, heading: str) -> str:
         """``heading``, saying what its section covers."""
         return section_title(heading, self.text)
+
+    def block_member(self, placed: PlacedMember) -> list[str]:
+        """The first parts of a block's heading: the member, and its program when the
+        member is listed under more than one, so its repeated blocks differ (267 D7)."""
+        member = placed.status.member
+        if member.id in self.shared:
+            return [member.name, placed.program]
+        return [member.name]
 
     def member_headers(self) -> list[str]:
         """The first headers of a table of members (269 D2)."""
@@ -58,8 +69,10 @@ def status_scope(result: StatusResult) -> StatusScope:
         for entry in result.programs
         for member in entry.members
     )
+    listed = Counter(placed.status.member.id for placed in members)
     return StatusScope(
         members=members,
+        shared=frozenset(each for each, times in listed.items() if times > 1),
         text=scope_text(covered_program(programs)),
         several_programs=len(programs) > 1,
     )

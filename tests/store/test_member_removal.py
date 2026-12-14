@@ -10,7 +10,11 @@ import pytest
 from store_open import open_local_store
 
 from amoeba.store.decisions import answers_since
-from amoeba.store.errors import StoreIntegrityError
+from amoeba.store.memberships import (
+    add_membership,
+    keep_only_program,
+    programs_of,
+)
 from amoeba.store.models import MemberSettings
 from amoeba.store.programs import (
     get_member,
@@ -122,7 +126,7 @@ def test_removing_deletes_the_members_pairs_in_both_directions(store: Store) -> 
 
     with store.read() as transaction:
         assert pairs_of(transaction, TRADING) == ()
-        assert get_pair(transaction, CORE, THIRD_MEMBER) is None
+        assert get_pair(transaction, TRADING, CORE, THIRD_MEMBER) is None
         remaining = transaction.execute("SELECT COUNT(*) FROM dependency_pairs")
         assert remaining.fetchone() == (0,)
 
@@ -140,8 +144,8 @@ def test_removing_twice_or_a_stranger_changes_nothing(store: Store) -> None:
 
 def test_remove_pair_deletes_one_pair_and_reports_absence(store: Store) -> None:
     with store.write() as transaction:
-        assert remove_pair(transaction, CORE, THIRD_MEMBER)
-        assert not remove_pair(transaction, CORE, THIRD_MEMBER)
+        assert remove_pair(transaction, TRADING, CORE, THIRD_MEMBER)
+        assert not remove_pair(transaction, TRADING, CORE, THIRD_MEMBER)
 
     with store.read() as transaction:
         (left,) = pairs_of(transaction, TRADING)
@@ -158,7 +162,7 @@ def test_a_pair_is_not_read_when_an_end_is_removed(store: Store) -> None:
 
     with store.read() as transaction:
         assert pairs_of(transaction, TRADING) == ()
-        assert get_pair(transaction, THIRD_MEMBER, CORE) is None
+        assert get_pair(transaction, TRADING, THIRD_MEMBER, CORE) is None
 
 
 def test_the_removed_members_questions_answers_and_releases_remain(
@@ -191,7 +195,7 @@ def test_decisions_still_lists_a_removed_members_answers(store: Store) -> None:
         listed = answers_since(transaction, after_seq=0, program=TRADING)
 
     assert [row.question.key for row in listed] == [FIRST]
-    assert listed[0].program_id == TRADING
+    assert listed[0].programs == (TRADING,)
 
 
 def test_re_registering_clears_removed_at_and_makes_it_a_member_again(
@@ -202,11 +206,11 @@ def test_re_registering_clears_removed_at_and_makes_it_a_member_again(
     with store.write() as transaction:
         wrote = upsert_member(
             transaction,
-            program_id=TRADING,
             settings=_settings(THIRD_MEMBER),
             name=_settings(THIRD_MEMBER).project_id,
             now=at(3),
         )
+        add_membership(transaction, THIRD_MEMBER, TRADING, at(3))
 
     assert wrote
     with store.read() as transaction:
@@ -225,29 +229,19 @@ def test_a_removed_member_can_be_re_registered_in_another_program(
     with store.write() as transaction:
         upsert_member(
             transaction,
-            program_id=TOOLS,
             settings=_settings(THIRD_MEMBER),
             name=_settings(THIRD_MEMBER).project_id,
             now=at(3),
         )
+        add_membership(transaction, THIRD_MEMBER, TOOLS, at(3))
+        keep_only_program(transaction, THIRD_MEMBER, TOOLS)
 
     with store.read() as transaction:
         member = get_member(transaction, THIRD_MEMBER)
         assert member is not None
-        assert member.program_id == TOOLS
+        assert programs_of(transaction, THIRD_MEMBER) == (TOOLS,)
         assert [m.project_id for m in members_of(transaction, TRADING)] == [CORE]
         assert {m.project_id for m in members_of(transaction, TOOLS)} == {
             LINT,
             THIRD_MEMBER,
         }
-
-
-def test_an_active_member_in_another_program_is_still_refused(store: Store) -> None:
-    with store.write() as transaction, pytest.raises(StoreIntegrityError):
-        upsert_member(
-            transaction,
-            program_id=TOOLS,
-            settings=_settings(THIRD_MEMBER),
-            name=_settings(THIRD_MEMBER).project_id,
-            now=at(3),
-        )

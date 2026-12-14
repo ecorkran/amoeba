@@ -17,7 +17,12 @@ from store.question_support import (
     seed_members,
     waiting_question,
 )
-from store.seed import insert_checkout, insert_member, insert_program
+from store.seed import (
+    insert_checkout,
+    insert_member,
+    insert_membership,
+    insert_program,
+)
 from store_open import open_local_store
 from user_configs import user_config
 
@@ -25,6 +30,7 @@ from amoeba.answering.values import DeclineReason
 from amoeba.operations.steps.dispatch import StepEdges, run_step
 from amoeba.operations.steps.models import PAUSE_SOURCES, QUESTION_SETTLE
 from amoeba.operations.steps.models_pause import (
+    CheckoutRef,
     EvidenceModel,
     PauseSourcesRequest,
     QuestionSettleReply,
@@ -180,23 +186,45 @@ def test_pause_sources_returns_the_calling_machines_checkout_ids_never_member_id
                 registered_at=NOW,
                 updated_at=NOW,
             )
-            for member in (MEMBER_ID, "concept-member"):
+            insert_program(
+                transaction,
+                program_id="another",
+                concept_member="other-concept-member",
+                concept_path="OTHER.md",
+                registered_at=NOW,
+                updated_at=NOW,
+            )
+            for member, program in (
+                (MEMBER_ID, "demo"),
+                ("concept-member", "demo"),
+                ("other-concept-member", "another"),
+            ):
                 insert_member(
                     transaction,
                     project_id=member,
-                    program_id="demo",
+                    program_id=program,
                     rules_paths=(),
                     authorize_allow=(),
                     authorize_deny=(),
                     registered_at=NOW,
                     updated_at=NOW,
                 )
+            insert_membership(
+                transaction, member_id=MEMBER_ID, program_id="another", added_at=NOW
+            )
             insert_checkout(
                 transaction,
                 member_id="concept-member",
                 cf_project_id="cf-concept-here",
                 path="/here/concept",
                 wake_command="secret-command",
+                now=NOW,
+            )
+            insert_checkout(
+                transaction,
+                member_id="other-concept-member",
+                cf_project_id="cf-other-here",
+                path="/here/other",
                 now=NOW,
             )
             machine_with_token(transaction, "beta", "c" * 64, NOW)
@@ -222,14 +250,17 @@ def test_pause_sources_returns_the_calling_machines_checkout_ids_never_member_id
             PAUSE_SOURCES, PauseSourcesRequest(member_id=MEMBER_ID)
         )
 
-    assert reply.concept_checkout is not None
-    assert reply.concept_checkout.cf_project_id == "cf-concept-here"
-    assert reply.concept_checkout.path == "/here/concept"
+    assert [
+        (entry.program.program_id, entry.concept_checkout) for entry in reply.programs
+    ] == [
+        ("another", CheckoutRef(path="/here/other", cf_project_id="cf-other-here")),
+        ("demo", CheckoutRef(path="/here/concept", cf_project_id="cf-concept-here")),
+    ]
     assert "secret-command" not in reply.model_dump_json()
-    assert {member.project_id for member in reply.members} == {
-        MEMBER_ID,
-        "concept-member",
-    }
+    assert [{member.project_id for member in e.members} for e in reply.programs] == [
+        {MEMBER_ID, "other-concept-member"},
+        {MEMBER_ID, "concept-member"},
+    ]
 
 
 def _local(store: Store) -> int:

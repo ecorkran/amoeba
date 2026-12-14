@@ -313,7 +313,7 @@ def test_each_views_json_has_its_documented_shape(store: Store) -> None:
         "name",
         "path",
         "in_context_forge",
-        "program",
+        "programs",
         "rules_from",
         "rules_paths",
         "authorize_allow",
@@ -329,6 +329,7 @@ def test_each_views_json_has_its_documented_shape(store: Store) -> None:
         "consumer_id",
         "consumer_name",
         "consumed",
+        "program",
     }
     for model in (ProgramsView, MembersView, DependenciesView):
         view = {

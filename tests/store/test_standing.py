@@ -186,8 +186,8 @@ def test_standing_reaching_returns_exactly_the_rows_in_reach(store: Store) -> No
         withdraw_standing(transaction, gone, "old", NOW)
 
     with store.read() as transaction:
-        for_a1 = standing_reaching(transaction, "a1", "alpha")
-        for_b1 = standing_reaching(transaction, "b1", "beta")
+        for_a1 = standing_reaching(transaction, "a1")
+        for_b1 = standing_reaching(transaction, "b1")
 
     assert [row.standing_id for row in for_a1] == [everyone, alpha, a1]
     assert [row.text for row in for_b1] == ["all", "beta", "b1"]

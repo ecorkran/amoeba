@@ -32,6 +32,7 @@ from amoeba.operations.deps import Deps
 from amoeba.operations.steps.dispatch import StepEdges
 from amoeba.operations.store_steps import LocalSteps, Steps
 from amoeba.store.deliveries import write_delivery
+from amoeba.store.memberships import add_membership
 from amoeba.store.models import MemberSettings, Session
 from amoeba.store.programs import upsert_member, upsert_program
 from amoeba.store.sessions import live_sessions
@@ -134,7 +135,6 @@ def seed_member(path: Path, member_id: str = MEMBER_ID) -> None:
         )
         upsert_member(
             transaction,
-            program_id=PROGRAM_ID,
             settings=MemberSettings(
                 project_id=member_id,
                 rules_paths=("CLAUDE.md",),
@@ -145,6 +145,7 @@ def seed_member(path: Path, member_id: str = MEMBER_ID) -> None:
             name=member_id,
             now=START,
         )
+        add_membership(transaction, member_id, PROGRAM_ID, START)
         # The stub ``cf`` answers a directory with the member's own id.
         insert_checkout(
             transaction,

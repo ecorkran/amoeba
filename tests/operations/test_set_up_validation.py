@@ -24,7 +24,7 @@ from operations.set_up_support import (
     run_set_up,
 )
 
-EMPTY = {"programs": 0, "members": 0, "dependency_pairs": 0}
+EMPTY = {"programs": 0, "members": 0, "memberships": 0, "dependency_pairs": 0}
 PROJECTS = [("provider-id", "provider")]
 
 
@@ -58,7 +58,6 @@ def _rejected(
     [
         (["not", "a", "mapping"], "document"),
         ("just text", "document"),
-        ({"members": [_member()]}, "program"),
         ({"program": "demo", "surprise": 1}, "surprise"),
         ({"program": "demo", "members": [_member(surprise=1)]}, "members.0.surprise"),
         (

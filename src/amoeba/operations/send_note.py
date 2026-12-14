@@ -23,6 +23,7 @@ from amoeba.operations.send_write import (
     same_content,
     sent_result,
 )
+from amoeba.store.memberships import is_in_program, programs_of
 from amoeba.store.message_sweep import sweep
 from amoeba.store.messages import get_message
 from amoeba.store.models import Message
@@ -76,8 +77,9 @@ def _recipients(
     request: SendRequest,
 ) -> tuple[str, ...] | SendProblem:
     """Who gets the note. A direct note goes to its one member, the sender included
-    when it names itself (D2). A program note goes to the program's active members
-    except the sender, fixed now: a member added later gets nothing."""
+    when it names itself (D2). A program note is sent by a member of that program
+    (267 D6) and goes to its other active members, fixed now: a member added later
+    gets nothing."""
     if recipient is not None:
         return (recipient,)
     program = request.to_program
@@ -86,6 +88,14 @@ def _recipients(
     unknown = unknown_program_problem(transaction, program)
     if unknown is not None:
         return SendProblem(RejectCode.UNKNOWN_RECIPIENT, unknown)
+    if not is_in_program(transaction, sender, program):
+        listed = ", ".join(programs_of(transaction, sender))
+        # The programs come first: the text output cuts a long refusal.
+        return SendProblem(
+            RejectCode.SENDER_NOT_IN_PROGRAM,
+            f"the sender is not in {program!r}, it is in: {listed}; a program note "
+            f"is sent by a member of that program",
+        )
     others = tuple(
         member.project_id
         for member in members_of(transaction, program)

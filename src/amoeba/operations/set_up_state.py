@@ -9,6 +9,7 @@ from pydantic import ValidationError
 
 from amoeba.operations.caller import NotAProject, NotInProgram, find_caller
 from amoeba.operations.here_document import HereCaller, HereNotAProject
+from amoeba.operations.merged_pairs import merged_pairs
 from amoeba.operations.set_up_models import (
     ConceptState,
     DependencyState,
@@ -25,8 +26,14 @@ from amoeba.operations.set_up_models import (
 )
 from amoeba.operations.set_up_resolve import Gathered
 from amoeba.store.machines import acting_machine_id
+from amoeba.store.memberships import programs_of
 from amoeba.store.models import DependencyPair, Member
-from amoeba.store.programs import get_program, members_of, pairs_of
+from amoeba.store.programs import (
+    get_program,
+    members_of,
+    pairs_consumed_by,
+    pairs_of,
+)
 from amoeba.store.store import Transaction
 
 #: What a validation problem names when pydantic has no field to point at.
@@ -42,8 +49,12 @@ def member_state(member: Member, pairs: tuple[DependencyPair, ...]) -> MemberSta
         authorize_allow=member.settings.authorize_allow,
         authorize_deny=member.settings.authorize_deny,
         depends_on=tuple(
-            DependencyState(provider=pair.provider_id, consumed=pair.consumed)
-            for pair in pairs
+            DependencyState(
+                provider=pair.provider_id,
+                consumed=pair.consumed,
+                programs=pair.programs,
+            )
+            for pair in merged_pairs(pairs)
             if pair.consumer_id == member.project_id
         ),
     )
@@ -83,13 +94,15 @@ def working_directory_of(
         return WorkingDirectoryNotAProject(not_a_project=found.message)
     if isinstance(found, NotInProgram):
         return WorkingDirectoryNotInProgram(not_in_program=found.cf_id)
-    state = member_state(found, pairs_of(transaction, found.program_id))
-    return WorkingDirectoryMember(member=state, program=found.program_id)
+    state = member_state(found, pairs_consumed_by(transaction, found.project_id))
+    return WorkingDirectoryMember(
+        member=state, programs=programs_of(transaction, found.project_id)
+    )
 
 
 def rejected(
     transaction: Transaction,
-    program_id: str,
+    program_id: str | None,
     here: Gathered | HereCaller,
     problems: list[SetUpProblem],
 ) -> SetUpResult:
@@ -97,7 +110,7 @@ def rejected(
         outcome=SetUpOutcome.REJECTED,
         change_records=(),
         problems=tuple(problems),
-        program=program_state(transaction, program_id),
+        program=None if program_id is None else program_state(transaction, program_id),
         working_directory=working_directory_of(transaction, here),
     )
 

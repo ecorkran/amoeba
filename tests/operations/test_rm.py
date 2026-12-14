@@ -27,6 +27,7 @@ from amoeba.operations.set_up_models import (
     SetUpResult,
 )
 from amoeba.store.member_names import set_member_origin
+from amoeba.store.memberships import programs_of
 from amoeba.store.models import QuestionKey
 from amoeba.store.programs import get_member_any, get_program
 from amoeba.store.questions import dismiss_question, get_question, insert_question
@@ -163,19 +164,21 @@ def test_two_members_of_one_program_are_removed_together(store: Store) -> None:
     ]
 
 
-def test_members_of_two_programs_are_rejected(store: Store) -> None:
+def test_members_of_two_programs_are_removed_whole(store: Store) -> None:
     result = _rm(store, {"members": ["provider", "other-repo"]})
 
-    assert _codes(result) == [SetUpProblemCode.MEMBER_OF_OTHER_PROGRAM]
-    assert not _removed(store, "provider-id")
-    assert not _removed(store, "other-id")
+    assert result.outcome is SetUpOutcome.APPLIED
+    assert result.program is None
+    assert _removed(store, "provider-id")
+    assert _removed(store, "other-id")
 
 
-def test_a_member_outside_the_named_program_is_rejected(store: Store) -> None:
+def test_a_member_outside_the_named_program_is_not_a_member(store: Store) -> None:
     result = _rm(store, {"members": ["other-repo"], "program": "demo"})
 
-    assert _codes(result) == [SetUpProblemCode.MEMBER_OF_OTHER_PROGRAM]
+    assert _codes(result) == [SetUpProblemCode.NOT_A_MEMBER]
     assert "other-repo" in result.problems[0].detail
+    assert "'second'" in result.problems[0].detail
 
 
 def test_a_member_in_no_program_is_not_a_member(store: Store) -> None:
@@ -193,10 +196,11 @@ def test_a_pair_is_removed_and_its_members_stay(store: Store) -> None:
     assert not _removed(store, "consumer-id")
 
 
-def test_a_pair_across_programs_is_rejected(store: Store) -> None:
+def test_a_pair_across_programs_is_unchanged(store: Store) -> None:
     result = _rm(store, {"pairs": ["provider:other-repo"]})
 
-    assert _codes(result) == [SetUpProblemCode.MEMBER_OF_OTHER_PROGRAM]
+    assert result.outcome is SetUpOutcome.UNCHANGED
+    assert result.program is None
 
 
 def test_concept_clears_the_programs_concept_through_the_working_directory(
@@ -236,14 +240,14 @@ def test_concept_with_a_program_name_needs_no_member(store: Store) -> None:
     assert result.changes == ("updated program demo",)
 
 
-def test_concept_for_a_program_that_does_not_exist_is_malformed_and_writes_nothing(
+def test_concept_for_a_program_that_does_not_exist_is_unknown_program(
     store: Store,
 ) -> None:
     before = row_counts(store)
 
     result = _rm(store, {"concept": True, "program": "typo"})
 
-    assert _codes(result) == [SetUpProblemCode.MALFORMED]
+    assert _codes(result) == [SetUpProblemCode.UNKNOWN_PROGRAM]
     assert row_counts(store) == before
 
 
@@ -370,8 +374,9 @@ def test_a_removed_members_add_with_program_revives_it_in_that_one(
     assert result.program.program_id == "second"
     with store.read() as transaction:
         member = get_member_any(transaction, "consumer-id")
+        programs = programs_of(transaction, "consumer-id")
     assert member is not None
-    assert (member.program_id, member.removed_at) == ("second", None)
+    assert (programs, member.removed_at) == (("second",), None)
 
 
 def test_a_held_question_refuses_rm_until_it_is_dismissed(store: Store) -> None:
@@ -458,5 +463,5 @@ def test_registering_the_member_again_does_not_bring_its_rows_back(
 
     assert readded.outcome is SetUpOutcome.APPLIED
     with store.read() as transaction:
-        reaching = standing_reaching(transaction, "consumer-id", "demo")
+        reaching = standing_reaching(transaction, "consumer-id")
     assert [row.text for row in reaching] == ["all", "program"]

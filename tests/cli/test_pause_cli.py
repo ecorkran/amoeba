@@ -36,6 +36,7 @@ from amoeba.answering.values import DeclineReason
 from amoeba.cli.main import EXIT_ERROR, EXIT_OK, EXIT_REJECTED, EXIT_USAGE, main
 from amoeba.config.home import calls_log_dir, config_path, store_path
 from amoeba.operations.caller import find_member
+from amoeba.store.memberships import add_membership
 from amoeba.store.models import MemberSettings, QuestionKey
 from amoeba.store.programs import upsert_member, upsert_program
 from amoeba.store.questions import NewQuestion, insert_question, settle_waiting
@@ -116,7 +117,6 @@ def _seed_waiting_question() -> QuestionKey:
         )
         upsert_member(
             transaction,
-            program_id="demo",
             settings=MemberSettings(
                 project_id=PROJECT_ID,
                 rules_paths=("CLAUDE.md",),
@@ -127,6 +127,7 @@ def _seed_waiting_question() -> QuestionKey:
             name=PROJECT_ID,
             now=NOW,
         )
+        add_membership(transaction, PROJECT_ID, "demo", NOW)
         insert_question(
             transaction,
             NewQuestion(

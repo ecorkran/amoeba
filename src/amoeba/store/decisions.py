@@ -1,8 +1,8 @@
 """Reads and the one write behind ``decisions`` and ``mark_read`` (slice 224, D5, D7).
 
-``answers_since`` joins each answer to its question and the member's program, oldest
-first. The store takes ``since`` as the UTC text it stores; turning the PM's input
-into that text is the operation's job. ``advance_marker`` owns its one ``BEGIN
+``answers_since`` joins each answer to its question and reads the member's programs,
+oldest first. The store takes ``since`` as the UTC text it stores; turning the PM's
+input into that text is the operation's job. ``advance_marker`` owns its one ``BEGIN
 IMMEDIATE`` transaction so the check against the last answer and the move are atomic.
 """
 
@@ -14,9 +14,10 @@ from enum import StrEnum
 from amoeba.store import sql
 from amoeba.store.answers import answer_from_row
 from amoeba.store.errors import StoreRowError
+from amoeba.store.memberships import programs_of
 from amoeba.store.models import AnswerRecord, QuestionRecord
 from amoeba.store.question_rows import question_from_row
-from amoeba.store.row_values import integer, optional_integer, text
+from amoeba.store.row_values import integer, optional_integer
 from amoeba.store.store import Store, Transaction
 
 _ANSWER_WIDTH = len(sql.ANSWER_COLUMNS.split(","))
@@ -25,11 +26,12 @@ _QUESTION_WIDTH = len(sql.QUESTION_COLUMNS.split(","))
 
 @dataclass(frozen=True)
 class DecisionRow:
-    """One recorded answer with the question, program and override it belongs to."""
+    """One recorded answer with the question, programs and override it belongs to."""
 
     answer: AnswerRecord
     question: QuestionRecord
-    program_id: str
+    #: Every program the asking member's rows name, sorted.
+    programs: tuple[str, ...]
     #: The newest earlier answer to the same question, or ``None`` for the first.
     prior_answer_seq: int | None
 
@@ -50,7 +52,8 @@ def answers_since(
     program: str | None = None,
 ) -> tuple[DecisionRow, ...]:
     """Answers after ``after_seq`` or recorded at or after ``since`` (UTC text),
-    oldest first by ``seq``; ``program`` narrows to that program's members.
+    oldest first by ``seq``; ``program`` narrows to that program's members, a removed
+    one by the rows it kept.
 
     Raises:
         ValueError: Not exactly one of ``after_seq`` and ``since`` was given.
@@ -67,16 +70,17 @@ def answers_since(
         statement += sql.DECISIONS_PROGRAM_CLAUSE
         parameters.append(program)
     rows = transaction.execute(statement + sql.DECISIONS_ORDER, parameters).fetchall()
-    return tuple(_decision(row) for row in rows)
+    return tuple(_decision(transaction, row) for row in rows)
 
 
-def _decision(row: tuple[object, ...]) -> DecisionRow:
+def _decision(transaction: Transaction, row: tuple[object, ...]) -> DecisionRow:
     question_end = _ANSWER_WIDTH + _QUESTION_WIDTH
+    question = question_from_row(row[_ANSWER_WIDTH:question_end])
     return DecisionRow(
         answer=answer_from_row(row[:_ANSWER_WIDTH]),
-        question=question_from_row(row[_ANSWER_WIDTH:question_end]),
-        program_id=text(row[question_end], "members.program_id"),
-        prior_answer_seq=optional_integer(row[question_end + 1], "prior answer seq"),
+        question=question,
+        programs=programs_of(transaction, question.member_id),
+        prior_answer_seq=optional_integer(row[question_end], "prior answer seq"),
     )
 
 

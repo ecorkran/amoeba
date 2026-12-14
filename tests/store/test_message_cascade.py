@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from store_open import open_local_store
 
+from amoeba.store.memberships import add_membership
 from amoeba.store.message_transitions import (
     MEMBER_REMOVED_REASON,
     StateFields,
@@ -111,7 +112,6 @@ def test_a_re_registered_member_keeps_its_retained_history(store: Store) -> None
     with store.write() as transaction:
         upsert_member(
             transaction,
-            program_id=PROGRAM,
             settings=MemberSettings(
                 project_id=ADDRESSEE,
                 rules_paths=(),
@@ -122,6 +122,7 @@ def test_a_re_registered_member_keeps_its_retained_history(store: Store) -> None
             name=ADDRESSEE,
             now=LATER,
         )
+        add_membership(transaction, ADDRESSEE, PROGRAM, LATER)
         kept = get_message(transaction, "open-one")
         live = transaction.execute(
             "SELECT count(*) FROM messages WHERE state IN ('open', 'accepted')"

@@ -165,7 +165,12 @@ def test_a_directory_outside_any_project_is_rejected_with_the_fix_and_writes_not
     # The fix belongs to the door (the CLI renderer), not the operations layer.
     assert "cf init" not in result.problems[0].detail
     assert "--project" not in result.problems[0].detail
-    assert row_counts(store) == {"programs": 0, "members": 0, "dependency_pairs": 0}
+    assert row_counts(store) == {
+        "programs": 0,
+        "members": 0,
+        "memberships": 0,
+        "dependency_pairs": 0,
+    }
 
 
 def test_a_project_that_is_no_member_is_not_a_member_naming_the_way_on(
@@ -177,15 +182,31 @@ def test_a_project_that_is_no_member_is_not_a_member_naming_the_way_on(
     assert _codes(result) == [SetUpProblemCode.NOT_A_MEMBER]
     assert result.problems[0].detail.startswith("project 'ghost': no member")
     assert "amoeba add" in result.problems[0].detail
-    assert row_counts(store) == {"programs": 0, "members": 0, "dependency_pairs": 0}
+    assert row_counts(store) == {
+        "programs": 0,
+        "members": 0,
+        "memberships": 0,
+        "dependency_pairs": 0,
+    }
 
 
-def test_a_member_of_another_program_is_refused(store: Store) -> None:
+def test_a_member_naming_a_program_that_does_not_exist_is_unknown_program(
+    store: Store,
+) -> None:
     _add(store, {"program": "one"})
 
     result = _add(store, {"program": "two"})
 
-    assert _codes(result) == [SetUpProblemCode.MEMBER_OF_OTHER_PROGRAM]
+    assert _codes(result) == [SetUpProblemCode.UNKNOWN_PROGRAM]
+
+
+def test_a_member_joins_a_program_that_is_there(store: Store) -> None:
+    _add(store, {"program": "one"})
+    _add_from(store, "cf-other", "other", {"program": "two"})
+
+    result = _add(store, {"program": "two"})
+
+    assert result.changes == (f"added membership {RECORDED_NAME} in program two",)
 
 
 def test_a_provider_that_is_not_a_member_is_not_a_member(store: Store) -> None:
@@ -305,4 +326,9 @@ def test_an_invalid_single_member_or_null_bulk_request_is_malformed(
 
     assert result.outcome is SetUpOutcome.REJECTED
     assert _codes(result) == [SetUpProblemCode.MALFORMED]
-    assert row_counts(store) == {"programs": 0, "members": 0, "dependency_pairs": 0}
+    assert row_counts(store) == {
+        "programs": 0,
+        "members": 0,
+        "memberships": 0,
+        "dependency_pairs": 0,
+    }

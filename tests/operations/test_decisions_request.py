@@ -108,6 +108,7 @@ def test_the_rejection_codes_are_the_closed_set() -> None:
         "not_a_member",
         "not_reported",
         "unknown_recipient",
+        "sender_not_in_program",
         "member_mismatch",
         "id_reused",
         "request_ended",

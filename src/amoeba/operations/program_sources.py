@@ -1,4 +1,5 @@
-"""The program's own passages: the member list and the concept file (slice 223, D11).
+"""The program's own passages: the member list and the concept file (slice 223, D11),
+for each program the asker is in (267 D6).
 
 The member list is worded from values (slice 182, D4). The concept is one file from
 one other repository, the one the program record names, read through the git
@@ -112,9 +113,6 @@ class ProgramRead:
 
     asker: Member
     asker_reads: AskerReads
-    #: The concept member's first-added checkout on this machine (261 D6); ``None``
-    #: when it has none, which is a ``missing`` problem when the concept is read.
-    concept_checkout: CheckoutPaths | None
     #: Characters still allowed for the concept text after the project's own text.
     #: An early stop on raw text (182, D5); assembly decides on rendered size.
     max_chars: int
@@ -122,10 +120,65 @@ class ProgramRead:
     timeout_seconds: float
 
 
+class ProgramEntry(Protocol):
+    """One program of the asker as ``pause_sources`` returns it."""
+
+    @property
+    def program(self) -> Program: ...
+
+    @property
+    def members(self) -> tuple[Member, ...]: ...
+
+    @property
+    def concept_checkout(self) -> CheckoutPaths | None: ...
+
+
+def read_every_program(
+    entries: Sequence[ProgramEntry], read: ProgramRead
+) -> tuple[ProgramSources, ...] | SourcesProblem:
+    """The sources of each program in ``entries``, in order, or the first problem
+    (267 D6).
+
+    A concept an earlier program already gave (the same member and path) is not read
+    again, and that program's ``concept`` is ``None``. Each concept read is allowed
+    what the ones before it left of ``read.max_chars``.
+    """
+    found: list[ProgramSources] = []
+    given: set[tuple[str | None, str | None]] = set()
+    remaining = read.max_chars
+    for entry in entries:
+        key = (entry.program.concept_member, entry.program.concept_path)
+        one = read_program_sources(
+            entry.program,
+            entry.members,
+            replace(read, max_chars=remaining),
+            concept_checkout=entry.concept_checkout,
+            with_concept=key not in given,
+        )
+        if isinstance(one, SourcesProblem):
+            return one
+        if one.concept is not None:
+            given.add(key)
+            remaining -= len(one.concept.text)
+        found.append(one)
+    return tuple(found)
+
+
 def read_program_sources(
-    program: Program, members: Sequence[Member], read: ProgramRead
+    program: Program,
+    members: Sequence[Member],
+    read: ProgramRead,
+    *,
+    concept_checkout: CheckoutPaths | None,
+    with_concept: bool = True,
 ) -> ProgramSources | SourcesProblem:
-    """The member list and, when the program has a concept, the concept file."""
+    """The member list and, when the program has a concept and ``with_concept``, the
+    concept file.
+
+    ``concept_checkout`` is the concept member's first-added checkout on this machine
+    (261 D6); ``None`` when it has none, which is a ``missing`` problem when the
+    concept is read from another member.
+    """
     members_file = SourceFile(
         path=program.program_id,
         kind=PassageKind.PROGRAM_MEMBERS,
@@ -133,9 +186,9 @@ def read_program_sources(
         text=member_list_text(program, members, read.asker.project_id),
         member=None,
     )
-    if program.concept_member is None:
+    if program.concept_member is None or not with_concept:
         return ProgramSources(concept=None, members=members_file)
-    concept = _read_concept(program, program.concept_member, read)
+    concept = _read_concept(program, program.concept_member, read, concept_checkout)
     if not isinstance(concept, SourceFile):
         return concept
     return ProgramSources(concept=concept, members=members_file)
@@ -146,6 +199,11 @@ def without_path(files: tuple[SourceFile, ...], path: str) -> tuple[SourceFile, 
     return tuple(file for file in files if file.path != path)
 
 
+def _prefix(program: Program, holder: str) -> str:
+    """What every problem with a concept read starts with."""
+    return f"program {program.program_id}: concept member {holder}"
+
+
 def _concept_path(program: Program) -> str:
     """The concept path; a program has one whenever it has a concept member."""
     if program.concept_path is None:
@@ -154,11 +212,14 @@ def _concept_path(program: Program) -> str:
 
 
 def _read_concept(
-    program: Program, holder: str, read: ProgramRead
+    program: Program,
+    holder: str,
+    read: ProgramRead,
+    checkout: CheckoutPaths | None,
 ) -> SourceFile | SourcesProblem:
     if read.asker.project_id == holder:
         return _read_from_asker(program, holder, read)
-    return _read_from_other_member(program, holder, read)
+    return _read_from_other_member(program, holder, read, checkout)
 
 
 def _read_from_asker(
@@ -173,18 +234,20 @@ def _read_from_asker(
     for file in read.asker_reads.files:
         if file.path == path:
             relabelled = replace(file, kind=PassageKind.PROGRAM_CONCEPT, member=holder)
-            return _within_limit(relabelled, holder, read.max_chars)
+            return _within_limit(relabelled, _prefix(program, holder), read)
     git = GitReads(read.asker_reads.checkout, read.run, read.timeout_seconds)
-    return _read_concept_file(git, read.asker_reads.commit, path, holder, read)
+    return _read_concept_file(git, read.asker_reads.commit, program, holder, read)
 
 
 def _read_from_other_member(
-    program: Program, holder: str, read: ProgramRead
+    program: Program,
+    holder: str,
+    read: ProgramRead,
+    row: CheckoutPaths | None,
 ) -> SourceFile | SourcesProblem:
     """The concept member's checkout on this machine, its target and pinned commit,
     then the file."""
-    prefix = f"concept member {holder}"
-    row = read.concept_checkout
+    prefix = _prefix(program, holder)
     if row is None:
         return SourcesProblem(
             SourcesProblemKind.MISSING,
@@ -202,14 +265,15 @@ def _read_from_other_member(
     commit = resolved.stdout.strip()
     if not commit:
         return unreadable(f"{prefix}: target {target!r} resolved to no commit")
-    return _read_concept_file(git, commit, _concept_path(program), holder, read)
+    return _read_concept_file(git, commit, program, holder, read)
 
 
 def _read_concept_file(
-    git: GitReads, commit: str, path: str, holder: str, read: ProgramRead
+    git: GitReads, commit: str, program: Program, holder: str, read: ProgramRead
 ) -> SourceFile | SourcesProblem:
     """List the file's directory at ``commit``, then read its date and text."""
-    prefix = f"concept member {holder}"
+    prefix = _prefix(program, holder)
+    path = _concept_path(program)
     parent, _, name = path.rpartition("/")
     names = Listings(git, commit).of(parent, prefix)
     if not isinstance(names, tuple):
@@ -221,17 +285,17 @@ def _read_concept_file(
     file = read_file(git, commit, SelectedFile(path, PassageKind.PROGRAM_CONCEPT))
     if not isinstance(file, SourceFile):
         return in_context(file, prefix)
-    return _within_limit(replace(file, member=holder), holder, read.max_chars)
+    return _within_limit(replace(file, member=holder), prefix, read)
 
 
 def _within_limit(
-    file: SourceFile, holder: str, max_chars: int
+    file: SourceFile, prefix: str, read: ProgramRead
 ) -> SourceFile | SourcesProblem:
     """The early size stop: raw concept text against what is still allowed."""
-    if len(file.text) > max_chars:
+    if len(file.text) > read.max_chars:
         return SourcesProblem(
             SourcesProblemKind.TOO_LARGE,
-            f"concept member {holder}: {file.path} is {len(file.text)} characters; "
-            f"{max_chars} remain for program passages",
+            f"{prefix}: {file.path} is {len(file.text)} characters; "
+            f"{read.max_chars} remain for program passages",
         )
     return file

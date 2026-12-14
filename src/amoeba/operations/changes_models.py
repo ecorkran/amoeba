@@ -54,11 +54,15 @@ class MemberRef(FrozenModel):
 
 
 class ProviderPair(FrozenModel):
-    """One provider of the caller, with the reports the pair's ``consumed`` shows."""
+    """One provider of the caller, with the reports the pair's ``consumed`` shows. A
+    pair in several programs is one of these."""
 
     provider: MemberRef
+    #: ``from_source`` when the pair is in any of ``programs``.
     consumed: ConsumedMode
     releases: tuple[ReleaseReport, ...]
+    #: Every program that holds the pair, sorted (267 D7).
+    programs: tuple[str, ...]
 
 
 class ChangesWarning(FrozenModel):

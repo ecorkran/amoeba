@@ -185,9 +185,9 @@ def _waiting(scope: StatusScope, now: datetime) -> list[str]:
     lines: list[str] = []
     cut_question = False
     for placed in scope.members:
-        name = placed.status.member.name
+        member = scope.block_member(placed)
         for entry in placed.status.waiting_on_pm:
-            lines.extend(_waiting_entry(name, entry, now))
+            lines.extend(_waiting_entry(member, entry, now))
             cut_question |= was_cut(QUESTION_PREFIX, entry.question)
     if not lines:
         return []
@@ -199,14 +199,14 @@ def _waiting(scope: StatusScope, now: datetime) -> list[str]:
     return section
 
 
-def _waiting_entry(name: str, entry: WaitingEntry, now: datetime) -> list[str]:
+def _waiting_entry(member: list[str], entry: WaitingEntry, now: datetime) -> list[str]:
     key = QuestionKey(entry.run_id, entry.paused_at)
     reason = "(none recorded)"
     if entry.waiting_reason is not None:
         reason = entry.waiting_reason.value
         if entry.waiting_detail:
             reason += f": {entry.waiting_detail}"
-    heading = [name, entry.run_id, how_long(entry.since, now)]
+    heading = [*member, entry.run_id, how_long(entry.since, now)]
     if entry.run_state is WaitingRunState.OTHER_MACHINE:
         heading.append(f"on {entry.machine}")
     lines = [
@@ -242,14 +242,14 @@ def _paused(scope: StatusScope) -> list[str]:
     for placed in scope.members:
         for run in placed.status.runs:
             if is_unhandled(run):
-                lines.extend(_paused_entry(placed.status.member.name, run))
+                lines.extend(_paused_entry(scope.block_member(placed), run))
     return [scope.title(PAUSED_NOT_HANDLED), *lines] if lines else []
 
 
-def _paused_entry(name: str, run: RunEntry) -> list[str]:
+def _paused_entry(member: list[str], run: RunEntry) -> list[str]:
     assert isinstance(run.pause, PauseClass)
     lines = [
-        indented(SEPARATOR.join((name, run.run_id, PAUSE_MEANING[run.pause]))),
+        indented(SEPARATOR.join((*member, run.run_id, PAUSE_MEANING[run.pause]))),
     ]
     if run.pause in SHOWS_LAST_CALL and run.last_call is not None:
         lines.append(prose_line(indented("last call: ", 2), _call_text(run.last_call)))

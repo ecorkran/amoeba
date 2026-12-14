@@ -2,7 +2,7 @@
 
 Every function takes the caller's ``Transaction``; a writer also takes ``now``. Nothing
 here reads a clock or the config, and nothing reads ``members`` (228 D8): the caller
-passes the member's ids.
+passes the member's id, and its memberships say which programs' rows reach it.
 """
 
 from __future__ import annotations
@@ -110,7 +110,7 @@ def list_standing(
 
 
 def standing_reaching(
-    transaction: Transaction, project_id: str, program_id: str
+    transaction: Transaction, project_id: str
 ) -> tuple[StandingAnswerRow, ...]:
     """The active rows that reach this member, in id order (D5)."""
     rows = transaction.execute(
@@ -118,7 +118,7 @@ def standing_reaching(
         (
             StandingReach.ALL.value,
             StandingReach.PROGRAM.value,
-            program_id,
+            project_id,
             StandingReach.MEMBER.value,
             project_id,
         ),

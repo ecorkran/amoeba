@@ -11,16 +11,17 @@ from amoeba.operations.status_models import ClosedNowEntry
 
 def closed_now_entries(
     swept: SweepResult,
-    program_of: Mapping[str, str],
+    member_programs: Mapping[str, tuple[str, ...]],
     names: Mapping[str, str],
 ) -> tuple[ClosedNowEntry, ...]:
     """One entry per question closed and per answer marked ``not_delivered``.
 
-    ``program_of`` and ``names`` map a member's project id to its program and name.
+    ``member_programs`` and ``names`` map a member's project id to its programs and
+    name.
     """
     closed = tuple(
         ClosedNowEntry(
-            program=program_of[item.member_id],
+            programs=member_programs[item.member_id],
             member=MemberName(id=item.member_id, name=names[item.member_id]),
             run_id=item.key.run_id,
             paused_at=item.key.paused_at,
@@ -32,7 +33,7 @@ def closed_now_entries(
     )
     undelivered = tuple(
         ClosedNowEntry(
-            program=program_of[item.member_id],
+            programs=member_programs[item.member_id],
             member=MemberName(id=item.member_id, name=names[item.member_id]),
             run_id=item.key.run_id,
             paused_at=item.key.paused_at,

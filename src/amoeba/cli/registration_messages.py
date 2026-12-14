@@ -57,7 +57,10 @@ def register_messages(commands: Any, json_parent: argparse.ArgumentParser) -> No
     send.add_argument(
         "--to-program",
         metavar="ID",
-        help="a note to every other member of this program (with --note)",
+        help=(
+            "a note to every other member of this program, sent by a member of it "
+            "(with --note)"
+        ),
     )
     send.add_argument("--subject", help="what the request is about")
     body = send.add_mutually_exclusive_group()

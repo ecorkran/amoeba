@@ -47,6 +47,7 @@ from amoeba.operations.set_up_state import (
 )
 from amoeba.operations.set_up_wake import apply_wake_commands
 from amoeba.store.member_names import set_member_name
+from amoeba.store.memberships import add_membership, keep_only_program
 from amoeba.store.models import MemberSettings
 from amoeba.store.programs import (
     get_member,
@@ -110,6 +111,8 @@ def _merged_settings(
 def _write_concept(
     transaction: Transaction, request: ResolvedRequest, now: datetime
 ) -> list[Change]:
+    if request.program_id is None:
+        return []
     stored = get_program(transaction, request.program_id)
     if request.concept_given:
         member = None if request.concept is None else request.concept.member_id
@@ -144,16 +147,31 @@ def _write_member(
     program_id = request.program_id
     changed = upsert_member(
         transaction,
-        program_id=program_id,
         settings=_merged_settings(member, None if stored is None else stored.settings),
         name=member.name,
         now=now,
     )
+    # With no program the member stays in the ones its rows name (267 D4).
+    joined = False
+    if program_id is not None:
+        added = add_membership(transaction, member.project_id, program_id, now)
+        # A new or returning member's membership is part of its ``added member``.
+        joined = added and stored is not None
+        if plan is not None and plan.reregister:
+            keep_only_program(transaction, member.project_id, program_id)
     changes: list[Change] = []
     if changed:
         verb = ChangeVerb.ADDED if stored is None else ChangeVerb.UPDATED
         changes.append(
             Change(verb=verb, subject=ChangeSubject.MEMBER, detail=member.name)
+        )
+    if joined:
+        changes.append(
+            Change(
+                verb=ChangeVerb.ADDED,
+                subject=ChangeSubject.MEMBERSHIP,
+                detail=f"{member.name} in program {program_id}",
+            )
         )
     if plan is not None and isinstance(here, HereCheckout):
         changes += apply_plan(transaction, plan, here, now)
@@ -176,8 +194,15 @@ def _write_pairs(
     now: datetime,
 ) -> list[Change]:
     changes: list[Change] = []
+    if request.program_id is None:
+        return changes
     for dependency in member.depends_on:
-        stored = get_pair(transaction, dependency.provider_id, member.project_id)
+        stored = get_pair(
+            transaction,
+            request.program_id,
+            dependency.provider_id,
+            member.project_id,
+        )
         changed = upsert_pair(
             transaction,
             program_id=request.program_id,
@@ -212,12 +237,14 @@ def _apply(
     # Pairs after every member exists: a provider may be added in this request.
     for member in request.members:
         changes += _write_pairs(transaction, request, member, now)
-    changes += apply_removal(transaction, request.removal, now)
+    changes += apply_removal(transaction, request.program_id, request.removal, now)
     return SetUpResult(
         outcome=SetUpOutcome.APPLIED if changes else SetUpOutcome.UNCHANGED,
         change_records=tuple(changes),
         problems=(),
-        program=program_state(transaction, request.program_id),
+        program=None
+        if request.program_id is None
+        else program_state(transaction, request.program_id),
         working_directory=working_directory_of(transaction, here),
     )
 

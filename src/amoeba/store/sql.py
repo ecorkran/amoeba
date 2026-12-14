@@ -54,12 +54,12 @@ WHERE program_id = ?
 # --- members ----------------------------------------------------------------
 
 _MEMBER_INSERT_COLUMNS: Final = (
-    "project_id, program_id, rules_paths, authorize_allow, authorize_deny, "
+    "project_id, rules_paths, authorize_allow, authorize_deny, "
     "registered_at, updated_at, rules_from, name, origin"
 )
 #: Select order: ``store.programs.member_from_row`` reads these positionally.
 _MEMBER_COLUMNS: Final = (
-    "project_id, program_id, rules_paths, authorize_allow, authorize_deny, "
+    "project_id, rules_paths, authorize_allow, authorize_deny, "
     "registered_at, updated_at, removed_at, rules_from, name, origin"
 )
 #: The active-member predicate (228 D8), the one place "a removed member is not a
@@ -70,24 +70,30 @@ SELECT_MEMBER: Final = (
 )
 #: Reads removed members too: tells a past member from a stranger, and feeds the upsert.
 SELECT_MEMBER_ANY: Final = f"SELECT {_MEMBER_COLUMNS} FROM members WHERE project_id = ?"
+# Parameter: program id.
 SELECT_MEMBERS_OF: Final = (
-    f"SELECT {_MEMBER_COLUMNS} FROM members WHERE program_id = ? "
+    f"SELECT {_MEMBER_COLUMNS} FROM members WHERE project_id IN "
+    "(SELECT member_id FROM memberships WHERE program_id = ?) "
     f"AND {ACTIVE_MEMBER} ORDER BY project_id"
 )
-# Parameters: the ten columns, then the acting machine's owner (D12). The retired
+#: Every active member once, whatever its programs (267 D3).
+SELECT_ACTIVE_MEMBERS: Final = (
+    f"SELECT {_MEMBER_COLUMNS} FROM members WHERE {ACTIVE_MEMBER} ORDER BY project_id"
+)
+# Parameters: the nine columns, then the acting machine's owner (D12). The retired
 # ``wake_command`` column is not named: nothing writes it (261 D2).
 INSERT_MEMBER: Final = (
     f"INSERT INTO members ({_MEMBER_INSERT_COLUMNS}, owner_id) "
-    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
 )
 UPDATE_MEMBER: Final = """
 UPDATE members SET rules_paths = ?, rules_from = ?, authorize_allow = ?,
     authorize_deny = ?, updated_at = ?
 WHERE project_id = ?
 """
-# Re-registering a removed member: a fresh registration, possibly in another program.
+# Re-registering a removed member: a fresh registration.
 REREGISTER_MEMBER: Final = """
-UPDATE members SET program_id = ?, rules_paths = ?, rules_from = ?,
+UPDATE members SET rules_paths = ?, rules_from = ?,
     authorize_allow = ?, authorize_deny = ?, registered_at = ?,
     updated_at = ?, removed_at = NULL
 WHERE project_id = ?
@@ -162,31 +168,41 @@ SELECT_PAIRS_OF: Final = (
 )
 SELECT_PAIRS_CONSUMED_BY: Final = (
     f"SELECT {_PAIR_COLUMNS} FROM dependency_pairs WHERE consumer_id = ? "
-    f"AND {_PAIR_ENDS_ACTIVE} ORDER BY provider_id"
+    f"AND {_PAIR_ENDS_ACTIVE} ORDER BY provider_id, program_id"
 )
 SELECT_PAIRS_PROVIDED_BY: Final = (
     f"SELECT {_PAIR_COLUMNS} FROM dependency_pairs WHERE provider_id = ? "
-    f"AND {_PAIR_ENDS_ACTIVE} ORDER BY consumer_id"
+    f"AND {_PAIR_ENDS_ACTIVE} ORDER BY consumer_id, program_id"
 )
+#: A pair's key (267 D2). Parameters: program id, provider id, consumer id.
+_PAIR_KEY: Final = "program_id = ? AND provider_id = ? AND consumer_id = ?"
 SELECT_PAIR: Final = (
     f"SELECT {_PAIR_COLUMNS} FROM dependency_pairs "
-    f"WHERE provider_id = ? AND consumer_id = ? AND {_PAIR_ENDS_ACTIVE}"
+    f"WHERE {_PAIR_KEY} AND {_PAIR_ENDS_ACTIVE}"
 )
-DELETE_PAIR: Final = (
-    "DELETE FROM dependency_pairs WHERE provider_id = ? AND consumer_id = ?"
+# Parameters: provider id, consumer id.
+SELECT_PROGRAMS_OF_PAIR: Final = (
+    "SELECT program_id FROM dependency_pairs "
+    f"WHERE provider_id = ? AND consumer_id = ? AND {_PAIR_ENDS_ACTIVE} "
+    "ORDER BY program_id"
 )
+DELETE_PAIR: Final = f"DELETE FROM dependency_pairs WHERE {_PAIR_KEY}"
 DELETE_PAIRS_OF_MEMBER: Final = (
     "DELETE FROM dependency_pairs WHERE provider_id = ? OR consumer_id = ?"
+)
+# Parameters: program id, the member id twice.
+DELETE_PAIRS_OF_MEMBER_IN_PROGRAM: Final = (
+    "DELETE FROM dependency_pairs "
+    "WHERE program_id = ? AND (provider_id = ? OR consumer_id = ?)"
 )
 # Parameters: the six columns, then the acting machine's owner (D12).
 INSERT_PAIR: Final = (
     f"INSERT INTO dependency_pairs ({_PAIR_COLUMNS}, owner_id) "
     "VALUES (?, ?, ?, ?, ?, ?, ?)"
 )
-UPDATE_PAIR: Final = """
-UPDATE dependency_pairs SET consumed = ?, updated_at = ?
-WHERE provider_id = ? AND consumer_id = ?
-"""
+UPDATE_PAIR: Final = (
+    f"UPDATE dependency_pairs SET consumed = ?, updated_at = ? WHERE {_PAIR_KEY}"
+)
 
 # --- releases (slice 227, D2, D3) ---------------------------------------------
 
@@ -428,12 +444,11 @@ def _qualified(columns: str, alias: str) -> str:
     return ", ".join(f"{alias}.{name.strip()}" for name in columns.split(","))
 
 
-# Each answer joined to its question and the member's program: the answer columns,
-# the question columns, the program id, then the newest earlier answer's seq.
+# Each answer joined to its question: the answer columns, the question columns, then
+# the newest earlier answer's seq.
 _SELECT_DECISIONS: Final = f"""
 SELECT {_qualified(ANSWER_COLUMNS, "answer_row")},
     {_qualified(QUESTION_COLUMNS, "question_row")},
-    member_row.program_id,
     (SELECT MAX(earlier.seq) FROM answers AS earlier
      WHERE earlier.run_id = answer_row.run_id
          AND earlier.paused_at = answer_row.paused_at
@@ -442,10 +457,13 @@ FROM answers AS answer_row
 JOIN questions AS question_row
     ON question_row.run_id = answer_row.run_id
     AND question_row.paused_at = answer_row.paused_at
-JOIN members AS member_row ON member_row.project_id = question_row.member_id
 """
 DECISIONS_ORDER: Final = " ORDER BY answer_row.seq"
-DECISIONS_PROGRAM_CLAUSE: Final = " AND member_row.program_id = ?"
+# Parameter: program id. Keeps the answers of members with a row in the program.
+DECISIONS_PROGRAM_CLAUSE: Final = (
+    " AND EXISTS (SELECT 1 FROM memberships WHERE "
+    "memberships.member_id = question_row.member_id AND memberships.program_id = ?)"
+)
 SELECT_DECISIONS_AFTER_SEQ: Final = f"{_SELECT_DECISIONS} WHERE answer_row.seq > ?"
 SELECT_DECISIONS_SINCE: Final = f"{_SELECT_DECISIONS} WHERE answer_row.recorded_at >= ?"
 # Questions that ended at or after a time (229 D3): closed ones by ``closed_at``,
@@ -453,18 +471,16 @@ SELECT_DECISIONS_SINCE: Final = f"{_SELECT_DECISIONS} WHERE answer_row.recorded_
 # (not delivered) by that answer's ``recorded_at``. Parameters: closed state, since,
 # answered state, since, resumed, not delivered. Keeps removed members: the record.
 SELECT_SETTLED_SINCE: Final = """
-SELECT member_row.program_id, question_row.member_id, question_row.run_id,
+SELECT question_row.member_id, question_row.run_id,
     question_row.paused_at, question_row.question,
     question_row.closed_reason, question_row.closed_at
 FROM questions AS question_row
-JOIN members AS member_row ON member_row.project_id = question_row.member_id
 WHERE question_row.state = ? AND question_row.closed_at >= ?
 UNION ALL
-SELECT member_row.program_id, question_row.member_id, question_row.run_id,
+SELECT question_row.member_id, question_row.run_id,
     question_row.paused_at, question_row.question,
     answer_row.answered_by, answer_row.recorded_at
 FROM questions AS question_row
-JOIN members AS member_row ON member_row.project_id = question_row.member_id
 JOIN answers AS answer_row
     ON answer_row.run_id = question_row.run_id
     AND answer_row.paused_at = question_row.paused_at
@@ -473,7 +489,7 @@ WHERE question_row.state = ? AND answer_row.recorded_at >= ?
     AND answer_row.seq = (SELECT MAX(latest.seq) FROM answers AS latest
                           WHERE latest.run_id = answer_row.run_id
                               AND latest.paused_at = answer_row.paused_at)
-ORDER BY 7 DESC, 3, 4
+ORDER BY 6 DESC, 2, 3
 """
 SELECT_MARKER: Final = "SELECT last_seen_seq FROM pm_marker WHERE id = 1"
 SELECT_MAX_ANSWER_SEQ: Final = "SELECT COALESCE(MAX(seq), 0) FROM answers"

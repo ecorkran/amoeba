@@ -44,7 +44,7 @@ from operations.program_rig import (
     three_members,
 )
 
-PREFIX = f"concept member {CONCEPT_MEMBER}"
+PREFIX = f"program {PROGRAM_ID}: concept member {CONCEPT_MEMBER}"
 
 
 def _sources(result: object) -> ProgramSources:

@@ -1,9 +1,13 @@
 """Slice 269 changes how ``status`` and ``list`` print, not their ``-j`` documents.
 
 Each document is rebuilt from ``readable_baseline``'s fixed store and compared, byte
-for byte, with what was captured before the slice's first source change. One thing
-differs: the door version went up, so the fields that held the captured one take the
-current ``DOOR_VERSION``, substituted by field path on the parsed document.
+for byte, with the captured one. The fields that hold the door version take the current
+``DOOR_VERSION``, substituted by field path on the parsed document, so a later one is
+not a difference.
+
+The documents were captured before slice 269's first source change, and captured again
+in slice 267, which changes what they hold: a member's ``program`` became ``programs``,
+and a dependency names its ``program``. Nothing else differed.
 """
 
 from __future__ import annotations
@@ -19,7 +23,7 @@ from amoeba.operations.names import OperationName
 from amoeba.wire.times import DOOR_VERSION
 
 #: The door version the documents were captured at.
-CAPTURED_DOOR_VERSION: Final = 4
+CAPTURED_DOOR_VERSION: Final = 6
 
 
 @pytest.fixture

@@ -140,7 +140,7 @@ def _record(row: DecisionRow, names: Mapping[str, str]) -> DecisionsRecord:
     return DecisionsRecord(
         seq=answer.seq,
         recorded_at=answer.recorded_at,
-        program=row.program_id,
+        programs=row.programs,
         member=MemberName(id=question.member_id, name=name),
         run_id=question.key.run_id,
         paused_at=question.key.paused_at,

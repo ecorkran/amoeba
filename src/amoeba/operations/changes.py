@@ -16,6 +16,7 @@ from amoeba.operations.changes_models import (
     ProviderPair,
 )
 from amoeba.operations.here_document import HereCaller, HereNotAProject
+from amoeba.operations.merged_pairs import merged_pairs
 from amoeba.operations.release_member import resolve_release_member
 from amoeba.operations.report_release_models import (
     ReleaseProblem,
@@ -50,6 +51,7 @@ def changes(
             ProviderPair(
                 provider=_ref(transaction, pair.provider_id),
                 consumed=pair.consumed,
+                programs=pair.programs,
                 releases=tuple(
                     ReleaseReport.from_release(release)
                     for release in visible_releases(
@@ -57,7 +59,7 @@ def changes(
                     )
                 ),
             )
-            for pair in own_pairs
+            for pair in merged_pairs(own_pairs)
         )
         caller = _ref(transaction, member.project_id)
     return ChangesResult(

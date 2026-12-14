@@ -217,5 +217,5 @@ def row_counts(store: Store) -> dict[str, int]:
             table: int(
                 transaction.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
             )
-            for table in ("programs", "members", "dependency_pairs")
+            for table in ("programs", "members", "memberships", "dependency_pairs")
         }

@@ -91,12 +91,12 @@ def test_a_row_carries_answer_question_member_program_and_prior(
     assert first.question.key == FIRST
     assert first.question.member_id == CORE
     assert first.question.passages is not None
-    assert first.program_id == TRADING
+    assert first.programs == (TRADING,)
     assert first.prior_answer_seq is None
     assert second.answer.answered_by is AnsweredBy.PM
     assert second.question.waiting_detail == "limit 3"
     assert second.question.waiting_reason is not None
-    assert second.program_id == TOOLS
+    assert second.programs == (TOOLS,)
 
 
 def test_a_pm_answer_after_an_automatic_one_names_it_as_prior(store: Store) -> None:

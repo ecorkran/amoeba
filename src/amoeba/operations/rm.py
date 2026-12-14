@@ -1,28 +1,24 @@
 """``rm``: remove members, pairs, the concept or one checkout (slice 229, D6; 261, D8).
 
-``rm`` finds the program from the store, builds the ``remove`` section of a
-``SetUpRequest`` and calls the ``set_up`` engine, so soft removal, open-question
-refusals and ``not_a_member`` are the engine's. A member is named by name or id and
-found in the store, so ``rm <name>`` gathers nothing and works from any machine and
-directory. With nothing named it removes the caller's member, found by the gathered
-checkout. ``rm --checkout PATH`` removes one checkout of this machine and leaves the
-member.
+``rm`` builds a ``SetUpRequest`` (``rm_request`` says what the flags mean) and calls
+the ``set_up`` engine, so soft removal, open-question refusals and ``not_a_member``
+are the engine's. A member is named by name or id and found in the store, so
+``rm <name>`` gathers nothing and works from any machine and directory. With nothing
+named it means the caller's member, found by the gathered checkout: ``rm`` removes
+it, ``rm --program ID`` takes it out of that program. ``rm --checkout PATH`` removes
+one checkout of this machine and leaves the member.
 """
 
 from __future__ import annotations
 
-from typing import Any, Final
+from typing import Final
 
 from pydantic import ValidationError, field_validator
 
 from amoeba.config.user_config import UserConfig
-from amoeba.operations.caller import (
-    NotAProject,
-    NotInProgram,
-    find_caller,
-    find_member_for_removal,
-)
+from amoeba.operations.caller import NotAProject, NotInProgram, find_caller
 from amoeba.operations.here_document import HereCaller, HereNotAProject
+from amoeba.operations.rm_request import build_request
 from amoeba.operations.set_up import set_up
 from amoeba.operations.set_up_models import (
     Change,
@@ -39,7 +35,6 @@ from amoeba.operations.set_up_models import (
 from amoeba.operations.set_up_state import malformed_result
 from amoeba.store.checkouts import checkouts_on_machine, delete_checkouts_at_path
 from amoeba.store.machines import acting_machine_id
-from amoeba.store.programs import get_program
 from amoeba.store.store import Store, Transaction
 
 PAIR_SEPARATOR: Final = ":"
@@ -57,7 +52,7 @@ class RmRequest(FrozenModel):
     pairs: tuple[NonBlankText, ...] = ()
     #: Clear the program's concept, the only way to remove the concept's member.
     concept: bool = False
-    #: The program, when it cannot be told from the members.
+    #: The one program to work on: the members named leave it and stay members.
     program: NonBlankText | None = None
     #: Remove the checkout of this machine stored at this absolute path (D8).
     checkout: NonBlankText | None = None
@@ -78,7 +73,7 @@ def split_pair(pair: str) -> tuple[str, str]:
 
 
 def needs_here(document: object) -> bool:
-    """Whether the gathered caller is needed (D5): nothing says which program or
+    """Whether the gathered caller is needed (D5): nothing says which member or
     checkout is meant. A document that does not parse needs nothing; ``rm`` rejects it.
     """
     try:
@@ -112,19 +107,28 @@ def rm(
     if request.checkout is not None:
         return _remove_checkout(store, request)
     members = request.members
-    named = [*members, *_pair_ends(request)]
+    pairs = tuple(map(split_pair, request.pairs))
+    concept_of = members
     with store.read() as transaction:
-        if not named and (not request.concept or request.program is None):
+        nothing_named = not (members or pairs)
+        if nothing_named and (not request.concept or request.program is None):
             # Nothing named: the caller's member is what is meant.
             caller = _caller_member(transaction, here)
             if isinstance(caller, SetUpResult):
                 return caller
-            named = [caller]
+            concept_of = (caller,)
             members = () if request.concept else (caller,)
-        program = _program_of(transaction, request, named)
-    if isinstance(program, SetUpResult):
-        return program
-    return set_up(store, config, _remove_request(request, members, program), here=here)
+        built = build_request(
+            transaction,
+            members=members,
+            pairs=pairs,
+            concept=request.concept,
+            concept_of=concept_of,
+            program=request.program,
+        )
+    if isinstance(built, SetUpResult):
+        return built
+    return set_up(store, config, built, here=here)
 
 
 def _remove_checkout(store: Store, request: RmRequest) -> SetUpResult:
@@ -167,10 +171,6 @@ def _malformed(detail: str) -> SetUpResult:
     return rejected_result([_problem(SetUpProblemCode.MALFORMED, detail)])
 
 
-def _pair_ends(request: RmRequest) -> list[str]:
-    return [end for pair in request.pairs for end in split_pair(pair)]
-
-
 def _caller_member(
     transaction: Transaction, here: HereCaller | HereNotAProject | None
 ) -> str | SetUpResult:
@@ -202,75 +202,5 @@ def _caller_member(
     return found.project_id
 
 
-def _program_of(
-    transaction: Transaction, request: RmRequest, named: list[str]
-) -> str | SetUpResult:
-    """The one program the request is about, or the rejection saying why not."""
-    problems: list[SetUpProblem] = []
-    programs: dict[str, set[str]] = {}
-    for reference in named:
-        stored = find_member_for_removal(transaction, reference)
-        if stored is None:
-            problems.append(_not_a_member(reference))
-        else:
-            programs.setdefault(stored.program_id, set()).add(reference)
-    named_exists = (
-        request.program is not None
-        and get_program(transaction, request.program) is not None
-    )
-    if problems:
-        return rejected_result(problems)
-    chosen = request.program
-    if chosen is None:
-        chosen = next(iter(programs))
-    elif not programs and not named_exists:
-        return rejected_result(
-            [
-                _problem(
-                    SetUpProblemCode.MALFORMED, f"program: {chosen!r} does not exist"
-                )
-            ]
-        )
-    others = {name: texts for name, texts in programs.items() if name != chosen}
-    if others:
-        listed = "; ".join(
-            f"{', '.join(sorted(texts))} in {name!r}" for name, texts in others.items()
-        )
-        return rejected_result(
-            [
-                _problem(
-                    SetUpProblemCode.MEMBER_OF_OTHER_PROGRAM,
-                    f"rm works on one program ({chosen!r}); not in it: {listed}",
-                )
-            ]
-        )
-    return chosen
-
-
 def _problem(code: SetUpProblemCode, detail: str) -> SetUpProblem:
     return SetUpProblem(code=code, detail=detail)
-
-
-def _not_a_member(reference: str) -> SetUpProblem:
-    return _problem(
-        SetUpProblemCode.NOT_A_MEMBER,
-        f"{reference!r} is not and was never a member of any program",
-    )
-
-
-def _remove_request(
-    request: RmRequest, members: tuple[str, ...], program: str
-) -> dict[str, Any]:
-    document: dict[str, Any] = {
-        "program": program,
-        "remove": {
-            "members": list(members),
-            "pairs": [
-                {"provider": provider, "consumer": consumer}
-                for provider, consumer in map(split_pair, request.pairs)
-            ],
-        },
-    }
-    if request.concept:
-        document["concept"] = None  # given and null: clears the concept
-    return document

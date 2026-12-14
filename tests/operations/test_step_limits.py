@@ -73,7 +73,6 @@ def test_classify_pause_turns_stale_at_the_pause_claim_limit(
 
 
 MEMBER = Member(
-    "demo",
     MemberSettings("member-a", (), (), (), RulesFrom.NAMED),
     RUN_NOW,
     RUN_NOW,

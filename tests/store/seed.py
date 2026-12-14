@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from amoeba.answering.values import AnsweredBy
-from amoeba.store import sql
+from amoeba.store import sql, sql_memberships
 from amoeba.store.checkouts import insert_checkout as store_insert_checkout
 from amoeba.store.messages import insert_request
 from amoeba.store.row_values import encode_string_list, encode_timestamp
@@ -60,13 +60,12 @@ def insert_member(
     name: str | None = None,
     origin: str | None = None,
 ) -> None:
-    """Insert a member; with no ``name`` it is named by its id (naming's rule for a
-    member Context Forge does not know)."""
+    """Insert a member and its membership of ``program_id``; with no ``name`` it is
+    named by its id (naming's rule for a member Context Forge does not know)."""
     transaction.execute(
         sql.INSERT_MEMBER,
         (
             project_id,
-            program_id,
             encode_string_list(rules_paths),
             encode_string_list(authorize_allow),
             encode_string_list(authorize_deny),
@@ -76,6 +75,26 @@ def insert_member(
             project_id if name is None else name,
             origin,
             transaction.acting("members").owner_id,
+        ),
+    )
+    insert_membership(
+        transaction,
+        member_id=project_id,
+        program_id=program_id,
+        added_at=registered_at,
+    )
+
+
+def insert_membership(
+    transaction: Transaction, *, member_id: str, program_id: str, added_at: datetime
+) -> None:
+    transaction.execute(
+        sql_memberships.INSERT_MEMBERSHIP,
+        (
+            member_id,
+            program_id,
+            encode_timestamp(added_at),
+            transaction.acting("memberships").owner_id,
         ),
     )
 

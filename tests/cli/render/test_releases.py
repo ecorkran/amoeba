@@ -94,6 +94,7 @@ def _pair(name: str, *reports: ReleaseReport) -> ProviderPair:
         provider=MemberRef(id=f"{name}-id", name=name),
         consumed=ConsumedMode.FROM_SOURCE,
         releases=reports,
+        programs=("demo",),
     )
 
 

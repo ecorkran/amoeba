@@ -52,11 +52,11 @@ def test_the_list_names_exactly_the_tables_of_a_new_store(store: Store) -> None:
     names = [name for name, _kind in STORE_TABLES]
     assert len(names) == len(set(names))
     assert set(names) == in_store
-    assert len(names) == 21
+    assert len(names) == 22
 
 
-def test_there_are_twelve_record_tables_and_three_more_emptied(store: Store) -> None:
-    assert len(RECORD_TABLES) == 12
+def test_there_are_thirteen_record_tables_and_three_more_emptied(store: Store) -> None:
+    assert len(RECORD_TABLES) == 13
     assert set(EMPTIED_TABLES) - set(RECORD_TABLES) == {
         "sessions",
         "call_results",
