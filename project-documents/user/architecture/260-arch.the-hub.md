@@ -37,7 +37,7 @@ The hub is Amoeba as one process that stays up on a LAN machine that does not sl
 - **A joined machine is thin and loud.** It holds no store in use and no copy of one. If it cannot reach the hub it fails with an error that names the hub's address. It never falls back to anything local.
 - **One laptop needs no hub.** A machine that is not joined runs on its own store, with nothing to install but Amoeba. The hub is for the second machine (PM, 20261127).
 - **Work happens where its files are.** Anything that reads a repo, a Squadron run file or starts a command runs on the machine that has them. The hub never reads a client's disk.
-- **Daily use does not change.** The operations, their names and their results stay as they are, but for bare `list` (269, in the table below). Set-up is one command per machine, once, and still one command per repo. Two things do move to the hub machine: editing the config, and upgrading first.
+- **Daily use does not change.** The operations, their names and their results stay as they are, but for bare `list` (269, in the table below) and for what members in several programs changes (267): a result that gave a member's one program gives a list, `add --program` on a registered member joins instead of refusing, `member_of_other_program` is replaced by `program_required`, `unknown_program` and `not_a_member`, and a program note is refused when its sender is not in the program. Set-up is one command per machine, once, and still one command per repo. Two things do move to the hub machine: editing the config, and upgrading first.
 
 ## Changes to earlier decisions
 
