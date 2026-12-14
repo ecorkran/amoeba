@@ -79,11 +79,15 @@ read and nothing is written. A hub that does not answer costs at most the connec
 read times, not the retry time. `amoeba-mcp` has no flags; it is started by an MCP
 client, not by hand.
 
-The first command after an upgrade from a pre-228 install moves the old state out of
-`~/.config/amoeba/` into the state home before it does its own work, and writes one
-line to stderr (`amoeba: moved state from <old> to <new> ...`) only when something
-moved. A store that cannot be moved or verified is exit 3 (`StoreRelocateError`) with
-the old store untouched.
+**State from before slice 228 is refused (slice 266).** A machine is in that state when
+the state home holds no store and no set-aside store, and `~/.config/amoeba/` holds
+`amoeba.sqlite3`. Then `amoeba init`, every command that opens the local store,
+`amoeba join` (with or without `--set-aside-local`) and `amoeba adopt` exit 3
+(`StoreError`). The message names the old file and gives the way on: run
+`uv tool install amoeba-ai==0.3.8`, run `amoeba list` once, which moves the store, then
+upgrade with `uv tool install --upgrade amoeba-ai`. Nothing is moved, changed or
+deleted, and no store or config is made; `handle-pause` writes only its calls log. With
+`AMOEBA_HOME` set, and in a development build, no old store is looked for.
 
 ## Exit codes
 
@@ -92,7 +96,7 @@ the old store untouched.
 | 0 | The operation ran | `add` or `rm` applied or unchanged; `list` and `status` listed; `handle-pause` any outcome, including `skipped`; `answer` recorded; `dismiss` dismissed or unchanged; `retract` retracted or unchanged; `decisions` listed; `mark-read` moved or unchanged; `report-release` recorded, versioned, corrected, unchanged or withdrawn; `changes` listed; `send` sent or unchanged; `inbox` listed; `reply` applied; `cancel` cancelled; `hub init` wrote the hub directory |
 | 1 | The operation refused the request; the result says why | `add`, `rm`, `list`, `answer`, `dismiss`, `retract`, `status`, `decisions`, `mark-read`, `report-release`, `changes`, `send`, `inbox`, `reply` or `cancel` rejected; `hub init` rejected |
 | 2 | Usage | bad arguments (a missing or non-integer `mark-read --through`, an old command name, `--all` with `list members`, `--file` with another `add` flag, mutually exclusive rules flags, an empty side of `--concept`), or an `add --file` request file that cannot be read, is not UTF-8 or is not YAML, a `send --body-file` that cannot be read or is not UTF-8, or `send --body` with `--body-file` |
-| 3 | Operational failure; message on stderr as `error: <ExceptionName>: <message>`. A missing `config.yaml` is the one exception: `error: no config at <path>; run \`amoeba init\` to create one`, with no exception name | `ConfigError`, `AmoebaHomeError`, `ContextForgeError`, `SquadronError`, any `StoreError` (including `StoreRelocateError`, a legacy store that could not be moved, `LocalStoreClosedError`, `HubHomeError`, `NoActingMachineError` and `HubStoreMissingError`); and, from slice 260, `JoinError`, `ClientFileError`, `HubUnreachableError`, `HubCertificateError`, `HubRefusedError`, `HubConfigError`, `HubStartError` and `BackupError` (see "The hub and joined machines") |
+| 3 | Operational failure; message on stderr as `error: <ExceptionName>: <message>`. A missing `config.yaml` is the one exception: `error: no config at <path>; run \`amoeba init\` to create one`, with no exception name | `ConfigError`, `AmoebaHomeError`, `ContextForgeError`, `SquadronError`, any `StoreError` (including the refusal of pre-228 state, `StoreRelocateError`, a store that could not be set aside or put back, `LocalStoreClosedError`, `HubHomeError`, `NoActingMachineError` and `HubStoreMissingError`); and, from slice 260, `JoinError`, `ClientFileError`, `HubUnreachableError`, `HubCertificateError`, `HubRefusedError`, `HubConfigError`, `HubStartError` and `BackupError` (see "The hub and joined machines") |
 
 A Squadron or Context Forge failure is an exit 3, never a skip: "cannot tell" is not
 "not mine". Nothing is written before it.
@@ -1244,6 +1248,12 @@ a claim nobody finishes is handed out again once its limit has passed. A questio
 started automatically three times with no outcome waits for the PM as
 `starts_exhausted` (its detail points at that machine's calls log), and an answer
 handed out three times with no recorded outcome is recorded `refused` with the count.
+
+## A machine with no hub
+
+A machine with no client file is not joined to a hub. It runs on its own store in the
+state home and its own `config.yaml`, and `amoeba init` is all the set-up it needs.
+`amoeba join` or `amoeba adopt` is how it starts using a hub (below).
 
 ## The hub and joined machines (slice 260)
 

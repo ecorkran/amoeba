@@ -24,13 +24,18 @@ of the schema is missing here.
   `answering/` (one scratch directory per answering run), and `logs/` with `answering/`,
   `resume/<run_id>/`, `calls/<UTC date>.jsonl` and, from slice 226, `mcp/`. With
   `AMOEBA_HOME` set both homes are that one directory.
+- `amoeba.sqlite3.legacy-<UTC stamp>` in the state home is an old store that the move of
+  an earlier release set aside because it differed; nothing reads it, and deleting it is
+  its exit.
 - `XDG_CONFIG_HOME` and `XDG_STATE_HOME` are not consulted: the pause hook and an
   interactive shell may differ in them, and one command must find one store. A set but
   empty or relative `AMOEBA_HOME` is an error (`AmoebaHomeError`), never a fall back to
   the default.
 - Only `config/home.py` reads the variable. The CLI (and the MCP layer, slice 226)
   build a `StateLayout` once and pass the paths down; operations take an open store and
-  a config. The store is opened only through `open_state_store(layout)`.
+  a config. The store is opened only by the local opener,
+  `operations.local_store.open_state_store(layout)`, and by the hub's opener,
+  `hub.store_open.open_hub_store(layout)`.
 - Tests set `AMOEBA_HOME` to a fresh temporary directory for every test.
 - **A development build has its own homes.** An editable install (what `uv sync` makes
   in the checkout) defaults to `~/.config/amoeba-dev/` and `~/.local/state/amoeba-dev/`,
@@ -39,32 +44,6 @@ of the schema is missing here.
   still names both homes when set. Only `scripts/update_live.py`, which runs from the
   checkout at release, reaches the installed homes, and it installs a released build
   before it migrates anything.
-
-### Moving a pre-228 install
-
-Before slice 228 the state sat in `~/.config/amoeba/`. The first command of a new
-version moves it, under a lock on the old store (so an old process still running and a
-second new process both wait):
-
-1. Back up the old store into `amoeba.sqlite3.moving` in the state home, rewrite every
-   `answers.resume_log` that starts with the old home to start with the state home,
-   and verify the copy (integrity check, schema version, every table's row count,
-   `MAX(answers.seq)`, no path left under the old home). A failed check deletes the
-   copy and is `StoreRelocateError` (exit 3); the old store is never written.
-2. Rename the copy to `amoeba.sqlite3` and delete the old store with its `-wal` and
-   `-shm`.
-3. Move each entry of the old `answering/`, `logs/answering/` and `logs/resume/` to the
-   same place under the state home (to `.<name>.moving` first, then renamed). `config.yaml`
-   is never touched.
-
-Every step can be interrupted: a rerun finishes, and never recreates the old store.
-The whole move holds an `flock` on `<state home>/.state-move.lock`, an empty file
-created only when old state exists (deleting it is harmless), because the directory
-moves are outside the old store's SQLite lock. If both stores exist and differ (an old
-process kept writing after the move), the state-home store is kept and the old one is
-set aside as `amoeba.sqlite3.legacy-<UTC stamp>` in the state home, named on stderr
-with both stores' row counts and `MAX(answers.seq)`. **Deleting that file is its exit:**
-no process reads it and `prune` never touches it.
 
 ## Concurrency
 

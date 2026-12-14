@@ -247,17 +247,23 @@ Before each deletion, `grep -rnw` the names in `src/`, `tests/` and `scripts/` a
 
 ## 7. Documents (D5; effort 2)
 
-- [ ] **7.1 `docs/store-contract.md`**: delete "Moving a pre-228 install". Where the state home is described, keep one sentence: `amoeba.sqlite3.legacy-<UTC stamp>` is an old store that the move of an earlier release set aside because it differed; nothing reads it, and deleting it is its exit. Where the homes are described, say the store is opened only by the local opener and the hub's opener
-- [ ] **7.2 `docs/cli-contract.md`**
-  - [ ] Replace the paragraph on the first command after a pre-228 upgrade with the refusal: when it happens, exit 3, what the message names, and that nothing is moved or deleted. It covers `join` and `adopt`
-  - [ ] Add a short section, before "The hub and joined machines", on a machine with no hub: it runs on its own store and its own `config.yaml`, `amoeba init` is all the set-up, and `amoeba join` or `amoeba adopt` is how it starts using a hub
-- [ ] **7.3 `docs/mcp-server.md`**: the same short section, before "On a joined machine". Under "Start-up", the state-move bullet becomes two reasons not to start (a hub's home; state from before 228), and the later sentence that mentions the state move is corrected
-- [ ] **7.4 `README.md`**: the "before slice 228" line says this release does not move that state and the error names the release that does. Its pointer to "Moving a pre-228 install" goes
-- [ ] **7.5 `CHANGELOG.md`**, under `[Unreleased]`: a `Removed` line for the move out of `~/.config/amoeba`, saying what a machine with old state is told
-- [ ] **7.6 Tests** (`tests/test_contract_docs.py`)
-  - [ ] Drop the pin for `.state-move.lock`, and the `StoreRelocateError` assertion on the store contract, whose only mention was in the deleted section (D5; note it). The cli contract's `StoreRelocateError` pin stays
-  - [ ] `CLI_CONTRACT`'s text contains the version that `LAST_RELEASE_THAT_MOVES_STATE` holds; the test imports the constant. `CLI_CONTRACT` and `MCP_DOC` each have the no-hub section, naming `amoeba init`, `amoeba join` and `amoeba adopt`
-  - [ ] Success: checks pass
+- [x] **7.1 `docs/store-contract.md`**: delete "Moving a pre-228 install". Where the state home is described, keep one sentence: `amoeba.sqlite3.legacy-<UTC stamp>` is an old store that the move of an earlier release set aside because it differed; nothing reads it, and deleting it is its exit. Where the homes are described, say the store is opened only by the local opener and the hub's opener
+
+- [x] **7.2 `docs/cli-contract.md`**
+  - [x] Replace the paragraph on the first command after a pre-228 upgrade with the refusal: when it happens, exit 3, what the message names, and that nothing is moved or deleted. It covers `join` and `adopt`
+  - [x] Add a short section, before "The hub and joined machines", on a machine with no hub: it runs on its own store and its own `config.yaml`, `amoeba init` is all the set-up, and `amoeba join` or `amoeba adopt` is how it starts using a hub
+
+- [x] **7.3 `docs/mcp-server.md`**: the same short section, before "On a joined machine". Under "Start-up", the state-move bullet becomes two reasons not to start (a hub's home; state from before 228), and the later sentence that mentions the state move is corrected
+
+- [x] **7.4 `README.md`**: the "before slice 228" line says this release does not move that state and the error names the release that does. Its pointer to "Moving a pre-228 install" goes
+
+- [x] **7.5 `CHANGELOG.md`**, under `[Unreleased]`: a `Removed` line for the move out of `~/.config/amoeba`, saying what a machine with old state is told
+
+- [x] **7.6 Tests** (`tests/test_contract_docs.py`)
+  - [x] Drop the pin for `.state-move.lock`, and the `StoreRelocateError` assertion on the store contract, whose only mention was in the deleted section (D5; note it). The cli contract's `StoreRelocateError` pin stays
+  - [x] `CLI_CONTRACT`'s text contains the version that `LAST_RELEASE_THAT_MOVES_STATE` holds; the test imports the constant. `CLI_CONTRACT` and `MCP_DOC` each have the no-hub section, naming `amoeba init`, `amoeba join` and `amoeba adopt`
+  - [x] Success: checks pass
+  - Note: dropped the store contract's `StoreRelocateError` assertion and `.state-move.lock` pin; their only mention was in the deleted section (D5).
 
 **Commit**: `docs: describe a machine with no hub and drop the 228 move`
 
