@@ -139,11 +139,12 @@ usageByModel:
 
 The move's modules stay until section 4. After this section nothing in `src/` outside them calls the move.
 
-- [ ] **3.1 Move the guards, changing nothing**
-  - [ ] Create `operations/local_store.py` with `refuse_joined_or_hub_home`, `refuse_hub_home` and `refuse_local_store_if_joined`, moved from `state_move.py` as they are. `state_move.py` imports the ones it uses; `local_store` never imports `state_move`
-  - [ ] Importers: `operations/adopt_local.py` (`refuse_hub_home`) and `cli/hub_commands.py` (`refuse_local_store_if_joined`)
-  - [ ] The allowed pair for `refuse_local_store_if_joined` in 2.6's rule names the new module
-  - [ ] Success: checks pass with no other test changed
+- [x] **3.1 Move the guards, changing nothing**
+  - [x] Create `operations/local_store.py` with `refuse_joined_or_hub_home`, `refuse_hub_home` and `refuse_local_store_if_joined`, moved from `state_move.py` as they are. `state_move.py` imports the ones it uses; `local_store` never imports `state_move`
+  - [x] Importers: `operations/adopt_local.py` (`refuse_hub_home`) and `cli/hub_commands.py` (`refuse_local_store_if_joined`)
+  - [x] The allowed pair for `refuse_local_store_if_joined` in 2.6's rule names the new module
+  - [x] Success: checks pass with no other test changed
+  - Checks: format, ruff and pyright clean; 1959 tests of the touched areas pass with no test changed but the rule's pair
 
 **Commit**: `refactor: move the local store guards to their own module`
 
