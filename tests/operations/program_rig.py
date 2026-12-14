@@ -188,11 +188,11 @@ class ProgramRig:
                 asker_reads=AskerReads(
                     self.asker_repo, self.asker_commit, self.asker_files
                 ),
-                concept_checkout=self.concept_checkout,
                 max_chars=max_chars,
                 run=self.run,
                 timeout_seconds=TIMEOUT,
             ),
+            concept_checkout=self.concept_checkout,
         )
 
 

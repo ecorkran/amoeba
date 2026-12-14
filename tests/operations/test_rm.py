@@ -240,14 +240,14 @@ def test_concept_with_a_program_name_needs_no_member(store: Store) -> None:
     assert result.changes == ("updated program demo",)
 
 
-def test_concept_for_a_program_that_does_not_exist_is_malformed_and_writes_nothing(
+def test_concept_for_a_program_that_does_not_exist_is_unknown_program(
     store: Store,
 ) -> None:
     before = row_counts(store)
 
     result = _rm(store, {"concept": True, "program": "typo"})
 
-    assert _codes(result) == [SetUpProblemCode.MALFORMED]
+    assert _codes(result) == [SetUpProblemCode.UNKNOWN_PROGRAM]
     assert row_counts(store) == before
 
 

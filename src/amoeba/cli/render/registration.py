@@ -177,7 +177,7 @@ def _concept_help(programs: tuple[str, ...]) -> list[str]:
     if not programs:
         return []
     return [
-        indented("clear the concept first, then remove the member:"),
+        indented("clear the concept first, then run your command again:"),
         *(command_line(clear_concept_command(program)) for program in programs),
     ]
 

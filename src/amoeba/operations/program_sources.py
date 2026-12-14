@@ -118,9 +118,6 @@ class ProgramRead:
     max_chars: int
     run: CfRun
     timeout_seconds: float
-    #: The concept member's first-added checkout on this machine (261 D6); ``None``
-    #: when it has none, which is a ``missing`` problem when the concept is read.
-    concept_checkout: CheckoutPaths | None = None
 
 
 class ProgramEntry(Protocol):
@@ -144,8 +141,7 @@ def read_every_program(
 
     A concept an earlier program already gave (the same member and path) is not read
     again, and that program's ``concept`` is ``None``. Each concept read is allowed
-    what the ones before it left of ``read.max_chars``. ``read.concept_checkout`` is
-    taken from each entry.
+    what the ones before it left of ``read.max_chars``.
     """
     found: list[ProgramSources] = []
     given: set[tuple[str | None, str | None]] = set()
@@ -155,7 +151,8 @@ def read_every_program(
         one = read_program_sources(
             entry.program,
             entry.members,
-            replace(read, concept_checkout=entry.concept_checkout, max_chars=remaining),
+            replace(read, max_chars=remaining),
+            concept_checkout=entry.concept_checkout,
             with_concept=key not in given,
         )
         if isinstance(one, SourcesProblem):
@@ -172,10 +169,16 @@ def read_program_sources(
     members: Sequence[Member],
     read: ProgramRead,
     *,
+    concept_checkout: CheckoutPaths | None,
     with_concept: bool = True,
 ) -> ProgramSources | SourcesProblem:
     """The member list and, when the program has a concept and ``with_concept``, the
-    concept file."""
+    concept file.
+
+    ``concept_checkout`` is the concept member's first-added checkout on this machine
+    (261 D6); ``None`` when it has none, which is a ``missing`` problem when the
+    concept is read from another member.
+    """
     members_file = SourceFile(
         path=program.program_id,
         kind=PassageKind.PROGRAM_MEMBERS,
@@ -185,7 +188,7 @@ def read_program_sources(
     )
     if program.concept_member is None or not with_concept:
         return ProgramSources(concept=None, members=members_file)
-    concept = _read_concept(program, program.concept_member, read)
+    concept = _read_concept(program, program.concept_member, read, concept_checkout)
     if not isinstance(concept, SourceFile):
         return concept
     return ProgramSources(concept=concept, members=members_file)
@@ -209,11 +212,14 @@ def _concept_path(program: Program) -> str:
 
 
 def _read_concept(
-    program: Program, holder: str, read: ProgramRead
+    program: Program,
+    holder: str,
+    read: ProgramRead,
+    checkout: CheckoutPaths | None,
 ) -> SourceFile | SourcesProblem:
     if read.asker.project_id == holder:
         return _read_from_asker(program, holder, read)
-    return _read_from_other_member(program, holder, read)
+    return _read_from_other_member(program, holder, read, checkout)
 
 
 def _read_from_asker(
@@ -234,12 +240,14 @@ def _read_from_asker(
 
 
 def _read_from_other_member(
-    program: Program, holder: str, read: ProgramRead
+    program: Program,
+    holder: str,
+    read: ProgramRead,
+    row: CheckoutPaths | None,
 ) -> SourceFile | SourcesProblem:
     """The concept member's checkout on this machine, its target and pinned commit,
     then the file."""
     prefix = _prefix(program, holder)
-    row = read.concept_checkout
     if row is None:
         return SourcesProblem(
             SourcesProblemKind.MISSING,

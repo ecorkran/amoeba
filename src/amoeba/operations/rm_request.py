@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from amoeba.operations.caller import find_member_for_removal
+from amoeba.operations.reject_codes import unknown_program_problem
 from amoeba.operations.set_up_models import (
     SetUpOutcome,
     SetUpProblem,
@@ -22,7 +23,6 @@ from amoeba.operations.set_up_programs import call_program, program_required
 from amoeba.operations.set_up_state import program_state
 from amoeba.store.memberships import programs_of, programs_of_pair
 from amoeba.store.models import Member
-from amoeba.store.programs import get_program
 from amoeba.store.store import Transaction
 
 #: A pair as given: the provider's reference, then the consumer's.
@@ -55,10 +55,10 @@ def build_request(  # noqa: PLR0913 - the flags of one call
             concept_of=concept_of,
         )
     if concept and not (members or pairs):
-        if get_program(transaction, program) is None:
-            detail = f"program: {program!r} does not exist"
+        unknown = unknown_program_problem(transaction, program)
+        if unknown is not None:
             return rejected_result(
-                [SetUpProblem(code=SetUpProblemCode.MALFORMED, detail=detail)]
+                [SetUpProblem(code=SetUpProblemCode.UNKNOWN_PROGRAM, detail=unknown)]
             )
     return _document(program, leaving=members, pairs=pairs, concept=concept)
 
