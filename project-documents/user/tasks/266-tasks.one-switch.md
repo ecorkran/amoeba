@@ -124,6 +124,7 @@ usageByModel:
   - [x] For each of `wiring.invoke`, `steps_for` and `handle_pause_in`: a client file that appears between two calls sends the second through the door, and one that goes away (`leave`) sends the next to the local store. Joining beside a store uses `set_aside_local=True`. For `handle_pause_in`, record `steps.way` by wrapping `wiring_pause.handle_pause_with`
   - [x] For the tick, a client file that goes away starts a new baseline on the local way with no event (the other direction is already `tests/hub/test_session_door.py::test_a_client_file_appearing_between_two_ticks_is_a_new_baseline_with_no_event`)
   - [x] A client file that does not load raises `ClientFileError` from `steps_for`, and no local store is created
+  - [x] A client file that goes away after `handle_pause_in` picked the door and before the register call raises `ClientFileError` naming it
 
 - [x] **2.6 The two rules** (in `tests/test_import_boundaries.py`, in its style; that file is 472 lines, so put both in a new `tests/test_one_switch_rules.py` if it grows past about 520)
   - [x] No source file tests the client file's existence except in a fixed set of (module, function) pairs: the list D1 gives (0.1). The scan walks the parsed source under `src/amoeba` for `.exists()` and `.is_file()` on `client_file_path()`, on a name bound to it, on a name `client_file` or `client_path`, and on any `.client_file` attribute. Each pair has a one-line reason, and a pair that no longer makes the test fails
@@ -156,14 +157,13 @@ The move's modules stay until section 4. After this section nothing in `src/` ou
   - [x] `LAST_RELEASE_THAT_MOVES_STATE`: one constant, the `version` in `pyproject.toml` when this task is done. Check `git tag -l "v<version>"` prints it and PyPI lists it. If that version was never released, use the newest released one and say so under this task
   - [x] `refuse_old_store(layout)`: raises `StoreError` when there is no store at `store_path`, no set-aside store beside it (that refusal comes first and names `amoeba leave`), and a file exists at `layout.old_store`. It only looks. The message names the old file, gives the command that installs that release (`uv tool install`, then `PACKAGE_NAME` and the constant joined by `==`), says to run `amoeba list` once, then to upgrade with `UPGRADE_COMMAND` (`wire/protocol.py`)
   - [x] Move `_refuse_set_aside_without_store` and `open_state_store` here. The opener runs the joined and hub guards, the set-aside guard, `refuse_old_store`, then the lock-file cleanup, then opens as today. It no longer calls `prepare_state_home`
-  - [x] The cleanup deletes `<state home>/.state-move.lock` when it is an empty regular file, and leaves one that holds anything. Name its constant `LEFTOVER_MOVE_LOCK_NAME`; a missing state home or a file another process just deleted is no error
+  - Code review F002: the lock-file cleanup built here was removed, as it could delete a file an old release still held locked. `<state home>/.state-move.lock` is left alone
   - [x] Importers of the opener: `wiring.py`, `wiring_door.py`, `operations/adopt_local.py`
   - [x] Rename `tests/test_store_opened_only_by_state_move.py` to `tests/test_store_opened_only_by_openers.py` (D4); its openers are `operations/local_store.py` and `hub/store_open.py`. Keep its self-test and correct its docstring
 
 - [x] **3.4 Tests of the opener** (new `tests/operations/test_local_store.py`, and `test_store_guard.py`)
   - [x] Old store and no store: `open_state_store` raises `StoreError` naming the old file, the release, `amoeba list` and `UPGRADE_COMMAND`; nothing is created, moved or changed, the state home included
   - [x] Old store beside a store at the store path: opens. Old store beside a set-aside store: the set-aside refusal, naming `amoeba leave`. `old_store` is `None`: a new store is made
-  - [x] An empty `.state-move.lock` is gone after an open; one with content stays; with no state home the open works
   - [x] `test_store_guard.py`: the `prepare_state_home` assertions go, and the case about a client file stopping a move is deleted (D2); every assertion about the two openers stays
   - [x] Tests that stay and need an old store write it with `seed_store(layout.old_store.parent)` (`tests/store/relocate_support.py`), here and in 3.6, so nothing that stays uses `state_move_support.seed_legacy_home`, which 4.1 deletes
   - [x] Replace `tests/cli/test_legacy_move_cli.py` with `tests/cli/test_old_state_cli.py` (D2 reverses what it pinned; keep its throwaway `HOME`, with `AMOEBA_HOME` unset and `installed_build`). It runs one command line for every `OperationName`, plus `wake-run` and `resume-run`, and fails when an `OperationName` has none. Each exits 3 with the old file and the release on stderr, the old store's bytes are unchanged and no store is made. For `handle-pause` the calls log is the only thing written
@@ -276,7 +276,7 @@ Before each deletion, `grep -rnw` the names in `src/`, `tests/` and `scripts/` a
   - [x] Make the old state with the named release: `uv tool install amoeba-ai==<version>`, then `amoeba init` with `AMOEBA_HOME=<HOME>/.config/amoeba`
   - [x] Install the wheel (`uv tool install --force <wheel>`). With `AMOEBA_HOME` unset, `amoeba list` exits 3 with the message, and the state home holds no store
   - [x] `uv tool uninstall amoeba-ai` first (the wheel can carry the same version number as the release, and uv could then keep it). Run the install command exactly as the message prints it, then `amoeba list`: it moves the store
-  - [x] Install the wheel again (it stands in for the upgrade, as this release is not on PyPI yet). `amoeba list` exits 0 on the moved store, and `.state-move.lock` is gone
+  - [x] Install the wheel again (it stands in for the upgrade, as this release is not on PyPI yet). `amoeba list` exits 0 on the moved store
   - [x] Remove the temporary directories, pass or fail
 
 - [x] **8.3 Final validation**

@@ -1,5 +1,5 @@
-"""The local store's opener: the refusal of pre-228 state and the leftover lock file
-(slice 266, D2). The joined, hub and set-aside guards are in ``test_store_guard.py``.
+"""The local store's opener: the refusal of pre-228 state (slice 266, D2). The
+joined, hub and set-aside guards are in ``test_store_guard.py``.
 """
 
 from __future__ import annotations
@@ -13,7 +13,6 @@ from store.relocate_support import seed_store
 from amoeba.config.home import StateLayout
 from amoeba.operations.local_store import (
     LAST_RELEASE_THAT_MOVES_STATE,
-    LEFTOVER_MOVE_LOCK_NAME,
     open_state_store,
 )
 from amoeba.store.errors import LocalStoreClosedError, StoreError
@@ -46,7 +45,6 @@ def test_an_old_store_and_no_store_is_refused_and_nothing_changes(
     old_store = _seed_old_store(layout)
     if state_home_exists:
         layout.state_home.mkdir(parents=True)
-        (layout.state_home / LEFTOVER_MOVE_LOCK_NAME).touch()
     before = _contents(tmp_path)
 
     with pytest.raises(StoreError) as raised:
@@ -85,26 +83,5 @@ def test_an_old_store_beside_a_set_aside_store_names_leave(
 
 def test_with_no_old_store_path_a_new_store_is_made(layout: StateLayout) -> None:
     open_state_store(replace(layout, old_store=None)).close()
-
-    assert layout.store_path.exists()
-
-
-@pytest.mark.parametrize(("content", "stays"), [("", False), ("something", True)])
-def test_the_leftover_move_lock_goes_only_when_it_is_empty(
-    layout: StateLayout, content: str, stays: bool
-) -> None:
-    layout.state_home.mkdir(parents=True)
-    lock = layout.state_home / LEFTOVER_MOVE_LOCK_NAME
-    lock.write_text(content, encoding="utf-8")
-
-    open_state_store(layout).close()
-
-    assert lock.exists() is stays
-
-
-def test_an_open_with_no_state_home_works(layout: StateLayout) -> None:
-    assert not layout.state_home.exists()
-
-    open_state_store(layout).close()
 
     assert layout.store_path.exists()

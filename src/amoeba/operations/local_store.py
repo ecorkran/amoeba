@@ -6,7 +6,6 @@ not joined; the hub has its own opener in ``hub.store_open``.
 
 from __future__ import annotations
 
-import stat
 import subprocess
 from typing import Final
 
@@ -23,9 +22,6 @@ from amoeba.wire.protocol import UPGRADE_COMMAND
 #: The last release that moves a store out of the config home (228 D2). The refusal
 #: of old state names it, so it is never bumped with later releases.
 LAST_RELEASE_THAT_MOVES_STATE: Final = "0.3.8"
-#: The lock file releases up to the one above made for the move. An empty one in the
-#: state home is deleted on open.
-LEFTOVER_MOVE_LOCK_NAME: Final = ".state-move.lock"
 
 
 def refuse_joined_or_hub_home(layout: StateLayout) -> None:
@@ -79,7 +75,7 @@ def refuse_old_store(layout: StateLayout) -> None:
         return
     raise StoreError(
         f"the store at {layout.old_store} is from an amoeba older than this one can "
-        "read, and nothing was changed. Run `uv tool install "
+        "read, and no store was changed. Run `uv tool install "
         f"{PACKAGE_NAME}=={LAST_RELEASE_THAT_MOVES_STATE}`, then `amoeba list` once "
         f"to move it, then `{UPGRADE_COMMAND}`"
     )
@@ -102,19 +98,6 @@ def _refuse_set_aside_without_store(layout: StateLayout) -> None:
         )
 
 
-def _delete_leftover_move_lock(layout: StateLayout) -> None:
-    """Delete the move's lock file when it is an empty regular file."""
-    lock = layout.state_home / LEFTOVER_MOVE_LOCK_NAME
-    try:
-        found = lock.lstat()
-    except FileNotFoundError:
-        # No state home yet, or no lock left behind: nothing to delete.
-        return
-    if stat.S_ISREG(found.st_mode) and found.st_size == 0:
-        # Another process opening the store may have deleted it just now.
-        lock.unlink(missing_ok=True)
-
-
 def open_state_store(layout: StateLayout) -> Store:
     """Open (and migrate) the store at the state home.
 
@@ -129,7 +112,6 @@ def open_state_store(layout: StateLayout) -> Store:
     refuse_joined_or_hub_home(layout)
     _refuse_set_aside_without_store(layout)
     refuse_old_store(layout)
-    _delete_leftover_move_lock(layout)
     store = Store.open(layout.store_path)
     ready = False
     try:

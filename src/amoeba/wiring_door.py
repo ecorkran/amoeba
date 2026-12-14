@@ -87,6 +87,9 @@ def steps_for(  # noqa: PLR0913 - the two ways' edges, picked in one place
     the command is done. ``load_config`` and ``clock`` are the local steps'; ``times``
     and ``identity`` are the door's.
 
+    The way is the machine's, asked of ``joined()``; ``layout`` only names the local
+    store.
+
     Raises:
         ClientFileError: The client file or the saved certificate cannot be used.
     """

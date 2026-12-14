@@ -13,8 +13,12 @@ from collections.abc import Callable
 from functools import partial
 from pathlib import Path
 
-from amoeba.client.errors import HubRefusedError, HubUnreachableError
-from amoeba.config.home import StateLayout
+from amoeba.client.errors import (
+    ClientFileError,
+    HubRefusedError,
+    HubUnreachableError,
+)
+from amoeba.config.home import StateLayout, client_file_path
 from amoeba.config.user_config import UserConfig
 from amoeba.operations.add_register import in_process_register
 from amoeba.operations.deps import Deps
@@ -83,6 +87,11 @@ def _door_register(steps: DoorSteps, deps: Deps) -> Callable[[Path], SetUpResult
 
     def register(directory: Path) -> SetUpResult:
         result = route(OperationName.ADD, {}, directory, Door.CLI, lambda: deps, steps)
+        if result is None:
+            # `amoeba leave` ran after this command's steps were picked.
+            raise ClientFileError(
+                f"the client file {client_file_path()} went away while this command ran"
+            )
         if not isinstance(result, SetUpResult):
             raise AssertionError("add through the door returns a set-up result")
         return result

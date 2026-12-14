@@ -5,6 +5,7 @@ sends the next to the local store. The tick's appearing file is in
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -138,6 +139,31 @@ def test_handle_pause_picks_the_way_the_machine_is_on_each_time(
     handle()
 
     assert handled == [Way.LOCAL, Way.DOOR, Way.LOCAL]
+
+
+def test_a_client_file_going_away_before_a_pause_registers_is_a_client_file_error(
+    hub: InProcessHub, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    layout = state_layout()
+    join(hub)
+
+    def leave_then_register(*arguments: Any) -> None:
+        register = arguments[-1]
+        layout.client_file.unlink()
+        register(tmp_path)
+
+    monkeypatch.setattr(wiring_pause, "handle_pause_with", leave_then_register)
+
+    with pytest.raises(ClientFileError, match=re.escape(str(layout.client_file))):
+        wiring_pause.handle_pause_in(
+            layout,
+            _no_config,
+            "run-1",
+            directory=tmp_path,
+            deps=wiring.default_deps(layout),
+        )
+
+    assert not layout.store_path.exists()
 
 
 def test_a_client_file_going_away_between_two_ticks_is_a_new_baseline_with_no_event(
