@@ -111,6 +111,8 @@ def _merged_settings(
 def _write_concept(
     transaction: Transaction, request: ResolvedRequest, now: datetime
 ) -> list[Change]:
+    if request.program_id is None:
+        return []
     stored = get_program(transaction, request.program_id)
     if request.concept_given:
         member = None if request.concept is None else request.concept.member_id
@@ -149,9 +151,11 @@ def _write_member(
         name=member.name,
         now=now,
     )
-    add_membership(transaction, member.project_id, program_id, now)
-    if plan is not None and plan.reregister:
-        keep_only_program(transaction, member.project_id, program_id)
+    # With no program the member stays in the ones its rows name (267 D4).
+    if program_id is not None:
+        add_membership(transaction, member.project_id, program_id, now)
+        if plan is not None and plan.reregister:
+            keep_only_program(transaction, member.project_id, program_id)
     changes: list[Change] = []
     if changed:
         verb = ChangeVerb.ADDED if stored is None else ChangeVerb.UPDATED
@@ -179,6 +183,8 @@ def _write_pairs(
     now: datetime,
 ) -> list[Change]:
     changes: list[Change] = []
+    if request.program_id is None:
+        return changes
     for dependency in member.depends_on:
         stored = get_pair(
             transaction,
@@ -225,7 +231,9 @@ def _apply(
         outcome=SetUpOutcome.APPLIED if changes else SetUpOutcome.UNCHANGED,
         change_records=tuple(changes),
         problems=(),
-        program=program_state(transaction, request.program_id),
+        program=None
+        if request.program_id is None
+        else program_state(transaction, request.program_id),
         working_directory=working_directory_of(transaction, here),
     )
 

@@ -67,8 +67,8 @@ def rm_member_command() -> str:
     return _command(OperationName.RM, "NAME")
 
 
-def clear_concept_command() -> str:
-    return _command(OperationName.RM, "--concept")
+def clear_concept_command(program: str) -> str:
+    return _command(OperationName.RM, "--concept", "--program", shlex.quote(program))
 
 
 def name_member_command(project_id: str) -> str:

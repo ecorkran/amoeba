@@ -9,6 +9,7 @@ The one entry that names no member is the gathered checkout's: it follows
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import partial
 
 from amoeba.operations.add_member import MemberPlan, plan_member
 from amoeba.operations.add_names import NAME_RULE, check_given_name
@@ -25,7 +26,9 @@ from amoeba.operations.set_up_remove_resolve import (
     ResolvedRemoval,
     resolve_removal,
 )
+from amoeba.store.memberships import programs_of
 from amoeba.store.models import Member
+from amoeba.store.programs import get_member
 from amoeba.store.store import Transaction
 from amoeba.store.vocabulary import ConsumedMode, is_member_name
 
@@ -84,7 +87,8 @@ class ResolvedConcept:
 
 @dataclass(frozen=True)
 class ResolvedRequest:
-    program_id: str
+    #: ``None``: the request names no program (267 D5).
+    program_id: str | None
     #: ``False``: the request did not mention the concept; leave it.
     concept_given: bool
     #: With ``concept_given``: ``None`` clears the concept.
@@ -228,7 +232,11 @@ def resolve_request(  # noqa: PLR0913 - the request and what the call gathered
         for position, dependency in enumerate(member.depends_on)
     ]
     removal, removal_problems = resolve_removal(
-        request.remove, resolver.for_removal, first_seen, requested_pairs
+        request.remove,
+        resolver.for_removal,
+        first_seen,
+        requested_pairs,
+        is_last_program=partial(_is_last_program, transaction, request.program),
     )
     problems += removal_problems
     if problems:
@@ -243,6 +251,15 @@ def resolve_request(  # noqa: PLR0913 - the request and what the call gathered
         ),
         (),
     )
+
+
+def _is_last_program(
+    transaction: Transaction, program_id: str | None, member_id: str
+) -> bool:
+    """Whether ``member_id`` is an active member in ``program_id`` and no other."""
+    return get_member(transaction, member_id) is not None and programs_of(
+        transaction, member_id
+    ) == (program_id,)
 
 
 def _concept(
@@ -312,7 +329,7 @@ def _working_entry(  # noqa: PLR0913 - the entry's inputs and the call's gathere
     name: str | None,
     here: Gathered,
     working_plan: MemberPlan | SetUpProblem | None,
-    program: str,
+    program: str | None,
     own: str,
 ) -> MemberPlan | SetUpProblem:
     """The plan for the entry that names no member: this directory's checkout."""

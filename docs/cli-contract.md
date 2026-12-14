@@ -205,12 +205,15 @@ pair, sorted (the one program under `program`), and `consumed` is `from_source` 
 of them is. `working_directory`, for a member, is `{member, programs}`: the member as
 stored and every program it is in, sorted.
 
-Each problem has a `code`, a `detail` naming the field at fault, and `open_questions` (empty except for `member_has_open_questions`, where it lists each blocking question as `{run_id, paused_at}`). Codes: `malformed`,
+Each problem has a `code`, a `detail` naming the field at fault, `open_questions` (empty except for `member_has_open_questions`, where it lists each blocking question as `{run_id, paused_at}`) and `concept_programs` (empty except for a refused removal of a concept member, where it lists the programs whose concept that member holds). Codes: `malformed`,
 `not_a_project`, `empty_program`, `member_of_other_program`,
 `unknown_provider`, `self_dependency`, `unknown_authorize_item`,
-`concept_member_not_member`, `member_has_open_questions`, `not_a_member`, and from slice
-261 `name_taken`, `origin_taken`, `no_origin`, `member_has_checkouts` and `not_a_checkout`.
-Those five carry the way on in their `detail` (the remotes, the flags to give), and the text
+`concept_member_not_member`, `member_has_open_questions`, `not_a_member`, from slice
+267 `program_required` (the call works on one program and does not say which) and
+`unknown_program` (it names a program that does not exist, for something registered), and
+from slice 261 `name_taken`, `origin_taken`, `no_origin`, `member_has_checkouts` and
+`not_a_checkout`.
+`program_required`, `unknown_program` and those five carry the way on in their `detail` (the remotes, the flags to give), and the text
 prints the whole detail, wrapped, never cut; on a joined machine the text of `add` and `rm`
 says `rules: default` alone, since the config that applies is the hub's.
 Any problem rejects the whole request and writes nothing. A new member needs no rules: it gets the
@@ -239,20 +242,44 @@ amoeba rm [MEMBER]... [--pair PROVIDER:CONSUMER]... [--concept] [--program ID] [
 amoeba rm --checkout PATH [-j]
 ```
 
-Also `amoeba remove`. With no `MEMBER`, no pair and no `--concept`, it removes the
+Also `amoeba remove`. With no `MEMBER`, no pair and no `--concept`, it means the
 caller's member: the one whose checkout is the working directory's Context Forge
 project on this machine (the only case that reads the working directory; `rm <name>`
 runs no `cf` and works from any directory and machine, and `working_directory` is null
-in its result). `MEMBER` is a member's name (any case) or id. Every named member and
-pair end must belong to one program, found from the store, or `--program` names it:
-members of different programs are `member_of_other_program`, a member that was never in
-a program is `not_a_member`. A removed member is found by its id only, so `rm <id>`
-twice is `unchanged` and `rm <name>` twice is `not_a_member` (a removed member's name is
-free for another member). `--concept` clears the program's concept, the only way to
-remove the concept's member (without it that member is `concept_member_not_member`).
-`rm` builds the `remove` section of a request (below), so soft removal and its refusals
-are the engine's. Removing a member also deletes its checkouts on every machine, and
-their wake commands with them. The MCP `rm` tool takes `members`, `pairs` (each
+in its result). `MEMBER` is a member's name (any case) or id. A removed member is found
+by its id only, so `rm <id>` twice is `unchanged` and `rm <name>` twice is
+`not_a_member` (a removed member's name is free for another member).
+
+A member may be in several programs (slice 267), and `--program` says which of two
+things happens to each member named:
+
+- **Without `--program`, the member is removed whole**, out of every program it is in.
+  The request has no program, and `program` in the result is null.
+- **With `--program ID`, the member leaves `ID`** and stays a member of its others.
+  Leaving its last program removes it. Its pairs in `ID` are deleted; its inbox,
+  requests, standing answers, checkouts and other programs are untouched. The change
+  record is `removed membership NAME in program ID`. A member that is not in `ID` is
+  `not_a_member`, and the detail lists the programs it is in. With nothing named, the
+  caller's member leaves `ID`.
+
+A pair or `--concept` works on one program. Without `--program`:
+
+- `--pair` means the program the pair is in. A pair in several, or pairs in different
+  programs, is `program_required`. A pair in no program is nothing to remove: when
+  nothing else is asked for, the result is `unchanged`, with the program its two ends
+  share when they share exactly one, else null. An end that was never a member is
+  `not_a_member`.
+- `--concept` means the program of the pairs given, else the one program of the members
+  named, or of the caller's member. Several is `program_required`. Members named beside
+  a pair or `--concept` are removed whole, and each must be in that program.
+
+`--concept` clears that program's concept. A member cannot leave a program whose concept
+it holds, and cannot be removed while it holds any program's, unless the same call
+clears that concept: `concept_member_not_member`, one problem naming every such program,
+and the text prints `amoeba rm --concept --program ID` for each. `rm` builds the
+`remove` section of a request (below), so soft removal and its refusals are the
+engine's. Removing a member also deletes its checkouts on every machine, and their wake
+commands with them. The MCP `rm` tool takes `members`, `pairs` (each
 `PROVIDER:CONSUMER`), `concept` (true), `program` and `checkout`, plus `directory`.
 
 `--checkout PATH` removes one checkout of this machine and leaves the member, the way to
@@ -269,7 +296,7 @@ A member with open questions is refused (`member_has_open_questions`); the text 
 each question's key and the `amoeba answer` and `amoeba dismiss` command that clears it.
 Removing an already removed member by id is `unchanged`. A removed member comes back
 with `amoeba add` in a checkout of its repo that has the same `origin` remote (step 3
-of "Which member"), in its old program unless `--program` names another.
+of "Which member"), in the programs it was in unless `--program` names one.
 
 ## `amoeba list`
 
@@ -381,10 +408,18 @@ members:
     depends_on:
       - {provider: some-provider, consumed: from_source}
 remove:
-  members: [other-member]         # members' names or ids
+  members: [other-member]         # members' names or ids, each removed whole
+  memberships: [third-member]     # members to take out of `program` only
   pairs:
     - {provider: some-provider, consumer: some-consumer}
 ```
+
+`program` may be omitted (slice 267). Such a request only changes registered members
+(rules, authorize lists, name, checkout, wake command) and removes members: a `concept`
+(null included), a `depends_on`, `remove.pairs`, `remove.memberships` or an entry that
+would create a member is `program_required`, and the result's `program` is null. With a
+program, a `remove` that names one that does not exist, beside no `members` entry, is
+`unknown_program`.
 
 `rules_paths` and `rules_default` together are `malformed`. `remove` is what `rm` builds:
 
@@ -399,16 +434,25 @@ remove:
 - Removing an already removed member or an absent pair is no change, so a repeat is
   `unchanged`. `changes` gains `removed member <name>` and `removed pair <provider> ->
   <consumer>`.
-- Removing the program's concept member while the concept stays is rejected
-  (`concept_member_not_member`). Clear the concept in the same request with
-  `concept: null` (the one way to remove a concept), or move it.
+- `remove.members` removes each member whole; in a request with a program, each must
+  be in that program.
+- `remove.memberships` takes each member out of the request's program: its pairs there
+  are deleted, then its membership, with the change `removed membership NAME in program
+  ID`. A member whose only program that is, is removed whole. A removed member with a row
+  there is no change.
+- Removing a concept member while the concept stays is rejected
+  (`concept_member_not_member`): a member leaving a program may not hold that program's
+  concept, and a member removed whole may not hold any program's. Clear the request's
+  concept in the same request with `concept: null` (the one way to remove a concept), or
+  move it.
 - `member_has_open_questions` (a `claimed` or `waiting_on_pm` question, or an
   `answered` one whose answer was not yet handed back; the detail lists the keys:
   `dismiss` or `answer` them first) and `not_a_member` (the reference is no member of
-  this program, past or present). `malformed` also covers a member under both
-  `members` and `remove.members`, a pair under both `depends_on` and `remove.pairs`,
-  and a removed member named as the end of a pair (in `remove.pairs` or as a
-  `depends_on` provider). Any problem rejects the whole request.
+  this program, past or present; with no program, of any). `malformed` also covers a
+  member under both `members` and a removal list, or under both removal lists, a pair
+  under both `depends_on` and `remove.pairs`, and a member being removed or leaving
+  named as the end of a pair (in `remove.pairs` or as a `depends_on` provider). Any
+  problem rejects the whole request.
 
 ## `amoeba wake-run WAKE_ID`
 

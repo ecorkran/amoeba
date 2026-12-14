@@ -7,6 +7,7 @@ Every problem is collected; any one rejects the whole request.
 from __future__ import annotations
 
 from amoeba.config.user_config import UserConfig
+from amoeba.operations.reject_codes import unknown_program_problem
 from amoeba.operations.set_up_models import SetUpProblem, SetUpProblemCode
 from amoeba.operations.set_up_remove import check_removal
 from amoeba.operations.set_up_resolve import ResolvedMember, ResolvedRequest
@@ -19,29 +20,30 @@ def _problem(code: SetUpProblemCode, detail: str) -> SetUpProblem:
     return SetUpProblem(code=code, detail=detail)
 
 
-def _member_problems(
-    transaction: Transaction,
-    config_keys: frozenset[str],
-    program_id: str,
-    member: ResolvedMember,
-    members_after: frozenset[str],
+def _authorize_problems(
+    config_keys: frozenset[str], member: ResolvedMember
 ) -> list[SetUpProblem]:
-    own = f"members.{member.index}"
-    problems: list[SetUpProblem] = []
-    for field, keys in (
-        ("authorize_allow", member.authorize_allow),
-        ("authorize_deny", member.authorize_deny),
-    ):
-        problems.extend(
-            _problem(
-                SetUpProblemCode.UNKNOWN_AUTHORIZE_ITEM,
-                f"{own}.{field}: {key!r} is not in the config's authorize_items",
-            )
-            for key in keys or ()
-            if key not in config_keys
+    return [
+        _problem(
+            SetUpProblemCode.UNKNOWN_AUTHORIZE_ITEM,
+            f"members.{member.index}.{field}: {key!r} is not in the config's "
+            "authorize_items",
         )
+        for field, keys in (
+            ("authorize_allow", member.authorize_allow),
+            ("authorize_deny", member.authorize_deny),
+        )
+        for key in keys or ()
+        if key not in config_keys
+    ]
+
+
+def _dependency_problems(
+    program_id: str, member: ResolvedMember, members_after: frozenset[str]
+) -> list[SetUpProblem]:
+    problems: list[SetUpProblem] = []
     for position, dependency in enumerate(member.depends_on):
-        field = f"{own}.depends_on.{position}.provider"
+        field = f"members.{member.index}.depends_on.{position}.provider"
         if dependency.provider_id == member.project_id:
             problems.append(
                 _problem(
@@ -61,22 +63,35 @@ def _member_problems(
     return problems
 
 
-def check_request(
-    transaction: Transaction, config: UserConfig, request: ResolvedRequest
-) -> list[SetUpProblem]:
-    """Every problem the request has against the stored state and the config."""
-    program_id = request.program_id
-    problems: list[SetUpProblem] = []
-    if get_program(transaction, program_id) is None and not request.members:
-        problems.append(
-            _problem(
-                SetUpProblemCode.EMPTY_PROGRAM,
-                f"program {program_id!r} does not exist and the request adds no member",
-            )
+def _program_required_problems(request: ResolvedRequest) -> list[SetUpProblem]:
+    """What a request with no program carries that works on one program (267 D5)."""
+    fields = ["concept"] if request.concept_given else []
+    for member in request.members:
+        if member.plan is not None and member.plan.is_new:
+            fields.append(f"members.{member.index} (a new member)")
+        if member.depends_on:
+            fields.append(f"members.{member.index}.depends_on")
+    if request.removal.pairs:
+        fields.append("remove.pairs")
+    fields += [item.path for item in request.removal.memberships]
+    return [
+        _problem(
+            SetUpProblemCode.PROGRAM_REQUIRED,
+            f"{field}: a request with no program only changes registered members "
+            "and removes members; add `program`",
         )
+        for field in fields
+    ]
+
+
+def _membership_problems(
+    transaction: Transaction, program_id: str, request: ResolvedRequest
+) -> tuple[list[SetUpProblem], frozenset[str]]:
+    """The entries that may not be in the program, and who is in it afterwards."""
+    problems: list[SetUpProblem] = []
     members_after = {
         member.project_id for member in members_of(transaction, program_id)
-    } - request.removal.member_ids
+    } - request.removal.leaving_ids
     for member in request.members:
         stored = get_member(transaction, member.project_id)
         if stored is not None and not is_in_program(
@@ -94,21 +109,27 @@ def check_request(
             )
         else:
             members_after.add(member.project_id)
-    config_keys = frozenset(item.key for item in config.authorize_items)
-    for member in request.members:
-        problems.extend(
-            _member_problems(
-                transaction, config_keys, program_id, member, frozenset(members_after)
+    return problems, frozenset(members_after)
+
+
+def _program_problems(
+    transaction: Transaction, program_id: str, request: ResolvedRequest
+) -> list[SetUpProblem]:
+    """The checks of a request against its program: entries, pairs and concept."""
+    problems: list[SetUpProblem] = []
+    if get_program(transaction, program_id) is None and not request.members:
+        problems.append(
+            _problem(
+                SetUpProblemCode.EMPTY_PROGRAM,
+                f"program {program_id!r} does not exist and the request adds no member",
             )
         )
-    problems.extend(
-        check_removal(
-            transaction,
-            program_id,
-            request.removal,
-            concept_given=request.concept_given,
-        )
+    membership_problems, members_after = _membership_problems(
+        transaction, program_id, request
     )
+    problems += membership_problems
+    for member in request.members:
+        problems += _dependency_problems(program_id, member, members_after)
     concept = request.concept
     if concept is not None and concept.member_id not in members_after:
         problems.append(
@@ -118,4 +139,35 @@ def check_request(
                 f"is not a member of program {program_id!r}",
             )
         )
+    return problems
+
+
+def check_request(
+    transaction: Transaction, config: UserConfig, request: ResolvedRequest
+) -> list[SetUpProblem]:
+    """Every problem the request has against the stored state and the config."""
+    program_id = request.program_id
+    # A request that only removes, naming a program that is not there: one problem
+    # says so, rather than one for every reference in it.
+    if (
+        program_id is not None
+        and not request.members
+        and not request.removal.is_empty
+        and (unknown := unknown_program_problem(transaction, program_id)) is not None
+    ):
+        return [_problem(SetUpProblemCode.UNKNOWN_PROGRAM, unknown)]
+    config_keys = frozenset(item.key for item in config.authorize_items)
+    problems = (
+        _program_required_problems(request)
+        if program_id is None
+        else _program_problems(transaction, program_id, request)
+    )
+    for member in request.members:
+        problems += _authorize_problems(config_keys, member)
+    problems += check_removal(
+        transaction,
+        program_id,
+        request.removal,
+        concept_given=request.concept_given,
+    )
     return problems

@@ -202,7 +202,12 @@ def register_rm(
     parser.add_argument(
         "--concept", action="store_true", help="clear the program's concept"
     )
-    parser.add_argument("--program", metavar="ID", help="the program")
+    parser.add_argument(
+        "--program",
+        metavar="ID",
+        help="the program: a member named leaves it and stays in its others (without "
+        "this it is removed from every program)",
+    )
     parser.add_argument(
         "--checkout",
         metavar="PATH",

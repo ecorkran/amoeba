@@ -353,8 +353,9 @@ Members: every program
 A refusal for a call that needs a program:
 
 ```
-add: rejected
-  program_required: --depends-on works on one program and linter is in tools, trading; add --program ID
+rejected: program_required:
+  --depends-on works on one program and linter is in tools, trading; add
+  --program ID
 ```
 
 ## Integration Points

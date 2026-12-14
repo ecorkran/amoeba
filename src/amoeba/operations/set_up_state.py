@@ -102,7 +102,7 @@ def working_directory_of(
 
 def rejected(
     transaction: Transaction,
-    program_id: str,
+    program_id: str | None,
     here: Gathered | HereCaller,
     problems: list[SetUpProblem],
 ) -> SetUpResult:
@@ -110,7 +110,7 @@ def rejected(
         outcome=SetUpOutcome.REJECTED,
         change_records=(),
         problems=tuple(problems),
-        program=program_state(transaction, program_id),
+        program=None if program_id is None else program_state(transaction, program_id),
         working_directory=working_directory_of(transaction, here),
     )
 

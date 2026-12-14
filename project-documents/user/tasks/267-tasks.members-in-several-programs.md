@@ -15,7 +15,7 @@ projectState: amoeba 0.3.8 plus slice 266, merged to main and unreleased. A memb
   of another program is refused `member_of_other_program`. The store is at schema
   16 and `DOOR_VERSION` is 5.
 dateCreated: 20261213
-dateUpdated: 20261213
+dateUpdated: 20261214
 status: in_progress
 turns: 52
 promptTokens: 3402687
@@ -228,47 +228,50 @@ The new behavior is tested in `tests/operations/test_membership_reads.py` (the w
 
 `rm` comes before `add`: at this section's commit nothing can join a second program yet, so `add` may still use `sole_program`. Tests seed the second membership.
 
-- [ ] **5.1 Which program a call means** (new `operations/set_up_programs.py`)
-  - [ ] One function for `add` and `rm` (D4, rules 1, 3 and 4): the program given; else the member's only one; else none, when it is in several. One function that builds the `program_required` problem: what needs a program, the member's name, its programs, and that `--program ID` is the way on
-  - [ ] `SetUpProblemCode.PROGRAM_REQUIRED`, also in `WRAPPED_DETAIL_CODES` (`cli/render/registration.py`), since its detail holds the way on and must not be cut
-  - [ ] The text keeps the renderer's format, `rejected: <code>:` and then the detail. The design's UI example shows another layout: correct it there
+- [x] **5.1 Which program a call means** (new `operations/set_up_programs.py`)
+  - [x] One function for `add` and `rm` (D4, rules 1, 3 and 4): the program given; else the member's only one; else none, when it is in several. One function that builds the `program_required` problem: what needs a program, the member's name, its programs, and that `--program ID` is the way on
+  - [x] `SetUpProblemCode.PROGRAM_REQUIRED`, also in `WRAPPED_DETAIL_CODES` (`cli/render/registration.py`), since its detail holds the way on and must not be cut
+  - [x] The text keeps the renderer's format, `rejected: <code>:` and then the detail. The design's UI example shows another layout: correct it there
 
-- [ ] **5.2 An optional program in the engine**
-  - [ ] `SetUpRequest.program` is optional. With none, `_write_concept`, `add_membership` and the pair writes are skipped and the result's `program` is null. `ResolvedRequest.program_id`, `_working_entry`, `rejected`, `check_request`, `_member_problems`, `check_removal` and the functions it calls take an optional program
-  - [ ] `check_request`: a request with no program that carries a concept (given, null included), a `depends_on`, `remove.pairs` or an entry that would create a member is `program_required`. A removed member coming back with no program is allowed: it returns to the programs its rows name
-  - [ ] With no program the other checks do this: the `empty_program`, provider, concept-member and pair checks and `members_after` are skipped, since what they check was already refused; the authorize keys are checked as today; `remove.members` needs only a member row, removed or not, and keeps the open-question check
-  - [ ] Tests (`test_set_up_validation.py`, `test_set_up_checks.py`): each of those cases; a request with no program that changes a registered member's rules is applied and changes no membership. Known reversal: the `test_set_up_validation.py:61` case, a request with no program that would create a member, is `program_required` instead of `malformed`
+- [x] **5.2 An optional program in the engine**
+  - [x] `SetUpRequest.program` is optional. With none, `_write_concept`, `add_membership` and the pair writes are skipped and the result's `program` is null. `ResolvedRequest.program_id`, `_working_entry`, `rejected`, `check_request`, `_member_problems`, `check_removal` and the functions it calls take an optional program
+  - [x] `check_request`: a request with no program that carries a concept (given, null included), a `depends_on`, `remove.pairs` or an entry that would create a member is `program_required`. A removed member coming back with no program is allowed: it returns to the programs its rows name
+  - [x] With no program the other checks do this: the `empty_program`, provider, concept-member and pair checks and `members_after` are skipped, since what they check was already refused; the authorize keys are checked as today; `remove.members` needs only a member row, removed or not, and keeps the open-question check
+  - [x] Tests (`test_set_up_validation.py`, `test_set_up_checks.py`): each of those cases; a request with no program that changes a registered member's rules is applied and changes no membership. Known reversal: the `test_set_up_validation.py:61` case, a request with no program that would create a member, is `program_required` instead of `malformed`
+  - Note: `unknown_program` is added here as well as in 6.1: a request that only removes, naming a program that does not exist, is that one problem (D4, rule 1), rather than `empty_program` beside a `not_a_member` for each reference. `rm --concept --program` on an unknown program stays `malformed`
 
-- [ ] **5.3 `remove.memberships` in the engine**
-  - [ ] `RemoveRequest.memberships`: member references to take out of the request's program. In a request with no program it is `program_required`
-  - [ ] `set_up_remove_resolve.py`: resolve it like `remove.members`. An active member whose only program is the request's becomes a whole removal, so every check and write of removal applies (D5, the last program). A problem's path names the list the reference was given in
-  - [ ] Contradictions are `malformed`, as for `remove.members`: the same member under `members`, under both removal lists, or as the end of a pair in the request
-  - [ ] Checks: a member with no row in the program is `not_a_member` and the detail lists its programs; a removed member with a row there is no change, and its row stays; open questions block only a whole removal. `members_after` excludes members that leave
-  - [ ] Write: `leave_program`, then the record `removed membership NAME in program ID` with the new `ChangeSubject.MEMBERSHIP`. Nothing else of the member is touched
+- [x] **5.3 `remove.memberships` in the engine**
+  - [x] `RemoveRequest.memberships`: member references to take out of the request's program. In a request with no program it is `program_required`
+  - [x] `set_up_remove_resolve.py`: resolve it like `remove.members`. An active member whose only program is the request's becomes a whole removal, so every check and write of removal applies (D5, the last program). A problem's path names the list the reference was given in
+  - [x] Contradictions are `malformed`, as for `remove.members`: the same member under `members`, under both removal lists, or as the end of a pair in the request
+  - [x] Checks: a member with no row in the program is `not_a_member` and the detail lists its programs; a removed member with a row there is no change, and its row stays; open questions block only a whole removal. `members_after` excludes members that leave
+  - [x] Write: `leave_program`, then the record `removed membership NAME in program ID` with the new `ChangeSubject.MEMBERSHIP`. Nothing else of the member is touched
 
-- [ ] **5.4 The concept member**
-  - [ ] One check for both removals: a member leaving P may not hold P's concept, and a member removed whole may not hold any program's, unless this request clears or moves that concept. One problem names every such program and, for each, `amoeba rm --concept --program ID`
-  - [ ] `SetUpProblem` gains `concept_programs: tuple[str, ...] = ()`, filled as `open_questions` is, so the renderer prints one command line per program without reading the detail. `clear_concept_command` takes the program
+- [x] **5.4 The concept member**
+  - [x] One check for both removals: a member leaving P may not hold P's concept, and a member removed whole may not hold any program's, unless this request clears or moves that concept. One problem names every such program and, for each, `amoeba rm --concept --program ID`
+  - [x] `SetUpProblem` gains `concept_programs: tuple[str, ...] = ()`, filled as `open_questions` is, so the renderer prints one command line per program without reading the detail. `clear_concept_command` takes the program
 
-- [ ] **5.5 Engine removal tests** (`test_set_up_remove.py`, `test_set_up_remove_request.py`, `tests/cli/render/test_registration.py`)
-  - [ ] Leaving one of two programs: the member, its inbox, requests, member-reach standing answers, checkouts and other membership are unchanged; its pairs in that program are gone and those in the other stay
-  - [ ] Leaving the last program: the member is removed, its open requests are cancelled as `member_removed`, its checkouts are gone and its membership row stays
-  - [ ] `remove.memberships` with no program is `program_required`. Each contradiction of 5.3 is `malformed` and writes nothing. The text of a concept refusal over two programs has both commands, uncut
+- [x] **5.5 Engine removal tests** (`test_set_up_remove.py`, `test_set_up_remove_request.py`, `tests/cli/render/test_registration.py`)
+  - [x] Leaving one of two programs: the member, its inbox, requests, member-reach standing answers, checkouts and other membership are unchanged; its pairs in that program are gone and those in the other stay
+  - [x] Leaving the last program: the member is removed, its open requests are cancelled as `member_removed`, its checkouts are gone and its membership row stays
+  - [x] `remove.memberships` with no program is `program_required`. Each contradiction of 5.3 is `malformed` and writes nothing. The text of a concept refusal over two programs has both commands, uncut
+  - Note: the engine tests for 5.2 to 5.4 are in a new `tests/operations/test_set_up_memberships.py`, seeded by `tests/operations/shared_members.py`. The `program` case of `test_set_up_validation.py` moved there as `program_required`. The wrap may break a long detail at a hyphen, as for the other wrapped codes
 
-- [ ] **5.6 `rm` builds the request from D4's cases**
-  - [ ] A new `operations/rm_request.py` replaces `_program_of` and `_remove_request`: one function each for what the members, the pairs and the concept mean, and a short one that `rm` calls to put them together
-  - [ ] Members with no `--program`: removed whole, the request has no program. Members with `--program`: `remove.memberships`. A bare `rm --program ID` is the caller's member leaving `ID`
-  - [ ] Pairs with no `--program`: the program from `programs_of_pair`. Several, or pairs in different programs: `program_required`, listing them. A pair in no program is dropped from the request; when nothing else is left the result is `unchanged`, with the state of the program its two ends share when they share exactly one (as today), else null. An end that was never a member is `not_a_member`, as today
-  - [ ] `--concept` with no `--program`: the program of the pairs when pairs are given, else the one program of the members named, or of the caller's member. Several: `program_required`, listing them
-  - [ ] Members with a pair or `--concept` and no `--program`: the request has the program those resolve to, and the members are removed whole
-  - [ ] A `--concept` with a program that does not exist stays `malformed` (`test_rm.py:244`)
+- [x] **5.6 `rm` builds the request from D4's cases**
+  - [x] A new `operations/rm_request.py` replaces `_program_of` and `_remove_request`: one function each for what the members, the pairs and the concept mean, and a short one that `rm` calls to put them together
+  - [x] Members with no `--program`: removed whole, the request has no program. Members with `--program`: `remove.memberships`. A bare `rm --program ID` is the caller's member leaving `ID`
+  - [x] Pairs with no `--program`: the program from `programs_of_pair`. Several, or pairs in different programs: `program_required`, listing them. A pair in no program is dropped from the request; when nothing else is left the result is `unchanged`, with the state of the program its two ends share when they share exactly one (as today), else null. An end that was never a member is `not_a_member`, as today
+  - [x] `--concept` with no `--program`: the program of the pairs when pairs are given, else the one program of the members named, or of the caller's member. Several: `program_required`, listing them
+  - [x] Members with a pair or `--concept` and no `--program`: the request has the program those resolve to, and the members are removed whole
+  - [x] A `--concept` with a program that does not exist stays `malformed` (`test_rm.py:244`)
 
-- [ ] **5.7 `rm` tests** (`test_rm.py`, `test_rm_by_name.py`, `test_rm_cascade.py`, `tests/cli/test_rm_cli.py`)
-  - [ ] The design's Test Cases for `rm`, one test each
-  - [ ] Known reversals to note: `test_rm.py:166-170`, `:174-178` and `:196-199` (the design's table), and tests that read `program` from the result of `rm NAME` (D5: null) or expect the concept command without `--program` (D5)
+- [x] **5.7 `rm` tests** (`test_rm.py`, `test_rm_by_name.py`, `test_rm_cascade.py`, `tests/cli/test_rm_cli.py`)
+  - [x] The design's Test Cases for `rm`, one test each
+  - [x] Known reversals to note: `test_rm.py:166-170`, `:174-178` and `:196-199` (the design's table), and tests that read `program` from the result of `rm NAME` (D5: null) or expect the concept command without `--program` (D5)
+  - Note: the multi-program cases are in a new `tests/operations/test_rm_memberships.py`; the three reversed tests of `test_rm.py` were rewritten in place
 
-- [ ] **5.8 Docs and help for `rm`**: `docs/cli-contract.md`'s `rm` section and the request document (`program` optional, `remove.memberships`, the last program, the pair and concept rules), `program_required`, the `membership` change subject, `concept_programs` and the concept command; the `--program` help; the `rm` tool description. `member_of_other_program` stays in the document's code list until section 6 deletes the code
-  - [ ] Success: checks pass; `grep -n "sole_program\|MEMBER_OF_OTHER_PROGRAM" src/amoeba/operations/rm*.py` finds nothing
+- [x] **5.8 Docs and help for `rm`**: `docs/cli-contract.md`'s `rm` section and the request document (`program` optional, `remove.memberships`, the last program, the pair and concept rules), `program_required`, the `membership` change subject, `concept_programs` and the concept command; the `--program` help; the `rm` tool description. `member_of_other_program` stays in the document's code list until section 6 deletes the code
+  - [x] Success: checks pass; `grep -n "sole_program\|MEMBER_OF_OTHER_PROGRAM" src/amoeba/operations/rm*.py` finds nothing
 
 **Commit**: `feat: let a member leave one program`
 

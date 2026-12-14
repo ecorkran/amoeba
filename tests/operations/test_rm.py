@@ -164,19 +164,21 @@ def test_two_members_of_one_program_are_removed_together(store: Store) -> None:
     ]
 
 
-def test_members_of_two_programs_are_rejected(store: Store) -> None:
+def test_members_of_two_programs_are_removed_whole(store: Store) -> None:
     result = _rm(store, {"members": ["provider", "other-repo"]})
 
-    assert _codes(result) == [SetUpProblemCode.MEMBER_OF_OTHER_PROGRAM]
-    assert not _removed(store, "provider-id")
-    assert not _removed(store, "other-id")
+    assert result.outcome is SetUpOutcome.APPLIED
+    assert result.program is None
+    assert _removed(store, "provider-id")
+    assert _removed(store, "other-id")
 
 
-def test_a_member_outside_the_named_program_is_rejected(store: Store) -> None:
+def test_a_member_outside_the_named_program_is_not_a_member(store: Store) -> None:
     result = _rm(store, {"members": ["other-repo"], "program": "demo"})
 
-    assert _codes(result) == [SetUpProblemCode.MEMBER_OF_OTHER_PROGRAM]
+    assert _codes(result) == [SetUpProblemCode.NOT_A_MEMBER]
     assert "other-repo" in result.problems[0].detail
+    assert "'second'" in result.problems[0].detail
 
 
 def test_a_member_in_no_program_is_not_a_member(store: Store) -> None:
@@ -194,10 +196,11 @@ def test_a_pair_is_removed_and_its_members_stay(store: Store) -> None:
     assert not _removed(store, "consumer-id")
 
 
-def test_a_pair_across_programs_is_rejected(store: Store) -> None:
+def test_a_pair_across_programs_is_unchanged(store: Store) -> None:
     result = _rm(store, {"pairs": ["provider:other-repo"]})
 
-    assert _codes(result) == [SetUpProblemCode.MEMBER_OF_OTHER_PROGRAM]
+    assert result.outcome is SetUpOutcome.UNCHANGED
+    assert result.program is None
 
 
 def test_concept_clears_the_programs_concept_through_the_working_directory(

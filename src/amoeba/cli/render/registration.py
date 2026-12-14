@@ -50,6 +50,8 @@ WRAPPED_DETAIL_CODES: Final = frozenset(
         SetUpProblemCode.NO_ORIGIN,
         SetUpProblemCode.MEMBER_HAS_CHECKOUTS,
         SetUpProblemCode.NOT_A_CHECKOUT,
+        SetUpProblemCode.PROGRAM_REQUIRED,
+        SetUpProblemCode.UNKNOWN_PROGRAM,
     }
 )
 
@@ -165,13 +167,19 @@ def _rejection(
             case SetUpProblemCode.MEMBER_HAS_OPEN_QUESTIONS:
                 lines.extend(_open_question_help(problem.open_questions))
             case SetUpProblemCode.CONCEPT_MEMBER_NOT_MEMBER if removing:
-                lines.append(
-                    indented("clear the concept first, then remove the member:")
-                )
-                lines.append(command_line(clear_concept_command()))
+                lines.extend(_concept_help(problem.concept_programs))
             case _:
                 pass
     return lines
+
+
+def _concept_help(programs: tuple[str, ...]) -> list[str]:
+    if not programs:
+        return []
+    return [
+        indented("clear the concept first, then remove the member:"),
+        *(command_line(clear_concept_command(program)) for program in programs),
+    ]
 
 
 def _open_question_help(questions: tuple[OpenQuestion, ...]) -> list[str]:

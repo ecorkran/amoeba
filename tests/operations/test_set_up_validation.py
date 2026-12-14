@@ -58,7 +58,6 @@ def _rejected(
     [
         (["not", "a", "mapping"], "document"),
         ("just text", "document"),
-        ({"members": [_member()]}, "program"),
         ({"program": "demo", "surprise": 1}, "surprise"),
         ({"program": "demo", "members": [_member(surprise=1)]}, "members.0.surprise"),
         (

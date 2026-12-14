@@ -124,13 +124,18 @@ class RemovePairRequest(FrozenModel):
 class RemoveRequest(FrozenModel):
     """What ``set_up`` takes out (228 D8). Members are removed softly, pairs deleted."""
 
-    #: Members' names or ids.
+    #: Members' names or ids, each removed whole.
     members: tuple[NonBlankText, ...] = ()
+    #: Members' names or ids to take out of the request's program only (267 D5);
+    #: leaving a member's last program removes it.
+    memberships: tuple[NonBlankText, ...] = ()
     pairs: tuple[RemovePairRequest, ...] = ()
 
 
 class SetUpRequest(FrozenModel):
-    program: NonBlankText
+    #: Omitted, the request may only change registered members and remove members
+    #: (267 D5).
+    program: NonBlankText | None = None
     #: Omitted leaves the concept alone; null clears it.
     concept: ConceptRequest | None = None
     members: tuple[MemberRequest, ...] = ()
@@ -158,6 +163,8 @@ class ChangeSubject(StrEnum):
     PAIR = "pair"
     #: A checkout added or removed (261 D7, D8).
     CHECKOUT = "checkout"
+    #: A registered member joining or leaving a program (267 D5).
+    MEMBERSHIP = "membership"
 
 
 class Change(FrozenModel):
@@ -194,6 +201,10 @@ class SetUpProblemCode(StrEnum):
     CONCEPT_MEMBER_NOT_MEMBER = "concept_member_not_member"
     MEMBER_HAS_OPEN_QUESTIONS = "member_has_open_questions"
     NOT_A_MEMBER = "not_a_member"
+    #: The request works on one program and does not say which (267 D4).
+    PROGRAM_REQUIRED = "program_required"
+    #: A program that does not exist, named for something registered (267 D4).
+    UNKNOWN_PROGRAM = "unknown_program"
     #: ``add`` (261 D7): the name is another member's, or another member's id.
     NAME_TAKEN = "name_taken"
     #: ``add`` replaced a member's ``origin`` with one another active member has.
@@ -221,6 +232,9 @@ class SetUpProblem(FrozenModel):
     #: For ``member_has_open_questions``: the questions that block the removal, so a
     #: renderer needs no reading of ``detail``.
     open_questions: tuple[OpenQuestion, ...] = ()
+    #: The programs whose concept a removal is refused for, so a renderer can say
+    #: how to clear each.
+    concept_programs: tuple[str, ...] = ()
 
 
 class ConceptState(FrozenModel):
