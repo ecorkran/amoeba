@@ -17,7 +17,8 @@ from amoeba.store.errors import (
     HubStoreMissingError,
     LocalStoreClosedError,
 )
-from operations.state_move_support import make_layout, seed_legacy_home
+from operations.layout_support import make_layout
+from operations.state_move_support import seed_legacy_home
 
 HUB = "hub.example:8443"
 

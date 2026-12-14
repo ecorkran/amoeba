@@ -12,12 +12,12 @@ import pytest
 from amoeba.operations.state_move import prepare_state_home
 from amoeba.operations.state_move_types import MoveHooks, MoveStep
 from amoeba.store.relocate import copy_store
+from operations.layout_support import make_layout
 from operations.state_move_support import (
     ANSWERING_SCRATCH,
     SELECT_ANSWERS,
     Crash,
     legacy_leftovers,
-    make_layout,
     rows,
     seed_legacy_home,
 )

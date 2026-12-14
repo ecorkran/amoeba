@@ -33,7 +33,7 @@ from amoeba.store.errors import StoreError
 from amoeba.store.models import Member
 from amoeba.store.programs import get_member_any
 from amoeba.store.store import Store, Transaction
-from operations.state_move_support import make_layout
+from operations.layout_support import make_layout
 
 SSH_ORIGIN = "git@github.com:org/forge.git"
 HTTPS_ORIGIN = "https://github.com/Org/Forge/"

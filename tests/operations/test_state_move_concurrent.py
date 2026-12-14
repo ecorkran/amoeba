@@ -12,10 +12,10 @@ from pathlib import Path
 from live_environment import process_environment
 from process_containment import contained_popen
 
+from operations.layout_support import make_layout
 from operations.state_move_support import (
     SELECT_ANSWERS,
     legacy_leftovers,
-    make_layout,
     rows,
     seed_legacy_home,
 )

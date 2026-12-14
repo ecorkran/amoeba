@@ -11,7 +11,7 @@ from pathlib import Path
 
 from store.relocate_support import RUN_IDS, seed_store
 
-from amoeba.config.home import StateLayout, layout_under
+from amoeba.config.home import StateLayout
 from amoeba.operations.state_move_types import MoveStep
 
 SELECT_ANSWERS = "SELECT seq, run_id, resume_log FROM answers ORDER BY seq"
@@ -34,11 +34,6 @@ def crash_after(step: MoveStep):  # noqa: ANN201
             raise Crash(step.value)
 
     return hook
-
-
-def make_layout(tmp_path: Path) -> StateLayout:
-    state = tmp_path / "state"
-    return layout_under(state, state, tmp_path / "legacy")
 
 
 def seed_legacy_home(layout: StateLayout) -> Path:

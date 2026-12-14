@@ -67,15 +67,16 @@ usageByModel:
 
 **Commit**: `docs: update slice 266 design to match the task breakdown` (a planning commit on the target, before 0.2 branches from it)
 
-- [ ] **0.2 Branch and baseline**
-  - [ ] `git checkout -b 266-slice.one-switch {target}`; if it exists, `git checkout 266-slice.one-switch`
-  - [ ] Run the checks once and list, by test name, any failure already there. Do not fix them
-  - [ ] Success: `git branch --show-current` prints the slice branch; the baseline is noted
+- [x] **0.2 Branch and baseline**
+  - [x] `git checkout -b 266-slice.one-switch {target}`; if it exists, `git checkout 266-slice.one-switch`
+  - [x] Run the checks once and list, by test name, any failure already there. Do not fix them
+  - [x] Success: `git branch --show-current` prints the slice branch; the baseline is noted
+  - Baseline: no failure. Format, lint and pyright clean; `pytest -q` 6567 passed (18 min 38 s)
 
-- [ ] **0.3 Test support that outlives the move**
-  - [ ] Create `tests/operations/layout_support.py` with `make_layout(tmp_path)`, moved from `tests/operations/state_move_support.py` with the same result
-  - [ ] Point every user at it: `tests/operations/test_store_guard.py`, `tests/operations/test_naming.py`, `tests/hub/test_set_aside.py`, `tests/store/test_migration_013.py`, and the state-move tests until section 4 deletes them
-  - [ ] Success: checks pass; `make_layout` is defined once
+- [x] **0.3 Test support that outlives the move**
+  - [x] Create `tests/operations/layout_support.py` with `make_layout(tmp_path)`, moved from `tests/operations/state_move_support.py` with the same result
+  - [x] Point every user at it: `tests/operations/test_store_guard.py`, `tests/operations/test_naming.py`, `tests/hub/test_set_aside.py`, `tests/store/test_migration_013.py`, and the state-move tests until section 4 deletes them
+  - [x] Success: checks pass; `make_layout` is defined once
 
 **Commit**: `test: move make_layout out of the state-move support`
 

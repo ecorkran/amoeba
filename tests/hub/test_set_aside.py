@@ -9,7 +9,8 @@ from dataclasses import fields
 from pathlib import Path
 
 import pytest
-from operations.state_move_support import make_layout, seed_legacy_home
+from operations.layout_support import make_layout
+from operations.state_move_support import seed_legacy_home
 from store_open import open_local_store
 from user_configs import example_config_text
 
