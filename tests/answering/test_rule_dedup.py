@@ -44,7 +44,7 @@ def _assembled(*files: SourceFile) -> PassageSet:
     result = assemble(
         files,
         [],
-        program_sources=NO_PROGRAM,
+        program_sources=(NO_PROGRAM,),
         standing_answers=(),
         max_chars=1_000_000,
         source_commit="c0",

@@ -384,6 +384,7 @@ def test_the_changes_document_has_the_designed_shape() -> None:
                 provider=MemberRef(id="provider", name="core"),
                 consumed=ConsumedMode.FROM_RELEASE,
                 releases=(_release_report(),),
+                programs=("demo",),
             ),
         ),
         problems=(),

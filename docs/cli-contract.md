@@ -199,6 +199,11 @@ its result (`SetUpResult`): `outcome` (`applied`, `unchanged` or `rejected`), `c
 and `working_directory` (informational, or null for a malformed request). Exit 1 when
 `rejected`.
 
+A member's `depends_on`, in `program` and in `working_directory`, has one
+`{provider, consumed, programs}` per provider: `programs` are the programs that hold the
+pair, sorted (the one program under `program`), and `consumed` is `from_source` when any
+of them is.
+
 Each problem has a `code`, a `detail` naming the field at fault, and `open_questions` (empty except for `member_has_open_questions`, where it lists each blocking question as `{run_id, paused_at}`). Codes: `malformed`,
 `not_a_project`, `empty_program`, `member_of_other_program`,
 `unknown_provider`, `self_dependency`, `unknown_authorize_item`,
@@ -980,8 +985,8 @@ point (the rule blocks in `docs/program-rules.md` say how). `--since` is ISO-860
 UTC offset and is required by the operation (an absent or offset-less value is
 `rejected` with `malformed`).
 
-For each pair where this member is the consumer, the provider's reports that the pair's
-`consumed` shows: `from_source` sees a report from when it was made or last corrected
+For each provider of this member, once however many programs hold the pair, the reports
+that the pair's `consumed` shows (`from_source` when any of its programs is): `from_source` sees a report from when it was made or last corrected
 (`reported_at` at or after `--since`), `from_release` sees only a report with a version,
 from when it was versioned or last corrected (`versioned_at` at or after `--since`).
 Every pair is listed, including one with nothing visible, so "checked, nothing new"
@@ -1000,7 +1005,8 @@ an `add` or `rm` result lists the rows that call changed, which is unrelated. Re
             "releases": [{"seq": 0, "commit": "<full hash>", "version": "<tag>",
                           "changed": "<text>", "touched": ["<item>"],
                           "reported_at": "<UTC ISO-8601>",
-                          "versioned_at": "<UTC ISO-8601>"}]}],
+                          "versioned_at": "<UTC ISO-8601>"}],
+            "programs": ["<program id>"]}],
  "problems": [],
  "warnings": []}
 ```
@@ -1140,6 +1146,7 @@ vocabulary:
 | Code | Meaning |
 |---|---|
 | `unknown_recipient` | `send` to a reference that is no active member |
+| `sender_not_in_program` | `send` of a note to a program the sender is not in; names the sender's programs |
 | `member_mismatch` | an explicit `member` names someone other than the member the directory is in |
 | `id_reused` | `send` with an id that exists and carries different content |
 | `request_ended` | `send` again of a request that is done, declined, cancelled or expired; names the state |
@@ -1184,10 +1191,13 @@ request. A `send` document carries `kind`, `request` (the default when absent) o
 - A **note** needs `subject`, `body`, `id` and exactly one of `to` and `to_program`,
   and takes no `parent`: it has no chain and no state. A violation is `malformed`,
   naming the field and the kind, and is recorded; the text limits are the request's.
-- A note to a program reaches the program's active members except the sender, each as
-  its own delivery, fixed when it is sent (a member added later gets nothing). An
-  unknown program, and a program with no one else in it, are `unknown_recipient`, the
-  detail saying which. A note to one's own member (`--to`) is delivered.
+- A note to a program is sent by a member of that program, and reaches the program's
+  other active members, each as its own delivery, fixed when it is sent (a member added
+  later gets nothing). An unknown program, and a program with no one else in it, are
+  `unknown_recipient`, the detail saying which; a sender that is not in the program is
+  `sender_not_in_program`, the detail listing the programs it is in. A resend of a note
+  already sent is `unchanged` even when its sender has since left the program. A note to
+  one's own member (`--to`) is delivered.
 - Resending a note with the same content is `unchanged` and writes no delivery; a
   reused id with other content, or another kind, is `id_reused`.
 - A note needs no reply and has no state. `reply` and `cancel` of a note's id are

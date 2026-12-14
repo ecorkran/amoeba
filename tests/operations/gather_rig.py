@@ -28,7 +28,7 @@ from amoeba.operations.store_steps import LocalSteps
 from amoeba.store.memberships import add_membership
 from amoeba.store.models import Member, MemberSettings
 from amoeba.store.programs import get_member, upsert_member, upsert_program
-from amoeba.store.store import Store
+from amoeba.store.store import Store, Transaction
 from amoeba.store.vocabulary import RulesFrom
 from amoeba.upstream.squadron.run_file import ExecutionMode, RunFacts
 from operations.program_rig import (
@@ -85,6 +85,39 @@ class GatherRig:
             PAUSE_SOURCES, PauseSourcesRequest(member_id=self.member.project_id)
         )
 
+    def join(
+        self,
+        program_id: str,
+        *,
+        concept_member: str | None = None,
+        concept_path: str | None = None,
+        concept_repo: Path | None = None,
+    ) -> None:
+        """Put the asker in a further program. A ``concept_member`` that is not yet a
+        member is made one there, with a checkout at ``concept_repo`` when given."""
+        with self.store.write() as transaction:
+            upsert_program(
+                transaction,
+                program_id=program_id,
+                concept_member=concept_member,
+                concept_path=concept_path,
+                now=NOW,
+            )
+            add_membership(transaction, self.member.project_id, program_id, NOW)
+            if concept_member is None:
+                return
+            if get_member(transaction, concept_member) is None:
+                _add_member(transaction, concept_member)
+                if concept_repo is not None:
+                    insert_checkout(
+                        transaction,
+                        member_id=concept_member,
+                        cf_project_id=f"cf-id-of-{concept_member}",
+                        path=str(concept_repo),
+                        now=NOW,
+                    )
+            add_membership(transaction, concept_member, program_id, NOW)
+
     def gather(
         self, params: dict[str, str], *, max_chars: int = 1_000_000
     ) -> PauseContext | SourcesProblem:
@@ -97,6 +130,21 @@ class GatherRig:
             self.run,
             cf_project_id=ASKER_CF_ID,
         )
+
+
+def _add_member(transaction: Transaction, project_id: str) -> None:
+    upsert_member(
+        transaction,
+        settings=MemberSettings(
+            project_id=project_id,
+            rules_paths=("CLAUDE.md",),
+            authorize_allow=(),
+            authorize_deny=(),
+            rules_from=RulesFrom.NAMED,
+        ),
+        name=project_id,
+        now=NOW,
+    )
 
 
 @contextmanager
@@ -115,18 +163,7 @@ def gather_rig(tmp_path: Path, *, with_concept: bool = True) -> Generator[Gather
                 now=NOW,
             )
             for project_id in (CONCEPT_MEMBER, ASKING_MEMBER):
-                upsert_member(
-                    transaction,
-                    settings=MemberSettings(
-                        project_id=project_id,
-                        rules_paths=("CLAUDE.md",),
-                        authorize_allow=(),
-                        authorize_deny=(),
-                        rules_from=RulesFrom.NAMED,
-                    ),
-                    name=project_id,
-                    now=NOW,
-                )
+                _add_member(transaction, project_id)
                 add_membership(transaction, project_id, PROGRAM_ID, NOW)
             for project_id, cf_id, path in (
                 (CONCEPT_MEMBER, CONCEPT_CF_ID, concept_repo),

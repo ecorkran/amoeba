@@ -333,7 +333,7 @@ def assemble(
     committed: Sequence[SourceFile],
     pm_answers: Sequence[PmAnswer],
     *,
-    program_sources: ProgramSources,
+    program_sources: Sequence[ProgramSources],
     max_chars: int,
     source_commit: str,
     standing_answers: Sequence[StandingAnswer],
@@ -341,17 +341,17 @@ def assemble(
 ) -> PassageSet | SourcesProblem:
     """Number the passages and fit PM precedent into ``max_chars`` of rendered text.
 
-    Rules, plan and program passages (the concept, then the member list) are never
-    trimmed: if they alone exceed the limit the result is ``sources_too_large``. PM
-    answers are added in priority order until one does not fit; that one and every
-    later one are dropped, so a smaller, lower-priority answer never jumps a dropped
-    one. A ``request`` passage (242 D5) follows the program passages, untrimmed. The
-    ``standing_answers`` (230 D5) follow it in id order and are never trimmed either:
-    they count in the size check, whose detail gives both shares.
+    Rules, plan and program passages (for each program in turn, the concept, then the
+    member list) are never trimmed: if they alone exceed the limit the result is
+    ``sources_too_large``. PM answers are added in priority order until one does not
+    fit; that one and every later one are dropped, so a smaller, lower-priority answer
+    never jumps a dropped one. A ``request`` passage (242 D5) follows the program
+    passages, untrimmed. The ``standing_answers`` (230 D5) follow it in id order and
+    are never trimmed either: they count in the size check, whose detail gives both
+    shares.
     """
-    base = add_request_passage(
-        _committed_passages((*committed, *program_sources.files)), request
-    )
+    offered = [file for program in program_sources for file in program.files]
+    base = add_request_passage(_committed_passages((*committed, *offered)), request)
     kept = add_standing_passages(base, standing_answers)
     size = _rendered_size(kept)
     if size > max_chars:

@@ -33,7 +33,7 @@ from amoeba.answering.values import PassageRef
 from amoeba.operations.program_sources import (
     AskerReads,
     ProgramRead,
-    read_program_sources,
+    read_every_program,
     without_path,
 )
 from amoeba.operations.standing_sources import standing_answers_of
@@ -222,13 +222,11 @@ def _assemble(  # noqa: PLR0913 - the pieces gather has already read
     run: CfRun,
     request: Passage | None,
 ) -> PauseContext | SourcesProblem:
-    program_sources = read_program_sources(
-        stored.program,
-        stored.members,
+    program_sources = read_every_program(
+        stored.programs,
         ProgramRead(
             asker=member,
             asker_reads=AskerReads(checkout, committed.commit, committed.files),
-            concept_checkout=stored.concept_checkout,
             max_chars=settings.passages_max_chars - committed.chars,
             run=run,
             timeout_seconds=READ_TIMEOUT_SECONDS,
@@ -237,11 +235,11 @@ def _assemble(  # noqa: PLR0913 - the pieces gather has already read
     if isinstance(program_sources, SourcesProblem):
         return program_sources
     files = committed.files
-    if program_sources.concept is not None and program_sources.concept.member == (
-        member.project_id
-    ):
-        # The asker holds the concept: it is kept once, as the concept passage.
-        files = without_path(files, program_sources.concept.path)
+    for program in program_sources:
+        concept = program.concept
+        if concept is not None and concept.member == member.project_id:
+            # The asker holds the concept: it is kept once, as the concept passage.
+            files = without_path(files, concept.path)
     passages = assemble(
         files,
         [_pm_answer(item) for item in stored.precedent],

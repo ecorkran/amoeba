@@ -30,6 +30,8 @@ class RejectCode(StrEnum):
     NOT_REPORTED = "not_reported"
     #: ``send`` to a reference that is no active member (240 D3).
     UNKNOWN_RECIPIENT = "unknown_recipient"
+    #: ``send`` of a program note by a member that is not in the program (267 D6).
+    SENDER_NOT_IN_PROGRAM = "sender_not_in_program"
     #: An explicit ``member`` names someone other than the member the directory is in.
     MEMBER_MISMATCH = "member_mismatch"
     #: ``send`` with an id that exists and carries different content (240 D2).

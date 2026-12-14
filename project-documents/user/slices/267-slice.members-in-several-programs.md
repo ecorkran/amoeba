@@ -93,7 +93,7 @@ No new package. SQLite's own table rebuild is enough.
 | Schema | `store/schema/017_memberships.sql`, `store/migrations.py`, `store/adoption.py` | The migration, `EXPECTED_SCHEMA_VERSION` 17, `memberships` listed as a record table. |
 | Store | new `store/memberships.py` and `store/sql_memberships.py`; `store/programs.py`, `store/sql.py`, `store/models.py`, `store/standing.py`, `store/sql_standing.py`, `store/decisions.py`, `store/settled.py` | D3. |
 | Registration | `operations/add.py`, `add_member.py`, `rm.py`, `set_up.py`, `set_up_models.py`, `set_up_resolve.py`, `set_up_checks.py`, `set_up_remove.py`, `set_up_remove_resolve.py`, `set_up_state.py` | D4, D5. |
-| Reads | `operations/send_note.py`, `changes.py`, `release_notes.py`, `standing_fit.py`, `steps/sources.py`, `steps/models_pause.py`, `pause_context.py`, `program_sources.py`, `reject_codes.py` | D6. |
+| Reads | `operations/send_note.py`, `changes.py`, `release_notes.py`, `standing_fit.py`, `steps/sources.py`, `steps/models_pause.py`, `pause_context.py`, `program_sources.py`, `reject_codes.py`, new `merged_pairs.py`, `answering/passages.py`, `answering/answering.yaml` | D6. |
 | Views | `operations/status.py`, `status_models.py`, `status_closed.py`, `list_view.py`, `list_registry.py`, `decisions.py`, `decisions_models.py`; `cli/render/here.py`, `scope.py`, `registry.py`, `registration.py`, `listing.py`, `dispatch.py`, `table.py` | D7. |
 | Door | `wire/times.py` | D8. |
 

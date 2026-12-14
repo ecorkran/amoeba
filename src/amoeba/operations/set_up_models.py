@@ -229,8 +229,13 @@ class ConceptState(FrozenModel):
 
 
 class DependencyState(FrozenModel):
+    """One provider a member depends on."""
+
     provider: str
+    #: ``from_source`` when the pair is in any of ``programs``.
     consumed: ConsumedMode
+    #: Sorted (267 D7). Under a ``ProgramState`` it is that program alone.
+    programs: tuple[str, ...]
 
 
 class MemberState(FrozenModel):

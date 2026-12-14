@@ -9,6 +9,7 @@ from pydantic import ValidationError
 
 from amoeba.operations.caller import NotAProject, NotInProgram, find_caller
 from amoeba.operations.here_document import HereCaller, HereNotAProject
+from amoeba.operations.merged_pairs import merged_pairs
 from amoeba.operations.set_up_models import (
     ConceptState,
     DependencyState,
@@ -48,8 +49,12 @@ def member_state(member: Member, pairs: tuple[DependencyPair, ...]) -> MemberSta
         authorize_allow=member.settings.authorize_allow,
         authorize_deny=member.settings.authorize_deny,
         depends_on=tuple(
-            DependencyState(provider=pair.provider_id, consumed=pair.consumed)
-            for pair in pairs
+            DependencyState(
+                provider=pair.provider_id,
+                consumed=pair.consumed,
+                programs=pair.programs,
+            )
+            for pair in merged_pairs(pairs)
             if pair.consumer_id == member.project_id
         ),
     )

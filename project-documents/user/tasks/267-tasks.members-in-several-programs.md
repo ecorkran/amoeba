@@ -156,30 +156,33 @@ At the end of part A, `uv run pytest tests/store/test_migration_017.py` and `uv 
 
 The new behavior is tested in `tests/operations/test_membership_reads.py` (the walkthrough names it), with two-program members seeded through `insert_membership`.
 
-- [ ] **3.1 A program note is sent by a member of that program**
-  - [ ] `reject_codes.py`: `SENDER_NOT_IN_PROGRAM = "sender_not_in_program"`. `send_note._recipients`: after the unknown-program check, refuse when the sender has no row in the program; the detail lists the sender's programs. The resend check stays first, so a retry of a note already sent is `unchanged` even after its sender left
-  - [ ] `docs/cli-contract.md`: the code in the request rejection table and the rule in the notes section. The `send` tool description (`mcp/message_tools.py`) and the `--to-program` help say a program note is sent by a member of that program
-  - [ ] Tests: the refusal names the sender's programs, writes no note and records the rejected call; a sender in two programs can send to each; a member in two programs gets a note to either one exactly once; an unknown program is still `unknown_recipient`
+- [x] **3.1 A program note is sent by a member of that program**
+  - [x] `reject_codes.py`: `SENDER_NOT_IN_PROGRAM = "sender_not_in_program"`. `send_note._recipients`: after the unknown-program check, refuse when the sender has no row in the program; the detail lists the sender's programs. The resend check stays first, so a retry of a note already sent is `unchanged` even after its sender left
+  - [x] `docs/cli-contract.md`: the code in the request rejection table and the rule in the notes section. The `send` tool description (`mcp/message_tools.py`) and the `--to-program` help say a program note is sent by a member of that program
+  - [x] Tests: the refusal names the sender's programs, writes no note and records the rejected call; a sender in two programs can send to each; a member in two programs gets a note to either one exactly once; an unknown program is still `unknown_recipient`
 
-- [ ] **3.2 `changes` and release notes**
-  - [ ] A helper both `changes` and `set_up_state.working_directory_of` use: merge a consumer's pairs by provider, in provider id order, with the sorted programs; `consumed` is `from_source` when any of the pairs is. `DependencyState` gains `programs` (the design's D7 table), so a provider shared by two programs is one entry of the working directory's `depends_on` that names both; under a `ProgramState` it holds that program
-  - [ ] `ProviderPair` gains `programs`; its releases are read once, with the merged mode. The text of `changes` does not change. `release_note_recipients` returns each consumer once
-  - [ ] `docs/cli-contract.md`: `programs` in the `changes` result and in a `depends_on` entry of an `add` or `rm` result
-  - [ ] Tests: a member in two programs sees a report from a provider in each; two members that share two programs with the pair in both, `from_release` in one and `from_source` in the other: the provider is listed once with `from_source` and both programs, the working directory's `depends_on` says the same, and one release note is written
+- [x] **3.2 `changes` and release notes**
+  - [x] A helper both `changes` and `set_up_state.working_directory_of` use: merge a consumer's pairs by provider, in provider id order, with the sorted programs; `consumed` is `from_source` when any of the pairs is. `DependencyState` gains `programs` (the design's D7 table), so a provider shared by two programs is one entry of the working directory's `depends_on` that names both; under a `ProgramState` it holds that program
+  - [x] `ProviderPair` gains `programs`; its releases are read once, with the merged mode. The text of `changes` does not change. `release_note_recipients` returns each consumer once
+  - [x] `docs/cli-contract.md`: `programs` in the `changes` result and in a `depends_on` entry of an `add` or `rm` result
+  - [x] Tests: a member in two programs sees a report from a provider in each; two members that share two programs with the pair in both, `from_release` in one and `from_source` in the other: the provider is listed once with `from_source` and both programs, the working directory's `depends_on` says the same, and one release note is written
+  - Note: the helper is `operations/merged_pairs.py` (added to the design's component table). The `depends_on` test goes through `member_state`, which `working_directory_of` calls: its `program` field still refuses a member in two programs until 4.1, which moves the test onto `working_directory_of`.
 
-- [ ] **3.3 `pause_sources` returns every program**
-  - [ ] `steps/models_pause.py`: a step model with `program`, `members` and `concept_checkout`; `PauseSourcesReply` has `programs`, a tuple of it in program id order, and loses the three single fields. `steps/sources.py` builds one entry per `programs_of`
-  - [ ] `program_sources.py`: a function that runs `read_program_sources` once per entry and returns the tuple of `ProgramSources` or the first problem. A concept with the same member and path as an earlier entry's is not read again and that entry's `concept` is `None`; each concept read is allowed `max_chars` less the characters of the concepts already read
-  - [ ] Every problem's prefix names the program as well as the concept member, so a `missing` problem says which program it is about
-  - [ ] `answering/passages.py`: `assemble` takes a sequence of `ProgramSources` and offers each one's files in order. `pause_context._assemble` drops the asker's own file for each program whose concept the asker holds. Add `answering/passages.py` and `answering/answering.yaml` to the design's component table
-  - [ ] `answering.yaml`: both descriptions of `program_concept` and `program_members` say "a program this project belongs to" and that there can be more than one; keep every kind and rule
-  - [ ] Success: a member in one program gets the same passages, in the same order, as before
+- [x] **3.3 `pause_sources` returns every program**
+  - [x] `steps/models_pause.py`: a step model with `program`, `members` and `concept_checkout`; `PauseSourcesReply` has `programs`, a tuple of it in program id order, and loses the three single fields. `steps/sources.py` builds one entry per `programs_of`
+  - [x] `program_sources.py`: a function that runs `read_program_sources` once per entry and returns the tuple of `ProgramSources` or the first problem. A concept with the same member and path as an earlier entry's is not read again and that entry's `concept` is `None`; each concept read is allowed `max_chars` less the characters of the concepts already read
+  - [x] Every problem's prefix names the program as well as the concept member, so a `missing` problem says which program it is about
+  - [x] `answering/passages.py`: `assemble` takes a sequence of `ProgramSources` and offers each one's files in order. `pause_context._assemble` drops the asker's own file for each program whose concept the asker holds. Add `answering/passages.py` and `answering/answering.yaml` to the design's component table
+  - [x] `answering.yaml`: both descriptions of `program_concept` and `program_members` say "a program this project belongs to" and that there can be more than one; keep every kind and rule
+  - [x] Success: a member in one program gets the same passages, in the same order, as before
+  - Note: `ProgramRead.concept_checkout` moved to the end with a `None` default, since `read_every_program` takes it from each entry. The pinned kind sentences in `test_pipeline_yaml.py` and the `PREFIX` in `test_program_sources.py` follow the new wording.
 
-- [ ] **3.4 Answering-run tests**
-  - [ ] `tests/operations/test_settle_step.py`: two entries in id order, each with its own concept checkout on the calling machine
-  - [ ] Through `gather_rig`: a member in two programs is given both member lists and both concepts; the same concept in two programs is read once and appears once; the second of two different concepts is allowed only what the first left (`too_large`); a second program whose concept member has no checkout here is `missing` and named
-  - [ ] A standing answer for either program reaches the run, and one for a third does not
-  - [ ] `standing` with reach `all`: the size check measures a member in two programs once
+- [x] **3.4 Answering-run tests**
+  - [x] `tests/operations/test_settle_step.py`: two entries in id order, each with its own concept checkout on the calling machine
+  - [x] Through `gather_rig`: a member in two programs is given both member lists and both concepts; the same concept in two programs is read once and appears once; the second of two different concepts is allowed only what the first left (`too_large`); a second program whose concept member has no checkout here is `missing` and named
+  - [x] A standing answer for either program reaches the run, and one for a third does not
+  - [x] `standing` with reach `all`: the size check measures a member in two programs once
+  - Note: the gather cases are in `test_gather_two_programs.py`; the standing-answer and reach `all` cases are in `test_membership_reads.py`, which the walkthrough names.
 
 **Commit**: `feat: follow every membership in notes, changes and answering runs`
 

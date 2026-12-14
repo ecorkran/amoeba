@@ -322,7 +322,7 @@ def _assemble(
         _file("p.md", "plan\n", PassageKind.PLAN),
     )
     return assemble(
-        committed, answers, program_sources=program, standing_answers=(),
+        committed, answers, program_sources=(program,), standing_answers=(),
         max_chars=max_chars, source_commit="c0ffee",
     )  # fmt: skip
 
@@ -441,7 +441,7 @@ def _assemble_with_request(
         _file("p.md", "plan\n", PassageKind.PLAN),
     )
     return assemble(
-        committed, answers, program_sources=PROGRAM, standing_answers=(),
+        committed, answers, program_sources=(PROGRAM,), standing_answers=(),
         max_chars=max_chars, source_commit="c0ffee", request=REQUEST,
     )  # fmt: skip
 
@@ -493,7 +493,7 @@ def _assemble_standing(
         _file("p.md", "plan\n", PassageKind.PLAN),
     )
     return assemble(
-        committed, answers, program_sources=PROGRAM, standing_answers=standing,
+        committed, answers, program_sources=(PROGRAM,), standing_answers=standing,
         max_chars=max_chars, source_commit="c0ffee", request=REQUEST,
     )  # fmt: skip
 
@@ -540,7 +540,7 @@ def test_rules_and_standing_answers_over_the_cap_give_both_shares() -> None:
 def test_standing_answers_alone_under_the_cap_fit_with_no_rules() -> None:
     program = ProgramSources(concept=None, members=MEMBER_LIST)
     result = assemble(
-        (), [], program_sources=program, standing_answers=STANDING,
+        (), [], program_sources=(program,), standing_answers=STANDING,
         max_chars=400, source_commit="c0ffee",
     )  # fmt: skip
 
