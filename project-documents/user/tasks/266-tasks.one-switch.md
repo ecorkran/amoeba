@@ -204,13 +204,13 @@ Before each deletion, `grep -rnw` the names in `src/`, `tests/` and `scripts/` a
 
 **Commit**: `refactor: delete the 228 state move`
 
-- [ ] **4.2 What only the move used in the store**
-  - [ ] `store/relocate.py` keeps `SIDECAR_SUFFIXES`, `open_read_only` and `backup_store`. Every other function goes. Rewrite its module docstring, and the sentence in `backup_store`'s that names the state move
-  - [ ] `store/sql.py`: delete `PRAGMA_INTEGRITY_CHECK`, `INTEGRITY_CHECK_OK`, `SELECT_USER_TABLE_NAMES`, `_RESUME_LOG_UNDER`, `COUNT_RESUME_LOGS_UNDER`, `REWRITE_RESUME_LOGS_UNDER`, `count_rows` (the unrelated test helper of that name in `tests/operations/test_send_note.py` stays) and `select_all_rows`, with the section heading. `SELECT_MAX_ANSWER_SEQ` stays (`store/decisions.py` uses it)
-  - [ ] `StoreRelocateError` stays; its docstring says what raises it now: setting a store aside and putting it back (`store/set_aside.py`)
-  - [ ] `tests/store/test_relocate.py` keeps three cases, the first two now on `backup_store`: the source is not modified and the copy has every row; a missing source raises `sqlite3.Error` and makes no target; `StoreRelocateError` is a `StoreError`. `backup_store` keeps raising what SQLite raises, which `operations/adopt_local.py` catches. The rest go. The file's table-name query becomes its own constant
-  - [ ] `tests/store/relocate_support.py` keeps `seed_store` and what it needs; reword its docstring
-  - [ ] Success: checks pass
+- [x] **4.2 What only the move used in the store**
+  - [x] `store/relocate.py` keeps `SIDECAR_SUFFIXES`, `open_read_only` and `backup_store`. Every other function goes. Rewrite its module docstring, and the sentence in `backup_store`'s that names the state move
+  - [x] `store/sql.py`: delete `PRAGMA_INTEGRITY_CHECK`, `INTEGRITY_CHECK_OK`, `SELECT_USER_TABLE_NAMES`, `_RESUME_LOG_UNDER`, `COUNT_RESUME_LOGS_UNDER`, `REWRITE_RESUME_LOGS_UNDER`, `count_rows` (the unrelated test helper of that name in `tests/operations/test_send_note.py` stays) and `select_all_rows`, with the section heading. `SELECT_MAX_ANSWER_SEQ` stays (`store/decisions.py` uses it)
+  - [x] `StoreRelocateError` stays; its docstring says what raises it now: setting a store aside and putting it back (`store/set_aside.py`)
+  - [x] `tests/store/test_relocate.py` keeps three cases, the first two now on `backup_store`: the source is not modified and the copy has every row; a missing source raises `sqlite3.Error` and makes no target; `StoreRelocateError` is a `StoreError`. `backup_store` keeps raising what SQLite raises, which `operations/adopt_local.py` catches. The rest go. The file's table-name query becomes its own constant
+  - [x] `tests/store/relocate_support.py` keeps `seed_store` and what it needs; reword its docstring
+  - [x] Success: checks pass
 
 **Commit**: `refactor: delete the store copy checks only the move used`
 

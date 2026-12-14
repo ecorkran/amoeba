@@ -1,4 +1,4 @@
-"""A seeded legacy store for the relocate and state-move tests (slice 228, D2)."""
+"""A seeded store in a directory of the test's choosing (slice 228, D2)."""
 
 from __future__ import annotations
 

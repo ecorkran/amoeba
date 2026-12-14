@@ -35,11 +35,7 @@ class StoreIntegrityError(StoreError):
 
 
 class StoreRelocateError(StoreError):
-    """Moving the legacy store to the state home failed or did not verify.
-
-    The old store is untouched and any partial copy is gone, so the next call
-    tries the move again.
-    """
+    """Setting a store aside, or putting it back, failed (``store.set_aside``)."""
 
 
 class NoActingMachineError(StoreError):
