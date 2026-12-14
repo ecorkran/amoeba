@@ -90,10 +90,11 @@ def _recipients(
         return SendProblem(RejectCode.UNKNOWN_RECIPIENT, unknown)
     if not is_in_program(transaction, sender, program):
         listed = ", ".join(programs_of(transaction, sender))
+        # The programs come first: the text output cuts a long refusal.
         return SendProblem(
             RejectCode.SENDER_NOT_IN_PROGRAM,
-            f"a program note is sent by a member of that program; the sender is not "
-            f"in {program!r}, it is in: {listed}",
+            f"the sender is not in {program!r}, it is in: {listed}; a program note "
+            f"is sent by a member of that program",
         )
     others = tuple(
         member.project_id

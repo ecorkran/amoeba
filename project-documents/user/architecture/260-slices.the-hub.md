@@ -8,7 +8,7 @@ component: the-hub
 audience: [human, ai]
 description: Slice plan for Amoeba initiative 260. The hub process, its door and machines; then members known by name across machines; then the work that needs local files, run through the hub; then sessions across machines; then adoption, the command that moves a machine's store to an empty hub; then hub basics, which set a hub up and keep it current; then one switch between the two ways and the 228 state move deleted; then members in several programs; and, at any point, the start gate, readable status and list output, joining by a typed code, and the user's words on record.
 dateCreated: 20261120
-dateUpdated: 20261213
+dateUpdated: 20261214
 status: in_progress
 ---
 
@@ -214,7 +214,7 @@ Slices 264, 265 and 266 were one slice, 264, until 20261127. Its design ran to 1
 
 ## Feature Slices After Adoption
 
-8. [ ] **(267) Members in Several Programs** — A member can be in more than one program at once. Added by the PM 20261120: a repo that two programs both depend on (the agent kit is the first) has to be a member of both.
+8. [x] **(267) Members in Several Programs** — A member can be in more than one program at once. Added by the PM 20261120: a repo that two programs both depend on (the agent kit is the first) has to be a member of both.
    - **Schema.** A migration adds a membership table keyed by member and program, fills it with one row per member from today's `program_id` column, and drops the column. Rules, authorize lists and checkouts stay on the member. Dependency pairs already name their program; the pairs table is rebuilt so its foreign keys point at the membership table and its key includes the program, so two repos that share two programs can depend on each other in each (slice design, D2).
    - **`add --program ID`** on a member that is already registered adds that program to it. It no longer moves the member and no longer refuses with `member_of_other_program`. The program must exist: an unknown one is refused with the known ids, so a typo makes no program (slice design, D4). `add` with no `--program` on a registered member changes no membership.
    - **`rm NAME --program ID`** takes the member out of that one program and deletes its pairs there. `rm NAME` with no `--program` removes the member from every program, as removal does today. Leaving the last program is removing the member.

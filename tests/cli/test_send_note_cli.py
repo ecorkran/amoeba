@@ -174,3 +174,32 @@ def test_a_note_cut_in_the_send_text_says_the_json_result_is_whole(
 
     assert "A note cut with … is whole in the -j result of this call." in text
     assert whole["note"]["body"] == long_body
+
+
+def test_a_refused_program_note_names_the_senders_program_in_the_text(
+    tmp_path: Path,
+) -> None:
+    write_config()
+    repos = Repos(tmp_path)
+    repos.run(repos.squadron, "add", "--program", PROGRAM)
+    repos.run(repos.forge, "add", "--program", "other")
+
+    completed = run_amoeba(
+        tmp_path,
+        "send",
+        "--note",
+        "--id",
+        "news-1",
+        "--to-program",
+        "other",
+        "--subject",
+        "s",
+        "--body",
+        "b",
+        cwd=repos.squadron.path,
+        routing=repos.projects,
+    )
+
+    assert completed.returncode == EXIT_REJECTED, completed.stderr
+    assert completed.stdout.startswith("rejected: sender_not_in_program: ")
+    assert f"it is in: {PROGRAM};" in completed.stdout

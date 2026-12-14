@@ -16,7 +16,7 @@ projectState: amoeba 0.3.8 plus slice 266, merged to main and unreleased. A memb
   16 and `DOOR_VERSION` is 5.
 dateCreated: 20261213
 dateUpdated: 20261214
-status: in_progress
+status: complete
 turns: 52
 promptTokens: 3402687
 cachedTokens: 3037876
@@ -329,17 +329,20 @@ The new behavior is tested in `tests/operations/test_membership_reads.py` (the w
 
 ## 9. Walkthrough and final validation (effort 2)
 
-- [ ] **9.1 The design's Verification Walkthrough**
-  - [ ] Run steps 1 to 13 as written, all under one `mktemp -d` directory. When a step fails, still run those that do not depend on it, fix the cause and run it again
-  - [ ] Replace the quoted outputs in the design with the real ones, and drop the word "Draft"
-  - [ ] Run step 13 whatever happened in steps 1 to 12. Confirm afterward that the temporary directory is gone, and that `~/.local/state/amoeba` and `~/.config/amoeba` have no file newer than the start that the walkthrough wrote
+- [x] **9.1 The design's Verification Walkthrough**
+  - [x] Run steps 1 to 13 as written, all under one `mktemp -d` directory. When a step fails, still run those that do not depend on it, fix the cause and run it again
+  - [x] Replace the quoted outputs in the design with the real ones, and drop the word "Draft"
+  - [x] Run step 13 whatever happened in steps 1 to 12. Confirm afterward that the temporary directory is gone, and that `~/.local/state/amoeba` and `~/.config/amoeba` have no file newer than the start that the walkthrough wrote
+  - Note (20261214): step 6 showed the text output cutting `sender_not_in_program` before the sender's programs, so `send_note.py` now puts them first in the detail, with a test in `tests/cli/test_send_note_cli.py`. Every other step gave the designed result.
 
-- [ ] **9.2 Live tests**: `uv run pytest tests/live/program tests/live/notes tests/live/answering tests/live/pause/test_status_walkthrough_live.py`. They need the `AMOEBA_LIVE_*` variables (`tests/live_settings.py`) and are pre-authorized. They cover changes, notes, the answering prompt changed in 3.3 and the status fields
-  - [ ] Afterward `sq runs list --all` shows none of the runs they started; prune any that is left with `sq runs prune <run_id>... --yes`
+- [x] **9.2 Live tests**: `uv run pytest tests/live/program tests/live/notes tests/live/answering tests/live/pause/test_status_walkthrough_live.py`. They need the `AMOEBA_LIVE_*` variables (`tests/live_settings.py`) and are pre-authorized. They cover changes, notes, the answering prompt changed in 3.3 and the status fields
+  - [x] Afterward `sq runs list --all` shows none of the runs they started; prune any that is left with `sq runs prune <run_id>... --yes`
+  - Note (20261214): program, notes and status walkthrough tests: 8 passed. `tests/live/answering`: `test_answering_run.py` passed 6 of 6 on its own run, and the other 8 tests passed in the folder runs. The two folder runs failed 5 and 3 of its cases: the pipeline model answered the question instead of echoing it (the stored questions show this; filed as #56), plus one `check_said_no` that did not recur. No run was left behind.
 
-- [ ] **9.3 Final validation**
-  - [ ] `uv run ruff format --check`, `uv run ruff check`, `uv run pyright` and `uv run pytest` (which includes `tests/load`) pass
-  - [ ] Confirm that each Success Criterion of the design is covered by a check recorded above
-  - [ ] With no client file, the operation tests of sections 3 to 6 run on the local store, which is the last Integration Requirement
+- [x] **9.3 Final validation**
+  - [x] `uv run ruff format --check`, `uv run ruff check`, `uv run pyright` and `uv run pytest` (which includes `tests/load`) pass
+  - Note (20261214): all pass; the suite ran in chunks, 6779 tests.
+  - [x] Confirm that each Success Criterion of the design is covered by a check recorded above
+  - [x] With no client file, the operation tests of sections 3 to 6 run on the local store, which is the last Integration Requirement
 
 **Commit**: `docs: complete slice 267, members in several programs`

@@ -123,7 +123,7 @@ def test_a_note_to_a_program_the_sender_is_not_in_is_refused_and_recorded(
     result = _note(store, deps, "news-1", AWAY)
     assert result.outcome is SendOutcome.REJECTED
     assert result.rejection is RejectCode.SENDER_NOT_IN_PROGRAM
-    assert result.problems[0].endswith(f"it is in: {PROGRAM}, {SECOND}")
+    assert f"it is in: {PROGRAM}, {SECOND};" in result.problems[0]
     assert message_ids(store) == []
     assert [(row[0], row[-1]) for row in rejection_rows(store)] == [
         (SENDER, RejectCode.SENDER_NOT_IN_PROGRAM.value)
