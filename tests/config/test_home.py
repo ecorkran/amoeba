@@ -54,6 +54,7 @@ def test_the_variable_overrides_both_homes_and_leaves_no_legacy_home(
     assert config_home() == amoeba_home
     assert state_home() == amoeba_home
     assert legacy_state_home() is None
+    assert state_layout().old_store is None
     assert amoeba_home != Path.home() / ".config" / "amoeba"
 
 
@@ -108,7 +109,7 @@ def test_the_layout_holds_every_state_path(user_home: Path) -> None:
     assert layout.store_path == store_path()
     assert layout.answering_dir == answering_dir()
     assert layout.logs_dir == logs_dir()
-    assert layout.legacy_home == legacy_state_home()
+    assert layout.old_store == user_home / ".config" / "amoeba" / STORE_FILE_NAME
 
 
 def test_squadron_runs_dir_sits_under_the_user_home(user_home: Path) -> None:
@@ -128,6 +129,7 @@ def test_a_development_build_defaults_to_its_own_homes(
         store_path() == tmp_path / ".local" / "state" / "amoeba-dev" / STORE_FILE_NAME
     )
     assert legacy_state_home() is None
+    assert state_layout().old_store is None
 
 
 def test_the_installed_homes_ignore_the_build(

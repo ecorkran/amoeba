@@ -19,7 +19,7 @@ from uuid import uuid4
 import anyio
 
 from amoeba.wire.protocol import CLIENT_NAME_PATTERN, SessionIdentity
-from amoeba.wiring_presence import CfRun, Deps, StepSource
+from amoeba.wiring_presence import CfRun, Deps, StepSource, Way
 
 logger = logging.getLogger(__name__)
 
@@ -72,7 +72,7 @@ class PresenceState:
     poll_seconds: float | None = None
     #: The way (door or local), the member and the highest delivery number the last
     #: reply left this session at: the baseline the next request builds on.
-    way: str | None = None
+    way: Way | None = None
     baseline_member: str | None = None
     last_seen: int | None = None
     #: When the last channel event still waiting for an answer was attempted.

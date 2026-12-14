@@ -13,7 +13,7 @@ interfaces:
 - 300
 dateCreated: 20261127
 dateUpdated: 20261213
-status: not_started
+status: complete
 ---
 
 # Slice Design: one switch
@@ -88,7 +88,7 @@ Unchanged. A call asks `joined()` once. With a client file it goes through the d
 
 | State | Where | Ends by |
 |---|---|---|
-| The state move's lock file | `<state home>/.state-move.lock`, one empty file left by the move | The local opener deletes it when it finds it (D2). On a joined machine the opener never runs: the file stays, empty and read by nothing |
+| The state move's lock file | `<state home>/.state-move.lock`, one empty file left by the move | Stays. It is bounded: only releases up to `LAST_RELEASE_THAT_MOVES_STATE` write it, and nothing else reads it. Deleting it by hand is safe once no such release is running |
 | State from before 228 | `~/.config/amoeba/` holding a store | Not moved any more. The local opener refuses and names the release that moves it (D2) |
 
 What a move can leave beside a store that is already in place is bounded, because nothing reads or adds to any of it:
@@ -118,6 +118,8 @@ Status: decided
 | `mcp/in_process.py`, `cli/commands.py` | `wiring.joined() is None` | Unchanged; these already ask the one function |
 
 `steps_for` moves because `wiring_door` imports `wiring_steps`.
+
+The way is the machine's: `joined()` reads it from the environment for every caller. The layout given to `steps_for` only names the local store.
 
 `Way` is an enum in `operations/store_steps.py` with two members, replacing the `WAY_DOOR` and `WAY_LOCAL` strings in `wiring_presence.py`. The `Steps` protocol gains two members, which both classes implement:
 
@@ -154,10 +156,11 @@ The move out of `~/.config` is finished on the PM's install: on 20261120 its `~/
 
 `StoreRelocateError` stays: `store/set_aside.py` raises it.
 
-**The local opener** moves to `operations/local_store.py`: `open_state_store`, `refuse_joined_or_hub_home`, `refuse_hub_home`, `refuse_local_store_if_joined` and `_refuse_set_aside_without_store`, with their behavior unchanged. `open_hub_store` is already in `hub/store_open.py`. The opener gains two small things:
+**The local opener** moves to `operations/local_store.py`: `open_state_store`, `refuse_joined_or_hub_home`, `refuse_hub_home`, `refuse_local_store_if_joined` and `_refuse_set_aside_without_store`, with their behavior unchanged. `open_hub_store` is already in `hub/store_open.py`. The opener gains one small thing:
 
 - **A machine with old state is told.** `StateLayout.old_store` is the pre-228 store file's path, or `None`. `state_layout()` fills it from `legacy_state_home()`, so it is `None` with `AMOEBA_HOME` set and for a development build. When there is no store at the store path, no set-aside store beside it (that refusal comes first and names `amoeba leave`), and a file exists at `old_store`, `refuse_old_store` raises `StoreError` naming that file and the command that installs the last release that moves it, then to run `amoeba list` once and upgrade again. That version is held in one constant, `LAST_RELEASE_THAT_MOVES_STATE`. This is a file-exists test; nothing is opened or moved.
-- **The move's lock file is cleaned up.** The opener deletes an empty `.state-move.lock` in the state home when it finds one.
+
+The move's lock file is left alone. A release that moves state may hold its lock on the empty file, and deleting it would let a second mover start.
 
 **Who refuses.** Besides the opener:
 
@@ -234,34 +237,82 @@ None.
 
 ### Functional Requirements
 
-- A client file that appears between two calls sends the next call through the door, and one that goes away sends the next call to the local store: in `wiring.invoke`, in `steps_for`, in a session's tick and in `handle-pause`. These are new tests, except the tick's appearing file, which has one.
-- A tick after the way changed starts a new baseline with no event, as today (263 D4).
-- With no store at the store path and a file at the pre-228 path, every command that opens the local store fails naming that file and the release to install; no store is created and nothing is moved. `handle-pause` still writes its calls-log line, as for every failed call. With `AMOEBA_HOME` set there is no such test.
-- `init`, `join`, `adopt` and the `amoeba-mcp` start refuse the same way.
-- On a machine that is not joined, a `.state-move.lock` file in the state home is gone after the next command.
-- `handle_pause_in` in a home with no client file passes every assertion the `handle_pause_locally` tests made.
+- [x] A client file that appears between two calls sends the next call through the door, and one that goes away sends the next call to the local store: in `wiring.invoke`, in `steps_for`, in a session's tick and in `handle-pause`. These are new tests, except the tick's appearing file, which has one.
+- [x] A tick after the way changed starts a new baseline with no event, as today (263 D4).
+- [x] With no store at the store path and a file at the pre-228 path, every command that opens the local store fails naming that file and the release to install; no store is created and nothing is moved. `handle-pause` still writes its calls-log line, as for every failed call. With `AMOEBA_HOME` set there is no such test.
+- [x] `init`, `join`, `adopt` and the `amoeba-mcp` start refuse the same way.
+- [x] `handle_pause_in` in a home with no client file passes every assertion the `handle_pause_locally` tests made.
 
 ### Technical Requirements
 
-- `ruff`, `pyright` strict and the full `pytest` run pass, and the door load test passes its bounds.
-- No source file outside D1's list tests the client file, none asks `isinstance` of a `Steps`, and `Store.open` is called in two modules only. Each rule is a test with a self-test.
-- No deleted name is left under `src/`, `tests/`, `scripts/`, `docs/` or in `README.md`: `tests/test_old_command_names_gone.py` checks it.
+- [x] `ruff`, `pyright` strict and the full `pytest` run pass, and the door load test passes its bounds.
+- [x] No source file outside D1's list tests the client file, none asks `isinstance` of a `Steps`, and `Store.open` is called in two modules only. Each rule is a test with a self-test.
+- [x] No deleted name is left under `src/`, `tests/`, `scripts/`, `docs/` or in `README.md`: `tests/test_old_command_names_gone.py` checks it.
 
 ### Verification Walkthrough
 
+Run on 2026-12-13, from the repo root.
+
+**1. Checks.**
+
 ```bash
-uv run pytest tests/test_import_boundaries.py tests/test_old_command_names_gone.py
-uv run pytest
+uv run pytest tests/test_import_boundaries.py tests/test_old_command_names_gone.py   # 85 passed
+uv run --with pytest-xdist pytest -n 6 --ignore=tests/load                            # 6586 passed
+uv run pytest tests/load                                                              # 27 passed
+uv run ruff check . && uv run ruff format --check . && uv run pyright                 # clean
 ```
 
-By hand, in a throwaway home with no client file:
+A serial `uv run pytest` runs the same tests and takes about 18 minutes.
+
+**2. One machine, no hub.**
 
 ```bash
 export AMOEBA_HOME="$(mktemp -d)"
-uv run amoeba init                      # writes config.yaml and makes the store
-uv run amoeba list                      # runs on the local store; no hub, no join
+uv run amoeba init     # exit 0: "config: wrote ...", "store: ... created", "hooks: ... added"
+uv run amoeba list     # exit 0: "Here: not in any program; ..." then "No members."
 rm -rf "$AMOEBA_HOME"; unset AMOEBA_HOME
 ```
+
+With `AMOEBA_HOME` set, the hooks go to `claude-settings.json` in that directory, so the real Claude Code settings are not touched.
+
+**3. A machine with state from before 228.** Needs network access to PyPI. Every path below is throwaway, so the installed amoeba and its homes are not touched.
+
+```bash
+REPO="$PWD"; W="$(mktemp -d)"
+uv build --wheel --out-dir "$W/dist"
+export UV_CACHE_DIR="$(uv cache dir)"    # before HOME changes
+export HOME="$W/home" UV_TOOL_DIR="$W/tools" UV_TOOL_BIN_DIR="$W/bin" PATH="$W/bin:$PATH"
+unset AMOEBA_HOME
+mkdir -p "$HOME" "$W/cwd" && cd "$W/cwd"
+
+# Old state, made by the last release that moves it.
+uv tool install amoeba-ai==0.3.8
+AMOEBA_HOME="$HOME/.config/amoeba" amoeba init
+
+# This build refuses it.
+uv tool install --force "$W"/dist/*.whl
+amoeba list                               # exit 3
+ls -A "$HOME/.local/state/amoeba"         # no such directory
+
+# The way on, as the message gives it.
+uv tool uninstall amoeba-ai
+uv tool install amoeba-ai==0.3.8
+amoeba list                               # exit 0, moves the store
+uv tool install --force "$W"/dist/*.whl   # stands in for the upgrade
+amoeba list                               # exit 0
+
+cd "$REPO" && rm -rf "$W"                  # then start a new shell: HOME was changed
+```
+
+The refusal printed:
+
+```
+error: StoreError: the store at <HOME>/.config/amoeba/amoeba.sqlite3 is from an amoeba older than this one can read, and no store was changed. Run `uv tool install amoeba-ai==0.3.8`, then `amoeba list` once to move it, then `uv tool install --upgrade amoeba-ai`
+```
+
+The old store's checksum was the same before and after it. The move by 0.3.8 wrote `amoeba: moved state from <old> to <new> (store: moved, 0 directory entries)` and left `.state-move.lock` in the state home, where it stays.
+
+Caveat: the wheel built here still carries version 0.3.8, so uv can keep it when asked for `amoeba-ai==0.3.8`. That is why the walkthrough uninstalls first. A user upgrading from a published later release does not need the uninstall.
 
 ## Risk Assessment
 
@@ -297,7 +348,7 @@ Done as the person running it.
 - **A machine that joins or leaves while a session is open.** The session's next call goes the new way, as before.
 - **A machine with state from before 228** (an install that skipped every release since). Every command, `init`, `join`, `adopt` and the MCP start included, says where the old store is and gives the command that installs the last release that moves it. Run `amoeba list` with that release, upgrade again, and carry on. Nothing is deleted meanwhile, and `config.yaml` is left as it was.
 - **A machine with old state and a set-aside store.** The set-aside refusal comes first and names `amoeba leave`.
-- **A lock file left by the old move.** It is deleted the next time any command opens the store. On a joined machine no command does, and the empty file stays, read by nothing.
+- **A lock file left by the old move.** It stays, empty and read by nothing.
 - **What an earlier move set aside or left behind.** Nothing reads it; deleting it is its exit.
 
 **Dead ends found.** None. The one refusal this slice adds names the command that ends it.

@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- The move of state out of `~/.config/amoeba` that releases up to 0.3.8 made on first use. A machine that still has only that store is told to install 0.3.8, run `amoeba list` once, then upgrade; nothing is moved or deleted.
+
 ## [0.3.8] - 2026-12-12
 
 ### Changed

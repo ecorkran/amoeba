@@ -1,6 +1,6 @@
 """``handle_pause`` bound to its steps: the register callable, the file clean-up and
 the start of waiting work (slice 262). ``handle_pause_in`` is the command's, on the
-steps ``steps_for`` picks; ``handle_pause_locally`` runs on a store the caller opened.
+steps ``steps_for`` picks.
 
 The file clean-up and the start of waiting work (the after-step) are bound here,
 beside the steps, and never inside the pause modules.
@@ -13,23 +13,25 @@ from collections.abc import Callable
 from functools import partial
 from pathlib import Path
 
-from amoeba.client.errors import HubRefusedError, HubUnreachableError
-from amoeba.config.home import StateLayout
+from amoeba.client.errors import (
+    ClientFileError,
+    HubRefusedError,
+    HubUnreachableError,
+)
+from amoeba.config.home import StateLayout, client_file_path
 from amoeba.config.user_config import UserConfig
 from amoeba.operations.add_register import in_process_register
 from amoeba.operations.deps import Deps
 from amoeba.operations.handle_pause import HandlePauseResult, handle_pause
 from amoeba.operations.names import OperationName
 from amoeba.operations.set_up_models import SetUpResult
-from amoeba.operations.steps.dispatch import StepEdges
 from amoeba.operations.steps.models import OPEN_RUNS
 from amoeba.operations.steps.models_runs import OpenRunsReply, OpenRunsRequest
-from amoeba.operations.store_steps import LocalSteps, Steps
+from amoeba.operations.store_steps import Steps, Way
 from amoeba.store.errors import StoreError
-from amoeba.store.store import Store
 from amoeba.store.vocabulary import Door
-from amoeba.wiring_door import route
-from amoeba.wiring_steps import DoorSteps, LastReply, after_call, steps_for
+from amoeba.wiring_door import route, steps_for
+from amoeba.wiring_steps import DoorSteps, LastReply, after_call
 
 logger = logging.getLogger(__name__)
 
@@ -46,30 +48,16 @@ def handle_pause_in(
     when this machine is joined, the local store's otherwise (262 D3).
 
     Raises:
-        As ``handle_pause`` does, and ``ClientFileError`` when the client file goes.
+        As ``handle_pause`` does, and ``ClientFileError`` when the client file does
+        not load or goes.
     """
     last = LastReply()
-    with steps_for(layout, last, load_config) as steps:
-        if isinstance(steps, DoorSteps):
+    with steps_for(layout, last, load_config, clock=deps.clock) as steps:
+        if steps.way is Way.DOOR:
             register = _door_register(steps, deps)
-        elif isinstance(steps, LocalSteps):
-            register = in_process_register(steps.store, load_config, deps)
         else:
-            raise AssertionError(f"steps_for gave {type(steps).__name__}")
+            register = in_process_register(steps.store, load_config, deps)
         return handle_pause_with(steps, last, run_id, directory, deps, register)
-
-
-def handle_pause_locally(
-    store: Store, config: UserConfig, run_id: str, *, directory: Path, deps: Deps
-) -> HandlePauseResult:
-    """Handle ``run_id``'s pause on a local store the caller opened.
-
-    Raises:
-        As ``handle_pause`` does.
-    """
-    steps = LocalSteps(store, StepEdges(deps.clock, lambda: config))
-    register = in_process_register(store, lambda: config, deps)
-    return handle_pause_with(steps, LastReply(), run_id, directory, deps, register)
 
 
 def handle_pause_with(  # noqa: PLR0913 - what one handle_pause is bound to
@@ -99,6 +87,11 @@ def _door_register(steps: DoorSteps, deps: Deps) -> Callable[[Path], SetUpResult
 
     def register(directory: Path) -> SetUpResult:
         result = route(OperationName.ADD, {}, directory, Door.CLI, lambda: deps, steps)
+        if result is None:
+            # `amoeba leave` ran after this command's steps were picked.
+            raise ClientFileError(
+                f"the client file {client_file_path()} went away while this command ran"
+            )
         if not isinstance(result, SetUpResult):
             raise AssertionError("add through the door returns a set-up result")
         return result

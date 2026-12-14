@@ -37,7 +37,7 @@ from amoeba.operations.names import Door, OperationName
 from amoeba.operations.resume_run import RESUME_RUN_COMMAND
 from amoeba.store.questions import NewQuestion, insert_question
 from amoeba.wire.times import TICK_TIMES
-from amoeba.wiring_steps import steps_for
+from amoeba.wiring_door import steps_for
 from hub.two_homes import ALPHA, BETA, Machine, TwoHomes, two_homes
 
 CLIENT = "claude-code"

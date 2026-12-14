@@ -5,16 +5,20 @@ from __future__ import annotations
 
 import errno
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 from laptop_home import LaptopHome, make_laptop_home
+from store.relocate_support import seed_store
 from store_open import open_local_store
 
+from amoeba import wiring_adopt
 from amoeba.cli.main import EXIT_ERROR, EXIT_REJECTED
 from amoeba.client.client_file import ClientFile, write_client_file
 from amoeba.client.join import code_used_sentence
 from amoeba.hub.adoption import adoption_paths
+from amoeba.operations.local_store import LAST_RELEASE_THAT_MOVES_STATE
 from amoeba.store.machines import write_closed_mark
 from amoeba.store.vocabulary import ClosedMarkReason
 from amoeba.wire.protocol import RefusalCode
@@ -109,6 +113,29 @@ def test_no_store_is_no_store_and_names_join(
 
     assert "amoeba join" in message
     assert tree_of(amoeba_home) == files
+
+
+def test_only_a_pre_228_store_is_refused_before_the_hub_is_called(
+    home: LaptopHome,
+    hub: InProcessHub,
+    amoeba_home: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    old_store = seed_store(tmp_path / "old")
+    home.store_path.unlink()
+    layout = replace(home.layout, old_store=old_store)
+    monkeypatch.setattr(wiring_adopt, "state_layout", lambda: layout)
+    files = tree_of(amoeba_home)
+
+    code, _document, err = adopt_json(capsys, hub)
+
+    assert code == EXIT_ERROR
+    assert str(old_store) in err
+    assert LAST_RELEASE_THAT_MOVES_STATE in err
+    assert tree_of(amoeba_home) == files
+    _hub_never_called(home, hub)
 
 
 def test_a_set_aside_store_is_named_and_leave_puts_it_back(

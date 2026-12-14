@@ -54,11 +54,11 @@ from amoeba.wiring_presence import (
     SessionTickReply,
     SessionTickRequest,
     StoreError,
+    Way,
     gather_here,
     machine_name,
     program_version,
     tick_session,
-    way_of,
 )
 
 logger = logging.getLogger(__name__)
@@ -95,7 +95,7 @@ class TickOutcome:
     """What one pass's worker thread brings back."""
 
     reply: SessionTickReply
-    way: str
+    way: Way
     machine: str
     #: What the reply said about waiting work, for the after-step.
     last: LastReply
@@ -130,7 +130,7 @@ class Baseline:
     """What a pass reads of ``PresenceState``, copied on the event loop before the
     worker thread starts: only the loop touches the state."""
 
-    way: str | None
+    way: Way | None
     last_seen: int | None
     push_confirmed: bool
 
@@ -139,7 +139,7 @@ def _request(
     baseline: Baseline,
     here: HereCaller | HereNotAProject,
     identity: SessionIdentity,
-    way: str,
+    way: Way,
 ) -> SessionTickRequest:
     """The request for a pass that goes ``way``: no ``last_seen`` when the way is not
     the one the baseline was taken on (the two stores' numbers are unrelated, D1)."""
@@ -180,7 +180,7 @@ async def _step(
     def work() -> TickOutcome:
         last = LastReply()
         with deps.open_steps(last, identity) as steps:
-            way = way_of(steps)
+            way = steps.way
             reply = tick_session(steps, _request(baseline, here, identity, way))
         return TickOutcome(reply, way, machine_name(), last)
 

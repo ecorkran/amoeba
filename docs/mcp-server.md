@@ -365,8 +365,9 @@ number is the one in the last tick's reply, so it is at most one tick old:
 one stderr line (which the client shows) if:
 
 - the `amoeba` script is not beside its interpreter (reinstall);
-- the legacy state move fails (`StoreRelocateError`, `StoreBusyError`; the next session
-  start tries again, `store-contract.md`);
+- this home is a hub's (`HubHomeError`);
+- the only store is one from before slice 228 (`StoreError`): the message names the
+  release that moves it (`cli-contract.md`);
 - `config.yaml` is missing or invalid (`ConfigError`), including a missing
   `notify_poll_seconds`, `session_heartbeat_seconds` or `session_stale_seconds`;
 - `resume_wait_seconds` is too large for the deadline: the message names the key and
@@ -376,11 +377,17 @@ one stderr line (which the client shows) if:
 
 On a joined machine start-up reads no local file and calls no hub: the hub is the store
 and the config, so a hub that is down does not stop a session from starting; its ticks
-are skipped until the hub answers. The state move, the config load and the deadline
-check are made only with no client file.
+are skipped until the hub answers. The check of the home, the config load and the
+deadline check are made only with no client file.
 
 The only state the server writes is its session row ("Push and presence"), deleted
 when it ends. It ends when the client closes its end.
+
+## A machine with no hub
+
+With no client file the server runs on this machine's own store and `config.yaml`;
+`amoeba init` is all the set-up it needs. `amoeba join` or `amoeba adopt` is how the
+machine starts using a hub.
 
 ## On a joined machine
 

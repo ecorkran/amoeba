@@ -55,9 +55,9 @@ from amoeba.store.store import Store
 from amoeba.store.vocabulary import WakeOutcome
 from amoeba.wire.protocol import STEP_ADVICE, RefusalCode, SessionIdentity
 from amoeba.wire.times import TICK_TIMES, DoorTimes
-from amoeba.wiring_door import join
+from amoeba.wiring_door import join, steps_for
 from amoeba.wiring_pause import handle_pause_in
-from amoeba.wiring_steps import DoorSteps, LastReply, StepReplyError, steps_for
+from amoeba.wiring_steps import DoorSteps, LastReply, StepReplyError
 from hub.call_support import NOW
 from hub.in_process_hub import InProcessHub
 from hub.join_support import (

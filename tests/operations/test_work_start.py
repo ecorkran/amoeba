@@ -20,6 +20,7 @@ from amoeba.operations.steps.models_work import (
     ResumeItem,
     WakeItem,
 )
+from amoeba.operations.store_steps import Way
 from amoeba.operations.work_start import (
     HANDLE_PAUSE_LOG_DIRECTORY,
     RESUME_RUN_LOG_DIRECTORY,
@@ -152,6 +153,11 @@ def test_a_missing_script_is_recorded_for_every_item_and_raises_nothing(
 
 class _DeadHub:
     """``Steps`` whose hub never answers."""
+
+    way = Way.DOOR
+
+    def work_waiting(self) -> bool:
+        return False
 
     def run[Request: StepModel, Reply: StepModel](
         self, step: Step[Request, Reply], request: Request

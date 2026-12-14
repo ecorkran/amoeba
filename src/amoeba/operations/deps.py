@@ -53,9 +53,6 @@ class Deps:
     calls_log_dir: Path
     #: Squadron's run files (``squadron_runs_dir()``).
     squadron_runs_dir: Path
-    #: The pre-228 home, whose ``answering/`` placement also skips; ``None`` when
-    #: there is no legacy home (``StateLayout.legacy_home``).
-    legacy_home: Path | None
     list_runs: ListRuns
     #: Removes settled scratch and logs past ``prune_after_days`` (228 D9).
     prune: Prune
@@ -74,7 +71,6 @@ def production_deps(
     logs_dir: Path,
     calls_log_dir: Path,
     squadron_runs_dir: Path,
-    legacy_home: Path | None,
     prune: Prune,
 ) -> Deps:
     """The real edges: ``subprocess.run``, ``poll_run``, ``start_child``, the clock."""
@@ -89,7 +85,6 @@ def production_deps(
         logs_dir=logs_dir,
         calls_log_dir=calls_log_dir,
         squadron_runs_dir=squadron_runs_dir,
-        legacy_home=legacy_home,
         list_runs=partial(list_runs, timeout_seconds=RUN_POLL_TIMEOUT_SECONDS),
         prune=prune,
         amoeba_script=resolve_amoeba_script,

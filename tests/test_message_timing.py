@@ -170,7 +170,7 @@ def _with_start(name: MessageOperation) -> float:
 
 
 def test_the_wake_bound_is_five_store_waits() -> None:
-    """The legacy-move lock, the open, and the read, claim and failure transactions."""
+    """The open, the opener's write, and the read, claim and failure transactions."""
     assert WAKE_BOUND_SECONDS == 5 * BUSY_TIMEOUT_SECONDS
 
 

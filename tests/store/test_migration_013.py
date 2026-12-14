@@ -9,9 +9,9 @@ from contextlib import closing
 from pathlib import Path
 
 import pytest
-from operations.state_move_support import make_layout
+from operations.layout_support import make_layout
 
-from amoeba.operations.state_move import open_state_store
+from amoeba.operations.local_store import open_state_store
 from amoeba.store.migrations import (
     EXPECTED_SCHEMA_VERSION,
     migrate,

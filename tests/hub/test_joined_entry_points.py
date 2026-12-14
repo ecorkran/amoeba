@@ -25,7 +25,7 @@ from amoeba.config.home import StateLayout, state_layout
 from amoeba.mcp.presence import PresenceDeps, PresenceState
 from amoeba.mcp.presence_task import run_presence
 from amoeba.wire.times import TICK_TIMES
-from amoeba.wiring_steps import steps_for
+from amoeba.wiring_door import steps_for
 
 HUB = "hub.example:8443"
 

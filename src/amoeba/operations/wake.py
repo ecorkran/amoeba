@@ -36,8 +36,8 @@ logger = logging.getLogger(__name__)
 WAKE_LOG_DIRECTORY: Final = "wake"
 
 #: The longest the wake step can take (D11): the store waits, each at most one busy
-#: timeout: the legacy-move lock, the open, and up to three transactions (the read, the
-#: claim and a failure write).
+#: timeout: the open, the opener's own write (it makes the machine ``local`` and names
+#: members), and up to three transactions (the read, the claim and a failure write).
 WAKE_BOUND_SECONDS: Final = 5 * BUSY_TIMEOUT_SECONDS
 
 

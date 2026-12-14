@@ -170,7 +170,6 @@ def build_deps(
         logs_dir=tmp_path / "logs",
         calls_log_dir=tmp_path / "logs" / "calls",
         squadron_runs_dir=tmp_path / "runs",
-        legacy_home=None,
         list_runs=_unused_list_runs,
         prune=no_prune,
         amoeba_script=unused_amoeba_script,

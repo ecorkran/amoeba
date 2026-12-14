@@ -16,8 +16,14 @@ from amoeba.operations.pause_models import (
 from amoeba.store.answers import add_pm_answer, answers_of
 from amoeba.store.questions import get_question, insert_question
 from amoeba.store.vocabulary import QuestionState
-from amoeba.wiring_pause import handle_pause_locally
-from operations.handle_rig import KEY, PROJECT_ID, RUN, World, world
+from operations.handle_rig import (
+    KEY,
+    PROJECT_ID,
+    RUN,
+    World,
+    handle_locally,
+    world,
+)
 from operations.pause_support import START
 
 
@@ -29,9 +35,7 @@ def _record_started_in(w: World, directory: Path) -> None:
 
 
 def _handle_from(w: World, directory: Path) -> HandlePauseResult:
-    return handle_pause_locally(
-        w.store, w.config, RUN, directory=directory, deps=w.deps
-    )
+    return handle_locally(w.store, w.config, RUN, directory=directory, deps=w.deps)
 
 
 def _second_checkout(tmp_path: Path) -> Path:

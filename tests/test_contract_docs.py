@@ -42,6 +42,7 @@ from amoeba.operations.list_registry import (
     ProgramRow,
 )
 from amoeba.operations.list_view import DefaultListView, ListRequest, SettledEntry
+from amoeba.operations.local_store import LAST_RELEASE_THAT_MOVES_STATE
 from amoeba.operations.mark_read import MarkReadOutcome
 from amoeba.operations.message_models import (
     MAX_BODY_LENGTH,
@@ -76,7 +77,6 @@ from amoeba.operations.status_models import (
     UnplacedReason,
     WaitingRunState,
 )
-from amoeba.store.errors import StoreRelocateError
 from amoeba.store.vocabulary import ClosedReason, QuestionState
 from amoeba.wire.protocol import (
     HELLO_VERSION_KEY,
@@ -232,7 +232,6 @@ def test_the_store_contract_names_the_lifecycle_vocabulary_and_the_migration() -
         *(reason.value for reason in ClosedReason),
         "003_question_lifecycle.sql",
         "legacy-<UTC stamp>",
-        ".state-move.lock",
         "~/.local/state/amoeba/",
         "XDG_STATE_HOME",
         "the one exception",
@@ -241,7 +240,6 @@ def test_the_store_contract_names_the_lifecycle_vocabulary_and_the_migration() -
     missing = [name for name in names if name.lower() not in text.lower()]
 
     assert not missing, f"store-contract.md does not say {missing}"
-    assert StoreRelocateError.__name__ in text
 
 
 def test_the_config_contract_names_both_homes() -> None:
@@ -520,3 +518,18 @@ def test_the_cli_contract_names_hub_init_and_the_hubs_version_key() -> None:
 
     assert f"amoeba hub {INIT}" in text
     assert HELLO_VERSION_KEY in text
+
+
+def test_the_cli_contract_names_the_release_that_moves_old_state() -> None:
+    assert LAST_RELEASE_THAT_MOVES_STATE in CLI_CONTRACT.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("doc", [CLI_CONTRACT, MCP_DOC], ids=lambda doc: doc.name)
+def test_the_doc_says_what_a_machine_with_no_hub_does(doc: Path) -> None:
+    text = doc.read_text(encoding="utf-8")
+    heading = "\n## A machine with no hub\n"
+    assert heading in text
+    section = text.split(heading)[1].split("\n## ")[0]
+
+    for command in ("amoeba init", "amoeba join", "amoeba adopt"):
+        assert command in section

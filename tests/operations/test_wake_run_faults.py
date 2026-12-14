@@ -13,7 +13,7 @@ from amoeba.client.errors import HubRefusedError, HubUnreachableError
 from amoeba.operations.processes import WaitableChild
 from amoeba.operations.steps.model_base import Step, StepModel
 from amoeba.operations.steps.models import WAKE_FINISH, WAKE_READ, WAKE_SET_PID
-from amoeba.operations.store_steps import LocalSteps
+from amoeba.operations.store_steps import LocalSteps, Way
 from amoeba.operations.wake_run import run_wake
 from amoeba.store.vocabulary import WakeOutcome
 from amoeba.wire.protocol import RefusalCode
@@ -36,6 +36,13 @@ class FaultySteps:
     def __init__(self, inner: LocalSteps, failing: dict[str, Exception]) -> None:
         self._inner = inner
         self._failing = failing
+
+    @property
+    def way(self) -> Way:
+        return self._inner.way
+
+    def work_waiting(self) -> bool:
+        return False
 
     def run[Request: StepModel, Reply: StepModel](
         self, step: Step[Request, Reply], request: Request

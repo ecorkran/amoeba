@@ -13,7 +13,7 @@ from store.question_support import NOW
 
 from amoeba.operations import run_lookups
 from amoeba.operations.calls_log import append_call, result_entry
-from amoeba.operations.run_gather import GATHER_WORKERS, gather_runs, scratch_roots
+from amoeba.operations.run_gather import GATHER_WORKERS, gather_runs
 from amoeba.operations.runs_document import PAUSED_STATUS, LookupKind, RunsDocument
 from amoeba.operations.steps.models_runs import OpenRunsReply
 from amoeba.upstream.context_forge.cli_call import CfRun
@@ -231,33 +231,6 @@ def test_once_the_gather_time_is_spent_the_remaining_directories_say_so(
     ran_out = document.open_runs[2].lookup.detail
     assert ran_out is not None and "ran out" in ran_out
     assert answers.calls == [first, second]
-
-
-def test_scratch_roots_name_the_legacy_directory_only_when_there_is_a_legacy_home(
-    tmp_path: Path,
-) -> None:
-    assert scratch_roots(tmp_path / "a", None) == (tmp_path / "a",)
-    assert scratch_roots(tmp_path / "a", tmp_path / "b") == (
-        tmp_path / "a",
-        tmp_path / "b" / "answering",
-    )
-
-
-def test_a_run_under_the_legacy_answering_directory_is_left_out_with_no_cf_call(
-    tmp_path: Path, rig: _Rig
-) -> None:
-    legacy = tmp_path / "legacy" / "answering" / "amoeba-20261111T000000Z-bbbbbbbbbbbb"
-    legacy.mkdir(parents=True)
-    cf = FakeCf({})
-
-    document = rig.gather(
-        [in_directory(recorded_run(PAUSED), legacy)],
-        cf,
-        scratch_dirs=scratch_roots(rig.scratch, tmp_path / "legacy"),
-    )
-
-    assert document.open_runs == ()
-    assert cf.calls == []
 
 
 def test_a_missing_directory_is_recorded_with_no_cf_call(

@@ -22,38 +22,6 @@ PRAGMA_FOREIGN_KEYS_ON: Final = "PRAGMA foreign_keys=ON"
 PRAGMA_FOREIGN_KEYS_OFF: Final = "PRAGMA foreign_keys=OFF"
 PRAGMA_FOREIGN_KEY_CHECK: Final = "PRAGMA foreign_key_check"
 
-# --- relocating a store (store/relocate.py) ---------------------------------
-
-PRAGMA_INTEGRITY_CHECK: Final = "PRAGMA integrity_check"
-INTEGRITY_CHECK_OK: Final = "ok"
-#: Every ordinary table, leaving out SQLite's own (``sqlite_sequence`` and the like).
-SELECT_USER_TABLE_NAMES: Final = (
-    "SELECT name FROM sqlite_master WHERE type = 'table' "
-    "AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' ORDER BY name"
-)
-#: ``resume_log`` values naming a path under a directory: the directory itself or
-#: anything below it. Parameters: the directory, then the directory with a trailing
-#: separator, twice (``substr`` rather than ``LIKE``, whose wildcards a path may hold).
-_RESUME_LOG_UNDER: Final = "(resume_log = ? OR substr(resume_log, 1, length(?)) = ?)"
-COUNT_RESUME_LOGS_UNDER: Final = (
-    f"SELECT COUNT(*) FROM answers WHERE {_RESUME_LOG_UNDER}"
-)
-REWRITE_RESUME_LOGS_UNDER: Final = f"""
-UPDATE answers SET resume_log = ? || substr(resume_log, length(?) + 1)
-WHERE {_RESUME_LOG_UNDER}
-"""
-
-
-def count_rows(table: str) -> str:
-    """``SELECT COUNT(*)`` for a table named by ``sqlite_master``, identifier-quoted."""
-    return f'SELECT COUNT(*) FROM "{table.replace(chr(34), chr(34) * 2)}"'
-
-
-def select_all_rows(table: str) -> str:
-    """``SELECT *`` for a table named by ``sqlite_master``, identifier-quoted."""
-    return f'SELECT * FROM "{table.replace(chr(34), chr(34) * 2)}"'
-
-
 # --- schema_meta ------------------------------------------------------------
 
 TABLE_SCHEMA_META: Final = "schema_meta"

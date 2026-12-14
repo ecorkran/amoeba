@@ -67,7 +67,7 @@ MIXED_PROCESSES = 8
 SHARED_PROCESSES = 6
 READY_TIMEOUT_SECONDS = 90.0
 FINISH_TIMEOUT_SECONDS = 90.0
-#: ``send``, ``reply`` and ``cancel`` wait for the legacy-move lock, the open and the
+#: ``send``, ``reply`` and ``cancel`` wait for the open, the opener's write and the
 #: transaction: three busy waits (``MESSAGE_STORE_WAITS``, 11.6).
 WRITE_BOUND_SECONDS = 3 * BUSY_TIMEOUT_SECONDS
 #: ``inbox`` only reads: a reader never waits for a writer beyond one busy timeout.

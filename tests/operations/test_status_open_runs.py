@@ -11,6 +11,7 @@ from store.decision_support import CORE
 from amoeba.client.errors import HubUnreachableError
 from amoeba.operations.names import OperationName
 from amoeba.operations.steps.model_base import Step, StepModel
+from amoeba.operations.store_steps import Way
 from amoeba.store.vocabulary import Door
 from amoeba.wiring_gather import gather_values
 from operations.status_support import FakeCf, status_deps
@@ -19,8 +20,13 @@ from operations.status_support import FakeCf, status_deps
 class _DeadHub:
     """``Steps`` whose hub never answers; counts what it was asked."""
 
+    way = Way.DOOR
+
     def __init__(self) -> None:
         self.asked: list[str] = []
+
+    def work_waiting(self) -> bool:
+        return False
 
     def run[Request: StepModel, Reply: StepModel](
         self, step: Step[Request, Reply], request: Request

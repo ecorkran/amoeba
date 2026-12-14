@@ -9,16 +9,22 @@ from dataclasses import fields
 from pathlib import Path
 
 import pytest
-from operations.state_move_support import make_layout, seed_legacy_home
+from operations.layout_support import make_layout
+from store.relocate_support import seed_store
 from store_open import open_local_store
 from user_configs import example_config_text
 
 from amoeba import wiring, wiring_door
-from amoeba.client.errors import HubRefusedError, HubUnreachableError, JoinError
+from amoeba.client.errors import HubRefusedError, HubUnreachableError
 from amoeba.config.home import StateLayout, config_path
+from amoeba.operations.local_store import LAST_RELEASE_THAT_MOVES_STATE
 from amoeba.operations.names import Door, OperationName
 from amoeba.store import migrations
-from amoeba.store.errors import LocalStoreClosedError, StoreRelocateError
+from amoeba.store.errors import (
+    LocalStoreClosedError,
+    StoreError,
+    StoreRelocateError,
+)
 from amoeba.store.migrations import EXPECTED_SCHEMA_VERSION, migration_files
 from amoeba.store.set_aside import (
     DISPLACED_STORES_KEPT,
@@ -300,19 +306,31 @@ def test_a_failed_join_with_the_flag_changes_nothing_local(
         assert connection.execute("SELECT version FROM schema_meta").fetchone()[0] == 10
 
 
-def test_a_legacy_store_stops_a_join_without_the_flag_and_is_not_moved(
-    hub: InProcessHub, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+@pytest.mark.parametrize("set_aside_local", [False, True])
+def test_a_pre_228_store_stops_a_join_with_or_without_the_flag(
+    hub: InProcessHub,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    set_aside_local: bool,
 ) -> None:
     # The in-process hub keeps its own state under tmp_path/state.
     layout = make_layout(tmp_path / "client")
-    legacy_store = seed_legacy_home(layout)
+    assert layout.old_store is not None
+    old_store = seed_store(layout.old_store.parent)
+    before = old_store.read_bytes()
     monkeypatch.setattr(wiring_door, "state_layout", lambda: layout)
 
-    with pytest.raises(JoinError, match="--set-aside-local") as raised:
-        join(hub.address, "alpha", code_reader(hub, "alpha"), set_aside_local=False)
+    def read_code() -> str:
+        pytest.fail("the join asked for the code, so it could have used one")
 
-    assert str(legacy_store) in str(raised.value)
-    assert legacy_store.exists()
+    with pytest.raises(StoreError) as raised:
+        join(hub.address, "alpha", read_code, set_aside_local=set_aside_local)
+
+    assert str(old_store) in str(raised.value)
+    assert LAST_RELEASE_THAT_MOVES_STATE in str(raised.value)
+    assert old_store.read_bytes() == before
+    assert not layout.client_file.exists()
+    assert not layout.pinned_cert.exists()
     assert not layout.store_path.exists()
 
 

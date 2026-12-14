@@ -1,8 +1,9 @@
-"""Only ``state_move.py`` and the hub's ``store_open.py`` call ``Store.open``.
+"""Only ``operations/local_store.py`` and ``hub/store_open.py`` call ``Store.open``.
 
-Every entry point opens the store through ``open_state_store``, which moves legacy
-state first; a second caller of ``Store.open`` could create an empty state-home
-store before the move. The hub has its own opener, in ``hub``, so the hub never
+Every entry point on a machine that is not joined opens the store through
+``open_state_store``, which refuses a joined machine, a hub's home, a set-aside store
+and a pre-228 store first; a second caller of ``Store.open`` could create an empty
+store past those refusals. The hub has its own opener, in ``hub``, so the hub never
 imports ``client`` through ``operations`` (slice 260). The scan walks the parsed
 source, so a call split across lines is still found.
 """
@@ -13,7 +14,7 @@ import ast
 from pathlib import Path
 
 SRC = Path(__file__).parents[1] / "src" / "amoeba"
-OPENER = SRC / "operations" / "state_move.py"
+OPENER = SRC / "operations" / "local_store.py"
 HUB_OPENER = SRC / "hub" / "store_open.py"
 
 

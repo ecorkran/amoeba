@@ -1,12 +1,14 @@
-"""The door's side of ``wiring``: the mode switch and the steps of `join` and `leave`
-(slice 260, D2, D4).
+"""The door's side of ``wiring``: the one function that decides whether a machine is
+joined, the steps picked by it (``steps_for``) and the steps of `join` and `leave`
+(slice 260, D2, D4; slice 266, D1).
 
 It imports nothing from ``wiring``, which imports it, so there is no cycle.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Generator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -17,7 +19,6 @@ from amoeba.client.call import call
 from amoeba.client.client_file import ClientFile, load_client_file
 from amoeba.client.errors import HubUnreachableError, JoinError
 from amoeba.config.home import (
-    STORE_FILE_NAME,
     StateLayout,
     client_file_path,
     pinned_cert_path,
@@ -26,10 +27,11 @@ from amoeba.config.home import (
 from amoeba.config.user_config import UserConfig
 from amoeba.operations.adopt_local import delete_adoption_copy
 from amoeba.operations.deps import Deps
+from amoeba.operations.local_store import open_state_store, refuse_old_store
 from amoeba.operations.names import OperationName
-from amoeba.operations.served import ServedEdges
 from amoeba.operations.set_up_models import SetUpResult
-from amoeba.operations.state_move import open_state_store, prepare_state_home
+from amoeba.operations.steps.dispatch import StepEdges
+from amoeba.operations.store_steps import LocalSteps
 from amoeba.store.set_aside import (
     PutBack,
     SetAsideHooks,
@@ -40,27 +42,15 @@ from amoeba.store.set_aside import (
     set_aside_stores,
 )
 from amoeba.store.vocabulary import Door
-from amoeba.wire.times import DOOR_VERSION, DoorTimes
+from amoeba.wire.protocol import SessionIdentity
+from amoeba.wire.times import DoorTimes
 from amoeba.wiring_gather import body_keys, finish_client_part, gather_values
 from amoeba.wiring_results import OperationResult, result_from_document
-from amoeba.wiring_steps import DoorSteps, take_work_keys
+from amoeba.wiring_steps import DoorSteps, LastReply, take_work_keys
 
 #: How the two commands are named in a message.
 JOIN_COMMAND: Final = "join"
 LEAVE_COMMAND: Final = "leave"
-
-
-def local_served_edges(
-    deps: Deps, load_config: Callable[[], UserConfig]
-) -> ServedEdges:
-    """The edges the served operations get on the local way: the clock, the config
-    loader and this machine's own edges (the hub gets none, 261 D9, D11)."""
-    return ServedEdges(
-        clock=deps.clock,
-        load_config=load_config,
-        door_version=DOOR_VERSION,
-        local=deps,
-    )
 
 
 def joined() -> ClientFile | None:
@@ -76,6 +66,38 @@ def joined() -> ClientFile | None:
     if not client_path.exists():
         return None
     return load_client_file(client_path, pinned_cert_path())
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+@contextmanager
+def steps_for(  # noqa: PLR0913 - the two ways' edges, picked in one place
+    layout: StateLayout,
+    last: LastReply,
+    load_config: Callable[[], UserConfig],
+    times: DoorTimes = DoorTimes(),  # noqa: B008  frozen
+    identity: SessionIdentity | None = None,
+    *,
+    clock: Callable[[], datetime] = _utc_now,
+) -> Generator[DoorSteps | LocalSteps]:
+    """The steps one command uses to its end: ``DoorSteps`` when this machine is
+    joined, otherwise ``LocalSteps`` on the local store, opened here and closed when
+    the command is done. ``load_config`` and ``clock`` are the local steps'; ``times``
+    and ``identity`` are the door's.
+
+    The way is the machine's, asked of ``joined()``; ``layout`` only names the local
+    store.
+
+    Raises:
+        ClientFileError: The client file or the saved certificate cannot be used.
+    """
+    if joined() is not None:
+        yield DoorSteps(last, times, identity)
+        return
+    with open_state_store(layout) as store:
+        yield LocalSteps(store, StepEdges(clock, load_config))
 
 
 def route(  # noqa: PLR0913 - invoke's arguments, the deps and the door's steps
@@ -169,17 +191,12 @@ def _migrate_before_marking(layout: StateLayout) -> None:
 
 
 def _refuse_a_local_store(layout: StateLayout) -> None:
-    """Without ``--set-aside-local`` a local store, in the state home or still in the
-    legacy home, stops the join. It only looks: nothing is moved or opened."""
-    legacy = layout.legacy_home
-    found = [layout.store_path]
-    if legacy is not None:
-        found.append(legacy / STORE_FILE_NAME)
-    existing = next((path for path in found if path.exists()), None)
-    if existing is not None:
+    """Without ``--set-aside-local`` a local store stops the join. It only looks:
+    nothing is moved or opened."""
+    if layout.store_path.exists():
         raise JoinError(
-            f"a local store exists at {existing}; run `amoeba join` again with "
-            "--set-aside-local to set it aside (and `amoeba leave` puts it back). "
+            f"a local store exists at {layout.store_path}; run `amoeba join` again "
+            "with --set-aside-local to set it aside (and `amoeba leave` puts it back). "
             "The hub was not called, so your code was not used"
         )
 
@@ -201,6 +218,7 @@ def join(
         JoinError: A hub home, an address that is not one, a local store without
             ``--set-aside-local``, a set-aside store beside a store that is not its
             original, or a hub that does not know the code.
+        StoreError: The only store on this machine is a pre-228 one.
         HubUnreachableError, HubRefusedError, HubCertificateError: From the network
             steps.
     """
@@ -208,8 +226,11 @@ def join(
     _refuse_in_a_hub_home(layout, JOIN_COMMAND)
     address = client_join.hub_address(hub_text)
     joined_before = layout.client_file.exists()
-    if not joined_before and not set_aside_local:
-        _refuse_a_local_store(layout)
+    if not joined_before:
+        # A pre-228 store is refused with or without --set-aside-local (266 D2).
+        refuse_old_store(layout)
+        if not set_aside_local:
+            _refuse_a_local_store(layout)
     aside: list[Path | None] = [None]
 
     def between(_probe: ClientFile) -> None:
@@ -218,7 +239,6 @@ def join(
         if not set_aside_local:
             return
         if not joined_before:
-            prepare_state_home(layout)
             _migrate_before_marking(layout)
         aside[0] = _set_aside_local(layout, address, datetime.now(UTC), hooks)
 

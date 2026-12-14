@@ -258,12 +258,12 @@ def _refuse_to_start(error: Exception) -> NoReturn:
 
 
 def main() -> None:
-    """Check the install, then the config and the state move, then serve.
+    """Check the install, then the home and the config, then serve.
 
     Each failure to start is one stderr line, which the client shows, and a non-zero
     exit: a missing ``amoeba`` script, a client file or saved certificate that does not
-    load, a failed state move (the next session start tries again; a hub home refuses
-    it), a config missing a key (the push timing keys included), or one whose
+    load, a hub's home, state from before slice 228 with no store beside it, a config
+    missing a key (the push timing keys included), or one whose
     ``resume_wait_seconds`` is too large for the call deadline. With a client file the
     start reads no local file and calls no hub: a hub that is down is a skipped tick.
     """
@@ -278,7 +278,7 @@ def main() -> None:
         # the saved certificate must load, and nothing local is moved or read. The hub
         # checks an ``answer`` against the deadline on its own part (D8, D9).
         if wiring.joined() is None:
-            wiring.prepare_home()
+            wiring.check_local_home()
             wiring.check_deadline(wiring.load_config(), MCP_CALL_DEADLINE_SECONDS)
         deps = _presence_deps()
     except (AmoebaScriptMissing, wiring.DeadlineError, *wiring.OPERATIONAL_ERRORS) as e:

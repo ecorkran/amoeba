@@ -20,7 +20,7 @@ The `amoeba` command, backed by one SQLite store. Its commands (`docs/cli-contra
 - **Config home**, `~/.config/amoeba/`: `config.yaml`, the one file you edit (`docs/config-contract.md`).
 - **State home**, `~/.local/state/amoeba/`: everything Amoeba writes. The store `amoeba.sqlite3`, `answering/` scratch, and `logs/` (answering, resume, `calls/<date>.jsonl`). Old scratch and logs are pruned after `prune_after_days`; the store's rows are kept.
 - `$AMOEBA_HOME`, when set, is both homes. `XDG_CONFIG_HOME` and `XDG_STATE_HOME` are ignored.
-- An install from before slice 228 kept its state in the config home. The first command moves it, once (`docs/store-contract.md`, "Moving a pre-228 install").
+- An install from before slice 228 kept its state in the config home. This release does not move it: every command stops with an error that names the release that does.
 
 ## Installing
 

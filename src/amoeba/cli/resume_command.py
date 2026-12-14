@@ -12,7 +12,8 @@ from amoeba.config.home import StateLayout
 from amoeba.operations.resume_run import RESUME_RUN_COMMAND, run_resume
 from amoeba.store.vocabulary import ResumeOutcome
 from amoeba.wiring import default_deps, load_config
-from amoeba.wiring_steps import LastReply, steps_for
+from amoeba.wiring_door import steps_for
+from amoeba.wiring_steps import LastReply
 
 
 def register_resume_run(commands: Any) -> argparse.ArgumentParser:

@@ -22,7 +22,11 @@ from typing import Final
 
 from amoeba.client.client_file import read_client_address
 from amoeba.config.home import StateLayout
-from amoeba.operations.state_move import open_state_store, refuse_hub_home
+from amoeba.operations.local_store import (
+    open_state_store,
+    refuse_hub_home,
+    refuse_old_store,
+)
 from amoeba.store.adoption import holds_other_machines, record_counts
 from amoeba.store.errors import AdoptStoreError
 from amoeba.store.machines import write_closed_mark
@@ -86,6 +90,7 @@ def check_laptop(layout: StateLayout) -> AdoptRejected | None:
 
     Raises:
         HubHomeError: The home is a hub's (row 1).
+        StoreError: The only store is a pre-228 one, so it cannot be adopted yet.
     """
     refuse_hub_home(layout)
     if layout.client_file.exists():
@@ -97,6 +102,7 @@ def check_laptop(layout: StateLayout) -> AdoptRejected | None:
             f"{JOIN_COMMAND}",
         )
     if not layout.store_path.exists():
+        refuse_old_store(layout)
         return AdoptRejected(AdoptRejectCode.NO_STORE, _no_store_message(layout))
     hub = closed_mark_address(layout.store_path)
     if hub is not None:

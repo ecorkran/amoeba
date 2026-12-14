@@ -14,7 +14,7 @@ from laptop_home import (
 )
 
 from amoeba.config.user_config import load_user_config
-from amoeba.operations.state_move import open_state_store
+from amoeba.operations.local_store import open_state_store
 from amoeba.store.adoption import RECORD_TABLES
 
 

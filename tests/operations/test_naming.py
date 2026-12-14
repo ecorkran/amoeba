@@ -24,16 +24,16 @@ from store_open import open_local_store
 from amoeba.cli.exit_codes import EXIT_ERROR, EXIT_OK
 from amoeba.config.home import store_path
 from amoeba.hub.store_open import open_hub_store
-from amoeba.operations import here, naming, state_move
+from amoeba.operations import here, local_store, naming
 from amoeba.operations.errors import ContextForgeError
+from amoeba.operations.local_store import open_state_store
 from amoeba.operations.naming import name_members
-from amoeba.operations.state_move import open_state_store
 from amoeba.store.checkouts import checkouts_of_member
 from amoeba.store.errors import StoreError
 from amoeba.store.models import Member
 from amoeba.store.programs import get_member_any
 from amoeba.store.store import Store, Transaction
-from operations.state_move_support import make_layout
+from operations.layout_support import make_layout
 
 SSH_ORIGIN = "git@github.com:org/forge.git"
 HTTPS_ORIGIN = "https://github.com/Org/Forge/"
@@ -390,7 +390,7 @@ def test_without_the_naming_step_the_first_member_read_names_the_member(
 ) -> None:
     layout = make_layout(tmp_path)
     build_schema_11_store(layout.store_path, [OldMember("id-a")])
-    monkeypatch.setattr(state_move, "name_members", _do_nothing)
+    monkeypatch.setattr(local_store, "name_members", _do_nothing)
 
     with open_state_store(layout) as store, store.read() as transaction:
         with pytest.raises(StoreError, match="id-a"):
