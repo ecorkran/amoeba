@@ -36,6 +36,7 @@ from hub.call_support import HubRig
 from user_configs import user_config
 
 from amoeba.answering.settings import AnswererSettings
+from amoeba.config.home import layout_under
 from amoeba.config.user_config import UserConfig
 from amoeba.operations.deps import Deps
 from amoeba.operations.handle_pause import HandlePauseResult
@@ -46,7 +47,7 @@ from amoeba.store.models import Member, QuestionKey
 from amoeba.store.store import Store
 from amoeba.upstream.squadron.launch import LaunchError, LaunchLogs
 from amoeba.upstream.squadron.run_outcome import RunPoll
-from amoeba.wiring_pause import handle_pause_locally, handle_pause_with
+from amoeba.wiring_pause import handle_pause_in, handle_pause_with
 from amoeba.wiring_steps import DoorSteps, LastReply
 from operations.pause_support import FakeChild, build_deps, register_member
 from operations.ways import LOCAL, store_for
@@ -86,6 +87,21 @@ class SpawnLog:
         return [a for a in self.argvs if "--resume" in a]
 
 
+def handle_locally(
+    store: Store, config: UserConfig, run_id: str, *, directory: Path, deps: Deps
+) -> HandlePauseResult:
+    """``handle_pause_in``, as the command calls it, on the store the test holds: both
+    homes are the store file's directory, so it opens that same store."""
+    home = store.path.parent
+    return handle_pause_in(
+        layout_under(home, home, None),
+        lambda: config,
+        run_id,
+        directory=directory,
+        deps=deps,
+    )
+
+
 @dataclass
 class World:
     """The world, and the handles a test pulls on."""
@@ -112,7 +128,7 @@ class World:
 
     def handle(self) -> HandlePauseResult:
         if self.way == LOCAL:
-            return handle_pause_locally(
+            return handle_locally(
                 self.store, self.config, RUN, directory=self.directory, deps=self.deps
             )
         last = LastReply()

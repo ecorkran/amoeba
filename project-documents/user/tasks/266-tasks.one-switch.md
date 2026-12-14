@@ -225,12 +225,13 @@ Before each deletion, `grep -rnw` the names in `src/`, `tests/` and `scripts/` a
 
 ## 5. Code nothing calls (D3; effort 2)
 
-- [ ] **5.1 `wiring_door.local_served_edges`**: confirm with `grep -rnw` that nothing in `src/`, `tests/` or `scripts/` calls it, then delete it and the imports only it used
-- [ ] **5.2 `wiring_pause.handle_pause_locally`**
-  - [ ] `tests/operations/handle_rig.py` gains one helper that calls `handle_pause_in` for a store the test holds: the layout is `layout_under` of the store file's own directory (`store.path.parent`) for both homes, and the config comes from a callable. The rig's store file is already named `amoeba.sqlite3`, and the test's `AMOEBA_HOME`, where `joined()` looks, has no client file, so the command opens that same store
-  - [ ] `World.handle` on the local way, `test_wrong_checkout.py`, `test_prune_wiring.py` and `test_pause_held.py` (two threads, each opening its own) use the helper. Their assertions do not change
-  - [ ] Delete `handle_pause_locally`, its imports and its mention in the module docstring
-  - [ ] Success: checks pass; `handle_pause_in` is the only way the pause tests reach the local path
+- [x] **5.1 `wiring_door.local_served_edges`**: confirm with `grep -rnw` that nothing in `src/`, `tests/` or `scripts/` calls it, then delete it and the imports only it used
+
+- [x] **5.2 `wiring_pause.handle_pause_locally`**
+  - [x] `tests/operations/handle_rig.py` gains one helper that calls `handle_pause_in` for a store the test holds: the layout is `layout_under` of the store file's own directory (`store.path.parent`) for both homes, and the config comes from a callable. The rig's store file is already named `amoeba.sqlite3`, and the test's `AMOEBA_HOME`, where `joined()` looks, has no client file, so the command opens that same store
+  - [x] `World.handle` on the local way, `test_wrong_checkout.py`, `test_prune_wiring.py` and `test_pause_held.py` (two threads, each opening its own) use the helper. Their assertions do not change
+  - [x] Delete `handle_pause_locally`, its imports and its mention in the module docstring
+  - [x] Success: checks pass; `handle_pause_in` is the only way the pause tests reach the local path
 
 **Commit**: `refactor: delete two functions only tests called`
 

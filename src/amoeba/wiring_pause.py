@@ -1,6 +1,6 @@
 """``handle_pause`` bound to its steps: the register callable, the file clean-up and
 the start of waiting work (slice 262). ``handle_pause_in`` is the command's, on the
-steps ``steps_for`` picks; ``handle_pause_locally`` runs on a store the caller opened.
+steps ``steps_for`` picks.
 
 The file clean-up and the start of waiting work (the after-step) are bound here,
 beside the steps, and never inside the pause modules.
@@ -21,12 +21,10 @@ from amoeba.operations.deps import Deps
 from amoeba.operations.handle_pause import HandlePauseResult, handle_pause
 from amoeba.operations.names import OperationName
 from amoeba.operations.set_up_models import SetUpResult
-from amoeba.operations.steps.dispatch import StepEdges
 from amoeba.operations.steps.models import OPEN_RUNS
 from amoeba.operations.steps.models_runs import OpenRunsReply, OpenRunsRequest
-from amoeba.operations.store_steps import LocalSteps, Steps, Way
+from amoeba.operations.store_steps import Steps, Way
 from amoeba.store.errors import StoreError
-from amoeba.store.store import Store
 from amoeba.store.vocabulary import Door
 from amoeba.wiring_door import route, steps_for
 from amoeba.wiring_steps import DoorSteps, LastReply, after_call
@@ -56,19 +54,6 @@ def handle_pause_in(
         else:
             register = in_process_register(steps.store, load_config, deps)
         return handle_pause_with(steps, last, run_id, directory, deps, register)
-
-
-def handle_pause_locally(
-    store: Store, config: UserConfig, run_id: str, *, directory: Path, deps: Deps
-) -> HandlePauseResult:
-    """Handle ``run_id``'s pause on a local store the caller opened.
-
-    Raises:
-        As ``handle_pause`` does.
-    """
-    steps = LocalSteps(store, StepEdges(deps.clock, lambda: config))
-    register = in_process_register(store, lambda: config, deps)
-    return handle_pause_with(steps, LastReply(), run_id, directory, deps, register)
 
 
 def handle_pause_with(  # noqa: PLR0913 - what one handle_pause is bound to

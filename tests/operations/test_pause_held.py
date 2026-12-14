@@ -28,7 +28,6 @@ from amoeba.store.questions import get_question
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import QuestionState, RequestState
 from amoeba.upstream.squadron.run_outcome import RunOutcomeDocument, RunPoll
-from amoeba.wiring_pause import handle_pause_locally
 from operations.handle_rig import (
     KEY,
     PAUSE,
@@ -37,6 +36,7 @@ from operations.handle_rig import (
     RUN,
     RUNNING_DOC,
     World,
+    handle_locally,
     world,
 )
 from operations.held_support import (
@@ -306,7 +306,7 @@ def test_two_calls_racing_on_a_done_request_claim_once(tmp_path: Path) -> None:
             try:
                 with open_local_store(tmp_path / "amoeba.sqlite3") as own:
                     results.append(
-                        handle_pause_locally(
+                        handle_locally(
                             own, w.config, RUN, directory=w.directory, deps=deps
                         )
                     )

@@ -29,7 +29,6 @@ from amoeba.operations.adopt_local import delete_adoption_copy
 from amoeba.operations.deps import Deps
 from amoeba.operations.local_store import open_state_store, refuse_old_store
 from amoeba.operations.names import OperationName
-from amoeba.operations.served import ServedEdges
 from amoeba.operations.set_up_models import SetUpResult
 from amoeba.operations.steps.dispatch import StepEdges
 from amoeba.operations.store_steps import LocalSteps
@@ -44,7 +43,7 @@ from amoeba.store.set_aside import (
 )
 from amoeba.store.vocabulary import Door
 from amoeba.wire.protocol import SessionIdentity
-from amoeba.wire.times import DOOR_VERSION, DoorTimes
+from amoeba.wire.times import DoorTimes
 from amoeba.wiring_gather import body_keys, finish_client_part, gather_values
 from amoeba.wiring_results import OperationResult, result_from_document
 from amoeba.wiring_steps import DoorSteps, LastReply, take_work_keys
@@ -52,19 +51,6 @@ from amoeba.wiring_steps import DoorSteps, LastReply, take_work_keys
 #: How the two commands are named in a message.
 JOIN_COMMAND: Final = "join"
 LEAVE_COMMAND: Final = "leave"
-
-
-def local_served_edges(
-    deps: Deps, load_config: Callable[[], UserConfig]
-) -> ServedEdges:
-    """The edges the served operations get on the local way: the clock, the config
-    loader and this machine's own edges (the hub gets none, 261 D9, D11)."""
-    return ServedEdges(
-        clock=deps.clock,
-        load_config=load_config,
-        door_version=DOOR_VERSION,
-        local=deps,
-    )
 
 
 def joined() -> ClientFile | None:
