@@ -214,12 +214,12 @@ Before each deletion, `grep -rnw` the names in `src/`, `tests/` and `scripts/` a
 
 **Commit**: `refactor: delete the store copy checks only the move used`
 
-- [ ] **4.3 `legacy_home`**
-  - [ ] `config/home.py`: `StateLayout.legacy_home` goes. `layout_under`'s third parameter becomes `old_store: Path | None`, still required; `state_layout()` passes the store file under `legacy_state_home()`, or `None`. `legacy_state_home` stays; its docstring says it is where the old-state check looks
-  - [ ] `operations/deps.py`: `Deps.legacy_home` and the `production_deps` parameter go, and `wiring.default_deps` stops passing it
-  - [ ] `operations/run_gather.py`: `scratch_roots` goes, and `gather_machine_runs` passes the answering directory alone. Delete its two legacy tests in `tests/operations/test_run_gather.py`
-  - [ ] `make_layout` passes the old store's path. `tests/test_wiring.py::test_default_deps_sets_every_field` expects no unset field
-  - [ ] Success: checks pass; `grep -rnw legacy_home src tests scripts` prints nothing
+- [x] **4.3 `legacy_home`**
+  - [x] `config/home.py`: `StateLayout.legacy_home` goes. `layout_under`'s third parameter becomes `old_store: Path | None`, still required; `state_layout()` passes the store file under `legacy_state_home()`, or `None`. `legacy_state_home` stays; its docstring says it is where the old-state check looks
+  - [x] `operations/deps.py`: `Deps.legacy_home` and the `production_deps` parameter go, and `wiring.default_deps` stops passing it
+  - [x] `operations/run_gather.py`: `scratch_roots` goes, and `gather_machine_runs` passes the answering directory alone. Delete its two legacy tests in `tests/operations/test_run_gather.py`
+  - [x] `make_layout` passes the old store's path. `tests/test_wiring.py::test_default_deps_sets_every_field` expects no unset field
+  - [x] Success: checks pass; `grep -rnw legacy_home src tests scripts` prints nothing
 
 **Commit**: `refactor: drop the pre-228 home from the layout and the deps`
 

@@ -98,13 +98,12 @@ def opened(monkeypatch: pytest.MonkeyPatch) -> list[TrackedStore]:
 def test_default_deps_sets_every_field() -> None:
     deps = wiring.default_deps(state_layout())
 
-    # ``legacy_home`` is None by design when ``AMOEBA_HOME`` is set (as in tests).
     unset = [
         field.name
         for field in dataclasses.fields(deps)
         if getattr(deps, field.name) is None
     ]
-    assert unset == ["legacy_home"]
+    assert unset == []
 
 
 def test_the_operational_errors_are_the_ones_the_cli_maps_to_exit_three() -> None:

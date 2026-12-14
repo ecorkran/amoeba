@@ -24,7 +24,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
-from amoeba.config.home import ANSWERING_DIR_NAME
 from amoeba.operations.calls_log import CallEntry, last_calls
 from amoeba.operations.deps import Deps, ListRuns
 from amoeba.operations.here import caller_of
@@ -130,14 +129,6 @@ def gather_runs(  # noqa: PLR0913 - the edges the gather reads, each a value
     return MachineGather(here, opened, runs)
 
 
-def scratch_roots(answering_dir: Path, legacy_home: Path | None) -> tuple[Path, ...]:
-    """The directories whose runs are answering scratch: the answering directory and,
-    for a paused answering run started before the state move, the legacy one (D12)."""
-    if legacy_home is None:
-        return (answering_dir,)
-    return (answering_dir, legacy_home / ANSWERING_DIR_NAME)
-
-
 def gather_machine_runs(
     directory: Path, deps: Deps, open_runs: Callable[[], OpenRunsReply]
 ) -> MachineGather:
@@ -148,7 +139,7 @@ def gather_machine_runs(
         run=deps.cf_run,
         runs_dir=deps.squadron_runs_dir,
         calls_dir=deps.calls_log_dir,
-        scratch_dirs=scratch_roots(deps.answering_dir, deps.legacy_home),
+        scratch_dirs=(deps.answering_dir,),
         clock=time.monotonic,
         open_runs=open_runs,
         workers=GATHER_WORKERS,

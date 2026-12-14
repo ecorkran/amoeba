@@ -169,7 +169,8 @@ def installed_state_home() -> Path:
 
 
 def legacy_state_home() -> Path | None:
-    """Where state lived before slice 228 (``~/.config/amoeba``), for the move.
+    """Where state lived before slice 228 (``~/.config/amoeba``): where the check for
+    old state looks.
 
     ``None`` when ``AMOEBA_HOME`` is set (both homes are then one directory), for a
     development build (its homes are newer than the move), or when the legacy path
@@ -249,8 +250,6 @@ class StateLayout:
     logs_dir: Path
     #: Where the ``handle_pause`` calls log's day files go (``calls_log_dir()``).
     calls_log_dir: Path
-    #: The pre-228 home to move state out of, or ``None`` when there is none.
-    legacy_home: Path | None
     #: Where the store was before slice 228, or ``None``. Only looked at.
     old_store: Path | None
     #: The client file (config home): its presence means this machine is joined.
@@ -269,7 +268,7 @@ class StateLayout:
     adoption_upload: Path
 
 
-def layout_under(state: Path, config: Path, legacy_home: Path | None) -> StateLayout:
+def layout_under(state: Path, config: Path, old_store: Path | None) -> StateLayout:
     """The layout of a state home and a config home. ``state_layout()`` builds the
     process's from the environment; a test builds one under its own directories."""
     logs = state / LOGS_DIR_NAME
@@ -279,8 +278,7 @@ def layout_under(state: Path, config: Path, legacy_home: Path | None) -> StateLa
         answering_dir=state / ANSWERING_DIR_NAME,
         logs_dir=logs,
         calls_log_dir=logs / CALLS_LOG_DIR_NAME,
-        legacy_home=legacy_home,
-        old_store=None if legacy_home is None else legacy_home / STORE_FILE_NAME,
+        old_store=old_store,
         client_file=config / CLIENT_FILE_NAME,
         hub_file=config / HUB_FILE_NAME,
         pinned_cert=state / PINNED_CERT_FILE_NAME,
@@ -298,7 +296,9 @@ def state_layout() -> StateLayout:
     Raises:
         AmoebaHomeError: ``AMOEBA_HOME`` is set but empty or relative.
     """
-    return layout_under(state_home(), config_home(), legacy_state_home())
+    legacy = legacy_state_home()
+    old_store = None if legacy is None else legacy / STORE_FILE_NAME
+    return layout_under(state_home(), config_home(), old_store)
 
 
 def squadron_runs_dir() -> Path:

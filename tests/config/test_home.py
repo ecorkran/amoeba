@@ -109,7 +109,6 @@ def test_the_layout_holds_every_state_path(user_home: Path) -> None:
     assert layout.store_path == store_path()
     assert layout.answering_dir == answering_dir()
     assert layout.logs_dir == logs_dir()
-    assert layout.legacy_home == legacy_state_home()
     assert layout.old_store == user_home / ".config" / "amoeba" / STORE_FILE_NAME
 
 

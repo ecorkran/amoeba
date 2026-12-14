@@ -169,7 +169,6 @@ def default_deps(layout: StateLayout) -> Deps:
         logs_dir=layout.logs_dir,
         calls_log_dir=layout.calls_log_dir,
         squadron_runs_dir=squadron_runs_dir(),
-        legacy_home=layout.legacy_home,
         prune=_prune_in(layout),
     )
 
