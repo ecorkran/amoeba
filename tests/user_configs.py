@@ -70,6 +70,7 @@ def user_config(
         answering_wait_seconds=600,
         resume_wait_seconds=60,
         prune_after_days=30,
+        said_keep_days=_example_integer("said_keep_days"),
         request_open_ttl_hours=_example_integer("request_open_ttl_hours"),
         max_chain_depth=_example_integer("max_chain_depth"),
         notify_poll_seconds=_example_number("notify_poll_seconds"),

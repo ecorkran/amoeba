@@ -41,6 +41,9 @@ MAX_REQUEST_OPEN_TTL_HOURS: Final = 24 * 365 * 10
 #: ``session_stale_seconds`` is at least this many heartbeats, so one missed beat
 #: does not read as a session gone (slice 241, D7).
 STALE_HEARTBEATS_MIN: Final = 2
+#: The longest a record of the user's words is kept: ten years, in days (slice 271,
+#: D11). Bounded so the time a record expires is always one the store can hold.
+MAX_SAID_KEEP_DAYS: Final = 3650
 
 #: A stripped, non-empty string.
 NonBlank = Annotated[StrictStr, StringConstraints(strip_whitespace=True, min_length=1)]
@@ -92,6 +95,9 @@ class UserConfig(BaseModel):
     #: Age in days after which settled scratch, logs and calls-log days are removed
     #: (slice 228, D9).
     prune_after_days: Annotated[StrictInt, Field(ge=1)]
+    #: Days a record of the user's words is kept; fixed into each record when it is
+    #: written (slice 271, D11).
+    said_keep_days: Annotated[StrictInt, Field(ge=1, le=MAX_SAID_KEEP_DAYS)]
     #: Hours an open request waits for an answer before it expires; fixed into each
     #: request at send (slice 240, D12). Bounded so ``created_at`` plus the TTL is
     #: always a time the store can hold.

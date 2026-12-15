@@ -117,15 +117,15 @@ Code facts checked on 20261214 (the tasks rely on them). Source paths are under 
 
 ## 3. The config key (D11; effort 1)
 
-- [ ] **3.1 `said_keep_days`**
-  - [ ] `config/user_config.py`: a required whole number from 1 to `MAX_SAID_KEEP_DAYS` (3650), with the reason for the bound in its comment. `config/starter_config.yaml`: 30
-  - [ ] `docs/config-contract.md`: the Keys row and the Example (a test keeps it equal to the starter). The row says that a change moves new records only
-  - [ ] `tests/user_configs.py` and the required-key list in `tests/config/test_user_config.py`
+- [x] **3.1 `said_keep_days`**
+  - [x] `config/user_config.py`: a required whole number from 1 to `MAX_SAID_KEEP_DAYS` (3650), with the reason for the bound in its comment. `config/starter_config.yaml`: 30
+  - [x] `docs/config-contract.md`: the Keys row and the Example (a test keeps it equal to the starter). The row says that a change moves new records only
+  - [x] `tests/user_configs.py` and the required-key list in `tests/config/test_user_config.py`
 
-- [ ] **3.2 Tests**
-  - [ ] 0, 3651, `"30"` and 1.5 are refused, naming the key
-  - [ ] `amoeba init` on a config without the key adds it and changes nothing else (`tests/cli/test_init_command.py`); `amoeba hub init` does the same for a hub's config (`tests/hub/test_hub_init.py`); `scripts/update_live.py`'s `add_missing_keys` adds it (`tests/scripts/test_update_live.py`)
-  - [ ] Success: checks pass
+- [x] **3.2 Tests**
+  - [x] 0, 3651, `"30"` and 1.5 are refused, naming the key
+  - [x] `amoeba init` on a config without the key adds it and changes nothing else (`tests/cli/test_init_command.py`); `amoeba hub init` does the same for a hub's config (`tests/hub/test_hub_init.py`); `scripts/update_live.py`'s `add_missing_keys` adds it (`tests/scripts/test_update_live.py`)
+  - [x] Success: checks pass
 
 **Commit**: `feat: add the said_keep_days config key`
 

@@ -80,6 +80,22 @@ def test_init_adds_the_keys_an_older_config_lacks_and_keeps_its_values(
     assert "max_wakes_per_day" in out
 
 
+def test_init_adds_said_keep_days_and_changes_nothing_else(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    before = _hand_edited_without("said_keep_days")
+    _place(before)
+
+    code, out, _ = _run(capsys)
+
+    assert code == EXIT_OK
+    after = config_path().read_text(encoding="utf-8")
+    assert after.startswith(before)
+    added = yaml.safe_load(after[len(before) :])
+    assert added == {"said_keep_days": starter_values()["said_keep_days"]}
+    assert "said_keep_days" in out
+
+
 def test_init_reports_a_config_it_cannot_fix_and_leaves_it_alone(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
