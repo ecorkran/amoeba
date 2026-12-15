@@ -12,8 +12,8 @@ riskLevel: high
 audience: [human, ai]
 description: Architecture for Amoeba as one always-up process on a LAN machine, with every machine the PM works on as a client. On a joined machine the hub is the only thing that opens the store; a machine with no hub runs the same code on its own store. Clients reach it over an authenticated network door, resolve their own repo locally, and do the work that needs local files. Members get a name that holds across machines, sessions are listed across machines, every record names its owner, and the PM's live store moves to the hub. Revised 20261120 from three architecture reviews. Amended 20261127: the no-hub way is kept for a machine that is not joined. Amended 20261129: adoption loads into an empty hub only, and a hub is set up and updated with `amoeba hub init`.
 dateCreated: 20261120
-dateUpdated: 20261214
-status: in_progress
+dateUpdated: 20261215
+status: complete
 ---
 
 # Architecture: The Hub

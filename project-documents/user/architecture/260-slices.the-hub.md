@@ -8,8 +8,8 @@ component: the-hub
 audience: [human, ai]
 description: Slice plan for Amoeba initiative 260. The hub process, its door and machines; then members known by name across machines; then the work that needs local files, run through the hub; then sessions across machines; then adoption, the command that moves a machine's store to an empty hub; then hub basics, which set a hub up and keep it current; then one switch between the two ways and the 228 state move deleted; then members in several programs; and, at any point, the start gate, readable status and list output, joining by a typed code, and the user's words on record.
 dateCreated: 20261120
-dateUpdated: 20261214
-status: in_progress
+dateUpdated: 20261215
+status: complete
 ---
 
 # Slice Plan: The Hub

@@ -59,7 +59,7 @@ Initiatives 100 to 240 are built. They are not redone. Each new initiative says 
     - **Deleting the answering pipeline** (about 2,700 lines) and the rules that decided which pauses could be answered.
 
     Dependencies: [220, 240, 260]. Status: in_progress
-10. [ ] **(260) The Hub** — Amoeba on one machine on the PM's LAN that does not sleep, with every machine the PM works on as a client. First (20261122): sessions on every machine reach one Amoeba with one record of the PM's decisions, and the persistent agent later lives there. Its architecture and five slice designs (260 to 264) are written and reviewed, and 261's tasks are broken down. The stand-in's case record is carried to every machine by 320, when it is built. Scope:
+10. [x] **(260) The Hub** — Amoeba on one machine on the PM's LAN that does not sleep, with every machine the PM works on as a client. First (20261122): sessions on every machine reach one Amoeba with one record of the PM's decisions, and the persistent agent later lives there. Its architecture and five slice designs (260 to 264) are written and reviewed, and 261's tasks are broken down. The stand-in's case record is carried to every machine by 320, when it is built. Scope:
     - **One process that stays up,** in a container, holding the store. It starts at boot and restarts on failure.
     - **A network door** over the existing operations, beside the CLI and MCP doors, with access control from the first slice.
     - **Client mode.** `amoeba` and `amoeba-mcp` on any machine talk to the hub and never open a store. A machine joins with one command run on that machine only.
