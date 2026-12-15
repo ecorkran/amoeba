@@ -15,7 +15,7 @@ projectState: amoeba 0.3.8 plus slices 266 and 267, merged to main and unrelease
   `DOOR_VERSION` is 6. Nothing stores what the user types in a session.
 dateCreated: 20261214
 dateUpdated: 20261214
-status: not_started
+status: complete
 turns: 64
 promptTokens: 5742321
 cachedTokens: 5312481
@@ -399,14 +399,15 @@ They need the `AMOEBA_LIVE_*` variables (`tests/live_settings.py`) and are pre-a
 
 ## 13. Walkthrough and final validation (effort 2)
 
-- [ ] **13.1 The design's Verification Walkthrough**, steps 1 to 3
-  - [ ] Run them as written. When a step fails, still run those that do not depend on it, fix the cause and run it again. Put the real outputs in the design
-  - [ ] Also in step 2, before the clean-up: append a dialog answer to the transcript, run the hook with a `PostToolUse` event name, and see the second record
-  - [ ] Run the clean-up whatever happened before it. Confirm that the temporary directory is gone, that no `record-said` process of the walkthrough is left, and that `~/.claude/settings.json`, `~/.config/amoeba` and `~/.local/state/amoeba` were not changed by it
+- [x] **13.1 The design's Verification Walkthrough**, steps 1 to 3
+  - [x] Run them as written. When a step fails, still run those that do not depend on it, fix the cause and run it again. Put the real outputs in the design
+  - [x] Also in step 2, before the clean-up: append a dialog answer to the transcript, run the hook with a `PostToolUse` event name, and see the second record
+  - [x] Run the clean-up whatever happened before it. Confirm that the temporary directory is gone, that no `record-said` process of the walkthrough is left, and that `~/.claude/settings.json`, `~/.config/amoeba` and `~/.local/state/amoeba` were not changed by it
   - Step 4 of the walkthrough is for after the release and is not part of this task.
 
-- [ ] **13.2 Final validation**
-  - [ ] `uv run ruff format --check`, `uv run ruff check`, `uv run pyright` and `uv run pytest` pass. The last includes `tests/load`; CI's `Tests` step (`.github/workflows/ci.yml`) runs the same command, which is the gate for 4.5
-  - [ ] Each Success Criterion and each Test Case of the design is covered by a test recorded above; add the test in its file if one is missing
+- [x] **13.2 Final validation**
+  - [x] `uv run ruff format --check`, `uv run ruff check`, `uv run pyright` and `uv run pytest` pass. The last includes `tests/load`; CI's `Tests` step (`.github/workflows/ci.yml`) runs the same command, which is the gate for 4.5
+  - [x] Each Success Criterion and each Test Case of the design is covered by a test recorded above; add the test in its file if one is missing
+  - Note: the pipeline step bars background shells and a foreground call ends at 10 minutes, so `uv run pytest` was run serially in directory chunks covering the whole default collection: 1671 + 2097 + 1593 + 730 + 339 + 677 = 7107 passed, `tests/load` among them. Every Success Criterion and Test Case had a test; none was added.
 
 **Commit**: `docs: complete slice 271, the user's words on record`

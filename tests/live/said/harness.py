@@ -69,6 +69,8 @@ def mcp_config(world: PauseWorld) -> Path:
 
 
 class Sessions:
+    """One test's headless sessions, so what they left can be removed together."""
+
     def __init__(self, model: str, max_cost_usd: float) -> None:
         self._model = model
         self._max_cost_usd = max_cost_usd
@@ -149,7 +151,9 @@ class Sessions:
             for transcript in TRANSCRIPTS_ROOT.glob(f"*/{session_id}.jsonl"):
                 _remove_project_folder(transcript.parent)
             for folder in SESSION_FOLDERS:
-                shutil.rmtree(folder / session_id, ignore_errors=True)
+                # A session makes only some of these.
+                if (folder / session_id).is_dir():
+                    shutil.rmtree(folder / session_id)
 
 
 def _remove_project_folder(folder: Path) -> None:
