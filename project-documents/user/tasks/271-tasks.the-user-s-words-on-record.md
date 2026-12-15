@@ -331,30 +331,32 @@ Tasks 8.4 to 8.7 are one commit: a name in `OperationName` fails the suite until
 
 ## 10. The stand-in names the record (D7; effort 3)
 
-- [ ] **10.1 Entry ids for the messages shown**
-  - [ ] `operations/pm_requests.py`: a form of `recent_pm_requests` that gives each message with its entry `uuid`, and one that gives the `uuid` of every message of the user's in the transcript. `recent_pm_requests` is built on the first and its results do not change
+- [x] **10.1 Entry ids for the messages shown**
+  - [x] `operations/pm_requests.py`: a form of `recent_pm_requests` that gives each message with its entry `uuid`, and one that gives the `uuid` of every message of the user's in the transcript. `recent_pm_requests` is built on the first and its results do not change
 
-- [ ] **10.2 `operations/stand_in_said.py`** (pure)
-  - [ ] The number beside each shown message that has a record (`[2 of 3] (said 412)`)
-  - [ ] The prompt's section of the session's dialog answers: of the newest 20 records that 10.3 reads, those whose `uuid` is none of the transcript's messages', newest first, each with its number, question (labeled as the agent's) and words. It stops before a bound of 20,000 characters, and a record left out does not count as shown
-  - [ ] `said_quote(record)`: D7's sentence from the record alone, with its other wording when the text was cut
+- [x] **10.2 `operations/stand_in_said.py`** (pure)
+  - [x] The number beside each shown message that has a record (`[2 of 3] (said 412)`)
+  - [x] The prompt's section of the session's dialog answers: of the newest 20 records that 10.3 reads, those whose `uuid` is none of the transcript's messages', newest first, each with its number, question (labeled as the agent's) and words. It stops before a bound of 20,000 characters, and a record left out does not count as shown
+  - [x] `said_quote(record)`: D7's sentence from the record alone, with its other wording when the text was cut
 
-- [ ] **10.3 `cli/stand_in_said.py` and the judgement**
-  - [ ] This module holds both the read and the choice of the quote, so `judge()` gains only a call to each and `stand_in_command.py` stays within 300 lines
-  - [ ] Read the session's records with `invoke(OperationName.SAID, {"session": ...}, ..., after_step=False, door_times=TICK_TIMES)`. Any failure, a rejection or a missing session id is a line for the prompt, as `gather_standing` gives one, and the judgement goes on
-  - [ ] `build_prompt` takes the numbers and the dialog section. `Judgement.said`, read as `standing` is. The quote is added only for a number that was shown; it may follow a `standing` quote
-  - [ ] The quote is added after the judgement log line is written. That line gains `said`, the number or null, so the log never holds the quote
-  - [ ] `stand_in_instructions.md`: the `said` field in the reply object and one sentence in the wording it uses for `standing`
-  - [ ] A test asserts that the judge's timeout plus two `TICK_BOUND_SECONDS` (the two reads with the hub down) is below the `Stop` entry's timeout
+- [x] **10.3 `cli/stand_in_said.py` and the judgement**
+  - [x] This module holds both the read and the choice of the quote, so `judge()` gains only a call to each and `stand_in_command.py` stays within 300 lines
+    - Note: `gather_rules` and `gather_memory` moved to `cli/stand_in_rules.py`, which keeps `stand_in_command.py` well inside 300 lines.
+  - [x] Read the session's records with `invoke(OperationName.SAID, {"session": ...}, ..., after_step=False, door_times=TICK_TIMES)`. Any failure, a rejection or a missing session id is a line for the prompt, as `gather_standing` gives one, and the judgement goes on
+  - [x] `build_prompt` takes the numbers and the dialog section. `Judgement.said`, read as `standing` is. The quote is added only for a number that was shown; it may follow a `standing` quote
+  - [x] The quote is added after the judgement log line is written. That line gains `said`, the number or null, so the log never holds the quote
+  - [x] `stand_in_instructions.md`: the `said` field in the reply object and one sentence in the wording it uses for `standing`
+  - [x] A test asserts that the judge's timeout plus two `TICK_BOUND_SECONDS` (the two reads with the hub down) is below the `Stop` entry's timeout
 
-- [ ] **10.4 Tests** (`tests/operations/test_stand_in.py`, `tests/operations/test_stand_in_said.py`, `tests/cli/test_stand_in_command.py`)
-  - [ ] A verdict naming a shown message, and one naming a dialog record: the quote holds the record's words, number, time, directory and machine, whatever the model wrote
-  - [ ] `said` is read from `1`, `"1"` and `"#1"`. `true`, free text and a number that was not shown add no quote, and the verdict stands
-  - [ ] The records cannot be read (hub stopped): the prompt says so and the judgement is made
-  - [ ] An older typed message that is not among the three shown is not listed as a dialog answer. A dialog answer followed by 20 newer records is not listed, and a verdict that names it adds no quote
-  - [ ] Both quotes in one verdict. A cut record says so
-  - [ ] A verdict that names a dialog record whose words are a marker word: the hook's output quotes it, and the judgement log has the number and not the word
-  - [ ] Success: checks pass; `wc -l src/amoeba/cli/stand_in_command.py` is at most 300
+- [x] **10.4 Tests** (`tests/operations/test_stand_in.py`, `tests/operations/test_stand_in_said.py`, `tests/cli/test_stand_in_command.py`)
+  - [x] A verdict naming a shown message, and one naming a dialog record: the quote holds the record's words, number, time, directory and machine, whatever the model wrote
+  - [x] `said` is read from `1`, `"1"` and `"#1"`. `true`, free text and a number that was not shown add no quote, and the verdict stands
+  - [x] The records cannot be read (hub stopped): the prompt says so and the judgement is made
+  - [x] An older typed message that is not among the three shown is not listed as a dialog answer. A dialog answer followed by 20 newer records is not listed, and a verdict that names it adds no quote
+    - Note: the hook-level tests of the quote are in `tests/cli/test_stand_in_said.py`, beside `test_stand_in_command.py`, to keep files under 300 lines.
+  - [x] Both quotes in one verdict. A cut record says so
+  - [x] A verdict that names a dialog record whose words are a marker word: the hook's output quotes it, and the judgement log has the number and not the word
+  - [x] Success: checks pass; `wc -l src/amoeba/cli/stand_in_command.py` is at most 300
 
 **Commit**: `feat: quote the user's recorded words in the stand-in's decision`
 

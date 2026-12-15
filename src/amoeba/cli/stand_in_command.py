@@ -30,11 +30,9 @@ from typing import Any, Final
 
 from amoeba.cli.day_log import append_day_line
 from amoeba.cli.help_format import add_command
-from amoeba.config.home import (
-    AmoebaHomeError,
-    claude_home,
-    user_home,
-)
+from amoeba.cli.stand_in_rules import gather_memory, gather_rules
+from amoeba.cli.stand_in_said import choose_quote, gather_said
+from amoeba.config.home import AmoebaHomeError
 from amoeba.operations.list_registry import StandingView
 from amoeba.operations.names import OperationName
 from amoeba.operations.pm_requests import (
@@ -75,7 +73,6 @@ JUDGE_TIMEOUT_SECONDS: Final = 90
 #: The day log of judgements.
 LOG_DIR_NAME: Final = "stand-in"
 
-RULE_FILE_NAMES: Final = ("CLAUDE.md", "AGENTS.md")
 EXIT_OK: Final = 0
 EXIT_FAILED: Final = 1
 
@@ -110,39 +107,6 @@ def closing_message(hook_input: dict[str, Any]) -> str:
     if path is None:
         raise StandInError("the hook gave no closing message and no transcript path")
     return last_agent_words(transcript_newest_first(path)) or ""
-
-
-def _read_if_file(path: Path) -> str:
-    return path.read_text(encoding="utf-8") if path.is_file() else ""
-
-
-def gather_rules(cwd: Path) -> str:
-    """The global CLAUDE.md, then every rules file from ``cwd`` up to the home."""
-    home = user_home()
-    parts: list[str] = []
-    global_rules = _read_if_file(claude_home() / "CLAUDE.md")
-    if global_rules:
-        parts.append(f"--- {claude_home() / 'CLAUDE.md'} ---\n{global_rules}")
-    for directory in (cwd, *cwd.parents):
-        for name in RULE_FILE_NAMES:
-            text = _read_if_file(directory / name)
-            if text:
-                parts.append(f"--- {directory / name} ---\n{text}")
-        if directory == home:
-            break
-    return "\n\n".join(parts)
-
-
-def gather_memory(cwd: Path) -> str:
-    """The session's auto-memory files for this working directory."""
-    slug = str(cwd).replace("/", "-")
-    memory_dir = claude_home() / "projects" / slug / "memory"
-    if not memory_dir.is_dir():
-        return ""
-    files = sorted(memory_dir.glob("*.md"), key=lambda path: path.name != "MEMORY.md")
-    return "\n\n".join(
-        f"--- {path.name} ---\n{path.read_text('utf-8')}" for path in files
-    )
 
 
 def gather_standing(cwd: Path) -> tuple[StandingAnswer, ...] | str:
@@ -244,6 +208,7 @@ def judge(hook_input: dict[str, Any]) -> Judgement | None:
     cwd = Path(str(hook_input.get("cwd") or Path.cwd()))
     standing = gather_standing(cwd)
     answers = () if isinstance(standing, str) else standing
+    said = gather_said(hook_input.get("session_id"), newest_first, cwd)
     prompt = build_prompt(
         requests=requests,
         answered=agent_words_before_last_request(newest_first),
@@ -252,6 +217,8 @@ def judge(hook_input: dict[str, Any]) -> Judgement | None:
         memory=gather_memory(cwd),
         standing=standing if isinstance(standing, str) else standing_lines(answers),
         cwd=str(cwd),
+        said_numbers=said.numbers,
+        dialogs=said.dialogs,
     )
     judgement = ask_model(prompt)
     for answer in answers:
@@ -259,6 +226,7 @@ def judge(hook_input: dict[str, Any]) -> Judgement | None:
             # Quoted by the code, word for word, so the agent can check it (not the
             # model's paraphrase of it).
             judgement = replace(judgement, text=judgement.text + standing_quote(answer))
+    quote = choose_quote(judgement, said)
     append_day_line(
         LOG_DIR_NAME,
         {
@@ -266,12 +234,14 @@ def judge(hook_input: dict[str, Any]) -> Judgement | None:
             "session": hook_input.get("session_id"),
             "verdict": judgement.verdict.value,
             "text": judgement.text,
+            "said": quote.number,
             "request": requests[-1][:2000],
             "message": message[:2000],
         },
         datetime.now(UTC),
     )
-    return judgement
+    # After the line is written: the log gets the number, never the user's words.
+    return replace(judgement, text=judgement.text + quote.text)
 
 
 def run_stand_in() -> int:

@@ -43,6 +43,7 @@ import re
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
+from itertools import islice
 from pathlib import Path
 from typing import Any, Final, cast
 
@@ -182,17 +183,42 @@ def _pm_words(entry: dict[str, Any]) -> str | None:
     return IMAGE_ONLY_WORDS if _holds_image(content) else None
 
 
-def recent_pm_requests(newest_first: Iterable[str], limit: int) -> list[str]:
-    """The PM's last ``limit`` messages and slash commands, oldest first."""
-    requests: list[str] = []
+@dataclass(frozen=True)
+class PmMessage:
+    """One message or slash command of the user's."""
+
+    #: The entry's ``uuid``; ``None`` for an entry that has none.
+    entry_uuid: str | None
+    words: str
+
+
+def _pm_messages(newest_first: Iterable[str]) -> Iterator[PmMessage]:
     for entry in _entries(newest_first):
         words = _pm_words(entry)
         if words is not None:
-            requests.append(words)
-            if len(requests) == limit:
-                break
-    requests.reverse()
-    return requests
+            uuid = entry.get("uuid")
+            yield PmMessage(uuid if isinstance(uuid, str) else None, words)
+
+
+def recent_pm_messages(newest_first: Iterable[str], limit: int) -> list[PmMessage]:
+    """The user's last ``limit`` messages and slash commands, oldest first."""
+    messages = list(islice(_pm_messages(newest_first), limit))
+    messages.reverse()
+    return messages
+
+
+def pm_message_uuids(newest_first: Iterable[str]) -> frozenset[str]:
+    """The ``uuid`` of every message of the user's in the transcript."""
+    return frozenset(
+        message.entry_uuid
+        for message in _pm_messages(newest_first)
+        if message.entry_uuid is not None
+    )
+
+
+def recent_pm_requests(newest_first: Iterable[str], limit: int) -> list[str]:
+    """The PM's last ``limit`` messages and slash commands, oldest first."""
+    return [message.words for message in recent_pm_messages(newest_first, limit)]
 
 
 def _agent_words(entry: dict[str, Any]) -> str | None:

@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -119,6 +120,8 @@ class Judgement:
     text: str
     #: The number of the standing answer the decision rests on, when one does.
     standing: int | None = None
+    #: The number of the record of the user's words it rests on, when one does.
+    said: int | None = None
 
 
 class VerdictError(ValueError):
@@ -147,6 +150,10 @@ def _cut_start(text: str, bound: int) -> str:
     return "[... start cut for length ...]\n" + text[-bound:]
 
 
+def _said_mark(record: int | None) -> str:
+    return "" if record is None else f" (said {record})"
+
+
 def instructions() -> str:
     """The stand-in's instructions, as shipped beside this module."""
     return Path(__file__).with_name(INSTRUCTIONS_FILE_NAME).read_text(encoding="utf-8")
@@ -161,15 +168,22 @@ def build_prompt(
     memory: str,
     standing: str,
     cwd: str,
+    said_numbers: Sequence[int | None],
+    dialogs: str,
 ) -> str:
     """The one prompt the model is given; each part cut to its bound.
 
     ``requests`` are the user's last messages and slash commands, oldest first.
     ``answered`` is what the agent said just before the last of them, or ``None``.
+    ``said_numbers`` has, for each of ``requests``, its record's number or ``None``;
+    ``dialogs`` is the list of the session's dialog answers, already bounded.
     """
     requests_text = "\n\n".join(
-        f"[{number} of {len(requests)}]\n{_cut(request, REQUEST_MAX_CHARS)}"
-        for number, request in enumerate(requests, start=1)
+        f"[{number} of {len(requests)}]{_said_mark(record)}\n"
+        f"{_cut(request, REQUEST_MAX_CHARS)}"
+        for number, (request, record) in enumerate(
+            zip(requests, said_numbers, strict=True), start=1
+        )
     )
     rules_text = _cut(rules, RULES_MAX_CHARS) or "(none found)"
     memory_text = _cut(memory, MEMORY_MAX_CHARS) or "(none found)"
@@ -189,6 +203,8 @@ def build_prompt(
         f"=== The user's rules (CLAUDE.md files) ===\n{rules_text}\n\n"
         f"=== The session's memory ===\n{memory_text}\n\n"
         f"=== The user's standing answers ===\n{standing_text}\n\n"
+        f"=== The user's dialog answers in this session, newest first ===\n"
+        f"{dialogs or '(none)'}\n\n"
         f"=== The working directory ===\n{cwd}\n\n"
         f"=== The agent's closing message ===\n{message_text}\n"
     )
@@ -197,8 +213,9 @@ def build_prompt(
 _JSON_OBJECT: Final = re.compile(r"\{.*\}", re.DOTALL)
 
 
-def _standing_number(value: object) -> int | None:
-    """The standing answer's number, written as ``1``, ``"1"`` or ``"#1"``.
+def _named_number(value: object) -> int | None:
+    """A standing answer's or a record's number, written as ``1``, ``"1"`` or
+    ``"#1"``.
 
     Anything else is no number: a slip in this optional field loses the quote, never
     the verdict.
@@ -242,5 +259,6 @@ def read_verdict(reply: str) -> Judgement:
     return Judgement(
         verdict=verdict,
         text=text.strip(),
-        standing=_standing_number(fields.get("standing")),
+        standing=_named_number(fields.get("standing")),
+        said=_named_number(fields.get("said")),
     )

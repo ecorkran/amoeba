@@ -17,7 +17,8 @@ from pathlib import Path
 import pytest
 from transcript_entries import SUMMARY_RESTORE
 
-from amoeba.cli.stand_in_command import ask_model, gather_rules
+from amoeba.cli.stand_in_command import ask_model
+from amoeba.cli.stand_in_rules import gather_rules
 from amoeba.operations.stand_in import Verdict, build_prompt
 
 REPO_ROOT = Path(__file__).parents[3]
@@ -171,6 +172,8 @@ def _verdict(requests: list[str], message: str) -> Verdict:
         memory=MEMORY,
         standing="",
         cwd=str(REPO_ROOT),
+        said_numbers=[None] * len(requests),
+        dialogs="",
     )
     return ask_model(prompt).verdict
 
