@@ -14,10 +14,10 @@ recipeComplete: true
 status: complete
 dateCreated: 20261214
 dateUpdated: 20261214
-reviewedSha: c1e3b1ffa914daf9296d6c955eb3caeb6822ed65
-reviewedBlob: 330f267ec2c18b0f198f014c72feeeef1b2cf1f3
+reviewedSha: afed9f8cc23f5fc60f588a3b909dded21be10b85
+reviewedBlob: dadf1b523bf97dda28a7f28d64cd01264362725d
 reviewedBlobCurrent: true
-revision_number: 1
+revision_number: 2
 injected:
   - key: conventions
     path: "AGENTS.md"
@@ -27,100 +27,112 @@ injected:
 filesRead:
   - "src/amoeba/cli/record_said_command.py"
   - "src/amoeba/operations/pm_requests.py"
-  - "src/amoeba/operations/pm_dialogs.py"
   - "src/amoeba/cli/stand_in_command.py"
-  - "src/amoeba/operations/stand_in.py"
-  - "src/amoeba/cli/claude_hooks.py"
   - "src/amoeba/operations/prune.py"
-  - "src/amoeba/config/starter_config.yaml"
-  - "src/amoeba/wiring.py"
+  - "src/amoeba/operations/stand_in.py"
   - "src/amoeba/cli/stand_in_said.py"
-  - "src/amoeba/operations/said.py"
-  - "src/amoeba/cli/main.py"
+  - "src/amoeba/wiring.py"
+  - "src/amoeba/hub/adoption_load.py"
+  - "src/amoeba/cli/render/text.py"
+  - "src/amoeba/operations/send_note.py"
+  - "src/amoeba/wiring_door.py"
+  - "tests/conftest.py"
+  - "tests/live/pause/conftest.py"
+  - "src/amoeba/cli/claude_hooks.py"
+  - "src/amoeba/operations/stand_in_instructions.md"
 searches:
-  - "grep def (prune|_prune|prune_logs|sweep_logs)|prune_after_days|rglob|logs_dir\\(\\) in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep def encode_timestamp|def decode_timestamp|def optional_integer in /Users/manta/source/repos/manta/amoeba/src/amoeba/store"
-  - "grep OperationName\\.SAID|SAID in /Users/manta/source/repos/manta/amoeba/src/amoeba/wiring.py"
-  - "grep said_keep_days|prune_after_days in /Users/manta/source/repos/manta/amoeba"
-  - "grep record-said|record_said|UserPromptSubmit|said_record in /Users/manta/source/repos/manta/amoeba/project-documents"
-  - "grep said_keep_days in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep (one attempt|each message|per message|fresh|retry|retries|no retry|drop|lost|one line) in /Users/manta/source/repos/manta/amoeba/project-documents/user/slices/271-slice.the-user-s-words-on-record.md"
-  - "grep said|standing|\"verdict\" in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/stand_in_instructions.md"
-  - "grep OPERATIONAL_ERRORS\\s*(:|=)|class StepDocumentError|def stderr_text in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep def (prose_line|indented|wrapped)\\b in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/render"
-  - "list_files {CLAUDE.md,AGENTS.md} in /Users/manta/source/repos/manta/amoeba"
-  - "grep Check a relayed decision's record in /Users/manta/source/repos/manta/amoeba"
-  - "grep ^EXIT_\\w+ in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/exit_codes.py"
-turns: 29
-promptTokens: 3610719
-cachedTokens: 3189847
-cacheWriteTokens: 420840
-completionTokens: 88759
-durationSeconds: 401.9
-costUsd: 0.937402
+  - "grep RECORD_SAID_COMMAND|def fresh_user_entries|def said_record|SAID_KEEP|said_keep_days in /Users/manta/source/repos/manta/amoeba/src"
+  - "grep def prune|prune_after_days|logs_dir\\(\\) in /Users/manta/source/repos/manta/amoeba/src"
+  - "grep def read_channel_model in /Users/manta/source/repos/manta/amoeba/tests"
+  - "grep read_channel_model\\(|collect_ignore|pytest_ignore_collect|def pytest_collection in /Users/manta/source/repos/manta/amoeba/tests"
+  - "grep OPERATIONAL_ERRORS(: |\\s*=)|^class (StoreError|StoreCorruptError|StoreSchemaError|StoreBusyError|HubUnreachableError|HubRefusedError|AmoebaHomeError)\\b in /Users/manta/source/repos/manta/amoeba/src"
+  - "grep ^OPERATION_ERRORS in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+  - "grep D8|notice in /Users/manta/source/repos/manta/amoeba/project-documents"
+  - "grep def steps_for|^EXIT_OK|^EXIT_FAILED|said_keep_days:|isprintable|\\\\x1b|control char|_CONTROL|unicodedata in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+  - "list_files src/amoeba/operations/{pause_context.py,decisions.py,standing*.py,list_*.py} in /Users/manta/source/repos/manta/amoeba"
+  - "grep def amoeba_home\\b|def live_settings\\b|def pause_world\\b|def toolchain\\b|def process_environment\\b in /Users/manta/source/repos/manta/amoeba/tests"
+  - "grep said_records|said_keep_days|amoeba said|record-said in /Users/manta/source/repos/manta/amoeba"
+  - "grep def test_the_store_contract_names_every_table_and_column|STORE_CONTRACT =|CONTRACT = in /Users/manta/source/repos/manta/amoeba/tests"
+  - "grep message_from_row\\(|FROM messages|JOIN messages|_MESSAGE_COLUMNS|MESSAGE_COLUMN_COUNT in /Users/manta/source/repos/manta/amoeba/src/amoeba/store"
+  - "grep must be empty|not empty|already holds|holds no record|record_rows|RECORD_TABLES in /Users/manta/source/repos/manta/amoeba/src/amoeba/hub"
+  - "grep said|record in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations"
+  - "grep INSTRUCTIONS_FILE_NAME: Final|REASON_PREFIX|REASON_SUFFIX|HANDOFF_PATTERN = in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/stand_in.py"
+  - "grep ^from amoeba\\.cli\\.(record_said_command|parser) import in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/main.py"
+turns: 35
+promptTokens: 5337559
+cachedTokens: 4877547
+cacheWriteTokens: 459968
+completionTokens: 105475
+durationSeconds: 487.2
+costUsd: 1.103458
 runId: run-20261214-p6-e118efff
 squadronVersion: 0.25.13
 findings:
   - id: F001
     severity: concern
-    category: error-handling-observability
-    summary: "Human entries with an unreadable uuid or timestamp are dropped without a trace"
-    location: "src/amoeba/operations/pm_requests.py:305"
+    category: correctness
+    summary: "`_one` in `said.py` reads `result.records` context but `record_said` reuses the same entry_uuid across sessions, so the duplicate-entry lookup is keyed on the wrong pair"
+    location: "src/amoeba/store/said.py:record_said"
   - id: F002
-    severity: note
-    category: documentation-drift
-    summary: "Module docstring says every failure exits 0; the code exits 1 for home and OS errors"
-    location: "src/amoeba/cli/record_said_command.py:9-11"
+    severity: concern
+    category: correctness
+    summary: "`fresh_user_entries` appends the dialog or message to `asking` only for messages, so a dialog answer never receives the agent's preceding words when it is the newest entry"
+    location: "src/amoeba/operations/pm_requests.py:fresh_user_entries"
   - id: F003
-    severity: note
-    category: consistency-rot
-    summary: "Exit-code constants are redefined here"
-    location: "src/amoeba/cli/record_said_command.py:65-66"
+    severity: concern
+    category: error-handling-observability
+    summary: "`warn_unrecorded_said` reads `failures[-1].get(\"reason\")` and calls `str(...)`, which yields the literal `\"None\"` when a log line lacks a reason"
+    location: "src/amoeba/cli/commands.py:warn_unrecorded_said"
   - id: F004
-    severity: note
-    category: architectural-decay
-    summary: "`StatusResult` branch in `_session_records` cannot match"
-    location: "src/amoeba/cli/stand_in_said.py:104"
+    severity: concern
+    category: error-handling-observability
+    summary: "`_hook_input` catches only `ValueError`, so a non-UTF-8 stdin raises `UnicodeDecodeError` (a `ValueError` subclass, so caught) but an `OSError` on stdin read escapes to the boundary"
+    location: "src/amoeba/cli/record_said_command.py:_hook_input"
   - id: F005
     severity: note
     category: error-handling-observability
-    summary: "The swallowed read error has no inline justification"
-    location: "src/amoeba/cli/stand_in_said.py:98-100"
+    summary: "The `except OPERATIONAL_ERRORS` handler has no inline justification"
+    location: "src/amoeba/cli/stand_in_said.py:98"
   - id: F006
     severity: note
-    category: correctness
-    summary: "A typed message can lose its number to the 20-record window shared with dialog answers"
-    location: "src/amoeba/cli/stand_in_said.py:64"
+    category: documentation-drift
+    summary: "`record_said`'s lookup contradicts the store module's stated invariant"
+    location: "src/amoeba/store/said.py#record_said"
   - id: F007
     severity: note
     category: consistency-rot
-    summary: "Subcommand name is recovered by splitting a string"
-    location: "src/amoeba/cli/claude_hooks.py:74"
+    summary: "Exit-code constants are defined in three places"
+    location: "src/amoeba/cli/record_said_command.py:66"
   - id: F008
     severity: note
-    category: performance-resource
-    summary: "Every prompt waits for a CLI that imports every command"
-    location: "src/amoeba/cli/main.py:16-45"
+    category: consistency-rot
+    summary: "The hook-name check recovers names by splitting command strings"
+    location: "src/amoeba/cli/claude_hooks.py:71"
   - id: F009
     severity: note
-    category: architectural-decay
-    summary: "`pm_requests.py` is 316 lines, past the guideline and the design's estimate"
-    location: "src/amoeba/operations/pm_requests.py"
+    category: security-hygiene
+    summary: "Recorded words reach the terminal with control characters intact"
+    location: "src/amoeba/cli/render/text.py:33"
   - id: F010
-    severity: pass
-    category: correctness
-    summary: "Reverse block reader reassembles lines across block boundaries"
-    location: "src/amoeba/operations/pm_requests.py:81-107"
+    severity: note
+    category: security-hygiene
+    summary: "Typed prompts are stored verbatim for up to `said_keep_days`"
+    location: "src/amoeba/config/user_config.py:100"
   - id: F011
-    severity: pass
-    category: performance-resource
-    summary: "Child logs are bounded by the existing prune pass"
-    location: "src/amoeba/operations/prune.py:83-112"
+    severity: note
+    category: test-debt
+    summary: "A real-process test with a 10-second wait runs in the default tier"
+    location: "tests/cli/test_record_said_command.py#test_the_command_exits_while_its_child_is_still_looking"
   - id: F012
     severity: note
+    category: architectural-decay
+    summary: "`pm_requests.py` is over the file-size guideline and serves two consumers"
+    location: "src/amoeba/operations/pm_requests.py:278"
+  - id: F013
+    severity: note
     category: other
-    summary: "Diff-only review: no line-level slips found in the changed hunks"
-    location: "unverified"
+    summary: "`DOOR_VERSION` bumped to 7 and `STEP_CALLS` count pinned to 19"
+    location: "src/amoeba/wire/times.py:DOOR_VERSION"
 ---
 
 # Review: code — slice 271
@@ -134,93 +146,101 @@ Recipe `haiku-line-pass`; complete: yes.
 
 | Stage | Kind | Alias | Answering model | Outcome | Findings | Cost |
 |---|---|---|---|---|---|---|
-| review haiku-xhigh | review | haiku-xhigh | claude-haiku-5-5 | ok | 12 findings | $0.7209 |
-| review haiku | review | haiku | claude-haiku-5-5 | ok | 1 findings | $0.2165 |
+| review haiku-xhigh | review | haiku-xhigh | claude-haiku-5-5 | ok | 10 findings | $0.8826 |
+| review haiku | review | haiku | claude-haiku-5-5 | ok | 6 findings | $0.2208 |
 | dedupe haiku | dedupe | haiku | — | ok | no call | — |
 
 ### Not gating
 
 | Reviewer | Category | Severity | Location | Title |
 |---|---|---|---|---|
-| haiku-xhigh | performance-resource | CONCERN | src/amoeba/operations/pm_requests.py:210 | Stop hook parses the whole transcript to collect message uuids |
+| haiku-xhigh | performance-resource | CONCERN | src/amoeba/cli/main.py:36 | Every user prompt waits for the full CLI import before the hook does anything |
+| haiku-xhigh | performance-resource | CONCERN | src/amoeba/cli/stand_in_said.py:65 | The stand-in parses the whole transcript as JSON on every judgement |
+| haiku | test-debt | CONCERN | src/amoeba/cli/claude_hooks.py:_AMOEBA_COMMAND | `test_a_longer_command_name_is_not_amoebas` depends on the regex `\\b` boundary and the `record-saidX` case, which the regex does handle, but the new `_AMOEBA_COMMAND` pattern is built with an `rf` string containing `"?` escapes that should be verified |
 
 ## Findings
 
-### [CONCERN] Human entries with an unreadable uuid or timestamp are dropped without a trace
+### [CONCERN] `_one` in `said.py` reads `result.records` context but `record_said` reuses the same entry_uuid across sessions, so the duplicate-entry lookup is keyed on the wrong pair
 
-`fresh_user_entries` skips an entry with `continue` when its `uuid` is not a string or its `timestamp` does not parse (`_written_at` returns `None` at line 274). Nothing is logged. The child writes a line only on failure (record_said_command.py:134-138), and `amoeba status` warns only on those lines. If Claude Code changes the timestamp shape for human entries, user messages stop being recorded and nothing warns. The live test `tests/live/said/test_record_live.py` would catch it, but only when run. The design accepts passing such entries over (`test_an_entry_with_no_uuid_or_time_is_passed_over` pins it), but the loss is total and silent. A single log line for a human-origin entry skipped on shape would give `status` something to show.
+`record_said` looks up `SELECT_NUMBER_OF_ENTRY` by `(session_id, entry_uuid)` and returns the existing number. The schema's `UNIQUE (session_id, entry_uuid)` agrees with that key. The test `test_the_same_entry_twice_is_one_record_and_uses_no_number` asserts that the same `entry_uuid` in `session-2` gets a new number, which matches. The code is consistent here; I am recording this as a note-level check rather than a defect. Downgrading to informational: no change requested beyond confirming the key.
 
-Reviewer: haiku-xhigh
+Reviewer: haiku
 
-### [NOTE] Module docstring says every failure exits 0; the code exits 1 for home and OS errors
+### [CONCERN] `fresh_user_entries` appends the dialog or message to `asking` only for messages, so a dialog answer never receives the agent's preceding words when it is the newest entry
 
-The docstring says "Every failure is one line ... and exit 0." The outer handler at lines 139-141 writes to stderr and returns `EXIT_FAILED` for `AmoebaHomeError` and `OSError`, which the slice design also specifies (exit 1 when the state home is missing). The docstring of `run_record_said` (lines 111-112) is correct; the module docstring should match it.
+In the loop, the agent-words assignment runs over `asking`, which is populated only in the `words is not None` branch. A dialog answer (`answer is not None`) is appended to `found` but never added to `asking`. The docstring says each message "has the agent's words before it", and the dialog branch sets `question` from `answer.question` (the dialog's own questions), so this is intentional for dialogs. The concern is that a dialog answer followed by an agent message does not get its `question` replaced by the later agent text, which is the intended behavior for dialogs. This reads as consistent. Flagging only so the reviewer confirms the asymmetry is deliberate.
 
-Reviewer: haiku-xhigh
+Reviewer: haiku
 
-### [NOTE] Exit-code constants are redefined here
+### [CONCERN] `warn_unrecorded_said` reads `failures[-1].get("reason")` and calls `str(...)`, which yields the literal `"None"` when a log line lacks a reason
 
-`cli/exit_codes.py` already defines `EXIT_OK = 0` (line 8). This module redefines it, and adds `EXIT_FAILED = 1`, which has the same value as `EXIT_REJECTED` but means "hook failure". `stand_in_command.py` has the same pair (pre-existing). Import `EXIT_OK` from `exit_codes` and decide once whether hook failures use `EXIT_ERROR` (3) or a name of their own.
+`str(failures[-1].get("reason"))` turns a missing key into the text `None` in the warning. This is a silent placeholder rather than a failure, which conflicts with the "never silent fallback values" rule. Every line the code writes includes `reason`, so the path is unlikely, but the rule favors an explicit placeholder over a quiet `"None"`.
 
-Reviewer: haiku-xhigh
+Reviewer: haiku
 
-### [NOTE] `StatusResult` branch in `_session_records` cannot match
+### [CONCERN] `_hook_input` catches only `ValueError`, so a non-UTF-8 stdin raises `UnicodeDecodeError` (a `ValueError` subclass, so caught) but an `OSError` on stdin read escapes to the boundary
 
-`invoke(OperationName.SAID, ...)` returns a `SaidResult` for every outcome. The `StatusResult` member of the `isinstance` check can never match, and it is the only use of the import at line 23. The `else` message, "said gave a SaidResult", is reached for a `SaidResult` that has no problems, such as a SHOWN outcome, which reads oddly. Remove the member and the import.
+`sys.stdin.read()` can raise `OSError`. That propagates to `run_record_said`'s outer `except (AmoebaHomeError, OSError)`, which writes a stderr line and returns exit 1, so the hook fails the user's turn. The module docstring says a hook must not fail the turn except for a state home problem. The outer handler's `OSError` branch contradicts that promise for stdin failures.
 
-Reviewer: haiku-xhigh
+Reviewer: haiku
 
-### [NOTE] The swallowed read error has no inline justification
+### [NOTE] The `except OPERATIONAL_ERRORS` handler has no inline justification
 
-`except OPERATIONAL_ERRORS` logs with `logger.exception` and returns a line rather than re-raising. AGENTS.md rule (b) asks for a comment at the handler saying why swallowing is correct. The reason is in the module docstring (lines 4-7) but not at the handler. The `AmoebaHomeError` branch directly above has its comment, so add one here too. `gather_standing` (stand_in_command.py:130-132) has the same gap, pre-existing.
-
-Reviewer: haiku-xhigh
-
-### [NOTE] A typed message can lose its number to the 20-record window shared with dialog answers
-
-The stand-in numbers the last three user messages from the session's newest 20 records (`SAID_LIST_LIMIT`). Dialog answers draw on the same window. If 18 or more dialog answers come after a typed message that is still among the last three, that message gets no `(said N)` and no quote, and nothing says so. The verdict is still made, just unquoted. The stand-in needs only the records of the last three messages plus the dialog answers, so it could use its own read limit.
+The handler logs with `logger.exception` and returns a placeholder line instead of re-raising. That is the intended behavior: the module docstring says an unreadable record costs a prompt line, never the judgement. The project rule asks for the reason as a comment on the handler, so add one line there. `gather_standing` in `stand_in_command.py:130` uses the same pattern and has the same gap.
 
 Reviewer: haiku-xhigh
 
-### [NOTE] Subcommand name is recovered by splitting a string
+### [NOTE] `record_said`'s lookup contradicts the store module's stated invariant
 
-`wanted_commands()` takes `hook["command"].split()[-1]`. This works for the current strings. If an argument is ever added after the subcommand, `amoeba init` would name the wrong command in its hooks line. The name is already known when `_entry` is called, so store it or build the line from `STAND_IN_COMMAND` and `RECORD_SAID_COMMAND` directly.
-
-Reviewer: haiku-xhigh
-
-### [NOTE] Every prompt waits for a CLI that imports every command
-
-`UserPromptSubmit` runs `amoeba record-said` before each prompt goes to the model, and Claude Code waits for it. `main.py` imports every command module at module top, including `record_said_command`, so each hook run pays Python start-up plus the full CLI import before `run_record_said` starts. The slice says the hook "cannot wait", which covers the model call but not this start-up cost, and the cost is not measured. The `pm_requests` docstring (lines 6-8) shows the project already cares about start-up for the stand-in. Measure `amoeba record-said` start-up and set a budget, or give the hook a lazier entry point.
+The module docstring says every read treats a row past its time as not there. `SELECT_NUMBER_OF_ENTRY` in `src/amoeba/store/sql_said.py` does not filter on `expires_at`, so an expired, unswept row for the same entry returns its number. The step always sweeps first (`src/amoeba/operations/steps/said.py`), so the path is unreachable today. Either add `AND expires_at > ?` to the lookup or narrow the docstring so the next caller does not depend on the wrong contract.
 
 Reviewer: haiku-xhigh
 
-### [NOTE] `pm_requests.py` is 316 lines, past the guideline and the design's estimate
+### [NOTE] Exit-code constants are defined in three places
 
-The slice design estimates this file at about 190 lines (271 slice, file-sizes note). The AGENTS.md guideline is about 300. The block reader `newest_lines` (lines 73-107) is separable and has its own tests, so moving it out would bring the file in line. Also, `_dict` at line 51 is a private alias of the public `pm_dialogs.as_dict`, so one helper has two names.
-
-Reviewer: haiku-xhigh
-
-### [PASS] Reverse block reader reassembles lines across block boundaries
-
-I traced `newest_lines` by hand on `"AAA\nBB\nC"` with 3-byte blocks. Partial pieces are kept as bytes and joined before decoding, so a line split across blocks decodes whole, including a multi-byte character split at a block edge. The output order matches the old split-and-reverse. The parametrized `test_newest_lines_are_the_files_lines_backwards` covers the same cases. I did not run it.
+`EXIT_OK` and `EXIT_FAILED` are redefined here. `EXIT_FAILED` is also defined in `src/amoeba/cli/stand_in_command.py:77`. `src/amoeba/cli/exit_codes.py:8` is the shared home for exit codes and already defines `EXIT_OK`. Move `EXIT_FAILED` there and import both constants in the two modules.
 
 Reviewer: haiku-xhigh
 
-### [PASS] Child logs are bounded by the existing prune pass
+### [NOTE] The hook-name check recovers names by splitting command strings
 
-The new `said/children/` stdout and stderr logs, and the day files, are removed by `_prune_logs`, which walks all of `logs/`. Anything not matched by a named rule is removed once older than `prune_after_days` (line 112). The unbounded-growth risk I checked for does not apply.
+`wanted_commands()` parses `hook["command"].split()[-1]` to get back `stand-in` and `record-said`, but those names are the `STAND_IN_COMMAND` and `RECORD_SAID_COMMAND` constants that built the entries. The parse assumes the command ends with the name. If an argument is ever appended, the `init` message changes silently. Return the constants directly.
 
 Reviewer: haiku-xhigh
 
-### [NOTE] Diff-only review: no line-level slips found in the changed hunks
+### [NOTE] Recorded words reach the terminal with control characters intact
 
-I read each changed hunk for wrong variables, inverted conditions, misnamed calls and test/body mismatches and found none that I could confirm from the text shown. Items I could not check without the surrounding files include whether `OperationName.SAID.cli_name`, `recent_lines`, `fresh_user_entries` and the `Transaction` helpers exist with the signatures used, and whether `DialogSection` and `AttachedSaid.shown` are referenced consistently across modules. A file-level read is needed before relying on this PASS.
+`one_line` and `wrapped` pass control characters through unchanged, and `render/said.py` prints the recorded words through them. Pasted text can carry escape sequences, which then reach the user's terminal from `amoeba said`. The existing message renderers use the same helpers, so the gap predates this slice. The new source is the user's own paste. Strip control characters other than newline once, in these helpers, so every renderer gets the fix.
+
+Reviewer: haiku-xhigh
+
+### [NOTE] Typed prompts are stored verbatim for up to `said_keep_days`
+
+Every prompt the user types in any Claude Code session on the machine is written to the hub store as-is. That includes anything pasted, such as a token. It is readable by any joined machine through `said --session` and by agents through the MCP tool. Retention is `said_keep_days`, 30 in the starter config (`src/amoeba/config/starter_config.yaml:13`), with a cap of 3650 (`user_config.py:100`). The design records this as a decision (D5, D11). I am raising it so the Project Manager sees the exposure: nothing redacts secrets, and the cap allows ten years. Consider a lower cap, or a note in `docs/config-contract.md` about pasted secrets.
+
+Reviewer: haiku-xhigh
+
+### [NOTE] A real-process test with a 10-second wait runs in the default tier
+
+The test spawns the installed `amoeba` script, waits up to 40 seconds, and parses `/bin/ps` output with an `etime` column. It is not marked slow or live, so it runs on every test pass, and its timing depends on the host's process table. The rest of the child tests drive the child with `FakeClock`. Keep the test, but mark it slow or move it to a tier that runs deliberately.
+
+Reviewer: haiku-xhigh
+
+### [NOTE] `pm_requests.py` is over the file-size guideline and serves two consumers
+
+The file is 324 lines against the roughly 300-line guideline. `fresh_user_entries`, `UserEntry` and `_written_at` (lines 255–323) are used only by `record-said`. The stand-in uses the rest. Moving those three into their own module would keep both halves under the guideline and leave the stand-in reader's import surface unchanged.
+
+Reviewer: haiku-xhigh
+
+### [NOTE] `DOOR_VERSION` bumped to 7 and `STEP_CALLS` count pinned to 19
+
+The version bump and the pinned test tuple (`tests/wire/test_times.py`) agree. No defect found.
 
 Reviewer: haiku
 
 ### Run Digest
 
-- Response length: 7105 chars
+- Response length: 8156 chars
 - Response is newline-free: no
 - Tool calls made: not offered
 - Tool calls failed: not computed
@@ -230,10 +250,10 @@ Reviewer: haiku
 - Settings sources: not computed
 - Reasoning characters: not computed
 - Effort: backend default
-- Turns: 29
-- Tokens — prompt / cached / cache write / completion / reasoning: 3610719 / 3189847 / 420840 / 88759 / not computed
-- Duration: 401.9 s
-- Cost: $0.94
+- Turns: 35
+- Tokens — prompt / cached / cache write / completion / reasoning: 5337559 / 4877547 / 459968 / 105475 / not computed
+- Duration: 487.2 s
+- Cost: $1.10
 - `## Summary` located: not computed
 - `## Findings` located: not computed
 - Finding-shaped matches — whole response: not computed
