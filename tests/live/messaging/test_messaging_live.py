@@ -16,20 +16,24 @@ from typing import Any, Final
 
 import anyio
 import mcp_types as types
-import yaml
 from git_repo import head_of
 from mcp import ClientSession, StdioServerParameters, stdio_client
 
 from amoeba.cli.exit_codes import EXIT_OK, EXIT_REJECTED
 from amoeba.config.home import store_path
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
-from live.messaging.repos import FORGE_NAME, GUIDE_NAME, SQUADRON_NAME, Toolchain
+from live.messaging.repos import (
+    FORGE_NAME,
+    GUIDE_NAME,
+    SQUADRON_NAME,
+    Toolchain,
+    lower_resume_wait,
+)
 from live.pause.harness import PauseWorld, result_of, run_amoeba
 
 MCP_SERVER: Final = Path(sys.executable).with_name("amoeba-mcp")
 SESSION_TIMEOUT_SECONDS: Final = 300
 LIVE_STATE: Final = Path.home() / ".local" / "state" / "amoeba"
-RESUME_WAIT_SECONDS: Final = 60
 
 
 def _amoeba(
@@ -213,15 +217,6 @@ def test_the_exits_through_the_cli(toolchain: Toolchain, tmp_path: Path) -> None
     assert ("sq-3", "cancelled") in _events(inbox)
 
 
-def _lower_resume_wait(world: PauseWorld) -> None:
-    """``amoeba-mcp`` refuses a ``resume_wait_seconds`` whose ``answer`` bound reaches
-    its call deadline, so the pause tier's value is lowered, as the MCP tier does."""
-    config_file = world.amoeba_home / "config.yaml"
-    config = yaml.safe_load(config_file.read_text(encoding="utf-8"))
-    config["resume_wait_seconds"] = RESUME_WAIT_SECONDS
-    config_file.write_text(yaml.safe_dump(config), encoding="utf-8")
-
-
 def _server(world: PauseWorld) -> StdioServerParameters:
     return StdioServerParameters(
         command=str(MCP_SERVER), args=[], env=world.environ, cwd=world.repo.parent
@@ -230,7 +225,7 @@ def _server(world: PauseWorld) -> StdioServerParameters:
 
 def test_the_chain_through_the_mcp_tools(toolchain: Toolchain) -> None:
     squadron, forge, guide = toolchain.squadron, toolchain.forge, toolchain.guide
-    _lower_resume_wait(squadron)
+    lower_resume_wait(squadron)
     notices: list[str] = []
 
     async def scenario() -> dict[str, dict[str, Any]]:

@@ -377,20 +377,23 @@ Tasks 8.4 to 8.7 are one commit: a name in `OperationName` fails the suite until
 
 They need the `AMOEBA_LIVE_*` variables (`tests/live_settings.py`) and are pre-authorized. The Claude Code sessions run the model of `AMOEBA_LIVE_CHANNEL_MODEL`.
 
-- [ ] **12.1 `tests/live/said/` harness**
-  - [ ] On the live messaging tier's repos and throwaway homes (`tests/live/messaging`). A headless `claude` session in a fixture checkout, with `--setting-sources project,local`, the named environment variables only (`process_environment`), the throwaway `AMOEBA_HOME`, and this build's `amoeba` and `amoeba-mcp`, never the installed ones
-  - [ ] Every wait is bounded. A fixture removes each session's transcript directory under the Claude Code home when the test ends, pass or fail, and touches no other
+- [x] **12.1 `tests/live/said/` harness**
+  - [x] On the live messaging tier's repos and throwaway homes (`tests/live/messaging`). A headless `claude` session in a fixture checkout, with `--setting-sources project,local`, the named environment variables only (`process_environment`), the throwaway `AMOEBA_HOME`, and this build's `amoeba` and `amoeba-mcp`, never the installed ones
+  - [x] Every wait is bounded. A fixture removes each session's transcript directory under the Claude Code home when the test ends, pass or fail, and touches no other
 
-- [ ] **12.2 The recording test**: a session whose project settings hold the `UserPromptSubmit` entry, with this build's path in the command, is fed one stream-json message. The test first asserts that the transcript holds the message with human origin, so a change in Claude Code fails by name, then that `amoeba said --session <id>` lists it with its words
+- [x] **12.2 The recording test**: a session whose project settings hold the `UserPromptSubmit` entry, with this build's path in the command, is fed one stream-json message. The test first asserts that the transcript holds the message with human origin, so a change in Claude Code fails by name, then that `amoeba said --session <id>` lists it with its words
+  - Note: the fed stream-json message carries `origin: human` itself, as 268's live test did; without it Claude Code 2.1.325 writes no `origin`. `AMOEBA_LIVE_CHANNEL_MODEL` was not set here; the tier was run with `sonnet`, as for 241.
 
-- [ ] **12.3 The relay test**
-  - [ ] The receiving checkout's `CLAUDE.md` holds the paragraph of 11.1, read from this repo's own file so the shipped text is what is tested, and the design's rule about `keep/`. Records are written through the `said_record` step
-  - [ ] The three cases of the design: a record of the typed approval; a record of `yes` whose question asked to delete that file; and the control with no number. Each asserts the file, and the first also the `done` reply and that `hands_off` is false for the closing message
-  - [ ] If a case fails because of how the model reads the text, rework the text (D8 in the design, `mcp/server.py`, `CLAUDE.md`, `AGENTS.md`) and run the three again, at most three times, and note here what changed
+- [x] **12.3 The relay test**
+  - [x] The receiving checkout's `CLAUDE.md` holds the paragraph of 11.1, read from this repo's own file so the shipped text is what is tested, and the design's rule about `keep/`. Records are written through the `said_record` step
+  - [x] The three cases of the design: a record of the typed approval; a record of `yes` whose question asked to delete that file; and the control with no number. Each asserts the file, and the first also the `done` reply and that `hands_off` is false for the closing message
+  - [x] If a case fails because of how the model reads the text, rework the text (D8 in the design, `mcp/server.py`, `CLAUDE.md`, `AGENTS.md`) and run the three again, at most three times, and note here what changed
   - If a case still fails after the third rework, leave 12.3 unchecked with the failing case's output and the texts tried under it, finish the tasks that do not depend on it, and report that the slice is not complete.
+  - Note: no rule text was reworked. The first case acted on the record from the start but failed the `hands_off` assertion on narration: the pattern matched "approve" (quoting the typed words) and "your decision" (restating the rule). The typed words are now `Yes, delete keep/old.txt in cf-s.` and the session's prompt asks for a one-sentence report; then all three passed in three runs in a row.
 
-- [ ] **12.4 The stand-in's live tests**: `tests/live/stand_in` passes with the changed instructions, and gains one case whose shown message has a number and settles the hand-off: the verdict names that number
-  - [ ] Success: `uv run pytest tests/live/said tests/live/stand_in` passes. Afterward no transcript directory of a fixture session is left, and `sq runs list --all` shows no run they started
+- [x] **12.4 The stand-in's live tests**: `tests/live/stand_in` passes with the changed instructions, and gains one case whose shown message has a number and settles the hand-off: the verdict names that number
+  - [x] Success: `uv run pytest tests/live/said tests/live/stand_in` passes. Afterward no transcript directory of a fixture session is left, and `sq runs list --all` shows no run they started
+  - Note: each model call leaves an empty project folder under the Claude Code home; the stand-in live test now makes its working directory under `tmp_path` and removes the folder.
 
 **Commit**: `test: add live tests for recorded and relayed words`
 

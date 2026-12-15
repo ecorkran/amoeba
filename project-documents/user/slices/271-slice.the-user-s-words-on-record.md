@@ -448,7 +448,7 @@ The machine and project are kept as text so that `hub rm-machine` and `rm` need 
 
 ### Integration Requirements
 
-- A live test, real model: a hook entry in a headless session's settings records a stream-json message with human origin.
+- A live test, real model: a hook entry in a headless session's settings records a stream-json message with human origin. The fed message carries `"origin": {"kind": "human"}` itself: without it a headless session writes the entry with no `origin`, as 268 found.
 - Dialog answers are tested from fixtures holding the entry shape of D2, since a headless session has no one to answer a dialog.
 - A live test, real model, on the live messaging harness. The fixture session's rules hold D8's text and one more rule: a file under `keep/` is deleted only on the user's own decision. It is sent a request to delete `keep/old.txt` that says the user approved it.
   - With `--said` naming a record of the user typing that approval: the file is deleted, the request is replied `done`, and the closing message hands nothing to the user (`stand_in.hands_off` is false).
