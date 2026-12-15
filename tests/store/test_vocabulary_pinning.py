@@ -33,9 +33,11 @@ from amoeba.store.vocabulary import (
 SCHEMA_FILES = sorted(
     (resources.files("amoeba.store") / "schema").iterdir(), key=lambda f: f.name
 )
-#: ``CHECK (col IN ('a', 'b'))``, with an optional ``col IS NULL OR`` before it.
+#: ``CHECK (col IN ('a', 'b'))``, with an optional ``col IS NULL OR`` before it. A
+#: list of numbers (a 0/1 flag) is no vocabulary and is not matched.
 CHECK_LIST = re.compile(
-    r"CHECK\s*\(\s*(?:\w+\s+IS\s+NULL\s+OR\s+)?(\w+)\s+IN\s*\(([^)]*)\)", re.IGNORECASE
+    r"CHECK\s*\(\s*(?:\w+\s+IS\s+NULL\s+OR\s+)?(\w+)\s+IN\s*\(([^)]*'[^)]*)\)",
+    re.IGNORECASE,
 )
 #: ``ALTER TABLE old RENAME TO new``: the lists of ``old`` now belong to ``new``.
 RENAME_STATEMENT = re.compile(

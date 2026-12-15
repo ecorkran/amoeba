@@ -176,6 +176,8 @@ def test_every_member_has_exactly_the_membership_it_had(
     assert len(pairs) == len(PAIRS)
     after = _counts(connection)
     assert after.pop("memberships") == before["members"]
+    # Added by migration 018, empty.
+    assert after.pop("said_records") == 0
     assert after == before
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
 

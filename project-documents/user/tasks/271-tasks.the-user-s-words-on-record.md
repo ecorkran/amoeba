@@ -84,34 +84,34 @@ Code facts checked on 20261214 (the tasks rely on them). Source paths are under 
 
 ## 2. The records in the store (D5, Database / Storage Schema; effort 3)
 
-- [ ] **2.1 Migration `018` and the table lists**
-  - [ ] `store/schema/018_said_records.sql`: the DDL of the design as written. `store/migrations.py`: `EXPECTED_SCHEMA_VERSION` 18
-  - [ ] `store/adoption.py`: `("said_records", TableKind.RECORD)` in `STORE_TABLES`, after `message_rejections`
-  - [ ] `docs/store-contract.md`: a `said_records` section, the two new `messages` columns, and each column under its reason in "Why each column exists" (`said_records` columns as **record**, its `owner_id` as **ownership**, the two on `messages` as **messages**); the same in `tests/store/test_schema_holds_no_mirrored_state.py`. Its counts too: `018` in the list of migrations and 18 as the highest number (Migrations), and fourteen record tables and fifteen that carry `owner_id` (the `owner_id` section)
-  - [ ] Counts and pins: `test_store_tables.py` (23 tables, fourteen record tables), `test_contract_docs.py` (23), `tests/store/seed_all.py` (one `said_records` row), the `TABLES` lists of `tests/store/test_schema.py` and `schema_11.py`, and `test_acting_machine.py`
+- [x] **2.1 Migration `018` and the table lists**
+  - [x] `store/schema/018_said_records.sql`: the DDL of the design as written. `store/migrations.py`: `EXPECTED_SCHEMA_VERSION` 18
+  - [x] `store/adoption.py`: `("said_records", TableKind.RECORD)` in `STORE_TABLES`, after `message_rejections`
+  - [x] `docs/store-contract.md`: a `said_records` section, the two new `messages` columns, and each column under its reason in "Why each column exists" (`said_records` columns as **record**, its `owner_id` as **ownership**, the two on `messages` as **messages**); the same in `tests/store/test_schema_holds_no_mirrored_state.py`. Its counts too: `018` in the list of migrations and 18 as the highest number (Migrations), and fourteen record tables and fifteen that carry `owner_id` (the `owner_id` section)
+  - [x] Counts and pins: `test_store_tables.py` (23 tables, fourteen record tables), `test_contract_docs.py` (23), `tests/store/seed_all.py` (one `said_records` row), the `TABLES` lists of `tests/store/test_schema.py` and `schema_11.py`, and `test_acting_machine.py`
 
-- [ ] **2.2 Migration tests** (`tests/store/test_migration_018.py`)
-  - [ ] The schema-17 store migrates to 18: every other table's rows unchanged, the two `messages` columns null, `foreign_key_check` empty
-  - [ ] An insert into `said_records` with no `owner_id` is refused by `said_records_owner_required`
-  - [ ] A hub with a schema-17 store starts, with a backup for version 17 under `pre-migration/`, as `tests/hub/test_schema_16_start.py` does for 16
+- [x] **2.2 Migration tests** (`tests/store/test_migration_018.py`)
+  - [x] The schema-17 store migrates to 18: every other table's rows unchanged, the two `messages` columns null, `foreign_key_check` empty
+  - [x] An insert into `said_records` with no `owner_id` is refused by `said_records_owner_required`
+  - [x] A hub with a schema-17 store starts, with a backup for version 17 under `pre-migration/`, as `tests/hub/test_schema_16_start.py` does for 16
 
-- [ ] **2.3 `store/sql_said.py` and `store/said.py`**
-  - [ ] `SaidRecord`, a frozen dataclass: every column but the owner, times as datetimes
-  - [ ] `record_said(...) -> int`: the number of the row for this session and entry `uuid` when there is one, otherwise insert it and return its number. Look first, then insert, so a repeat uses no number. The machine name is `acting_machine_name(transaction)` (`store/machines.py`), the owner is that of `transaction.acting("said_records")`, and `expires_at` is passed in
-  - [ ] `delete_expired_said(transaction, now)`: deletes every row whose `expires_at` is at or before `now`
-  - [ ] `get_said(transaction, number, now)`; `said_of_session(transaction, session_id, now, limit)`; `said_at_place(transaction, machine, project_id, now, limit)`; both lists newest first. Each treats a row whose `expires_at` is not after `now` as not there
-  - [ ] `highest_said_number(transaction)`: from `sqlite_sequence`, 0 when there is no row
+- [x] **2.3 `store/sql_said.py` and `store/said.py`**
+  - [x] `SaidRecord`, a frozen dataclass: every column but the owner, times as datetimes
+  - [x] `record_said(...) -> int`: the number of the row for this session and entry `uuid` when there is one, otherwise insert it and return its number. Look first, then insert, so a repeat uses no number. The machine name is `acting_machine_name(transaction)` (`store/machines.py`), the owner is that of `transaction.acting("said_records")`, and `expires_at` is passed in
+  - [x] `delete_expired_said(transaction, now)`: deletes every row whose `expires_at` is at or before `now`
+  - [x] `get_said(transaction, number, now)`; `said_of_session(transaction, session_id, now, limit)`; `said_at_place(transaction, machine, project_id, now, limit)`; both lists newest first. Each treats a row whose `expires_at` is not after `now` as not there
+  - [x] `highest_said_number(transaction)`: from `sqlite_sequence`, 0 when there is no row
 
-- [ ] **2.4 Store tests** (`tests/store/test_said.py`)
-  - [ ] The same entry twice: one row, the same number, and the next new entry gets the next number. The same `uuid` in another session is another record
-  - [ ] An expired row that was not swept is not returned by any read; `delete_expired_said` deletes it and leaves one that expires a second later
-  - [ ] After the newest row is deleted, `highest_said_number` is unchanged and the next insert gets a higher number
-  - [ ] The two lists: newest first, the limit, another machine's and another project's rows left out, a row with a null project in neither place list
+- [x] **2.4 Store tests** (`tests/store/test_said.py`)
+  - [x] The same entry twice: one row, the same number, and the next new entry gets the next number. The same `uuid` in another session is another record
+  - [x] An expired row that was not swept is not returned by any read; `delete_expired_said` deletes it and leaves one that expires a second later
+  - [x] After the newest row is deleted, `highest_said_number` is unchanged and the next insert gets a higher number
+  - [x] The two lists: newest first, the limit, another machine's and another project's rows left out, a row with a null project in neither place list
 
-- [ ] **2.5 Adoption renames the machine in the records**
-  - [ ] `hub/adoption_load.py` `_prepare`: after `RENAME_LOCAL_MACHINE`, set `said_records.machine` to the calling machine's name where it is `LOCAL_MACHINE_NAME`. The statement is a constant in `store/adoption.py`
-  - [ ] `tests/hub/test_adopt.py`: after an adoption the hub holds the laptop's record with the same number, words and expiry, under the machine's hub name. `tests/hub/test_hub_empty.py`: the table is emptied, and a record written afterward gets a number above the old ones
-  - [ ] Success: checks pass
+- [x] **2.5 Adoption renames the machine in the records**
+  - [x] `hub/adoption_load.py` `_prepare`: after `RENAME_LOCAL_MACHINE`, set `said_records.machine` to the calling machine's name where it is `LOCAL_MACHINE_NAME`. The statement is a constant in `store/adoption.py`
+  - [x] `tests/hub/test_adopt.py`: after an adoption the hub holds the laptop's record with the same number, words and expiry, under the machine's hub name. `tests/hub/test_hub_empty.py`: the table is emptied, and a record written afterward gets a number above the old ones
+  - [x] Success: checks pass
 
 **Commit**: `feat: add the store of the user's words`
 

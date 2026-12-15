@@ -134,6 +134,7 @@ TABLES: Final = (
     "programs",
     "questions",
     "releases",
+    "said_records",
     "schema_meta",
     "sessions",
     "standing_answers",

@@ -21,7 +21,11 @@ from amoeba.client.client_file import load_client_file
 from amoeba.hub.adoption import adoption_paths
 from amoeba.store.adoption import RECORD_TABLES
 from amoeba.store.machine_runs import put_machine_runs
-from amoeba.store.machines import hash_token, machine_for_token
+from amoeba.store.machines import (
+    LOCAL_MACHINE_NAME,
+    hash_token,
+    machine_for_token,
+)
 from amoeba.store.set_aside import closed_mark_address
 from hub.adopt_support import (
     LAPTOP_MACHINE,
@@ -201,3 +205,21 @@ def test_leave_after_an_adoption_puts_the_machine_back_on_its_own_store(
         code, document, _err = adopt_json(capsys, second)
         assert code == EXIT_OK, document
         assert hub_counts(second) == laptop
+
+
+def test_the_laptops_record_of_the_users_words_arrives_under_the_hubs_name(
+    home: LaptopHome, hub: InProcessHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    columns = (
+        "SELECT id, session_id, entry_uuid, text, question, expires_at, machine "
+        "FROM said_records"
+    )
+    # The seeded laptop holds one record.
+    with closing(sqlite3.connect(home.store_path)) as connection:
+        [held] = connection.execute(columns).fetchall()
+    assert held[-1] == LOCAL_MACHINE_NAME
+
+    code, document, _err = adopt_json(capsys, hub)
+
+    assert code == EXIT_OK, document
+    assert _hub_rows(hub, columns) == [(*held[:-1], LAPTOP_MACHINE)]

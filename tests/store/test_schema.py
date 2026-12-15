@@ -45,6 +45,7 @@ TABLES = {
     "checkouts",
     "machine_runs",
     "adoption",
+    "said_records",
 }
 
 

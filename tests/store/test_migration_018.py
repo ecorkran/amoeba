@@ -9,7 +9,11 @@ from pathlib import Path
 
 import pytest
 
-from amoeba.store.migrations import read_schema_version
+from amoeba.store.migrations import (
+    EXPECTED_SCHEMA_VERSION,
+    migrate,
+    read_schema_version,
+)
 from store.schema_17 import SCHEMA_SEVENTEEN, build_schema_17_store
 
 
@@ -27,3 +31,44 @@ def test_the_fixture_is_a_sound_schema_17_store(
 ) -> None:
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
     assert read_schema_version(connection) == SCHEMA_SEVENTEEN
+
+
+def _tables(connection: sqlite3.Connection) -> list[str]:
+    rows = connection.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name"
+    ).fetchall()
+    return [row[0] for row in rows]
+
+
+def _rows(connection: sqlite3.Connection, table: str) -> list[tuple[object, ...]]:
+    # The table name comes from the fixture's own schema.
+    return connection.execute(f"SELECT * FROM {table} ORDER BY rowid").fetchall()  # noqa: S608
+
+
+def test_it_only_adds(connection: sqlite3.Connection) -> None:
+    kept = [name for name in _tables(connection) if name != "schema_meta"]
+    before = {table: _rows(connection, table) for table in kept}
+
+    assert migrate(connection) == EXPECTED_SCHEMA_VERSION
+
+    for table in kept:
+        after = _rows(connection, table)
+        if table == "messages":
+            assert all(row[-2:] == (None, None) for row in after)
+            after = [row[:-2] for row in after]
+        if table == "sqlite_sequence":
+            continue
+        assert after == before[table], table
+    assert _rows(connection, "said_records") == []
+    assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
+
+
+def test_a_record_with_no_owner_is_refused(connection: sqlite3.Connection) -> None:
+    migrate(connection)
+
+    with pytest.raises(sqlite3.IntegrityError, match="said_records: owner_id"):
+        connection.execute(
+            "INSERT INTO said_records (session_id, entry_uuid, machine, directory, "
+            "text, text_cut, question_cut, written_at, expires_at) "
+            "VALUES ('s', 'u', 'm', '/d', 'words', 0, 0, 'now', 'later')"
+        )
