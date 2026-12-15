@@ -70,6 +70,7 @@ Code facts checked on 20261214 (the tasks rely on them). Source paths are under 
 ## 1. Test infrastructure (effort 2)
 
 - [x] **1.1 Confirm the number.** `ls src/amoeba/store/schema`: the last file is `017_memberships.sql`. If `018` is taken, use the next number everywhere the design names it, and update the design
+  - Note (2.1): `test_vocabulary_pinning.py` now passes over a numeric `CHECK (x IN (0,1))` flag, so the DDL stays as the design has it. `record_said` takes a `NewSaid` value for the entry's fields
 
 - [x] **1.2 `tests/store/schema_17.py`**
   - [x] Modeled on `schema_16.py`: migrate with the migration list cut at 17, then insert rows by plain SQL: one program, two members with memberships, one request and one note with their deliveries
@@ -131,24 +132,24 @@ Code facts checked on 20261214 (the tasks rely on them). Source paths are under 
 
 ## 4. The step that writes a record (D3, D5; effort 3)
 
-- [ ] **4.1 Shared constants and the step's models**
-  - [ ] `operations/said_models.py`: `SAID_TEXT_MAX_CHARS` (4,000), `SAID_QUESTION_MAX_CHARS` (2,000), `SAID_LIST_LIMIT` (20), `SAID_NOTICE` (D8, word for word) and one pattern for a session id and an entry `uuid` (letters, digits and `-`, 1 to 64)
-  - [ ] `operations/steps/models_said.py`: the request and reply of API Contracts. `here` is `HereCaller | HereNotAProject`; the directory follows `is_session_directory`; the text and question are held to their limits. The request model, which is the one validated, sets `hide_input_in_errors`, so a refused document's error never quotes the words in the nested entry
-  - [ ] `SAID_RECORD = Step("said_record", ..., writes=True, keeps_result=False, needs_config=True)`. It is listed in the tables in 4.2, with its function
+- [x] **4.1 Shared constants and the step's models**
+  - [x] `operations/said_models.py`: `SAID_TEXT_MAX_CHARS` (4,000), `SAID_QUESTION_MAX_CHARS` (2,000), `SAID_LIST_LIMIT` (20), `SAID_NOTICE` (D8, word for word) and one pattern for a session id and an entry `uuid` (letters, digits and `-`, 1 to 64)
+  - [x] `operations/steps/models_said.py`: the request and reply of API Contracts. `here` is `HereCaller | HereNotAProject`; the directory follows `is_session_directory`; the text and question are held to their limits. The request model, which is the one validated, sets `hide_input_in_errors`, so a refused document's error never quotes the words in the nested entry
+  - [x] `SAID_RECORD = Step("said_record", ..., writes=True, keeps_result=False, needs_config=True)`. It is listed in the tables in 4.2, with its function
 
-- [ ] **4.2 `operations/steps/said.py`**
-  - [ ] `said_record`: `delete_expired_said`, then `record_said` with `context.now` and `now + said_keep_days`. A directory in no project stores a null project
-  - [ ] List the step: `STEP_MODELS`, `STEP_FUNCTIONS`, and its name in `STEP_CALLS` (`wire/protocol.py`), not in `WRITING_STEPS`. The tests that pin those tables change here: 19 steps in `tests/wire/test_protocol.py`, and a `said_record` document in `_step_documents()` of `tests/load/test_door_steps_load.py`, held to the bound that test asserts for every step
+- [x] **4.2 `operations/steps/said.py`**
+  - [x] `said_record`: `delete_expired_said`, then `record_said` with `context.now` and `now + said_keep_days`. A directory in no project stores a null project
+  - [x] List the step: `STEP_MODELS`, `STEP_FUNCTIONS`, and its name in `STEP_CALLS` (`wire/protocol.py`), not in `WRITING_STEPS`. The tests that pin those tables change here: 19 steps in `tests/wire/test_protocol.py`, and a `said_record` document in `_step_documents()` of `tests/load/test_door_steps_load.py`, held to the bound that test asserts for every step
 
-- [ ] **4.3 The hub's sweep**: `hub/calls.py` `_serve` calls `delete_expired_said(scope, clock())` beside `delete_expired` and `clear_expired_invites`
+- [x] **4.3 The hub's sweep**: `hub/calls.py` `_serve` calls `delete_expired_said(scope, clock())` beside `delete_expired` and `clear_expired_invites`
 
-- [ ] **4.4 Tests**
-  - [ ] `tests/operations/test_said_step.py`: a record holds what the design's table says, with the step's clock and the acting machine's name; a repeat returns the same number and writes nothing; a null project; changing `said_keep_days` leaves earlier records' expiry; an expired row is deleted by the next call; an entry whose text has 4,001 characters, and one whose question has 2,001, is refused, and the refusal holds neither
-  - [ ] `tests/hub/test_said_across_machines.py` (new, on the two-machine fixture): a record written through the door has the calling machine's name. A row past its time is gone after any other call from the other machine, a `session_tick` included. A refused document's text is in neither the hub's log nor the client's error
+- [x] **4.4 Tests**
+  - [x] `tests/operations/test_said_step.py`: a record holds what the design's table says, with the step's clock and the acting machine's name; a repeat returns the same number and writes nothing; a null project; changing `said_keep_days` leaves earlier records' expiry; an expired row is deleted by the next call; an entry whose text has 4,001 characters, and one whose question has 2,001, is refused, and the refusal holds neither
+  - [x] `tests/hub/test_said_across_machines.py` (new, on the two-machine fixture): a record written through the door has the calling machine's name. A row past its time is gone after any other call from the other machine, a `session_tick` included. A refused document's text is in neither the hub's log nor the client's error
 
-- [ ] **4.5 Load** (`tests/load`)
-  - [ ] `test_fifty_ticking_sessions_beside_the_sixteen_clients` (`test_door_load.py`, where the check that no tick is starved is): add clients that each call `said_record` with a new entry at the pace of the sixteen. The existing tick, gap and call bounds hold
-  - [ ] Success: checks pass
+- [x] **4.5 Load** (`tests/load`)
+  - [x] `test_fifty_ticking_sessions_beside_the_sixteen_clients` (`test_door_load.py`, where the check that no tick is starved is): add clients that each call `said_record` with a new entry at the pace of the sixteen. The existing tick, gap and call bounds hold
+  - [x] Success: checks pass
 
 **Commit**: `feat: add the said_record step and its expiry on the hub`
 

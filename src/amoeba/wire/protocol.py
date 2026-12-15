@@ -78,6 +78,7 @@ STEP_CALLS: Final[tuple[str, ...]] = (
     "wake_finish",
     "session_tick",
     "session_end",
+    "said_record",
 )
 #: The steps whose result is kept for a repeated call: the writing rows of
 #: ``STEP_MODELS``.

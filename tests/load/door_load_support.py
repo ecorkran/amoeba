@@ -31,6 +31,8 @@ from amoeba.wire.times import TICK_TIMES, DoorTimes
 SEEDED_ANSWERS = 500
 THREADS = 16
 READERS, WRITERS, SENDERS, INBOX_READERS = 5, 5, 3, 3
+#: Clients beside the sixteen that each record a user's entry (slice 271).
+RECORDERS = 3
 ROUNDS = 10
 MAX_CALL_SECONDS = 2.0
 SINGLE_THREAD_CALLS = 100
@@ -197,6 +199,37 @@ def sixteen_bodies(hub: FixtureHub, seqs: list[int]) -> list[Callable[[], list[f
         + [sender(n) for n in range(SENDERS)]
         + [inbox_reader() for _ in range(INBOX_READERS)]
     )
+
+
+def recorder_bodies(hub: FixtureHub) -> list[Callable[[], list[float]]]:
+    """``RECORDERS`` clients that each record a new entry every round, at the pace of
+    the sixteen (slice 271)."""
+
+    def recorder(name: str, number: int) -> Callable[[], list[float]]:
+        def run() -> list[float]:
+            client, cert = client_of(hub, name)
+            times: list[float] = []
+            for round_number in range(ROUNDS):
+                document = {
+                    "session_id": f"load-session-{number}",
+                    "here": {"project_id": CORE},
+                    "directory": "/work/core",
+                    "entry": {
+                        "entry_uuid": f"load-{number}-{round_number}",
+                        "text": "merge it now",
+                        "text_cut": False,
+                        "question": "shall I merge?",
+                        "question_cut": False,
+                    },
+                }
+                took, recorded = timed(client, cert, "said_record", document)
+                assert "number" in recorded, recorded
+                times.append(took)
+            return times
+
+        return run
+
+    return [recorder(FIRST if n % 2 else SECOND, n) for n in range(RECORDERS)]
 
 
 # --- ticking sessions (slice 263, 8.6) -------------------------------------------

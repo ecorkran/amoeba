@@ -298,6 +298,21 @@ def _step_documents() -> list[tuple[str, object]]:
         ),
         ("wake_set_pid", {"wake_id": WAKE_ID, "pid": 4242}),
         (
+            "said_record",
+            {
+                "session_id": "a" * 32,
+                "here": {"project_id": LINT},
+                "directory": "/alpha",
+                "entry": {
+                    "entry_uuid": "load-entry",
+                    "text": "merge it now",
+                    "text_cut": False,
+                    "question": "shall I merge?",
+                    "question_cut": False,
+                },
+            },
+        ),
+        (
             "wake_finish",
             {"wake_id": WAKE_ID, "outcome": "exited", "exit_code": 0, "detail": None},
         ),

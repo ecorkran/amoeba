@@ -36,6 +36,7 @@ from load.door_load_support import (
     SessionRun,
     client_of,
     live_session_rows,
+    recorder_bodies,
     seed_answers,
     seed_session_members,
     session_body,
@@ -155,9 +156,10 @@ def test_inbox_and_send_on_the_idle_hub_have_a_median_under_the_bound(
 
 def test_fifty_ticking_sessions_beside_the_sixteen_clients(tmp_path: Path) -> None:
     """Slice 263, 8.6: 50 sessions on 10 members each tick every 0.5 s for 20 s while
-    the sixteen clients run. Every tick is answered within ``MAX_TICK_SECONDS``, no
-    session goes ``MAX_GAP_SECONDS`` between replies, every row stays live, and the
-    sixteen clients keep 260's bound."""
+    the sixteen clients run, and beside them the clients that record a user's words
+    (slice 271). Every tick is answered within ``MAX_TICK_SECONDS``, no session goes
+    ``MAX_GAP_SECONDS`` between replies, every row stays live, and the sixteen clients
+    and the recorders keep 260's bound."""
     with two_machine_hub(tmp_path) as hub:
         hub.stop()
         seqs: list[int] = []
@@ -175,7 +177,7 @@ def test_fifty_ticking_sessions_beside_the_sixteen_clients(tmp_path: Path) -> No
         runs = [SessionRun() for _ in range(SESSIONS)]
         threads = [
             threading.Thread(target=worker, args=(body, seconds, errors))
-            for body in sixteen_bodies(hub, seqs)
+            for body in sixteen_bodies(hub, seqs) + recorder_bodies(hub)
         ] + [
             threading.Thread(
                 target=worker, args=(session_body(hub, n, run, stop_at), [], errors)

@@ -35,6 +35,7 @@ from amoeba.store.machines import (
     machine_name,
     touch_machine,
 )
+from amoeba.store.said import delete_expired_said
 from amoeba.store.store import Store, Transaction
 from amoeba.wire.protocol import (
     ADOPT_BEGIN_CALL,
@@ -326,6 +327,7 @@ def _serve(  # noqa: PLR0913 - one call's parts
             return refuser.refuse(code, message, label), True
         delete_expired(scope, clock(), CALL_RESULT_LIFETIME_SECONDS)
         clear_expired_invites(scope, clock())
+        delete_expired_said(scope, clock())
         if _writes(request.name):
             repeated = _kept_reply(
                 scope, machine, request, checked, request_hash, refuser, label
