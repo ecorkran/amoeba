@@ -4,6 +4,7 @@ read on the other machine."""
 
 from __future__ import annotations
 
+import json
 import os
 import sqlite3
 from collections.abc import Iterator
@@ -20,7 +21,7 @@ from cf_fixtures import (
     write_fake_cf,
 )
 from cli.record_said_support import SESSION, FakeClock, failures
-from hub_fixture import FIRST, SECOND, FixtureHub, two_machine_hub
+from hub_fixture import FIRST, SECOND, ClientHome, FixtureHub, two_machine_hub
 from transcript_entries import pm_prompt, write_transcript
 
 from amoeba.cli.exit_codes import EXIT_OK
@@ -249,3 +250,33 @@ def test_the_bare_list_is_the_calling_machines_for_the_callers_project(
     assert "words of entry-here" in out
     assert "entry-first" not in out
     assert "entry-elsewhere" not in out
+
+
+def _run(client: ClientHome, where: Path, *args: str) -> str:
+    done = client.run_in(where, *args)
+    assert done.code == 0, done.err + done.out
+    return done.out
+
+
+def test_a_request_sent_with_said_shows_the_words_in_the_other_machines_inbox(
+    hub: FixtureHub,
+) -> None:
+    alpha, beta = hub.clients[FIRST], hub.clients[SECOND]
+    sender = alpha.clone("sender", "https://github.com/org/sender", "cf-sender")
+    asked = beta.clone("asked", "https://github.com/org/asked", "cf-asked", "asked")
+    _run(alpha, sender, "add")
+    _run(beta, asked, "add")
+    number = _record_from(hub, FIRST, "entry-1", "cf-sender")
+
+    _run(
+        alpha, sender, "send", "--id", "ask-1", "--to", "asked", "--subject", "s",
+        "--body", "b", "--said", str(number),
+    )  # fmt: skip
+
+    (request,) = json.loads(_run(beta, asked, "inbox", "-j"))["requests"]
+    assert request["said"]["state"] == "shown"
+    assert request["said"]["record"]["text"] == "words of entry-1"
+    assert request["said"]["record"]["machine"] == FIRST
+    shown = _run(beta, asked, "inbox")
+    assert f"from record {number} " in shown
+    assert '"words of entry-1"' in shown

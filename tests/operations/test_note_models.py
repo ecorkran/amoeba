@@ -151,6 +151,7 @@ def test_a_direct_note_view_carries_every_field_with_a_null_program() -> None:
         "subject": "a subject",
         "body": "a body",
         "created_at": CREATED,
+        "said": None,
     }
 
 

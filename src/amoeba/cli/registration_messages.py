@@ -71,6 +71,12 @@ def register_messages(commands: Any, json_parent: argparse.ArgumentParser) -> No
         help="read the body from FILE, or from stdin when FILE is -",
     )
     send.add_argument("--parent", metavar="ID", help="the request this one serves")
+    send.add_argument(
+        "--said",
+        type=int,
+        metavar="NUMBER",
+        help="the record of the user's words the message relays (see amoeba said)",
+    )
     _add_member(send)
     inbox = _command(
         commands,
@@ -137,6 +143,7 @@ def send_document(
         body=body,
         parent=arguments.parent,
         member=arguments.member,
+        said=arguments.said,
     )
 
 

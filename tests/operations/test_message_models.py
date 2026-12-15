@@ -228,6 +228,7 @@ def test_a_request_view_carries_every_field_and_the_stored_state(
         "accepted_at": None,
         "state_changed_at": NOW,
         "expires_at": NOW + TTL,
+        "said": None,
     }
 
 

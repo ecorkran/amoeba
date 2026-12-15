@@ -47,7 +47,9 @@ def deps(tmp_path: Path, clock: SettableClock) -> Deps:
     return message_deps(tmp_path, clock)
 
 
-def _record(store: Store, clock: SettableClock, entry: str = "entry-1") -> int:
+def record_the_users_words(
+    store: Store, clock: SettableClock, entry: str = "entry-1"
+) -> int:
     new = NewSaid(
         session_id="s1",
         entry_uuid=entry,
@@ -73,7 +75,7 @@ def _named(store: Store, message_id: str) -> tuple[int | None, str | None]:
 def test_a_message_stores_the_number_and_the_records_entry(
     store: Store, deps: Deps, clock: SettableClock, kind: str
 ) -> None:
-    number = _record(store, clock)
+    number = record_the_users_words(store, clock)
 
     sent = SENDERS[kind](store, deps, "m1", said=number)
 
@@ -91,11 +93,11 @@ def test_a_message_that_names_no_record_stores_neither(
 
 
 def _never_given(store: Store, clock: SettableClock) -> int:
-    return _record(store, clock) + 1
+    return record_the_users_words(store, clock) + 1
 
 
 def _unswept_expired(store: Store, clock: SettableClock) -> int:
-    number = _record(store, clock)
+    number = record_the_users_words(store, clock)
     clock.now += KEPT
     return number
 
@@ -138,7 +140,7 @@ def test_a_record_that_is_not_there_refuses_the_send_and_drops_nothing(
 def test_a_retry_is_unchanged_even_after_the_record_expired(
     store: Store, deps: Deps, clock: SettableClock, kind: str
 ) -> None:
-    number = _record(store, clock)
+    number = record_the_users_words(store, clock)
     SENDERS[kind](store, deps, "m1", said=number)
     clock.now += KEPT
     with store.write() as transaction:
@@ -154,9 +156,13 @@ def test_a_retry_is_unchanged_even_after_the_record_expired(
 def test_the_same_id_with_another_record_or_none_is_reused(
     store: Store, deps: Deps, clock: SettableClock, kind: str, other: str | None
 ) -> None:
-    number = _record(store, clock)
+    number = record_the_users_words(store, clock)
     SENDERS[kind](store, deps, "m1", said=number)
-    fields = {} if other is None else {"said": _record(store, clock, "entry-2")}
+    fields = (
+        {}
+        if other is None
+        else {"said": record_the_users_words(store, clock, "entry-2")}
+    )
 
     again = SENDERS[kind](store, deps, "m1", **fields)
 

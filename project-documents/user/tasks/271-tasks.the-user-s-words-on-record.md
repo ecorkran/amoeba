@@ -307,24 +307,25 @@ Tasks 8.4 to 8.7 are one commit: a name in `OperationName` fails the suite until
 
 **Commit**: `feat: let a request or note name a record`
 
-- [ ] **9.4 The views**
-  - [ ] `operations/said_models.py`: the value D6 gives for a view: the number, the word `shown` or `expired`, `SAID_NOTICE`, and the record's words, flags, question, machine, project, directory and time, or null
-  - [ ] `attached_said(transaction, message, now)` in `operations/said.py`: null for a message that names none; `expired` when the record is gone, is past its time, or has another entry `uuid`
-  - [ ] `RequestView.said` and `NoteView.said`; both `from_message` take the value, `None` by default. `inbox.py`, `sent_result` in `send_write.py` (which `send_note.py` uses), `reply.py` and `cancel.py` each pass it. `sent_result` takes the transaction for this
-  - [ ] `wire/times.py`: `DOOR_VERSION` 7, with the pin in `tests/wire/test_times.py`. It is raised here because the views are inside existing results (D10)
+- [x] **9.4 The views**
+  - [x] `operations/said_models.py`: the value D6 gives for a view: the number, the word `shown` or `expired`, `SAID_NOTICE`, and the record's words, flags, question, machine, project, directory and time, or null
+  - [x] `attached_said(transaction, message, now)` in `operations/said.py`: null for a message that names none; `expired` when the record is gone, is past its time, or has another entry `uuid`
+  - [x] `RequestView.said` and `NoteView.said`; both `from_message` take the value, `None` by default. `inbox.py`, `sent_result` in `send_write.py` (which `send_note.py` uses), `reply.py` and `cancel.py` each pass it. `sent_result` takes the transaction for this
+  - [x] `wire/times.py`: `DOOR_VERSION` 7, with the pin in `tests/wire/test_times.py`. It is raised here because the views are inside existing results (D10)
 
-- [ ] **9.5 The doors**
-  - [ ] `--said NUMBER` on `send` in `cli/registration_messages.py`. `reply` and `cancel` take none
-  - [ ] `cli/render/messages.py`: D6's block under a request and under a note, with no question lines when the question is null, and one line naming the number when it is expired. A line cut to the width is whole in the command the block names
-  - [ ] The `send` and `inbox` tool descriptions (`mcp/message_tools.py`) say what `said` is
-  - [ ] `docs/cli-contract.md`: the flag, and `said` in both view descriptions. `docs/mcp-server.md`: the `send` and `inbox` rows
+- [x] **9.5 The doors**
+  - [x] `--said NUMBER` on `send` in `cli/registration_messages.py`. `reply` and `cancel` take none
+  - [x] `cli/render/messages.py`: D6's block under a request and under a note, with no question lines when the question is null, and one line naming the number when it is expired. A line cut to the width is whole in the command the block names
+  - [x] The `send` and `inbox` tool descriptions (`mcp/message_tools.py`) say what `said` is
+  - [x] `docs/cli-contract.md`: the flag, and `said` in both view descriptions. `docs/mcp-server.md`: the `send` and `inbox` rows
 
-- [ ] **9.6 Tests of the views and the doors**
-  - [ ] `tests/operations/test_send_said.py`: the view, for a request and a note, in the results of `send`, `inbox`, `reply` and `cancel` that can hold one
-  - [ ] The record expires after the send, and a record that now has another entry `uuid` under the same number: `inbox` shows `expired` and never the other record's words
-  - [ ] `tests/hub/test_said_across_machines.py`: a request sent with `--said` from one machine shows the words in the other's `inbox`. A client at door version 6 is refused with both versions and the upgrade command (extend `tests/hub/test_access.py` or `test_call.py` only if they do not already cover a client one version behind)
-  - [ ] The render tests for both kinds: shown, shown for a first message (no question lines in the `inbox` block), and expired. The new key in `test_message_models.py` and `test_note_models.py`
-  - [ ] Success: checks pass
+- [x] **9.6 Tests of the views and the doors**
+  - [x] `tests/operations/test_send_said.py`: the view, for a request and a note, in the results of `send`, `inbox`, `reply` and `cancel` that can hold one
+    - Note: the view tests are in `tests/operations/test_said_in_views.py`, beside the write's file, to keep both under 300 lines. The client-one-version-behind refusal is already covered by `tests/hub/test_call.py` (`behind=1`), so neither door test was extended.
+  - [x] The record expires after the send, and a record that now has another entry `uuid` under the same number: `inbox` shows `expired` and never the other record's words
+  - [x] `tests/hub/test_said_across_machines.py`: a request sent with `--said` from one machine shows the words in the other's `inbox`. A client at door version 6 is refused with both versions and the upgrade command (extend `tests/hub/test_access.py` or `test_call.py` only if they do not already cover a client one version behind)
+  - [x] The render tests for both kinds: shown, shown for a first message (no question lines in the `inbox` block), and expired. The new key in `test_message_models.py` and `test_note_models.py`
+  - [x] Success: checks pass
 
 **Commit**: `feat: show the user's words with a request or note`
 

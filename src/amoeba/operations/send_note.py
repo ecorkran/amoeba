@@ -74,7 +74,7 @@ def write_note(
             note = replace(note, said_id=said.id, said_entry_uuid=said.entry_uuid)
         make_room_for_note(transaction, sender)
         stored = insert_note(transaction, note, recipients, now)
-        return sent_result(SendOutcome.SENT, stored, now)
+        return sent_result(transaction, SendOutcome.SENT, stored, now)
 
 
 def _recipients(
@@ -136,4 +136,4 @@ def _resend(
         return reject_send(
             transaction, note.from_member, request, id_reused(request.id), now
         )
-    return sent_result(SendOutcome.UNCHANGED, existing, now)
+    return sent_result(transaction, SendOutcome.UNCHANGED, existing, now)

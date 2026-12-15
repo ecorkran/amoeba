@@ -113,6 +113,56 @@ class SaidRecordView(BaseModel):
         return cls.model_validate(record, from_attributes=True)
 
 
+class AttachedState(StrEnum):
+    """Whether the record a message names can still be shown."""
+
+    SHOWN = "shown"
+    #: Deleted, past its time, or its number now belongs to another entry.
+    EXPIRED = "expired"
+
+
+class AttachedRecord(BaseModel):
+    """What a message's view shows of the record it names (D6)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    text: str
+    text_cut: bool
+    #: The agent's text before the words; null when there was none.
+    question: str | None
+    question_cut: bool
+    machine: str
+    project_id: str | None
+    directory: str
+    written_at: datetime
+
+
+class AttachedSaid(BaseModel):
+    """``said`` in a request view and a note view (D6)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    number: int
+    state: AttachedState
+    notice: str = SAID_NOTICE
+    #: Null when the record is expired.
+    record: AttachedRecord | None
+
+    @classmethod
+    def shown(cls, record: SaidRecord) -> Self:
+        return cls(
+            number=record.id,
+            state=AttachedState.SHOWN,
+            record=AttachedRecord.model_validate(
+                {name: getattr(record, name) for name in AttachedRecord.model_fields}
+            ),
+        )
+
+    @classmethod
+    def expired(cls, number: int) -> Self:
+        return cls(number=number, state=AttachedState.EXPIRED, record=None)
+
+
 class SaidResult(BaseModel):
     """The result of ``said``. ``notice`` is set whenever words are shown."""
 

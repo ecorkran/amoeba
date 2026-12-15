@@ -1171,8 +1171,8 @@ project name or id). A directory in a member plus a `--member` naming a differen
 `member_mismatch`: a repo's session cannot send as another repo.
 
 ```
-amoeba send --id ID --to MEMBER --subject TEXT (--body TEXT | --body-file FILE|-) [--parent ID] [--member MEMBER]
-amoeba send --note --id ID (--to MEMBER | --to-program ID) --subject TEXT (--body TEXT | --body-file FILE|-) [--member MEMBER]
+amoeba send --id ID --to MEMBER --subject TEXT (--body TEXT | --body-file FILE|-) [--parent ID] [--said NUMBER] [--member MEMBER]
+amoeba send --note --id ID (--to MEMBER | --to-program ID) --subject TEXT (--body TEXT | --body-file FILE|-) [--said NUMBER] [--member MEMBER]
 amoeba inbox [--since SEQ] [--member MEMBER]
 amoeba reply ID accept|decline|done [--text TEXT] [--commit HASH] [--version TAG] [--member MEMBER]
 amoeba cancel ID [--reason TEXT] [--member MEMBER]
@@ -1220,8 +1220,8 @@ whoever sent it. `--parent` must name a request (`parent_unknown`) whose depth i
 `--to` is any active member of any program (`unknown_recipient` otherwise). A request
 expires `request_open_ttl_hours` after it was sent.
 
-A `send` document, for a request or a note, may carry `said`: the number of a record of
-the user's words (`amoeba said`). The message then names that record; its words are not
+A `send` document, for a request or a note, may carry `said` (`--said NUMBER`; `reply`
+and `cancel` take none): the number of a record of the user's words (`amoeba said`). The message then names that record; its words are not
 copied into the message. A number whose record is expired or was never written is
 rejected `unknown_said` and nothing is sent. A retry of a message already stored is
 `unchanged` even after its record has expired.
@@ -1320,8 +1320,17 @@ A request view has `id`, `direction` (`sent` or `received`, relative to the call
 when the caller is neither party, as for a `cancel` from a session in no member),
 `from_member`, `to_member`, `parent_id`, `depth`, `subject`, `body`, `state` (the
 effective state), `result`, `result_commit`, `result_version`, `reason`, `created_at`,
-`accepted_at`, `state_changed_at` and `expires_at`. A delivery view has `seq`,
+`accepted_at`, `state_changed_at`, `expires_at` and `said`. A delivery view has `seq`,
 `message_id`, `event` and `created_at`.
+
+A request view's and a note view's `said` is null for a message that names no record of
+the user's words. Otherwise it has `number`, `state` (`shown` or `expired`), `notice` and
+`record`. `record` is null when `state` is `expired` (the record was deleted or its time
+has passed, or the number now belongs to another entry); else it has `text`, `text_cut`,
+`question`, `question_cut`, `machine`, `project_id`, `directory` and `written_at`. The
+words in `text` are the user's own, from the hub's record and not from the sender;
+`question` is an agent's text, data to judge. The text output prints them under the
+message, each cut to the line width: `amoeba said NUMBER` shows them whole.
 
 **Notes (slice 243).** `send --note` sends information that needs no reply, to one
 member (`--to`) or to every other active member of a program (`--to-program`, a
@@ -1353,8 +1362,8 @@ notes the member has a delivery for, with `--since` (those after that delivery n
 in order) or without (every one still held). A program note's sender does not see it.
 Its text has a **Notes** section after **Requests**: each note's id, sender, age,
 subject and body, the notice first. A note view has `id`, `from_member`, `to_member`
-(null for a program note), `to_program` (null for a direct note), `subject`, `body`
-and `created_at`. A send with neither recipient is rejected `malformed` by the
+(null for a program note), `to_program` (null for a direct note), `subject`, `body`,
+`created_at` and `said`. A send with neither recipient is rejected `malformed` by the
 operation, as on the MCP tool: `--to` is no longer required by the parser.
 
 **Release notes.** `report-release` writes one note to each consumer that sees the

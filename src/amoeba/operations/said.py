@@ -18,6 +18,7 @@ from amoeba.operations.reject_codes import validation_problems
 from amoeba.operations.said_models import (
     SAID_LIST_LIMIT,
     SAID_NOTICE,
+    AttachedSaid,
     SaidOutcome,
     SaidRecordView,
     SaidRejection,
@@ -25,6 +26,7 @@ from amoeba.operations.said_models import (
     SaidResult,
 )
 from amoeba.store.machines import acting_machine_name
+from amoeba.store.models import Message
 from amoeba.store.said import (
     SaidRecord,
     delete_expired_said,
@@ -92,6 +94,19 @@ def named_record(
             "`amoeba said` lists the records of this project"
         )
     return record
+
+
+def attached_said(
+    transaction: Transaction, message: Message, now: datetime
+) -> AttachedSaid | None:
+    """The ``said`` of ``message``'s view (D6): ``None`` when it names no record,
+    expired when the record is gone, past its time, or of another entry."""
+    if message.said_id is None:
+        return None
+    record = get_said(transaction, message.said_id, now)
+    if record is None or record.entry_uuid != message.said_entry_uuid:
+        return AttachedSaid.expired(message.said_id)
+    return AttachedSaid.shown(record)
 
 
 def _one(transaction: Transaction, number: int, now: datetime) -> SaidResult:

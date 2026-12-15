@@ -28,7 +28,7 @@ from amoeba.operations.message_results import (
 from amoeba.operations.names import OperationName
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
 from amoeba.operations.reject_codes import NotARequest, RejectCode, as_request
-from amoeba.operations.said import named_record
+from amoeba.operations.said import attached_said, named_record
 from amoeba.operations.steps.limits import wake_limits
 from amoeba.store.deliveries import write_delivery
 from amoeba.store.message_sweep import sweep
@@ -119,7 +119,7 @@ def write_send(
             now,
             wake_limits(config, door_version),
         )
-        return sent_result(SendOutcome.SENT, stored, now)
+        return sent_result(transaction, SendOutcome.SENT, stored, now)
 
 
 def said_of_send(
@@ -212,7 +212,7 @@ def _resend(  # noqa: PLR0913 - the transaction, the stored row and the send aga
         now,
         wake_limits(config, door_version),
     )
-    return sent_result(SendOutcome.UNCHANGED, existing, now)
+    return sent_result(transaction, SendOutcome.UNCHANGED, existing, now)
 
 
 def same_content(
@@ -257,9 +257,12 @@ def id_reused(message_id: str) -> SendProblem:
     )
 
 
-def sent_result(outcome: SendOutcome, message: Message, now: datetime) -> SendResult:
+def sent_result(
+    transaction: Transaction, outcome: SendOutcome, message: Message, now: datetime
+) -> SendResult:
     """The result of a stored message: a request view or, for a note, a note view."""
     is_note = message.kind is MessageKind.NOTE
+    said = attached_said(transaction, message, now)
     return SendResult(
         outcome=outcome,
         notice=QUOTED_DATA_NOTICE,
@@ -267,9 +270,9 @@ def sent_result(outcome: SendOutcome, message: Message, now: datetime) -> SendRe
         request=(
             None
             if is_note
-            else RequestView.from_message(message, now, RequestDirection.SENT)
+            else RequestView.from_message(message, now, RequestDirection.SENT, said)
         ),
-        note=NoteView.from_message(message) if is_note else None,
+        note=NoteView.from_message(message, said) if is_note else None,
         problems=(),
     )
 

@@ -16,6 +16,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Final
 
+from amoeba.cli.render.attached_said import said_lines
 from amoeba.cli.render.commands import CUT_TEXT_NOTE, status_command
 from amoeba.cli.render.scope import StatusScope
 from amoeba.cli.render.style import Painter
@@ -248,6 +249,7 @@ def _request_block(view: RequestView, now: datetime, depth: int = 0) -> list[str
         for label, value in details
         if value
     )
+    lines.extend(said_lines(view.said, depth + 1))
     return lines
 
 
@@ -266,7 +268,8 @@ def _note_rows(view: NoteView, now: datetime, depth: int) -> list[tuple[str, str
 
 
 def _note_block(view: NoteView, now: datetime, depth: int = 0) -> list[str]:
-    return [prose_line(prefix, text) for prefix, text in _note_rows(view, now, depth)]
+    lines = [prose_line(prefix, text) for prefix, text in _note_rows(view, now, depth)]
+    return lines + said_lines(view.said, depth + 1)
 
 
 def _note_was_cut(view: NoteView, now: datetime, depth: int = 0) -> bool:
