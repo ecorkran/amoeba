@@ -283,10 +283,10 @@ Tasks 8.4 to 8.7 are one commit: a name in `OperationName` fails the suite until
 
 **Commit**: `feat: add amoeba said to read the user's words`
 
-- [ ] **8.8 Records never become precedent** (D9)
-  - [ ] `tests/test_import_boundaries.py`: rows that keep `amoeba.store.said`, `amoeba.store.sql_said` and `amoeba.operations.said` out of `operations/decisions.py`, `operations/standing*.py`, `operations/pause_context.py` and `operations/list_*.py`, with the files found by pattern so a new one is covered
-  - [ ] A test with a marker word in a record: it is in no result of `decisions` or `list standing`, and in no prompt or passage an answering run is given
-  - [ ] Success: checks pass
+- [x] **8.8 Records never become precedent** (D9)
+  - [x] `tests/test_import_boundaries.py`: rows that keep `amoeba.store.said`, `amoeba.store.sql_said` and `amoeba.operations.said` out of `operations/decisions.py`, `operations/standing*.py`, `operations/pause_context.py` and `operations/list_*.py`, with the files found by pattern so a new one is covered
+  - [x] A test with a marker word in a record: it is in no result of `decisions` or `list standing`, and in no prompt or passage an answering run is given
+  - [x] Success: checks pass
 
 **Commit**: `test: keep the user's words out of precedent`
 
