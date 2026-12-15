@@ -178,6 +178,10 @@ def _document_for(name: OperationName, arguments: argparse.Namespace) -> object:
             )
         case OperationName.WITHDRAW:
             return {"standing_id": arguments.standing_id, "reason": arguments.reason}
+        case OperationName.SAID:
+            return _with_optional(
+                {}, number=arguments.number, session=arguments.session
+            )
         case OperationName.HANDLE_PAUSE:
             raise ValueError(f"{name.value} has no request document")
 

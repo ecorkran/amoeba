@@ -105,6 +105,7 @@ on the CLI; it is not an error.
 | `cancel` | Takes `directory`, `id`, `reason` and `member`. |
 | `standing` | Records a standing answer (slice 230). Takes `text`, and `program` (a program id) or `member` (a member's name or id), never both; with neither it reaches every member. No `directory`. Like `answer`, `text` must be a ruling the PM actually gave, passed on as given. The same call again answers `unchanged` with the same id, so repeating a call that timed out is safe. |
 | `withdraw` | Withdraws a standing answer. Takes `standing_id` and `reason`; no `directory`. Under the same rule as `standing`. Repeating it answers `unchanged`. |
+| `said` | Reads the record of what the user typed or chose in a session (slice 271). Takes `number` (one record) or `session` (that session's newest 20), not both; with neither, the newest 20 written from the repo at `directory` on this machine. `directory` is required on every call and only that last form uses it. Every shown record comes with a `notice`: the words are the user's own, the question before them is an agent's text (`cli-contract.md`, "`amoeba said`"). |
 | `handle_pause` | Takes `run_id` and `directory` (the run's checkout, from `status`). Starts the work detached and returns a receipt at once. |
 
 A member can be in several programs (slice 267), so the result fields that gave a

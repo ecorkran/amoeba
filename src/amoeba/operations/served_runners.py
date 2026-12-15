@@ -14,6 +14,7 @@ from pydantic import ValidationError
 
 from amoeba.operations import list_view as list_view_module
 from amoeba.operations import rm as rm_module
+from amoeba.operations import said as said_module
 from amoeba.operations.add import AddRequest, add, names_no_member
 from amoeba.operations.answer import record_answer
 from amoeba.operations.cancel import cancel
@@ -78,6 +79,10 @@ def gather_rm(document: object) -> Gather:
 
 def gather_list(document: object) -> Gather:
     return CALLER_GATHER if list_view_module.needs_here(document) else NOTHING_GATHERED
+
+
+def gather_said(document: object) -> Gather:
+    return CALLER_GATHER if said_module.needs_here(document) else NOTHING_GATHERED
 
 
 type Runner = Callable[[Store, object, ServedEdges, ClientValues], ServedResult]
@@ -270,3 +275,12 @@ def run_report_release(
     return report_release_swept(
         store, edges.load_config(), document, here=_caller(values), clock=edges.clock
     )
+
+
+def run_said(
+    store: Store, document: object, edges: ServedEdges, values: ClientValues
+) -> ServedResult:
+    here = values.here
+    if not isinstance(here, HereCaller | HereNotAProject):
+        here = None  # only the bare form gathers the caller
+    return said_module.said(store, document, here, edges.clock)

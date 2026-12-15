@@ -261,25 +261,25 @@ Code facts checked on 20261214 (the tasks rely on them). Source paths are under 
 
 Tasks 8.4 to 8.7 are one commit: a name in `OperationName` fails the suite until it has a CLI command, a tool, its line in `INSTRUCTIONS` and its section in `docs/cli-contract.md`.
 
-- [ ] **8.4 Served and placed**
-  - [ ] `OperationName.SAID`; `"said"` in `SERVED_OPERATIONS` and not in `WRITING_CALLS`; its `SERVED` entry, with no config needed; `run_said` and `gather_said` in `served_runners.py` (`CALLER_GATHER` only for a valid request with neither field)
-  - [ ] `ServedResult`, `OperationResult`, the case in `wiring._dispatch`, and `is_rejected`: true for `rejected` and for `expired`, the CLI's exit 1
+- [x] **8.4 Served and placed**
+  - [x] `OperationName.SAID`; `"said"` in `SERVED_OPERATIONS` and not in `WRITING_CALLS`; its `SERVED` entry, with no config needed; `run_said` and `gather_said` in `served_runners.py` (`CALLER_GATHER` only for a valid request with neither field)
+  - [x] `ServedResult`, `OperationResult`, the case in `wiring._dispatch`, and `is_rejected`: true for `rejected` and for `expired`, the CLI's exit 1
 
-- [ ] **8.5 The CLI**
-  - [ ] `amoeba said [NUMBER] [--session ID] [-j]` in `cli/parser.py`, its document in `cli/commands.py`, and the `SaidResult` case in `cli/render/dispatch.py` that calls 8.2's renderer
-  - [ ] `docs/cli-contract.md`: an `amoeba said` section with the outcomes, the rejection codes, the JSON shape and exit codes; that a number belongs to one store (D5); and D9's sentence that this is not a security boundary
+- [x] **8.5 The CLI**
+  - [x] `amoeba said [NUMBER] [--session ID] [-j]` in `cli/parser.py`, its document in `cli/commands.py`, and the `SaidResult` case in `cli/render/dispatch.py` that calls 8.2's renderer
+  - [x] `docs/cli-contract.md`: an `amoeba said` section with the outcomes, the rejection codes, the JSON shape and exit codes; that a number belongs to one store (D5); and D9's sentence that this is not a security boundary
 
-- [ ] **8.6 The MCP tool and the instructions**
-  - [ ] A `said` row in `mcp/tools.py` (from the operation's models, takes `directory`, `READ_ADVICE`) and in `docs/mcp-server.md`'s table. `directory` is required on every call, as it is for `list` and `rm`, whose named forms do not use it either; the description says that only the form with no `number` and no `session` uses it
-  - [ ] D8's text for `INSTRUCTIONS` in `mcp/server.py`, word for word
-  - [ ] Pins in `tests/mcp_server/test_tools.py` (`DIRECTORY_TOOLS`, `READ_TOOLS`) and `tests/mcp_server/test_instructions.py` (a test for the rule's key sentences)
+- [x] **8.6 The MCP tool and the instructions**
+  - [x] A `said` row in `mcp/tools.py` (from the operation's models, takes `directory`, `READ_ADVICE`) and in `docs/mcp-server.md`'s table. `directory` is required on every call, as it is for `list` and `rm`, whose named forms do not use it either; the description says that only the form with no `number` and no `session` uses it
+  - [x] D8's text for `INSTRUCTIONS` in `mcp/server.py`, word for word
+  - [x] Pins in `tests/mcp_server/test_tools.py` (`DIRECTORY_TOOLS`, `READ_TOOLS`) and `tests/mcp_server/test_instructions.py` (a test for the rule's key sentences)
 
-- [ ] **8.7 Tests of the doors**
-  - [ ] `said --session` with `cf` failing still lists, and makes no `cf` call
-  - [ ] A CLI test: each form's output and exit code
-  - [ ] `tests/hub/test_said_across_machines.py`: a message recorded on one machine is shown on the other by number, with its question, machine and directory. The bare list gives only the calling machine's records for the caller's project
-  - [ ] `tests/wire/test_protocol.py` and `tests/operations/test_served.py`: the new name
-  - [ ] Success: checks pass
+- [x] **8.7 Tests of the doors**
+  - [x] `said --session` with `cf` failing still lists, and makes no `cf` call
+  - [x] A CLI test: each form's output and exit code
+  - [x] `tests/hub/test_said_across_machines.py`: a message recorded on one machine is shown on the other by number, with its question, machine and directory. The bare list gives only the calling machine's records for the caller's project
+  - [x] `tests/wire/test_protocol.py` and `tests/operations/test_served.py`: the new name
+  - [x] Success: checks pass
 
 **Commit**: `feat: add amoeba said to read the user's words`
 

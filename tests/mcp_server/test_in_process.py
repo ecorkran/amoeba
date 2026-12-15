@@ -74,6 +74,7 @@ CASES: dict[OperationName, tuple[list[str], dict[str, object]]] = {
         ["changes", "--since", "2026-11-10T00:00:00+00:00", "-j"],
         {"since": "2026-11-10T00:00:00+00:00"},
     ),
+    OperationName.SAID: (["said", "7", "-j"], {"number": 7}),
 }
 STUB_RESULT = MarkReadResult(outcome=MarkReadOutcome.UNCHANGED, previous=0, current=0)
 WAIT_SECONDS = 10

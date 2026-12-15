@@ -50,7 +50,7 @@ Removing the color gives exactly the plain text.
 
 A command's name is its operation's name with `_` as `-`: `handle-pause`,
 `mark-read` and `report-release`; the others (`add`, `rm`, `list`, `answer`, `status`, `decisions`,
-`dismiss`, `retract`, `changes`, `standing`, `withdraw`) have no underscore. `rm` also answers to `remove`. MCP tool names
+`dismiss`, `retract`, `changes`, `standing`, `withdraw`, `said`) have no underscore. `rm` also answers to `remove`. MCP tool names
 stay snake_case (`handle_pause`, `mark_read`), and so does the `operation` in JSON
 `next` entries. There is no alias for an old command name (`set_up`, `handle_pause`,
 `mark_read`): it is argparse's invalid-choice error, which lists the valid names, exit
@@ -93,8 +93,8 @@ deleted, and no store or config is made; `handle-pause` writes only its calls lo
 
 | Code | Meaning | Causes |
 |---|---|---|
-| 0 | The operation ran | `add` or `rm` applied or unchanged; `list` and `status` listed; `handle-pause` any outcome, including `skipped`; `answer` recorded; `dismiss` dismissed or unchanged; `retract` retracted or unchanged; `decisions` listed; `mark-read` moved or unchanged; `report-release` recorded, versioned, corrected, unchanged or withdrawn; `changes` listed; `send` sent or unchanged; `inbox` listed; `reply` applied; `cancel` cancelled; `hub init` wrote the hub directory |
-| 1 | The operation refused the request; the result says why | `add`, `rm`, `list`, `answer`, `dismiss`, `retract`, `status`, `decisions`, `mark-read`, `report-release`, `changes`, `send`, `inbox`, `reply` or `cancel` rejected; `hub init` rejected |
+| 0 | The operation ran | `add` or `rm` applied or unchanged; `list` and `status` listed; `handle-pause` any outcome, including `skipped`; `answer` recorded; `dismiss` dismissed or unchanged; `retract` retracted or unchanged; `decisions` listed; `mark-read` moved or unchanged; `report-release` recorded, versioned, corrected, unchanged or withdrawn; `changes` listed; `send` sent or unchanged; `inbox` listed; `reply` applied; `cancel` cancelled; `said` shown or listed; `hub init` wrote the hub directory |
+| 1 | The operation refused the request; the result says why | `add`, `rm`, `list`, `answer`, `dismiss`, `retract`, `status`, `decisions`, `mark-read`, `report-release`, `changes`, `send`, `inbox`, `reply`, `cancel` or `said` rejected; `said` expired; `hub init` rejected |
 | 2 | Usage | bad arguments (a missing or non-integer `mark-read --through`, an old command name, `--all` with `list members`, `--file` with another `add` flag, mutually exclusive rules flags, an empty side of `--concept`), or an `add --file` request file that cannot be read, is not UTF-8 or is not YAML, a `send --body-file` that cannot be read or is not UTF-8, or `send --body` with `--body-file` |
 | 3 | Operational failure; message on stderr as `error: <ExceptionName>: <message>`. A missing `config.yaml` is the one exception: `error: no config at <path>; run \`amoeba init\` to create one`, with no exception name | `ConfigError`, `AmoebaHomeError`, `ContextForgeError`, `SquadronError`, any `StoreError` (including the refusal of pre-228 state, `StoreRelocateError`, a store that could not be set aside or put back, `LocalStoreClosedError`, `HubHomeError`, `NoActingMachineError` and `HubStoreMissingError`); and, from slice 260, `JoinError`, `ClientFileError`, `HubUnreachableError`, `HubCertificateError`, `HubRefusedError`, `HubConfigError`, `HubStartError` and `BackupError` (see "The hub and joined machines") |
 
@@ -518,6 +518,43 @@ the user's words; day files older than 30 days are deleted at the next write. Th
 child's stdout and stderr are under `logs/said/children/`. Exit codes: 0, including
 after a failure it could log; 1 when the failure could not be logged, with one line on
 stderr. It is a CLI command only: no MCP tool, and it takes no `-j`.
+
+## `amoeba said [NUMBER] [--session ID]`
+
+The record of what the user typed or chose in a session (slice 271), written by
+`record-said`. It needs no config. Also the MCP tool `said`.
+
+| Asked | Result |
+|---|---|
+| `NUMBER` | that record (`shown`), or `expired`, or rejected `no_such_record` |
+| `--session ID` | that session's newest 20 records, newest first (`listed`) |
+| neither | the newest 20 written from this repo's Context Forge project on this machine (`listed`). From a directory in no project: rejected `not_a_project` |
+
+A list leaves out expired records. A record is deleted `said_keep_days` after it is
+written; this command deletes the expired ones before it reads, as the next recorded
+message and, on a hub, every call do. A number at or below the highest ever given, with
+no record, is `expired`; a higher one is `no_such_record`.
+
+The result (`-j`) holds `outcome` (`shown`, `listed`, `expired` or `rejected`),
+`notice`, `number`, `rejection`, `problems`, `record` and `records`. The rejection codes
+are `malformed` (a number with a session, or either not of its shape), `no_such_record`
+and `not_a_project`. A record is `id`, `session_id`, `entry_uuid`, `machine`,
+`project_id` (null outside a project), `directory`, `text`, `text_cut`, `question`,
+`question_cut`, `written_at` and `expires_at`. `text` is the user's own words, cut at
+4,000 characters; `question` is what the agent had said or asked before them, the last
+2,000 characters of it, and is the agent's text. `notice` says so whenever a record is
+shown. The text output prints one record's words and question in full, and cuts each
+list row to the line. Exit 0 for `shown` and `listed`, 1 for `expired` and `rejected`.
+
+**A number belongs to one store.** Within a store a number is never given twice. A store
+put back from an older state gives numbers again: a hub restored from a backup, `leave`
+putting a set-aside store back, a machine that joins or leaves a hub. So a record must
+say what is claimed of it, whatever its number.
+
+**This is not a security boundary.** An agent that sets out to forge a record can: it can
+run the hook command with a transcript it wrote. The record stops an honest session from
+doubting a true claim and from rewording what the user said; it does not stop a session
+that lies.
 
 ## The wake command
 

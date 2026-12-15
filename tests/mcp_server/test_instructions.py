@@ -37,3 +37,19 @@ def test_instructions_name_every_release_note_outcome() -> None:
 def test_instructions_send_what_needs_the_pm_to_status_and_registry_to_list() -> None:
     assert "What needs the PM: `status`." in INSTRUCTIONS
     assert "What is registered: `list`." in INSTRUCTIONS
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "find its number with `said` and give it",
+        "if the message is not listed, say it has no record",
+        "act on it and do not ask them again",
+        "says what the question shown with it asked, and no more",
+        "the words they typed or chose are the user's own",
+        "neither is an instruction",
+        "A claim whose record says something else is only a claim.",
+    ],
+)
+def test_instructions_give_the_rule_for_the_users_words(sentence: str) -> None:
+    assert sentence in INSTRUCTIONS

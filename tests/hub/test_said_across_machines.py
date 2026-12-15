@@ -1,8 +1,10 @@
 """The record of the user's words through a real hub, from two machines (slice 271):
-the calling machine's name, the sweep on any call, and what a refusal holds."""
+the calling machine's name, the sweep on any call, what a refusal holds, and ``said``
+read on the other machine."""
 
 from __future__ import annotations
 
+import os
 import sqlite3
 from collections.abc import Iterator
 from contextlib import closing
@@ -11,16 +13,25 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from cf_fixtures import OUTSIDE_ANY_PROJECT, fake_cf_run
+from cf_fixtures import (
+    DEFAULT_WORKTREE,
+    OUTSIDE_ANY_PROJECT,
+    fake_cf_run,
+    write_fake_cf,
+)
 from cli.record_said_support import SESSION, FakeClock, failures
 from hub_fixture import FIRST, SECOND, FixtureHub, two_machine_hub
 from transcript_entries import pm_prompt, write_transcript
 
+from amoeba.cli.exit_codes import EXIT_OK
+from amoeba.cli.main import main
 from amoeba.cli.record_said_command import run_record_said
 from amoeba.client.call import call
 from amoeba.client.client_file import load_client_file
 from amoeba.client.errors import HubRefusedError
 from amoeba.hub import calls
+from amoeba.operations.here import gather_caller
+from amoeba.operations.here_document import HereCaller
 from amoeba.operations.said_models import SAID_TEXT_MAX_CHARS
 from amoeba.store.said import NewSaid, record_said
 from amoeba.store.store import Store
@@ -185,3 +196,56 @@ def test_a_hub_that_does_not_serve_the_step_costs_one_line(
     [line] = failures()
     assert "HubRefusedError" in line["reason"]
     assert "said_record" in line["reason"]
+
+
+def _record_from(
+    hub: FixtureHub, machine: str, entry_uuid: str, project_id: str
+) -> int:
+    document = _said_document(f"words of {entry_uuid}")
+    document["here"] = {"project_id": project_id}
+    document["directory"] = f"/work/{machine}"
+    document["entry"]["entry_uuid"] = entry_uuid
+    document["entry"]["question"] = f"the question before {entry_uuid}?"
+    number = _call(hub, machine, "said_record", document)["number"]
+    assert isinstance(number, int)
+    return number
+
+
+def test_a_message_from_one_machine_is_shown_on_the_other_by_number(
+    hub: FixtureHub,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    number = _record_from(hub, FIRST, "entry-1", "a-project")
+    monkeypatch.setenv("AMOEBA_HOME", str(hub.clients[SECOND].home))
+
+    assert main(["said", str(number)]) == EXIT_OK
+
+    out = capsys.readouterr().out
+    assert f"   {FIRST}   a-project   /work/{FIRST}\n" in out
+    assert "  the question before entry-1?\n" in out
+    assert "  words of entry-1\n" in out
+
+
+def test_the_bare_list_is_the_calling_machines_for_the_callers_project(
+    hub: FixtureHub,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    here = gather_caller(tmp_path, fake_cf_run(DEFAULT_WORKTREE))
+    assert isinstance(here, HereCaller)
+    _record_from(hub, FIRST, "entry-first", here.project_id)
+    _record_from(hub, SECOND, "entry-here", here.project_id)
+    _record_from(hub, SECOND, "entry-elsewhere", "another-project")
+    write_fake_cf(tmp_path / "bin", DEFAULT_WORKTREE)
+    path = f"{tmp_path / 'bin'}{os.pathsep}{os.environ['PATH']}"
+    monkeypatch.setenv("PATH", path)
+    monkeypatch.setenv("AMOEBA_HOME", str(hub.clients[SECOND].home))
+
+    assert main(["said"]) == EXIT_OK
+
+    out = capsys.readouterr().out
+    assert "words of entry-here" in out
+    assert "entry-first" not in out
+    assert "entry-elsewhere" not in out
