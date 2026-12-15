@@ -89,7 +89,14 @@ def test_the_standing_number_is_read_leniently(
 
 @pytest.mark.parametrize(
     ("said", "number"),
-    [("1", 1), ('"1"', 1), ('"#1"', 1), ("true", None), ('"that one"', None)],
+    [
+        ("1", 1),
+        ('"1"', 1),
+        ('"#1"', 1),
+        ("true", None),
+        ('"that one"', None),
+        ('"²"', None),
+    ],
 )
 def test_the_record_number_is_read_the_same_way(said: str, number: int | None) -> None:
     reply = f'{{"verdict": "settled", "text": "Do B.", "said": {said}}}'

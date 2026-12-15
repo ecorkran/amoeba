@@ -147,6 +147,15 @@ def test_remove_hooks_takes_out_only_amoeba(
     assert stale_events(claude_settings_path()) == list(WANTED_ENTRIES)
 
 
+def test_a_longer_command_name_is_not_amoebas() -> None:
+    other = {"hooks": [{"type": "command", "command": "amoeba record-saidX"}]}
+    _write({"hooks": {"UserPromptSubmit": [other]}})
+
+    assert main(["init", "--remove-hooks"]) == EXIT_OK
+
+    assert _read()["hooks"]["UserPromptSubmit"] == [other]
+
+
 def test_a_hand_written_record_said_entry_is_replaced_not_duplicated() -> None:
     by_hand = {
         "hooks": [{"type": "command", "command": "amoeba record-said", "timeout": 99}]

@@ -224,7 +224,7 @@ def _named_number(value: object) -> int | None:
         return None
     if isinstance(value, int):
         return value
-    if isinstance(value, str) and (digits := value.strip().lstrip("#")).isdigit():
+    if isinstance(value, str) and (digits := value.strip().lstrip("#")).isdecimal():
         return int(digits)
     return None
 

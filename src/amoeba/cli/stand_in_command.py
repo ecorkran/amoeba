@@ -240,7 +240,7 @@ def judge(hook_input: dict[str, Any]) -> Judgement | None:
         },
         datetime.now(UTC),
     )
-    # After the line is written: the log gets the number, never the user's words.
+    # After the line is written, so the log gets the record's number, not its quote.
     return replace(judgement, text=judgement.text + quote.text)
 
 

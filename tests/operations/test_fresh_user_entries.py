@@ -98,6 +98,19 @@ def test_each_message_has_the_agents_words_before_it() -> None:
     ]
 
 
+def test_messages_in_a_row_share_the_agents_words_before_them() -> None:
+    found = _fresh(
+        _said("Shall I merge?"),
+        pm_prompt("yes", "p1", NOW - timedelta(seconds=2)),
+        pm_prompt("and push", "p2", NOW),
+    )
+
+    assert [(entry.words, entry.question) for entry in found] == [
+        ("yes", "Shall I merge?"),
+        ("and push", "Shall I merge?"),
+    ]
+
+
 @pytest.mark.parametrize(
     "entry",
     [

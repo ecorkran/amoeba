@@ -350,7 +350,7 @@ Tasks 8.4 to 8.7 are one commit: a name in `OperationName` fails the suite until
 
 - [x] **10.4 Tests** (`tests/operations/test_stand_in.py`, `tests/operations/test_stand_in_said.py`, `tests/cli/test_stand_in_command.py`)
   - [x] A verdict naming a shown message, and one naming a dialog record: the quote holds the record's words, number, time, directory and machine, whatever the model wrote
-  - [x] `said` is read from `1`, `"1"` and `"#1"`. `true`, free text and a number that was not shown add no quote, and the verdict stands
+  - [x] `said` is read from `1`, `"1"` and `"#1"`. `true`, free text, a non-ASCII digit such as `"²"` and a number that was not shown add no quote, and the verdict stands
   - [x] The records cannot be read (hub stopped): the prompt says so and the judgement is made
   - [x] An older typed message that is not among the three shown is not listed as a dialog answer. A dialog answer followed by 20 newer records is not listed, and a verdict that names it adds no quote
     - Note: the hook-level tests of the quote are in `tests/cli/test_stand_in_said.py`, beside `test_stand_in_command.py`, to keep files under 300 lines.

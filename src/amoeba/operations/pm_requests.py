@@ -4,8 +4,8 @@ The stand-in is shown these, so it settles only what blocks work the PM asked fo
 and what the agent said just before his last message, so it knows what a "yes" answers.
 
 It reads a Claude Code session transcript (JSONL, one entry per line, each content
-block its own entry) and imports only the standard library, because the stand-in hook
-runs at every turn's end and must start fast.
+block its own entry) and imports only the standard library and ``pm_dialogs``, which
+does the same, because the stand-in hook runs at every turn's end and must start fast.
 
 ``newest_lines`` is the one reader of the file; it splits on ``\\n`` only, never
 ``splitlines()``, which also breaks on U+2028 inside a JSON string.
