@@ -217,12 +217,12 @@ Code facts checked on 20261214 (the tasks rely on them). Source paths are under 
 
 **Commit**: `feat: record what the user types in a session`
 
-- [ ] **6.5 The warning in `amoeba status`**
-  - [ ] Beside `warn_stale_hooks` in `cli/commands.py`: one stderr line when the `said` day log holds a failure from the last 24 hours, with how many, the latest reason and the log's path. It makes no call. `-j` prints it too, on stderr
-  - [ ] Tests: the count and the latest reason; a line 25 hours old gives no warning; no log directory gives none
+- [x] **6.5 The warning in `amoeba status`**
+  - [x] Beside `warn_stale_hooks` in `cli/commands.py`: one stderr line when the `said` day log holds a failure from the last 24 hours, with how many, the latest reason and the log's path. It makes no call. `-j` prints it too, on stderr
+  - [x] Tests: the count and the latest reason; a line 25 hours old gives no warning; no log directory gives none
 
-- [ ] **6.6 Docs**: `docs/cli-contract.md` gains `record-said` beside `stand-in` in the commands that are not listed, a section saying what it does and where it logs, and the `status` warning
-  - [ ] Success: checks pass
+- [x] **6.6 Docs**: `docs/cli-contract.md` gains `record-said` beside `stand-in` in the commands that are not listed, a section saying what it does and where it logs, and the `status` warning
+  - [x] Success: checks pass
 
 **Commit**: `feat: warn in status when a message was not recorded`
 

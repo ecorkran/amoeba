@@ -13,14 +13,16 @@ import json
 import os
 import sys
 from dataclasses import asdict
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Final
 
 import yaml
 
 from amoeba.cli.claude_hooks import ClaudeSettingsError, stale_events
+from amoeba.cli.day_log import recent_lines
 from amoeba.cli.exit_codes import EXIT_OK, EXIT_REJECTED
+from amoeba.cli.record_said_command import SAID_LOG_NAME
 from amoeba.cli.registration_arguments import add_document, list_document, rm_document
 from amoeba.cli.registration_messages import (
     cancel_document,
@@ -31,7 +33,7 @@ from amoeba.cli.registration_messages import (
 from amoeba.cli.render.dispatch import render_result
 from amoeba.cli.render.simple import render_handle_pause
 from amoeba.cli.render.style import painter_for
-from amoeba.config.home import StateLayout, claude_settings_path, user_home
+from amoeba.config.home import StateLayout, claude_settings_path, logs_dir, user_home
 from amoeba.operations.calls_log import append_call, error_entry, result_entry
 from amoeba.operations.names import Door, OperationName
 from amoeba.operations.report_release_models import ReportMode
@@ -48,6 +50,8 @@ from amoeba.wiring_door import joined
 from amoeba.wiring_pause import handle_pause_in
 
 STDIN_SOURCE: Final = "-"
+#: How far back ``status`` looks for messages that were not recorded.
+SAID_WARN_HOURS: Final = 24
 STDIN_NAME: Final = "<stdin>"
 JSON_INDENT: Final = 2
 
@@ -193,6 +197,7 @@ def run_invoked(name: OperationName, arguments: argparse.Namespace) -> int:
         sys.stdout.write(_text_of(result, arguments, removing=removing))
     if name is OperationName.STATUS:
         warn_stale_hooks()
+        warn_unrecorded_said()
     return EXIT_REJECTED if is_rejected(result) else EXIT_OK
 
 
@@ -209,6 +214,25 @@ def warn_stale_hooks() -> None:
         sys.stderr.write(
             f"warning: Amoeba's {', '.join(stale)} hook missing or out of date in "
             f"{path}; run `amoeba init`\n"
+        )
+
+
+def warn_unrecorded_said() -> None:
+    """Say on stderr when ``record-said`` failed lately: the hook prints nothing, so
+    this is where its user learns that a message was not recorded."""
+    since = datetime.now(UTC) - timedelta(hours=SAID_WARN_HOURS)
+    try:
+        failures = recent_lines(SAID_LOG_NAME, since)
+    except OSError as error:
+        # status still reports; a log that cannot be read is the warning itself
+        sys.stderr.write(f"warning: cannot check for unrecorded messages: {error}\n")
+        return
+    if failures:
+        latest = " ".join(str(failures[-1].get("reason")).split())
+        sys.stderr.write(
+            f"warning: record-said failed {len(failures)} time(s) in the last "
+            f"{SAID_WARN_HOURS} hours, so a message may not be recorded; latest: "
+            f"{latest}; see {logs_dir() / SAID_LOG_NAME}\n"
         )
 
 

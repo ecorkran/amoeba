@@ -61,8 +61,8 @@ stay snake_case (`handle_pause`, `mark_read`), and so does the `operation` in JS
 `amoeba <command> [options]` and the command's arguments, `<required>` or
 `[optional]`), the description, `Arguments:` when the command takes any, `Options:`
 with `-h, --help` last, and, for `amoeba` and `amoeba hub`, `Commands:`. The internal
-commands `wake-run`, `resume-run` and `stand-in` are not listed there but answer
-`--help`. A usage error prints the `Usage:` line and exits 2.
+commands `wake-run`, `resume-run`, `stand-in` and `record-said` are not listed there
+but answer `--help`. A usage error prints the `Usage:` line and exits 2.
 
 `amoeba --version` (or `-v`) prints the installed `amoeba-ai` version, read from the
 package metadata, and exits 0. On a machine joined to a hub it then asks the hub, once,
@@ -492,6 +492,25 @@ no MCP tool, and it takes no `-j`. Exit codes: 0 when the outcome was `resumed` 
 an operational failure (the first poll could not be read, `sq` or the store could not be
 used) with one `error:` line on stderr.
 
+## `amoeba record-said`
+
+Internal (slice 271): Claude Code runs it from the hooks `amoeba init` writes, on
+`UserPromptSubmit` and after a question dialog (`AskUserQuestion`), so that what the
+user types or chooses in a session is on record. It takes the hook's JSON on stdin,
+starts a detached child and exits, because the hook cannot wait and its input does not
+say who sent the prompt. The child (the same command with `--session`, `--transcript`
+and `--directory`) reads the session's transcript, where each entry says who wrote it,
+and records each of the user's entries written in the last 10 seconds or in the 10
+seconds it then waits for more.
+
+It prints nothing on either half: a `UserPromptSubmit` hook's output goes into the
+session. It does nothing in the stand-in's own model call. A failure is one line in
+`<state home>/logs/said/<UTC day>.jsonl` (`at`, `session`, `reason`), which never holds
+the user's words; day files older than 30 days are deleted at the next write. The
+child's stdout and stderr are under `logs/said/children/`. Exit codes: 0, including
+after a failure it could log; 1 when the failure could not be logged, with one line on
+stderr. It is a CLI command only: no MCP tool, and it takes no `-j`.
+
 ## The wake command
 
 A checkout can carry a **wake command** (slice 244, moved from the member by slice 261):
@@ -766,7 +785,16 @@ nothing to show. After the result is built, the after-step (as after every call,
 machine has waiting") starts `handle-pause` for each held question whose request has
 ended, as `handle-pause`'s `held` describes; the result does not change. `--all`
 changes the text only: it is no field of the request, so the `-j` result and the MCP
-tool's are the same with and without it. Result (`StatusResult`):
+tool's are the same with and without it.
+
+The command also writes two warnings on stderr, after the result and with `-j` too;
+neither is in the result, and neither changes the exit code. One says that Amoeba's
+Claude Code hooks are missing or out of date (see "`amoeba init`"). The other says that
+`record-said` failed in the last 24 hours, so a message may not be on record: how many
+times, the latest reason and the log's directory, `<state home>/logs/said` (slice 271).
+It reads that log and makes no call.
+
+Result (`StatusResult`):
 
 | Field | Meaning |
 |---|---|
