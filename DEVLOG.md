@@ -12,6 +12,9 @@ dateUpdated: 20261214
 
 ## 20261214
 
+### Release 0.4.0
+- The user's words on record (271), members in several programs (267), one switch (266); door version 7, schema 18.
+
 
 **p6: devlog-4**
 - branch-0:branch-0: PASS

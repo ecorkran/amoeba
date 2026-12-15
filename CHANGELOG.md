@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-14
+
 ### Added
 
 - The user's words on record: each message the user types in a Claude Code session, and each question-dialog answer, is stored as a numbered record. `amoeba init` installs the two hooks that do it, and `amoeba status` warns when a record failed.
