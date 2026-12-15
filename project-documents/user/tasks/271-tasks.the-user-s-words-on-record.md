@@ -244,17 +244,18 @@ Code facts checked on 20261214 (the tasks rely on them). Source paths are under 
 
 ## 8. `amoeba said` (D4, D5, D8, D9; effort 4)
 
-- [ ] **8.1 The operation**
-  - [ ] `operations/said_models.py`: `SaidRequest` (`number` from 1 to the largest integer SQLite holds, `session`; both is `malformed`), `SaidOutcome`, `SaidRejection`, the record view with every column but the owner, and `SaidResult` as API Contracts gives it. `notice` is `SAID_NOTICE` when words are shown, else null
-  - [ ] `operations/said.py`: `said(store, document, here, clock)`. One write transaction: `delete_expired_said`, then D4's table and D5's lookup rules
+- [x] **8.1 The operation**
+  - [x] `operations/said_models.py`: `SaidRequest` (`number` from 1 to the largest integer SQLite holds, `session`; both is `malformed`), `SaidOutcome`, `SaidRejection`, the record view with every column but the owner, and `SaidResult` as API Contracts gives it. `notice` is `SAID_NOTICE` when words are shown, else null
+  - [x] `operations/said.py`: `said(store, document, here, clock)`. One write transaction: `delete_expired_said`, then D4's table and D5's lookup rules
 
-- [ ] **8.2 Its text**: `cli/render/said.py`, for the outputs shown in D4. One record's words and question are printed in full, wrapped; a list row's words are cut to the line. A first message prints the line the Test Cases give. The question is always labeled as the agent's text
+- [x] **8.2 Its text**: `cli/render/said.py`, for the outputs shown in D4. One record's words and question are printed in full, wrapped; a list row's words are cut to the line. A first message prints the line the Test Cases give. The question is always labeled as the agent's text
+  - Note (20261214): the list uses the repo's table (with its header rule, slice 269), and `said`'s own text prints no notice; D4's sample is illustrative.
 
-- [ ] **8.3 Tests of both**
-  - [ ] `tests/operations/test_said.py`: every row of D4's table and every rule of D5: shown, listed, expired for a deleted number and for an unswept one, `no_such_record` above the highest, `malformed` for both fields and for a bad session id, `not_a_project`, the limit of 20, expired rows left out of lists
-  - [ ] After a `said` by number and after one that lists, an expired row of another session is gone from the table (counted with plain SQL)
-  - [ ] `tests/cli/render/test_said.py`: one record, a cut one, a first message, a list and each refusal
-  - [ ] Success: checks pass
+- [x] **8.3 Tests of both**
+  - [x] `tests/operations/test_said.py`: every row of D4's table and every rule of D5: shown, listed, expired for a deleted number and for an unswept one, `no_such_record` above the highest, `malformed` for both fields and for a bad session id, `not_a_project`, the limit of 20, expired rows left out of lists
+  - [x] After a `said` by number and after one that lists, an expired row of another session is gone from the table (counted with plain SQL)
+  - [x] `tests/cli/render/test_said.py`: one record, a cut one, a first message, a list and each refusal
+  - [x] Success: checks pass
 
 **Commit**: `feat: add the said operation`
 
