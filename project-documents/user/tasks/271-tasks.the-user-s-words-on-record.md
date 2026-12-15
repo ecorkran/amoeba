@@ -155,28 +155,29 @@ Code facts checked on 20261214 (the tasks rely on them). Source paths are under 
 
 ## 5. Reading the user's entries from a transcript (D2; effort 3)
 
-- [ ] **5.1 `fresh_user_entries` in `operations/pm_requests.py`**
-  - [ ] `UserEntry` (frozen): the entry `uuid`, the words, the question before them or `None`
-  - [ ] `fresh_user_entries(newest_first, not_before) -> list[UserEntry]`, oldest first: each main-conversation entry with a `uuid` and a `timestamp` at or after `not_before` that is a message `_pm_words` counts as the user's, or a dialog answer. An entry with no `uuid`, or no readable `timestamp`, is passed over
-  - [ ] Each message's question is the newest text the agent wrote before that message: the search starts at that entry and goes back. `agent_words_before_last_request` answers for the newest message only, so it is not used here
-  - [ ] The words and questions are returned whole: the caller cuts them
-  - [ ] It stops reading back for fresh entries at the first entry more than `SCAN_MARGIN_SECONDS` (60) older than `not_before`, and goes on past that point only to find a question
-  - [ ] `newest_lines(path)`: a generator that reads the file in blocks from its end and yields its lines newest first, with the rules of `transcript_newest_first` (`\n` only, a line that is not UTF-8 dropped). A long session's file is tens of megabytes and is read many times, so a caller that stops early must not have read the rest. `transcript_newest_first` becomes the list of it, so there is still one reader; `fresh_user_entries` is given the generator
-  - [ ] The module docstring gains the two shapes and the date they were seen. It still imports only the standard library
+- [x] **5.1 `fresh_user_entries` in `operations/pm_requests.py`**
+  - [x] `UserEntry` (frozen): the entry `uuid`, the words, the question before them or `None`
+  - [x] `fresh_user_entries(newest_first, not_before) -> list[UserEntry]`, oldest first: each main-conversation entry with a `uuid` and a `timestamp` at or after `not_before` that is a message `_pm_words` counts as the user's, or a dialog answer. An entry with no `uuid`, or no readable `timestamp`, is passed over
+  - [x] Each message's question is the newest text the agent wrote before that message: the search starts at that entry and goes back. `agent_words_before_last_request` answers for the newest message only, so it is not used here
+  - [x] The words and questions are returned whole: the caller cuts them
+  - [x] It stops reading back for fresh entries at the first entry more than `SCAN_MARGIN_SECONDS` (60) older than `not_before`, and goes on past that point only to find a question
+  - [x] `newest_lines(path)`: a generator that reads the file in blocks from its end and yields its lines newest first, with the rules of `transcript_newest_first` (`\n` only, a line that is not UTF-8 dropped). A long session's file is tens of megabytes and is read many times, so a caller that stops early must not have read the rest. `transcript_newest_first` becomes the list of it, so there is still one reader; `fresh_user_entries` is given the generator
+  - [x] The module docstring gains the two shapes and the date they were seen. It still imports only the standard library
 
-- [ ] **5.2 Dialog answers** (the same module, or `operations/pm_dialogs.py` if it would pass 300 lines)
-  - [ ] An entry is a dialog answer only when all of D2's conditions hold: type `user`, no `origin`, `toolUseResult` with `questions` and `answers`, no `afkTimeoutMs`, `permissionDecision.decision` `accept` and a `source` that starts with `user`
-  - [ ] Words: per question, the answer, then its `annotations` notes when it has any (the notes alone when the answer is `(notes only)`); one line each, numbered when there is more than one question; then `response` when there is one. No words at all: no record
-  - [ ] Question: each dialog question with the description of each option chosen. An answer that is no option's label (typed "Other" text) has no description
+- [x] **5.2 Dialog answers** (the same module, or `operations/pm_dialogs.py` if it would pass 300 lines)
+  - [x] An entry is a dialog answer only when all of D2's conditions hold: type `user`, no `origin`, `toolUseResult` with `questions` and `answers`, no `afkTimeoutMs`, `permissionDecision.decision` `accept` and a `source` that starts with `user`
+  - [x] Words: per question, the answer, then its `annotations` notes when it has any (the notes alone when the answer is `(notes only)`); one line each, numbered when there is more than one question; then `response` when there is one. No words at all: no record
+  - [x] Question: each dialog question with the description of each option chosen. An answer that is no option's label (typed "Other" text) has no description
 
-- [ ] **5.3 Tests** (`tests/operations/test_pm_requests.py`)
-  - [ ] The design's Test Cases about what is and is not recorded, one test each: a typed message, a mid-turn `queued_command`, a slash command, an image only, the first message (no question), `<div>` text, an `ide_opened_file` block only, two messages with the same words, a cut last line, U+2028
-  - [ ] No entry from a task notice, hook feedback, a peer's message, a tool result or a subagent's conversation (`isSidechain`)
-  - [ ] Dialogs: one question, two questions, typed "Other" text, notes, notes only, `response`, several choices. No entry for a `source` that does not start with `user`, a missing one, a dismissed dialog, or one with `afkTimeoutMs`
-  - [ ] Two fresh messages with an agent's message before each: each has its own question
-  - [ ] `newest_lines`: the same lines as the whole file split at `\n`, with a line longer than a block, a multi-byte character across a block's edge, and an empty file. On a file of many blocks, `fresh_user_entries` reads only the last ones
-  - [ ] An entry just before `not_before` is left out and one exactly at it is returned. A fresh message written after an entry whose timestamp is 30 seconds older is still found
-  - [ ] Success: checks pass; the tests of the existing functions are unchanged
+- [x] **5.3 Tests** (`tests/operations/test_fresh_user_entries.py` and `test_fresh_dialogs.py`: `test_pm_requests.py` would have passed 300 lines)
+  - Note (5.2): the dialog reader is `operations/pm_dialogs.py`. A record's line for a dialog is `answer (notes: ...)`; its question is `question (description)`, several descriptions joined with `; `
+  - [x] The design's Test Cases about what is and is not recorded, one test each: a typed message, a mid-turn `queued_command`, a slash command, an image only, the first message (no question), `<div>` text, an `ide_opened_file` block only, two messages with the same words, a cut last line, U+2028
+  - [x] No entry from a task notice, hook feedback, a peer's message, a tool result or a subagent's conversation (`isSidechain`)
+  - [x] Dialogs: one question, two questions, typed "Other" text, notes, notes only, `response`, several choices. No entry for a `source` that does not start with `user`, a missing one, a dismissed dialog, or one with `afkTimeoutMs`
+  - [x] Two fresh messages with an agent's message before each: each has its own question
+  - [x] `newest_lines`: the same lines as the whole file split at `\n`, with a line longer than a block, a multi-byte character across a block's edge, and an empty file. On a file of many blocks, `fresh_user_entries` reads only the last ones
+  - [x] An entry just before `not_before` is left out and one exactly at it is returned. A fresh message written after an entry whose timestamp is 30 seconds older is still found
+  - [x] Success: checks pass; the tests of the existing functions are unchanged
 
 **Commit**: `feat: read the user's fresh entries from a transcript`
 

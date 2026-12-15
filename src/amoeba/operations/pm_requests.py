@@ -7,10 +7,14 @@ It reads a Claude Code session transcript (JSONL, one entry per line, each conte
 block its own entry) and imports only the standard library, because the stand-in hook
 runs at every turn's end and must start fast.
 
-``transcript_newest_first`` is the one reader of the file; it splits on ``\\n`` only,
-never ``splitlines()``, which also breaks on U+2028 inside a JSON string.
-``recent_pm_requests``, ``agent_words_before_last_request`` and ``last_agent_words``
+``newest_lines`` is the one reader of the file; it splits on ``\\n`` only, never
+``splitlines()``, which also breaks on U+2028 inside a JSON string.
+``transcript_newest_first`` is its whole list. ``recent_pm_requests``,
+``agent_words_before_last_request``, ``last_agent_words`` and ``fresh_user_entries``
 take its lines.
+
+``fresh_user_entries`` is what ``record-said`` records (slice 271): messages, and
+answered question dialogs (``pm_dialogs``).
 
 Shapes read, as Claude Code wrote them on 2026-11-21. The format has no published
 contract, so an entry in any other shape is passed over:
@@ -23,6 +27,9 @@ contract, so an entry in any other shape is passed over:
 - Text the agent wrote:
   ``{"type": "assistant", "message": {"content": [{"type": "text", ...}]}}``.
 
+Seen on 2026-12-14: each entry carries ``timestamp`` as ``2026-12-14T13:55:00.123Z``,
+and an answered dialog is a ``user`` entry with no ``origin`` (``pm_dialogs``).
+
 Not the PM's: tool results, hook feedback, task notifications and peer messages (their
 ``origin.kind`` is not ``human``, or they have no ``origin``), and text blocks the
 harness wrote (an opened file, a reminder).
@@ -31,12 +38,17 @@ harness wrote (an opened file, a reminder).
 from __future__ import annotations
 
 import json
+import os
 import re
 from collections.abc import Iterable, Iterator
+from dataclasses import dataclass, replace
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Final, cast
 
-ENTRY_USER: Final = "user"
+from amoeba.operations.pm_dialogs import ENTRY_USER, dialog_answer_of
+from amoeba.operations.pm_dialogs import as_dict as _dict
+
 ENTRY_ATTACHMENT: Final = "attachment"
 ENTRY_ASSISTANT: Final = "assistant"
 ORIGIN_HUMAN: Final = "human"
@@ -44,6 +56,11 @@ ATTACHMENT_QUEUED_MESSAGE: Final = "queued_command"
 BLOCK_TEXT: Final = "text"
 BLOCK_IMAGE: Final = "image"
 LINE_END: Final = b"\n"
+#: How much of the file ``newest_lines`` reads at a time, from its end.
+BLOCK_BYTES: Final = 64 * 1024
+#: Entries are not strictly in time order, so the search for fresh ones goes on until
+#: one is this much older than the oldest wanted.
+SCAN_MARGIN_SECONDS: Final = 60
 #: Shown to the stand-in for a message that is an image and no text, so it knows the
 #: user sent something after their last typed request.
 IMAGE_ONLY_WORDS: Final = "[an image, no text]"
@@ -52,13 +69,17 @@ IMAGE_ONLY_WORDS: Final = "[an image, no text]"
 HARNESS_BLOCK: Final = re.compile(r"\s*<(?!command-)[a-z][a-z_-]*[\s>]")
 
 
-def _dict(value: object) -> dict[str, Any]:
-    """``value`` as a dict, or an empty one for any other shape."""
-    return cast("dict[str, Any]", value) if isinstance(value, dict) else {}
+def _decoded(raw_lines: Iterable[bytes]) -> Iterator[str]:
+    for raw in raw_lines:
+        try:
+            yield raw.decode("utf-8")
+        except UnicodeDecodeError:
+            continue  # cut mid-character while being written; earlier lines count
 
 
-def transcript_newest_first(path: Path) -> list[str]:
-    """The transcript's lines, newest first.
+def newest_lines(path: Path, block_bytes: int = BLOCK_BYTES) -> Iterator[str]:
+    """The transcript's lines, newest first, read in blocks from the file's end, so a
+    caller that stops early has not read the rest.
 
     Lines end at ``\\n`` only. A line that is not UTF-8 (a last line cut inside a
     multi-byte character) is dropped; a last line cut anywhere else is not JSON and is
@@ -67,14 +88,31 @@ def transcript_newest_first(path: Path) -> list[str]:
     Raises:
         OSError: The file could not be read.
     """
-    lines: list[str] = []
-    for raw in path.read_bytes().split(LINE_END):
-        try:
-            lines.append(raw.decode("utf-8"))
-        except UnicodeDecodeError:
-            continue  # cut mid-character while being written; earlier lines count
-    lines.reverse()
-    return lines
+    with path.open("rb") as file:
+        position = file.seek(0, os.SEEK_END)
+        # The pieces of the line whose start is not read yet, its last piece first.
+        pieces: list[bytes] = []
+        while position > 0:
+            size = min(block_bytes, position)
+            position -= size
+            file.seek(position)
+            first, *rest = file.read(size).split(LINE_END)
+            if not rest:
+                pieces.append(first)
+                continue
+            rest[-1] += b"".join(reversed(pieces))
+            yield from _decoded(reversed(rest))
+            pieces = [first]
+        yield from _decoded([b"".join(reversed(pieces))])
+
+
+def transcript_newest_first(path: Path) -> list[str]:
+    """Every line of ``newest_lines``.
+
+    Raises:
+        OSError: The file could not be read.
+    """
+    return list(newest_lines(path))
 
 
 def _entries(newest_first: Iterable[str]) -> Iterator[dict[str, Any]]:
@@ -186,3 +224,67 @@ def agent_words_before_last_request(newest_first: Iterable[str]) -> str | None:
         if _pm_words(entry) is not None:
             return _newest_agent_words(entries)  # the entries older than his message
     return None
+
+
+@dataclass(frozen=True)
+class UserEntry:
+    """One entry of the user's: what they typed or chose, and what it answers."""
+
+    entry_uuid: str
+    words: str
+    #: The agent's text before a message, or the dialog's questions; ``None`` when
+    #: the agent had said nothing.
+    question: str | None
+
+
+def _written_at(entry: dict[str, Any]) -> datetime | None:
+    """When the entry was written; ``None`` when it says no readable time."""
+    value = entry.get("timestamp")
+    if not isinstance(value, str):
+        return None
+    try:
+        when = datetime.fromisoformat(value)
+    except ValueError:
+        return None  # not a time: the format has no contract
+    return when if when.tzinfo is not None else None
+
+
+def fresh_user_entries(
+    newest_first: Iterable[str], not_before: datetime
+) -> list[UserEntry]:
+    """The user's entries written at or after ``not_before``, oldest first: each
+    message ``recent_pm_requests`` would count, and each answered dialog. An entry
+    with no ``uuid`` or no readable ``timestamp`` is passed over. Words and questions
+    are whole.
+    """
+    stop_before = not_before - timedelta(seconds=SCAN_MARGIN_SECONDS)
+    found: list[UserEntry] = []
+    #: Indexes in ``found`` of the messages still looking for the agent's words.
+    asking: list[int] = []
+    searching = True
+    for entry in _entries(newest_first):
+        said = _agent_words(entry)
+        if said is not None:
+            for index in asking:
+                found[index] = replace(found[index], question=said)
+            asking.clear()
+        written = _written_at(entry)
+        if written is not None and written < stop_before:
+            searching = False
+        if not searching:
+            if not asking:
+                break
+            continue
+        uuid = entry.get("uuid")
+        if not isinstance(uuid, str) or written is None or written < not_before:
+            continue
+        words = _pm_words(entry)
+        if words is not None:
+            asking.append(len(found))
+            found.append(UserEntry(uuid, words, None))
+            continue
+        answer = dialog_answer_of(entry)
+        if answer is not None:
+            found.append(UserEntry(uuid, answer.words, answer.question))
+    found.reverse()
+    return found
