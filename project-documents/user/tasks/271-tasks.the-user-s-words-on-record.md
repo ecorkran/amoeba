@@ -183,11 +183,11 @@ Code facts checked on 20261214 (the tasks rely on them). Source paths are under 
 
 ## 6. `amoeba record-said` (D1, D2; effort 4)
 
-- [ ] **6.1 `cli/day_log.py`**
-  - [ ] Move `write_log` and its keep time out of `cli/stand_in_command.py`: `append_day_line(log_name, record, now)` writes to `<logs>/<log_name>/<day>.jsonl` and deletes day files past 30 days. The stand-in calls it; what it writes does not change
-  - [ ] `recent_lines(log_name, since)`: the lines written at or after `since`, oldest first, from the day files that can hold them. A missing directory is none; a line that is not JSON (one being written) is passed over
-  - [ ] `tests/cli/test_day_log.py`: the append, the clean-up, both reads, and a `since` that spans two days
-  - [ ] Success: checks pass; `wc -l src/amoeba/cli/stand_in_command.py` is under 300
+- [x] **6.1 `cli/day_log.py`**
+  - [x] Move `write_log` and its keep time out of `cli/stand_in_command.py`: `append_day_line(log_name, record, now)` writes to `<logs>/<log_name>/<day>.jsonl` and deletes day files past 30 days. The stand-in calls it; what it writes does not change
+  - [x] `recent_lines(log_name, since)`: the lines written at or after `since`, oldest first, from the day files that can hold them. A missing directory is none; a line that is not JSON (one being written) is passed over
+  - [x] `tests/cli/test_day_log.py`: the append, the clean-up, both reads, and a `since` that spans two days
+  - [x] Success: checks pass; `wc -l src/amoeba/cli/stand_in_command.py` is under 300
 
 **Commit**: `refactor: share the stand-in's day log`
 

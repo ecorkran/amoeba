@@ -23,16 +23,16 @@ import subprocess
 import sys
 import tempfile
 from dataclasses import replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from importlib.metadata import PackageNotFoundError
 from pathlib import Path
 from typing import Any, Final
 
+from amoeba.cli.day_log import append_day_line
 from amoeba.cli.help_format import add_command
 from amoeba.config.home import (
     AmoebaHomeError,
     claude_home,
-    logs_dir,
     user_home,
 )
 from amoeba.operations.list_registry import StandingView
@@ -72,8 +72,7 @@ STAND_IN_COMMAND: Final = "stand-in"
 JUDGE_MODEL: Final = "sonnet"
 JUDGE_TIMEOUT_SECONDS: Final = 90
 
-#: Judgement log day files older than this are deleted at each write.
-LOG_KEEP_DAYS: Final = 30
+#: The day log of judgements.
 LOG_DIR_NAME: Final = "stand-in"
 
 RULE_FILE_NAMES: Final = ("CLAUDE.md", "AGENTS.md")
@@ -230,19 +229,6 @@ def ask_model(prompt: str) -> Judgement:
         raise StandInError(str(error)) from error
 
 
-def write_log(record: dict[str, Any]) -> None:
-    """Append one judgement line, and delete day files past the keep time."""
-    directory = logs_dir() / LOG_DIR_NAME
-    directory.mkdir(parents=True, exist_ok=True)
-    now = datetime.now(UTC)
-    with (directory / f"{now:%Y-%m-%d}.jsonl").open("a", encoding="utf-8") as log:
-        log.write(json.dumps({"at": now.isoformat(), **record}) + "\n")
-    cutoff = f"{now - timedelta(days=LOG_KEEP_DAYS):%Y-%m-%d}.jsonl"
-    for old in directory.glob("*.jsonl"):
-        if old.name < cutoff:
-            old.unlink(missing_ok=True)
-
-
 def judge(hook_input: dict[str, Any]) -> Judgement | None:
     """The judgement for one turn's end, or ``None`` when there is nothing to judge."""
     if hook_input.get("stop_hook_active"):
@@ -273,7 +259,8 @@ def judge(hook_input: dict[str, Any]) -> Judgement | None:
             # Quoted by the code, word for word, so the agent can check it (not the
             # model's paraphrase of it).
             judgement = replace(judgement, text=judgement.text + standing_quote(answer))
-    write_log(
+    append_day_line(
+        LOG_DIR_NAME,
         {
             "cwd": str(cwd),
             "session": hook_input.get("session_id"),
@@ -281,7 +268,8 @@ def judge(hook_input: dict[str, Any]) -> Judgement | None:
             "text": judgement.text,
             "request": requests[-1][:2000],
             "message": message[:2000],
-        }
+        },
+        datetime.now(UTC),
     )
     return judgement
 
