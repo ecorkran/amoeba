@@ -12,8 +12,8 @@ riskLevel: medium
 audience: [human, ai]
 description: Architecture for program coordination. Several projects that form one product, or one tool chain, are declared as a program. When a slice in one project needs a change in another, Amoeba turns the request into a slice in the other project's requests initiative, records a cross-project edge as an extra predecessor of the waiting slice, and resumes the waiting run when the change is observed to have landed. One blocked list covers the whole program. Re-scoped from "Program Record" and moved ahead of 160 on 20261103; revised on 20261103 after four architecture review rounds, then trimmed of design surface for rare cases.
 dateCreated: 20261103
-dateUpdated: 20261103
-status: in_progress
+dateUpdated: 20261215
+status: deprecated
 ---
 
 # Architecture: Program Coordination
