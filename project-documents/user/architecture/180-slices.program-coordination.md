@@ -8,8 +8,8 @@ component: program-coordination
 audience: [human, ai]
 description: Slice plan for Amoeba initiative 180 — the slice-writing pipeline against Squadron, the program record, the program concept as a source, edges and release, request runs in the provider, the request outcome in the asker, and a live walkthrough.
 dateCreated: 20261103
-dateUpdated: 20261103
-status: not_started
+dateUpdated: 20261215
+status: deprecated
 ---
 
 # Slice Plan: Program Coordination
