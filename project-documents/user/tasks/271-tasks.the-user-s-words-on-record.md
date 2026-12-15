@@ -362,13 +362,14 @@ Tasks 8.4 to 8.7 are one commit: a name in `OperationName` fails the suite until
 
 ## 11. The rules and the remaining documents (D8, Special Considerations; effort 1)
 
-- [ ] **11.1 `CLAUDE.md` and `AGENTS.md`**: D8's **Check a relayed decision's record** rule, word for word, at the end of "Amoeba Design Rules" in both. The text names no section of either file, since `AGENTS.md` has no Agent Communication section
+- [x] **11.1 `CLAUDE.md` and `AGENTS.md`**: D8's **Check a relayed decision's record** rule, word for word, at the end of "Amoeba Design Rules" in both. The text names no section of either file, since `AGENTS.md` has no Agent Communication section
 
-- [ ] **11.2 `docs/hub-setup.md`**: in plain words, that every message the user types in a set-up Claude Code session, and every dialog answer, is stored on the hub, cut to 4,000 characters, until the first call after `said_keep_days`, and stays in backups until they rotate; the two exceptions of the design's operator walkthrough (a session already open at the upgrade records nothing until it is restarted; a store set aside by a join or an adoption keeps its records until `amoeba leave` puts it back or the user deletes the file); that nothing deletes one record early; and how to stop it on a machine (`amoeba init --remove-hooks`, which also removes the stand-in). The update steps name `amoeba hub init` for the new key
+- [x] **11.2 `docs/hub-setup.md`**: in plain words, that every message the user types in a set-up Claude Code session, and every dialog answer, is stored on the hub, cut to 4,000 characters, until the first call after `said_keep_days`, and stays in backups until they rotate; the two exceptions of the design's operator walkthrough (a session already open at the upgrade records nothing until it is restarted; a store set aside by a join or an adoption keeps its records until `amoeba leave` puts it back or the user deletes the file); that nothing deletes one record early; and how to stop it on a machine (`amoeba init --remove-hooks`, which also removes the stand-in). The update steps name `amoeba hub init` for the new key
 
-- [ ] **11.3 `CHANGELOG.md`**, under `[Unreleased]`: recording, `amoeba said`, `--said`, the stand-in's quote, `said_keep_days`. The existing line about upgrading the hub first now says door version 7 and schema 18
+- [x] **11.3 `CHANGELOG.md`**, under `[Unreleased]`: recording, `amoeba said`, `--said`, the stand-in's quote, `said_keep_days`. The existing line about upgrading the hub first now says door version 7 and schema 18
 
-- [ ] **11.4 Success**: read the five documents of the design's Technical Scope once against the code: every field, code, flag and path they give for this slice exists. Checks pass
+- [x] **11.4 Success**: read the five documents of the design's Technical Scope once against the code: every field, code, flag and path they give for this slice exists. Checks pass
+  - Note: the architecture amendments of D3, D8, D9 and D10 were already in `260-arch` and `240-arch`. The read fixed the CLI contract's door version (it still said 5) and added the stand-in's quote there and the record exception to `mcp-server.md`'s notice.
 
 **Commit**: `docs: describe the record of the user's words`
 

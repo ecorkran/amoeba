@@ -16,13 +16,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The user's words on record: each message the user types in a Claude Code session, and each question-dialog answer, is stored as a numbered record. `amoeba init` installs the two hooks that do it, and `amoeba status` warns when a record failed.
+- `amoeba said <number>` shows a record and `amoeba said` lists recent ones, also as the MCP tool `said`.
+- `send --said <number>` attaches a record to a request or note, and `inbox` shows the user's words with it.
+- When the stand-in's decision rests on your words, its message quotes the record, with its number and the command that shows it.
+- `said_keep_days` config key: how long a record is kept. `amoeba hub init` adds it to a hub's config, `amoeba init` to a single machine's.
 - A member can be in several programs: `add --program ID` joins a registered member to one more, and `rm NAME --program ID` takes it out of one. With no `--program`, `rm NAME` still removes it whole.
 
 ### Changed
 
 - In `-j` output, the fields that gave a member's one program are now `programs`, a list (`here`, member rows, `working_directory`, `decisions` records, settled and closed-now entries). `changes` and `depends_on` give one entry per provider with `programs`, and dependency rows gain `program`.
 - A note to a program is sent only by a member of it; from outside it is refused `sender_not_in_program`.
-- Upgrade the hub before its clients: the door version changed (6). The store migrates to schema 17; a hub backs itself up first.
+- Upgrade the hub before its clients: the door version changed (7). The store migrates to schema 18; a hub backs itself up first.
 
 ### Removed
 

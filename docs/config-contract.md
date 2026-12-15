@@ -5,7 +5,7 @@ project: amoeba
 audience: [human, ai]
 description: The user config file Amoeba reads from its home, key by key, with one complete example.
 dateCreated: 20261109
-dateUpdated: 20261130
+dateUpdated: 20261214
 status: complete
 ---
 

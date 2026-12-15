@@ -546,6 +546,10 @@ and `not_a_project`. A record is `id`, `session_id`, `entry_uuid`, `machine`,
 shown. The text output prints one record's words and question in full, and cuts each
 list row to the line. Exit 0 for `shown` and `listed`, 1 for `expired` and `rejected`.
 
+**The stand-in** reads the session's records. When its decision rests on one, its message
+quotes the record, built from the store and not from the model's text, with its number
+and `amoeba said <number>`.
+
 **A number belongs to one store.** Within a store a number is never given twice. A store
 put back from an older state gives numbers again: a hub restored from a backup, `leave`
 putting a set-aside store back, a machine that joins or leaves a hub. So a record must
@@ -1432,7 +1436,8 @@ check is made on every call, before anything local is read or written.
 | `amoeba adopt` | Rejected as `already_joined` (below) |
 
 A hub serves, and a client speaks, one **door version**, raised when the call format
-or a time changes; it is 5 since slice 269, which changed the reply of bare `list`.
+or a time changes, or a result gains a key; it is 7 since slice 271, which added `said`
+to the request and note views in the results of `send`, `reply`, `cancel` and `inbox`.
 Neither accepts a call or a reply of another version, so a hub and its machines are
 upgraded together.
 
