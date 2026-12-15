@@ -1,11 +1,12 @@
 """``amoeba init``: take a machine from nothing to a working Amoeba.
 
 It writes the starter config when there is none, adds the keys an older config lacks,
-creates the store, and writes Amoeba's Claude Code hook (the stand-in) into the Claude
-Code settings. A machine joined to a hub keeps its config and store there, so neither
-is touched here. It is safe to repeat: a machine that is already set up is left exactly
-as it is, and the command says so. It never overwrites a value a person set.
-``--remove-hooks`` takes Amoeba's hooks out and does nothing else.
+creates the store, and writes Amoeba's Claude Code hooks (the stand-in and
+``record-said``) into the Claude Code settings. A machine joined to a hub keeps its
+config and store there, so neither is touched here. It is safe to repeat: a machine
+that is already set up is left exactly as it is, and the command says so. It never
+overwrites a value a person set. ``--remove-hooks`` takes Amoeba's hooks out and does
+nothing else.
 
 A CLI-only command: no ``OperationName`` and no MCP tool, since it sets up the machine
 of the person at the keyboard.
@@ -17,7 +18,7 @@ import argparse
 import sys
 from typing import Any, Final
 
-from amoeba.cli.claude_hooks import BACKUP_SUFFIX, apply_hooks
+from amoeba.cli.claude_hooks import BACKUP_SUFFIX, apply_hooks, wanted_commands
 from amoeba.cli.exit_codes import EXIT_OK
 from amoeba.cli.help_format import add_command
 from amoeba.client.client_file import read_client_address
@@ -108,7 +109,7 @@ def _hooks_line(*, install: bool) -> str:
     done = "added or updated in" if install else "removed from"
     backup = path.with_name(path.name + BACKUP_SUFFIX)
     kept = f" (previous file kept as {backup})" if backup.exists() else ""
-    return f"hooks: stand-in {done} {path}{kept}\n"
+    return f"hooks: {' and '.join(wanted_commands())} {done} {path}{kept}\n"
 
 
 def run_init(*, remove_hooks: bool = False) -> int:

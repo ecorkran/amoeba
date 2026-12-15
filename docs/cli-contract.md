@@ -117,8 +117,15 @@ machine, and it is safe to repeat.
   comments gets every key. A config that is a link is written through the link.
 - **Store.** It creates the store in the state home, or brings an existing one up to
   date.
-- **Hooks.** It writes Amoeba's Claude Code hook into `~/.claude/settings.json`:
-  the stand-in on `Stop` (`"$HOME/.local/bin/amoeba" stand-in`, timeout 120). It takes
+- **Hooks.** It writes Amoeba's three Claude Code hooks into
+  `~/.claude/settings.json`: the stand-in on `Stop`
+  (`"$HOME/.local/bin/amoeba" stand-in`, timeout 120), and
+  `"$HOME/.local/bin/amoeba" record-said` (timeout 10) on `UserPromptSubmit` and on
+  `PostToolUse` with the matcher `AskUserQuestion`. **With the `record-said` hooks, what
+  the user types in a Claude Code session, and what they choose in its question dialogs,
+  is stored**, with the question the agent had asked, in Amoeba's store in the state
+  home (on a joined machine, the hub's store), for `said_keep_days` days (30 in the
+  starter config). See "`amoeba record-said`". It takes
   out the start gate entry (`amoeba-start-gate` on `PreToolUse`) that releases up to
   0.3.0 wrote; the start gate no longer exists. Every other hook and setting is kept
   as it was. An Amoeba entry already
@@ -128,7 +135,7 @@ machine, and it is safe to repeat.
   or from a development build, it writes `claude-settings.json` in the config home
   instead, so a sandbox never edits the real settings. A settings file that is not
   valid JSON, or not the expected shape, is exit 1 and the file is left as it was.
-  `amoeba status` warns on stderr when either hook is missing or out of date.
+  `amoeba status` warns on stderr when a hook is missing or out of date.
 
 `amoeba init --remove-hooks` takes Amoeba's hook entries out, leaves everything else,
 and does nothing to the config or the store.
@@ -136,7 +143,8 @@ and does nothing to the config or the store.
 It prints what it did to the config (`wrote`, with a note that the two model aliases
 are placeholders; `added <keys> to`; or `is already complete`), one line for the store
 (`created` or `is already there`), one for the hooks (`added or updated in`, or
-`already in`), and the next step.
+`already in`), and the next step. The hooks line names both commands:
+`hooks: stand-in and record-said added or updated in <path>`.
 Exit 0. A config with a fault that adding keys does not fix (an unknown key, a bad
 value) is exit 3, naming the file and the key, and the file is left as it was.
 

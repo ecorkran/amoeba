@@ -228,17 +228,17 @@ Code facts checked on 20261214 (the tasks rely on them). Source paths are under 
 
 ## 7. The hook entries (D1; effort 2)
 
-- [ ] **7.1 `cli/claude_hooks.py`**
-  - [ ] `WANTED_ENTRIES` gains `UserPromptSubmit` (D1's JSON) and `PostToolUse` (the same command with `"matcher": "AskUserQuestion"`). `_AMOEBA_COMMAND` matches `record-said` too. The module docstring says which hooks there are
-  - [ ] A function that names the wanted commands once each, in order (`stand-in`, `record-said`), from `WANTED_ENTRIES`; `init`'s hooks line uses it for a write and for a removal
+- [x] **7.1 `cli/claude_hooks.py`**
+  - [x] `WANTED_ENTRIES` gains `UserPromptSubmit` (D1's JSON) and `PostToolUse` (the same command with `"matcher": "AskUserQuestion"`). `_AMOEBA_COMMAND` matches `record-said` too. The module docstring says which hooks there are
+  - [x] A function that names the wanted commands once each, in order (`stand-in`, `record-said`), from `WANTED_ENTRIES`; `init`'s hooks line uses it for a write and for a removal
 
-- [ ] **7.2 Tests** (`tests/cli/test_claude_hooks.py`, `test_init_command.py`)
-  - [ ] `init` writes all three entries, and the hooks line names both commands. A second run changes nothing. An older `record-said` entry written by hand is replaced, not duplicated
-  - [ ] Another tool's `PostToolUse` and `UserPromptSubmit` hooks stay as they were, on a write and on a removal. `--remove-hooks` takes all three of Amoeba's out
-  - [ ] The stale-event lists and `status`'s warning name `UserPromptSubmit` and `PostToolUse`
+- [x] **7.2 Tests** (`tests/cli/test_claude_hooks.py`, `test_init_command.py`)
+  - [x] `init` writes all three entries, and the hooks line names both commands. A second run changes nothing. An older `record-said` entry written by hand is replaced, not duplicated
+  - [x] Another tool's `PostToolUse` and `UserPromptSubmit` hooks stay as they were, on a write and on a removal. `--remove-hooks` takes all three of Amoeba's out
+  - [x] The stale-event lists and `status`'s warning name `UserPromptSubmit` and `PostToolUse`
 
-- [ ] **7.3 Docs**: the Hooks paragraph of `docs/cli-contract.md`'s `init` section, and `README.md`'s sentence about what `init` adds. Both say that what the user types is stored, where, and for how long
-  - [ ] Success: checks pass
+- [x] **7.3 Docs**: the Hooks paragraph of `docs/cli-contract.md`'s `init` section, and `README.md`'s sentence about what `init` adds. Both say that what the user types is stored, where, and for how long
+  - [x] Success: checks pass
 
 **Commit**: `feat: write the record-said hooks with amoeba init`
 
