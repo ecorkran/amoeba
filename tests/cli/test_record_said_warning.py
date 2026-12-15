@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import json
+import os
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
+from fake_sq import recorded_listing, write_fake_sq
 
 from amoeba.cli.commands import warn_unrecorded_said
 from amoeba.cli.day_log import append_day_line
@@ -59,7 +62,19 @@ def test_no_log_directory_gives_no_warning(
 
 def test_status_with_json_warns_on_stderr_alone(
     capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
+    # `status` lists Squadron's runs, so a fake `sq` goes first on PATH: CI has none.
+    bin_dir = tmp_path / "bin"
+    write_fake_sq(
+        bin_dir,
+        waits={},
+        run_exit_code=0,
+        run_stderr="",
+        runs_list=recorded_listing(),
+    )
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
     assert main(["init"]) == EXIT_OK
     capsys.readouterr()
     _failed("no cf here", hours_ago=1)
