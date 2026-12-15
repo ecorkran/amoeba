@@ -6,9 +6,10 @@ cannot wait, and its input does not say who sent the prompt, so it only starts a
 detached child and exits. The child reads the transcript, where the entry says who
 wrote it, and records each fresh entry of the user's.
 
-Neither half prints: a ``UserPromptSubmit`` hook's output goes into the session. Every
-failure is one line in ``<logs>/said/<day>.jsonl``, which never holds the user's words,
-and exit 0. CLI-only: no ``OperationName``, no tool, no ``-j``.
+Neither half prints into the session, where a ``UserPromptSubmit`` hook's output would
+go. A failure is one line in ``<logs>/said/<day>.jsonl``, which never holds the user's
+words, and exit 0; a state home that cannot be found or written is one stderr line and
+exit 1. CLI-only: no ``OperationName``, no tool, no ``-j``.
 """
 
 from __future__ import annotations
@@ -82,7 +83,8 @@ class Waiting:
 
 
 class RecordSaidInputError(Exception):
-    """The hook's input cannot be used; the message never quotes it."""
+    """The hook's input or a transcript entry cannot be used; the message never
+    quotes it."""
 
 
 def register_record_said(commands: Any) -> argparse.ArgumentParser:
@@ -205,18 +207,28 @@ def _record(
     here = gather_caller(Path(directory), cf_run)
     deadline = waiting.monotonic() + waiting.wait_seconds
     sent: set[str] = set()
+    unreadable: list[None] = []
     seen: tuple[int, int] | None = None
     while True:
         state = _state_of(transcript)
         if state is not None and state != seen:
             seen = state
-            for entry in fresh_user_entries(newest_lines(transcript), not_before):
+            for entry in fresh_user_entries(
+                newest_lines(transcript),
+                not_before,
+                on_unreadable=lambda: unreadable.append(None),
+            ):
                 if entry.entry_uuid not in sent:
                     _send(_request(session, here, directory, entry), waiting)
                     sent.add(entry.entry_uuid)
         if waiting.monotonic() >= deadline:
-            return
+            break
         waiting.sleep(waiting.poll_seconds)
+    # Said once, after the whole wait: the readable entries are recorded first.
+    if unreadable:
+        raise RecordSaidInputError(
+            "a message of the user's could not be read: no uuid or no timestamp"
+        )
 
 
 def _state_of(transcript: Path) -> tuple[int, int] | None:

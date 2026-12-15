@@ -126,12 +126,30 @@ def test_what_is_not_the_users_is_not_returned(entry: dict[str, Any]) -> None:
     assert _fresh({**entry, "uuid": "x1", "timestamp": stamp(NOW)}) == []
 
 
+def _reported(*entries: dict[str, Any]) -> tuple[list[UserEntry], int]:
+    """The fresh entries, and how many of the user's were unreadable."""
+    unreadable: list[None] = []
+    found = fresh_user_entries(
+        newest_first(*entries), SINCE, on_unreadable=lambda: unreadable.append(None)
+    )
+    return found, len(unreadable)
+
+
 @pytest.mark.parametrize("missing", ["uuid", "timestamp"])
-def test_an_entry_with_no_uuid_or_time_is_passed_over(missing: str) -> None:
+def test_an_entry_with_no_uuid_or_time_is_passed_over_and_reported(
+    missing: str,
+) -> None:
     entry = pm_prompt("go", "p1", NOW)
     del entry[missing]
 
-    assert _fresh(entry) == []
+    assert _reported(entry) == ([], 1)
+
+
+def test_an_old_or_foreign_entry_with_no_uuid_is_not_reported() -> None:
+    old = pm_prompt("earlier", "p1", NOW - timedelta(minutes=1))
+    del old["uuid"]
+
+    assert _reported(old, TOOL_RESULT) == ([], 0)
 
 
 def test_a_cut_last_line_is_passed_over(tmp_path: Path) -> None:

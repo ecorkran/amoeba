@@ -40,7 +40,7 @@ from __future__ import annotations
 import json
 import os
 import re
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from itertools import islice
@@ -276,12 +276,15 @@ def _written_at(entry: dict[str, Any]) -> datetime | None:
 
 
 def fresh_user_entries(
-    newest_first: Iterable[str], not_before: datetime
+    newest_first: Iterable[str],
+    not_before: datetime,
+    *,
+    on_unreadable: Callable[[], None] | None = None,
 ) -> list[UserEntry]:
     """The user's entries written at or after ``not_before``, oldest first: each
-    message ``recent_pm_requests`` would count, and each answered dialog. An entry
-    with no ``uuid`` or no readable ``timestamp`` is passed over. Words and questions
-    are whole.
+    message ``recent_pm_requests`` would count, and each answered dialog. One with
+    no ``uuid`` or no readable ``timestamp`` is passed over, and ``on_unreadable``
+    is called for it. Words and questions are whole.
     """
     stop_before = not_before - timedelta(seconds=SCAN_MARGIN_SECONDS)
     found: list[UserEntry] = []
@@ -301,16 +304,20 @@ def fresh_user_entries(
             if not asking:
                 break
             continue
-        uuid = entry.get("uuid")
-        if not isinstance(uuid, str) or written is None or written < not_before:
+        if written is not None and written < not_before:
             continue
         words = _pm_words(entry)
-        if words is not None:
+        answer = None if words is not None else dialog_answer_of(entry)
+        if words is None and answer is None:
+            continue
+        uuid = entry.get("uuid")
+        if not isinstance(uuid, str) or written is None:
+            if on_unreadable is not None:
+                on_unreadable()
+        elif words is not None:
             asking.append(len(found))
             found.append(UserEntry(uuid, words, None))
-            continue
-        answer = dialog_answer_of(entry)
-        if answer is not None:
+        elif answer is not None:
             found.append(UserEntry(uuid, answer.words, answer.question))
     found.reverse()
     return found

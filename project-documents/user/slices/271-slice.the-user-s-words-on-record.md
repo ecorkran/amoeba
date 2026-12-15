@@ -580,6 +580,7 @@ Run: `4 passed`. Each test removes what it made outside its temporary directory 
 - Message A's child fails on its call, message B follows two seconds later: B's child records both.
 - The same entry sent twice: one record, the same number.
 - A human entry older than `FRESH_SECONDS` when a child starts: not sent by it.
+- A message of the user's with no `uuid` or no readable `timestamp`: not recorded, the others are, and the child writes one log line without its words.
 - A transcript file that does not exist yet when the command starts, and appears during the wait: recorded.
 - A last transcript line cut short, and text holding U+2028: read correctly.
 - Text of 4,001 characters: stored as 4,000 with `text_cut`; a question of 2,001: its last 2,000 with `question_cut`.

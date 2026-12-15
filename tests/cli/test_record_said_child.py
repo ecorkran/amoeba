@@ -149,6 +149,24 @@ def test_an_old_entry_is_not_sent(tmp_path: Path) -> None:
     assert failures() == []
 
 
+def test_a_message_that_cannot_be_read_is_one_line_without_its_words(
+    tmp_path: Path,
+) -> None:
+    clock = FakeClock()
+    unreadable = {**pm_prompt(MARKER, "p1", clock.now), "timestamp": "today"}
+    path = write_transcript(
+        tmp_path / "s.jsonl", unreadable, pm_prompt("go", "p2", clock.now)
+    )
+
+    _child(clock, path, tmp_path)
+
+    assert [record.text for record in records()] == ["go"]
+    [line] = failures()
+    assert line["session"] == SESSION
+    assert "could not be read" in line["reason"]
+    assert MARKER not in json.dumps(line)
+
+
 def test_a_directory_in_no_project_is_recorded_with_none(tmp_path: Path) -> None:
     clock = FakeClock()
     path = write_transcript(tmp_path / "s.jsonl", pm_prompt("go", "p1", clock.now))
