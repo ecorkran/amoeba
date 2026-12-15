@@ -13,13 +13,19 @@ from amoeba.cli.exit_codes import EXIT_OK, EXIT_USAGE
 from amoeba.cli.help_format import CommandHelp
 from amoeba.cli.main import main
 from amoeba.cli.parser import build_parser
+from amoeba.cli.record_said_command import RECORD_SAID_COMMAND
 from amoeba.cli.stand_in_command import STAND_IN_COMMAND
 from amoeba.operations.resume_run import RESUME_RUN_COMMAND
 from amoeba.operations.wake_run import WAKE_RUN_COMMAND
 
 #: The terminal width the design's mock is drawn at.
 COLUMNS: Final = "80"
-INTERNAL: Final = (WAKE_RUN_COMMAND, RESUME_RUN_COMMAND, STAND_IN_COMMAND)
+INTERNAL: Final = (
+    WAKE_RUN_COMMAND,
+    RESUME_RUN_COMMAND,
+    STAND_IN_COMMAND,
+    RECORD_SAID_COMMAND,
+)
 #: ``amoeba``, a command, or a command's command.
 PROG: Final = re.compile(r"amoeba( [a-z-]+){0,2}")
 #: The first lines of ``amoeba --help``, as the design draws them.

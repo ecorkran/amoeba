@@ -33,6 +33,7 @@ from amoeba.cli.hub_init_command import INIT
 from amoeba.cli.init_command import INIT_COMMAND, run_init
 from amoeba.cli.join_command import JOIN_COMMAND, LEAVE_COMMAND, run_join, run_leave
 from amoeba.cli.parser import build_parser
+from amoeba.cli.record_said_command import RECORD_SAID_COMMAND, run_record_said
 from amoeba.cli.registration_arguments import check_usage
 from amoeba.cli.resume_command import run_resume_run
 from amoeba.cli.stand_in_command import STAND_IN_COMMAND, run_stand_in
@@ -100,6 +101,12 @@ def _run(parser: argparse.ArgumentParser, arguments: argparse.Namespace) -> int:
         if getattr(arguments, "cli_only", None) == STAND_IN_COMMAND:
             # The end-of-turn hook: never touches the calls log or an operation.
             return run_stand_in()
+        if getattr(arguments, "cli_only", None) == RECORD_SAID_COMMAND:
+            # The prompt and dialog hooks: no config, no after-step, never a failure
+            # of the user's turn.
+            return run_record_said(
+                arguments.session, arguments.transcript, arguments.directory
+            )
         if getattr(arguments, "cli_only", None) == INIT_COMMAND:
             # Sets the machine up: must run before any config load, which would fail.
             return run_init(remove_hooks=arguments.remove_hooks)

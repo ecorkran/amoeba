@@ -17,6 +17,7 @@ from amoeba.cli.help_format import add_command, add_commands, top_parser
 from amoeba.cli.hub_commands import register_hub
 from amoeba.cli.init_command import register_init
 from amoeba.cli.join_command import register_join, register_leave
+from amoeba.cli.record_said_command import register_record_said
 from amoeba.cli.registration_arguments import (
     register_add,
     register_list,
@@ -158,6 +159,7 @@ def build_parser() -> argparse.ArgumentParser:
     register_adopt(commands, parent)
     register_hub(commands, parent)
     register_stand_in(commands)
+    register_record_said(commands)
     register_init(commands)
     return parser
 

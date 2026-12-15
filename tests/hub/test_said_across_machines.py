@@ -11,14 +11,22 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from cf_fixtures import OUTSIDE_ANY_PROJECT, fake_cf_run
+from cli.record_said_support import SESSION, FakeClock, failures
 from hub_fixture import FIRST, SECOND, FixtureHub, two_machine_hub
+from transcript_entries import pm_prompt, write_transcript
 
+from amoeba.cli.record_said_command import run_record_said
 from amoeba.client.call import call
 from amoeba.client.client_file import load_client_file
 from amoeba.client.errors import HubRefusedError
+from amoeba.hub import calls
 from amoeba.operations.said_models import SAID_TEXT_MAX_CHARS
 from amoeba.store.said import NewSaid, record_said
 from amoeba.store.store import Store
+from amoeba.wiring_door import join
+from hub.in_process_hub import InProcessHub
+from hub.join_support import code_reader
 
 MARKER = "XQZMARKERXQZ"
 
@@ -122,3 +130,58 @@ def test_a_refused_documents_words_are_in_neither_the_log_nor_the_error(
     assert MARKER not in str(error.value)
     assert MARKER not in hub.layout.hub_log.read_text(encoding="utf-8")
     assert _rows(hub) == []
+
+
+def _record_said(tmp_path: Path, clock: FakeClock, entry_uuid: str) -> None:
+    """The child of ``record-said`` for one message typed at ``clock``'s time."""
+    transcript = write_transcript(
+        tmp_path / "session.jsonl",
+        pm_prompt("merge it now", entry_uuid, clock.now),
+    )
+    code = run_record_said(
+        SESSION,
+        str(transcript),
+        str(tmp_path),
+        cf_run=fake_cf_run(OUTSIDE_ANY_PROJECT),
+        waiting=clock.waiting(),
+    )
+    assert code == 0
+
+
+def test_a_stopped_hub_costs_that_message_one_line_and_the_next_is_recorded(
+    hub: FixtureHub, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("AMOEBA_HOME", str(hub.clients[FIRST].home))
+    hub.stop()
+
+    _record_said(tmp_path, FakeClock(), "entry-1")
+
+    [line] = failures()
+    assert "HubUnreachableError" in line["reason"]
+    assert hub.address in line["reason"]
+    hub.start()
+    _record_said(
+        tmp_path, FakeClock(now=datetime.now(UTC) + timedelta(minutes=1)), "entry-2"
+    )
+    assert _rows(hub) == [(FIRST, "entry-2")]
+    assert len(failures()) == 1
+
+
+def test_a_hub_that_does_not_serve_the_step_costs_one_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    older = tuple(name for name in calls.STEP_CALLS if name != "said_record")
+    monkeypatch.setattr(calls, "STEP_CALLS", older)
+    with InProcessHub(tmp_path / "hub") as serving:
+        join(
+            serving.address,
+            "alpha",
+            code_reader(serving, "alpha"),
+            set_aside_local=False,
+        )
+
+        _record_said(tmp_path, FakeClock(), "entry-1")
+
+    [line] = failures()
+    assert "HubRefusedError" in line["reason"]
+    assert "said_record" in line["reason"]

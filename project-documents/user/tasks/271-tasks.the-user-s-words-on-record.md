@@ -191,28 +191,29 @@ Code facts checked on 20261214 (the tasks rely on them). Source paths are under 
 
 **Commit**: `refactor: share the stand-in's day log`
 
-- [ ] **6.2 The hook half** (`cli/record_said_command.py`)
-  - [ ] Registered with `listed=False` and `cli_only`, and in `CLI_ONLY_COMMANDS` (`cli/wake_command.py`); `cli/main.py` runs it beside `stand-in`. It loads no config and runs no after-step
-  - [ ] With no `--session`: exit 0 at once when `CHILD_ENV_VAR` is set. Otherwise read the hook's JSON from stdin and start `amoeba record-said --session=<id> --transcript=<path> --directory=<cwd>` with `start_child`, in that directory. The script is `resolve_amoeba_script()`. The logs are `<logs>/said/children/<UTC stamp>-<random>.{stdout,stderr}.log`
-  - [ ] It prints nothing and never passes the prompt's text on
-  - [ ] Input that is not usable JSON, no session id, no transcript path, no script, or a child that does not start: one day-log line and exit 0
+- [x] **6.2 The hook half** (`cli/record_said_command.py`)
+  - [x] Registered with `listed=False` and `cli_only`, and in `CLI_ONLY_COMMANDS` (`cli/wake_command.py`); `cli/main.py` runs it beside `stand-in`. It loads no config and runs no after-step
+  - [x] With no `--session`: exit 0 at once when `CHILD_ENV_VAR` is set. Otherwise read the hook's JSON from stdin and start `amoeba record-said --session=<id> --transcript=<path> --directory=<cwd>` with `start_child`, in that directory. The script is `resolve_amoeba_script()`. The logs are `<logs>/said/children/<UTC stamp>-<random>.{stdout,stderr}.log`
+  - [x] It prints nothing and never passes the prompt's text on
+  - [x] Input that is not usable JSON, no session id, no transcript path, no script, or a child that does not start: one day-log line and exit 0
 
-- [ ] **6.3 The child half** (the same module, or `cli/record_said_child.py` if it would pass 300 lines)
-  - [ ] D2's order. Its start time is read before `gather_caller`, so a slow `cf` does not age an entry out
-  - [ ] One loop: read the transcript when its size or modification time changed since the last read, send each fresh entry not yet sent, sleep `ENTRY_POLL_SECONDS`, until `ENTRY_WAIT_SECONDS` have passed. A file that does not exist yet is an ordinary state. The wait, clock and sleep are parameters, so tests do not wait ten seconds
-  - [ ] It cuts the text (start kept) and the question (end kept) and sets the two flags
-  - [ ] Each send enters `steps_for(layout, LastReply(), load_config, TICK_TIMES)` for that one call and leaves it: the local store is not held open through the wait, and a machine that joins or leaves meanwhile is followed
-  - [ ] Any failure ends the child with one day-log line (the session id, and the reason from `stderr_text` for an operational error, the exception's class name alone for anything else) and exit 0. This is a process boundary, so it catches `Exception`, with the comment the rules ask for
-  - [ ] A state home that cannot be found is one stderr line and exit 1
+- [x] **6.3 The child half** (the same module, or `cli/record_said_child.py` if it would pass 300 lines)
+  - [x] D2's order. Its start time is read before `gather_caller`, so a slow `cf` does not age an entry out
+  - [x] One loop: read the transcript when its size or modification time changed since the last read, send each fresh entry not yet sent, sleep `ENTRY_POLL_SECONDS`, until `ENTRY_WAIT_SECONDS` have passed. A file that does not exist yet is an ordinary state. The wait, clock and sleep are parameters, so tests do not wait ten seconds
+  - [x] It cuts the text (start kept) and the question (end kept) and sets the two flags
+  - [x] Each send enters `steps_for(layout, LastReply(), load_config, TICK_TIMES)` for that one call and leaves it: the local store is not held open through the wait, and a machine that joins or leaves meanwhile is followed
+  - [x] Any failure ends the child with one day-log line (the session id, and the reason from `stderr_text` for an operational error, the exception's class name alone for anything else) and exit 0. This is a process boundary, so it catches `Exception`, with the comment the rules ask for
+  - [x] A state home that cannot be found is one stderr line and exit 1
 
-- [ ] **6.4 Tests** (`tests/cli/test_record_said_command.py`)
-  - [ ] The hook half with a recording spawner: the argv, the directory, no prompt text in either; each failure of 6.2 is one line and exit 0; `AMOEBA_STAND_IN_CHILD` starts nothing, in both halves
-  - [ ] The child half on a machine with no hub, from a transcript file: one record with its question, project and directory; the file that appears during the wait; two messages two seconds apart give two numbers; the cuts at 4,001 and 2,001 characters; an entry older than `FRESH_SECONDS` is not sent; a directory in no project
-  - [ ] Message A's child fails on its call and B's child, two seconds later, records both. A transcript whose only new entry is a task notice, the stand-in's feedback or a peer's message: no record and no log line
-  - [ ] A `cf` failure: one line, exit 0, no record. The line does not hold the message's words
-  - [ ] One test with real processes: `amoeba record-said` exits while its child is still running, and the record is there when the child ends
-  - [ ] `tests/hub/test_said_across_machines.py`: the hub stopped, the child makes one call, writes one line naming the hub's address and exits 0; the hub started for the next message, that one is recorded and the first is not. A hub that answers `not_served`: one line, exit 0
-  - [ ] Success: checks pass
+- [x] **6.4 Tests** (`tests/cli/test_record_said_command.py`; the child's cases are in `test_record_said_child.py`, to keep each under 300 lines)
+  - Note (6.2): a hook input with no `cwd` is one day-log line too, like the other missing values
+  - [x] The hook half with a recording spawner: the argv, the directory, no prompt text in either; each failure of 6.2 is one line and exit 0; `AMOEBA_STAND_IN_CHILD` starts nothing, in both halves
+  - [x] The child half on a machine with no hub, from a transcript file: one record with its question, project and directory; the file that appears during the wait; two messages two seconds apart give two numbers; the cuts at 4,001 and 2,001 characters; an entry older than `FRESH_SECONDS` is not sent; a directory in no project
+  - [x] Message A's child fails on its call and B's child, two seconds later, records both. A transcript whose only new entry is a task notice, the stand-in's feedback or a peer's message: no record and no log line
+  - [x] A `cf` failure: one line, exit 0, no record. The line does not hold the message's words
+  - [x] One test with real processes: `amoeba record-said` exits while its child is still running, and the record is there when the child ends
+  - [x] `tests/hub/test_said_across_machines.py`: the hub stopped, the child makes one call, writes one line naming the hub's address and exits 0; the hub started for the next message, that one is recorded and the first is not. A hub that answers `not_served`: one line, exit 0
+  - [x] Success: checks pass
 
 **Commit**: `feat: record what the user types in a session`
 
