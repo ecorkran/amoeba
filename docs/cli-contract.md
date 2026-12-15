@@ -50,7 +50,7 @@ Removing the color gives exactly the plain text.
 
 A command's name is its operation's name with `_` as `-`: `handle-pause`,
 `mark-read` and `report-release`; the others (`add`, `rm`, `list`, `answer`, `status`, `decisions`,
-`dismiss`, `retract`, `changes`, `standing`, `withdraw`) have no underscore. `rm` also answers to `remove`. MCP tool names
+`dismiss`, `retract`, `changes`, `standing`, `withdraw`, `said`) have no underscore. `rm` also answers to `remove`. MCP tool names
 stay snake_case (`handle_pause`, `mark_read`), and so does the `operation` in JSON
 `next` entries. There is no alias for an old command name (`set_up`, `handle_pause`,
 `mark_read`): it is argparse's invalid-choice error, which lists the valid names, exit
@@ -61,8 +61,8 @@ stay snake_case (`handle_pause`, `mark_read`), and so does the `operation` in JS
 `amoeba <command> [options]` and the command's arguments, `<required>` or
 `[optional]`), the description, `Arguments:` when the command takes any, `Options:`
 with `-h, --help` last, and, for `amoeba` and `amoeba hub`, `Commands:`. The internal
-commands `wake-run`, `resume-run` and `stand-in` are not listed there but answer
-`--help`. A usage error prints the `Usage:` line and exits 2.
+commands `wake-run`, `resume-run`, `stand-in` and `record-said` are not listed there
+but answer `--help`. A usage error prints the `Usage:` line and exits 2.
 
 `amoeba --version` (or `-v`) prints the installed `amoeba-ai` version, read from the
 package metadata, and exits 0. On a machine joined to a hub it then asks the hub, once,
@@ -93,8 +93,8 @@ deleted, and no store or config is made; `handle-pause` writes only its calls lo
 
 | Code | Meaning | Causes |
 |---|---|---|
-| 0 | The operation ran | `add` or `rm` applied or unchanged; `list` and `status` listed; `handle-pause` any outcome, including `skipped`; `answer` recorded; `dismiss` dismissed or unchanged; `retract` retracted or unchanged; `decisions` listed; `mark-read` moved or unchanged; `report-release` recorded, versioned, corrected, unchanged or withdrawn; `changes` listed; `send` sent or unchanged; `inbox` listed; `reply` applied; `cancel` cancelled; `hub init` wrote the hub directory |
-| 1 | The operation refused the request; the result says why | `add`, `rm`, `list`, `answer`, `dismiss`, `retract`, `status`, `decisions`, `mark-read`, `report-release`, `changes`, `send`, `inbox`, `reply` or `cancel` rejected; `hub init` rejected |
+| 0 | The operation ran | `add` or `rm` applied or unchanged; `list` and `status` listed; `handle-pause` any outcome, including `skipped`; `answer` recorded; `dismiss` dismissed or unchanged; `retract` retracted or unchanged; `decisions` listed; `mark-read` moved or unchanged; `report-release` recorded, versioned, corrected, unchanged or withdrawn; `changes` listed; `send` sent or unchanged; `inbox` listed; `reply` applied; `cancel` cancelled; `said` shown or listed; `hub init` wrote the hub directory |
+| 1 | The operation refused the request; the result says why | `add`, `rm`, `list`, `answer`, `dismiss`, `retract`, `status`, `decisions`, `mark-read`, `report-release`, `changes`, `send`, `inbox`, `reply`, `cancel` or `said` rejected; `said` expired; `hub init` rejected |
 | 2 | Usage | bad arguments (a missing or non-integer `mark-read --through`, an old command name, `--all` with `list members`, `--file` with another `add` flag, mutually exclusive rules flags, an empty side of `--concept`), or an `add --file` request file that cannot be read, is not UTF-8 or is not YAML, a `send --body-file` that cannot be read or is not UTF-8, or `send --body` with `--body-file` |
 | 3 | Operational failure; message on stderr as `error: <ExceptionName>: <message>`. A missing `config.yaml` is the one exception: `error: no config at <path>; run \`amoeba init\` to create one`, with no exception name | `ConfigError`, `AmoebaHomeError`, `ContextForgeError`, `SquadronError`, any `StoreError` (including the refusal of pre-228 state, `StoreRelocateError`, a store that could not be set aside or put back, `LocalStoreClosedError`, `HubHomeError`, `NoActingMachineError` and `HubStoreMissingError`); and, from slice 260, `JoinError`, `ClientFileError`, `HubUnreachableError`, `HubCertificateError`, `HubRefusedError`, `HubConfigError`, `HubStartError` and `BackupError` (see "The hub and joined machines") |
 
@@ -117,8 +117,15 @@ machine, and it is safe to repeat.
   comments gets every key. A config that is a link is written through the link.
 - **Store.** It creates the store in the state home, or brings an existing one up to
   date.
-- **Hooks.** It writes Amoeba's Claude Code hook into `~/.claude/settings.json`:
-  the stand-in on `Stop` (`"$HOME/.local/bin/amoeba" stand-in`, timeout 120). It takes
+- **Hooks.** It writes Amoeba's three Claude Code hooks into
+  `~/.claude/settings.json`: the stand-in on `Stop`
+  (`"$HOME/.local/bin/amoeba" stand-in`, timeout 120), and
+  `"$HOME/.local/bin/amoeba" record-said` (timeout 10) on `UserPromptSubmit` and on
+  `PostToolUse` with the matcher `AskUserQuestion`. **With the `record-said` hooks, what
+  the user types in a Claude Code session, and what they choose in its question dialogs,
+  is stored**, with the question the agent had asked, in Amoeba's store in the state
+  home (on a joined machine, the hub's store), for `said_keep_days` days (30 in the
+  starter config). See "`amoeba record-said`". It takes
   out the start gate entry (`amoeba-start-gate` on `PreToolUse`) that releases up to
   0.3.0 wrote; the start gate no longer exists. Every other hook and setting is kept
   as it was. An Amoeba entry already
@@ -128,7 +135,7 @@ machine, and it is safe to repeat.
   or from a development build, it writes `claude-settings.json` in the config home
   instead, so a sandbox never edits the real settings. A settings file that is not
   valid JSON, or not the expected shape, is exit 1 and the file is left as it was.
-  `amoeba status` warns on stderr when either hook is missing or out of date.
+  `amoeba status` warns on stderr when a hook is missing or out of date.
 
 `amoeba init --remove-hooks` takes Amoeba's hook entries out, leaves everything else,
 and does nothing to the config or the store.
@@ -136,7 +143,8 @@ and does nothing to the config or the store.
 It prints what it did to the config (`wrote`, with a note that the two model aliases
 are placeholders; `added <keys> to`; or `is already complete`), one line for the store
 (`created` or `is already there`), one for the hooks (`added or updated in`, or
-`already in`), and the next step.
+`already in`), and the next step. The hooks line names both commands:
+`hooks: stand-in and record-said added or updated in <path>`.
 Exit 0. A config with a fault that adding keys does not fix (an unknown key, a bad
 value) is exit 3, naming the file and the key, and the file is left as it was.
 
@@ -492,6 +500,66 @@ no MCP tool, and it takes no `-j`. Exit codes: 0 when the outcome was `resumed` 
 an operational failure (the first poll could not be read, `sq` or the store could not be
 used) with one `error:` line on stderr.
 
+## `amoeba record-said`
+
+Internal (slice 271): Claude Code runs it from the hooks `amoeba init` writes, on
+`UserPromptSubmit` and after a question dialog (`AskUserQuestion`), so that what the
+user types or chooses in a session is on record. It takes the hook's JSON on stdin,
+starts a detached child and exits, because the hook cannot wait and its input does not
+say who sent the prompt. The child (the same command with `--session`, `--transcript`
+and `--directory`) reads the session's transcript, where each entry says who wrote it,
+and records each of the user's entries written in the last 10 seconds or in the 10
+seconds it then waits for more.
+
+It prints nothing on either half: a `UserPromptSubmit` hook's output goes into the
+session. It does nothing in the stand-in's own model call. A failure is one line in
+`<state home>/logs/said/<UTC day>.jsonl` (`at`, `session`, `reason`), which never holds
+the user's words; day files older than 30 days are deleted at the next write. The
+child's stdout and stderr are under `logs/said/children/`. Exit codes: 0, including
+after a failure it could log; 1 when the failure could not be logged, with one line on
+stderr. It is a CLI command only: no MCP tool, and it takes no `-j`.
+
+## `amoeba said [NUMBER] [--session ID]`
+
+The record of what the user typed or chose in a session (slice 271), written by
+`record-said`. It needs no config. Also the MCP tool `said`.
+
+| Asked | Result |
+|---|---|
+| `NUMBER` | that record (`shown`), or `expired`, or rejected `no_such_record` |
+| `--session ID` | that session's newest 20 records, newest first (`listed`) |
+| neither | the newest 20 written from this repo's Context Forge project on this machine (`listed`). From a directory in no project: rejected `not_a_project` |
+
+A list leaves out expired records. A record is deleted `said_keep_days` after it is
+written; this command deletes the expired ones before it reads, as the next recorded
+message and, on a hub, every call do. A number at or below the highest ever given, with
+no record, is `expired`; a higher one is `no_such_record`.
+
+The result (`-j`) holds `outcome` (`shown`, `listed`, `expired` or `rejected`),
+`notice`, `number`, `rejection`, `problems`, `record` and `records`. The rejection codes
+are `malformed` (a number with a session, or either not of its shape), `no_such_record`
+and `not_a_project`. A record is `id`, `session_id`, `entry_uuid`, `machine`,
+`project_id` (null outside a project), `directory`, `text`, `text_cut`, `question`,
+`question_cut`, `written_at` and `expires_at`. `text` is the user's own words, cut at
+4,000 characters; `question` is what the agent had said or asked before them, the last
+2,000 characters of it, and is the agent's text. `notice` says so whenever a record is
+shown. The text output prints one record's words and question in full, and cuts each
+list row to the line. Exit 0 for `shown` and `listed`, 1 for `expired` and `rejected`.
+
+**The stand-in** reads the session's records. When its decision rests on one, its message
+quotes the record, built from the store and not from the model's text, with its number
+and `amoeba said <number>`.
+
+**A number belongs to one store.** Within a store a number is never given twice. A store
+put back from an older state gives numbers again: a hub restored from a backup, `leave`
+putting a set-aside store back, a machine that joins or leaves a hub. So a record must
+say what is claimed of it, whatever its number.
+
+**This is not a security boundary.** An agent that sets out to forge a record can: it can
+run the hook command with a transcript it wrote. The record stops an honest session from
+doubting a true claim and from rewording what the user said; it does not stop a session
+that lies.
+
 ## The wake command
 
 A checkout can carry a **wake command** (slice 244, moved from the member by slice 261):
@@ -766,7 +834,16 @@ nothing to show. After the result is built, the after-step (as after every call,
 machine has waiting") starts `handle-pause` for each held question whose request has
 ended, as `handle-pause`'s `held` describes; the result does not change. `--all`
 changes the text only: it is no field of the request, so the `-j` result and the MCP
-tool's are the same with and without it. Result (`StatusResult`):
+tool's are the same with and without it.
+
+The command also writes two warnings on stderr, after the result and with `-j` too;
+neither is in the result, and neither changes the exit code. One says that Amoeba's
+Claude Code hooks are missing or out of date (see "`amoeba init`"). The other says that
+`record-said` failed in the last 24 hours, so a message may not be on record: how many
+times, the latest reason and the log's directory, `<state home>/logs/said` (slice 271).
+It reads that log and makes no call.
+
+Result (`StatusResult`):
 
 | Field | Meaning |
 |---|---|
@@ -1098,8 +1175,8 @@ project name or id). A directory in a member plus a `--member` naming a differen
 `member_mismatch`: a repo's session cannot send as another repo.
 
 ```
-amoeba send --id ID --to MEMBER --subject TEXT (--body TEXT | --body-file FILE|-) [--parent ID] [--member MEMBER]
-amoeba send --note --id ID (--to MEMBER | --to-program ID) --subject TEXT (--body TEXT | --body-file FILE|-) [--member MEMBER]
+amoeba send --id ID --to MEMBER --subject TEXT (--body TEXT | --body-file FILE|-) [--parent ID] [--said NUMBER] [--member MEMBER]
+amoeba send --note --id ID (--to MEMBER | --to-program ID) --subject TEXT (--body TEXT | --body-file FILE|-) [--said NUMBER] [--member MEMBER]
 amoeba inbox [--since SEQ] [--member MEMBER]
 amoeba reply ID accept|decline|done [--text TEXT] [--commit HASH] [--version TAG] [--member MEMBER]
 amoeba cancel ID [--reason TEXT] [--member MEMBER]
@@ -1136,7 +1213,8 @@ recipient, parent and detail as given, cut to 500 characters and ending in `…`
 longer (a request's own text is never cut).
 
 **`send`.** `--id` is yours, so a retry after a lost response is safe. Sending an id that
-exists compares the sender, the addressee, the parent, the subject and the body: the same
+exists compares the sender, the addressee, the parent, the subject, the body and the record
+`said` names: the same
 content, request not ended, is `unchanged` (the stored request, no second delivery); the
 same content for a request that is `done`, `declined`, `cancelled` or `expired` is
 `request_ended`, naming the state and saying to send it again under a new id, so a retry
@@ -1145,6 +1223,12 @@ whoever sent it. `--parent` must name a request (`parent_unknown`) whose depth i
 `max_chain_depth` (`chain_too_deep`); the new request's depth is the parent's plus one.
 `--to` is any active member of any program (`unknown_recipient` otherwise). A request
 expires `request_open_ttl_hours` after it was sent.
+
+A `send` document, for a request or a note, may carry `said` (`--said NUMBER`; `reply`
+and `cancel` take none): the number of a record of the user's words (`amoeba said`). The message then names that record; its words are not
+copied into the message. A number whose record is expired or was never written is
+rejected `unknown_said` and nothing is sent. A retry of a message already stored is
+`unchanged` even after its record has expired.
 
 **`reply`.** Only the addressee may reply (`not_addressee`). `accept` is from `open`. A
 second `accept` is `already_accepted`, naming when the first happened, so exactly one of
@@ -1218,6 +1302,7 @@ vocabulary:
 | `parent_unknown` | `send` whose `parent` names no request |
 | `chain_too_deep` | `send` whose parent is already `max_chain_depth` deep |
 | `too_many_open` | `send` by a sender that already holds the most requests (200), every one still `open` or `accepted` |
+| `unknown_said` | `send` whose `said` names a record of the user's words that is expired or never was |
 
 Every result has `outcome`, `notice`, `rejection` (a code, null unless rejected) and
 `problems` (one line per problem when rejected, empty otherwise). `send`, `reply` and
@@ -1239,8 +1324,17 @@ A request view has `id`, `direction` (`sent` or `received`, relative to the call
 when the caller is neither party, as for a `cancel` from a session in no member),
 `from_member`, `to_member`, `parent_id`, `depth`, `subject`, `body`, `state` (the
 effective state), `result`, `result_commit`, `result_version`, `reason`, `created_at`,
-`accepted_at`, `state_changed_at` and `expires_at`. A delivery view has `seq`,
+`accepted_at`, `state_changed_at`, `expires_at` and `said`. A delivery view has `seq`,
 `message_id`, `event` and `created_at`.
+
+A request view's and a note view's `said` is null for a message that names no record of
+the user's words. Otherwise it has `number`, `state` (`shown` or `expired`), `notice` and
+`record`. `record` is null when `state` is `expired` (the record was deleted or its time
+has passed, or the number now belongs to another entry); else it has `text`, `text_cut`,
+`question`, `question_cut`, `machine`, `project_id`, `directory` and `written_at`. The
+words in `text` are the user's own, from the hub's record and not from the sender;
+`question` is an agent's text, data to judge. The text output prints them under the
+message, each cut to the line width: `amoeba said NUMBER` shows them whole.
 
 **Notes (slice 243).** `send --note` sends information that needs no reply, to one
 member (`--to`) or to every other active member of a program (`--to-program`, a
@@ -1272,8 +1366,8 @@ notes the member has a delivery for, with `--since` (those after that delivery n
 in order) or without (every one still held). A program note's sender does not see it.
 Its text has a **Notes** section after **Requests**: each note's id, sender, age,
 subject and body, the notice first. A note view has `id`, `from_member`, `to_member`
-(null for a program note), `to_program` (null for a direct note), `subject`, `body`
-and `created_at`. A send with neither recipient is rejected `malformed` by the
+(null for a program note), `to_program` (null for a direct note), `subject`, `body`,
+`created_at` and `said`. A send with neither recipient is rejected `malformed` by the
 operation, as on the MCP tool: `--to` is no longer required by the parser.
 
 **Release notes.** `report-release` writes one note to each consumer that sees the
@@ -1342,7 +1436,8 @@ check is made on every call, before anything local is read or written.
 | `amoeba adopt` | Rejected as `already_joined` (below) |
 
 A hub serves, and a client speaks, one **door version**, raised when the call format
-or a time changes; it is 5 since slice 269, which changed the reply of bare `list`.
+or a time changes, or a result gains a key; it is 7 since slice 271, which added `said`
+to the request and note views in the results of `send`, `reply`, `cancel` and `inbox`.
 Neither accepts a call or a reply of another version, so a hub and its machines are
 upgraded together.
 

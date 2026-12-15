@@ -381,6 +381,18 @@ def test_a_key_the_config_lacks_is_appended(home: HubHome) -> None:
     assert "config/config.yaml: added max_cost_usd" in done.out
 
 
+def test_a_hub_config_without_said_keep_days_gains_it(home: HubHome) -> None:
+    before = _config_without("said_keep_days")
+    home.write("config/config.yaml", before)
+
+    done = home.first()
+
+    after = home.text("config/config.yaml")
+    assert after.startswith(before)
+    assert yaml.safe_load(after) == starter_values()
+    assert "config/config.yaml: added said_keep_days" in done.out
+
+
 def test_a_linked_config_stays_a_link_and_keeps_its_mode(home: HubHome) -> None:
     target = home.root / "dotfiles-config.yaml"
     target.write_text(_config_without("max_cost_usd"), encoding="utf-8")

@@ -46,6 +46,7 @@ DIRECTORY_TOOLS = {
     OperationName.HANDLE_PAUSE,
     OperationName.REPORT_RELEASE,
     OperationName.CHANGES,
+    OperationName.SAID,
     *MESSAGE_TOOL_NAMES,
 }
 READ_TOOLS = {
@@ -54,6 +55,7 @@ READ_TOOLS = {
     OperationName.LIST,
     OperationName.CHANGES,
     OperationName.INBOX,
+    OperationName.SAID,
 }
 #: The message tools that write: their advice points at ``inbox``.
 MESSAGE_WRITE_TOOLS = {OperationName.SEND, OperationName.REPLY, OperationName.CANCEL}

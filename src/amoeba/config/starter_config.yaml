@@ -10,6 +10,7 @@ passages_max_chars: 250000
 answering_wait_seconds: 600
 resume_wait_seconds: 60
 prune_after_days: 30
+said_keep_days: 30
 request_open_ttl_hours: 72
 max_chain_depth: 3
 notify_poll_seconds: 5

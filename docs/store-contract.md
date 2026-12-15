@@ -63,7 +63,7 @@ waits.
 ## Migrations
 
 - Numbered files in `src/amoeba/store/schema/` (`001_baseline.sql`, `002_pause_handling.sql`,
-  `003_question_lifecycle.sql`, `004_answer_via.sql`, `005_member_rules_from.sql`, `006_messages.sql`, `007_sessions.sql`, `008_waiting_on_request.sql`, `009_wakes.sql`, `010_standing_answers.sql`, `011_hub_and_door.sql`, `012_members_by_name.sql`, `013_local_work.sql`, `014_sessions_across_machines.sql`, `015_adoption.sql`, `016_join_by_code.sql`, `017_memberships.sql`), shipped in the wheel. `EXPECTED_SCHEMA_VERSION` equals the highest number (17).
+  `003_question_lifecycle.sql`, `004_answer_via.sql`, `005_member_rules_from.sql`, `006_messages.sql`, `007_sessions.sql`, `008_waiting_on_request.sql`, `009_wakes.sql`, `010_standing_answers.sql`, `011_hub_and_door.sql`, `012_members_by_name.sql`, `013_local_work.sql`, `014_sessions_across_machines.sql`, `015_adoption.sql`, `016_join_by_code.sql`, `017_memberships.sql`, `018_said_records.sql`), shipped in the wheel. `EXPECTED_SCHEMA_VERSION` equals the highest number (18).
 - Opening applies the missing files in order inside one write transaction and stamps
   `schema_meta.version`. A store stamped higher than the code expects is refused
   (`StoreSchemaError`) and left untouched.
@@ -267,6 +267,8 @@ Notes are written by `send` and, for a release report, by `report_release`.
 | `created_at`, `state_changed_at` | UTC times; `state_changed_at` moves with every state change (an expiry records the sweep's own time); a note's equals `created_at`. |
 | `expires_at` | `created_at` plus `request_open_ttl_hours`, fixed at send, so a config change never moves it; null for a note. |
 | `wake_wanted_at` | Migration `013`. UTC time `send` wanted a wake for this open request, on the store's own clock; null when it did not. A mark gets one wake. |
+| `said_id` | Migration `018`. The number of the record of the user's words the message was sent with (`send --said`); null when it named none. Not a foreign key: a message outlives the record. |
+| `said_entry_uuid` | Migration `018`. That record's entry id, kept beside the number: a view shows a record only when both match. Null with `said_id`. |
 
 Table `CHECK`s: a request has `to_member`, a state and `expires_at` and no `to_program`;
 a note has exactly one of `to_member` and `to_program`, and no state or `expires_at`.
@@ -305,6 +307,31 @@ call that cannot be applied does not vanish. `status` shows a member's rows unde
 | `created_at` | UTC time. |
 
 Index: `(created_at)`.
+
+### `said_records` (migration `018`, slice 271)
+
+What a user typed in a session, or answered in a question dialog. A row is written once by
+the `said_record` step and never changed. It ends when `expires_at` passes: `said_record`
+and `said` delete expired rows first, and a hub deletes them at every call it serves. Every
+read treats a row whose `expires_at` is not after the read's time as not there.
+
+| Column | Meaning |
+|---|---|
+| `id` | The record's number. Key; `AUTOINCREMENT`, so a number is never given twice within one store, and `sqlite_sequence` holds the highest ever given. |
+| `session_id` | The session the words were given in. `UNIQUE (session_id, entry_uuid)`: the same entry recorded again writes nothing. |
+| `entry_uuid` | The transcript entry's `uuid`. |
+| `machine` | The name of the machine that wrote it, as text; not a reference. |
+| `project_id` | The Context Forge project id of the directory, as text; not a reference. Null for a directory in no project. |
+| `directory` | The session's working directory. |
+| `text` | The user's words, at most 4,000 characters, the start kept. |
+| `text_cut` | 1 when `text` was cut. |
+| `question` | The agent's text before the words, at most 2,000 characters, the end kept; null when there was none. |
+| `question_cut` | 1 when `question` was cut. |
+| `written_at` | UTC time written, by the clock of whoever runs the step. |
+| `expires_at` | `written_at` plus `said_keep_days`, fixed at the write. |
+| `owner_id` | The owner; references `owners`; a `BEFORE INSERT` trigger (`said_records_owner_required`) aborts when it is null, as on the other record tables. |
+
+Indexes: `(expires_at)` and `(machine, project_id, id)`.
 
 ### `sessions` (migration `007`, slice 241)
 
@@ -486,8 +513,9 @@ fails its first insert with `NoActingMachineError`.
 
 Migration `012` adds `checkouts` with the same trigger (`checkouts_owner_required`), so
 the owner is on thirteen tables. Migration `017` adds `memberships` with the same trigger
-(`memberships_owner_required`), so fourteen tables now carry `owner_id`; `sessions` is
-emptied with the records but is not one of the thirteen record tables `STORE_TABLES` lists.
+(`memberships_owner_required`), and migration `018` adds `said_records` with its own
+(`said_records_owner_required`), so fifteen tables now carry `owner_id`; `sessions` is
+emptied with the records but is not one of the fourteen record tables `STORE_TABLES` lists.
 
 Migration `013` adds `machine_id` to `questions` and `wakes`, with the same kind of trigger
 (`questions_machine_required`, `wakes_machine_required`) and an index on each table
@@ -516,13 +544,13 @@ A checkout's Context Forge id and path, and a member's `origin`, are the keys Am
 recognises a caller and a repo by. They are taken when `add` runs in that checkout and
 are never read as Context Forge's or git's current state.
 
-- **record**: what happened, written once when it did and never updated to follow anything else. A column here is never read as current state: `questions.checkout` is where a pause ran and `questions.slice_label` the slice its passages were gathered for, not where the member is or what slice it is on. Columns: `answers.answer`, `answers.answered_by`, `answers.cited`, `answers.paused_at`, `answers.recorded_at`, `answers.resume_at`, `answers.resume_detail`, `answers.resume_log`, `answers.resume_outcome`, `answers.resume_claim_id`, `answers.resume_start_count`, `answers.resume_started_at`, `answers.retract_reason`, `answers.retracted_at`, `answers.run_id`, `answers.seq`, `answers.via`, `questions.answering_run_id`, `questions.checkout`, `questions.claimed_at`, `questions.closed_at`, `questions.closed_detail`, `questions.closed_reason`, `questions.evidence`, `questions.member_id`, `questions.passages`, `questions.paused_at`, `questions.question`, `questions.request_id`, `questions.run_id`, `questions.slice_label`, `questions.source_commit`, `questions.machine_id`, `questions.start_attempted_at`, `questions.start_count`, `questions.state`, `questions.updated_at`, `questions.waiting_detail`, `questions.waiting_reason`, `releases.changed`, `releases.commit_sha`, `releases.member_id`, `releases.reported_at`, `releases.seq`, `releases.touched`, `releases.version`, `releases.versioned_at`.
+- **record**: what happened, written once when it did and never updated to follow anything else. A column here is never read as current state: `questions.checkout` is where a pause ran and `questions.slice_label` the slice its passages were gathered for, not where the member is or what slice it is on. Columns: `answers.answer`, `answers.answered_by`, `answers.cited`, `answers.paused_at`, `answers.recorded_at`, `answers.resume_at`, `answers.resume_detail`, `answers.resume_log`, `answers.resume_outcome`, `answers.resume_claim_id`, `answers.resume_start_count`, `answers.resume_started_at`, `answers.retract_reason`, `answers.retracted_at`, `answers.run_id`, `answers.seq`, `answers.via`, `questions.answering_run_id`, `questions.checkout`, `questions.claimed_at`, `questions.closed_at`, `questions.closed_detail`, `questions.closed_reason`, `questions.evidence`, `questions.member_id`, `questions.passages`, `questions.paused_at`, `questions.question`, `questions.request_id`, `questions.run_id`, `questions.slice_label`, `questions.source_commit`, `questions.machine_id`, `questions.start_attempted_at`, `questions.start_count`, `questions.state`, `questions.updated_at`, `questions.waiting_detail`, `questions.waiting_reason`, `releases.changed`, `releases.commit_sha`, `releases.member_id`, `releases.reported_at`, `releases.seq`, `releases.touched`, `releases.version`, `releases.versioned_at`, `said_records.directory`, `said_records.entry_uuid`, `said_records.expires_at`, `said_records.id`, `said_records.machine`, `said_records.project_id`, `said_records.question`, `said_records.question_cut`, `said_records.session_id`, `said_records.text`, `said_records.text_cut`, `said_records.written_at`.
 
 - **membership**: who is in a program, the PM's registration and the one thing only Amoeba knows; a checkout is the registration of one copy of a repo on one machine. Columns: `checkouts.added_at`, `checkouts.cf_project_id`, `checkouts.checkout_id`, `checkouts.machine_id`, `checkouts.member_id`, `checkouts.path`, `checkouts.updated_at`, `dependency_pairs.consumer_id`, `dependency_pairs.program_id`, `dependency_pairs.provider_id`, `dependency_pairs.registered_at`, `dependency_pairs.updated_at`, `members.name`, `members.origin`, `members.project_id`, `members.registered_at`, `members.removed_at`, `members.updated_at`, `memberships.added_at`, `memberships.member_id`, `memberships.program_id`, `programs.program_id`, `programs.registered_at`, `programs.updated_at`.
 
 - **settings**: what the PM chose for a program or member, and the store's own schema version. Columns: `checkouts.wake_command`, `dependency_pairs.consumed`, `members.authorize_allow`, `members.authorize_deny`, `members.rules_from`, `members.rules_paths`, `members.wake_command`, `programs.concept_member`, `programs.concept_path`, `schema_meta.id`, `schema_meta.version`.
 
-- **messages**: what agents said to each other and where each request stands. Amoeba is the only place this exists, and a request's state is Amoeba's own, never read from Context Forge or Squadron. Columns: `deliveries.created_at`, `deliveries.event`, `deliveries.member_id`, `deliveries.message_id`, `deliveries.seq`, `message_rejections.code`, `message_rejections.created_at`, `message_rejections.detail`, `message_rejections.id`, `message_rejections.member_id`, `message_rejections.message_id`, `message_rejections.operation`, `message_rejections.parent_id`, `message_rejections.to_ref`, `messages.accepted_at`, `messages.body`, `messages.created_at`, `messages.depth`, `messages.expires_at`, `messages.from_member`, `messages.kind`, `messages.message_id`, `messages.parent_id`, `messages.reason`, `messages.result`, `messages.result_commit`, `messages.result_version`, `messages.state`, `messages.state_changed_at`, `messages.subject`, `messages.to_member`, `messages.to_program`, `messages.wake_wanted_at`.
+- **messages**: what agents said to each other and where each request stands. Amoeba is the only place this exists, and a request's state is Amoeba's own, never read from Context Forge or Squadron. Columns: `deliveries.created_at`, `deliveries.event`, `deliveries.member_id`, `deliveries.message_id`, `deliveries.seq`, `message_rejections.code`, `message_rejections.created_at`, `message_rejections.detail`, `message_rejections.id`, `message_rejections.member_id`, `message_rejections.message_id`, `message_rejections.operation`, `message_rejections.parent_id`, `message_rejections.to_ref`, `messages.accepted_at`, `messages.body`, `messages.created_at`, `messages.depth`, `messages.expires_at`, `messages.from_member`, `messages.kind`, `messages.message_id`, `messages.parent_id`, `messages.reason`, `messages.result`, `messages.result_commit`, `messages.result_version`, `messages.said_entry_uuid`, `messages.said_id`, `messages.state`, `messages.state_changed_at`, `messages.subject`, `messages.to_member`, `messages.to_program`, `messages.wake_wanted_at`.
 
 - **waking**: what Amoeba started with nobody present and how each start ended. Amoeba is the only place this exists, and a wake's end is what its own wrapper recorded. Columns: `wakes.command`, `wakes.command_pid`, `wakes.deadline_at`, `wakes.detail`, `wakes.directory`, `wakes.ended_at`, `wakes.exit_code`, `wakes.log_stem`, `wakes.machine_id`, `wakes.member_id`, `wakes.outcome`, `wakes.started_at`, `wakes.wake_id`.
 
@@ -530,7 +558,7 @@ are never read as Context Forge's or git's current state.
 
 - **marker**: how far the PM has read the decisions. Columns: `pm_marker.id`, `pm_marker.last_seen_seq`.
 
-- **ownership**: who owns each record and which machine wrote it, the machines that may call the hub, and the kept results and closed mark of the door (slice 260). Amoeba is the only place this exists. Columns: `answers.owner_id`, `call_results.call_id`, `call_results.machine_id`, `call_results.operation`, `call_results.recorded_at`, `call_results.reply`, `call_results.request_hash`, `checkouts.owner_id`, `closed_mark.closed_at`, `closed_mark.hub_address`, `closed_mark.mark_key`, `closed_mark.reason`, `adoption.adoption_key`, `adoption.counts`, `adoption.loaded_at`, `adoption.loaded_sha256`, `deliveries.owner_id`, `dependency_pairs.owner_id`, `machines.client_version`, `machines.door_version`, `machines.invite_expires_at`, `machines.invite_key`, `machines.invite_wrong_tries`, `machines.created_at`, `machines.last_called_at`, `machines.machine_id`, `machines.name`, `machines.owner_id`, `machines.token_hash`, `members.owner_id`, `memberships.owner_id`, `message_rejections.owner_id`, `messages.owner_id`, `owners.created_at`, `owners.name`, `owners.owner_id`, `programs.owner_id`, `questions.owner_id`, `releases.owner_id`, `sessions.machine_id`, `sessions.owner_id`, `standing_answers.owner_id`, `wakes.owner_id`.
+- **ownership**: who owns each record and which machine wrote it, the machines that may call the hub, and the kept results and closed mark of the door (slice 260). Amoeba is the only place this exists. Columns: `answers.owner_id`, `call_results.call_id`, `call_results.machine_id`, `call_results.operation`, `call_results.recorded_at`, `call_results.reply`, `call_results.request_hash`, `checkouts.owner_id`, `closed_mark.closed_at`, `closed_mark.hub_address`, `closed_mark.mark_key`, `closed_mark.reason`, `adoption.adoption_key`, `adoption.counts`, `adoption.loaded_at`, `adoption.loaded_sha256`, `deliveries.owner_id`, `dependency_pairs.owner_id`, `machines.client_version`, `machines.door_version`, `machines.invite_expires_at`, `machines.invite_key`, `machines.invite_wrong_tries`, `machines.created_at`, `machines.last_called_at`, `machines.machine_id`, `machines.name`, `machines.owner_id`, `machines.token_hash`, `members.owner_id`, `memberships.owner_id`, `message_rejections.owner_id`, `messages.owner_id`, `owners.created_at`, `owners.name`, `owners.owner_id`, `programs.owner_id`, `questions.owner_id`, `releases.owner_id`, `said_records.owner_id`, `sessions.machine_id`, `sessions.owner_id`, `standing_answers.owner_id`, `wakes.owner_id`.
 
 - **presence**: which `amoeba-mcp` processes are serving now, as their own heartbeats say, and what each machine last said its runs were (`machine_runs`, replaced by each `status` call of that machine, shown with when it was reported). Nothing else knows this, and a row that stops beating stops counting. Columns: `machine_runs.document`, `machine_runs.machine_id`, `machine_runs.owner_id`, `machine_runs.reported_at`, `sessions.client`, `sessions.client_version`, `sessions.directory`, `sessions.door_version`, `sessions.heartbeat_at`, `sessions.member_id`, `sessions.push_confirmed_at`, `sessions.session_id`, `sessions.started_at`.
 

@@ -119,4 +119,5 @@ def test_the_rejection_codes_are_the_closed_set() -> None:
         "parent_unknown",
         "chain_too_deep",
         "too_many_open",
+        "unknown_said",
     }

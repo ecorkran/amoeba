@@ -19,6 +19,7 @@ from amoeba.store.messages import insert_request
 from amoeba.store.models import Session
 from amoeba.store.releases import insert_release
 from amoeba.store.row_values import encode_timestamp
+from amoeba.store.said import NewSaid, record_said
 from amoeba.store.sessions import upsert_session
 from amoeba.store.standing import give_standing
 from amoeba.store.store import Store, Transaction
@@ -173,6 +174,24 @@ def _work(transaction: Transaction) -> None:
     )
 
 
+def _said(transaction: Transaction) -> None:
+    record_said(
+        transaction,
+        NewSaid(
+            session_id="session-1",
+            entry_uuid="entry-1",
+            project_id=CONSUMER,
+            directory="/work/consumer",
+            text="merge it now",
+            text_cut=False,
+            question=None,
+            question_cut=False,
+        ),
+        now=NOW,
+        expires_at=NOW + timedelta(days=30),
+    )
+
+
 def _hub_side(transaction: Transaction) -> None:
     upsert_session(
         transaction,
@@ -199,4 +218,5 @@ def seed_every_table(store: Store) -> None:
     with store.write() as transaction:
         _registry(transaction)
         _work(transaction)
+        _said(transaction)
         _hub_side(transaction)

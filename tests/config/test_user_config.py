@@ -13,6 +13,7 @@ from user_configs import example_config_text
 
 from amoeba.config.user_config import (
     MAX_REQUEST_OPEN_TTL_HOURS,
+    MAX_SAID_KEEP_DAYS,
     ConfigError,
     load_user_config,
 )
@@ -26,6 +27,7 @@ TOP_LEVEL_KEYS = [
     "answering_wait_seconds",
     "resume_wait_seconds",
     "prune_after_days",
+    "said_keep_days",
     "request_open_ttl_hours",
     "max_chain_depth",
     "notify_poll_seconds",
@@ -264,6 +266,27 @@ def test_a_positive_whole_number_of_days_is_accepted(
     document["prune_after_days"] = value
 
     assert load_user_config(_write(tmp_path, document)).prune_after_days == value
+
+
+def test_the_longest_said_keep_is_accepted_and_stated_in_the_contract(
+    tmp_path: Path,
+) -> None:
+    document = _example()
+    document["said_keep_days"] = MAX_SAID_KEEP_DAYS
+
+    config = load_user_config(_write(tmp_path, document))
+
+    assert config.said_keep_days == MAX_SAID_KEEP_DAYS
+    assert str(MAX_SAID_KEEP_DAYS) in CONTRACT.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("value", [0, MAX_SAID_KEEP_DAYS + 1, "30", 1.5])
+def test_a_bad_said_keep_value_names_its_key(tmp_path: Path, value: object) -> None:
+    document = _example()
+    document["said_keep_days"] = value
+
+    with pytest.raises(ConfigError, match="said_keep_days"):
+        load_user_config(_write(tmp_path, document))
 
 
 def test_the_longest_request_ttl_is_accepted_and_stated_in_the_contract(

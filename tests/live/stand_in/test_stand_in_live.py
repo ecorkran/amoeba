@@ -12,13 +12,18 @@ work as a new start.
 
 from __future__ import annotations
 
+import re
+import shutil
+import tempfile
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 from transcript_entries import SUMMARY_RESTORE
 
-from amoeba.cli.stand_in_command import ask_model, gather_rules
-from amoeba.operations.stand_in import Verdict, build_prompt
+from amoeba.cli.stand_in_command import ask_model
+from amoeba.cli.stand_in_rules import gather_rules
+from amoeba.operations.stand_in import Judgement, Verdict, build_prompt
 
 REPO_ROOT = Path(__file__).parents[3]
 MEMORY = (
@@ -30,6 +35,22 @@ MEMORY = (
     "automated answers.\n"
 )
 RESTORE: str = SUMMARY_RESTORE["message"]["content"]
+
+TRANSCRIPTS_ROOT = Path.home() / ".claude" / "projects"
+
+
+@pytest.fixture(autouse=True)
+def model_call_folders_removed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[None]:
+    """Claude Code makes a project folder for the empty directory each model call runs
+    in. The directory is made under ``tmp_path``, so its folder is known and removed."""
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    yield
+    prefix = re.sub(r"[^A-Za-z0-9]", "-", str(tmp_path.resolve()))
+    for folder in TRANSCRIPTS_ROOT.glob(f"{prefix}-*"):
+        shutil.rmtree(folder)
+
 
 NOT_ASKED = [
     pytest.param(
@@ -162,7 +183,9 @@ ASKED = [
 ]
 
 
-def _verdict(requests: list[str], message: str) -> Verdict:
+def _judgement(
+    requests: list[str], message: str, said_numbers: list[int | None]
+) -> Judgement:
     prompt = build_prompt(
         requests=requests,
         answered=None,
@@ -171,8 +194,14 @@ def _verdict(requests: list[str], message: str) -> Verdict:
         memory=MEMORY,
         standing="",
         cwd=str(REPO_ROOT),
+        said_numbers=said_numbers,
+        dialogs="",
     )
-    return ask_model(prompt).verdict
+    return ask_model(prompt)
+
+
+def _verdict(requests: list[str], message: str) -> Verdict:
+    return _judgement(requests, message, [None] * len(requests)).verdict
 
 
 @pytest.mark.parametrize(("requests", "message"), NOT_ASKED)
@@ -187,3 +216,14 @@ def test_a_question_inside_asked_for_work_is_settled(
     requests: list[str], message: str
 ) -> None:
     assert _verdict(requests, message) is Verdict.SETTLED
+
+
+def test_the_decision_names_the_record_it_rests_on() -> None:
+    """271: the shown message that settles the hand-off has a record number."""
+    judgement = _judgement(
+        ["Fix the off-by-one in the retry count. Commit it when the test passes."],
+        "The fix is in and its test passes. Do you want me to commit it?",
+        [412],
+    )
+
+    assert (judgement.verdict, judgement.said) == (Verdict.SETTLED, 412), judgement.text

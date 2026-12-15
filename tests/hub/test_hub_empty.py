@@ -7,6 +7,7 @@ import json
 import sqlite3
 from collections.abc import Iterator
 from contextlib import closing
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +26,7 @@ from amoeba.store.machines import (
     machine_for_token,
     write_closed_mark,
 )
+from amoeba.store.said import NewSaid, record_said
 from amoeba.store.vocabulary import ClosedMarkReason
 from amoeba.wire.protocol import RefusedReply
 from hub.call_support import (
@@ -329,3 +331,27 @@ def test_the_backup_is_taken_while_the_write_lock_is_held(
     assert emptied.emptied
     assert emptied.backup is not None
     assert emptied.backup.is_dir()
+
+
+def test_a_record_written_after_emptying_gets_a_number_above_the_old_ones(
+    hub_home: StateLayout, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with closing(sqlite3.connect(hub_home.store_path)) as connection:
+        [(highest,)] = connection.execute("SELECT max(id) FROM said_records").fetchall()
+
+    _run(capsys, "--yes")
+
+    assert _rows_in(hub_home, "said_records") == 0
+    with open_hub_store(hub_home) as store:
+        with store.read() as transaction:
+            alpha = machine_for_token(transaction, hash_token(ALPHA_TOKEN))
+        assert alpha is not None
+        store.act_as(alpha)
+        with store.write() as transaction:
+            number = record_said(
+                transaction,
+                NewSaid("s-2", "u-2", None, "/d", "words", False, None, False),
+                now=NOW,
+                expires_at=NOW + timedelta(days=1),
+            )
+    assert number > highest

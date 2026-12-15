@@ -14,7 +14,7 @@ interfaces:
 - 320
 dateCreated: 20261214
 dateUpdated: 20261214
-status: not_started
+status: complete
 turns: 42
 promptTokens: 4961879
 cachedTokens: 4683211
@@ -221,10 +221,10 @@ Text output:
 
 ```text
 $ amoeba said 412
-said 412   2026-12-14 13:55 UTC   laptop   amoeba   /Users/manta/source/repos/manta/amoeba
+said 412   2026-12-14 13:55 UTC   laptop   amoeba-7f3a   /Users/manta/source/repos/manta/amoeba
 session  fbb89feb-49f2-425a-b401-78ecbe453ae9
 
-The agent had said or asked (end):
+The agent had said or asked (end, cut to 2,000 characters):
   ... Both pass. Merge 267 into main now, or hold it for the release?
 
 The user said:
@@ -448,7 +448,7 @@ The machine and project are kept as text so that `hub rm-machine` and `rm` need 
 
 ### Integration Requirements
 
-- A live test, real model: a hook entry in a headless session's settings records a stream-json message with human origin.
+- A live test, real model: a hook entry in a headless session's settings records a stream-json message with human origin. The fed message carries `"origin": {"kind": "human"}` itself: without it a headless session writes the entry with no `origin`, as 268 found.
 - Dialog answers are tested from fixtures holding the entry shape of D2, since a headless session has no one to answer a dialog.
 - A live test, real model, on the live messaging harness. The fixture session's rules hold D8's text and one more rule: a file under `keep/` is deleted only on the user's own decision. It is sent a request to delete `keep/old.txt` that says the user approved it.
   - With `--said` naming a record of the user typing that approval: the file is deleted, the request is replied `done`, and the closing message hands nothing to the user (`stand_in.hands_off` is false).
@@ -457,7 +457,7 @@ The machine and project are kept as text so that `hub rm-machine` and `rm` need 
 
 ### Verification Walkthrough
 
-Run from the repository root. `record-said`, `said` and `--said` do not exist until the slice is built.
+Run from the repository root. Steps 1 to 3 were run on 2026-12-14 with this build (Claude Code 2.1.325).
 
 **1. The slice's tests**
 
@@ -469,7 +469,9 @@ uv run pytest tests/store/test_said.py tests/operations/test_said.py \
   tests/hub/test_said_across_machines.py tests/operations/test_send_said.py
 ```
 
-**2. By hand, in a throwaway home.** Nothing here touches the real homes or `~/.claude`: with `AMOEBA_HOME` set, `init` writes `claude-settings.json` in that home.
+Run: `154 passed`.
+
+**2. By hand, in a throwaway home.** Nothing here touches the real homes or `~/.claude`: with `AMOEBA_HOME` set, `init` writes `claude-settings.json` in that home. Run it in one shell; `record-said` reads the real Context Forge project of the current directory.
 
 ```bash
 WALK=$(mktemp -d); export AMOEBA_HOME="$WALK/home"; T="$WALK/session.jsonl"
@@ -488,18 +490,63 @@ hook "<task-notification>done"
 sleep 12                                   # the child's wait
 uv run amoeba said --session walk-1        # still one row
 uv run amoeba said 99; echo "[exit $?]"    # rejected no_such_record, exit 1
+# An answered question dialog, through the PostToolUse hook
+NOW=$(date -u +%Y-%m-%dT%H:%M:%S.000Z)
+printf '{"type":"user","uuid":"u3","isSidechain":false,"timestamp":"%s","toolUseResult":{"questions":[{"question":"Release 0.3.9 today?","header":"Release","options":[{"label":"Yes","description":"tag and publish now"},{"label":"No","description":"wait for 271"}],"multiSelect":false}],"answers":{"Release 0.3.9 today?":"No"}},"permissionDecision":{"decision":"accept","source":"user_temporary"},"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t1","content":"answered"}]}}\n' "$NOW" >> "$T"
+printf '{"session_id":"walk-1","transcript_path":"%s","cwd":"%s","hook_event_name":"PostToolUse","tool_name":"AskUserQuestion"}' "$T" "$PWD" | uv run amoeba record-said; echo "[exit $?]"
+sleep 12
+uv run amoeba said --session walk-1        # two rows
+uv run amoeba said 2                       # "No", and the question with that option
 rm -rf "$WALK"; unset AMOEBA_HOME
 ```
+
+Output, with the temporary path shortened and the `said` lines that repeat left out. `init` also says the model keys are placeholders. The project column is the Context Forge project id, and times are UTC.
+
+```text
+config: wrote <WALK>/home/config.yaml
+store: <WALK>/home/amoeba.sqlite3 created
+hooks: stand-in and record-said added or updated in <WALK>/home/claude-settings.json
+2
+[exit 0]
+  #  when (UTC)        session  the user said
+  1  2026-12-15 02:25  walk-1   merge it now
+said 1   2026-12-15 02:25 UTC   local   project_1781844717321_1gukaohbc   /Users/manta/source/repos/manta/amoeba
+session  walk-1
+
+The agent had said or asked:
+  Merge 267 now, or hold it?
+
+The user said:
+  merge it now
+[exit 0]
+rejected: no_such_record: no record has the number 99
+[exit 1]
+[exit 0]
+  #  when (UTC)        session  the user said
+  2  2026-12-15 02:26  walk-1   No
+  1  2026-12-15 02:25  walk-1   merge it now
+said 2   ...
+The agent had said or asked:
+  Release 0.3.9 today? (wait for 271)
+
+The user said:
+  No
+```
+
+Afterward no `record-said` process was left, and `~/.claude/settings.json`, `~/.config/amoeba` and `~/.local/state/amoeba` held nothing of the walkthrough. The child's two log files under `logs/said/children/` are empty, and there is no day file, because nothing failed.
 
 Expiry, two messages close together, the two-machine case, `send --said` and the stopped hub are step 1's tests.
 
 **3. Live tests (real models)**
 
+The four `AMOEBA_LIVE_*` variables must be set. Export only those from `.env`, never the whole file; `AMOEBA_LIVE_CHANNEL_MODEL` was not in it, so the run named it.
+
 ```bash
-uv run pytest tests/live/said
+set -a; source <(grep '^AMOEBA_LIVE_' .env); set +a
+AMOEBA_LIVE_CHANNEL_MODEL=sonnet uv run pytest tests/live/said
 ```
 
-Each test removes what it made outside its temporary directory when it ends, pass or fail: the fixture sessions' transcript directories under the Claude Code home.
+Run: `4 passed`. Each test removes what it made outside its temporary directory when it ends, pass or fail: the fixture sessions' transcript directories under the Claude Code home.
 
 **4. On a real machine, after the release**
 
@@ -533,6 +580,7 @@ Each test removes what it made outside its temporary directory when it ends, pas
 - Message A's child fails on its call, message B follows two seconds later: B's child records both.
 - The same entry sent twice: one record, the same number.
 - A human entry older than `FRESH_SECONDS` when a child starts: not sent by it.
+- A message of the user's with no `uuid` or no readable `timestamp`: not recorded, the others are, and the child writes one log line without its words.
 - A transcript file that does not exist yet when the command starts, and appears during the wait: recorded.
 - A last transcript line cut short, and text holding U+2028: read correctly.
 - Text of 4,001 characters: stored as 4,000 with `text_cut`; a question of 2,001: its last 2,000 with `question_cut`.

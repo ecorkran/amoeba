@@ -42,6 +42,7 @@ OPERATION_ARGUMENTS: dict[OperationName, list[str]] = {
     OperationName.INBOX: [],
     OperationName.REPLY: ["1", "accept"],
     OperationName.CANCEL: ["1", "--reason", "not needed"],
+    OperationName.SAID: [],
 }
 #: The internal commands, which open the store and are no operation.
 INTERNAL_LINES = {

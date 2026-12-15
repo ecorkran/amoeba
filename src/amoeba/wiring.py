@@ -187,8 +187,8 @@ def invoke(
     Opens the store, places the arguments exactly as the CLI
     always has, and closes the store whether the operation returns or raises.
     ``directory`` is the caller's checkout: required by ``add``, ``rm``, ``list``,
-    ``status``, ``report_release``, ``changes`` and the four message operations,
-    ignored by the others. ``door`` is
+    ``status``, ``report_release``, ``changes``, the four message operations and
+    ``said`` with neither a number nor a session, ignored by the others. ``door`` is
     the interface that carried the call.
 
     Raises:
@@ -285,6 +285,7 @@ def _dispatch(  # noqa: PLR0913 - invoke's arguments and the store it opened
             | OperationName.INBOX
             | OperationName.REPLY
             | OperationName.CANCEL
+            | OperationName.SAID
         ):
             # The client part (a ``cf`` failure raises before any store work), then
             # the hub part in process, as ``run_served`` runs it on the hub too.

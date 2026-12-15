@@ -32,6 +32,8 @@ class RejectCode(StrEnum):
     UNKNOWN_RECIPIENT = "unknown_recipient"
     #: ``send`` of a program note by a member that is not in the program (267 D6).
     SENDER_NOT_IN_PROGRAM = "sender_not_in_program"
+    #: ``send`` naming a record of the user's words that is gone or never was (271 D6).
+    UNKNOWN_SAID = "unknown_said"
     #: An explicit ``member`` names someone other than the member the directory is in.
     MEMBER_MISMATCH = "member_mismatch"
     #: ``send`` with an id that exists and carries different content (240 D2).

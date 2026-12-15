@@ -17,6 +17,7 @@ from amoeba.cli.help_format import add_command, add_commands, top_parser
 from amoeba.cli.hub_commands import register_hub
 from amoeba.cli.init_command import register_init
 from amoeba.cli.join_command import register_join, register_leave
+from amoeba.cli.record_said_command import register_record_said
 from amoeba.cli.registration_arguments import (
     register_add,
     register_list,
@@ -151,6 +152,7 @@ def build_parser() -> argparse.ArgumentParser:
     _register_release_commands(commands, parent)
     register_messages(commands, parent)
     _register_standing_commands(commands, parent)
+    _register_said_command(commands, parent)
     register_wake_run(commands)
     register_resume_run(commands)
     register_join(commands, parent)
@@ -158,6 +160,7 @@ def build_parser() -> argparse.ArgumentParser:
     register_adopt(commands, parent)
     register_hub(commands, parent)
     register_stand_in(commands)
+    register_record_said(commands)
     register_init(commands)
     return parser
 
@@ -232,3 +235,21 @@ def _register_standing_commands(commands: Any, parent: argparse.ArgumentParser) 
         "standing_id", type=int, help="the standing answer's id, from `list standing`"
     )
     withdraw_parser.add_argument("--reason", required=True, help="why it is withdrawn")
+
+
+def _register_said_command(commands: Any, parent: argparse.ArgumentParser) -> None:
+    """``said`` (slice 271). The operation refuses a number with ``--session``."""
+    said_parser = _command(
+        commands,
+        parent,
+        OperationName.SAID,
+        "what the user typed or chose in a session, as recorded",
+    )
+    said_parser.add_argument(
+        "number", nargs="?", type=int, help="the record with this number"
+    )
+    said_parser.add_argument(
+        "--session",
+        metavar="ID",
+        help="that session's records (default: this repo's, on this machine)",
+    )

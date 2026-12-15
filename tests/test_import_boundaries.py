@@ -364,6 +364,27 @@ def test_a_client_run_module_does_not_import_what_its_row_forbids(module: str) -
     assert forbidden_imports(source, MODULE_FORBIDDEN[module]) == []
 
 
+#: What reads a record of the user's words (slice 271). ``said_models`` is not one:
+#: it holds shapes and reads nothing.
+SAID_READERS = (
+    "amoeba.store.said",
+    "amoeba.store.sql_said",
+    "amoeba.operations.said",
+)
+#: The ``operations`` files that make, list or gather precedent (271 D9), as patterns,
+#: so that a new file of a family is covered without an edit here.
+PRECEDENT_MODULES = ("decisions.py", "standing*.py", "pause_context.py", "list_*.py")
+
+
+@pytest.mark.parametrize("pattern", PRECEDENT_MODULES)
+def test_precedent_modules_read_no_record_of_the_users_words(pattern: str) -> None:
+    files = sorted((SRC / "operations").glob(pattern))
+    assert files, f"no operations module matches {pattern}"
+    for path in files:
+        found = forbidden_imports(path.read_text(encoding="utf-8"), SAID_READERS)
+        assert not found, f"{path.relative_to(SRC)} imports {found}"
+
+
 def _step_sources() -> list[Path]:
     return sorted((SRC / "operations" / "steps").glob("*.py"))
 

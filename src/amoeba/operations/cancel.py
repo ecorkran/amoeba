@@ -41,6 +41,7 @@ from amoeba.operations.reject_codes import (
     as_request,
     validation_problems,
 )
+from amoeba.operations.said import attached_said
 from amoeba.store.message_sweep import sweep
 from amoeba.store.message_transitions import StateFields, change_state
 from amoeba.store.messages import effective_state, get_message
@@ -127,7 +128,10 @@ def _apply(
             notice=QUOTED_DATA_NOTICE,
             rejection=None,
             request=RequestView.from_message(
-                changed, now, _direction(changed, actor_id)
+                changed,
+                now,
+                _direction(changed, actor_id),
+                attached_said(transaction, changed, now),
             ),
             problems=(),
         )

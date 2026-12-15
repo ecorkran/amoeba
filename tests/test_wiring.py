@@ -60,6 +60,7 @@ from amoeba.operations.report_release_models import (
     ReportReleaseResult,
 )
 from amoeba.operations.retract import RetractResult
+from amoeba.operations.said_models import SaidResult
 from amoeba.operations.set_up_models import SetUpResult
 from amoeba.operations.status import StatusResult
 from amoeba.store.errors import StoreBusyError, StoreError
@@ -80,6 +81,7 @@ REFUSED: dict[OperationName, tuple[object, type]] = {
     OperationName.RETRACT: ({}, RetractResult),
     OperationName.REPORT_RELEASE: ({"bogus": 1}, ReportReleaseResult),
     OperationName.CHANGES: ({"bogus": 1}, ChangesResult),
+    OperationName.SAID: ({"bogus": 1}, SaidResult),
 }
 
 
@@ -288,6 +290,7 @@ def test_invoke_refuses_handle_pause_naming_it(tmp_path: Path) -> None:
         OperationName.INBOX,
         OperationName.REPLY,
         OperationName.CANCEL,
+        OperationName.SAID,
     ],
 )
 def test_invoke_requires_a_directory_for_the_directory_operations(

@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
+import yaml
 from git_repo import git
 
 from live.pause.harness import (
@@ -29,6 +30,8 @@ from live.pause.harness import (
 SQUADRON_NAME: Final = CF_PROJECT_NAME
 FORGE_NAME: Final = "cf-s"
 GUIDE_NAME: Final = "guide-s"
+#: Lower than the pause tier's ``resume_wait_seconds``, for a world running a server.
+RESUME_WAIT_SECONDS: Final = 60
 
 
 @dataclass(frozen=True)
@@ -73,3 +76,12 @@ def build_toolchain(parent: Path, squadron: PauseWorld) -> Toolchain:
         forge=build_repo(parent, squadron, FORGE_NAME),
         guide=build_repo(parent, squadron, GUIDE_NAME),
     )
+
+
+def lower_resume_wait(world: PauseWorld) -> None:
+    """``amoeba-mcp`` refuses a ``resume_wait_seconds`` whose ``answer`` bound reaches
+    its call deadline, so the pause tier's value is lowered, as the MCP tier does."""
+    config_file = world.amoeba_home / "config.yaml"
+    config = yaml.safe_load(config_file.read_text(encoding="utf-8"))
+    config["resume_wait_seconds"] = RESUME_WAIT_SECONDS
+    config_file.write_text(yaml.safe_dump(config), encoding="utf-8")

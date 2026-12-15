@@ -40,6 +40,7 @@ class OperationName(StrEnum):
     CANCEL = "cancel"
     STANDING = "standing"
     WITHDRAW = "withdraw"
+    SAID = "said"
 
     @property
     def cli_name(self) -> str:

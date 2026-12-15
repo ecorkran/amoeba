@@ -49,6 +49,7 @@ STORE_TABLES: Final[tuple[tuple[str, TableKind], ...]] = (
     ("messages", TableKind.RECORD),
     ("deliveries", TableKind.RECORD),
     ("message_rejections", TableKind.RECORD),
+    ("said_records", TableKind.RECORD),
     ("wakes", TableKind.RECORD),
     ("machines", TableKind.HUB_KEPT),
     ("machine_runs", TableKind.HUB_KEPT),
@@ -78,6 +79,10 @@ COUNT_STATEMENTS: Final = {
 DELETE_STATEMENTS: Final = {name: f"DELETE FROM {name}" for name in EMPTIED_TABLES}
 #: Foreign keys are checked once, at the commit, so the deletes need no order.
 DEFER_FOREIGN_KEYS: Final = "PRAGMA defer_foreign_keys = ON"
+
+#: The load's rename of the copy's `local` machine in the records of the user's words,
+#: which hold the machine's name. Parameters: the calling machine's name, `local`.
+RENAME_SAID_MACHINE: Final = "UPDATE said_records SET machine = ? WHERE machine = ?"
 
 SELECT_ADOPTION: Final = (
     "SELECT loaded_sha256, loaded_at, counts FROM adoption WHERE adoption_key = 1"

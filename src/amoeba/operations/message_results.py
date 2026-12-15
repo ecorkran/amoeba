@@ -19,6 +19,7 @@ from amoeba.operations.message_models import (
 )
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
 from amoeba.operations.reject_codes import RejectCode
+from amoeba.operations.said_models import AttachedSaid
 from amoeba.operations.set_up_models import FrozenModel
 from amoeba.store.messages import effective_state
 from amoeba.store.models import Delivery, Message
@@ -56,10 +57,16 @@ class RequestView(FrozenModel):
     accepted_at: datetime | None
     state_changed_at: datetime
     expires_at: datetime
+    #: The record of the user's words the request names; null when it names none.
+    said: AttachedSaid | None
 
     @classmethod
     def from_message(
-        cls, message: Message, now: datetime, direction: RequestDirection | None
+        cls,
+        message: Message,
+        now: datetime,
+        direction: RequestDirection | None,
+        said: AttachedSaid | None = None,
     ) -> RequestView:
         """The view of a request row at ``now``.
 
@@ -88,6 +95,7 @@ class RequestView(FrozenModel):
             accepted_at=message.accepted_at,
             state_changed_at=message.state_changed_at,
             expires_at=message.expires_at,
+            said=said,
         )
 
 
@@ -104,9 +112,13 @@ class NoteView(FrozenModel):
     subject: str
     body: str
     created_at: datetime
+    #: The record of the user's words the note names; null when it names none.
+    said: AttachedSaid | None
 
     @classmethod
-    def from_message(cls, message: Message) -> NoteView:
+    def from_message(
+        cls, message: Message, said: AttachedSaid | None = None
+    ) -> NoteView:
         """The view of a note row.
 
         Raises:
@@ -122,6 +134,7 @@ class NoteView(FrozenModel):
             subject=message.subject,
             body=message.body,
             created_at=message.created_at,
+            said=said,
         )
 
 

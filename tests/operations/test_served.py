@@ -385,6 +385,9 @@ CHECKOUT_DOCUMENT = {
         ("rm", {"checkout": "/work/forge"}, None, False),
         ("decisions", {}, None, False),
         ("standing", {}, None, False),
+        ("said", {}, HereKind.CALLER, False),
+        ("said", {"number": 1}, None, False),
+        ("said", {"session": "s1"}, None, False),
     ],
 )
 def test_what_each_call_needs_gathered(

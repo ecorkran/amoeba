@@ -15,7 +15,7 @@ from amoeba.store.vocabulary import MessageKind, RequestState
 _MESSAGE_COLUMNS: Final = (
     "message_id, kind, from_member, to_member, to_program, parent_id, depth, "
     "subject, body, state, result, result_commit, result_version, reason, "
-    "accepted_at, created_at, state_changed_at, expires_at"
+    "accepted_at, created_at, state_changed_at, expires_at, said_id, said_entry_uuid"
 )
 
 #: How many columns a ``messages`` select returns, for splitting a joined row.
@@ -25,7 +25,8 @@ MESSAGE_COLUMN_COUNT: Final = len(_MESSAGE_COLUMNS.split(","))
 INSERT_REQUEST: Final = (
     "INSERT INTO messages (message_id, kind, from_member, to_member, parent_id, "
     "depth, subject, body, state, created_at, state_changed_at, expires_at, "
-    "owner_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    "said_id, said_entry_uuid, owner_id) "
+    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
 )
 SELECT_MESSAGE: Final = f"SELECT {_MESSAGE_COLUMNS} FROM messages WHERE message_id = ?"
 
@@ -56,8 +57,8 @@ PRUNABLE_NOTE: Final = f"{_NOTE} AND state IS NULL AND created_at < ?"
 #: A new note: no state and no expiry; ``state_changed_at`` is its creation time.
 INSERT_NOTE: Final = (
     "INSERT INTO messages (message_id, kind, from_member, to_member, to_program, "
-    "depth, subject, body, created_at, state_changed_at, owner_id) "
-    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    "depth, subject, body, created_at, state_changed_at, said_id, said_entry_uuid, "
+    "owner_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
 )
 _DELIVERY_COLUMNS: Final = (
     "delivery.seq, delivery.member_id, delivery.message_id, delivery.event, "

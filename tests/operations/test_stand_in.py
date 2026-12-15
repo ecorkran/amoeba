@@ -51,6 +51,8 @@ def test_the_prompt_holds_every_part_and_cuts_a_long_message() -> None:
         memory="",
         standing="- [all] STANDING-TEXT",
         cwd="/some/repo",
+        said_numbers=[None],
+        dialogs="",
     )
     assert "RULES-TEXT" in prompt
     assert "STANDING-TEXT" in prompt
@@ -68,13 +70,38 @@ def test_a_verdict_inside_a_code_fence_is_read() -> None:
 
 @pytest.mark.parametrize(
     ("standing", "number"),
-    [("1", 1), ('"#2"', 2), ('" 3 "', 3), ("null", None), ('"the first"', None)],
+    [
+        ("1", 1),
+        ('"1"', 1),
+        ('"#2"', 2),
+        ('" 3 "', 3),
+        ("true", None),
+        ("null", None),
+        ('"the first"', None),
+    ],
 )
 def test_the_standing_number_is_read_leniently(
     standing: str, number: int | None
 ) -> None:
     reply = f'{{"verdict": "settled", "text": "Do B.", "standing": {standing}}}'
     assert read_verdict(reply).standing == number
+
+
+@pytest.mark.parametrize(
+    ("said", "number"),
+    [
+        ("1", 1),
+        ('"1"', 1),
+        ('"#1"', 1),
+        ("true", None),
+        ('"that one"', None),
+        ('"²"', None),
+    ],
+)
+def test_the_record_number_is_read_the_same_way(said: str, number: int | None) -> None:
+    reply = f'{{"verdict": "settled", "text": "Do B.", "said": {said}}}'
+    judgement = read_verdict(reply)
+    assert (judgement.verdict, judgement.said) == (Verdict.SETTLED, number)
 
 
 @pytest.mark.parametrize(
@@ -103,6 +130,8 @@ def test_asking_the_pm_whether_to_ask_a_peer_is_a_handoff_the_judge_settles() ->
         memory="",
         standing="",
         cwd="/r",
+        said_numbers=[None],
+        dialogs="",
     )
     assert "message that session directly" in prompt
     assert "that session's question to raise" in prompt
@@ -117,6 +146,8 @@ def test_the_prompt_gives_the_pms_requests_in_order_and_never_cuts_the_last() ->
         memory="",
         standing="",
         cwd="/r",
+        said_numbers=[None, None],
+        dialogs="",
     )
 
     first, last = prompt.index("[1 of 2]"), prompt.index("[2 of 2]\nLAST-REQUEST")
@@ -133,6 +164,8 @@ def test_the_judge_is_told_it_never_starts_work_the_pm_did_not_ask_for() -> None
         memory="",
         standing="",
         cwd="/r",
+        said_numbers=[None],
+        dialogs="",
     )
 
     assert "You never start work they did not ask for" in prompt
@@ -149,6 +182,8 @@ def test_the_judge_is_shown_what_the_pms_last_message_answered() -> None:
         memory="",
         standing="",
         cwd="/r",
+        said_numbers=[None],
+        dialogs="",
     )
 
     answered = prompt.index("Want me to start on 264?")
@@ -167,6 +202,8 @@ def test_a_long_answered_message_keeps_its_end_where_the_question_is() -> None:
         memory="",
         standing="",
         cwd="/r",
+        said_numbers=[None],
+        dialogs="",
     )
 
     assert "THE-QUESTION?" in prompt
@@ -182,6 +219,8 @@ def test_a_first_message_is_shown_as_answering_nothing() -> None:
         memory="",
         standing="",
         cwd="/r",
+        said_numbers=[None],
+        dialogs="",
     )
 
     assert "(nothing: it was the first thing the user said to this session)" in prompt
@@ -206,6 +245,8 @@ def test_the_judge_is_told_to_speak_as_itself_and_name_what_settles_it() -> None
         memory="",
         standing="",
         cwd="/r",
+        said_numbers=[None],
+        dialogs="",
     )
 
     assert "You speak as yourself and never as them" in prompt
@@ -222,6 +263,8 @@ def test_the_stand_ins_texts_say_the_user(answered: str | None) -> None:
         memory="",
         standing="",
         cwd="/r",
+        said_numbers=[None, None],
+        dialogs="",
     )
 
     for text in (prompt, reason_for("x")):

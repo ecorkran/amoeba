@@ -25,6 +25,7 @@ from amoeba.store.adoption import (
     INSERT_ADOPTION,
     INSERT_HUB_MACHINE,
     RENAME_LOCAL_MACHINE,
+    RENAME_SAID_MACHINE,
     HubMachine,
     non_empty,
     read_adoption,
@@ -131,6 +132,8 @@ def _prepare(
             RefusalCode.COPY_DAMAGED,
             f"the copy holds no machine named {LOCAL_MACHINE_NAME}",
         )
+    # A record holds the machine's name, so the rename reaches it too.
+    upload.execute(RENAME_SAID_MACHINE, (calling.name, LOCAL_MACHINE_NAME))
     for other in machines:
         if other.name != calling.name:
             upload.execute(

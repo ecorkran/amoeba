@@ -34,6 +34,7 @@ from amoeba.operations.report_release_models import (
     ReportReleaseResult,
 )
 from amoeba.operations.retract import RetractOutcome, RetractResult
+from amoeba.operations.said_models import SaidOutcome, SaidResult
 from amoeba.operations.served import result_document as json_document
 from amoeba.operations.served import result_from_document
 from amoeba.operations.set_up_models import SetUpOutcome, SetUpResult
@@ -70,6 +71,7 @@ type OperationResult = (
     | CancelResult
     | StandingResult
     | WithdrawResult
+    | SaidResult
 )
 
 
@@ -81,7 +83,8 @@ def result_document(result: OperationResult) -> dict[str, object]:
 
 
 def is_rejected(result: OperationResult) -> bool:
-    """Whether the operation refused the request (the CLI's exit 1)."""
+    """Whether the operation refused the request, or gave no record because it
+    expired (the CLI's exit 1)."""
     match result:
         case (
             SetUpResult(outcome=SetUpOutcome.REJECTED)
@@ -99,6 +102,7 @@ def is_rejected(result: OperationResult) -> bool:
             | CancelResult(outcome=CancelOutcome.REJECTED)
             | StandingResult(outcome=StandingOutcome.REJECTED)
             | WithdrawResult(outcome=WithdrawOutcome.REJECTED)
+            | SaidResult(outcome=SaidOutcome.REJECTED | SaidOutcome.EXPIRED)
         ):
             return True
         case _:

@@ -1,0 +1,153 @@
+"""The record of the user's words: what a user typed or chose in a session (271, D5).
+
+A record is written once and never changed. It ends by expiry: ``delete_expired_said``
+removes it, and every read here treats a row past its time as not there.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+from typing import TYPE_CHECKING
+
+from amoeba.store import sql_said
+from amoeba.store.machines import acting_machine_name
+from amoeba.store.row_values import (
+    decode_timestamp,
+    encode_timestamp,
+    integer,
+    optional_text,
+    text,
+)
+
+if TYPE_CHECKING:
+    from amoeba.store.store import Transaction
+
+
+@dataclass(frozen=True)
+class NewSaid:
+    """One entry of the user's, before it has a number."""
+
+    session_id: str
+    entry_uuid: str
+    #: ``None`` for a directory in no project.
+    project_id: str | None
+    directory: str
+    text: str
+    text_cut: bool
+    #: The agent's text before the words; ``None`` when there was none.
+    question: str | None
+    question_cut: bool
+
+
+@dataclass(frozen=True)
+class SaidRecord:
+    """A stored record: every column but the owner."""
+
+    id: int
+    session_id: str
+    entry_uuid: str
+    #: The machine's name when written; not a reference.
+    machine: str
+    project_id: str | None
+    directory: str
+    text: str
+    text_cut: bool
+    question: str | None
+    question_cut: bool
+    written_at: datetime
+    expires_at: datetime
+
+
+def record_said(
+    transaction: Transaction, new: NewSaid, *, now: datetime, expires_at: datetime
+) -> int:
+    """The number of the record of ``new``'s session and entry, inserting it when
+    there is none. It looks first, so a repeat uses no number."""
+    found = transaction.execute(
+        sql_said.SELECT_NUMBER_OF_ENTRY, (new.session_id, new.entry_uuid)
+    ).fetchone()
+    if found is not None:
+        return integer(found[0], "said_records.id")
+    # Asked for first, so a store with no acting machine names this table.
+    owner_id = transaction.acting("said_records").owner_id
+    cursor = transaction.execute(
+        sql_said.INSERT_SAID,
+        (
+            new.session_id,
+            new.entry_uuid,
+            acting_machine_name(transaction),
+            new.project_id,
+            new.directory,
+            new.text,
+            int(new.text_cut),
+            new.question,
+            int(new.question_cut),
+            encode_timestamp(now),
+            encode_timestamp(expires_at),
+            owner_id,
+        ),
+    )
+    return integer(cursor.lastrowid, "said_records.id")
+
+
+def delete_expired_said(transaction: Transaction, now: datetime) -> None:
+    """Delete every record whose keep time has ended."""
+    transaction.execute(sql_said.DELETE_EXPIRED_SAID, (encode_timestamp(now),))
+
+
+def get_said(transaction: Transaction, number: int, now: datetime) -> SaidRecord | None:
+    """The record with ``number``, unless there is none or it has expired."""
+    row = transaction.execute(
+        sql_said.SELECT_SAID, (number, encode_timestamp(now))
+    ).fetchone()
+    return None if row is None else _record(row)
+
+
+def said_of_session(
+    transaction: Transaction, session_id: str, now: datetime, limit: int
+) -> list[SaidRecord]:
+    """The session's records, newest first, at most ``limit``."""
+    rows = transaction.execute(
+        sql_said.SELECT_SAID_OF_SESSION,
+        (session_id, encode_timestamp(now), limit),
+    ).fetchall()
+    return [_record(row) for row in rows]
+
+
+def said_at_place(
+    transaction: Transaction,
+    machine: str,
+    project_id: str,
+    now: datetime,
+    limit: int,
+) -> list[SaidRecord]:
+    """The records written from ``project_id`` on ``machine``, newest first."""
+    rows = transaction.execute(
+        sql_said.SELECT_SAID_AT_PLACE,
+        (machine, project_id, encode_timestamp(now), limit),
+    ).fetchall()
+    return [_record(row) for row in rows]
+
+
+def highest_said_number(transaction: Transaction) -> int:
+    """The highest number ever given; 0 when none was."""
+    row = transaction.execute(sql_said.SELECT_HIGHEST_SAID).fetchone()
+    return 0 if row is None else integer(row[0], "sqlite_sequence.seq")
+
+
+def _record(row: tuple[object, ...]) -> SaidRecord:
+    return SaidRecord(
+        id=integer(row[0], "said_records.id"),
+        session_id=text(row[1], "said_records.session_id"),
+        entry_uuid=text(row[2], "said_records.entry_uuid"),
+        machine=text(row[3], "said_records.machine"),
+        project_id=optional_text(row[4], "said_records.project_id"),
+        directory=text(row[5], "said_records.directory"),
+        text=text(row[6], "said_records.text"),
+        text_cut=bool(integer(row[7], "said_records.text_cut")),
+        question=optional_text(row[8], "said_records.question"),
+        question_cut=bool(integer(row[9], "said_records.question_cut")),
+        written_at=decode_timestamp(row[10], "said_records.written_at"),
+        expires_at=decode_timestamp(row[11], "said_records.expires_at"),
+    )

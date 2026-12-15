@@ -50,6 +50,7 @@ from amoeba.operations.names import OperationName
 from amoeba.operations.report_release_models import ReportReleaseResult
 from amoeba.operations.retract import RetractResult
 from amoeba.operations.runs_document import RUNS_KEY, parse_runs
+from amoeba.operations.said_models import SaidResult
 from amoeba.operations.served_runners import (
     Runner,
     gather_add,
@@ -57,6 +58,7 @@ from amoeba.operations.served_runners import (
     gather_caller_always,
     gather_list,
     gather_rm,
+    gather_said,
     gather_send,
     gather_status,
     run_add,
@@ -72,6 +74,7 @@ from amoeba.operations.served_runners import (
     run_report_release,
     run_retract,
     run_rm,
+    run_said,
     run_send,
     run_standing,
     run_status,
@@ -160,6 +163,7 @@ SERVED: Final[dict[str, ServedOperation]] = {
         needs_config=True,
         gathers=gather_caller_always,
     ),
+    OperationName.SAID: ServedOperation(run_said, SaidResult, gathers=gather_said),
 }
 
 

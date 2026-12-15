@@ -15,6 +15,7 @@ from amoeba.store.row_values import (
     decode_timestamp,
     encode_timestamp,
     integer,
+    optional_integer,
     optional_text,
     optional_timestamp,
     text,
@@ -49,6 +50,8 @@ def message_from_row(row: tuple[object, ...]) -> Message:
         created_at=decode_timestamp(row[15], "messages.created_at"),
         state_changed_at=decode_timestamp(row[16], "messages.state_changed_at"),
         expires_at=optional_timestamp(row[17], "messages.expires_at"),
+        said_id=optional_integer(row[18], "messages.said_id"),
+        said_entry_uuid=optional_text(row[19], "messages.said_entry_uuid"),
     )
 
 
@@ -159,6 +162,8 @@ def insert_request(
     body: str,
     ttl: timedelta,
     now: datetime,
+    said_id: int | None = None,
+    said_entry_uuid: str | None = None,
 ) -> Message:
     """Store a new ``open`` request and return it.
 
@@ -183,6 +188,8 @@ def insert_request(
             stamp,
             stamp,
             encode_timestamp(now + ttl),
+            said_id,
+            said_entry_uuid,
             transaction.acting("messages").owner_id,
         ),
     )

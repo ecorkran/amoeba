@@ -1,7 +1,9 @@
 """Amoeba's Claude Code hooks: write them into the settings, check them, remove them.
 
-Amoeba has one hook: the stand-in (``Stop``). ``amoeba init`` writes it;
-``amoeba init --remove-hooks`` takes it out. Only Amoeba's own hook entries are
+Amoeba has three hooks: the stand-in (``Stop``), and ``record-said``, which records
+what the user types or chooses, on ``UserPromptSubmit`` and on ``PostToolUse`` of a
+question dialog. ``amoeba init`` writes them; ``amoeba init --remove-hooks`` takes them
+out. Only Amoeba's own hook entries are
 touched: every other hook, and every other setting, is left exactly as it was. Amoeba's
 entries are recognised by their command, so an entry added by hand or by an older
 release is replaced, not duplicated. The start gate (``PreToolUse`` on ``Bash``) of
@@ -17,6 +19,9 @@ import shutil
 from pathlib import Path
 from typing import Any, Final
 
+from amoeba.cli.record_said_command import RECORD_SAID_COMMAND
+from amoeba.cli.stand_in_command import STAND_IN_COMMAND
+
 #: Where ``uv tool install`` puts the executables. Hooks name the full path because
 #: a hook's ``PATH`` is not always the login shell's.
 HOOK_BIN: Final = "$HOME/.local/bin"
@@ -25,27 +30,52 @@ HOOKS_KEY: Final = "hooks"
 #: One file, overwritten each time, so it never grows.
 BACKUP_SUFFIX: Final = ".amoeba-backup"
 
+#: The tool whose use is a question dialog: its answer fires no ``UserPromptSubmit``.
+QUESTION_TOOL_MATCHER: Final = "AskUserQuestion"
+#: The stand-in waits for a model; ``record-said`` only starts a child.
+STAND_IN_TIMEOUT: Final = 120
+RECORD_SAID_TIMEOUT: Final = 10
+
+
+def _entry(command: str, timeout: int) -> dict[str, Any]:
+    hook = {
+        "type": "command",
+        "command": f'"{HOOK_BIN}/amoeba" {command}',
+        "timeout": timeout,
+    }
+    return {"hooks": [hook]}
+
+
 #: Each hook event Amoeba uses, with the one entry it wants there.
 WANTED_ENTRIES: Final[dict[str, dict[str, Any]]] = {
-    "Stop": {
-        "hooks": [
-            {
-                "type": "command",
-                "command": f'"{HOOK_BIN}/amoeba" stand-in',
-                "timeout": 120,
-            }
-        ]
+    "Stop": _entry(STAND_IN_COMMAND, STAND_IN_TIMEOUT),
+    "UserPromptSubmit": _entry(RECORD_SAID_COMMAND, RECORD_SAID_TIMEOUT),
+    "PostToolUse": {
+        "matcher": QUESTION_TOOL_MATCHER,
+        **_entry(RECORD_SAID_COMMAND, RECORD_SAID_TIMEOUT),
     },
 }
 #: Events an older release put an entry in; any Amoeba entry there is removed.
 RETIRED_EVENTS: Final = ("PreToolUse",)
 
 #: A hook command that is Amoeba's, however it was written (full path or bare name).
-_AMOEBA_COMMAND: Final = re.compile(r'amoeba"?\s+stand-in\b|amoeba-start-gate\b')
+_AMOEBA_COMMAND: Final = re.compile(
+    rf'amoeba"?\s+(?:{STAND_IN_COMMAND}|{RECORD_SAID_COMMAND})\b|amoeba-start-gate\b'
+)
 
 
 class ClaudeSettingsError(Exception):
     """The Claude Code settings file cannot be read or is not the expected shape."""
+
+
+def wanted_commands() -> tuple[str, ...]:
+    """The command each wanted entry runs, once each, in the entries' order."""
+    named = (
+        hook["command"].split()[-1]
+        for entry in WANTED_ENTRIES.values()
+        for hook in entry["hooks"]
+    )
+    return tuple(dict.fromkeys(named))
 
 
 def _is_amoeba_hook(hook: Any) -> bool:

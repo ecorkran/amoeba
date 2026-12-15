@@ -5,7 +5,7 @@ project: amoeba
 audience: [human, ai]
 description: Runbook for hosting the Amoeba hub with `amoeba hub init` and Docker. Covers starting a hub, joining machines, updating, going back a version, backups and restore, moving the hub, taking over a hub the old set-up script made, and what to check when the hub does not start.
 dateCreated: 20261130
-dateUpdated: 20261210
+dateUpdated: 20261214
 status: complete
 ---
 
@@ -19,6 +19,28 @@ formats are in `config-contract.md` ("The hub and the client"), and the commands
 
 One machine needs no hub and nothing on this page: `amoeba init` is enough. A hub is
 for sharing one store between machines.
+
+## What is stored about you
+
+**What you type in a Claude Code session on a set-up machine is stored on the hub.** Every
+message you type there, and every answer you give in a question dialog, is kept as a
+numbered record that any joined machine can read with `amoeba said`. The agent's words
+just before it are kept with it.
+
+- Each message is cut to 4,000 characters, the agent's words to their last 2,000.
+- A record is kept until the first call after its keep time, `said_keep_days` days (30 in
+  the example `config.yaml`). It stays in the hub's backups until they rotate.
+- Nothing deletes one record early. A secret pasted into a message stays until then.
+- A session that was already open when a machine was upgraded to this release records
+  nothing until you restart it.
+- A store set aside by `join` or `adopt` keeps the records it held, and nothing deletes
+  them while it is aside: they go when `amoeba leave` puts it back and they expire, or
+  when you delete the file.
+- To stop recording on a machine, run `amoeba init --remove-hooks` there. This also
+  removes the stand-in. The next `amoeba init` turns both back on.
+
+On a machine with no hub the records are in its local store, and one is deleted at the
+next record or `amoeba said` after its keep time.
 
 ## Start a hub
 
@@ -133,8 +155,8 @@ amoeba hub init
 cd ~/amoeba-hub && docker compose up -d --build
 ```
 
-Run the last two one after the other. When a release adds a config key, `hub init` adds
-it while the old hub is still running, and that hub refuses every call that needs the
+Run the last two one after the other. When a release adds a config key (`said_keep_days`
+is one), `hub init` adds it while the old hub is still running, and that hub refuses every call that needs the
 config, naming the key, until `up` has replaced it. The hub takes a backup before it
 migrates its store.
 

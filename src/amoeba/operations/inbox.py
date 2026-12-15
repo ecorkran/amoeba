@@ -27,6 +27,7 @@ from amoeba.operations.message_results import (
 )
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
 from amoeba.operations.reject_codes import RejectCode, validation_problems
+from amoeba.operations.said import attached_said
 from amoeba.store.deliveries import deliveries_since, highest_assigned_seq
 from amoeba.store.messages import requests_changed_since, requests_of
 from amoeba.store.models import Message
@@ -91,17 +92,23 @@ def _read(
         member=member,
         since=since,
         as_of_seq=as_of_seq,
-        requests=tuple(_view(message, member, now) for message in held),
-        notes=tuple(NoteView.from_message(item.note) for item in notes),
+        requests=tuple(_view(transaction, message, member, now) for message in held),
+        notes=tuple(
+            NoteView.from_message(item.note, attached_said(transaction, item.note, now))
+            for item in notes
+        ),
         deliveries=tuple(DeliveryView.from_delivery(item) for item in deliveries),
         problems=(),
     )
 
 
-def _view(message: Message, member: str, now: datetime) -> RequestView:
+def _view(
+    transaction: Transaction, message: Message, member: str, now: datetime
+) -> RequestView:
     direction = (
         RequestDirection.SENT
         if message.from_member == member
         else RequestDirection.RECEIVED
     )
-    return RequestView.from_message(message, now, direction)
+    said = attached_said(transaction, message, now)
+    return RequestView.from_message(message, now, direction, said)

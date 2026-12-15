@@ -34,7 +34,9 @@ Then set the machine up, once:
 amoeba init
 ```
 
-It writes the starter config, creates the store and adds Amoeba's Claude Code hook (the stand-in) to `~/.claude/settings.json`. It is safe to run again. `amoeba init --remove-hooks` takes the hooks out.
+It writes the starter config, creates the store and adds Amoeba's Claude Code hooks to `~/.claude/settings.json`: the stand-in, and `record-said`. It is safe to run again. `amoeba init --remove-hooks` takes the hooks out.
+
+With the `record-said` hooks, what you type in a Claude Code session, and what you choose in its question dialogs, is stored with the question the agent had asked. It is kept in Amoeba's store (`~/.local/state/amoeba/`, or the hub's store on a joined machine) for `said_keep_days` days, 30 in the starter config.
 
 The package is `amoeba-ai` on PyPI; it installs the `amoeba` and `amoeba-mcp` commands. Amoeba calls `sq` (Squadron) and `cf` (Context Forge), which are installed separately.
 
