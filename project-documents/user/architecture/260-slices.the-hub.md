@@ -355,7 +355,7 @@ Slices 264, 265 and 266 were one slice, 264, until 20261127. Its design ran to 1
 - **Fixtures, not real use.** No slice waits on the PM using the hub. The two-machine fixture is one hub and two client homes on one computer.
 - **Dated facts.** The Context Forge id format was read 20261120. 261 re-checks it, and 263 re-checks the Claude Code channel facts from 241.
 - **Numbers in earlier documents.** The designs and reviews of 260 to 263 say "264" for everything the old slice 264 held, and "265" for members in several programs. Read "264 deletes the local-store way" as superseded (the way is kept, 266 tidies it), 264's release and hub scripts as dropped (265 is hub basics, and emptying a hub is `amoeba hub empty` in 264), and their "265" as 267.
-- **300 is next.** Waking a repo with no machine awake needs runs on the hub from a clone, which is 300's runner.
+- **380 is next (PM, 20261215).** This plan is finished. Waking a repo with no machine awake needs runs on the hub from a clone; 300, which held that runner, is retired, and it belongs to 400's agent host.
 
 ## Future Work
 
