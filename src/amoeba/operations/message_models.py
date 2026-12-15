@@ -21,6 +21,7 @@ from amoeba.operations.release_fields import (
     full_commit_hash,
     tag_name,
 )
+from amoeba.operations.said_models import SaidNumber
 from amoeba.operations.set_up_models import FrozenModel, NonBlankText
 from amoeba.store.vocabulary import MessageKind
 
@@ -124,6 +125,8 @@ class SendRequest(FrozenModel):
     parent: RequestId | None = None
     #: A Context Forge project name or id; only from a directory in no member (D3).
     member: NonBlankText | None = None
+    #: The number of the record of the user's words the message names (271 D6).
+    said: SaidNumber | None = None
 
     @property
     def recipient_ref(self) -> str | None:

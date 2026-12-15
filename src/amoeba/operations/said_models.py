@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from datetime import datetime
 from enum import StrEnum
-from typing import TYPE_CHECKING, Final, Self
+from typing import TYPE_CHECKING, Annotated, Final, Self
 
 from pydantic import (
     BaseModel,
@@ -48,6 +48,8 @@ def is_entry_id(value: str) -> bool:
 
 #: The largest integer SQLite holds: no record's number is above it.
 _MAX_NUMBER: Final = 2**63 - 1
+#: A record's number as a request gives it: to ``said`` and to ``send``.
+SaidNumber = Annotated[StrictInt, Field(ge=1, le=_MAX_NUMBER)]
 
 
 class SaidRequest(BaseModel):
@@ -56,7 +58,7 @@ class SaidRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    number: StrictInt | None = Field(default=None, ge=1, le=_MAX_NUMBER)
+    number: SaidNumber | None = None
     session: str | None = None
 
     @field_validator("session")

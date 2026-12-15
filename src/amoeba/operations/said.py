@@ -80,6 +80,20 @@ def said(
         return _of_project(transaction, here, now)
 
 
+def named_record(
+    transaction: Transaction, number: int, now: datetime
+) -> SaidRecord | str:
+    """The record a ``send`` names (D6), or why it cannot be named: a refusal's
+    detail."""
+    record = get_said(transaction, number, now)
+    if record is None:
+        return (
+            f"no record has the number {number}, or it has expired; "
+            "`amoeba said` lists the records of this project"
+        )
+    return record
+
+
 def _one(transaction: Transaction, number: int, now: datetime) -> SaidResult:
     record = get_said(transaction, number, now)
     if record is not None:

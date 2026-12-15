@@ -40,6 +40,9 @@ class NewNote:
     to_program: str | None
     subject: str
     body: str
+    #: The record of the user's words the note names (271 D6), with its entry ``uuid``.
+    said_id: int | None = None
+    said_entry_uuid: str | None = None
 
 
 @dataclass(frozen=True)
@@ -75,6 +78,8 @@ def insert_note(
             note.body,
             stamp,
             stamp,
+            note.said_id,
+            note.said_entry_uuid,
             transaction.acting("messages").owner_id,
         ),
     )

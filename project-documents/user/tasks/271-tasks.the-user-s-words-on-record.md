@@ -292,18 +292,18 @@ Tasks 8.4 to 8.7 are one commit: a name in `OperationName` fails the suite until
 
 ## 9. `--said` on a request or note (D6, D10; effort 4)
 
-- [ ] **9.1 The store side**
-  - [ ] `store/sql_messages.py`: `said_id, said_entry_uuid` at the end of `_MESSAGE_COLUMNS` and in both inserts. `Message` and `message_from_row` carry them. `insert_request` and `NewNote` take both, `None` by default, so release notes and today's callers are unchanged
+- [x] **9.1 The store side**
+  - [x] `store/sql_messages.py`: `said_id, said_entry_uuid` at the end of `_MESSAGE_COLUMNS` and in both inserts. `Message` and `message_from_row` carry them. `insert_request` and `NewNote` take both, `None` by default, so release notes and today's callers are unchanged
 
-- [ ] **9.2 The write**
-  - [ ] `SendRequest.said: int | None`, with the bounds of `SaidRequest.number`, for both kinds. `RejectCode.UNKNOWN_SAID`, with its row in the code table of `docs/cli-contract.md`
-  - [ ] One helper in `operations/said.py` gives the record a `send` names, or a `SendProblem`-ready detail that says how to find a number (`amoeba said`). `write_send` and `write_note` call it after the check for an existing id (so a retry is answered from the stored message even when its record has since expired) and before they drop old messages to make room (so a refused send drops nothing)
-  - [ ] `same_content` compares `said_id`
+- [x] **9.2 The write**
+  - [x] `SendRequest.said: int | None`, with the bounds of `SaidRequest.number`, for both kinds. `RejectCode.UNKNOWN_SAID`, with its row in the code table of `docs/cli-contract.md`
+  - [x] One helper in `operations/said.py` gives the record a `send` names, or a `SendProblem`-ready detail that says how to find a number (`amoeba said`). `write_send` and `write_note` call it after the check for an existing id (so a retry is answered from the stored message even when its record has since expired) and before they drop old messages to make room (so a refused send drops nothing)
+  - [x] `same_content` compares `said_id`
 
-- [ ] **9.3 Tests of the write** (`tests/operations/test_send_said.py`)
-  - [ ] A request and a note with `said` store the number and the record's entry `uuid`. A deleted number, an unswept expired one and one never given: `unknown_said`, nothing stored, one rejection row, and no old message dropped
-  - [ ] The same id again with the same `said` is `unchanged`, also after the record expired; with another `said`, or none, it is `id_reused`
-  - [ ] Success: checks pass
+- [x] **9.3 Tests of the write** (`tests/operations/test_send_said.py`)
+  - [x] A request and a note with `said` store the number and the record's entry `uuid`. A deleted number, an unswept expired one and one never given: `unknown_said`, nothing stored, one rejection row, and no old message dropped
+  - [x] The same id again with the same `said` is `unchanged`, also after the record expired; with another `said`, or none, it is `id_reused`
+  - [x] Success: checks pass
 
 **Commit**: `feat: let a request or note name a record`
 

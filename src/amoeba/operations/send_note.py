@@ -9,6 +9,7 @@ rejection found here writes its ``message_rejections`` row in the same transacti
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime
 
 from amoeba.config.user_config import UserConfig
@@ -20,6 +21,7 @@ from amoeba.operations.send_write import (
     SendProblem,
     id_reused,
     reject_send,
+    said_of_send,
     same_content,
     sent_result,
 )
@@ -65,6 +67,11 @@ def write_note(
         recipients = _recipients(transaction, sender, recipient, request)
         if isinstance(recipients, SendProblem):
             return reject_send(transaction, sender, request, recipients, now)
+        said = said_of_send(transaction, request, now)
+        if isinstance(said, SendProblem):
+            return reject_send(transaction, sender, request, said, now)
+        if said is not None:
+            note = replace(note, said_id=said.id, said_entry_uuid=said.entry_uuid)
         make_room_for_note(transaction, sender)
         stored = insert_note(transaction, note, recipients, now)
         return sent_result(SendOutcome.SENT, stored, now)

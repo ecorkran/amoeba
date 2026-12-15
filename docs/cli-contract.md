@@ -1209,7 +1209,8 @@ recipient, parent and detail as given, cut to 500 characters and ending in `…`
 longer (a request's own text is never cut).
 
 **`send`.** `--id` is yours, so a retry after a lost response is safe. Sending an id that
-exists compares the sender, the addressee, the parent, the subject and the body: the same
+exists compares the sender, the addressee, the parent, the subject, the body and the record
+`said` names: the same
 content, request not ended, is `unchanged` (the stored request, no second delivery); the
 same content for a request that is `done`, `declined`, `cancelled` or `expired` is
 `request_ended`, naming the state and saying to send it again under a new id, so a retry
@@ -1218,6 +1219,12 @@ whoever sent it. `--parent` must name a request (`parent_unknown`) whose depth i
 `max_chain_depth` (`chain_too_deep`); the new request's depth is the parent's plus one.
 `--to` is any active member of any program (`unknown_recipient` otherwise). A request
 expires `request_open_ttl_hours` after it was sent.
+
+A `send` document, for a request or a note, may carry `said`: the number of a record of
+the user's words (`amoeba said`). The message then names that record; its words are not
+copied into the message. A number whose record is expired or was never written is
+rejected `unknown_said` and nothing is sent. A retry of a message already stored is
+`unchanged` even after its record has expired.
 
 **`reply`.** Only the addressee may reply (`not_addressee`). `accept` is from `open`. A
 second `accept` is `already_accepted`, naming when the first happened, so exactly one of
@@ -1291,6 +1298,7 @@ vocabulary:
 | `parent_unknown` | `send` whose `parent` names no request |
 | `chain_too_deep` | `send` whose parent is already `max_chain_depth` deep |
 | `too_many_open` | `send` by a sender that already holds the most requests (200), every one still `open` or `accepted` |
+| `unknown_said` | `send` whose `said` names a record of the user's words that is expired or never was |
 
 Every result has `outcome`, `notice`, `rejection` (a code, null unless rejected) and
 `problems` (one line per problem when rejected, empty otherwise). `send`, `reply` and

@@ -210,6 +210,10 @@ class Message:
     created_at: datetime
     state_changed_at: datetime
     expires_at: datetime | None
+    #: The record of the user's words the message names (271 D6), and that record's
+    #: entry ``uuid``; both ``None`` for a message that names none.
+    said_id: int | None = None
+    said_entry_uuid: str | None = None
 
 
 @dataclass(frozen=True)

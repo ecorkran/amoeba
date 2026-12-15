@@ -28,6 +28,7 @@ from amoeba.operations.message_results import (
 from amoeba.operations.names import OperationName
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
 from amoeba.operations.reject_codes import NotARequest, RejectCode, as_request
+from amoeba.operations.said import named_record
 from amoeba.operations.steps.limits import wake_limits
 from amoeba.store.deliveries import write_delivery
 from amoeba.store.message_sweep import sweep
@@ -39,6 +40,7 @@ from amoeba.store.messages import (
     request_counts_from,
 )
 from amoeba.store.models import Message
+from amoeba.store.said import SaidRecord
 from amoeba.store.store import Store, Transaction
 from amoeba.store.vocabulary import DeliveryEvent, MessageKind, RequestState
 from amoeba.store.wakes import set_wake_mark
@@ -86,6 +88,9 @@ def write_send(
             if isinstance(parent, SendProblem):
                 return reject_send(transaction, sender, request, parent, now)
             parent_depth = parent.depth
+        said = said_of_send(transaction, request, now)
+        if isinstance(said, SendProblem):
+            return reject_send(transaction, sender, request, said, now)
         crowded = _make_room(transaction, sender)
         if crowded is not None:
             return reject_send(transaction, sender, request, crowded, now)
@@ -100,6 +105,8 @@ def write_send(
             body=request.body,
             ttl=timedelta(hours=config.request_open_ttl_hours),
             now=now,
+            said_id=request.said,
+            said_entry_uuid=None if said is None else said.entry_uuid,
         )
         write_delivery(
             transaction, recipient, stored.message_id, DeliveryEvent.SENT, now
@@ -113,6 +120,19 @@ def write_send(
             wake_limits(config, door_version),
         )
         return sent_result(SendOutcome.SENT, stored, now)
+
+
+def said_of_send(
+    transaction: Transaction, request: SendRequest, now: datetime
+) -> SaidRecord | SendProblem | None:
+    """The record ``request`` names, ``None`` when it names none, or the refusal. For
+    a request and a note."""
+    if request.said is None:
+        return None
+    found = named_record(transaction, request.said, now)
+    if isinstance(found, str):
+        return SendProblem(RejectCode.UNKNOWN_SAID, found)
+    return found
 
 
 def _make_room(transaction: Transaction, sender: str) -> SendProblem | None:
@@ -215,6 +235,7 @@ def same_content(
         existing.parent_id,
         existing.subject,
         existing.body,
+        existing.said_id,
     ) == (
         kind,
         from_member,
@@ -223,6 +244,7 @@ def same_content(
         parent_id,
         request.subject,
         request.body,
+        request.said,
     )
 
 
