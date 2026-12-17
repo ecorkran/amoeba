@@ -67,7 +67,8 @@ Included:
 - `amoeba list sessions`, the read behind the page's sessions, also given by the MCP `list` tool.
 - The hub's `/view/` routes, two tables (migration `019`) and the config key `view_sign_in_hours`.
 - The React app in `page/`, its development server and its fixture data.
-- The package build, a CI job for the page, and the publish job's page build.
+- The package build, a CI job for the page, and the publish job's page build. This changes `.gitignore` (`/src/amoeba/hub/page/` and `node_modules/`), `pyproject.toml` (the artifacts, the source archive target, the build hook, `playwright`, and `--ignore=tests/browser`), the new `hatch_build.py`, and `.github/workflows/ci.yml`.
+- The existing tests that pin what this slice adds to: the table count and the emptied set in `tests/store/test_store_tables.py`, the table count in `tests/test_contract_docs.py`, the refusal and step counts in `tests/wire/test_protocol.py`, the aliases in `tests/operations/test_list_view.py`, the openers (D4), the wheel's contents (D13) and the CI gate (D15).
 - `docs/cli-contract.md`, `docs/config-contract.md`, `docs/store-contract.md`, `docs/mcp-server.md`, `docs/hub-setup.md`, `README.md`, and the release skill's check list.
 
 Excluded:
@@ -83,7 +84,7 @@ Excluded:
 
 - 260 to 271, complete. Used most: the call handler and its lock (260, 263), the steps (262), `hub init` filling in new config keys (265), the join exchange as the model of a route without a token (270).
 - New Python development dependency: `playwright`, for the browser tests. No new runtime dependency.
-- Node and `pnpm` on a machine that builds or develops the page. Running Amoeba needs neither.
+- Node and `pnpm` on a machine that builds or develops the page, at the versions `page/package.json` names (`engines` and `packageManager`). Running Amoeba needs neither.
 
 ### Interfaces Required
 
@@ -100,12 +101,12 @@ Excluded:
 | Part | Where | What it does |
 |---|---|---|
 | Command | `cli/view_command.py` | Runs the two steps, prints the link and fingerprint, opens the browser; with no hub, starts the loopback server |
-| Loopback server | `cli/view_local.py` | `uvicorn` on `127.0.0.1` over the local store's openers |
+| Loopback server | `cli/view_local.py` | `uvicorn` on `127.0.0.1`; `open_state_store` for the sign-in exchange, `open_state_store_for_reading` for reads (D4) |
 | Steps | `operations/steps/view.py`, `models_view.py` | `view_code` and `view_sign_out_all` |
 | Store | `store/view_sign_ins.py`, `sql_view_sign_ins.py`, `schema/019_view_sign_ins.sql` | Codes and sign-ins: insert, spend, find, sweep, delete all |
-| Read-only store | `Store.open_for_reading` in `store/store.py` | A connection that cannot write (D4) |
+| Read-only store | `Store.open_for_reading` in `store/store.py` | A connection whose statements cannot write (D4) |
 | Page operations | `operations/page_calls.py` | The one list of what a sign-in can reach |
-| Sessions read | `operations/list_sessions.py` | `list sessions` |
+| Sessions read | `operations/list_sessions.py`, `cli/render/sessions.py` | `list sessions` and its text |
 | Routes | `hub/view_routes.py` | The `/view/` routes, mounted by the hub's app and by the loopback server |
 | Sign-in exchange | `hub/view_sign_in.py` | Code in, cookie out |
 | Page calls | `hub/view_calls.py` | Cookie in, one read run, reply out |
@@ -152,7 +153,7 @@ Status: decided
 
 `POST /view/sign-in` takes `{"code": "..."}`. It first looks the hash up on a read-only connection and refuses an unknown one, so a caller without a code never takes the write lock. Then, under `CALL_ORDER` and in one write transaction, it reads the row again, deletes it, and inserts the sign-in. Two browsers racing on one link cannot both win.
 
-The config is loaded before the code is spent, so a hub whose config cannot load does not waste the code.
+The config is loaded before the code is spent. When it cannot load, the reply is `hub_error` with the error's text, which names the key, as for a call. The code is not spent, so the same link works once the config is fixed.
 
 Every refused code gets one reply, `sign_in_refused`, whether wrong, used or expired. The log has the cause where it is known (`expired` or `no_such_code`; a used code's row is gone, so it logs as `no_such_code`).
 
@@ -171,23 +172,28 @@ Status: decided
 
 The end time is fixed in the row when it is written and compared with the hub's clock at each use, so using a sign-in writes nothing.
 
-**Own page only.** Every `POST` under `/view/` must carry an `Origin` equal to the scheme and `Host` it was sent to, or it is refused as `wrong_origin` before anything else is read. One function does this for sign-ins, reads, and the writes 383 adds. The comparison is with `Host` and not with `hub.yaml`'s `address`, because a machine can reach the hub by another name (`amoeba join --address`). A rebound DNS name passes the comparison but brings no cookie.
+**Own page only.** Every `POST` under `/view/` must carry an `Origin` equal to the scheme and `Host` it was sent to, or it is refused as `wrong_origin` before anything else is read. One function does this for sign-ins, reads, and the writes 383 adds. The comparison is with `Host` and not with `hub.yaml`'s `address`, because a machine can reach the hub by another name (`amoeba join --address`). The architecture says the same. A rebound DNS name passes the comparison but brings no cookie.
 
 ### D4 — Page reads use a connection that cannot write, in their own threads
 Status: decided
 
-`Store.open_for_reading` opens the file with `mode=rw` and sets `PRAGMA query_only=ON`. It never creates, migrates or switches the journal mode, and it raises `StoreSchemaError` when the schema is not the one this code expects. Only the two existing opener modules call it; the test that enforces this for `Store.open` covers it too.
+`Store.open_for_reading` opens the file with `mode=rw` and sets `PRAGMA query_only=ON`. It never creates, migrates or switches the journal mode, and it raises `StoreSchemaError` when the schema is not the one this code expects. Two functions call it, one in each existing opener module:
 
-Checked on 20261217 with SQLite 3.50.4, for both `mode=ro` and `mode=rw` with `query_only`: a read works while another connection holds a write transaction, and an insert or a create is refused. They differ when the reader is the last to close. `mode=ro` left a 218 KB write-ahead log beside a store it could not update. `mode=rw` with `query_only` folded it in and left one file. The restore steps in `docs/hub-setup.md` move the store file by hand, so a leftover log could mean lost records. Hence `mode=rw`.
+- `open_hub_store_for_reading` in `hub/store_open.py`, with `open_hub_store`'s guards.
+- `open_state_store_for_reading` in `operations/local_store.py`, with `open_state_store`'s three guards. It does not act as `local`, give old rows a machine or name members, as `open_state_store` does.
 
-**Threads.** Calls waiting for `CALL_ORDER` each hold a thread of the shared pool, so page reads in that pool could queue behind them. Page reads run under their own limiter of four threads. Four is also the most the page can take from the hub's one process.
+`tests/test_store_opened_only_by_openers.py` matches only a call named `open` today. It is changed to match `open_for_reading` as well, with a case for it.
+
+`mode=rw` and not `mode=ro`, because of what closing does. A `mode=ro` reader that closes last leaves the write-ahead log beside the store; with `query_only` the close folds it in (checked 20261217). The restore steps in `docs/hub-setup.md` move the store file by hand, so a leftover log could mean lost records.
+
+**Threads.** Calls waiting for `CALL_ORDER` each hold a thread of the shared pool, so page reads in that pool could queue behind them. Page reads run under their own limiter of four threads, so at most four compete with the calls for the hub's one Python process; each takes milliseconds. A read that gets no thread within five seconds is refused as `hub_error`, saying the hub is busy, and the page asks again at its next turn. The load case below checks both numbers.
 
 ### D5 — The owner is a caller with no machine
 Status: decided
 
-A page read's store has no acting machine. An insert already fails without one (`NoActingMachineError`), and the connection cannot write anyway.
+The owner is set, never inferred. Once the cookie is checked, the page call runs `store.act_as_owner(owner_id)` with the sign-in's owner, beside today's `store.act_as(machine)`. A transaction's caller is then an `ActingMachine`, an `ActingOwner`, or not set. `Transaction.acting`, which every insert uses, raises for the last two.
 
-`read_machines` is the one function in this slice's reads that asks for the acting machine. It takes a missing one to mean the owner: it lists every machine that may call, plus `local` on a machine with no hub, and marks none as `calling`. `acting_machine_name` gets a sibling that returns `None` for this; everything else keeps raising.
+`read_machines` is the one function in this slice's reads that asks who is calling. For an `ActingOwner` it lists every machine that may call, plus `local` on a machine with no hub, and marks none as `calling`. With no caller set it raises `NoActingMachineError`, as today.
 
 383 adds the owner as a writer, in the same place.
 
@@ -205,6 +211,8 @@ Status: decided
 
 `list` gains the subject `sessions` (alias `session`): every live session on the store, of every active member. It takes no `program` and no `all`, as `machines` does. The CLI, the MCP tool and the page give the same document.
 
+The result type is `SessionsView`, holding `SessionRow`s, in `operations/list_sessions.py`. It is added to `_LIST_VIEWS`, to the `ServedResult` and `OperationResult` unions, and to `render_result`, which calls a new `render_sessions`. The text is one table in the style of `list machines`: member, programs, machine, client, directory, and how long it has been up.
+
 A new subject is a new request value, so the door version stays. `list machines` is unchanged for the same reason: a new key in its result would be refused by older clients.
 
 ### D8 — Codes and sign-ins are swept like other expiring rows
@@ -214,7 +222,7 @@ The hub's call scope, which already deletes expired results, invites and recorde
 
 `view_code` and `view_sign_out_all` keep no result for a repeated call. A kept result would put the code itself in `call_results`. A repeated `view_code` makes a second code, which expires.
 
-In `STORE_TABLES` both tables are `HUB_EMPTIED`: `amoeba hub empty` signs browsers out. The adoption load deletes them from the laptop's copy, so a sign-in to a laptop's loopback page is never valid on a hub.
+In `STORE_TABLES` both tables are `HUB_EMPTIED`: `amoeba hub empty` signs browsers out. The adoption load deletes them from the laptop's copy, for which both names are added to `COPY_RUNTIME_TABLES`, so a sign-in to a laptop's loopback page is never valid on a hub.
 
 ### D9 — The sign-in's length is `view_sign_in_hours` in `config.yaml`
 Status: decided
@@ -226,7 +234,7 @@ Status: decided
 
 `amoeba view` prints the SHA-256 fingerprint in upper-case pairs joined by colons, the form certificate viewers use. `amoeba join`'s own output does not change.
 
-Chrome, run on 20261217 against a certificate made by `make_certificate`, reports `ERR_CERT_AUTHORITY_INVALID`, the ordinary unknown-authority warning, and not an error about the certificate's length or form. Task breakdown starts with opening the hub in Chrome and Safari and accepting the warning (see Risk Assessment).
+Chrome reports the hub's certificate as an unknown authority (`ERR_CERT_AUTHORITY_INVALID`), its ordinary warning.
 
 ### D11 — The app's stack
 Status: decided
@@ -248,12 +256,12 @@ Status: decided
 
 `page/src/look/tokens.css` holds every color, type size, spacing step, radius and shadow as a CSS variable, with its light and dark value. `page/src/look/` also holds the shared pieces: `Card`, `StateMarker`, `ListRow`, `Section` and `Age`. They start from manta-templates (`radixColors.css` and `semanticColors.css` for the teal scale, `ui/card.tsx`, `cn.ts`), copied and cut to what is used. Amoeba does not depend on that repo.
 
-A lint rule keeps raw colors and arbitrary Tailwind values out of `page/src` outside `look/`. Panels use the pieces and fetch data; the pieces do neither. Dark follows `prefers-color-scheme`. The font is the system's, named in one variable. A bundled font is one file and that variable.
+Panels use the pieces and fetch data; the pieces do neither. Dark follows `prefers-color-scheme`. The font is the system's, named in one variable. A bundled font is one file and that variable.
 
 ### D13 — A build with no page fails; a checkout without one still runs
 Status: decided
 
-`pnpm build` writes to `src/amoeba/hub/page/`, which is git-ignored and listed in Hatch's `artifacts` for both the wheel and the source archive. A build hook, `hatch_build.py`, stops either build when `index.html` is not there and names the command that makes it. It skips editable installs, so `uv sync` and the Python tests need no Node.
+`pnpm build` writes to `src/amoeba/hub/page/`. This slice adds that path to `.gitignore` and to Hatch's `artifacts` for both the wheel and the source archive. A build hook, `hatch_build.py`, stops either build when `index.html` is not there and names the command that makes it. It skips editable installs, so `uv sync` and the Python tests need no Node.
 
 In a checkout with no built page the hub starts and serves everything else; `/view/` answers 503 with the command to run. A released package cannot be in that state.
 
@@ -267,7 +275,7 @@ Later slices change what the reads return, and the PM keeps the page open for da
 ### D15 — Browser tests use the real hub fixture
 Status: decided
 
-They are in `tests/browser/`, in Python with Playwright, so they use `two_machine_hub` as it is. A bare `pytest` ignores them as it does `tests/live`, and the CI page job runs them after building the page. `tests/test_ci_gates_load.py`, which pins the ignored list, is updated to allow this directory and to check that the page job runs it.
+They are in `tests/browser/`, in Python with Playwright, so they use `two_machine_hub` as it is. A bare `pytest` ignores them as it does `tests/live`, and the CI page job runs them after building the page. Their browser context ignores certificate errors, because the fixture hub's certificate is self-signed. `tests/test_ci_gates_load.py`, which pins the ignored list, is updated to allow this directory and to check that the page job runs it.
 
 ## Implementation Details
 
@@ -363,14 +371,18 @@ This shows what is on the page, not how it looks.
 
 | State | What the page shows |
 |---|---|
-| Signing in | A short notice until the first read |
+| Signing in | A short notice until the sign-in and the first read are answered |
 | Not signed in, or a sign-in that ended | "Run `amoeba view` to sign in." It stops reading |
 | A code that was refused | The same, and that the link was already used or has ended |
+| The sign-in got `hub_error` | The hub's message, and to open the same link again once that is fixed |
+| The sign-in got no answer | That the hub did not answer, and to run `amoeba view` again, because the code may be spent |
 | No machines or no sessions | A line saying so |
 | The hub does not answer | The last data, dimmed, with "cannot reach the hub since ..."; it keeps asking |
 | The hub answered with an error | The last data and the hub's message; it keeps asking |
 
-A refused code does not sign out a browser that is already signed in: the page tries its reads first and shows the refusal only if they fail.
+The page gives each request 15 seconds; after that it counts as no answer.
+
+A sign-in that fails in any way does not sign out a browser that is already signed in: the page tries its reads first and shows the failure only if they are refused or get no answer.
 
 **Working on it**
 
@@ -382,8 +394,9 @@ A Python test reads the same fixture files into the operations' result models, a
 ### CI and release
 
 - **`check`** (existing): unchanged, no Node.
-- **`page`** (new): install with a frozen lockfile, lint, typecheck, Vitest, `pnpm build`, `uv build`, then `tests/browser`.
-- **`publish`**: needs both jobs, and runs `pnpm build` before `uv build`.
+- **`page`** (new), in order: set up `pnpm` and Node at the versions in `page/package.json`; set up `uv` and Python as `check` does, with `uv sync --dev`; `pnpm install --frozen-lockfile`, lint, typecheck, Vitest and `pnpm build`; `uv run playwright install --with-deps chromium`; `uv run pytest tests/browser`.
+- **`publish`**: needs both jobs. It gains the same `pnpm` and Node set-up, then `pnpm install --frozen-lockfile` and `pnpm build`, before `uv build`.
+- **The installed package** is one of the browser tests. It runs `uv build` into a temporary directory, installs the wheel into a new virtual environment, and runs that environment's `amoeba view --no-open` in a throwaway home with no Node on its path. The other browser tests run the checkout.
 - The release skill's local checks gain the page's lint, typecheck, test and build.
 
 ## Integration Points
@@ -421,7 +434,7 @@ A Python test reads the same fixture files into the operations' result models, a
 - The store and the hub log hold no code and no sign-in value after a full sign-in.
 - A page read completes while another connection holds the write lock and `CALL_ORDER` is taken.
 - The existing load case of 50 ticking sessions, with ten pages each making both reads every second, keeps every tick within `MAX_TICK_SECONDS` and every gap within `MAX_GAP_SECONDS`.
-- The wheel from `uv build`, installed in a clean environment with no Node on its path, serves the page. The browser test records every request and finds no other host.
+- The wheel from `uv build`, installed in a clean environment with no Node on its path, serves the page. The installed-package test records every request and finds no other host.
 - A wheel or source archive build with no built page fails and names the command to run.
 - The existing door tests pass unchanged and `DOOR_VERSION` stays 7.
 - Format, lint, typecheck and tests pass for Python and for the page.
@@ -443,10 +456,10 @@ A draft, to be refined in Phase 6. Nothing here exists yet. It uses two throwawa
 
    Open the address it prints. Two machines and their sessions show. Change the accent color in `src/look/tokens.css` and save: the open page changes. Try `?fixture=empty` and `?fixture=unreachable`. Switch the system between light and dark.
 
-2. **One machine, no hub.**
+2. **One machine, no hub.** Stop the development server, then from the repo root:
 
    ```bash
-   pnpm build && cd ..
+   cd page && pnpm build && cd ..
    export AMOEBA_HOME=$(mktemp -d)
    uv run amoeba init && uv run amoeba view
    ```
@@ -459,7 +472,21 @@ A draft, to be refined in Phase 6. Nothing here exists yet. It uses two throwawa
 
 5. **Stop.** Press Ctrl-C in the first terminal. The page says it cannot reach the hub, and `lsof -i :<port>` prints nothing.
 
-6. **A hub and a joined machine.** Start a hub in a second throwaway home, invite `alpha`, and join from a third, as `docs/hub-setup.md` describes without Docker. From the joined home run `uv run amoeba view`.
+6. **A hub and a joined machine**, in two more throwaway homes. No Docker and no `amoeba hub init`, which would write to `~/amoeba-hub`.
+
+   ```bash
+   export HUB=$(mktemp -d) LAPTOP=$(mktemp -d) && mkdir $HUB/backups
+   cp src/amoeba/config/starter_config.yaml $HUB/config.yaml
+   sed -e 's/^bind: .*/bind: 127.0.0.1/' -e 's/^address: .*/address: 127.0.0.1:8443/' \
+       -e "s|^backup_dir: .*|backup_dir: $HUB/backups|" \
+       src/amoeba/hub/hub.yaml.example > $HUB/hub.yaml
+   AMOEBA_HOME=$HUB uv run amoeba hub serve &
+   AMOEBA_HOME=$HUB uv run amoeba hub invite alpha
+   AMOEBA_HOME=$LAPTOP uv run amoeba join 127.0.0.1:8443 --id alpha   # asks for the code
+   AMOEBA_HOME=$LAPTOP uv run amoeba view
+   ```
+
+   The last command prints:
 
    ```
    open:         https://127.0.0.1:8443/view/#code=...
@@ -469,7 +496,7 @@ A draft, to be refined in Phase 6. Nothing here exists yet. It uses two throwawa
 
    The browser warns. Open its certificate details, compare the fingerprint, and accept. The page shows `alpha`.
 
-7. **A session appears.** Start an `amoeba-mcp` session in a registered checkout of the joined home. It shows within five seconds. `uv run amoeba list sessions` gives the same row.
+7. **A session appears.** Start an `amoeba-mcp` session in a registered checkout of the joined home. It shows within five seconds. `AMOEBA_HOME=$LAPTOP uv run amoeba list sessions` gives the same row.
 
 8. **Restart the hub.** The page says it cannot reach the hub, then recovers with no new sign-in.
 
@@ -501,6 +528,9 @@ A draft, to be refined in Phase 6. Nothing here exists yet. It uses two throwawa
 - The machine joins a hub while its loopback page is open: the reads fail with the store's own message.
 - `amoeba view` on a machine newer than its hub: the message says to upgrade the hub.
 - A page read is the last connection to close: no `-wal` file is left beside the store.
+- Four page reads are held and a fifth arrives: it is refused as `hub_error` after five seconds.
+- `read_machines` on a store with no caller set: it raises.
+- The sign-in's reply is lost: the page says to run `amoeba view` again, and a new link works.
 
 ## Risk Assessment
 
@@ -544,8 +574,9 @@ Stepped through as the PM.
 | The sign-in ends, or the hub restarts | The first asks for a sign-in; the second recovers alone | `amoeba view`, or nothing |
 | A laptop is lost | `--sign-out-all` from any joined machine | Its machine token is ended with `amoeba hub rm`, as today |
 | A backup is restored | Sign-ins ended after the backup work again until their time | `--sign-out-all` after a restore; `docs/hub-setup.md` says so |
-| `amoeba view` on the hub's host, which is not joined | It serves that machine's own empty store, and says so | Run it from a joined machine |
-| Undo | `--sign-out-all`, or go back a version | The migration adds two tables and changes nothing else |
+| `amoeba view` on the Docker host of the hub, which is not joined (the hub's own home is inside `~/amoeba-hub`) | It serves that machine's own empty store, and says so | Run it from a joined machine |
+| Undo on a hub | `--sign-out-all`, or go back a version | `docs/hub-setup.md`, "Go back a version": restore the backup and delete `view_sign_in_hours` from the hub's `config.yaml`. A joined machine's own config is not touched |
+| Undo on a machine with no hub | The older release refuses the new config key and the migrated store | `scripts/update_live.py restore` puts back both from the backup its update took. Without it: delete the `view_sign_in_hours` line and put back a copy of the store made before the upgrade. `docs/hub-setup.md` gains this |
 
 No dead end found.
 
@@ -554,4 +585,3 @@ No dead end found.
 - **What a sign-in is worth.** Any program running as the PM on a joined machine can ask for a code, as it can already run `amoeba answer` there. In this slice a sign-in can only read two lists.
 - **Other services on the hub's host** share its name, and a browser sends cookies to every port of a name. The path, `Secure` and `HttpOnly` limit this; they do not remove it. `docs/hub-setup.md` says not to run an untrusted HTTPS service on the hub's host.
 - **Browsers may ask about the certificate again** after a while. The PM compares the fingerprint from a new `amoeba view`.
-- **File sizes.** `hub/calls.py` and `wire/protocol.py` are already past 300 lines, so the new handlers are separate modules.
