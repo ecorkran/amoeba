@@ -66,9 +66,10 @@ Included:
 - `amoeba view [--no-open] [--port N]` and `amoeba view --sign-out-all`.
 - `amoeba list sessions`, the read behind the page's sessions, also given by the MCP `list` tool.
 - The hub's `/view/` routes, two tables (migration `019`) and the config key `view_sign_in_hours`.
+- The tables these join. For the steps: `STEP_CALLS`, `STEP_MODELS` and `STEP_FUNCTIONS`. For the refusal codes: `RefusalCode` and `REFUSAL_STATUS`. For the subject: `ListSubject`, `SUBJECT_ALIASES`, `ALL_NOT_ACCEPTED`, `PROGRAM_NOT_ACCEPTED`, `ListOutcome`, the places D7 names, and the MCP `list` description. For the store: `STORE_TABLES`, `COPY_RUNTIME_TABLES` and `EXPECTED_SCHEMA_VERSION` (19).
 - The React app in `page/`, its development server and its fixture data.
 - The package build, a CI job for the page, and the publish job's page build. This changes `.gitignore` (`/src/amoeba/hub/page/` and `node_modules/`), `pyproject.toml` (the artifacts, the source archive target, the build hook, `playwright`, and `--ignore=tests/browser`), the new `hatch_build.py`, and `.github/workflows/ci.yml`.
-- The existing tests that pin what this slice adds to: the table count and the emptied set in `tests/store/test_store_tables.py`, the table count in `tests/test_contract_docs.py`, the refusal and step counts in `tests/wire/test_protocol.py`, the aliases in `tests/operations/test_list_view.py`, the openers (D4), the wheel's contents (D13) and the CI gate (D15).
+- The existing tests that pin what this slice adds to: the table count and the emptied set in `tests/store/test_store_tables.py`, the table count in `tests/test_contract_docs.py`, the refusal and step counts in `tests/wire/test_protocol.py`, the aliases in `tests/operations/test_list_view.py`, the openers (D4), the wheel's contents (D13) and the CI gate (D14).
 - `docs/cli-contract.md`, `docs/config-contract.md`, `docs/store-contract.md`, `docs/mcp-server.md`, `docs/hub-setup.md`, `README.md`, and the release skill's check list.
 
 Excluded:
@@ -90,7 +91,7 @@ Excluded:
 
 - `wiring_door.steps_for`: one way to run a step on a joined or an unjoined machine.
 - `operations.served.run_served`, and `list_registry.machines_view` behind `list machines`.
-- `store.sessions.live_sessions`: the one rule for which sessions are live.
+- `store.sessions.live_sessions`: the one rule for which sessions are live. It keeps a removed member's session, which D7 leaves out.
 - `hub.call_refusals.Refuser`: refusals and their log lines.
 - `tests/hub_fixture.two_machine_hub`: a real hub and two client homes.
 
@@ -153,7 +154,7 @@ Status: decided
 
 `POST /view/sign-in` takes `{"code": "..."}`. It first looks the hash up on a read-only connection and refuses an unknown one, so a caller without a code never takes the write lock. Then, under `CALL_ORDER` and in one write transaction, it reads the row again, deletes it, and inserts the sign-in. Two browsers racing on one link cannot both win.
 
-The config is loaded before the code is spent. When it cannot load, the reply is `hub_error` with the error's text, which names the key, as for a call. The code is not spent, so the same link works once the config is fixed.
+`view_code` needs the config, so when it cannot load, `amoeba view` fails in the terminal and prints no link. The exchange loads it again, before it spends the code. If it has broken since, the reply is `hub_error` with the error's text, which names the key, as for a call. The code is not spent, so the same link works once the config is fixed.
 
 Every refused code gets one reply, `sign_in_refused`, whether wrong, used or expired. The log has the cause where it is known (`expired` or `no_such_code`; a used code's row is gone, so it logs as `no_such_code`).
 
@@ -191,7 +192,9 @@ Status: decided
 ### D5 — The owner is a caller with no machine
 Status: decided
 
-The owner is set, never inferred. Once the cookie is checked, the page call runs `store.act_as_owner(owner_id)` with the sign-in's owner, beside today's `store.act_as(machine)`. A transaction's caller is then an `ActingMachine`, an `ActingOwner`, or not set. `Transaction.acting`, which every insert uses, raises for the last two.
+The owner is set, never inferred. Once the cookie is checked, the page call runs `store.act_as_owner(owner_id)` with the sign-in's owner, beside today's `store.act_as(machine)`. A transaction's caller is then an `ActingMachine`, an `ActingOwner`, or not set. `Transaction.acting`, which gives a record its owner, raises for the last two.
+
+The sign-in exchange has no caller set. It writes the owner it read from the code's row into the sign-in's, and is the only insert that does not ask `Transaction.acting`.
 
 `read_machines` is the one function in this slice's reads that asks who is calling. For an `ActingOwner` it lists every machine that may call, plus `local` on a machine with no hub, and marks none as `calling`. With no caller set it raises `NoActingMachineError`, as today.
 
@@ -211,7 +214,9 @@ Status: decided
 
 `list` gains the subject `sessions` (alias `session`): every live session on the store, of every active member. It takes no `program` and no `all`, as `machines` does. The CLI, the MCP tool and the page give the same document.
 
-The result type is `SessionsView`, holding `SessionRow`s, in `operations/list_sessions.py`. It is added to `_LIST_VIEWS`, to the `ServedResult` and `OperationResult` unions, and to `render_result`, which calls a new `render_sessions`. The text is one table in the style of `list machines`: member, programs, machine, client, directory, and how long it has been up.
+`list_sessions` starts from `live_sessions`, drops each session whose member `get_member` no longer finds, and reads the programs with `programs_of`.
+
+The result type is `SessionsView` in `operations/list_sessions.py`. Its rows extend `status`'s `SessionEntry` with the session's id, the member and the programs. It is added to `_LIST_VIEWS`, to the `ServedResult` and `OperationResult` unions, and to `render_result`. The text is the **Live sessions** table of `status`, with a Programs column: both use the headers and cells already in `cli/render/sessions.py`.
 
 A new subject is a new request value, so the door version stays. `list machines` is unchanged for the same reason: a new key in its result would be refused by older clients.
 
@@ -220,7 +225,7 @@ Status: decided
 
 The hub's call scope, which already deletes expired results, invites and recorded words, also deletes expired codes and sign-ins. With no hub there is no such scope, so `view_code` deletes expired rows before it adds one. Both tables are bounded: by five minutes, and by the sign-in's length.
 
-`view_code` and `view_sign_out_all` keep no result for a repeated call. A kept result would put the code itself in `call_results`. A repeated `view_code` makes a second code, which expires.
+`view_code` and `view_sign_out_all` keep no result for a repeated call: their `Step` entries have `writes=True, keeps_result=False`, as `session_tick` has, and they stay out of `WRITING_STEPS`. A kept result would put the code itself in `call_results`. A repeated `view_code` makes a second code, which expires.
 
 In `STORE_TABLES` both tables are `HUB_EMPTIED`: `amoeba hub empty` signs browsers out. The adoption load deletes them from the laptop's copy, for which both names are added to `COPY_RUNTIME_TABLES`, so a sign-in to a laptop's loopback page is never valid on a hub.
 
@@ -267,12 +272,7 @@ In a checkout with no built page the hub starts and serves everything else; `/vi
 
 `tests/test_wheel_contents.py` builds the real tree in the Python job, so it changes: it builds a copy of the tracked files, once with a stand-in page (the wheel made from the source archive has it) and once without (the build fails).
 
-### D14 — An open page reloads itself after an upgrade
-Status: decided
-
-Later slices change what the reads return, and the PM keeps the page open for days. Every `/view/call/` reply carries `Amoeba-Page-Build`, a hash of the served `index.html`. When it differs from the first one a page saw, the page reloads. `index.html` is sent with `no-cache`; the hashed files are cached for good.
-
-### D15 — Browser tests use the real hub fixture
+### D14 — Browser tests use the real hub fixture
 Status: decided
 
 They are in `tests/browser/`, in Python with Playwright, so they use `two_machine_hub` as it is. A bare `pytest` ignores them as it does `tests/live`, and the CI page job runs them after building the page. Their browser context ignores certificate errors, because the fixture hub's certificate is self-signed. `tests/test_ci_gates_load.py`, which pins the ignored list, is updated to allow this directory and to check that the page job runs it.
@@ -292,11 +292,13 @@ They are in `tests/browser/`, in Python with Playwright, so they use `two_machin
 
 It is a CLI-only command with no MCP tool. In a hub's own home it fails as other commands do there (`HubHomeError`). When the hub refuses `view_code` as `not_served`, the message says the hub is older than this machine and is the one to upgrade.
 
+Every other failure before the link is an existing operational error, reported as for any command: the error on stderr, exit 3, no link printed and no browser opened. That covers a hub that gives no reply (`HubUnreachableError`), a certificate that is not the pinned one (`HubCertificateError`) and a config that cannot load.
+
 **The steps** (through `/call/`, with a machine's token)
 
 | Step | Request | Reply | Writes | Config |
 |---|---|---|---|---|
-| `view_code` | none | `code`, `expires_at` | yes, no kept result | no |
+| `view_code` | none | `code`, `expires_at` | yes, no kept result | yes |
 | `view_sign_out_all` | none | `signed_out` (the number of sign-ins that had not expired) | yes, no kept result | no |
 
 **The routes**
@@ -308,7 +310,7 @@ It is a CLI-only command with no MCP tool. In a hub's own home it fails as other
 | `POST /view/sign-in` | own origin, a code | An empty done reply and the cookie |
 | `POST /view/call/{name}` | own origin, the cookie | The operation's done reply |
 
-Replies use the door's done and refused shapes. Both `POST`s need a `Content-Length` within `MAX_CALL_BYTES`, as calls do. Done and refused replies to `/view/call/` also carry `Amoeba-Page-Build` and `Amoeba-Hub-Time` (the hub's clock), which the page works out every age from.
+Replies use the door's done and refused shapes. Both `POST`s need a `Content-Length` within `MAX_CALL_BYTES`, as calls do. Done and refused replies to `/view/call/` also carry `Amoeba-Hub-Time` (the hub's clock), which the page works out every age from.
 
 New refusal codes:
 
@@ -320,11 +322,11 @@ New refusal codes:
 
 Only `/view/` sends them, so no client sees a new code.
 
-Page files are sent with `nosniff`, `Referrer-Policy: no-referrer`, and a content security policy that allows scripts, styles, fonts, images and connections from the hub itself only, and no framing. Replies to `POST`s are sent with `no-store`.
+Page files are sent with `nosniff`, `Referrer-Policy: no-referrer`, and a content security policy that allows scripts, styles, fonts, images and connections from the hub itself only, and no framing. `index.html` is sent with `no-cache`, because after an upgrade an old copy would name files that are gone. Replies to `POST`s are sent with `no-store`.
 
 **`list sessions`**
 
-`{"sessions": [...]}`, oldest first. Each row has the fields of `status`'s session entry (`client`, `directory`, `started_at`, `heartbeat_at`, `push_confirmed_at`, `machine`, `client_version`, `door_version`, `behind`) and `session_id`, `member_id`, `member_name` and `programs`. `session_id` is included now because 382 links to a session by it, and adding it later would change the door version.
+`{"hub_door_version": 7, "sessions": [...]}`, oldest first. The version is there for the table's behind and ahead marks, as in `list machines`. Each row has the fields of `status`'s session entry (`client`, `directory`, `started_at`, `heartbeat_at`, `push_confirmed_at`, `machine`, `client_version`, `door_version`, `behind`) and `session_id`, `member_id`, `member_name` and `programs`. `session_id` is included now because 382 links to a session by it, and adding it later would change the door version.
 
 ### Database / Storage Schema
 
@@ -433,10 +435,10 @@ A Python test reads the same fixture files into the operations' result models, a
 - With a valid cookie, every name in `SERVED_OPERATIONS` and `STEP_CALLS`, `hello`, `adopt_begin`, and `list` with every other subject are refused on `/view/call/`. The test walks those lists, so a new operation is refused until it is added to `PAGE_CALLS`. The cookie is refused on `/call/`, `/adopt/store` and `/join`.
 - The store and the hub log hold no code and no sign-in value after a full sign-in.
 - A page read completes while another connection holds the write lock and `CALL_ORDER` is taken.
-- The existing load case of 50 ticking sessions, with ten pages each making both reads every second, keeps every tick within `MAX_TICK_SECONDS` and every gap within `MAX_GAP_SECONDS`.
+- The load case of 50 ticking sessions, extended with ten pages that each make both reads every second, keeps every tick within `MAX_TICK_SECONDS` and every gap within `MAX_GAP_SECONDS`.
 - The wheel from `uv build`, installed in a clean environment with no Node on its path, serves the page. The installed-package test records every request and finds no other host.
 - A wheel or source archive build with no built page fails and names the command to run.
-- The existing door tests pass unchanged and `DOOR_VERSION` stays 7.
+- `DOOR_VERSION` stays 7, and the existing tests pass with only the changes Technical Scope lists.
 - Format, lint, typecheck and tests pass for Python and for the page.
 
 ### Integration Requirements
@@ -446,7 +448,7 @@ A Python test reads the same fixture files into the operations' result models, a
 
 ### Verification Walkthrough
 
-A draft, to be refined in Phase 6. Nothing here exists yet. It uses two throwaway homes on one computer, never the live hub.
+A draft, to be refined in Phase 6. Nothing here exists yet. It uses throwaway homes on one computer, never the live hub.
 
 1. **Build the page and see it on fixtures.**
 
@@ -480,7 +482,8 @@ A draft, to be refined in Phase 6. Nothing here exists yet. It uses two throwawa
    sed -e 's/^bind: .*/bind: 127.0.0.1/' -e 's/^address: .*/address: 127.0.0.1:8443/' \
        -e "s|^backup_dir: .*|backup_dir: $HUB/backups|" \
        src/amoeba/hub/hub.yaml.example > $HUB/hub.yaml
-   AMOEBA_HOME=$HUB uv run amoeba hub serve &
+   AMOEBA_HOME=$HUB uv run amoeba hub serve 2> $HUB/serve.err &
+   until grep -q 'serving on' $HUB/serve.err; do sleep 1; done   # the first start makes the store
    AMOEBA_HOME=$HUB uv run amoeba hub invite alpha
    AMOEBA_HOME=$LAPTOP uv run amoeba join 127.0.0.1:8443 --id alpha   # asks for the code
    AMOEBA_HOME=$LAPTOP uv run amoeba view
@@ -516,10 +519,13 @@ A draft, to be refined in Phase 6. Nothing here exists yet. It uses two throwawa
 ### Test Cases
 
 - The same link opened twice at once: one browser is signed in, the other is refused.
-- The link reopened from history in a signed-in browser: the page works.
 - A sign-in past its end time but not yet swept: refused.
-- A hub whose `config.yaml` lacks `view_sign_in_hours`: signing in fails naming the key, and the code still works once it is added.
-- The hub is upgraded while a page is open: the page reloads once and keeps its sign-in.
+- `config.yaml` lacks `view_sign_in_hours`, on a hub and on a machine with no hub: `amoeba view` exits 3 naming the key and prints no link.
+- The config breaks after the link is printed: the sign-in gets `hub_error`, and the same link works once the config is fixed.
+- `amoeba view` with the hub down: exit 3 with `HubUnreachableError`, and no advice about an unknown outcome.
+- `amoeba view` when the hub's certificate is not the pinned one: exit 3 with `HubCertificateError`, and no link.
+- A store at schema 18 is opened: it is at 19, its records are unchanged, and both new tables are empty.
+- A used link opened in a browser that is already signed in: the lists show, and the sign-in stays.
 - A laptop with a loopback sign-in is adopted by a hub: its cookie's value is refused there.
 - A read during an adoption load: it answers or fails as `hub_error`, and the page recovers at a later read.
 - A member removed while its session runs: the session is not listed.
@@ -568,6 +574,7 @@ Stepped through as the PM.
 | Moment | What happens | Way on |
 |---|---|---|
 | Upgrade | Hub first (`hub init` adds the key, the start migrates), then each machine | A machine upgraded first is told the hub is the one to upgrade |
+| Upgrade, no hub | Until `view_sign_in_hours` is in `config.yaml`, commands that read it fail naming the key, `amoeba view` among them | `amoeba init` adds it; `scripts/update_live.py update` does so itself |
 | First open | The browser warns; the fingerprint is in the terminal | A fingerprint that differs: do not accept it, and check the address |
 | A browser cannot be opened (over `ssh`) | The link is printed either way | Open it on any device that can reach the hub |
 | The link is opened late or twice | The page says so | `amoeba view` again |
@@ -576,7 +583,7 @@ Stepped through as the PM.
 | A backup is restored | Sign-ins ended after the backup work again until their time | `--sign-out-all` after a restore; `docs/hub-setup.md` says so |
 | `amoeba view` on the Docker host of the hub, which is not joined (the hub's own home is inside `~/amoeba-hub`) | It serves that machine's own empty store, and says so | Run it from a joined machine |
 | Undo on a hub | `--sign-out-all`, or go back a version | `docs/hub-setup.md`, "Go back a version": restore the backup and delete `view_sign_in_hours` from the hub's `config.yaml`. A joined machine's own config is not touched |
-| Undo on a machine with no hub | The older release refuses the new config key and the migrated store | `scripts/update_live.py restore` puts back both from the backup its update took. Without it: delete the `view_sign_in_hours` line and put back a copy of the store made before the upgrade. `docs/hub-setup.md` gains this |
+| Undo on a machine with no hub | The older release refuses the new config key and the migrated store | `scripts/update_live.py restore` puts back both from the backup its update took, and is the only way back. A machine upgraded another way has no backup and stays on the new release, as after any release with a migration. `docs/hub-setup.md` says so |
 
 No dead end found.
 
