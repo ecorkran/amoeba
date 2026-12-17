@@ -24,7 +24,7 @@ Architecture-level. Initiative 260 left one hub, a door that machines call with 
 
 - **A real page comes first.** The first slice ends with a page the PM can open on his hub and restyle. Every slice after it adds something he can see, or the data the next one shows.
 - **The look is the PM's and will change throughout.** The first slice defines it in one place and sets up live editing, so restyling never waits on a slice. No slice's success depends on a final look.
-- **Every panel is an operation first.** Each slice adds the read or write as an operation, tested in process, then the panel that shows it. The CLI gets the same result.
+- **Every panel is an operation first.** Each slice adds the read or write as an operation, tested in process, then the panel that shows it. The CLI gets the same result. What a program reports about itself, such as a session's state, is a step and not an operation, because no person calls it.
 - **Three slices change the door version:** 381, 383 and 386. Each adds keys or values to results that older clients refuse, so its release goes to the hub first, then to every machine. The others only add calls.
 
 Slice numbers are execution order. The first slice takes the plan's index (380).
@@ -59,8 +59,8 @@ Slice numbers are execution order. The first slice takes the plan's index (380).
 2. [ ] **(381) Session Report** — A session says what it is doing and whether it waits on a person.
    - **The record.** Report rows tied to a session: working, waiting on a person, or idle; one line of text; the hub's time; and the source. The newest row is the current state. Rows are pruned at `prune_after_days`.
    - **Any agent.** One new MCP tool, and the server's instructions on when to call it: when starting a piece of work, and before a turn that ends by handing something to the user.
-   - **Claude Code hooks.** Amoeba's hooks write the same record when the PM's prompt arrives, at turn end, and while a question dialog is open. `amoeba init` installs what is new, and `--remove-hooks` removes it.
-   - **The tie.** The session row records its client process, and a hook's report goes to the live session on that machine with the same one. A report that matches none is refused and logged.
+   - **Claude Code hooks.** Amoeba's hooks write the same record when the PM's prompt arrives, at turn end, and while a question dialog or a permission prompt is open. `amoeba init` installs what is new, and `--remove-hooks` removes it.
+   - **The tie.** The session row records its client process, and a hook's report goes to the live session on that machine with the same one. A report that matches none is refused, and logged when its repo is a member.
    - **Silence.** A "working" report older than a set limit is shown as silent since that time.
    - **Where it shows.** `status`, and the sessions on the first page.
 
@@ -72,7 +72,7 @@ Slice numbers are execution order. The first slice takes the plan's index (380).
    - An old "working" report shows as silent. A session that ends takes its state off the board.
    - A hook that cannot reach the hub does not hold up or fail the user's turn.
 
-   **Dependencies:** [380] for the page; the record, the tool and the hooks need only 260 to 271.
+   **Dependencies:** [380] for the page, and for the migration that this slice's follows.
    **Interfaces:** Provides the session report, which 382, 383 and 384 read and initiative 400 uses. Changes `status` and the door version.
    **Risk Level:** Medium. The hooks run on every turn.
    **Relative Effort:** 4
@@ -174,7 +174,7 @@ None of its own. Each slice updates the contracts it changes (`docs/cli-contract
 
 `380 → 381 → 382 → 383 → 384 → 385 → 386`
 
-- **Dependencies.** 381's record, tool and hooks need nothing from 380, so the two can be built side by side; 381 then adds its state to the page. 385 needs only 380 and 383 and can move later.
+- **Dependencies.** 381 comes after 380: its migration follows 380's, and it adds its state to the page. 385 needs only 380 and 383 and can move later.
 - **Risk.** 380 is first because every later slice trusts its sign-in and its build.
 - **Value.** After 383 the PM can see who waits on him and clear most of it. 384 to 386 widen that.
 
