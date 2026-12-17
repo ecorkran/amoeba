@@ -12,7 +12,7 @@ riskLevel: medium
 audience: [human, ai]
 description: Architecture for the hub view, a web page served by the hub where the PM sees everything Amoeba knows and can reach any running agent. It adds a third kind of caller (the PM's browser, acting as the owner), a report each session makes about what it is doing and whether it waits on a person, one definition of "needs you", an activity list read from records that already exist, and a message from the PM to one session. It works with today's sessions and assumes no provider. Revised 20261215 from its architecture review.
 dateCreated: 20261215
-dateUpdated: 20261215
+dateUpdated: 20261217
 status: in_progress
 ---
 
@@ -82,7 +82,9 @@ The hub view is a web page, served by the hub, that shows all of it in one place
 
 ### The page and where it is served
 
-The hub serves the page from the port it already has. The page is plain files that ship inside the Amoeba package and run as they are: no build step, nothing fetched from the internet, and nothing new in the hub image.
+The hub serves the page from the port it already has. The page is a React app (PM, 20261217). Its source lives in this repo and is built when Amoeba is released, and the built files ship inside the package. So the hub image and every installed machine need no Node, and the page fetches nothing from the internet, fonts and icons included.
+
+**How it looks is the PM's, and changes often.** Colors, type, spacing and the shared pieces (a card, a state marker, a list row) are each defined once, apart from the panels that use them and apart from the calls that fetch data. Restyling the page touches no operation and no panel's logic.
 
 On a machine that is not joined, `amoeba view` serves the same page from the same code on the loopback address, on that machine's own store, for as long as the command runs. This is 260's rule that one code path runs in two places, applied to the page.
 
@@ -192,6 +194,8 @@ Dead ends found: none. Two limits, stated in the design. A session on a client w
 - **The door version, and the order it forces.** New calls and new request fields leave it alone. `status` gaining a session's state, and `inbox` gaining a message from the user, are new keys in existing results, which a client refuses. Each of those slices changes the door version and is released hub first, then every machine, as 271 was. The slice plan carries this as a stated dependency.
 - **Reads outside the call lock.** Today every call takes the one lock and a write transaction. The page's reads are the first that do not. They use their own read-only connection, which never runs a migration, and nothing they call may write, the sweep included.
 - **Issue 55.** A run that pauses as `BLOCKED` never reaches Amoeba, so it cannot appear under "Needs you" as a question. A machine's report includes paused runs Amoeba has no record of, which `status` already finds, so it appears as one of those. The slice re-reads the issue before relying on this.
+- **Building the page.** Releases run `uv build` in CI, with no Node step today. The publish job gains one that builds the page first, and a build with no page in it fails, so a release can never ship without one. `uv build` makes the wheel from the source archive, so the built files must be in both. They are not committed. The Python checks and tests run without Node; the page's own checks and tests are a separate CI job.
+- **Working on the page.** Seeing a style change must not take a release or a restart of the hub. The app's development server runs on the developer's machine and passes calls to a local `amoeba view`, or to fixture data that covers every state a card can be in. The check that a writing request comes from the hub's own page stays on; the development server presents itself as that page.
 - **Testing.** The page's calls are operations and are tested as the others are, in process against a throwaway store. The live fixture with one hub and two client homes covers sign-in, a report from each source, and a message to a session with its reply. The page itself is tested in a real browser against that fixture. A load test, as the Python rules require for network code, runs open pages reading while sessions tick and commands write, and asserts no tick is slowed.
 
 ## Anticipated Slices
@@ -199,7 +203,7 @@ Dead ends found: none. Two limits, stated in the design. A session on a client w
 Provisional. The first two can be built in either order; the rest need both. Two change the door version and are released hub first: the session report, for `status`, and writing to a session, for `inbox`.
 
 - **Session report.** The report rows, the MCP tool and its instructions, the Claude Code hooks as a second source, the client process on the session row and the tie, silence and pruning, and the state in `status`.
-- **The browser door.** `amoeba view`, the one-time code and its route, the two tables and the sweep, sign-ins and their end, acting as the owner, reads outside the call lock, the page's files in the package, the same page on loopback for a machine that is not joined, and a first page that shows machines and sessions.
+- **The browser door.** `amoeba view`, the one-time code and its route, the two tables and the sweep, sign-ins and their end, acting as the owner, reads outside the call lock, the React app, its build in the release and its development set-up, the shared look, the same page on loopback for a machine that is not joined, and a first page that shows machines and sessions.
 - **Agents and needs you.** The hub-wide board by program, machine and state, the session's page, the one "needs you" read (used by `status` too), answer and dismiss from the page with the page as an answer's door, and machines reporting their runs on the tick.
 - **Activity.** The merged list, its order, filters and paging, and links to each record.
 - **What Amoeba knows.** Programs, members, checkouts, dependencies, standing answers, machines, and the rules files each machine reports for its checkouts.
