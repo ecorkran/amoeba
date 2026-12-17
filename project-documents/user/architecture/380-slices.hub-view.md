@@ -151,7 +151,7 @@ Slice numbers are execution order. The first slice takes the plan's index (380).
 7. [ ] **(386) Writing to a Session** — The PM writes to one agent from its page and reads the reply there.
    - **The message.** A new kind, from the owner to one session, recorded as his words with a `said` number that names the page as its source. Only that session's `inbox` and push show it.
    - **Before he sends.** The page says whether the session will be told at once or will see the message when it next checks.
-   - **The reply.** The agent answers with `reply`, shown under the message and in the activity list.
+   - **The reply.** The agent answers with `reply` and the new action `answer`, shown under the message and in the activity list.
    - **The end.** Replied to, cancelled, expired, or closed as undelivered when the session ends first. An undelivered one is listed under "Needs you", where the PM sends it to another session of that member or drops it.
 
    **Value:** User value. The PM can reach any running agent without finding its window.
@@ -162,8 +162,8 @@ Slice numbers are execution order. The first slice takes the plan's index (380).
    - Each of the four ends is reached in a fixture, and nothing is sent again by itself.
    - An agent cannot send this kind of message or address a session.
 
-   **Dependencies:** [382, 383, 384]
-   **Interfaces:** Changes `inbox`, `reply`, `said` and the door version. Initiative 400 builds on it to reach an agent in the middle of a turn.
+   **Dependencies:** [382, 383, 384, 385]
+   **Interfaces:** Changes `inbox`, `reply`, `said`, `needs_you`, `status`, `session`, `activity`, the session tick and the door version. Its two writes are calls only the page has. Initiative 400 builds on it to reach an agent in the middle of a turn.
    **Risk Level:** Medium. Agents act on these messages as the PM's own words.
    **Relative Effort:** 4
 
@@ -175,7 +175,7 @@ None of its own. Each slice updates the contracts it changes (`docs/cli-contract
 
 `380 → 381 → 382 → 383 → 384 → 385 → 386`
 
-- **Dependencies.** 381 comes after 380: its migration follows 380's, and it adds its state to the page. 385 uses 382's page and the programs read of 384, and its migration follows 384's. It can move later.
+- **Dependencies.** 381 comes after 380: its migration follows 380's, and it adds its state to the page. 385 uses 382's page and the programs read of 384, and its migration follows 384's. 386 needs only its migration, which comes before 386's own.
 - **Risk.** 380 is first because every later slice trusts its sign-in and its build.
 - **Value.** After 383 the PM can see who waits on him and clear most of it. 384 to 386 widen that.
 
