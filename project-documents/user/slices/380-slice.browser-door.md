@@ -69,7 +69,7 @@ Included:
 - The tables these join. For the steps: `STEP_CALLS`, `STEP_MODELS` and `STEP_FUNCTIONS`. For the refusal codes: `RefusalCode` and `REFUSAL_STATUS`. For the subject: `ListSubject`, `SUBJECT_ALIASES`, `ALL_NOT_ACCEPTED`, `PROGRAM_NOT_ACCEPTED`, `ListOutcome`, the places D7 names, and the MCP `list` description. For the store: `STORE_TABLES`, `COPY_RUNTIME_TABLES` and `EXPECTED_SCHEMA_VERSION` (19).
 - The React app in `page/`, its development server and its fixture data.
 - The package build, a CI job for the page, and the publish job's page build. This changes `.gitignore` (`/src/amoeba/hub/page/` and `node_modules/`), `pyproject.toml` (the artifacts, the source archive target, the build hook, `playwright`, and `--ignore=tests/browser`), the new `hatch_build.py`, and `.github/workflows/ci.yml`.
-- The existing tests that pin what this slice adds to: the table count and the emptied set in `tests/store/test_store_tables.py`, the table count in `tests/test_contract_docs.py`, the refusal and step counts in `tests/wire/test_protocol.py`, the aliases in `tests/operations/test_list_view.py`, the openers (D4), the wheel's contents (D13) and the CI gate (D14).
+- The existing tests that pin what this slice adds to: the table count and the emptied set in `tests/store/test_store_tables.py`, the table count in `tests/test_contract_docs.py`, the refusal and step counts in `tests/wire/test_protocol.py`, the aliases in `tests/operations/test_list_view.py`, the openers (D4), the wheel's contents in `tests/test_wheel_contents.py` and `tests/answering/test_wheel_contents.py` (D13) and the CI gate (D14). The new required config key goes into `src/amoeba/config/starter_config.yaml`, the `user_config` builder in `tests/user_configs.py`, which most config tests use, and `TOP_LEVEL_KEYS` in `tests/config/test_user_config.py`.
 - `docs/cli-contract.md`, `docs/config-contract.md`, `docs/store-contract.md`, `docs/mcp-server.md`, `docs/hub-setup.md`, `README.md`, and the release skill's check list.
 
 Excluded:
@@ -180,8 +180,10 @@ Status: decided
 
 `Store.open_for_reading` opens the file with `mode=rw` and sets `PRAGMA query_only=ON`. It never creates, migrates or switches the journal mode, and it raises `StoreSchemaError` when the schema is not the one this code expects. Two functions call it, one in each existing opener module:
 
-- `open_hub_store_for_reading` in `hub/store_open.py`, with `open_hub_store`'s guards.
-- `open_state_store_for_reading` in `operations/local_store.py`, with `open_state_store`'s three guards. It does not act as `local`, give old rows a machine or name members, as `open_state_store` does.
+- `open_hub_store_for_reading` in `hub/store_open.py`, with two of `open_hub_store`'s guards: the home holds no client file, and the store exists. It does not call `name_by_id`, which writes when a member has no name; the hub's start has already done that.
+- `open_state_store_for_reading` in `operations/local_store.py`, with `open_state_store`'s three guards. It does not act as `local`, give old rows a machine or name members, as `open_state_store` does. `amoeba view` opens the store the ordinary way once at its start, which does.
+
+Each page read opens its own connection and closes it, so the guards run every time: a machine that joins a hub while its loopback page is open gets the store's own message at the next read.
 
 `tests/test_store_opened_only_by_openers.py` matches only a call named `open` today. It is changed to match `open_for_reading` as well, with a case for it.
 
@@ -216,7 +218,7 @@ Status: decided
 
 `list_sessions` starts from `live_sessions`, drops each session whose member `get_member` no longer finds, and reads the programs with `programs_of`.
 
-The result type is `SessionsView` in `operations/list_sessions.py`. Its rows extend `status`'s `SessionEntry` with the session's id, the member and the programs. It is added to `_LIST_VIEWS`, to the `ServedResult` and `OperationResult` unions, and to `render_result`. The text is the **Live sessions** table of `status`, with a Programs column: both use the headers and cells already in `cli/render/sessions.py`.
+The result type is `SessionsView` in `operations/list_sessions.py`. Its rows extend `status`'s `SessionEntry` with the session's id, the member and the programs. It is added to `_LIST_VIEWS`, to the `ServedResult` and `OperationResult` unions, and to `render_result`. The `match` in `list_view` gains the subject's case, and `ListOutcome` its result. The text is the **Live sessions** table of `status`, with a Programs column: `_session_cells` in `cli/render/sessions.py` becomes public and both use it and `SESSION_HEADERS`. Directories are shown whole. `status` shortens those of the calling machine, and this result is the same for every caller, so it does not say which machine that is.
 
 A new subject is a new request value, so the door version stays. `list machines` is unchanged for the same reason: a new key in its result would be refused by older clients.
 
@@ -240,6 +242,8 @@ Status: decided
 `amoeba view` prints the SHA-256 fingerprint in upper-case pairs joined by colons, the form certificate viewers use. `amoeba join`'s own output does not change.
 
 Chrome reports the hub's certificate as an unknown authority (`ERR_CERT_AUTHORITY_INVALID`), its ordinary warning.
+
+**A phone** uses the same link, page and warning; nothing is built for it alone. The link can be sent to it or typed, because the code is not spent by a preview (D1) or by a browser that stops at the warning: only the loaded page posts it. So a link a browser refused still works in another one until it ends. The browsers to support are Safari and Chrome, on a Mac and on an iPhone. A browser test signs in with WebKit and an iPhone's profile and reads both lists, and the first task opens the fixture hub in the real Safari, on a Mac and in the iOS simulator, where the warning is the real one. The simulator needs an iOS runtime, which is not installed on this Mac (checked 20261217): `xcodebuild -downloadPlatform iOS`. A browser that gives no way past the warning cannot open the page, and `docs/hub-setup.md` names it. That would be a limit of that browser: the certificate cannot change without breaking every joined machine's pin.
 
 ### D11 — The app's stack
 Status: decided
@@ -270,12 +274,12 @@ Status: decided
 
 In a checkout with no built page the hub starts and serves everything else; `/view/` answers 503 with the command to run. A released package cannot be in that state.
 
-`tests/test_wheel_contents.py` builds the real tree in the Python job, so it changes: it builds a copy of the tracked files, once with a stand-in page (the wheel made from the source archive has it) and once without (the build fails).
+Two tests build the real tree in the Python job, where there is no built page, so both change. `tests/test_wheel_contents.py` builds a copy of the tracked files, once with a stand-in page (the wheel made from the source archive has it) and once without (the build fails). `tests/answering/test_wheel_contents.py` takes its wheel from that first build instead of making its own, through one shared session fixture.
 
 ### D14 — Browser tests use the real hub fixture
 Status: decided
 
-They are in `tests/browser/`, in Python with Playwright, so they use `two_machine_hub` as it is. A bare `pytest` ignores them as it does `tests/live`, and the CI page job runs them after building the page. Their browser context ignores certificate errors, because the fixture hub's certificate is self-signed. `tests/test_ci_gates_load.py`, which pins the ignored list, is updated to allow this directory and to check that the page job runs it.
+They are in `tests/browser/`, in Python with Playwright, so they use `two_machine_hub` as it is. A bare `pytest` ignores them as it does `tests/live`, and the CI page job runs them after building the page. They run in Chromium, and the phone case (D10) in WebKit. Their browser context ignores certificate errors, because the fixture hub's certificate is self-signed. `tests/test_ci_gates_load.py`, which pins the ignored list, is updated to allow this directory and to check that the page job runs it.
 
 ## Implementation Details
 
@@ -396,7 +400,7 @@ A Python test reads the same fixture files into the operations' result models, a
 ### CI and release
 
 - **`check`** (existing): unchanged, no Node.
-- **`page`** (new), in order: set up `pnpm` and Node at the versions in `page/package.json`; set up `uv` and Python as `check` does, with `uv sync --dev`; `pnpm install --frozen-lockfile`, lint, typecheck, Vitest and `pnpm build`; `uv run playwright install --with-deps chromium`; `uv run pytest tests/browser`.
+- **`page`** (new), in order: set up `pnpm` and Node at the versions in `page/package.json`; set up `uv` and Python as `check` does, with `uv sync --dev`; `pnpm install --frozen-lockfile`, lint, typecheck, Vitest and `pnpm build`; `uv run playwright install --with-deps chromium webkit`; `uv run pytest tests/browser`.
 - **`publish`**: needs both jobs. It gains the same `pnpm` and Node set-up, then `pnpm install --frozen-lockfile` and `pnpm build`, before `uv build`.
 - **The installed package** is one of the browser tests. It runs `uv build` into a temporary directory, installs the wheel into a new virtual environment, and runs that environment's `amoeba view --no-open` in a throwaway home with no Node on its path. The other browser tests run the checkout.
 - The release skill's local checks gain the page's lint, typecheck, test and build.
@@ -483,7 +487,8 @@ A draft, to be refined in Phase 6. Nothing here exists yet. It uses throwaway ho
        -e "s|^backup_dir: .*|backup_dir: $HUB/backups|" \
        src/amoeba/hub/hub.yaml.example > $HUB/hub.yaml
    AMOEBA_HOME=$HUB uv run amoeba hub serve 2> $HUB/serve.err &
-   until grep -q 'serving on' $HUB/serve.err; do sleep 1; done   # the first start makes the store
+   for i in $(seq 30); do grep -q 'serving on' $HUB/serve.err && break; sleep 1; done   # the first start makes the store
+   grep 'serving on' $HUB/serve.err || cat $HUB/serve.err   # an error here: stop and read it
    AMOEBA_HOME=$HUB uv run amoeba hub invite alpha
    AMOEBA_HOME=$LAPTOP uv run amoeba join 127.0.0.1:8443 --id alpha   # asks for the code
    AMOEBA_HOME=$LAPTOP uv run amoeba view
@@ -536,18 +541,21 @@ A draft, to be refined in Phase 6. Nothing here exists yet. It uses throwaway ho
 - A page read is the last connection to close: no `-wal` file is left beside the store.
 - Four page reads are held and a fifth arrives: it is refused as `hub_error` after five seconds.
 - `read_machines` on a store with no caller set: it raises.
+- A phone's browser (WebKit, an iPhone's profile): the link signs it in and both lists show, with nothing wider than the screen.
+- A link whose page never loads, as when a browser stops at the warning: it still signs in another browser.
+- A hub store with an unnamed member: a page read answers and writes nothing.
 - The sign-in's reply is lost: the page says to run `amoeba view` again, and a new link works.
 
 ## Risk Assessment
 
 ### Technical Risks
 
-- **A browser may not let a person past the hub's certificate.** It is self-signed, has no expiry, and names no host. Chrome gives its ordinary warning (D10). Safari on a Mac and on a phone has not been tried.
+- **A browser may not let a person past the hub's certificate.** It is self-signed, has no expiry, and names no host. Chrome gives its ordinary warning (D10). Safari has not been tried, on a Mac or on an iPhone.
 - **A second toolchain.** A release can now fail because of Node packages.
 
 ### Mitigation Strategies
 
-- The first task opens a fixture hub in Chrome and Safari and accepts the warning, before anything is built on it. If one refuses outright, `docs/hub-setup.md` says which browser to use, because the certificate cannot change without breaking every joined machine's pin.
+- The first task opens a fixture hub in the browsers D10 names and accepts the warning, before anything is built on it.
 - The lockfile is frozen in CI, the page job runs on every push, and a tag publishes only after it passes.
 
 ## Implementation Notes

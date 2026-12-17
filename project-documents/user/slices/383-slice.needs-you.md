@@ -332,7 +332,7 @@ The fixture set `full` gains an entry of every kind and both writes' replies, an
 ### Provides to Other Slices
 
 - **Page writes, `owner_for` and `Door.PAGE`** (384, 386): a write is one more entry in `PAGE_CALLS`.
-- **The machine report** (385): its request gains the rules files.
+- **The machine report** (385): the same command also sends the rules files, in a step of its own.
 - **The list** (386): the undelivered message is one more kind.
 - **Closures by a report, and answers by the page** (384): both are in the records it reads.
 
@@ -371,7 +371,7 @@ The fixture set `full` gains an entry of every kind and both writes' replies, an
 ### Integration Requirements
 
 - 384 and 386 can add a page write with no change to how a request is checked.
-- 385 can add to the report with no change to when it is due or who sends it.
+- 385 can add a second step to the report's command, and a second reason for the report to be due, with no change to who claims it or who sends it.
 
 ### Verification Walkthrough
 
