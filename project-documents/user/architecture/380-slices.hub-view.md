@@ -25,7 +25,7 @@ Architecture-level. Initiative 260 left one hub, a door that machines call with 
 - **A real page comes first.** The first slice ends with a page the PM can open on his hub and restyle. Every slice after it adds something he can see, or the data the next one shows.
 - **The look is the PM's and will change throughout.** The first slice defines it in one place and sets up live editing, so restyling never waits on a slice. No slice's success depends on a final look.
 - **Every panel is an operation first.** Each slice adds the read or write as an operation, tested in process, then the panel that shows it. The CLI gets the same result. What a program reports about itself, such as a session's state, is a step and not an operation, because no person calls it.
-- **Three slices change the door version:** 381, 383 and 386. Each adds keys or values to results that older clients refuse, so its release goes to the hub first, then to every machine. The others only add calls.
+- **Three slices change the door version:** 381, 383 and 386. Each adds keys or values to results that older clients refuse, so its release goes to the hub first, then to every machine. The others only add calls, and 382 also adds an optional field to a step's request, which an older hub refuses, so it goes to the hub first too.
 
 Slice numbers are execution order. The first slice takes the plan's index (380).
 
@@ -79,7 +79,8 @@ Slice numbers are execution order. The first slice takes the plan's index (380).
 
 3. [ ] **(382) Agents Board** — One card per live session, and a page for each.
    - **The board.** Cards grouped by program and then by machine, and a view by state with "waiting on you" first. A card shows the member, client, machine, state, line and age. A member in two programs is under both, and a session in no program is under its machine.
-   - **The session's page.** Its reports over time, the questions and runs from its checkout, and the PM's recorded words from it.
+   - **The session's page.** Its reports over time, the questions and runs from its checkout, and the PM's recorded words from it. It is one new operation, `session`, which the CLI and MCP have too.
+   - **The tie to his words.** A hook's report also names the client's conversation, which is what recorded words are stored under.
 
    **Value:** User value. The main view the PM keeps open.
    **Success Criteria:**
@@ -90,7 +91,7 @@ Slice numbers are execution order. The first slice takes the plan's index (380).
    - The board can be used on a phone's width.
 
    **Dependencies:** [380, 381]
-   **Interfaces:** Provides the card, the state marker and the session's page, which 383 and 386 add to.
+   **Interfaces:** Provides the card, the order of states and the session's page, which 383 and 386 add to, and the conversation on a session report, which 384 can use.
    **Risk Level:** Low
    **Relative Effort:** 3
 
