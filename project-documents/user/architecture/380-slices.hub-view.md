@@ -127,7 +127,7 @@ Slice numbers are execution order. The first slice takes the plan's index (380).
    - Text written by another repo's agent that contains markup is shown as text.
    - Marking decisions read on the page moves the same marker the CLI uses.
 
-   **Dependencies:** [380, 381, 383]
+   **Dependencies:** [380, 381, 382, 383]
    **Interfaces:** Consumes the session reports and writes as the owner. Provides the list, which 386 adds a kind to.
    **Risk Level:** Medium. It merges tables that share no common shape.
    **Relative Effort:** 3
