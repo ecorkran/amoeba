@@ -96,15 +96,15 @@ Slice numbers are execution order. The first slice takes the plan's index (380).
    **Relative Effort:** 3
 
 4. [ ] **(383) Needs You** — Everything waiting on the PM in one list, cleared from the page where it can be.
-   - **The read.** Defined once and used by the page and `status`: questions waiting for his answer, refused resumes, paused runs with no record, and sessions waiting on a person. Each entry names its machine and member and how it is cleared.
+   - **The read.** One new operation, `needs_you`, which the CLI and MCP have too, and which `status` uses for its scope: questions waiting for his answer, refused resumes, paused runs with no record, and sessions waiting on a person. Each entry names its machine and member and how it is cleared.
    - **Answer and dismiss.** The first writes from the page. The owner can make them with no machine, an answer records the page as the way it came, and a writing request must come from the hub's own page.
-   - **Runs without a command.** Each machine reports its runs while a session there is ticking. One session at a time claims the report, at a set interval.
+   - **Runs without a command.** Each machine reports its runs while a session there is ticking, and when an `amoeba` command is run there. One session at a time claims the report, at a set interval. A report also closes the questions whose run has moved on, as `status` does.
 
    **Value:** User value. The PM clears what is stuck on him from one place.
    **Success Criteria:**
    - Each kind of entry appears from a fixture, names the right machine, and goes when it is cleared.
    - A question answered on the page resumes its run on the fixture machine that holds it, and the page says which machine that is and when it last called.
-   - A run that pauses on a machine where nobody runs `status` appears within the interval. With several sessions ticking there, one reads and sends the files.
+   - A run that pauses on a machine where nobody runs `status` appears within the interval and the time of one report. With several sessions ticking there, one reads and sends the files.
    - A run that paused on a `BLOCKED:` line appears as a paused run, with the command to handle it.
    - A writing request with another site's `Origin` is refused.
    - `status` and the page list the same entries.
