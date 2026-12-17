@@ -143,10 +143,10 @@ Slice numbers are execution order. The first slice takes the plan's index (380).
    - A checkout's list matches the files Amoeba reads there, imports included, with the machine and age shown. A test proves no rules text leaves the machine.
    - A member with no checkout, and a machine that is behind, are visibly marked.
 
-   **Dependencies:** [380, 383]
+   **Dependencies:** [380, 382, 383, 384]
    **Interfaces:** Extends the machine report.
    **Risk Level:** Low
-   **Relative Effort:** 2
+   **Relative Effort:** 3
 
 7. [ ] **(386) Writing to a Session** — The PM writes to one agent from its page and reads the reply there.
    - **The message.** A new kind, from the owner to one session, recorded as his words with a `said` number that names the page as its source. Only that session's `inbox` and push show it.
@@ -175,7 +175,7 @@ None of its own. Each slice updates the contracts it changes (`docs/cli-contract
 
 `380 → 381 → 382 → 383 → 384 → 385 → 386`
 
-- **Dependencies.** 381 comes after 380: its migration follows 380's, and it adds its state to the page. 385 needs only 380 and 383 and can move later.
+- **Dependencies.** 381 comes after 380: its migration follows 380's, and it adds its state to the page. 385 uses 382's page and the programs read of 384, and its migration follows 384's. It can move later.
 - **Risk.** 380 is first because every later slice trusts its sign-in and its build.
 - **Value.** After 383 the PM can see who waits on him and clear most of it. 384 to 386 widen that.
 
