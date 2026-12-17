@@ -7,7 +7,7 @@ component: hub-view
 initiative: hub-view
 parent: ../project-guides/001-initiative-plan.amoeba.md
 dependencies: [240-arch.agent-messaging, 260-arch.the-hub]
-relatedSlices: []
+relatedSlices: [380, 381, 382, 383, 384, 385, 386]
 riskLevel: medium
 audience: [human, ai]
 description: Architecture for the hub view, a web page served by the hub where the PM sees everything Amoeba knows and can reach any running agent. It adds a third kind of caller (the PM's browser, acting as the owner), a report each session makes about what it is doing and whether it waits on a person, one definition of "needs you", an activity list read from records that already exist, and a message from the PM to one session. It works with today's sessions and assumes no provider. Revised 20261215 from its architecture review.
@@ -191,7 +191,7 @@ Dead ends found: none. Two limits, stated in the design. A session on a client w
 - **What a browser sign-in is worth.** It can answer questions, which become precedent, and write to sessions as the PM, which agents act on. It is kept out of script's reach, tied to the hub's own page for writes, short-lived, and ended by one command. It cannot reach wake commands, so it cannot start a command on any machine.
 - **Acting without a machine.** Every table requires an owner, taken today from the acting machine, and operations find their caller from a checkout. Acting as the owner is a second way in to both, made in one place each. It is the first use of 260's owner seam, and it stays one owner.
 - **Widened lists.** The store checks the door an answer came through, the kinds of message and the source of a recorded word against fixed lists. Each gains a value, by the store's established way of rebuilding a checked column.
-- **The door version, and the order it forces.** New calls and new request fields leave it alone. `status` gaining a session's state, and `inbox` gaining a message from the user, are new keys in existing results, which a client refuses. Each of those slices changes the door version and is released hub first, then every machine, as 271 was. The slice plan carries this as a stated dependency.
+- **The door version, and the order it forces.** New calls and new request fields leave it alone. `status` gaining a session's state, `status` gaining "needs you" with the page as an answer's door, and `inbox` gaining a message from the user each add keys or values to existing results, which a client refuses. Each of those slices changes the door version and is released hub first, then every machine, as 271 was. The slice plan carries this as a stated dependency.
 - **Reads outside the call lock.** Today every call takes the one lock and a write transaction. The page's reads are the first that do not. They use their own read-only connection, which never runs a migration, and nothing they call may write, the sweep included.
 - **Issue 55.** A run that pauses as `BLOCKED` never reaches Amoeba, so it cannot appear under "Needs you" as a question. A machine's report includes paused runs Amoeba has no record of, which `status` already finds, so it appears as one of those. The slice re-reads the issue before relying on this.
 - **Building the page.** Releases run `uv build` in CI, with no Node step today. The publish job gains one that builds the page first, and a build with no page in it fails, so a release can never ship without one. `uv build` makes the wheel from the source archive, so the built files must be in both. They are not committed. The Python checks and tests run without Node; the page's own checks and tests are a separate CI job.
@@ -200,14 +200,7 @@ Dead ends found: none. Two limits, stated in the design. A session on a client w
 
 ## Anticipated Slices
 
-Provisional. The first two can be built in either order; the rest need both. Two change the door version and are released hub first: the session report, for `status`, and writing to a session, for `inbox`.
-
-- **Session report.** The report rows, the MCP tool and its instructions, the Claude Code hooks as a second source, the client process on the session row and the tie, silence and pruning, and the state in `status`.
-- **The browser door.** `amoeba view`, the one-time code and its route, the two tables and the sweep, sign-ins and their end, acting as the owner, reads outside the call lock, the React app, its build in the release and its development set-up, the shared look, the same page on loopback for a machine that is not joined, and a first page that shows machines and sessions.
-- **Agents and needs you.** The hub-wide board by program, machine and state, the session's page, the one "needs you" read (used by `status` too), answer and dismiss from the page with the page as an answer's door, and machines reporting their runs on the tick.
-- **Activity.** The merged list, its order, filters and paging, and links to each record.
-- **What Amoeba knows.** Programs, members, checkouts, dependencies, standing answers, machines, and the rules files each machine reports for its checkouts.
-- **Writing to a session.** The message from the owner to one session, its `said` record from the page, delivery and push to that session only, `reply` from it, cancelling, and how an undelivered one ends.
+Planned in `380-slices.hub-view.md`: the browser door (380), the session report (381), the agents board (382), needs you (383), activity (384), what Amoeba knows (385), and writing to a session (386). 381, 383 and 386 change the door version and are released hub first.
 
 ## Related Work
 
