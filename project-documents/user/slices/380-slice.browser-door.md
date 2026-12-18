@@ -243,7 +243,7 @@ Status: decided
 
 Chrome reports the hub's certificate as an unknown authority (`ERR_CERT_AUTHORITY_INVALID`), its ordinary warning.
 
-**A phone** uses the same link, page and warning; nothing is built for it alone. The link can be sent to it or typed, because the code is not spent by a preview (D1) or by a browser that stops at the warning: only the loaded page posts it. So a link a browser refused still works in another one until it ends. The browsers to support are Safari and Chrome, on a Mac and on an iPhone. A browser test signs in with WebKit and an iPhone's profile and reads both lists, and the first task opens the fixture hub in the real Safari, on a Mac and in the iOS simulator, where the warning is the real one. The simulator needs an iOS runtime, which is not installed on this Mac (checked 20261217): `xcodebuild -downloadPlatform iOS`. A browser that gives no way past the warning cannot open the page, and `docs/hub-setup.md` names it. That would be a limit of that browser: the certificate cannot change without breaking every joined machine's pin.
+**A phone or tablet** uses the same link, page and warning; nothing is built for it alone. The link can be sent to it or typed, because the code is not spent by a preview (D1) or by a browser that stops at the warning: only the loaded page posts it. So a link a browser refused still works in another one until it ends. The PM's devices are a Mac, an Android phone and an iPad (PM, 20261218), so the browsers to support are Chrome on a Mac and on Android, and Safari on a Mac and on an iPad. Two browser tests sign in and read both lists: one in Chromium with an Android phone's profile, one in WebKit with an iPad's. The first task opens the fixture hub in the real Safari, on a Mac and in the iPad simulator, where the warning is the real one. The simulator needs an iOS runtime, which is not installed on this Mac (checked 20261217): `xcodebuild -downloadPlatform iOS`. Chrome on Android gives Chrome's own warning, which D10 has from the Mac; the task tries it in an Android emulator if one is installed, and otherwise the Chromium test stands for it. A browser that gives no way past the warning cannot open the page, and `docs/hub-setup.md` names it. That would be a limit of that browser: the certificate cannot change without breaking every joined machine's pin.
 
 ### D11 — The app's stack
 Status: decided
@@ -279,7 +279,7 @@ Two tests build the real tree in the Python job, where there is no built page, s
 ### D14 — Browser tests use the real hub fixture
 Status: decided
 
-They are in `tests/browser/`, in Python with Playwright, so they use `two_machine_hub` as it is. A bare `pytest` ignores them as it does `tests/live`, and the CI page job runs them after building the page. They run in Chromium, and the phone case (D10) in WebKit. Their browser context ignores certificate errors, because the fixture hub's certificate is self-signed. `tests/test_ci_gates_load.py`, which pins the ignored list, is updated to allow this directory and to check that the page job runs it.
+They are in `tests/browser/`, in Python with Playwright, so they use `two_machine_hub` as it is. A bare `pytest` ignores them as it does `tests/live`, and the CI page job runs them after building the page. They run in Chromium, and the iPad case (D10) in WebKit. Their browser context ignores certificate errors, because the fixture hub's certificate is self-signed. `tests/test_ci_gates_load.py`, which pins the ignored list, is updated to allow this directory and to check that the page job runs it.
 
 ## Implementation Details
 
@@ -541,7 +541,7 @@ A draft, to be refined in Phase 6. Nothing here exists yet. It uses throwaway ho
 - A page read is the last connection to close: no `-wal` file is left beside the store.
 - Four page reads are held and a fifth arrives: it is refused as `hub_error` after five seconds.
 - `read_machines` on a store with no caller set: it raises.
-- A phone's browser (WebKit, an iPhone's profile): the link signs it in and both lists show, with nothing wider than the screen.
+- An Android phone's browser (Chromium, a phone's profile) and an iPad's (WebKit, an iPad's profile): the link signs each in and both lists show, with nothing wider than the screen.
 - A link whose page never loads, as when a browser stops at the warning: it still signs in another browser.
 - A hub store with an unnamed member: a page read answers and writes nothing.
 - The sign-in's reply is lost: the page says to run `amoeba view` again, and a new link works.
@@ -550,7 +550,7 @@ A draft, to be refined in Phase 6. Nothing here exists yet. It uses throwaway ho
 
 ### Technical Risks
 
-- **A browser may not let a person past the hub's certificate.** It is self-signed, has no expiry, and names no host. Chrome gives its ordinary warning (D10). Safari has not been tried, on a Mac or on an iPhone.
+- **A browser may not let a person past the hub's certificate.** It is self-signed, has no expiry, and names no host. Chrome gives its ordinary warning (D10). Safari has not been tried, on a Mac or on an iPad.
 - **A second toolchain.** A release can now fail because of Node packages.
 
 ### Mitigation Strategies
