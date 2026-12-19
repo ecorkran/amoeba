@@ -6,7 +6,7 @@ slice: browser-door
 conventionsSource: AGENTS.md
 projectRules: [general.md]
 project: amoeba
-verdict: CONCERNS
+verdict: FAIL
 verdictSource: stated
 sourceDocument: project-documents/user/slices/380-slice.browser-door.md
 aiModel: claude-haiku-5-5
@@ -14,17 +14,17 @@ aiProfile: sdk
 status: complete
 dateCreated: 20261217
 dateUpdated: 20261217
-reviewedSha: 119a6b62bce0bd859d87b94b3e7501c7547fbcb2
-reviewedBlob: 24cc05ffc52460a971b4c1b231453a0c32825be5
+reviewedSha: d2d1434762af690eb57584437c3c01f3462e12b6
+reviewedBlob: a53f44563988761756cd5e04f0b7856de55da9c6
 reviewedBlobCurrent: false
-revision_number: 1
+revision_number: 2
 toolsGiven: [read_file, list_files, grep]
-toolCallsMade: 76
+toolCallsMade: 108
 injected:
   - key: input
     path: "project-documents/user/slices/380-slice.browser-door.md"
-    chars: 37922
-    sha256: a598efb633357bdf21810a3d74afbc55948b949e3b94851be7e8899ac59b5e81
+    chars: 39921
+    sha256: cbbe61713f02c872344ea3f14d4257367b9910cef2e1af53d02e16d6b98675c6
     whole: true
   - key: against
     path: "project-documents/user/architecture/380-arch.hub-view.md"
@@ -37,372 +37,328 @@ injected:
     sha256: 35779966785bf62c13b37e25da5ca1828d0460747e72b911b6cd76ff74adeb6a
     whole: true
 filesRead:
-  - "project-documents/user/architecture/380-slices.hub-view.md"
   - "pyproject.toml"
+  - ".gitignore"
+  - ".github/workflows/ci.yml"
+  - "src/amoeba/store/store.py"
+  - "src/amoeba/hub/store_open.py"
+  - "src/amoeba/operations/local_store.py"
+  - "src/amoeba/store/migrations.py"
+  - "src/amoeba/hub/app.py"
   - "src/amoeba/hub/calls.py"
   - "src/amoeba/hub/call_refusals.py"
+  - "src/amoeba/hub/call_sessions.py"
+  - "src/amoeba/hub/join_exchange.py"
   - "src/amoeba/wire/protocol.py"
+  - "src/amoeba/operations/steps/model_base.py"
+  - "src/amoeba/operations/steps/models.py"
+  - "src/amoeba/operations/steps/dispatch.py"
   - "src/amoeba/client/call.py"
   - "src/amoeba/hub/call_work.py"
-  - "src/amoeba/config/starter.py"
-  - "src/amoeba/hub/init.py"
-  - "src/amoeba/store/adoption.py"
-  - "src/amoeba/store/store.py"
-  - "src/amoeba/operations/local_store.py"
-  - "src/amoeba/hub/store_open.py"
+  - "src/amoeba/operations/list_view.py"
+  - "src/amoeba/operations/status_machines.py"
+  - "src/amoeba/store/sessions.py"
+  - "src/amoeba/store/programs.py"
+  - "src/amoeba/store/machines.py"
+  - "src/amoeba/operations/list_registry.py"
+  - "src/amoeba/operations/served.py"
+  - "src/amoeba/cli/render/sessions.py"
+  - "src/amoeba/operations/status_sessions.py"
+  - "src/amoeba/operations/status_models.py"
+  - "src/amoeba/cli/render/dispatch.py"
   - "tests/test_store_opened_only_by_openers.py"
   - "tests/test_wheel_contents.py"
   - "tests/test_ci_gates_load.py"
-  - "src/amoeba/operations/served.py"
-  - "src/amoeba/store/sessions.py"
-  - "src/amoeba/operations/list_view.py"
-  - "src/amoeba/cli/render/sessions.py"
-  - "src/amoeba/operations/status_machines.py"
-  - "src/amoeba/store/machines.py"
-  - "tests/hub_fixture.py"
-  - "src/amoeba/wiring_door.py"
+  - "tests/answering/test_wheel_contents.py"
+  - "tests/store/test_store_tables.py"
+  - "tests/wire/test_protocol.py"
+  - "src/amoeba/store/adoption.py"
+  - "src/amoeba/config/user_config.py"
+  - "src/amoeba/config/home.py"
+  - "src/amoeba/cli/init_command.py"
+  - "src/amoeba/config/starter.py"
   - "src/amoeba/hub/hub.yaml.example"
-  - ".github/workflows/ci.yml"
-  - "docs/hub-setup.md"
-  - "src/amoeba/hub/hub.Dockerfile"
-  - "tests/test_contract_docs.py"
+  - "src/amoeba/wiring.py"
+  - "src/amoeba/hub/init.py"
+  - "src/amoeba/operations/name_by_id.py"
+  - "src/amoeba/hub/certificate.py"
+  - "tests/hub_fixture.py"
+  - "tests/cli/test_parser_names.py"
   - "src/amoeba/wire/fingerprint.py"
-  - "src/amoeba/store/sql.py"
+  - "src/amoeba/cli/exit_codes.py"
+  - "tests/user_configs.py"
+  - "project-documents/user/architecture/380-slices.hub-view.md"
+  - "src/amoeba/mcp/tools.py"
+  - "tests/hub/test_app.py"
 searches:
-  - "grep def open_hub_store|def open_state_store|def act_as|class ActingMachine|class ActingOwner|class NoActingMachineError|class StoreSchemaError|CALL_ORDER\\s*=|MAX_CALL_BYTES\\s*=|DOOR_VERSION\\s*=|HUB_EMPTIED|COPY_RUNTIME_TABLES|^STORE_TABLES|SERVED_OPERATIONS\\s*=|STEP_CALLS\\s*=|_LIST_VIEWS|def read_machin\u2026 in /Users/manta/source/repos/manta/amoeba"
-  - "list_files project-documents/user/**/*380* in /Users/manta/source/repos/manta/amoeba"
-  - "list_files src/amoeba/store/schema/*.sql in /Users/manta/source/repos/manta/amoeba"
-  - "grep def open_hub_store|def open_state_store|def act_as|class ActingMachine|class ActingOwner|class NoActingMachineError|class StoreSchemaError|CALL_ORDER\\s*=|MAX_CALL_BYTES\\s*=|DOOR_VERSION\\s*=|HUB_EMPTIED|COPY_RUNTIME_TABLES|^STORE_TABLES|SERVED_OPERATIONS\\s*=|STEP_CALLS\\s*=|_LIST_VIEWS|def read_machin\u2026 in /Users/manta/source/repos/manta/amoeba"
-  - "grep CALL_ORDER|MAX_CALL_BYTES|DOOR_VERSION\\b|DOOR_VERSION:|uvicorn|starlette|anyio|run_in_threadpool|to_thread in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep uvicorn|starlette|fastapi|hypercorn|http\\.server|aiohttp|playwright|hatchling|hatch|artifacts|addopts|ignore|\\[project\\.optional|dependency-groups|dev\\s*= in /Users/manta/source/repos/manta/amoeba/pyproject.toml"
-  - "grep lib|dist|build|node_modules|page|hub/page in /Users/manta/source/repos/manta/amoeba/.gitignore"
-  - "grep def _writes|def _needs_config|def flagged|def keep\\b|def keep\\(|WRITING|_READ_ONLY|READ_CALLS|class RefusalCode|BAD_TOKEN\\s*=|NOT_SERVED|HUB_ERROR\\s*=|HUB_FAULT|CALL_ID_REUSED\\s*=|SIGNED_OUT|DOOR_VERSION\\s*=\\s*\"|DOOR_VERSION\\s*=\\s*\\d|DOOR_VERSION:|SERVED_OPERATIONS|STEP_CALLS|HELLO_CALL\\s*=|ADOPT_BE\u2026 in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep prune_after_days|said_keep_days|def load_config|def read_config|class UserConfig|def add_missing|missing key|STARTER|starter_config in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep amoeba init|hub init|restore|config in /Users/manta/source/repos/manta/amoeba/scripts"
-  - "grep TRIGGER|owner_id in /Users/manta/source/repos/manta/amoeba/src/amoeba/store/schema"
-  - "grep len\\(|== \\d+|assert .*count|STEP_CALLS|SERVED_OPERATIONS|RefusalCode|TABLE|alias|session|MAX_TICK_SECONDS|MAX_GAP_SECONDS|HUB_EMPTIED|COPY_RUNTIME in /Users/manta/source/repos/manta/amoeba/tests"
-  - "grep MAX_TICK_SECONDS|MAX_GAP_SECONDS|def test_.*load|ticking|sessions in /Users/manta/source/repos/manta/amoeba/tests/load"
-  - "grep SELECT_LIVE_SESSIONS|SELECT_SESSION_MACHINES|ACTIVE_MEMBER|SELECT_LIVE_MEMBER_IDS|LIVE_SESSION\\b|LIVE_SESSION =|STALE in /Users/manta/source/repos/manta/amoeba/src/amoeba/store"
-  - "grep class ListSubject|class ListRequest|DefaultListView|MACHINES = |SESSIONS|session|PROGRAMS = |alias|ALIAS|_SUBJECT_ALIASES|subject_for|\"machine\"|\"machines\" in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/list_view.py"
-  - "grep SELECT_LIVE_SESSIONS|SELECT_SESSION_MACHINES|SELECT_LIVE_MEMBER_IDS in /Users/manta/source/repos/manta/amoeba/src/amoeba/store/sql_sessions.py"
-  - "grep ^LIVE_SESSION|^WAKING_SESSION|LIVE_SESSION: Final|ServedResult\\s*=|ServedResult\\b.*\\||OperationResult\\s*=|OperationResult\\b.*\\||ListOutcome|def render_result|def render_machines|render_status_sessions|def render_sessions in /Users/manta/source/repos/manta/amoeba/src"
-  - "list_files src/amoeba/cli/render/*.py in /Users/manta/source/repos/manta/amoeba"
-  - "grep live_sessions\\(|session_machine_names\\(|SessionEntry|class .*Session.*\\(|\\bbehind\\b in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep SessionEntry\\(|class SessionEntry|class MachineEntry|def machine_sessions|sessions= in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations"
-  - "grep Route\\(|Mount\\(|path=|/call/|/join|/adopt|def build_app|def create_app|def app\\(|routes= in /Users/manta/source/repos/manta/amoeba/src/amoeba/hub"
-  - "grep STEP_MODELS|def run_step|needs_config: bool|class StepModel|class StepRow in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep AMOEBA_HOME|settings\\.json|def _write_hooks|hooks_file|claude_settings|\\.claude in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep cert|certificate|generate|make_cert|ensure in /Users/manta/source/repos/manta/amoeba/src/amoeba/hub/start.py"
-  - "grep def claude_settings_path|def sandbox|def _is_sandbox|HOME_VARIABLE|return .*SANDBOX|OPERATION_ERRORS\\s*[:=]|ConfigError in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep OPERATION_ERRORS|Go back a version|restore the backup|view_sign_in_hours|release in /Users/manta/source/repos/manta/amoeba"
-  - "list_files **/*release* in /Users/manta/source/repos/manta/amoeba/.claude"
-  - "list_files **/SKILL.md in /Users/manta/source/repos/manta/amoeba"
-  - "grep OPERATION_ERRORS\\s*(:|=)|^OPERATION_ERRORS|^class .*Error\\( in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/errors.py"
-  - "grep ^#+ .*|back|restore|backup in /Users/manta/source/repos/manta/amoeba/docs/hub-setup.md"
-  - "list_files {page,tests/browser,src/amoeba/hub/page,src/amoeba/cli/view_command.py,src/amoeba/cli/view_local.py,src/amoeba/hub/view_routes.py,src/amoeba/hub/view_sign_in.py,src/amoeba/hub/view_calls.py,src/amoeba/hub/view_page.py,src/amoeba/operations/page_calls.py,src/amoeba/operations/list_sessions.py,src/amo\u2026 in /Users/manta/source/repos/manta/amoeba"
-  - "grep SUBJECT_ALIASES|ListSubject|\"session\"|machines|ALL_NOT_ACCEPTED|PROGRAM_NOT_ACCEPTED in /Users/manta/source/repos/manta/amoeba/tests/operations/test_list_view.py"
-  - "grep HUB_EMPTIED|COPY_RUNTIME|STORE_TABLES|EMPTIED|len\\(|== \\{|sessions|call_results in /Users/manta/source/repos/manta/amoeba/tests/store/test_store_tables.py"
-  - "grep \"machines\"|'machines'|ListSubject|subject in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep TanStack|Tanstack|tanstack|Zod|zod|Tailwind|tailwind|Vitest|vitest|Testing Library|ESLint|eslint|typed|router in /Users/manta/source/repos/manta/amoeba/project-documents/ai-project-guide/project-guides/rules"
-  - "list_files {radixColors.css,semanticColors.css,ui/card.tsx,cn.ts} in /Users/manta/source/repos/manta/manta-templates"
+  - "list_files **/380-slices*.md in ."
+  - "list_files src/amoeba/**/*.py in ."
+  - "list_files src/amoeba/store/schema/*.sql in ."
+  - "grep RefusalCode|REFUSAL_STATUS|STEP_CALLS|STEP_MODELS|STEP_FUNCTIONS|WRITING_STEPS|WRITING_CALLS|SERVED_OPERATIONS|MAX_CALL_BYTES|keeps_result|class Step|DOOR_VERSION\\s*[:=]|ADOPT_UPLOAD_PATH|JOIN_PATH|CALL_PATH_PREFIX in /Users/manta/source/repos/manta/amoeba/src"
+  - "grep ListSubject|SUBJECT_ALIASES|ALL_NOT_ACCEPTED|PROGRAM_NOT_ACCEPTED|ListOutcome|_LIST_VIEWS|ServedResult|OperationResult|def render_result|def read_machines|def machines_view|def live_sessions|def programs_of|def get_member|def run_served|class ActingOwner|class ActingMachine|NoActingMachineError|def \u2026 in /Users/manta/source/repos/manta/amoeba/src"
+  - "list_files tests/**/*.py in ."
+  - "grep STORE_TABLES|HUB_EMPTIED|COPY_RUNTIME_TABLES|def hub_empty|hub empty|\"empty\" in /Users/manta/source/repos/manta/amoeba"
+  - "grep open\\(|open_for_reading|mode=|ast\\.Call|\"open\" in /Users/manta/source/repos/manta/amoeba/tests/test_store_opened_only_by_openers.py"
+  - "list_files tests/**/{test_store_opened_only_by_openers,test_wheel_contents,test_ci_gates_load,test_contract_docs,hub_fixture,test_store_tables,test_protocol,test_list_view}*.py in ."
+  - "grep \"build\"|uv\", \"build|hatch|sdist|\\.whl|wheel in /Users/manta/source/repos/manta/amoeba/tests"
+  - "grep STORE_TABLES|HUB_EMPTIED|COPY_RUNTIME_TABLES|EXPECTED_SCHEMA_VERSION|len\\(RefusalCode|len\\(STEP|WRITING_STEPS|REFUSAL_STATUS|SUBJECT_ALIASES|len\\(\\s*tuple|== 14|== 18|== 15|== 16 in /Users/manta/source/repos/manta/amoeba/tests"
+  - "grep ^(STORE_TABLES|HUB_EMPTIED|COPY_RUNTIME_TABLES|RECORD_TABLES|[A-Z_]*KIND[A-Z_]*)\\b|HUB_EMPTIED\\s*[:=]|COPY_RUNTIME_TABLES\\s*[:=]|STORE_TABLES\\s*[:=] in /Users/manta/source/repos/manta/amoeba/src"
+  - "grep COPY_RUNTIME_TABLES|EMPTIED_TABLES|empty_records|TableKind in /Users/manta/source/repos/manta/amoeba"
+  - "grep DELETE_COPY_RUNTIME|def empty\\b|def init\\(|def hub_init|add_missing|missing key|ensure_config|def write_starter|starter_config|said_keep_days|prune_after_days in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+  - "grep serving on|load_user_config\\(|config_path\\(\\)|def join_command|def run_join|--id|--address|def run_invite|def invite|hub.yaml.example in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+  - "grep load_config\\(\\)|load_config=|def invoke|def _config|config_path\\(\\)|ConfigError in /Users/manta/source/repos/manta/amoeba/src/amoeba/wiring.py"
+  - "grep load_config\\(|config_path\\(|load_user_config|ConfigError in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli"
+  - "grep def two_machine_hub|def hub_fixture|class .*Hub|uvicorn|TestClient|serve|self-signed|cert|fingerprint in /Users/manta/source/repos/manta/amoeba/tests/hub_fixture.py"
+  - "grep MAX_TICK_SECONDS|MAX_GAP_SECONDS|50|ticking|def test_ in /Users/manta/source/repos/manta/amoeba/tests/load"
+  - "grep subject|machines|list in /Users/manta/source/repos/manta/amoeba/tests/mcp_server/test_protocol_pin.py"
+  - "grep fingerprint|SHA-256|sha256 in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli"
   - "grep fingerprint in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep subject|machines in /Users/manta/source/repos/manta/amoeba/src/amoeba/mcp"
-  - "list_files * in /Users/manta/source/repos/manta"
-  - "list_files manta-templates in /Users/manta/source/repos/manta"
-  - "grep \"--code\"|getpass|input\\(|prompt in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli"
-  - "grep EXPECTED_SCHEMA_VERSION|schema_version.{0,20}== ?18|== 18\\b|\\b018_|\"018|018_said|_said_records|== 19\\b in /Users/manta/source/repos/manta/amoeba/tests"
-  - "grep EXPECTED_SCHEMA_VERSION\\s*(:|=)|def migrate|BACKUP|backup in /Users/manta/source/repos/manta/amoeba/src/amoeba/store/migrations.py"
-  - "grep open_hub_store\\(|HubStoreMissingError|def invite|def hub_invite|create=True in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep . in /tmp"
-sectionsInDocument: 47
-sectionsCovered: 43
+  - "list_files {docs/*.md,README.md,scripts/*.py,.claude/skills/**/*.md,.claude/commands/**/*.md,page/**/*,hatch_build.py} in ."
+  - "grep Go back a version|restore|move the store|hub empty|sign-in|view in /Users/manta/source/repos/manta/amoeba/docs/hub-setup.md"
+  - "grep def |subcommand|add_parser|STORE_BACKUP|CONFIG_BACKUP|fill_missing|starter|restore|config in /Users/manta/source/repos/manta/amoeba/scripts/update_live.py"
+  - "grep ruff|pyright|pytest|check|lint|build in /Users/manta/source/repos/manta/amoeba/.claude/skills/release/SKILL.md"
+  - "grep said_keep_days in /Users/manta/source/repos/manta/amoeba/tests"
+  - "grep def steps_for|def hub_refusal|len\\(|count|== 1[0-9]|== 2[0-9] in /Users/manta/source/repos/manta/amoeba/tests/test_contract_docs.py"
+  - "grep def steps_for in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+  - "grep said_keep_days|starter|def |prune_after_days in /Users/manta/source/repos/manta/amoeba/tests/user_configs.py"
+  - "grep said_keep_days|fields|model_fields|len\\(|== \\{|missing|lacks in /Users/manta/source/repos/manta/amoeba/tests/config/test_user_config.py"
+  - "grep said_keep_days in /Users/manta/source/repos/manta/amoeba/tests"
+  - "grep user_configs|from user_configs import in /Users/manta/source/repos/manta/amoeba/tests"
+  - "grep 380|browser|browser door|Browser|list sessions|sessions read|look|React|Tailwind|fixture|load in /Users/manta/source/repos/manta/amoeba/project-documents/user/architecture/380-slices.hub-view.md"
+  - "grep TRIGGER in /Users/manta/source/repos/manta/amoeba/src/amoeba/store/schema/017_memberships.sql"
+  - "grep owner|ActingMachine|acting in /Users/manta/source/repos/manta/amoeba/src/amoeba/mcp/tool_spec.py"
+  - "grep machines|subject in /Users/manta/source/repos/manta/amoeba/src/amoeba/mcp"
+  - "grep ListSubject|SUBJECT|subject in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/registration_arguments.py"
+  - "grep shows who is on|machines` shows|tool description|description in /Users/manta/source/repos/manta/amoeba/tests"
+  - "grep def name_members|def _|unnamed|return|subprocess|cf in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/naming.py"
+  - "grep Tailwind|TanStack|Zod|Vitest|Testing Library|ESLint|Vite|query|Zod|zod in /Users/manta/source/repos/manta/amoeba/project-documents/ai-project-guide/project-guides/rules"
+  - "grep def gather_list|def gather_caller_always|def gather_status|NOTHING_GATHERED|subject in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/served_runners.py"
+  - "grep for code in RefusalCode|in RefusalCode|list\\(RefusalCode\\)|RefusalCode\\) in /Users/manta/source/repos/manta/amoeba/tests"
+  - "grep UserConfig\\(|UserConfig\\.model_validate|model_construct in /Users/manta/source/repos/manta/amoeba"
+  - "grep OPERATION_ERRORS|ConfigError|AmoebaHomeError|StoreError\\b in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/errors.py"
+  - "grep OPERATIONAL_ERRORS in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli"
+  - "grep ALL_NOT_ACCEPTED|PROGRAM_NOT_ACCEPTED|SUBJECT_ALIASES|_LIST_VIEWS|ListSubject\\)|set\\(ListSubject|len\\(ListSubject in /Users/manta/source/repos/manta/amoeba/tests"
+  - "grep SESSION_HEADERS|Live sessions|LIVE_SESSIONS|sessions_section in /Users/manta/source/repos/manta/amoeba/tests"
+  - "grep list|List in /Users/manta/source/repos/manta/amoeba/tests/operations/test_status_sessions.py"
+  - "grep def test_|sessions|run_list|list_view|status\\( in /Users/manta/source/repos/manta/amoeba/tests/operations/test_status_sessions.py"
+  - "grep \"rm\"|\"invite\"|\"empty\"|\"list\"|\"serve\"|\"init\" in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/hub_commands.py"
+  - "grep context_forge|ContextForge|cf list|CfRun in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/add_gather.py"
+  - "grep parser\\.error|exit|return 2|EXIT_USAGE in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/join_command.py"
+sectionsInDocument: 46
+sectionsCovered: 45
 sectionsNotCovered:
   - "Technical Decisions"
-  - "Implementation Details"
-  - "Provides to Other Slices"
-  - "Consumes from Other Slices"
 effort: xhigh
-turns: 77
-promptTokens: 7681545
-cachedTokens: 7354512
-cacheWriteTokens: 326955
-completionTokens: 199181
-durationSeconds: 902.1
-costUsd: 1.043147
+turns: 109
+promptTokens: 12587948
+cachedTokens: 12180749
+cacheWriteTokens: 407101
+completionTokens: 225127
+durationSeconds: 1016.3
+costUsd: 1.446772
 costBasis: provider
 runId: run-20261217-slices-plan-2f22c278
 squadronVersion: 0.25.15
 findings:
   - id: F001
-    severity: concern
-    category: integration
-    summary: "\"Writes, no kept result\" for `view_code` and `view_sign_out_all` has no mechanism in the registries"
-    location: "project-documents/user/slices/380-slice.browser-door.md:223"
+    severity: fail
+    category: test-impact
+    summary: "The changed-test list misses two existing tests that the design breaks"
+    location: "tests/answering/test_wheel_contents.py:15"
   - id: F002
-    severity: concern
-    category: integration
-    summary: "The sign-in insert's owner contradicts D5's \"every insert uses acting\""
-    location: "project-documents/user/slices/380-slice.browser-door.md:194"
+    severity: fail
+    category: deferral
+    summary: "Phone sign-in is deferred to a documentation fallback"
+    location: "project-documents/user/slices/380-slice.browser-door.md:550"
+    conflictsWith: "project-documents/user/architecture/380-arch.hub-view.md"
   - id: F003
     severity: concern
-    category: integration
-    summary: "`list sessions` would list sessions of removed members"
-    location: "src/amoeba/store/sql_sessions.py:15"
+    category: design-consistency
+    summary: "The `list sessions` text cannot reuse `status`'s table as written"
+    location: "src/amoeba/cli/render/sessions.py:40"
   - id: F004
     severity: concern
-    category: proportionality
-    summary: "D7's renderer and row model duplicate the existing `status` sessions section"
-    location: "project-documents/user/slices/380-slice.browser-door.md:214"
+    category: contract
+    summary: "The hub page reader inherits a write from `open_hub_store`"
+    location: "src/amoeba/hub/store_open.py:91"
+    conflictsWith: "project-documents/user/architecture/380-arch.hub-view.md"
   - id: F005
     severity: concern
-    category: test-coverage
-    summary: "The success criterion \"existing door tests pass unchanged\" is false"
-    location: "project-documents/user/slices/380-slice.browser-door.md:439"
+    category: proportionality
+    summary: "The sign-in exchange reloads config only to get the sign-in's length"
+    location: "project-documents/user/slices/380-slice.browser-door.md:157"
   - id: F006
     severity: concern
-    category: under-specification
-    summary: "Technical Scope omits the registries the two steps and new codes must join"
-    location: "project-documents/user/slices/380-slice.browser-door.md:64-72"
+    category: operator-walkthrough
+    summary: "Walkthrough steps 6–8 cannot run as written"
+    location: "project-documents/user/slices/380-slice.browser-door.md:502"
   - id: F007
-    severity: concern
-    category: error-handling
-    summary: "`amoeba view`'s failure outputs are undecided, except `not_served`"
-    location: "project-documents/user/slices/380-slice.browser-door.md:288-293"
+    severity: note
+    category: contract
+    summary: "The loopback reader's point of opening is not stated"
+    location: "project-documents/user/slices/380-slice.browser-door.md:534"
   - id: F008
-    severity: concern
+    severity: note
     category: operator-walkthrough
-    summary: "Walkthrough step 6 can race: `hub invite` runs before the store exists"
-    location: "project-documents/user/slices/380-slice.browser-door.md:483-484"
+    summary: "The upgrade row names the failure but not the way on"
+    location: "project-documents/user/slices/380-slice.browser-door.md:577"
   - id: F009
-    severity: concern
-    category: operator-walkthrough
-    summary: "The no-hub upgrade is missing from the operator walkthrough, and its failure surfaces in the browser"
-    location: "project-documents/user/slices/380-slice.browser-door.md:570"
+    severity: note
+    category: scope
+    summary: "The starter config is missing from the file list"
+    location: "project-documents/user/slices/380-slice.browser-door.md:68"
   - id: F010
-    severity: concern
-    category: operator-walkthrough
-    summary: "The no-hub undo needs a store copy that a plain upgrade never makes"
-    location: "project-documents/user/slices/380-slice.browser-door.md:579"
+    severity: note
+    category: cli-behavior
+    summary: "`--port` on a joined machine exits 1, not 2"
+    location: "project-documents/user/slices/380-slice.browser-door.md:290"
   - id: F011
-    severity: concern
-    category: proportionality
-    summary: "D14's reload mechanism is not needed by 380's reply shapes; cut it"
-    location: "project-documents/user/slices/380-slice.browser-door.md:270-273"
+    severity: note
+    category: compatibility
+    summary: "An older hub answers `list sessions` with a malformed rejection"
+    location: "project-documents/user/slices/380-slice.browser-door.md:221"
   - id: F012
-    severity: concern
-    category: test-coverage
-    summary: "Test Cases lack a migration line and the failed-sign-in case"
-    location: "project-documents/user/slices/380-slice.browser-door.md#test-cases"
+    severity: note
+    category: error-handling
+    summary: "A malformed sign-in body has no stated reply"
+    location: "project-documents/user/slices/380-slice.browser-door.md:310"
   - id: F013
     severity: note
-    category: unverified-claim
-    summary: "The WAL claim behind `mode=rw` is not verified here"
-    location: "project-documents/user/slices/380-slice.browser-door.md:187"
+    category: contract
+    summary: "`view_code` has no request, but the route needs a `document` key"
+    location: "src/amoeba/hub/calls.py:182"
   - id: F014
     severity: note
-    category: dry
-    summary: "The fingerprint display form needs one formatter beside the existing helper"
-    location: "project-documents/user/slices/380-slice.browser-door.md:235"
+    category: contract
+    summary: "The `--sign-out-all` count is described two ways"
+    location: "project-documents/user/slices/380-slice.browser-door.md:302"
   - id: F015
     severity: note
-    category: alignment
-    summary: "Testing Library is not in the project's rules"
-    location: "project-documents/user/slices/380-slice.browser-door.md:248"
+    category: proportionality
+    summary: "The wheel test builds the tree several times in every Python run"
+    location: "project-documents/user/slices/380-slice.browser-door.md:273"
   - id: F016
-    severity: note
-    category: unverified-claim
-    summary: "The manta-templates sources are not in this checkout"
-    location: "project-documents/user/slices/380-slice.browser-door.md:257"
+    severity: pass
+    category: existing-code
+    summary: "The existing-code claims this design relies on hold"
+    location: "project-documents/user/slices/380-slice.browser-door.md:178"
   - id: F017
-    severity: note
-    category: integration
-    summary: "A new `list` subject and the door version: the older-hub message is unstated"
-    location: "project-documents/user/slices/380-slice.browser-door.md:216"
-  - id: F018
-    severity: note
-    category: error-handling
-    summary: "`--port N` already in use is undecided"
-    location: "project-documents/user/slices/380-slice.browser-door.md:290"
-  - id: F019
-    severity: note
-    category: proportionality
-    summary: "The verification walkthrough restates the test cases"
-    location: "project-documents/user/slices/380-slice.browser-door.md#verification-walkthrough"
-  - id: F020
-    severity: note
-    category: proportionality
-    summary: "Edge-case prose duplicates a test line"
-    location: "project-documents/user/slices/380-slice.browser-door.md:156"
-  - id: F021
-    severity: note
-    category: alignment
-    summary: "The Safari check has no owner"
-    location: "project-documents/user/slices/380-slice.browser-door.md:544"
-  - id: F022
-    severity: note
-    category: test-coverage
-    summary: "The load case is extended, not existing"
-    location: "project-documents/user/slices/380-slice.browser-door.md:436"
-  - id: F023
     severity: pass
     category: alignment
-    summary: "No new runtime dependency, and the routes the cookie checks name exist"
-    location: "project-documents/user/slices/380-slice.browser-door.md:86"
-  - id: F024
-    severity: pass
-    category: integration
-    summary: "Opener guards and the named functions match the code"
-    location: "project-documents/user/slices/380-slice.browser-door.md:182-183"
-  - id: F025
-    severity: pass
-    category: operator-walkthrough
-    summary: "The walkthrough's Claude hook settings path is correct"
-    location: "project-documents/user/slices/380-slice.browser-door.md:467"
-  - id: F026
-    severity: pass
-    category: alignment
-    summary: "The hub image installs from PyPI, so the build hook does not reach it"
-    location: "project-documents/user/slices/380-slice.browser-door.md:266"
+    summary: "The sign-in design follows the architecture's browser rules"
+    location: "project-documents/user/slices/380-slice.browser-door.md:146"
 ---
 
 # Review: slice — slice 380
 
-**Verdict:** CONCERNS
+**Verdict:** FAIL
 **Model:** claude-haiku-5-5
 
 ## Findings
 
-### [CONCERN] "Writes, no kept result" for `view_code` and `view_sign_out_all` has no mechanism in the registries
+### [FAIL] The changed-test list misses two existing tests that the design breaks
 
-In the code, a step is kept exactly when it is in `WRITING_STEPS`. `_writes()` (`src/amoeba/hub/calls.py:128-130`) gates `keep()` (`calls.py:263-272`), and `wire/protocol.py:84-85` defines `WRITING_STEPS` as "the steps whose result is kept for a repeated call." Adding the new steps the way other writing steps are added keeps a done reply that carries `code` in `call_results`, which breaks the Technical Requirement at line 434. Leaving them out removes their unknown-outcome advice (`client/call.py:236-237`, `wire/protocol.py:316-319`). The design needs a third category, or a per-step flag that `_writes` reads, and it should name that change.
+This test runs `uv build --wheel` on the repository root (`REPOSITORY_ROOT` at line 11, `cwd` at line 18). CI's `check` job runs a bare `uv run pytest` with no Node (`.github/workflows/ci.yml:39-40`). Once D13's hook stops any build without `index.html` (design line 269), this test fails in `check`. The design says the Python tests need no Node (line 269), but it lists only `tests/test_wheel_contents.py` as affected (line 72).
 
-### [CONCERN] The sign-in insert's owner contradicts D5's "every insert uses acting"
+`tests/user_configs.py:64-84` builds `UserConfig(...)` by keyword. `UserConfig` has no defaults (`src/amoeba/config/user_config.py:76-129`), so a required `view_sign_in_hours` makes that builder raise. At least 60 test files name this builder, and each test that calls it fails. Neither file is in Technical Scope (lines 71–72), so the acceptance criterion at line 441 ("the existing tests pass with only the changes Technical Scope lists") is false as written.
 
-Line 194 says `Transaction.acting`, "which every insert uses, raises for" an owner caller and for no caller. The sign-in exchange (line 154) has no acting machine: it is not `handle_call`, and `open_hub_store` does not `act_as`. Line 338 says a sign-in's owner "is copied from its code." `store/store.py:78-89` raises `NoActingMachineError` when no caller is set, and every owner trigger refuses a NULL `owner_id` (`store/schema/011_hub_and_door.sql:155-158`). As written, the insert raises or writes no owner. The design should say the exchange writes `owner_id` from the code row explicitly, and that this is the only insert that does.
+Fix: add both files to line 72. The builder should pass `view_sign_in_hours` from the contract example, as its other keys do. The answering wheel test should build with a stand-in page or move to the page job.
 
-### [CONCERN] `list sessions` would list sessions of removed members
+### [FAIL] Phone sign-in is deferred to a documentation fallback
 
-Existing code contradicts the design's claim. D7 (line 212) says `live_sessions` is "the one rule" and lists "every live session ... of every active member." `LIVE_SESSION` is only a heartbeat and door-version test, and `SELECT_LIVE_SESSIONS` (`sql_sessions.py:46-49`) joins no members. The codebase drops removed members in Python for the wake rule (`store/sessions.py:112-131`, via `get_member`). Reusing `live_sessions` as written lists a removed member's session, and its `member_name` is empty. The test case at line 525 would fail. The design must name the active-member filter and the member and program join.
+The architecture requires that a link "can be opened on another device on the LAN, a phone included" (arch line 105). The design says a phone "has not been tried" (line 545). Its first task tries Chrome and Safari (line 550). If a browser refuses, "`docs/hub-setup.md` says which browser to use". No phone outcome is designed and no test covers a phone, so the required behaviour is left to implementation and a docs note. The design rules say a review that finds a deferral rejects it.
 
-### [CONCERN] D7's renderer and row model duplicate the existing `status` sessions section
+Fix: decide it in the design. Name the phone browser to test and the behaviour when it refuses. Or take the change to arch line 105 to the Project Manager, since it narrows a stated requirement.
 
-D7 adds `render_sessions` ("one table ... member, programs, machine, client, directory, and how long it has been up") and a `SessionRow` model. `src/amoeba/cli/render/sessions.py` already renders the Live sessions table with those columns (`SESSION_HEADERS` lines 27-35, `sessions_section` 40-63, `_session_cells` 72-89). `operations/status_models.py:157-171` `SessionEntry` already has the nine fields that line 327 lists. The component table (line 109) lists `cli/render/sessions.py` as if it were new. Cut: reuse `SessionEntry`, extended with the session id, member id, member name and programs, and reuse `sessions_section`'s cells. The second renderer and model break the no-duplicate-logic rule.
+### [CONCERN] The `list sessions` text cannot reuse `status`'s table as written
 
-### [CONCERN] The success criterion "existing door tests pass unchanged" is false
+D7 says the text is "the Live sessions table of `status`", and that both "use the headers and cells already in cli/render/sessions.py" (design line 219). `sessions_section` takes a `StatusResult` and a `StatusScope` (lines 40–47). Its directory rule shortens a path when the machine is the calling one, using `result.machines[].calling` (lines 49–57). `SessionsView` as defined (line 329) carries only `hub_door_version` and `sessions`, so that rule has no source. `_session_cells` is private (line 72).
 
-Line 71 says the refusal and step counts in `tests/wire/test_protocol.py` change, and the code shows which pins fail. `test_protocol.py:81` asserts `len(RefusalCode) == 11`, and the design adds three codes. `:132` asserts `len(STEP_CALLS) == 19`, and the design adds two. `tests/test_ci_gates_load.py:71` asserts `ignored == ["tests/live"]`, which fails once `tests/browser` is ignored. Reword to: the door tests pass with only these named pins changed, and list each pin.
+Also missing from D7: the `ListOutcome` union (`operations/list_view.py:126-134`) and the `list_view` dispatch, which has no default arm (lines 181–191) and needs a `SESSIONS` case. D7 names `_LIST_VIEWS`, the unions and `render_result`, but neither of these.
 
-### [CONCERN] Technical Scope omits the registries the two steps and new codes must join
+Fix: name the function that is factored out, say where `calling` comes from for `list sessions`, and name the two `list_view` changes.
 
-The "Included" list names no file under `wire/`, `operations/steps/`, or `store/adoption.py`. The change needs:
-- `wire/protocol.py`: `STEP_CALLS` (63-83), `WRITING_STEPS` (86-101), `RefusalCode` (173-190), `REFUSAL_STATUS` (194-206), `UNKNOWN_ADVICE` (316-319).
-- `operations/steps/models.py:77` (`STEP_MODELS`) and `steps/dispatch.py:36` (`STEP_FUNCTIONS`). `test_protocol.py:131` asserts `STEP_CALLS == STEP_MODELS`.
-- `operations/list_view.py:70-76` (`ALL_NOT_ACCEPTED`, `PROGRAM_NOT_ACCEPTED`), `:126-134` (`ListOutcome`), `operations/served.py:257-263` (`_LIST_VIEWS`), and the unions at `served_types.py:48` and `wiring_results.py:52`.
-- `store/adoption.py:39-63` (`STORE_TABLES`) and `:104` (`COPY_RUNTIME_TABLES`).
-- `store/migrations.py:25`: `EXPECTED_SCHEMA_VERSION` is 18, so 019 needs it at 19.
-- `mcp/tools.py:92-95`: the MCP `list` description names subjects.
+### [CONCERN] The hub page reader inherits a write from `open_hub_store`
 
-The registry comment at `operations/served.py:117-120` says to add a new operation to each of these, and the tests fail when they disagree.
+D4 says `open_hub_store_for_reading` takes "`open_hub_store`'s guards" (design line 183). Those guards include `name_by_id(store)` (`store_open.py:91-92`). `name_by_id` calls `store.write()` whenever a member is unnamed (`operations/name_by_id.py:40-52`). On the `query_only` connection that D4 requires (line 181), that write fails, so the page read errors on any such store. The architecture says "nothing they call may write, the sweep included" (arch line 195). D4 spells out what the loopback reader drops (line 184) but says nothing for the hub reader.
 
-### [CONCERN] `amoeba view`'s failure outputs are undecided, except `not_served`
+Fix: name the hub reader's guards (client-file check and missing-store check) and state that it skips `name_by_id`.
 
-The command table gives the success output and `not_served`. The `view_code` call goes through the door, so an unreachable hub raises `HubUnreachableError` (`client/call.py:229-238`) and a certificate mismatch raises a certificate error (`call.py:212-214`). If `view_code` is in `WRITING_STEPS` (see the first finding), the unreachable message adds "The outcome of this call is unknown ... the next call from this machine starts the work again," which does not apply to `amoeba view`. A hub being down is normal use. Decide the output and exit code for unreachable, certificate mismatch and no reply, and add a test-case line for each.
+### [CONCERN] The sign-in exchange reloads config only to get the sign-in's length
 
-### [CONCERN] Walkthrough step 6 can race: `hub invite` runs before the store exists
+D2 has the exchange load config "before it spends the code" (line 157). That gives the exchange its own `hub_error` path and the test at line 524. The only config value the exchange uses is the sign-in length (D9, line 235), and `view_code` already loads config (line 301).
 
-Step 6 runs `amoeba hub serve &` and then `amoeba hub invite alpha` straight away. `invite` opens the store with `open_hub_store(layout)` (`src/amoeba/hub/admin.py:82`), which does not create it. `admin.py:5-7` says a hub that has not finished its first start reports the missing store. The store is made at step 7 of the first start (`src/amoeba/hub/start.py:183-185`). The step can fail as written. It should wait for the serving line, as `docs/hub-setup.md:204` does. The cert step is fine: `hub serve` makes the pair on first start.
+The lighter option: `view_codes` stores the length as one integer column (line 337). The exchange then needs no config, and the failure path, its reply and the line-524 case all go. A change still applies to the sign-ins that codes made after it will produce, as D9 says.
 
-### [CONCERN] The no-hub upgrade is missing from the operator walkthrough, and its failure surfaces in the browser
+### [CONCERN] Walkthrough steps 6–8 cannot run as written
 
-The Upgrade row covers the hub and joined machines only. A machine with no hub keeps a `config.yaml` without `view_sign_in_hours`. Commands that load it then fail naming the missing key, as the `prune_after_days` change did (`CHANGELOG.md:286`, `wiring.py:120`). The design never says to run `amoeba init` (or `scripts/update_live.py`) first. `view_code` is config-free (line 299), and nothing makes `amoeba view` check the key before it prints the link. The sign-in then fails inside the page as `hub_error`. Name the upgrade step, and make `amoeba view` load config before it prints the link, with a test-case line.
+Step 7 needs "a registered checkout of the joined home" and an `amoeba-mcp` session, and gives no command for either. A checkout is registered by `amoeba add`, which gathers through a `CfRun` (`operations/add_gather.py:22`), so `cf` is needed too. Step 8 ("restart the hub", line 504) gives no command. Step 6's wait at line 486 (`until grep -q 'serving on' ...; do sleep 1; done`) has no exit if the hub stops, so the operator hangs. The walkthrough is "A draft, to be refined in Phase 6" (line 451), which leaves all of this open.
 
-### [CONCERN] The no-hub undo needs a store copy that a plain upgrade never makes
+Fix: give step 7 its commands or the `serve_mcp` harness call that `tests/hub_fixture.py:38` already imports. Give step 8 its stop and start commands. In step 6, bound the wait and fail when the hub's process has exited.
 
-"Without it: ... put back a copy of the store made before the upgrade." Only `scripts/update_live.py update` takes that copy (its docstring, lines 8-23). A plain `uv tool install --upgrade` migrates `amoeba.sqlite3` to 019 with no copy. The older release refuses a newer store (`store/migrations.py:102-104`), so the exit needs a file the person never made, and the procedure edits files by hand. The rule is an exit with nobody editing files. Either take the copy at first migration on a no-hub machine, or name `update_live.py restore` as the only stated exit.
+### [NOTE] The loopback reader's point of opening is not stated
 
-### [CONCERN] D14's reload mechanism is not needed by 380's reply shapes; cut it
+The test case expects reads to fail "with the store's own message" after the machine joins (line 534). That holds only if each read opens `open_state_store_for_reading`, so the three guards run again. Line 105 does not say. If the loopback server holds one connection from start-up, reads keep working on the moved file and the test fails. Say that reads open per request.
 
-D14 adds a build-hash header on every `/view/call/` reply, a reload, a `no-cache` rule for `index.html`, and Test Case line 522. The design says "Later slices change what the reads return." In 380 the read shapes do not change. The first change is 381, which the plan says "changes status and the door version" (plan line 76). Cut D14 and line 522 from 380, and put the mechanism in 381's design. The parent architecture does not define a reload.
+### [NOTE] The upgrade row names the failure but not the way on
 
-### [CONCERN] Test Cases lack a migration line and the failed-sign-in case
+The claim holds. `UserConfig` is `extra="forbid"` with no defaults (`config/user_config.py:76-79`), so only commands that load the file fail, and each names the key. The message is `path: key: msg` (`user_config.py:217-222`) and gives no fix. For a missing file, the same module prints the command to run (`user_config.py:171-176`). Give the missing-key message the same hint.
 
-(a) A store at schema 18 migrating to 019 is the path every existing hub takes, and no line covers it. The convention is one start test per migration (`tests/hub/test_schema_16_start.py`, `test_schema_17_start.py`). Add a line: a schema-18 store opens, migrates to 19, and holds empty view tables. (b) Line 385 decides that a failed sign-in does not sign out an already-signed-in browser. That is normal use (a second tab, a stale link), and no line covers it. Add a line with its expected result.
+### [NOTE] The starter config is missing from the file list
 
-### [NOTE] The WAL claim behind `mode=rw` is not verified here
+D9 says "the starter config has 72" (line 235). `fill_missing_keys` takes its values from `config/starter_config.yaml` (`config/starter.py:103-125`). If the key is missing there, `filled_text` refuses with "there is no example for them" (`starter.py:92-93`), and `amoeba init` and `amoeba hub init` both break. Technical Scope lists the key (line 68) and the package files (line 71), but not this file. Add `src/amoeba/config/starter_config.yaml`.
 
-This review had no way to run SQLite. The claim that `mode=rw` with `query_only` folds the write-ahead log in on the last close, and Test Case line 530, depend on it. Run the check before relying on it.
+### [NOTE] `--port` on a joined machine exits 1, not 2
 
-### [NOTE] The fingerprint display form needs one formatter beside the existing helper
+Line 290 says exit 1. Join's usage refusals go through `parser.error` and exit 2 (`cli/join_command.py:84-98`), and `cli/exit_codes.py:10` defines exit 2 as bad arguments. Pick 2, or say why this case is different.
 
-`src/amoeba/wire/fingerprint.py:9-20` returns lower-case hex. D10 needs upper-case, colon-separated pairs. Name the display function beside `fingerprint()`, so there is one fingerprint function and one display function.
+### [NOTE] An older hub answers `list sessions` with a malformed rejection
 
-### [NOTE] Testing Library is not in the project's rules
+D7 says the new subject leaves the door version alone, relying on the architecture's rule for request fields (arch line 194). An older hub's `ListRequest` rejects `sessions` as `malformed` (`operations/list_view.py:161-163`), so the operator sees a rejected list. D2 and the `not_served` case give an upgrade message for `view_code`, but `list sessions` gets none. Say what the CLI prints in that case.
 
-D11 says Vitest, Testing Library and ESLint are "the project's TypeScript rules." `react.md` and `testing.md` name Vitest and ESLint, not Testing Library. Justify it on its own, or drop it.
+### [NOTE] A malformed sign-in body has no stated reply
 
-### [NOTE] The manta-templates sources are not in this checkout
+The route row says "own origin, a code" and gives the done reply. It does not say what a body that is not JSON, has no `code`, or has a non-string `code` gets. The call path answers `malformed_call` (`hub/calls.py:177-183`). Say the sign-in does the same, and add one test-case line.
 
-No `manta-templates` directory exists under `/Users/manta/source/repos/manta`, so the files D12 copies from (`radixColors.css`, `semanticColors.css`, `ui/card.tsx`, `cn.ts`) cannot be checked here. Name where the copy comes from.
+### [NOTE] `view_code` has no request, but the route needs a `document` key
 
-### [NOTE] A new `list` subject and the door version: the older-hub message is unstated
+The step table says `view_code` takes "none" (design line 301). `_check_without_store` refuses any body without a `document` key as `malformed_call` (`hub/calls.py:182-183`). The client must send `{"document": {}}`. Say so in the table.
 
-Plan line 28 ("the others only add calls") is consistent with the door version staying 7. A hub at the same door version refuses an unknown subject with an error the design does not name. Hub-first ordering makes this rare, but say what `amoeba list sessions` prints against an older hub.
+### [NOTE] The `--sign-out-all` count is described two ways
 
-### [NOTE] `--port N` already in use is undecided
+Line 291 says it "prints how many sign-ins ended". Line 302 says the count is sign-ins "that had not expired". Expired rows are deleted too (D8). The walkthrough's `1` (line 473) follows line 302. Make line 291 match.
 
-The loopback socket bind is an I/O path. The design says what happens with a free port and with `--port N`, but not when `N` is in use. Add the one-line expected result.
+### [NOTE] The wheel test builds the tree several times in every Python run
 
-### [NOTE] The verification walkthrough restates the test cases
+D13 has the wheel test build a copy of the tree with and without a stand-in page, and once through the source archive. The no-page refusal can be tested by calling the hook's check directly on a temporary directory. Keep one real build in the `page` job. That removes the full builds from every Python run.
 
-Steps 3, 4 and 8 restate Test Cases lines 519, 533 and the state table. Keep the steps a person runs and cut the restatements.
+### [PASS] The existing-code claims this design relies on hold
 
-### [NOTE] Edge-case prose duplicates a test line
+Checked against the code: `open_state_store` has the three guards named (`operations/local_store.py:112-114`). `CALL_ORDER` is a `threading.Lock` taken inside a worker thread (`hub/calls.py:375`, `hub/app.py:95`), so waiting calls hold a pool thread, as D4 says. `live_sessions` does not join members and `get_member` skips removed ones (`store/sessions.py:93-101`, `store/programs.py:97-99`). `view_code` and `view_sign_out_all` with `keeps_result=False` stay out of `WRITING_STEPS`, as `session_tick` does (`wire/protocol.py:86-101`, `operations/steps/models_session.py:110`). The `sed` expressions match `hub/hub.yaml.example` lines 5, 10 and 13. `hub serve` prints "serving on" (`hub/serve.py:81`). `amoeba init` puts its hooks under `AMOEBA_HOME` (`config/home.py:336`). `scripts/update_live.py` fills missing keys (`:223`) and restores both files (`:399`). `hub rm` exists (`cli/hub_commands.py:61`). The certificate has no expiry and names no host (`hub/certificate.py:30-32, 67`).
 
-The config-load failure prose duplicates Test Case line 521. Cut the prose to a pointer. Line 158's log-cause rule is a decided edge case with no test line. It belongs in a Test Cases line, not in prose.
+### [PASS] The sign-in design follows the architecture's browser rules
 
-### [NOTE] The Safari check has no owner
-
-The first task "opens a fixture hub in Chrome and Safari and accepts the warning." The design does not say who does this, or what counts as a pass. Safari cannot be scripted here, so name the manual check as a verification step outside the task's pass or fail.
-
-### [NOTE] The load case is extended, not existing
-
-The design calls it "the existing load case ... with ten pages." `tests/load/test_door_load.py:157-209` has no pages. Say the test is extended: the ten pages and the two reads are new code in it.
-
-### [PASS] No new runtime dependency, and the routes the cookie checks name exist
-
-`uvicorn` and `starlette` are already runtime dependencies (`pyproject.toml:14-15`). `/call/{name}`, `/adopt/store` and `/join` are the three routes (`hub/app.py:120-124`), so the cookie-refusal checks in the Technical Requirements name real routes.
-
-### [PASS] Opener guards and the named functions match the code
-
-`open_state_store` has the three guards (`operations/local_store.py:112-114`), and `open_hub_store` has the client-file and missing-store guards (`hub/store_open.py:77-87`). `Refuser`, `steps_for`, `run_served`, `machines_view`, `live_sessions`, `two_machine_hub` and `read_machines` (`operations/status_machines.py:67`) all exist under the names the design uses.
-
-### [PASS] The walkthrough's Claude hook settings path is correct
-
-With `AMOEBA_HOME` set, `claude_settings_path()` writes `claude-settings.json` in the config home, not the real Claude settings (`config/home.py:326-338`). The step 2 claim holds.
-
-### [PASS] The hub image installs from PyPI, so the build hook does not reach it
-
-`hub.Dockerfile:6` runs `pip install amoeba-ai==<version>` and copies nothing from the checkout, so the build hook does not affect `docker compose up --build`. The `/view/` 503 behaviour in a checkout is independent of the image.
+D1–D3, D5 and D6 follow the architecture. The code rides in the fragment (arch line 105). Codes and sign-ins are stored as hashes (arch line 106). The cookie is `HttpOnly` and `SameSite=Strict`, and writes are checked by `Origin` against `Host` (arch line 111, design line 176). The owner acts with no machine (arch line 109), and `PAGE_CALLS` is the one list a sign-in reaches (arch line 110). The 380 plan entry (`project-documents/user/architecture/380-slices.hub-view.md:34-53`) is covered and nothing in it is dropped, including the sessions read on the first page (plan line 40).
 
 ### Run Digest
 
-- Response length: 29586 chars
+- Response length: 31675 chars
 - Response is newline-free: no
-- Tool calls made: 76
-- Tool calls failed: 0
+- Tool calls made: 108
+- Tool calls failed: 1
 - Stop reason: end_turn
 - Output budget: backend default
 - System prompt: preset+append
 - Settings sources: none
 - Reasoning characters: 0
 - Effort: xhigh
-- Turns: 77
-- Tokens — prompt / cached / cache write / completion / reasoning: 7681545 / 7354512 / 326955 / 199181 / not computed
-- Duration: 902.1 s
-- Cost: $1.04 (provider)
+- Turns: 109
+- Tokens — prompt / cached / cache write / completion / reasoning: 12587948 / 12180749 / 407101 / 225127 / not computed
+- Duration: 1016.3 s
+- Cost: $1.45 (provider)
 - `## Summary` located: yes
 - `## Findings` located: yes
-- Finding-shaped matches — whole response: 26
+- Finding-shaped matches — whole response: 17
 - Finding-shaped matches — inside fences: 0
-- Finding-shaped matches — in findings section: 26
-- Finding-shaped matches — surviving validation: 26
+- Finding-shaped matches — in findings section: 17
+- Finding-shaped matches — surviving validation: 17

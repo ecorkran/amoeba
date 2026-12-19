@@ -108,7 +108,7 @@ Excluded:
 | Read-only store | `Store.open_for_reading` in `store/store.py` | A connection whose statements cannot write (D4) |
 | Page operations | `operations/page_calls.py` | The one list of what a sign-in can reach |
 | Sessions read | `operations/list_sessions.py`, `cli/render/sessions.py` | `list sessions` and its text |
-| Routes | `hub/view_routes.py` | The `/view/` routes, mounted by the hub's app and by the loopback server |
+| Routes | `hub/view_routes.py`, `hub/app.py` | The `/view/` routes, mounted by the hub's app and by the loopback server. `create_app` takes the page handlers, their store openers and the read limiter as arguments, so its two callers change: `cli/hub_commands.py` and `tests/hub/in_process_hub.py` |
 | Sign-in exchange | `hub/view_sign_in.py` | Code in, cookie out |
 | Page calls | `hub/view_calls.py` | Cookie in, one read run, reply out |
 | Page files | `hub/view_page.py`, `hub/page/` (built, not committed) | The built files and their headers |
@@ -196,9 +196,9 @@ Status: decided
 
 The owner is set, never inferred. Once the cookie is checked, the page call runs `store.act_as_owner(owner_id)` with the sign-in's owner, beside today's `store.act_as(machine)`. A transaction's caller is then an `ActingMachine`, an `ActingOwner`, or not set. `Transaction.acting`, which gives a record its owner, raises for the last two.
 
-The sign-in exchange has no caller set. It writes the owner it read from the code's row into the sign-in's, and is the only insert that does not ask `Transaction.acting`.
+The sign-in exchange does not ask `Transaction.acting`. On a hub it has no caller set. On loopback its store is opened by `open_state_store`, which acts as `local` and may run `cf` and `git` to name members, so the exchange opens the store first and takes `CALL_ORDER` after: no outside command runs under the lock. It writes the owner it read from the code's row into the sign-in's, and is the only insert that does not ask `Transaction.acting`.
 
-`read_machines` is the one function in this slice's reads that asks who is calling. For an `ActingOwner` it lists every machine that may call, plus `local` on a machine with no hub, and marks none as `calling`. With no caller set it raises `NoActingMachineError`, as today.
+`read_machines` is the one function in this slice's reads that asks who is calling. For an `ActingOwner` it lists every machine that may call, plus `local` on a machine with no hub, and marks none as `calling`. With no caller set it raises `NoActingMachineError`, as today. It finds which of the three it has through a new accessor, `Transaction.caller`, which returns the caller and does not raise; `acting_machine_name` still raises for an owner. A machine with no hub is told by its store: the machine named `local`, which has no token. 385 uses the same accessor.
 
 383 adds the owner as a writer, in the same place.
 
@@ -436,7 +436,7 @@ A Python test reads the same fixture files into the operations' result models, a
 
 ### Technical Requirements
 
-- With a valid cookie, every name in `SERVED_OPERATIONS` and `STEP_CALLS`, `hello`, `adopt_begin`, and `list` with every other subject are refused on `/view/call/`. The test walks those lists, so a new operation is refused until it is added to `PAGE_CALLS`. The cookie is refused on `/call/`, `/adopt/store` and `/join`.
+- With a valid cookie, every name in `SERVED_OPERATIONS` and `STEP_CALLS`, `hello`, `adopt_begin`, and `list` with every other subject are refused on `/view/call/`. The test walks those lists, so a new operation is refused until it is added to `PAGE_CALLS`. The cookie grants nothing on `/call/`, `/adopt/store` and `/join`: the first two refuse the request, and `/join`, which takes no credential, ignores it.
 - The store and the hub log hold no code and no sign-in value after a full sign-in.
 - A page read completes while another connection holds the write lock and `CALL_ORDER` is taken.
 - The load case of 50 ticking sessions, extended with ten pages that each make both reads every second, keeps every tick within `MAX_TICK_SECONDS` and every gap within `MAX_GAP_SECONDS`.
@@ -538,6 +538,8 @@ A draft, to be refined in Phase 6. Nothing here exists yet. It uses throwaway ho
 - A wrong code while calls are waiting: refused without taking the write lock.
 - The machine joins a hub while its loopback page is open: the reads fail with the store's own message.
 - `amoeba view` on a machine newer than its hub: the message says to upgrade the hub.
+- `amoeba list sessions` on a machine newer than its hub: the hub's rejection is shown, with the same line saying the hub is older.
+- `--port` on a port already taken: exit 3 naming the port, and no link is printed.
 - A page read is the last connection to close: no `-wal` file is left beside the store.
 - Four page reads are held and a fifth arrives: it is refused as `hub_error` after five seconds.
 - `read_machines` on a store with no caller set: it raises.
