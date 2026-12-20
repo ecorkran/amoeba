@@ -93,7 +93,7 @@ Excluded:
 | Run directories | `operations/run_gather.py` | Resolved before they are sent (D3) |
 | Registration | `operations/names.py`, `operations/served.py`, `operations/served_runners.py`, `operations/served_types.py`, `wire/protocol.py`, `mcp/tools.py`, `operations/page_calls.py` | As for every served read |
 | Order | `operations/list_sessions.py` | The rows in the board's order (D6) |
-| CLI | `cli/parser.py`, `cli/main.py`, `cli/render/session.py`, `cli/render/dispatch.py`, `cli/render/sessions.py` | The command and its text; the `Session` column, in the headers of `list sessions` only, so the text of `status` does not change |
+| CLI | `cli/parser.py`, `cli/render/session.py`, `cli/render/dispatch.py`, `cli/render/sessions.py` | The command and its text; the `Session` column, in the headers of `list sessions` only, so the text of `status` does not change |
 | Page | `page/src/` | `board/`, `session/`, and the address they share (D5) |
 
 The hub gives the sessions in the board's order. Each row also carries every place it belongs: its `programs`, its `machine` and its `report`'s state. The page draws a heading for each of those values, with programs and machines by name, and puts the rows under it in the order it was given. The architecture now says that such a layout is the page's own. The layout and the address are plain functions, tested with no browser. The look's `Card`, `StateMarker`, `ListRow`, `Section` and `Age` are used as 380 and 381 made them.
@@ -122,7 +122,7 @@ Status: decided
 
 The PM's words are stored under Claude Code's session id (271). Amoeba's session has its own id, and nothing in the store joins the two. Machine and checkout do not: two sessions in one checkout would show each other's words.
 
-`session_report` gains the optional field `conversation`, with the same shape check as `said_record`'s `session_id`. Both hook commands, `report-turn` and the stand-in, read `session_id` from the hook's input and add it as `conversation` to the JSON 381 passes to the child (381, D3). The child puts it in the request. The tool sends none, because an MCP server does not know it. It is stored as `session_reports.conversation_id`.
+`session_report` gains the optional field `conversation`, with the same shape check as `said_record`'s `session_id`. Both hook commands, `report-turn` and the stand-in, read `session_id` from the hook's input; it goes to the child under the `session_id` key 381 already writes into the JSON it passes (381, D3). The child puts it in the request as `conversation`. The tool sends none, because an MCP server does not know it. It is stored as `session_reports.conversation_id`.
 
 A session's words are the records whose `session_id` is any conversation named by any of its kept reports, not only by the reports shown (D4). So:
 
