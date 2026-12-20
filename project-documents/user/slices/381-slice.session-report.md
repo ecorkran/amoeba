@@ -199,7 +199,7 @@ Status: decided
 
 This is accepted: a missed prompt stops the work until someone looks, while a wrong `waiting` costs the PM a look. The cost is that 383's list will hold a session he has already dealt with, until its next report. The age is shown with it. `waiting` does not age into silence, because a prompt left open all day is still open.
 
-At `Stop`, only a settled judgement gives `working`. For every other result `run_stand_in` does not use what `judge` returned: it reads the closing message itself, with `closing_message`, and applies `hands_off`, the stand-in's existing pattern. So no model call made, a verdict that it is the PM's, and a failed model call all report the same way, and `judge` does not change. The line is always the closing message's own, never the model's text: a new function beside `hands_off`, `handoff_line`, gives the last line the pattern matches. While the model is being asked, up to 90 seconds, the state stays `working`. A `Stop` whose closing message cannot be read reports `idle` with no line.
+At `Stop`, only a settled judgement gives `working`. For every other result `run_stand_in` does not use what `judge` returned: it reads the closing message itself, with `closing_message`, and applies `hands_off`, the stand-in's existing pattern. So no model call made, a verdict that it is the PM's, and a failed model call all report the same way, and `judge` does not change. For `waiting` and `idle` the line is the closing message's own, never the model's text; only a settled judgement's `working` carries the first line of the decision the stand-in prints. A new function beside `hands_off`, `handoff_line`, gives the last line the pattern matches. While the model is being asked, up to 90 seconds, the state stays `working`. A `Stop` whose closing message cannot be read reports `idle` with no line.
 
 `run_stand_in` makes the report in one place, after `judge` has returned or raised and before it prints or exits, so every path reaches it: a decision, no judgement (the agent was already sent back once, nothing is handed over, or the PM asked for nothing), and an error. The stand-in's output, stderr line and exit code stay what they are today. A report child that does not start is a line in the report log. Hook input that is not JSON reports nothing. `run_stand_in` takes the spawner as a parameter, as `run_record_said` does, and its tests pass a fake.
 
@@ -446,7 +446,8 @@ A draft, to be refined in Phase 6. Nothing here exists yet. It uses a throwaway 
    ```bash
    "$REPO/.venv/bin/amoeba" init --remove-hooks
    cd "$REPO" && cf project rm report-fixture
-   rm -r "$AMOEBA_HOME" "$(dirname "$FIXTURE")" ~/.claude/projects/*-report-fixture
+   PROJECTS_DIR=~/.claude/projects/$(cd "$FIXTURE" && pwd -P | sed 's/[^A-Za-z0-9]/-/g')
+   rm -r "$AMOEBA_HOME" "$(dirname "$FIXTURE")" "$PROJECTS_DIR"
    ```
 
 ### Test Cases
