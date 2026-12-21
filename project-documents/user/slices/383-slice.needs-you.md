@@ -12,7 +12,7 @@ interfaces:
 - 385
 - 386
 dateCreated: 20261217
-dateUpdated: 20261217
+dateUpdated: 20261220
 status: not_started
 turns: 64
 promptTokens: 4326178
@@ -42,7 +42,7 @@ For the list to be true, each machine now reports its Squadron runs by itself. T
 
 ## Value
 
-User value. The PM sees everything stuck on him in one place, a phone included, without running a command on each machine to find it. He answers and dismisses questions there. A paused run with no question is cleared on its machine, with the command the list gives.
+User value. The PM sees everything stuck on him in one place, a phone included, without running a command on each machine to find it, as long as that machine is in use (D6). He answers and dismisses questions there. A paused run with no question is cleared on its machine, with the command the list gives.
 
 ## Technical Scope
 
@@ -167,8 +167,8 @@ Each machine's stored report is judged when it is read, against the questions on
 
 | The paused run | Listed | Command, on its machine |
 |---|---|---|
-| Another checkpoint (`awaits_human`, `interactive_checkpoint`, `loop_exhausted`, `usage_limit` and any other) | yes, with the kind | `cd <dir> && sq run --resume <run>` |
-| An agent's question with no text | yes | The same |
+| Another checkpoint (`awaits_human`, `interactive_checkpoint`, `loop_exhausted`, `usage_limit` and any other) | yes, with the kind | `cd <dir> && sq run --resume <run>`, or `sq runs prune <run>` for one he does not want |
+| An agent's question with no text | yes | The same two |
 | An agent's question recorded for this pause, in any state | no: `question`, `refused_resume` or Amoeba's own work | |
 | An agent's question whose run file Amoeba cannot read | yes, with the problem | `cd <dir> && sq run --resume <run>`, or `sq runs prune <run>`. Not `handle-pause`, which needs the file |
 | An agent's question in a prompt-only run | no: the agent driving it handles it | |
@@ -244,7 +244,7 @@ A detached child and not the session's own thread, because that thread is the on
 
 **Failures.** When `sq` gives no listing, the child sends the document `status` has for that, which holds only the problem. The hub keeps the last good report and its time, and puts the problem's text in `machines.report_problem`, which the list shows as that machine's `runs_problem`. The next good report clears it. The child's output goes to one fixed pair of files under `<logs>/report-machine/`, removed before each start, because 480 starts a day would otherwise leave thousands of files.
 
-Any command on the machine runs the after-step too, so a machine with no session still reports when someone uses Amoeba there.
+Any command on the machine runs the after-step too, so a machine with no session still reports when someone uses Amoeba there. A joined machine where no session is open and no command runs does not report: nothing of Amoeba's runs there to ask. A run that pauses there with no hook command is listed at that machine's next session or command, and until then the list shows the age of its last report.
 
 ### D7 — A report closes what is over
 Status: decided
@@ -348,7 +348,7 @@ The fixture set `full` gains an entry of every kind and both writes' replies, an
 - An entry of each kind appears from a fixture, names its machine and member, and goes when it is cleared as it says.
 - A question answered on the page resumes its run on the fixture machine that holds it. The page names that machine and when it last called, and `decisions` gives the door as `page`.
 - A question dismissed on the page is closed with its reason, and its run does not come back as a paused run.
-- A run that pauses on a machine where nobody runs `status` is listed within `machine_report_seconds` and the time of one report. With five sessions ticking there, the runs are read and sent once.
+- A run that pauses on a machine with a session open, or `amoeba view` running with no hub, where nobody runs `status`, is listed within `machine_report_seconds` and the time of one report. With five sessions ticking there, the runs are read and sent once.
 - A run paused on a `BLOCKED:` line is listed with that line's text and `sq run --resume`.
 - `status` from outside any member, `amoeba needs-you` and the page list the same entries.
 
@@ -357,7 +357,7 @@ The fixture set `full` gains an entry of every kind and both writes' replies, an
 - A write with another site's `Origin`, or with none, is refused, and the store is unchanged. So is one with no cookie.
 - 380's walk of everything a sign-in is refused passes with `needs_you`, `answer` and `dismiss` added to what it reaches.
 - Migrating a store at schema 21 keeps every answer, its number and its references, and the next answer's number is above every number given before.
-- 382's load case, with each page also reading `needs_you` every second, two machines' reports at the document's size limit, and a report arriving from each every interval, keeps every tick within `MAX_TICK_SECONDS` and every gap within `MAX_GAP_SECONDS`.
+- 382's load case, with each page also reading `needs_you` every second, two machines' reports at the document's size limit, and a report arriving from each every five seconds, far more often than the interval allows, keeps every tick within `MAX_TICK_SECONDS` and every gap within `MAX_GAP_SECONDS`.
 - The tests that pin what changes are updated with it:
   - `tests/wire/test_protocol.py` and `tests/wire/test_times.py`: the operation, the step, the refusal code, the door version.
   - `tests/cli/test_parser_names.py`, `tests/mcp_server/test_tools.py` and `tests/operations/test_served.py`: the operation in their lists.
@@ -525,7 +525,7 @@ Stepped through as the PM.
 | He answers for a machine that is asleep | Recorded; it stays in the list's `waiting_work` for that machine, with when it last called | It resumes at that machine's first call. If it never returns: `amoeba dismiss`, or `amoeba hub rm` |
 | The resume is refused | Back in the list with the reason | Answer again, dismiss, or run the command there |
 | A run stopped on `BLOCKED` | Its text and the resume command | Do what it names, then run the command; the next report clears it |
-| He ran the command and the entry is still there | The list is as old as that machine's report, which is shown | Wait for the next one, or run `amoeba status` there |
+| He ran the command and the entry is still there | The list is as old as that machine's report, which is shown | Wait for the next one, or run `amoeba status` there, which is the way when no session is open on that machine |
 | A machine is off | Its runs stay, as last reported, with a growing age | `amoeba hub rm` if it is gone for good |
 | An old paused run he does not want | Its entry stays while Squadron lists it | `sq runs prune <run> --yes` there |
 | A wrong answer | On record as precedent | `amoeba retract <number>`, which the page shows |
