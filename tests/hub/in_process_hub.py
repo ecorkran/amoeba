@@ -28,6 +28,7 @@ from amoeba.hub.store_open import open_hub_store_for_reading
 from amoeba.hub.upload import UploadHandler, UploadHooks
 from amoeba.hub.view_page import PAGE_DIRECTORY
 from amoeba.hub.view_routes import PAGE_READ_WAIT_SECONDS, view_handlers, view_routes
+from amoeba.hub.view_sign_in import HTTPS
 from amoeba.store.store import Store
 from amoeba.wire.times import DOOR_VERSION, UploadTimes
 from hub.call_support import HubRig, build_rig
@@ -118,6 +119,7 @@ class InProcessHub:
                 clock=self.rig.clock,
                 load_config=lambda: self.rig.config(),
                 door_version=self.door_version,
+                scheme=HTTPS,
                 page_directory=self.page_directory,
                 read_wait_seconds=self.read_wait_seconds,
             ),

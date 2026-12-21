@@ -52,6 +52,7 @@ from amoeba.hub.store_open import (
 )
 from amoeba.hub.upload import UploadHandler
 from amoeba.hub.view_routes import view_handlers, view_routes
+from amoeba.hub.view_sign_in import HTTPS
 from amoeba.operations.local_store import refuse_local_store_if_joined
 from amoeba.operations.status_machines import is_ahead_of_hub
 from amoeba.store.errors import LocalStoreClosedError
@@ -174,6 +175,7 @@ def run_serve(layout: StateLayout, from_backup: Path | None) -> int:
             clock=_now,
             load_config=hub_config_loader(layout),
             door_version=DOOR_VERSION,
+            scheme=HTTPS,
         ),
         _now,
         DOOR_VERSION,

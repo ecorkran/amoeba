@@ -540,3 +540,17 @@ def test_the_doc_says_what_a_machine_with_no_hub_does(doc: Path) -> None:
 
     for command in ("amoeba init", "amoeba join", "amoeba adopt"):
         assert command in section
+
+
+def test_the_cli_contract_documents_amoeba_view() -> None:
+    text = CLI_CONTRACT.read_text(encoding="utf-8")
+    for name in (
+        "amoeba view [--no-open] [--port N]",
+        "--sign-out-all",
+        "view_sign_in_hours",
+        "#code=",
+        "good until",
+        "SHA-256",
+        "HubHomeError",
+    ):
+        assert name in text, name

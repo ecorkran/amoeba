@@ -39,6 +39,8 @@ from amoeba.cli.resume_command import run_resume_run
 from amoeba.cli.stand_in_command import STAND_IN_COMMAND, run_stand_in
 from amoeba.cli.terminal_log import terminal_log
 from amoeba.cli.version_command import VERSION_FLAGS, print_version
+from amoeba.cli.view_command import VIEW_COMMAND, run_view
+from amoeba.cli.view_local import ViewServeError
 from amoeba.cli.wake_command import run_wake_run
 from amoeba.config.home import StateLayout, state_layout
 from amoeba.hub.backups import BackupError
@@ -125,6 +127,8 @@ def _run(parser: argparse.ArgumentParser, arguments: argparse.Namespace) -> int:
             return run_leave(arguments)
         if getattr(arguments, "cli_only", None) == ADOPT_COMMAND:
             return run_adopt(parser, arguments)
+        if getattr(arguments, "cli_only", None) == VIEW_COMMAND:
+            return run_view(parser, arguments)
         if name is None:
             raise AssertionError("a parsed command is an operation or CLI-only")
         if name is OperationName.HANDLE_PAUSE:
@@ -136,6 +140,7 @@ def _run(parser: argparse.ArgumentParser, arguments: argparse.Namespace) -> int:
         return EXIT_USAGE
     except (
         WakeRunError,
+        ViewServeError,
         HubStartError,
         BackupError,
         ClaudeSettingsError,

@@ -1647,6 +1647,42 @@ takes no more writes, and that `amoeba leave` puts the machine back on it or
 `amoeba join <address> --id <machine> --set-aside-local` finishes joining; `loading` (set on a hub's own
 store while an adoption loads) says an adoption is loading and to run the command again.
 
+### `amoeba view [--no-open] [--port N]` and `amoeba view --sign-out-all` (slice 380)
+
+CLI-only: no tool, no `-j`. It signs a browser in to the page of machines and live
+sessions. Which page depends on the machine:
+
+- **Joined.** It runs the step `view_code` through the door with the machine's token,
+  then prints three lines and opens the link with the system browser unless
+  `--no-open`, and exits 0:
+
+  ```
+  open:         https://<hub address>/view/#code=<code>
+  good until:   14:32, for one browser
+  certificate:  SHA-256 3F:A1:...
+  ```
+
+  The code is in the link's fragment, which a browser never sends. `good until` is the
+  code's end (five minutes), in this machine's time zone. `certificate` is the SHA-256
+  fingerprint of the pinned certificate, in upper-case pairs joined by colons, the
+  form a browser's certificate viewer shows: compare it before accepting the warning.
+  `--port` is exit 1 with a message that it is for a machine with no hub. A hub
+  older than this machine (`not_served`) is exit 3 whose message says the hub is the
+  one to upgrade. A hub that cannot load its config is exit 3 whose message names the
+  key (`view_sign_in_hours`), with no link.
+- **No hub.** It serves the same page on `127.0.0.1` from this machine's own store
+  until Ctrl-C (exit 0), on `--port N` or any free port, over plain `http` and so with
+  no certificate warning. It binds the port before it prints anything; a port in use
+  is exit 3 naming it. It prints `open: http://127.0.0.1:<port>/view/#code=<code>`
+  and a line saying the page shows this machine's own store, and opens the link. A
+  hub's own home is `HubHomeError`, exit 3.
+- **`--sign-out-all`** ends every browser's sign-in and every unused link, on either
+  kind of machine, and prints how many sign-ins had not yet expired. It takes no other
+  option (exit 2).
+
+A config with no `view_sign_in_hours` is exit 3 naming the key, on a joined machine
+(the hub's config) and with no hub (this machine's), and prints no link.
+
 ### The page's refusal codes (slice 380)
 
 `/view/` is the browser page's route, apart from `/call/`; each takes one kind of

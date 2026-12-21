@@ -281,27 +281,28 @@ Code facts checked on 20261220 (the tasks rely on them). Source paths are under 
 
 ## 8. `amoeba view` (D1, D2, D10, API Contracts; effort 4)
 
-- [ ] **8.1 `cli/view_command.py`**
-  - [ ] `register_view` in `cli/view_command.py`, called from `cli/parser.py` (`--no-open`, `--port N`, `--sign-out-all`), setting `cli_only=VIEW_COMMAND`, dispatched in `cli/main.py`; `VIEW_COMMAND` joins `CLI_ONLY_COMMANDS`. CLI-only, no MCP tool
-  - [ ] Joined: `--port` exits 1 saying it is for a machine with no hub. Otherwise `view_code` through `steps_for`; print the three lines of walkthrough step 6 (link, end time, fingerprint: `wire/fingerprint.fingerprint` of the pinned certificate, written as upper-case colon pairs); open the link with `webbrowser` unless `--no-open`; exit 0
-  - [ ] `not_served` on `view_code`: the error names `HUB_OLDER_MESSAGE`. `HubUnreachableError`, `HubCertificateError`, a config that cannot load and `HubHomeError` are the existing operational errors: stderr, exit 3, no link and no browser, and no advice about an unknown outcome
-  - [ ] `--sign-out-all`: `view_sign_out_all` through `steps_for`, prints the count, on either kind of machine
+- [x] **8.1 `cli/view_command.py`**
+  - [x] `register_view` in `cli/view_command.py`, called from `cli/parser.py` (`--no-open`, `--port N`, `--sign-out-all`), setting `cli_only=VIEW_COMMAND`, dispatched in `cli/main.py`; `VIEW_COMMAND` joins `CLI_ONLY_COMMANDS`. CLI-only, no MCP tool
+  - [x] Joined: `--port` exits 1 saying it is for a machine with no hub. Otherwise `view_code` through `steps_for`; print the three lines of walkthrough step 6 (link, end time, fingerprint: `wire/fingerprint.fingerprint` of the pinned certificate, written as upper-case colon pairs); open the link with `webbrowser` unless `--no-open`; exit 0
+  - [x] `not_served` on `view_code`: the error names `HUB_OLDER_MESSAGE`. `HubUnreachableError`, `HubCertificateError`, a config that cannot load and `HubHomeError` are the existing operational errors: stderr, exit 3, no link and no browser, and no advice about an unknown outcome
+  - [x] `--sign-out-all`: `view_sign_out_all` through `steps_for`, prints the count, on either kind of machine
 
-- [ ] **8.2 `cli/view_local.py`, the loopback server**
-  - [ ] Opens the store once with `open_state_store` (which acts as `local` and names members), binds `127.0.0.1` on `--port` or port 0 before anything is printed, then runs `view_code` locally, prints `http://127.0.0.1:<port>/view/#code=...` and that this is this machine's own store, opens the browser, and serves with `uvicorn` until Ctrl-C
-  - [ ] The app is `view_routes` alone, with `open_state_store_for_reading` as the read opener and `open_state_store` as the write opener. A port already taken: exit 3 naming the port, nothing printed
-  - [ ] Ctrl-C stops the server and closes the socket; no thread or child is left
+- [x] **8.2 `cli/view_local.py`, the loopback server**
+  - [x] Opens the store once with `open_state_store` (which acts as `local` and names members), binds `127.0.0.1` on `--port` or port 0 before anything is printed, then runs `view_code` locally, prints `http://127.0.0.1:<port>/view/#code=...` and that this is this machine's own store, opens the browser, and serves with `uvicorn` until Ctrl-C
+  - [x] The app is `view_routes` alone, with `open_state_store_for_reading` as the read opener and `open_state_store` as the write opener. A port already taken: exit 3 naming the port, nothing printed
+  - [x] Ctrl-C stops the server and closes the socket; no thread or child is left
 
-- [ ] **8.3 Tests** (`tests/cli/test_view_cli.py`, `tests/hub/test_view_joined.py`)
-  - [ ] Joined (two-machine fixture): the printed link signs in on the hub; the fingerprint equals the pinned certificate's; `--port` exits 1; `--no-open` opens nothing (the opener is injected)
-  - [ ] The hub's `config.yaml` without `view_sign_in_hours`: `amoeba view` on a joined machine exits 3 naming the key, no link. A machine with no hub whose own `config.yaml` lacks it: the same (Test Case)
-  - [ ] Hub down: exit 3 with `HubUnreachableError`'s text. A certificate that is not the pinned one: exit 3 with `HubCertificateError`'s, no link (Test Cases)
-  - [ ] On the two-machine fixture, signed in from `alpha`: the `/view/call/list` reply's `sessions` result document equals `amoeba list sessions -j` from `alpha` (Success Criterion), and its `machines` document equals `amoeba list machines -j` but for `calling`, false on every page row (D5)
-  - [ ] An in-process hub wrapped to refuse `view_code` as `not_served`, as an older hub does: the message says to upgrade the hub (Test Case)
-  - [ ] No hub, in a process started with `contained_popen`: the link signs in and both reads answer; `--sign-out-all` from a second process prints `1` and the next read is `signed_out`; after SIGINT the process exits 0 and the port accepts no connection (Success Criteria)
-  - [ ] `--port` on a taken port: exit 3 naming it, no link (Test Case). In a hub home: `HubHomeError`, exit 3
-  - [ ] `docs/cli-contract.md`: `amoeba view`, its flags, outputs and exit codes; `test_contract_docs.py` passes
-  - [ ] Success: checks pass
+- [x] **8.3 Tests** (`tests/cli/test_view_cli.py`, `tests/hub/test_view_joined.py`)
+  - [x] Joined (two-machine fixture): the printed link signs in on the hub; the fingerprint equals the pinned certificate's; `--port` exits 1; `--no-open` opens nothing (the opener is injected)
+  - [x] The hub's `config.yaml` without `view_sign_in_hours`: `amoeba view` on a joined machine exits 3 naming the key, no link. A machine with no hub whose own `config.yaml` lacks it: the same (Test Case)
+  - [x] Hub down: exit 3 with `HubUnreachableError`'s text. A certificate that is not the pinned one: exit 3 with `HubCertificateError`'s, no link (Test Cases)
+  - [x] On the two-machine fixture, signed in from `alpha`: the `/view/call/list` reply's `sessions` result document equals `amoeba list sessions -j` from `alpha` (Success Criterion), and its `machines` document equals `amoeba list machines -j` but for `calling`, false on every page row (D5)
+  - [x] An in-process hub wrapped to refuse `view_code` as `not_served`, as an older hub does: the message says to upgrade the hub (Test Case)
+  - Decided: tests/cli/test_view_cli.py uses `FixedJoinServer` (a TLS stand-in that answers every call with one refused reply) for the older hub, the hub-down and wrong-certificate cases; the joined and `tests/hub/test_view_joined.py` cases use the real two-machine hub. `view_handlers` also takes a required `scheme` (`https` on the hub, `http` on loopback).
+  - [x] No hub, in a process started with `contained_popen`: the link signs in and both reads answer; `--sign-out-all` from a second process prints `1` and the next read is `signed_out`; after SIGINT the process exits 0 and the port accepts no connection (Success Criteria)
+  - [x] `--port` on a taken port: exit 3 naming it, no link (Test Case). In a hub home: `HubHomeError`, exit 3
+  - [x] `docs/cli-contract.md`: `amoeba view`, its flags, outputs and exit codes; `test_contract_docs.py` passes
+  - [x] Success: checks pass
 
 **Commit**: `feat: add amoeba view`
 

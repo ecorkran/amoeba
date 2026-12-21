@@ -27,6 +27,7 @@ from amoeba.cli.registration_messages import register_messages
 from amoeba.cli.resume_command import register_resume_run
 from amoeba.cli.stand_in_command import register_stand_in
 from amoeba.cli.version_command import VERSION_FLAGS
+from amoeba.cli.view_command import register_view
 from amoeba.cli.wake_command import register_wake_run
 from amoeba.config.home import PACKAGE_NAME
 from amoeba.operations.names import OperationName
@@ -159,6 +160,7 @@ def build_parser() -> argparse.ArgumentParser:
     register_leave(commands, parent)
     register_adopt(commands, parent)
     register_hub(commands, parent)
+    register_view(commands)
     register_stand_in(commands)
     register_record_said(commands)
     register_init(commands)

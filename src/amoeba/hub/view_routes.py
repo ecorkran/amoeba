@@ -30,7 +30,7 @@ from amoeba.hub.app import declared_length, peer_of, response_of
 from amoeba.hub.call_refusals import CallReply, Refuser
 from amoeba.hub.view_calls import PageEdges, handle_page_call
 from amoeba.hub.view_page import PAGE_DIRECTORY, POST_HEADERS, PageFiles
-from amoeba.hub.view_sign_in import HTTPS, ViewPost, handle_sign_in
+from amoeba.hub.view_sign_in import ViewPost, handle_sign_in
 from amoeba.store.row_values import encode_timestamp
 from amoeba.store.store import Store
 from amoeba.wire.protocol import (
@@ -73,15 +73,16 @@ def view_handlers(  # noqa: PLR0913 - the hub's edges, once
     clock: Callable[[], datetime],
     load_config: Callable[[], UserConfig],
     door_version: int,
+    scheme: str,
     page_directory: Path = PAGE_DIRECTORY,
     read_wait_seconds: float = PAGE_READ_WAIT_SECONDS,
 ) -> ViewHandlers:
-    """The handlers of a hub, which serves over https."""
-    edges = PageEdges(HTTPS, open_read_store, clock, load_config, door_version)
+    """The handlers of the hub (``https``) or of the loopback server (``http``)."""
+    edges = PageEdges(scheme, open_read_store, clock, load_config, door_version)
     return ViewHandlers(
         sign_in=partial(
             handle_sign_in,
-            scheme=HTTPS,
+            scheme=scheme,
             open_read_store=open_read_store,
             open_write_store=open_write_store,
             clock=clock,
