@@ -239,42 +239,43 @@ Code facts checked on 20261220 (the tasks rely on them). Source paths are under 
 
 **Commit**: `feat: add the page's sign-in exchange`
 
-- [ ] **7.5 `operations/page_calls.py`**
-  - [ ] `PAGE_CALLS`: operation name to a test of its document; one entry, `list`, true for subjects `machines` and `sessions` (and their aliases) with no other key
-  - [ ] `run_page_call(name, store, document, edges)`: refuses as `not_served` before the store is read for anything not in `PAGE_CALLS`; otherwise runs it with `run_served`
+- [x] **7.5 `operations/page_calls.py`**
+  - [x] `PAGE_CALLS`: operation name to a test of its document; one entry, `list`, true for subjects `machines` and `sessions` (and their aliases) with no other key
+  - [x] `run_page_call(name, store, document, edges)`: refuses as `not_served` before the store is read for anything not in `PAGE_CALLS`; otherwise runs it with `run_served`
 
-- [ ] **7.6 The page calls** (`hub/view_calls.py`, a plain function taking the request, the read opener, the clock and the read edges)
-  - [ ] The gate, in order: origin; `PAGE_CALLS` (D6: refused before the store is read); one fresh read connection, used for the cookie and the read and closed in every case; the cookie (none, unknown, expired or ended is `signed_out`; a machine token in `Authorization` is ignored and the cookie still needed)
-  - [ ] The read: `act_as_owner(owner)` and `run_page_call`. Every error of the operations, a store error and a config that cannot load among them, is `hub_error` with its message, and anything else `hub_fault`, through `Refuser` as calls do. Done and refused replies carry `HEADER_HUB_TIME`
-  - [ ] Plain-function tests (`tests/hub/test_view_calls.py`, over a temporary store with a sign-in): a foreign origin and a name outside `PAGE_CALLS` are refused with the opener never called; no cookie, an unknown, an expired and an ended one are `signed_out`; a machine token without the cookie is `signed_out`; a good cookie runs `list machines` with no `calling` row; the opener raising a store error and `load_config` raising are `hub_error` with their messages, another exception `hub_fault`; the connection is closed after a done, a refused and a failed read; `HEADER_HUB_TIME` is on each reply
+- [x] **7.6 The page calls** (`hub/view_calls.py`, a plain function taking the request, the read opener, the clock and the read edges)
+  - [x] The gate, in order: origin; `PAGE_CALLS` (D6: refused before the store is read); one fresh read connection, used for the cookie and the read and closed in every case; the cookie (none, unknown, expired or ended is `signed_out`; a machine token in `Authorization` is ignored and the cookie still needed)
+  - [x] The read: `act_as_owner(owner)` and `run_page_call`. Every error of the operations, a store error and a config that cannot load among them, is `hub_error` with its message, and anything else `hub_fault`, through `Refuser` as calls do. Done and refused replies carry `HEADER_HUB_TIME`
+  - [x] Plain-function tests (`tests/hub/test_view_calls.py`, over a temporary store with a sign-in): a foreign origin and a name outside `PAGE_CALLS` are refused with the opener never called; no cookie, an unknown, an expired and an ended one are `signed_out`; a machine token without the cookie is `signed_out`; a good cookie runs `list machines` with no `calling` row; the opener raising a store error and `load_config` raising are `hub_error` with their messages, another exception `hub_fault`; the connection is closed after a done, a refused and a failed read; `HEADER_HUB_TIME` is on each reply
 
-- [ ] **7.7 The page files** (`hub/view_page.py`)
-  - [ ] The page directory is an argument, its value in production one constant (`PAGE_DIRECTORY`, `hub/page/` beside the module), so tests pass a temporary one
-  - [ ] Serves `index.html` at `/view/` and the files under `hub/page/assets/`, by name only (no path outside the directory). With no `index.html`, `/view/` answers 503 naming `pnpm --dir page build`
-  - [ ] Headers of API Contracts: `nosniff`, `Referrer-Policy: no-referrer`, the content security policy, `no-cache` on `index.html`; `no-store` on replies to `POST`s
+- [x] **7.7 The page files** (`hub/view_page.py`)
+  - [x] The page directory is an argument, its value in production one constant (`PAGE_DIRECTORY`, `hub/page/` beside the module), so tests pass a temporary one
+  - [x] Serves `index.html` at `/view/` and the files under `hub/page/assets/`, by name only (no path outside the directory). With no `index.html`, `/view/` answers 503 naming `pnpm --dir page build`
+  - [x] Headers of API Contracts: `nosniff`, `Referrer-Policy: no-referrer`, the content security policy, `no-cache` on `index.html`; `no-store` on replies to `POST`s
 
-- [ ] **7.8 Mounting** (`hub/view_routes.py`, `hub/app.py`)
-  - [ ] `view_routes(...)` returns the four routes of API Contracts. Page reads run under their own limiter: `PAGE_READ_THREADS` (4) and `PAGE_READ_WAIT_SECONDS` (5) as named constants; a read that gets no thread in time is `hub_error` saying the hub is busy (D4). The sign-in exchange runs in the shared pool, as calls do
-  - [ ] Both `POST`s refuse a missing, invalid or over-`MAX_CALL_BYTES` `Content-Length` as `malformed_call` before reading the body, with `declared_length` as `call` and `join_exchange` do
-  - [ ] `create_app` takes the page handlers, their openers and the limiter as arguments and mounts the routes. Its two callers change: `cli/hub_commands.py` passes `open_hub_store_for_reading` and `open_hub_store`; `tests/hub/in_process_hub.py` passes the same over its own home
-  - [ ] No `hub/` module imports `operations.local_store`; `tests/test_import_boundaries.py` passes unchanged
+- [x] **7.8 Mounting** (`hub/view_routes.py`, `hub/app.py`)
+  - [x] `view_routes(...)` returns the four routes of API Contracts. Page reads run under their own limiter: `PAGE_READ_THREADS` (4) and `PAGE_READ_WAIT_SECONDS` (5) as named constants; a read that gets no thread in time is `hub_error` saying the hub is busy (D4). The sign-in exchange runs in the shared pool, as calls do
+  - [x] Both `POST`s refuse a missing, invalid or over-`MAX_CALL_BYTES` `Content-Length` as `malformed_call` before reading the body, with `declared_length` as `call` and `join_exchange` do
+  - [x] `create_app` takes the page handlers, their openers and the limiter as arguments and mounts the routes. Its two callers change: `cli/hub_commands.py` passes `open_hub_store_for_reading` and `open_hub_store`; `tests/hub/in_process_hub.py` passes the same over its own home
+  - Decided: `create_app` takes the four routes as one `view` argument (built by `view_routes(view_handlers(...))` in `hub/view_routes.py`), because `view_routes` imports `declared_length` from `app.py` and `app.py` importing it back would be a cycle. The limiter is made inside `view_routes` from `ViewHandlers.read_threads`, and `read_wait_seconds` is an argument so a test can shorten the wait.
+  - [x] No `hub/` module imports `operations.local_store`; `tests/test_import_boundaries.py` passes unchanged
 
-- [ ] **7.9 Route tests** (`tests/hub/test_view_routes.py` on the in-process hub): routes, origin, cookie and refusals
-  - [ ] A sign-in, then both reads: done, with `HEADER_HUB_TIME`, the cookie's attributes as D3, `no-store`. The store and the hub log hold no code or sign-in value
-  - [ ] A missing or foreign `Origin` on `/view/call/`: `wrong_origin`, before the cookie is read
-  - [ ] On `/view/sign-in` and `/view/call/list`, a missing `Content-Length` and one over `MAX_CALL_BYTES`: `malformed_call`, nothing read
-  - [ ] With a valid cookie, every name in `SERVED_OPERATIONS` and `STEP_CALLS`, `hello`, `adopt_begin`, and `list` with every other subject, is refused on `/view/call/` (the test walks the lists). The cookie on `/call/` and `/adopt/store` is refused; on `/join` it is ignored. A machine token on `/view/call/` is `signed_out`
-  - [ ] A sign-in past its end but not swept: `signed_out`. `view_sign_out_all` through the door: the next read is `signed_out`
-  - [ ] A laptop signs in on its own store, then is adopted: its cookie value on the hub is `signed_out` (Test Case)
-  - [ ] `/view/` with no built page: 503 naming the command; with a stand-in `index.html` in a temporary page directory: the file and its headers; `/view/assets/../x`: refused
+- [x] **7.9 Route tests** (`tests/hub/test_view_routes.py` on the in-process hub): routes, origin, cookie and refusals
+  - [x] A sign-in, then both reads: done, with `HEADER_HUB_TIME`, the cookie's attributes as D3, `no-store`. The store and the hub log hold no code or sign-in value
+  - [x] A missing or foreign `Origin` on `/view/call/`: `wrong_origin`, before the cookie is read
+  - [x] On `/view/sign-in` and `/view/call/list`, a missing `Content-Length` and one over `MAX_CALL_BYTES`: `malformed_call`, nothing read
+  - [x] With a valid cookie, every name in `SERVED_OPERATIONS` and `STEP_CALLS`, `hello`, `adopt_begin`, and `list` with every other subject, is refused on `/view/call/` (the test walks the lists). The cookie on `/call/` and `/adopt/store` is refused; on `/join` it is ignored. A machine token on `/view/call/` is `signed_out`
+  - [x] A sign-in past its end but not swept: `signed_out`. `view_sign_out_all` through the door: the next read is `signed_out`
+  - [x] A laptop signs in on its own store, then is adopted: its cookie value on the hub is `signed_out` (Test Case)
+  - [x] `/view/` with no built page: 503 naming the command; with a stand-in `index.html` in a temporary page directory: the file and its headers; `/view/assets/../x`: refused
 
-- [ ] **7.10 Load and failure tests** (`tests/hub/test_view_reads_under_load.py` on the in-process hub): the limiter, the lock, the config, adoption and restart
-  - [ ] Another thread holds `CALL_ORDER` and another connection holds `BEGIN IMMEDIATE`: both reads answer within a second (Technical Requirements)
-  - [ ] The hub's config breaks after a sign-in: a read is `hub_error` naming the key; fixed, the next read answers
-  - [ ] A sign-in still works after the in-process hub is stopped and started on the same home
-  - [ ] Four reads held inside the limiter and a fifth: the fifth is `hub_error` after `PAGE_READ_WAIT_SECONDS` (Test Case)
-  - [ ] A read during an adoption load answers or is `hub_error`, and a read after the load answers (Test Case)
-  - [ ] Success: checks pass
+- [x] **7.10 Load and failure tests** (`tests/hub/test_view_reads_under_load.py` on the in-process hub): the limiter, the lock, the config, adoption and restart
+  - [x] Another thread holds `CALL_ORDER` and another connection holds `BEGIN IMMEDIATE`: both reads answer within a second (Technical Requirements)
+  - [x] The hub's config breaks after a sign-in: a read is `hub_error` naming the key; fixed, the next read answers
+  - [x] A sign-in still works after the in-process hub is stopped and started on the same home
+  - [x] Four reads held inside the limiter and a fifth: the fifth is `hub_error` after `PAGE_READ_WAIT_SECONDS` (Test Case)
+  - [x] A read during an adoption load answers or is `hub_error`, and a read after the load answers (Test Case)
+  - [x] Success: checks pass
 
 **Commit**: `feat: serve the page's sign-in and reads on the hub`
 

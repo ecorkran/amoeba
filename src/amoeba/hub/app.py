@@ -5,12 +5,13 @@ before reading it. Otherwise it reads the body and runs ``handle_call`` in a wor
 thread through ``anyio``, so no store call runs on the event loop. A second route,
 ``POST /adopt/store``, is the adoption upload (slice 264, ``hub/upload.py``). A third,
 ``POST /join``, is the join exchange (slice 270, ``hub/join_exchange.py``), the one
-route that takes no token. Every reply carries ``Amoeba-Door-Version``.
+route that takes no token. The browser door's routes (slice 380) are built in
+``hub/view_routes.py`` and mounted here. Every reply carries ``Amoeba-Door-Version``.
 """
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from datetime import datetime
 from typing import Final
 
@@ -71,10 +72,12 @@ def create_app(
     clock: Callable[[], datetime],
     upload: UploadRoute,
     join: JoinHandler,
+    view: Sequence[Route],
     door_version: int = DOOR_VERSION,
 ) -> Starlette:
     """The app that hands each call to ``handle`` in a worker thread, the adoption
-    upload to ``upload`` and each join exchange to ``join`` (also in a worker)."""
+    upload to ``upload`` and each join exchange to ``join`` (also in a worker). ``view``
+    is the browser door's four routes (``hub/view_routes.py``, slice 380)."""
 
     async def call(request: Request) -> Response:
         peer = peer_of(request)
@@ -121,5 +124,6 @@ def create_app(
             Route(f"{CALL_PATH_PREFIX}{{name}}", call, methods=["POST"]),
             Route(ADOPT_UPLOAD_PATH, adopt_upload, methods=["POST"]),
             Route(JOIN_PATH, join_exchange, methods=["POST"]),
+            *view,
         ]
     )

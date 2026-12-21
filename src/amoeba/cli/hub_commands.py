@@ -45,8 +45,13 @@ from amoeba.hub.init import HubInitRejection
 from amoeba.hub.join_exchange import handle_join
 from amoeba.hub.serve import BackupCheck, make_server, run
 from amoeba.hub.start import FROM_BACKUP_FLAG, prepare_start
-from amoeba.hub.store_open import open_hub_store, refuse_unless_a_ready_hub
+from amoeba.hub.store_open import (
+    open_hub_store,
+    open_hub_store_for_reading,
+    refuse_unless_a_ready_hub,
+)
 from amoeba.hub.upload import UploadHandler
+from amoeba.hub.view_routes import view_handlers, view_routes
 from amoeba.operations.local_store import refuse_local_store_if_joined
 from amoeba.operations.status_machines import is_ahead_of_hub
 from amoeba.store.errors import LocalStoreClosedError
@@ -162,8 +167,19 @@ def run_serve(layout: StateLayout, from_backup: Path | None) -> int:
         adoption_paths(layout), partial(open_hub_store, layout), _now
     )
     join = partial(handle_join, open_store=partial(open_hub_store, layout), clock=_now)
+    view = view_routes(
+        view_handlers(
+            open_read_store=partial(open_hub_store_for_reading, layout),
+            open_write_store=partial(open_hub_store, layout),
+            clock=_now,
+            load_config=hub_config_loader(layout),
+            door_version=DOOR_VERSION,
+        ),
+        _now,
+        DOOR_VERSION,
+    )
     server = make_server(
-        create_app(handle, _now, upload, join), layout.hub_cert, layout.hub_key
+        create_app(handle, _now, upload, join, view), layout.hub_cert, layout.hub_key
     )
     run(
         server,

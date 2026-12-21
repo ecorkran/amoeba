@@ -11,6 +11,7 @@ import asyncio
 import socket
 import threading
 import time
+from collections.abc import Callable
 from functools import partial
 from pathlib import Path
 
@@ -23,7 +24,11 @@ from amoeba.hub.calls import DoorHooks, handle_call
 from amoeba.hub.certificate import make_certificate
 from amoeba.hub.join_exchange import handle_join
 from amoeba.hub.serve import make_server
+from amoeba.hub.store_open import open_hub_store_for_reading
 from amoeba.hub.upload import UploadHandler, UploadHooks
+from amoeba.hub.view_page import PAGE_DIRECTORY
+from amoeba.hub.view_routes import PAGE_READ_WAIT_SECONDS, view_handlers, view_routes
+from amoeba.store.store import Store
 from amoeba.wire.times import DOOR_VERSION, UploadTimes
 from hub.call_support import HubRig, build_rig
 
@@ -45,6 +50,8 @@ class InProcessHub:
         upload_hooks: UploadHooks = UploadHooks(),  # noqa: B008
         upload_times: UploadTimes = UploadTimes(),  # noqa: B008
         seeded: bool = True,
+        page_directory: Path = PAGE_DIRECTORY,
+        read_wait_seconds: float = PAGE_READ_WAIT_SECONDS,
     ) -> None:
         self.rig: HubRig = build_rig(root, seeded=seeded)
         self.hooks = hooks
@@ -53,6 +60,10 @@ class InProcessHub:
         self.upload_times = upload_times
         #: The door version this hub serves; a test restarts one a version up.
         self.door_version = door_version
+        self.page_directory = page_directory
+        self.read_wait_seconds = read_wait_seconds
+        #: Called as each page read opens its connection; a test blocks in it.
+        self.read_gate: Callable[[], None] = lambda: None
         self.cert_path = self.rig.layout.hub_cert
         self.key_path = self.rig.layout.hub_key
         make_certificate(self.cert_path, self.key_path)
@@ -63,6 +74,11 @@ class InProcessHub:
     @property
     def address(self) -> str:
         return f"{LOOPBACK}:{self.port}"
+
+    def open_read_store(self) -> Store:
+        """The page's read opener: the gate, then the hub's read-only store."""
+        self.read_gate()
+        return open_hub_store_for_reading(self.rig.layout)
 
     def start(self) -> None:
         """Serve; on a restart, on the port the first start picked."""
@@ -95,8 +111,21 @@ class InProcessHub:
             clock=self.rig.clock,
             door_version=self.door_version,
         )
+        view = view_routes(
+            view_handlers(
+                open_read_store=self.open_read_store,
+                open_write_store=self.rig.open_store,
+                clock=self.rig.clock,
+                load_config=lambda: self.rig.config(),
+                door_version=self.door_version,
+                page_directory=self.page_directory,
+                read_wait_seconds=self.read_wait_seconds,
+            ),
+            self.rig.clock,
+            self.door_version,
+        )
         server = make_server(
-            create_app(handle, self.rig.clock, upload, join, self.door_version),
+            create_app(handle, self.rig.clock, upload, join, view, self.door_version),
             self.cert_path,
             self.key_path,
         )
