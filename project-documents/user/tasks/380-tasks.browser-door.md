@@ -78,16 +78,18 @@ Code facts checked on 20261220 (the tasks rely on them). Source paths are under 
 
 ## 1. The certificate in real browsers (D10, Mitigation; effort 2)
 
-- [ ] **1.1 Prepare the browsers**
-  - [ ] Install the iOS simulator runtime: `xcodebuild -downloadPlatform iOS`. Confirm `xcrun simctl list runtimes` lists an iOS runtime, and boot an iPad simulator
-  - [ ] Look for an Android emulator: `emulator -list-avds`. If none is listed, write that under this task; the Chromium phone test of 11.2 stands for it (D10)
+- [x] **1.1 Prepare the browsers**
+  - [x] Install the iOS simulator runtime: `xcodebuild -downloadPlatform iOS`. Confirm `xcrun simctl list runtimes` lists an iOS runtime, and boot an iPad simulator
+    - Decided: the runtime downloaded (`simctl runtime list`: Ready) but would not mount, so `simctl list runtimes` is empty and no simulator booted. Recorded as `not observed` in D10; the WebKit iPad-profile test of 11.2 stands for it.
+  - [x] Look for an Android emulator: `emulator -list-avds`. If none is listed, write that under this task; the Chromium phone test of 11.2 stands for it (D10)
+    - Result: `avdmanager list avd` is empty and there is no `emulator`; the Chromium test stands for it.
 
-- [ ] **1.2 Open a throwaway hub in each browser**
-  - [ ] Start a hub as walkthrough step 6 does, up to its `grep 'serving on'` line (throwaway `HUB` home, `127.0.0.1:8443`). No `/view/` route exists yet; any reply past the warning is enough
-  - [ ] Open `https://127.0.0.1:8443/` in Chrome and Safari on the Mac and in Safari in the iPad simulator (and the Android emulator if 1.1 found one). In each, note the warning text, whether the certificate's SHA-256 fingerprint can be read, and whether there is a way past the warning
-  - [ ] Method: open the link with `open -a <browser>` on the Mac and `xcrun simctl openurl booted` in the simulator; read each screen from a screenshot (`screencapture`, `xcrun simctl io booted screenshot`); go past the warning or open the certificate's details with AppleScript UI scripting where the browser allows it. Write `not observed` for anything that could not be done this way. The page itself in Chromium and WebKit is covered by 11.2 and 11.3, which skip the warning
-  - [ ] Write the results under D10 in the design, dated. A browser with no way past is named there as a limit, for `docs/hub-setup.md` (13.1); it does not stop the slice
-  - [ ] Stop the hub and remove the throwaway home, pass or fail. `lsof -i :8443` prints nothing
+- [x] **1.2 Open a throwaway hub in each browser**
+  - [x] Start a hub as walkthrough step 6 does, up to its `grep 'serving on'` line (throwaway `HUB` home, `127.0.0.1:8443`). No `/view/` route exists yet; any reply past the warning is enough
+  - [x] Open `https://127.0.0.1:8443/` in Chrome and Safari on the Mac and in Safari in the iPad simulator (and the Android emulator if 1.1 found one). In each, note the warning text, whether the certificate's SHA-256 fingerprint can be read, and whether there is a way past the warning
+  - [x] Method: open the link with `open -a <browser>` on the Mac and `xcrun simctl openurl booted` in the simulator; read each screen from a screenshot (`screencapture`, `xcrun simctl io booted screenshot`); go past the warning or open the certificate's details with AppleScript UI scripting where the browser allows it. Write `not observed` for anything that could not be done this way. The page itself in Chromium and WebKit is covered by 11.2 and 11.3, which skip the warning
+  - [x] Write the results under D10 in the design, dated. A browser with no way past is named there as a limit, for `docs/hub-setup.md` (13.1); it does not stop the slice
+  - [x] Stop the hub and remove the throwaway home, pass or fail. `lsof -i :8443` prints nothing
 
 **Commit**: `docs: record how each browser shows the hub's certificate`
 

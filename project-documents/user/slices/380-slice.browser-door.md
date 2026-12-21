@@ -245,6 +245,17 @@ Chrome reports the hub's certificate as an unknown authority (`ERR_CERT_AUTHORIT
 
 **A phone or tablet** uses the same link, page and warning; nothing is built for it alone. The link can be sent to it or typed, because the code is not spent by a preview (D1) or by a browser that stops at the warning: only the loaded page posts it. So a link a browser refused still works in another one until it ends. The PM's devices are a Mac, an Android phone and an iPad (PM, 20261218), so the browsers to support are Chrome on a Mac and on Android, and Safari on a Mac and on an iPad. Two browser tests sign in and read both lists: one in Chromium with an Android phone's profile, one in WebKit with an iPad's. The first task opens the fixture hub in the real Safari, on a Mac and in the iPad simulator, where the warning is the real one. The simulator needs an iOS runtime, which is not installed on this Mac (checked 20261217): `xcodebuild -downloadPlatform iOS`. Chrome on Android gives Chrome's own warning, which D10 has from the Mac; the task tries it in an Android emulator if one is installed, and otherwise the Chromium test stands for it. A browser that gives no way past the warning cannot open the page, and `docs/hub-setup.md` names it. That would be a limit of that browser: the certificate cannot change without breaking every joined machine's pin.
 
+**What the browsers showed (20261221, task 1).** A throwaway hub (`127.0.0.1:8443`, a temporary home) was opened with `open -a` on this Mac (macOS 26.5.1). The session could not take screenshots (`screencapture`: "could not create image from display") or script the browsers' menus (`osascript is not allowed assistive access`), and both browsers refuse JavaScript from Apple Events, so only window titles and addresses could be read.
+
+| Browser | Warning | Fingerprint readable | Way past the warning |
+|---|---|---|---|
+| Chrome 159, Mac (fresh profile, read through its debugging port) | Page titled "Privacy error" at `https://127.0.0.1:8443/` | not observed | not observed (Chrome's "Advanced" then "Proceed" is its ordinary path) |
+| Safari, Mac | Window titled "Personal — This Connection Is Not Private" (Safari's own `CertificateWarningFall2023` page) | not observed | not observed (Safari's "Show Details", then "visit this website" is its ordinary path) |
+| Safari in the iPad simulator | not observed: `xcodebuild -downloadPlatform iOS` fetched the iOS 26.5 runtime (`xcrun simctl runtime list` says Ready), but the disk image would not mount in this session, so `xcrun simctl list runtimes` stays empty | not observed | not observed |
+| Chrome on Android | not observed: the Android SDK has `adb` and `avdmanager` but no `emulator` and no virtual device (`avdmanager list avd` is empty). The Chromium phone test of 11.2 stands for it (D10) | not observed | not observed |
+
+No browser was found with no way past the warning, so no limit is named for `docs/hub-setup.md` from this task. The two items the PM's devices need most, Safari's way past the warning on an iPad and on a Mac, are the ones to try by hand with the first `amoeba view`; the fingerprint `amoeba view` prints is what the person compares in either.
+
 ### D11 — The app's stack
 Status: decided
 
