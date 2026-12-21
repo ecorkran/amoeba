@@ -496,6 +496,11 @@ def test_the_cli_contract_names_adopt_hub_empty_their_codes_and_leaves_new_line(
         "--yes",
         *(RefusalCode.HUB_NOT_EMPTY.value, RefusalCode.SCHEMA_DIFFERS.value),
         RefusalCode.COPY_DAMAGED.value,
+        *(
+            RefusalCode.SIGNED_OUT.value,
+            RefusalCode.SIGN_IN_REFUSED.value,
+            RefusalCode.WRONG_ORIGIN.value,
+        ),
         *(code.value for code in AdoptRejectCode),
         *(config.value for config in AdoptConfig),
         BACK_ON_OWN_STORE_LINE,

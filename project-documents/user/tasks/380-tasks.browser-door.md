@@ -214,28 +214,28 @@ Code facts checked on 20261220 (the tasks rely on them). Source paths are under 
 
 ## 7. The page's routes (D2, D3, D4, D6, API Contracts; effort 5)
 
-- [ ] **7.1 Protocol additions** (`wire/protocol.py`)
-  - [ ] `RefusalCode`: `SIGNED_OUT` (401), `SIGN_IN_REFUSED` (403), `WRONG_ORIGIN` (403) in `REFUSAL_STATUS`; 14 codes in `tests/wire/test_protocol.py`
-  - [ ] `CallReply` (`hub/call_refusals.py`) gains a `headers` field, empty by default, and `response_of` (`hub/app.py`) applies it beside `Amoeba-Door-Version`. The cookie, `Amoeba-Hub-Time` and the page's headers travel in it; `/call/` and `/join` replies are unchanged
-  - [ ] Path constants: `VIEW_PATH` (`/view/`), the sign-in path and the call prefix; `HEADER_HUB_TIME` (`Amoeba-Hub-Time`); the cookie's name stem `amoeba_view_`
+- [x] **7.1 Protocol additions** (`wire/protocol.py`)
+  - [x] `RefusalCode`: `SIGNED_OUT` (401), `SIGN_IN_REFUSED` (403), `WRONG_ORIGIN` (403) in `REFUSAL_STATUS`; 14 codes in `tests/wire/test_protocol.py`
+  - [x] `CallReply` (`hub/call_refusals.py`) gains a `headers` field, empty by default, and `response_of` (`hub/app.py`) applies it beside `Amoeba-Door-Version`. The cookie, `Amoeba-Hub-Time` and the page's headers travel in it; `/call/` and `/join` replies are unchanged
+  - [x] Path constants: `VIEW_PATH` (`/view/`), the sign-in path and the call prefix; `HEADER_HUB_TIME` (`Amoeba-Hub-Time`); the cookie's name stem `amoeba_view_`
 
-- [ ] **7.2 The own-page check and the cookie** (`hub/view_sign_in.py`)
-  - [ ] `refuse_wrong_origin(headers, scheme)`: the one function every `POST` under `/view/` calls first. `Origin` must equal `<scheme>://<Host>` (D3)
-  - [ ] The cookie: the attributes of D3's table. Its name is the stem plus the port in `Host` (the scheme's default when none). `Secure` only when the scheme is `https`
+- [x] **7.2 The own-page check and the cookie** (`hub/view_sign_in.py`)
+  - [x] `refuse_wrong_origin(headers, scheme)`: the one function every `POST` under `/view/` calls first. `Origin` must equal `<scheme>://<Host>` (D3)
+  - [x] The cookie: the attributes of D3's table. Its name is the stem plus the port in `Host` (the scheme's default when none). `Secure` only when the scheme is `https`
 
-- [ ] **7.3 The sign-in exchange** (`hub/view_sign_in.py`, a plain function as `handle_join`)
-  - [ ] Takes the post, a read opener, a write opener, the clock and `load_config`. Order: origin; body `{"code": ...}` within `MAX_CALL_BYTES`; `find_code` on the read opener (a miss is `sign_in_refused`, its cause logged, no lock taken); load the config (a failure is `hub_error` with its text, the code not spent); open the write store, then take `CALL_ORDER`, then in one `store.write()` `spend_code` and `insert_sign_in` (D2, D5). A done reply is empty and sets the cookie
-  - [ ] Every refusal goes through `Refuser`, one log line, with no code or sign-in value. An exception from either opener or from the transaction (`LocalStoreClosedError` when the machine joined since the page loaded, `StoreBusyError`) is a reply through `Refuser.for_exception`, as `handle_join` does: `hub_error` with its message, the code not spent
+- [x] **7.3 The sign-in exchange** (`hub/view_sign_in.py`, a plain function as `handle_join`)
+  - [x] Takes the post, a read opener, a write opener, the clock and `load_config`. Order: origin; body `{"code": ...}` within `MAX_CALL_BYTES`; `find_code` on the read opener (a miss is `sign_in_refused`, its cause logged, no lock taken); load the config (a failure is `hub_error` with its text, the code not spent); open the write store, then take `CALL_ORDER`, then in one `store.write()` `spend_code` and `insert_sign_in` (D2, D5). A done reply is empty and sets the cookie
+  - [x] Every refusal goes through `Refuser`, one log line, with no code or sign-in value. An exception from either opener or from the transaction (`LocalStoreClosedError` when the machine joined since the page loaded, `StoreBusyError`) is a reply through `Refuser.for_exception`, as `handle_join` does: `hub_error` with its message, the code not spent
 
-- [ ] **7.4 Sign-in tests** (plain-function tests of the exchange in `tests/hub/test_view_sign_in.py`, over a temporary store holding a code)
-  - [ ] A good code: done, the cookie's attributes as D3; the store and the captured hub log hold no code or sign-in value
-  - [ ] The same code posted twice at once from two threads: one done, one `sign_in_refused` (Test Case). A used, an expired and a wrong code: `sign_in_refused`
-  - [ ] A wrong code while a thread holds `CALL_ORDER`: refused within a second (Test Case)
-  - [ ] The config breaks between `view_code` and the sign-in: `hub_error` naming the key; fixed, the same code signs in (Test Case)
-  - [ ] A missing or foreign `Origin`: `wrong_origin`, before the body is read
-  - [ ] The write opener raises `LocalStoreClosedError`: `hub_error` with its message, nothing raised, and the code still signs in with a working opener
-  - [ ] `docs/cli-contract.md` lists the three refusal codes and when each is sent
-  - [ ] Success: checks pass
+- [x] **7.4 Sign-in tests** (plain-function tests of the exchange in `tests/hub/test_view_sign_in.py`, over a temporary store holding a code)
+  - [x] A good code: done, the cookie's attributes as D3; the store and the captured hub log hold no code or sign-in value
+  - [x] The same code posted twice at once from two threads: one done, one `sign_in_refused` (Test Case). A used, an expired and a wrong code: `sign_in_refused`
+  - [x] A wrong code while a thread holds `CALL_ORDER`: refused within a second (Test Case)
+  - [x] The config breaks between `view_code` and the sign-in: `hub_error` naming the key; fixed, the same code signs in (Test Case)
+  - [x] A missing or foreign `Origin`: `wrong_origin`, before the body is read
+  - [x] The write opener raises `LocalStoreClosedError`: `hub_error` with its message, nothing raised, and the code still signs in with a working opener
+  - [x] `docs/cli-contract.md` lists the three refusal codes and when each is sent
+  - [x] Success: checks pass
 
 **Commit**: `feat: add the page's sign-in exchange`
 

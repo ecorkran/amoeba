@@ -62,7 +62,7 @@ def response_of(reply: CallReply, door_version: int) -> Response:
         reply.body,
         status_code=reply.status,
         media_type=JSON_TYPE,
-        headers={HEADER_DOOR_VERSION: str(door_version)},
+        headers={**reply.headers, HEADER_DOOR_VERSION: str(door_version)},
     )
 
 

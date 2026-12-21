@@ -1647,6 +1647,27 @@ takes no more writes, and that `amoeba leave` puts the machine back on it or
 `amoeba join <address> --id <machine> --set-aside-local` finishes joining; `loading` (set on a hub's own
 store while an adoption loads) says an adoption is loading and to run the command again.
 
+### The page's refusal codes (slice 380)
+
+`/view/` is the browser page's route, apart from `/call/`; each takes one kind of
+credential. Only `/view/` sends these three codes, so no client sees one. A reply to a
+`POST` under `/view/` is the door's done or refused shape, with `Cache-Control:
+no-store`.
+
+| Code | Status | When |
+|---|---|---|
+| `signed_out` | 401 | `POST /view/call/{name}` with no cookie, or one that is unknown, expired or ended; a machine's token in `Authorization` is ignored and the cookie still needed |
+| `sign_in_refused` | 403 | `POST /view/sign-in` with a code that is wrong, used or expired: one message for all three, so a caller without the code learns nothing. The cause (`expired`, `no_such_code`) is only in the hub's log |
+| `wrong_origin` | 403 | A `POST` under `/view/` whose `Origin` is missing or is not `<scheme>://<Host>` of the request: refused before anything else is read |
+
+A `Content-Length` that is missing, invalid or over `MAX_CALL_BYTES` is `malformed_call`
+before the body is read, as on `/call/`. A page read that gets no thread within five
+seconds is `hub_error` saying the hub is busy. The cookie is `amoeba_view_<port>`,
+`HttpOnly`, `SameSite=Strict`, `Path=/view`, `Max-Age` the sign-in's length
+(`view_sign_in_hours`), and `Secure` on a hub (not on the loopback server, which is
+plain HTTP). Done and refused replies to `/view/call/` carry `Amoeba-Hub-Time`, the
+hub's clock.
+
 ### `hello`'s `hub_version`
 
 The `hello` call's result holds `machine`, `work` and, since slice 265, `hub_version`:
