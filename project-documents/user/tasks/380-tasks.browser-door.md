@@ -310,11 +310,11 @@ Code facts checked on 20261220 (the tasks rely on them). Source paths are under 
 
 Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`, `tool-guides/tailwindcss/guide.tailwindcss.v4.md` and `guide.themes.v4.md`, `tool-guides/manta-templates/knowledge.md`. For package APIs, context7. Every command below runs in `page/`.
 
-- [ ] **9.1 Scaffold**
-  - [ ] `page/package.json`: `engines.node` and `packageManager` (`pnpm@<version>`) at the current releases; scripts `dev`, `dev:fixtures`, `build`, `lint`, `typecheck`, `test`. React, TypeScript (strict, the newest major `typescript-eslint` supports), Vite, Tailwind 4, TanStack Query, Zod, Vitest, Testing Library, ESLint from `ai-project-guide/project-guides/lint/typescript/` (`eslint.config.mjs`, `required-rules.mjs`). `pnpm-lock.yaml` committed
-  - [ ] Vite: `base` `/view/`, `build.outDir` `../src/amoeba/hub/page`, emptied on build, hashed asset names. Source under `page/src/`, no directory named `lib`, `dist` or `build` (D11)
-  - [ ] `.gitignore`: `/src/amoeba/hub/page/` and `node_modules/`
-  - [ ] Success: `pnpm install`, `pnpm lint`, `pnpm typecheck`, `pnpm test` (one smoke test) and `pnpm build` pass, and `git status` shows no built file
+- [x] **9.1 Scaffold**
+  - [x] `page/package.json`: `engines.node` and `packageManager` (`pnpm@<version>`) at the current releases; scripts `dev`, `dev:fixtures`, `build`, `lint`, `typecheck`, `test`. React, TypeScript (strict, the newest major `typescript-eslint` supports), Vite, Tailwind 4, TanStack Query, Zod, Vitest, Testing Library, ESLint from `ai-project-guide/project-guides/lint/typescript/` (`eslint.config.mjs`, `required-rules.mjs`). `pnpm-lock.yaml` committed
+  - [x] Vite: `base` `/view/`, `build.outDir` `../src/amoeba/hub/page`, emptied on build, hashed asset names. Source under `page/src/`, no directory named `lib`, `dist` or `build` (D11)
+  - [x] `.gitignore`: `/src/amoeba/hub/page/` and `node_modules/`
+  - [x] Success: `pnpm install`, `pnpm lint`, `pnpm typecheck`, `pnpm test` (one smoke test) and `pnpm build` pass, and `git status` shows no built file
 
 **Commit**: `chore: scaffold the page app`
 
