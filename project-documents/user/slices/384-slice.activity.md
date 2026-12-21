@@ -11,7 +11,7 @@ dependencies:
 interfaces:
 - 386
 dateCreated: 20261217
-dateUpdated: 20261217
+dateUpdated: 20261220
 status: not_started
 turns: 33
 promptTokens: 2250509
@@ -91,7 +91,7 @@ Excluded:
 | Operation | `operations/activity.py`, `operations/activity_models.py` | The request, the result, names and programs on each line |
 | One record | `operations/activity_record.py` | A kind and id to that record's view (D5) |
 | Shared views | `operations/decisions.py`, `operations/list_registry.py` | `_record`, which builds a `DecisionsRecord`, becomes public. The `StandingRow` that `standing_view` builds inline, its member's name included, moves to a public function both use |
-| Registration | `operations/names.py`, `served.py`, `served_runners.py`, `served_types.py`, `wire/protocol.py`, `mcp/tools.py`, `cli/parser.py`, `cli/main.py`, `cli/render/dispatch.py` | As for every served read |
+| Registration | `operations/names.py`, `served.py`, `served_runners.py`, `served_types.py`, `wire/protocol.py`, `mcp/tools.py`, `cli/parser.py`, `cli/commands.py`, `cli/render/dispatch.py` | As for every served read |
 | Page calls | `operations/page_calls.py` | `activity` as a read, `mark_read` as a write, and `list` for the subject `programs` |
 | Text | `cli/render/activity.py` | The list and one record |
 | Page | `page/src/activity/` | The list, the filters, the part set apart, one record |
@@ -148,7 +148,9 @@ These are three fixed clauses, so the SQL is composed of constants. Times are co
 
 **New rows never disturb an open list.** The hub runs one write at a time and takes the time inside it, so a row that arrives while he reads has a later time than every row already there. It belongs above the first page and not in a later one. A line that moves up or goes between two pages does not shift the others, because a position is a value and not a count. One that moves up before the list reaches it is not in that list: it is at its new time, and shows when the list is read again. With no hub, a command can take its time just before it waits for the store, and any clock can be set back. A row written then can be missed by a list that is open, and shows when it is read again.
 
-**A read looks at a bounded number of rows.** With a filter, each source looks at no more than 5,000 rows (one named constant) from the position, before the filter is applied. A source that stops there has not answered for anything older than the last row it looked at. So the reply ends at the newest such row, drops any line older than it, and gives its position as `next`. It can then hold fewer than 50 lines, or none, and still have a `next`. The page and the text then say how far back they looked, and "Show older" or `--before` goes on from there. So a filter's cost does not grow with the store.
+**A read looks at a bounded number of rows.** Each source looks at no more than 5,000 rows (one named constant) from the position. They are counted before any condition its index does not hold is applied: a filter, and the event's own condition too, as when `question_asked` leaves out the questions Amoeba answered. A source that stops there has not answered for anything older than the last row it looked at. So the reply ends at the newest such row, drops any line older than it, and gives its position as `next`. It can then hold fewer than 50 lines, or none, and still have a `next`. The page and the text then say how far back they looked, and "Show older" or `--before` goes on from there. So a read's cost does not grow with the store.
+
+**Each source names its index** (`INDEXED BY`). Left to choose, SQLite takes `messages_state_expires` for `request_ended`, and an index on the member for a member filter, and then sorts every row it finds. A migration that forgets an index makes the read fail at once.
 
 In text a position is `<time>,<event>,<id>`. That form is in the result's `next`, in the request's `before` and in `--before`. The time in `next` is the stored text as it is. The time in `before` goes through `parse_since`, which gives the stored form of any time with an offset.
 
@@ -177,8 +179,10 @@ Status: decided
 
 `unread` keeps only `amoeba_answer` and `pm_answer` lines whose number is above the PM's marker. These are the records `amoeba decisions` lists, so the page and the CLI agree on what he has not seen. The result then also has:
 
-- `unread_count`: how many there are, over all pages.
+- `unread_count`: how many unread answers there are, over all pages and whatever other filter is given.
 - `read_through`: the highest unread answer's number when the list was read, over all pages. It is given only with no other filter and no `before`, as `decisions` gives its own. Otherwise marking could pass answers he was never told of.
+
+The two sources stop at the oldest unread answer's time, so a store with many answers already read gives no `next` once the unread ones are listed.
 
 The page's button says how many it will mark: "Mark 12 read". It sends the `read_through` of the read on screen, so an answer recorded since stays unread. More than one page can be unread. The button still marks them all: the count is on it, and the list keeps every one.
 
@@ -189,7 +193,7 @@ Rejected: calling `decisions` from the page. It has no limit, so a PM who never 
 ### D5 — A line is short, and one record is read in full
 Status: decided
 
-Message bodies and recorded words can each be 4,000 characters. So a line's texts are cut to 300, in the SQL, and `text_cut` says so. The whole record is a second form of the same operation, as `said` has a list form and a number form: `activity` with `record`, a kind and an id.
+Message bodies and recorded words can each be 4,000 characters. So a line's texts are cut to 300, in the SQL. A cut text has `…` where the rest was, and `text_cut` says that `text` or `about` was cut. The start is kept, except of the agent's text before recorded words, whose end is kept as 271 keeps it: the question the words answer closes it. The whole record is a second form of the same operation, as `said` has a list form and a number form: `activity` with `record`, a kind and an id.
 
 Every line links to its record, at `/view/#/activity/<kind>:<id>`. A `session_reported` line and its record also link to the session's page (382). So do a `user_said` line and its record, when a kept report names its conversation.
 
