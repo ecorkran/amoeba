@@ -95,35 +95,35 @@ Code facts checked on 20261220 (the tasks rely on them). Source paths are under 
 
 ## 2. The store of codes and sign-ins (D1, D3, D8, Database / Storage Schema; effort 3)
 
-- [ ] **2.1 `tests/store/schema_18.py`**
-  - [ ] Modeled on `schema_17.py`: migrate with the migration list cut at 18, then insert by plain SQL one program, a member with a membership, a session and one `said_records` row
-  - [ ] Success: a short test in a new `tests/store/test_migration_019.py` asserts the stamp is 18 and `PRAGMA foreign_key_check` is empty
+- [x] **2.1 `tests/store/schema_18.py`**
+  - [x] Modeled on `schema_17.py`: migrate with the migration list cut at 18, then insert by plain SQL one program, a member with a membership, a session and one `said_records` row
+  - [x] Success: a short test in a new `tests/store/test_migration_019.py` asserts the stamp is 18 and `PRAGMA foreign_key_check` is empty
 
 **Commit**: `test: add the schema-18 fixture`
 
-- [ ] **2.2 Migration `019` and the table lists**
-  - [ ] `ls src/amoeba/store/schema`: the last file is `018_said_records.sql`. If `019` is taken, use the next number everywhere the design names it, and update the design
-  - [ ] `store/schema/019_view_sign_ins.sql`: `view_codes` and `view_sign_ins` as the design's table, each with an `owner_id` referencing `owners`, an owner-required trigger as `said_records_owner_required` is, named `view_codes_owner_required` and `view_sign_ins_owner_required` (trigger names are one namespace per database), and an index on `expires_at`. The migration only adds. `EXPECTED_SCHEMA_VERSION` 19
-  - [ ] `store/adoption.py`: both tables as `TableKind.HUB_EMPTIED` in `STORE_TABLES`, and both names in `COPY_RUNTIME_TABLES` (D8)
-  - [ ] `docs/store-contract.md`: a section for each table, each column under its reason in "Why each column exists", `019` in the migration list and 19 as the highest number; the same columns in `tests/store/test_schema_holds_no_mirrored_state.py`
-  - [ ] Counts and pins: 25 tables in `test_store_tables.py` and `test_contract_docs.py`, the emptied set in `test_store_tables.py`, the `TABLES` set in `tests/store/test_schema.py`, and any other list the suite shows pins the tables
+- [x] **2.2 Migration `019` and the table lists**
+  - [x] `ls src/amoeba/store/schema`: the last file is `018_said_records.sql`. If `019` is taken, use the next number everywhere the design names it, and update the design
+  - [x] `store/schema/019_view_sign_ins.sql`: `view_codes` and `view_sign_ins` as the design's table, each with an `owner_id` referencing `owners`, an owner-required trigger as `said_records_owner_required` is, named `view_codes_owner_required` and `view_sign_ins_owner_required` (trigger names are one namespace per database), and an index on `expires_at`. The migration only adds. `EXPECTED_SCHEMA_VERSION` 19
+  - [x] `store/adoption.py`: both tables as `TableKind.HUB_EMPTIED` in `STORE_TABLES`, and both names in `COPY_RUNTIME_TABLES` (D8)
+  - [x] `docs/store-contract.md`: a section for each table, each column under its reason in "Why each column exists", `019` in the migration list and 19 as the highest number; the same columns in `tests/store/test_schema_holds_no_mirrored_state.py`
+  - [x] Counts and pins: 25 tables in `test_store_tables.py` and `test_contract_docs.py`, the emptied set in `test_store_tables.py`, the `TABLES` set in `tests/store/test_schema.py`, and any other list the suite shows pins the tables
 
-- [ ] **2.3 `store/sql_view_sign_ins.py` and `store/view_sign_ins.py`**
-  - [ ] `CODE_LIFETIME` (five minutes, D1) is a named constant here
-  - [ ] `insert_code(transaction, code_hash, now)`: owner from `transaction.acting("view_codes")`, `expires_at` now plus `CODE_LIFETIME`
-  - [ ] `find_code(transaction, code_hash, now)`: the code's owner, or a typed miss saying `expired` or `no_such_code` (D2's log causes)
-  - [ ] `spend_code(transaction, code_hash, now) -> int | None`: reads the row again, deletes it, returns its owner when it had not expired
-  - [ ] `insert_sign_in(transaction, sign_in_hash, owner_id, now, hours)`: the one insert that takes its owner as an argument and does not ask `Transaction.acting` (D5)
-  - [ ] `find_sign_in(transaction, sign_in_hash, now) -> int | None`: the owner of a sign-in whose `expires_at` is after `now`. It writes nothing (D3)
-  - [ ] `delete_expired_view(transaction, now)`: both tables. `sign_out_all(transaction, now) -> int`: deletes every code and sign-in and returns how many sign-ins had not expired
-  - [ ] Codes and sign-ins are made and hashed as a machine's token is: `secrets.token_urlsafe(TOKEN_BYTES)`, which is URL-safe text for the link's fragment, and `hash_token` (`store/machines.py`). `TOKEN_BYTES` moves from `hub/join_exchange.py` to `store/machines.py` beside `hash_token`, so both share one definition
+- [x] **2.3 `store/sql_view_sign_ins.py` and `store/view_sign_ins.py`**
+  - [x] `CODE_LIFETIME` (five minutes, D1) is a named constant here
+  - [x] `insert_code(transaction, code_hash, now)`: owner from `transaction.acting("view_codes")`, `expires_at` now plus `CODE_LIFETIME`
+  - [x] `find_code(transaction, code_hash, now)`: the code's owner, or a typed miss saying `expired` or `no_such_code` (D2's log causes)
+  - [x] `spend_code(transaction, code_hash, now) -> int | None`: reads the row again, deletes it, returns its owner when it had not expired
+  - [x] `insert_sign_in(transaction, sign_in_hash, owner_id, now, hours)`: the one insert that takes its owner as an argument and does not ask `Transaction.acting` (D5)
+  - [x] `find_sign_in(transaction, sign_in_hash, now) -> int | None`: the owner of a sign-in whose `expires_at` is after `now`. It writes nothing (D3)
+  - [x] `delete_expired_view(transaction, now)`: both tables. `sign_out_all(transaction, now) -> int`: deletes every code and sign-in and returns how many sign-ins had not expired
+  - [x] Codes and sign-ins are made and hashed as a machine's token is: `secrets.token_urlsafe(TOKEN_BYTES)`, which is URL-safe text for the link's fragment, and `hash_token` (`store/machines.py`). `TOKEN_BYTES` moves from `hub/join_exchange.py` to `store/machines.py` beside `hash_token`, so both share one definition
 
-- [ ] **2.4 Tests**
-  - [ ] `test_migration_019.py`: the schema-18 store opens at 19, every other table's rows unchanged, both new tables empty, `foreign_key_check` empty. An insert with no `owner_id` is refused by each trigger
-  - [ ] `tests/hub/test_schema_18_start.py`, modeled on `test_schema_17_start.py`: a hub on a schema-18 store starts, with a backup for version 18 under `pre-migration/`
-  - [ ] `tests/store/test_view_sign_ins.py`: a code is spent once, the second spend gets `None`; an expired code is refused and logs as `expired`, a deleted one as `no_such_code`; a sign-in past its end but not swept is refused; `delete_expired_view` keeps a row that expires a second later; `sign_out_all` returns the count of live sign-ins only; the store holds hashes only
-  - [ ] `tests/hub/test_hub_empty.py`: `seed_every_table` writes no view rows, so the test inserts one code and one sign-in with `insert_code` and `insert_sign_in`, asserts both exist, runs `hub empty --yes`, and asserts both are gone. `tests/store/seed_all.py`'s module docstring and `seed_every_table`'s, which say it fills every table that can hold rows, are rewritten to name `view_codes` and `view_sign_ins` as the two it leaves empty. `tests/hub/test_adopt.py`: a laptop's code and sign-in rows are not in the hub's store after adoption, so `find_sign_in` on the hub misses the laptop's sign-in. 7.9 tests the cookie itself
-  - [ ] Success: checks pass
+- [x] **2.4 Tests**
+  - [x] `test_migration_019.py`: the schema-18 store opens at 19, every other table's rows unchanged, both new tables empty, `foreign_key_check` empty. An insert with no `owner_id` is refused by each trigger
+  - [x] `tests/hub/test_schema_18_start.py`, modeled on `test_schema_17_start.py`: a hub on a schema-18 store starts, with a backup for version 18 under `pre-migration/`
+  - [x] `tests/store/test_view_sign_ins.py`: a code is spent once, the second spend gets `None`; an expired code is refused and logs as `expired`, a deleted one as `no_such_code`; a sign-in past its end but not swept is refused; `delete_expired_view` keeps a row that expires a second later; `sign_out_all` returns the count of live sign-ins only; the store holds hashes only
+  - [x] `tests/hub/test_hub_empty.py`: `seed_every_table` writes no view rows, so the test inserts one code and one sign-in with `insert_code` and `insert_sign_in`, asserts both exist, runs `hub empty --yes`, and asserts both are gone. `tests/store/seed_all.py`'s module docstring and `seed_every_table`'s, which say it fills every table that can hold rows, are rewritten to name `view_codes` and `view_sign_ins` as the two it leaves empty. `tests/hub/test_adopt.py`: a laptop's code and sign-in rows are not in the hub's store after adoption, so `find_sign_in` on the hub misses the laptop's sign-in. 7.9 tests the cookie itself
+  - [x] Success: checks pass
 
 **Commit**: `feat: add the store of view codes and sign-ins`
 

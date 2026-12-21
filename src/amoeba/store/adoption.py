@@ -57,6 +57,8 @@ STORE_TABLES: Final[tuple[tuple[str, TableKind], ...]] = (
     ("sessions", TableKind.HUB_EMPTIED),
     ("call_results", TableKind.HUB_EMPTIED),
     ("adoption", TableKind.HUB_EMPTIED),
+    ("view_codes", TableKind.HUB_EMPTIED),
+    ("view_sign_ins", TableKind.HUB_EMPTIED),
     ("schema_meta", TableKind.FIXED_ROW),
     ("owners", TableKind.FIXED_ROW),
     ("pm_marker", TableKind.FIXED_ROW),
@@ -101,7 +103,13 @@ SELECT_HUB_MACHINES: Final = (
     "FROM machines ORDER BY machine_id"
 )
 #: The copy's tables that describe programs on the laptop, not on the hub.
-COPY_RUNTIME_TABLES: Final = ("sessions", "machine_runs", "call_results")
+COPY_RUNTIME_TABLES: Final = (
+    "sessions",
+    "machine_runs",
+    "call_results",
+    "view_codes",
+    "view_sign_ins",
+)
 DELETE_COPY_RUNTIME: Final = tuple(
     f"DELETE FROM {name}" for name in COPY_RUNTIME_TABLES
 )

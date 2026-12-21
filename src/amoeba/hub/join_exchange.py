@@ -35,7 +35,7 @@ from amoeba.store.machine_invites import (
     read_invite,
     spend_invite,
 )
-from amoeba.store.machines import hash_token
+from amoeba.store.machines import TOKEN_BYTES, hash_token
 from amoeba.store.store import Store, Transaction
 from amoeba.wire.join_code import (
     INVITE_WRONG_TRIES_MAX,
@@ -55,9 +55,6 @@ from amoeba.wire.protocol import (
 from amoeba.wire.times import DOOR_VERSION
 
 LOGGER: Final = logging.getLogger(__name__)
-
-#: How many bytes of randomness a token carries: 256 bits.
-TOKEN_BYTES: Final = 32
 
 #: What a refused join with no key to test against is compared with, so the reply
 #: takes the same time for a name with no machine as for a machine with no code. A

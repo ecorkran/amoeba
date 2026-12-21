@@ -138,6 +138,8 @@ TABLES: Final = (
     "schema_meta",
     "sessions",
     "standing_answers",
+    "view_codes",
+    "view_sign_ins",
     "wakes",
 )
 

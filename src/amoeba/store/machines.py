@@ -27,6 +27,9 @@ from amoeba.store.vocabulary import ClosedMarkReason
 if TYPE_CHECKING:
     from amoeba.store.store import Store, Transaction
 
+#: How many bytes of randomness a token, a view code or a sign-in carries: 256 bits.
+TOKEN_BYTES: Final = 32
+
 #: The one machine standing for a local install (D12).
 LOCAL_MACHINE_NAME: Final = "local"
 

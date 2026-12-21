@@ -9,8 +9,14 @@ from pathlib import Path
 
 import pytest
 
-from amoeba.store.migrations import read_schema_version
+from amoeba.store.migrations import (
+    EXPECTED_SCHEMA_VERSION,
+    migrate,
+    read_schema_version,
+)
 from store.schema_18 import SCHEMA_EIGHTEEN, build_schema_18_store
+
+NEW_TABLES = ("view_codes", "view_sign_ins")
 
 
 @pytest.fixture
@@ -27,3 +33,44 @@ def test_the_fixture_is_a_sound_schema_18_store(
 ) -> None:
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
     assert read_schema_version(connection) == SCHEMA_EIGHTEEN
+
+
+def _tables(connection: sqlite3.Connection) -> list[str]:
+    rows = connection.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name"
+    ).fetchall()
+    return [row[0] for row in rows]
+
+
+def _rows(connection: sqlite3.Connection, table: str) -> list[tuple[object, ...]]:
+    # The table name comes from the fixture's own schema.
+    return connection.execute(f"SELECT * FROM {table} ORDER BY rowid").fetchall()  # noqa: S608
+
+
+def test_it_only_adds(connection: sqlite3.Connection) -> None:
+    kept = [name for name in _tables(connection) if name != "schema_meta"]
+    before = {table: _rows(connection, table) for table in kept}
+
+    assert migrate(connection) == EXPECTED_SCHEMA_VERSION
+
+    for table in kept:
+        assert _rows(connection, table) == before[table], table
+    for table in NEW_TABLES:
+        assert _rows(connection, table) == []
+    assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
+
+
+@pytest.mark.parametrize(
+    ("table", "hash_column"),
+    [("view_codes", "code_hash"), ("view_sign_ins", "sign_in_hash")],
+)
+def test_a_row_with_no_owner_is_refused(
+    connection: sqlite3.Connection, table: str, hash_column: str
+) -> None:
+    migrate(connection)
+
+    with pytest.raises(sqlite3.IntegrityError, match=f"{table}: owner_id"):
+        connection.execute(
+            f"INSERT INTO {table} ({hash_column}, created_at, expires_at) "  # noqa: S608
+            "VALUES ('h', 'now', 'later')"
+        )

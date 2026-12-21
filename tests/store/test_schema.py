@@ -46,6 +46,8 @@ TABLES = {
     "machine_runs",
     "adoption",
     "said_records",
+    "view_codes",
+    "view_sign_ins",
 }
 
 
