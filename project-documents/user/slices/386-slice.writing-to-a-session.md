@@ -12,7 +12,7 @@ dependencies:
 - 385
 interfaces: []
 dateCreated: 20261217
-dateUpdated: 20261217
+dateUpdated: 20261221
 status: not_started
 turns: 44
 promptTokens: 1999768
@@ -124,7 +124,7 @@ The page keeps unsent text in memory, as 383's forms do.
 ### D1 — Only the page can write to a session
 Status: decided
 
-`write_to_session` and `cancel_message` are operations with a document in and a document out, tested in process. They have no command, no MCP tool and no place in `SERVED_OPERATIONS`, so the machine door refuses them as `not_served`. They are not members of `OperationName`, because each of those has a command and a tool, and tests hold it to that. They have entries in `PAGE_CALLS` like any other write: a name, a test of the document (any, since their own request models refuse a bad one, as with 382's `session`), and that it writes. Its keys are names as text, so they need not be operations. An entry can also hold a function and whether it needs the config, and these two do. The page handler runs that function, and loads the config first when the entry says so; `write_to_session` needs it. An entry with no function runs through `run_served`, as today.
+`write_to_session` and `cancel_message` are operations with a document in and a document out, tested in process. They have no command, no MCP tool and no place in `SERVED_OPERATIONS`, so the machine door refuses them as `not_served`. They are not members of `OperationName`, because each of those has a command and a tool, and tests hold it to that. They have entries in `PAGE_CALLS` like any other write: a name, a test of the document (any, since their own request models refuse a bad one, as with 382's `session`), and that it writes. Its keys are names as text, so they need not be operations. An entry can also hold a function and whether it needs the config, and these two do. The page handler runs that function, and loads the config first when the entry says so. An entry with no function runs through `run_served`, as today.
 
 This departs from the rule that a page's operation is also a command. A command could be run by any agent with a shell, and its text would be recorded as the PM's words. The architecture now names this exception.
 
@@ -148,9 +148,11 @@ Today only the tick and the exit call carry the session's id; tool calls do not 
 
 The session headers stay as 263 (D6) has them, for the tick and the exit call only: they let the hub mark a session whose call it refuses before it reads the body. `inbox` and `reply` do not need that, and do not join `SESSION_CALLS`, so they go on updating the machine's versions.
 
-The hub shows a message to, and takes an answer from, only the session the message names, for the member and on the machine the message names. The machine is the one whose token the call came with. Anything else is `not_addressee`, whose text says that the session answers with its `reply` tool.
+Only these two calls read the key. A call without it has no session, and one whose value is not of a session id's shape is `malformed_call`.
 
-**`reply` takes one of two paths, by the id.** `ReplyRequest.id` accepts `user:<n>` beside an agent's own id, and `answer` requires `text` and takes no `commit` or `version`. After that validation, an id that starts with `user:` is handled before any request is loaded: it reads the `UserMessage`, checks the session, member and machine, then the action, then the state. Any other id goes the way it does today. `get_message` leaves out `user` rows, so no request code can read one as a request, whatever id an agent writes.
+The hub shows a message to, and takes an answer from, only the session the message names, for the member and on the machine the message names. The machine is the one whose token the call came with. Anything else is `not_addressee`, whose text says that the session answers with its `reply` tool. An id that no message has is `unknown_request`.
+
+**`reply` takes one of two paths, by the id.** `ReplyRequest.id` accepts `user:<n>` beside an agent's own id, and `answer` requires `text` and takes no `commit` or `version`. After that validation, an id that starts with `user:` is handled before any request is loaded: it reads the `UserMessage`, checks the session, member and machine, then the action, then the state. Any other id goes the way it does today. `get_message` leaves out `user` rows, so no request code can read one as a request, whatever id an agent writes. `send` takes the kinds `request` and `note` only: its `kind` is typed by the enum that gains `user`, so its model now names the two.
 
 ### D4 — When a session has ended
 Status: decided
@@ -161,13 +163,13 @@ An open message becomes undelivered when no live session has its session id and 
 
 **Expiry is worked out on reads too**, as `effective_state` does for requests: a stored open message past `expires_at` reads as `expired`, unless its session is not live, which is checked first.
 
-- **Every read and both page writes apply the undelivered rule** to a message that is stored as open, so nothing stale is shown, and "Send it again" is not refused, on a machine where nothing ticks. The rule needs `session_stale_seconds`. `status`, `list`, `needs_you`, `send` and `reply` already load the config. `inbox`, `session` and `activity` now do: each is marked `needs_config`, and its runner passes the config on.
-- **It is recorded** where a session's row is removed: the exit call, a tick that finds no member, a refresh, and `amoeba hub rm`. One statement, `close_undelivered`, runs after the row is gone, in the same transaction. It closes every open message whose session and member have no row in `sessions`, so nothing needs a list of what was pruned.
+- **Every read and both page writes apply the undelivered rule** to a message that is stored as open, so nothing stale is shown, and "Send it again" is not refused, on a machine where nothing ticks. The rule needs `session_stale_seconds`. `status`, `list`, `needs_you`, `send` and `reply` already load the config. So does `session` (382). `inbox` and `activity` now do: each is marked `needs_config`, and its runner passes the config on.
+- **It is recorded** where a session's row is removed: the exit call, a tick that finds no member, a refresh, `amoeba hub rm`, and an adoption's load, which does not carry the laptop's sessions. One statement, `close_undelivered`, runs after the row is gone, in the same transaction. It closes every open message whose session and member have no row in `sessions`, so nothing needs a list of what was pruned.
 - **A session found on another door version will never read it.** The refused tick that marks the session's row as behind also closes its open messages, by session id, in the same transaction.
 - **A refresh prunes, writes its own row, then closes.** So a session that wakes after a sleep does not close its own messages. Its push confirmation stays too, because each tick carries it.
 - **The message sweep records it as well**, by `LIVE_SESSION`, since a stale row may still be there.
 
-**The sweep and removal.** Every query on requests is limited to `kind = 'request'` and stays so. `user` rows get statements of their own in `sql_user_messages.py`, run from the same functions:
+**The sweep and removal.** Every query on requests is limited to `kind = 'request'`. `SELECT_HELD_WORK`, which today finds a held question's request by its id alone, becomes so. `user` rows get statements of their own in `sql_user_messages.py`, run from the same functions:
 
 | Function | For `user` rows, in this order | Delivery |
 |---|---|---|
@@ -200,7 +202,7 @@ This is a constant of its own, used by `inbox` only. `QUOTED_DATA_NOTICE` does n
 
 The text and the question are in both rows. The record ends at `said_keep_days`, and an undelivered message must keep both for longer.
 
-`said` with a number gives the record, from any repo. The list for a project does not, because the words were typed in no project. The server's instructions say that the number is in the message's id. `send` with `said` works with it unchanged.
+`said` with a number gives the record, from any repo. The list for a project does not, because the words were typed in no project. The server's instructions say that the number is in the message's id. `send` with `said` works with it unchanged. `SAID_NOTICE`'s first sentence now says "in a session or on Amoeba's page".
 
 Rejected: recording the session's machine and directory as if he had typed there. `said` would then say something untrue.
 
@@ -211,7 +213,7 @@ Status: decided
 
 On the page he can:
 
-- **Send it again** to a live session of the same member. He picks one, can change the text, and presses Send. This is `write_to_session` with `replaces`. In one transaction the new message is stored with a new number, and the old one becomes `cancelled` with the reason `sent again as user:<n>`. The new message and its record take the old message's question.
+- **Send it again** to a live session of the same member that is not behind, from `list sessions`, read while the form is open. He picks one, can change the text, and presses Send. This is `write_to_session` with `replaces`. In one transaction the new message is stored with a new number, and the old one becomes `cancelled` with the reason `sent again as user:<n>`. The new message and its record take the old message's question.
 - **Drop it**, with `cancel_message`.
 
 With no live session of that member the page says so and offers only Drop. The text can still be copied.
@@ -219,7 +221,9 @@ With no live session of that member the page says so and offers only Drop. The t
 ### D7 — Activity shows the message once
 Status: decided
 
-`message` is a new kind with two events, last in 384's order: `message_sent` at `created_at`, and `message_ended` at `state_changed_at`, for every state but `open`. A dropped message's second line moves up to when it was dropped, as 384 allows. `user_said` leaves out records whose source is `page`, so his message is not listed twice. A line belongs to the member the message was sent to, and to that member's programs. It happened on the session's machine, so the machine filter finds it; the architecture's list of kinds with a machine now has it.
+`message` is a new kind with two events, last in 384's order: `message_sent` at `created_at`, and `message_ended` at `state_changed_at`, for every state but `open`. A dropped message's second line moves up to when it was dropped, as 384 allows. `user_said` leaves out records whose source is `page`, so his message is not listed twice. A line belongs to the member the message was sent to, and to that member's programs. It happened on the session's machine, so the machine filter finds it, and a machine known only from a kept message is a known one; the architecture's list of kinds with a machine now has it.
+
+`message_sent` has his words as `text` and the question as `about`. `message_ended` has the agent's answer, or null, as `text` and his words as `about`, with the state, and the reason as `detail`. Its line is there once the end is recorded; until then the first line's state is the one a read works out. The record's id is `message:user:<n>`.
 
 ### D8 — The page says when it will be seen
 Status: decided
@@ -247,7 +251,7 @@ Status: decided
 |---|---|
 | `session` | A session's whole id |
 | `text` | 1 to 4,000 characters, not blank, kept as typed. Longer is refused and never cut |
-| `question` | The line shown above the box, at most 200 characters (381's limit), or null. Not with `replaces` |
+| `question` | The line shown above the box, at most 200 characters (381's limit), or null. Longer is refused and never cut. Not with `replaces` |
 | `key` | A UUID the page makes for this text (below) |
 | `replaces` | The id of an undelivered message, or null |
 
@@ -260,7 +264,7 @@ Status: decided
 | `rejected`, `not_undelivered` | `replaces` names a message that is not undelivered now, or none |
 | `rejected`, `other_member` | `replaces` was sent to another member's session |
 
-**`cancel_message`** (page only) takes `id`. It ends a message that is `open` or `undelivered`: `cancelled`, with the message. Otherwise `rejected`, with `malformed`, `no_such_message` or `not_applicable`.
+**`cancel_message`** (page only) takes `id`. It ends a message that is `open` or `undelivered`: `cancelled`, with the message. Otherwise `rejected`, with `malformed`, `no_such_message` or `not_applicable`. Every message the PM cancels, an undelivered one and one sent again included, gets a `cancelled` delivery that names its session, so a session that comes back is told.
 
 A rejection is an ordinary reply, and nothing is written. The page never repeats either call by itself (383, D4).
 
@@ -281,12 +285,12 @@ A rejection is an ordinary reply, and nothing is written. The page never repeats
 
 | Where | Change |
 |---|---|
-| `inbox` | `user_messages` (those held for this session; with `since`, those its deliveries after it concern) and `user_notice`, null when there are none |
+| `inbox` | `user_messages` (those held for this session, in every state; with `since`, those its deliveries after it concern and, as for requests, those past expiry that no sweep has recorded) and `user_notice`, null when there are none |
 | `reply` request | `id` may be `user:<n>`; the action `answer`, with `text`, at most 4,000 characters |
 | `reply` result | `user_message`, null for a request |
 | `said`, and `said` on a request or note | `source`; `session_id`, `machine` and `directory` may be null |
 | `needs_you`, `status` | The kind `undelivered_message`, and `message` on each entry: its `UserMessageView`, null for the other kinds |
-| `session` | `messages`, newest first, and `messages_more`, cut to 50 as its other lists; for an ended session too. `writing` (D8), null for an ended session |
+| `session` | `messages`, newest first, and `messages_more`, cut to 50 as its other lists; for an ended session too, also one that never reported (382 gives `no_such_session` for it), whose member and machine are then its newest message's and whose last report is null. `writing` (D8), null for an ended session |
 | `activity` | The kind and events of D7; its record is a `UserMessageView` |
 
 `answer` is the only action for a message of the user's, and only for one. Any other pairing is `not_applicable` and names the right action. The first answer wins; a second is `not_applicable`. An agent that needs more from him says so in its answer, and he writes again.
@@ -304,7 +308,7 @@ Migration `025_user_messages.sql`. The rebuilds follow the procedure of `013` an
 - `kind` accepts `user`, and `state` also accepts `answered` and `undelivered`. `from_member` and `subject` may be null.
 - A `user` row keeps his text in `body` and the answer in `result`. Its `depth` is 1, as a note's is.
 - New columns `to_session`, `to_machine` and `question`, text. The first two are not foreign keys: the message outlives the session, and may outlive the machine.
-- The table's check gains a third form. A `user` row has no sender, subject, program or parent. It has a member, a session, a machine, an expiry, a `said` number, and a state from `UserMessageState`. Requests and notes keep their forms, and have none of the new columns.
+- The table's check gains a third form. A `user` row has no sender, subject, program or parent. It has a member, a session, a machine, an expiry, a `said` number, and a state from `UserMessageState`. Requests and notes keep their forms, have none of the new columns, and are never `answered` or `undelivered`.
 - Its indexes are 006's four and 023's two. 023's index on `state_changed_at` now also covers `answered` and `undelivered`, so it serves `message_ended` too. SQLite uses it only for a query that repeats its condition, so `request_ended` and `message_ended` both take that condition from one constant, beside their kind (tried 20261217). Two are new, only for `user` rows: (`to_session`, `created_at`) for a session's messages and for closing, and a unique one on `said_entry_uuid` for the key. Both are partial, `WHERE kind = 'user'`: a request or note that names a record holds that record's `entry_uuid` too.
 
 **`said_records`** is rebuilt: `source`, checked against `SaidSource`, is `session` for every existing row. `session_id`, `machine` and `directory` may be null, and a check requires them for `session` and requires their absence for `page`. A `page` row's `entry_uuid` is the page's `key`, so a message still proves which record it names. The table's `sqlite_sequence` value is carried over, so a number is never given twice (tried on a copy of the table's shape, 20261217).
@@ -371,7 +375,7 @@ This shows what is on the page, not how it looks.
 - 380's walk of everything a sign-in is refused passes with the two new calls reached. A test finds neither name in `SERVED_OPERATIONS`, `STEP_CALLS`, the parser or the published tools.
 - A write with another site's `Origin` is refused, and the store is unchanged.
 - Migrating a store at schema 24 keeps every message, delivery and recorded word, and the next `said` number is above every number given before. 384's test that each activity source uses its index still passes.
-- 384's load case, with each ticking session also holding an open message and one page writing a message every second, keeps every tick under 2.0 seconds and every gap under 3.0 (`MAX_TICK_SECONDS` and `MAX_GAP_SECONDS`).
+- 385's load case, with each ticking session also holding an open message and one page writing a message every second, keeps every tick under 2.0 seconds and every gap under 3.0 (`MAX_TICK_SECONDS` and `MAX_GAP_SECONDS`).
 - The tests that pin what changes are updated with it:
   - `tests/store/test_vocabulary_pinning.py`: the kinds and the source. `messages.state` is checked against `RequestState` and `UserMessageState` together; `RequestState` gains nothing.
   - `tests/store/test_message_sweep.py`, `tests/operations/test_inbox.py`, `tests/operations/test_request_state_exits.py` and `tests/live/waking/test_waking_live.py`: they call `sweep` or `sweep_due`.
