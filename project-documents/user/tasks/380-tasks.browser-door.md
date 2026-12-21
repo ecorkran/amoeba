@@ -129,17 +129,17 @@ Code facts checked on 20261220 (the tasks rely on them). Source paths are under 
 
 ## 3. The config key and the sweep (D8, D9; effort 1)
 
-- [ ] **3.1 `view_sign_in_hours`**
-  - [ ] `config/user_config.py`: a required whole number from 1 to `MAX_VIEW_SIGN_IN_HOURS` (8760), beside `said_keep_days`. `config/starter_config.yaml`: 72
-  - [ ] `docs/config-contract.md`: the Keys row (a change applies to new sign-ins) and the Example. `tests/user_configs.py` and `TOP_LEVEL_KEYS` in `tests/config/test_user_config.py`
+- [x] **3.1 `view_sign_in_hours`**
+  - [x] `config/user_config.py`: a required whole number from 1 to `MAX_VIEW_SIGN_IN_HOURS` (8760), beside `said_keep_days`. `config/starter_config.yaml`: 72
+  - [x] `docs/config-contract.md`: the Keys row (a change applies to new sign-ins) and the Example. `tests/user_configs.py` and `TOP_LEVEL_KEYS` in `tests/config/test_user_config.py`
 
-- [ ] **3.2 The hub's sweep**: `hub/calls.py` `_serve` calls `delete_expired_view(scope, clock())` beside `delete_expired_said`
+- [x] **3.2 The hub's sweep**: `hub/calls.py` `_serve` calls `delete_expired_view(scope, clock())` beside `delete_expired_said`
 
-- [ ] **3.3 Tests**
-  - [ ] 0, 8761, `"72"` and 1.5 are refused, naming the key
-  - [ ] `amoeba init`, `amoeba hub init` and `add_missing_keys` each add the key to a config that lacks it and change nothing else, beside the `said_keep_days` tests
-  - [ ] A hub call after a code's and a sign-in's end deletes both rows (in-process hub, `tests/hub/call_support.py`)
-  - [ ] Success: checks pass
+- [x] **3.3 Tests**
+  - [x] 0, 8761, `"72"` and 1.5 are refused, naming the key
+  - [x] `amoeba init`, `amoeba hub init` and `add_missing_keys` each add the key to a config that lacks it and change nothing else, beside the `said_keep_days` tests
+  - [x] A hub call after a code's and a sign-in's end deletes both rows (in-process hub, `tests/hub/call_support.py`)
+  - [x] Success: checks pass
 
 **Commit**: `feat: add view_sign_in_hours and sweep expired sign-ins`
 

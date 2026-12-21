@@ -101,6 +101,19 @@ def test_add_missing_keys_adds_said_keep_days_and_nothing_else(live: Path) -> No
     assert yaml.safe_load(after)["said_keep_days"] == examples["said_keep_days"]
 
 
+def test_add_missing_keys_adds_view_sign_in_hours_and_nothing_else(live: Path) -> None:
+    _drop_key("view_sign_in_hours")
+    before = config_path().read_text(encoding="utf-8")
+    examples = update_live.example_values()
+
+    added = update_live.add_missing_keys(config_path(), examples)
+
+    assert added == ["view_sign_in_hours"]
+    after = config_path().read_text(encoding="utf-8")
+    assert after.startswith(before)
+    assert yaml.safe_load(after)["view_sign_in_hours"] == examples["view_sign_in_hours"]
+
+
 def test_a_missing_key_with_no_example_stops_before_installing(live: Path) -> None:
     _drop_key("prune_after_days")
     fake = FakeSteps()
