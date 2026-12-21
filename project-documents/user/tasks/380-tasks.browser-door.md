@@ -221,7 +221,7 @@ Code facts checked on 20261220 (the tasks rely on them). Source paths are under 
 
 - [ ] **7.3 The sign-in exchange** (`hub/view_sign_in.py`, a plain function as `handle_join`)
   - [ ] Takes the post, a read opener, a write opener, the clock and `load_config`. Order: origin; body `{"code": ...}` within `MAX_CALL_BYTES`; `find_code` on the read opener (a miss is `sign_in_refused`, its cause logged, no lock taken); load the config (a failure is `hub_error` with its text, the code not spent); open the write store, then take `CALL_ORDER`, then in one `store.write()` `spend_code` and `insert_sign_in` (D2, D5). A done reply is empty and sets the cookie
-  - [ ] Every refusal goes through `Refuser`, one log line, with no code or sign-in value
+  - [ ] Every refusal goes through `Refuser`, one log line, with no code or sign-in value. An exception from either opener or from the transaction (`LocalStoreClosedError` when the machine joined since the page loaded, `StoreBusyError`) is a reply through `Refuser.for_exception`, as `handle_join` does: `hub_error` with its message, the code not spent
 
 - [ ] **7.4 Sign-in tests** (plain-function tests of the exchange in `tests/hub/test_view_sign_in.py`, over a temporary store holding a code)
   - [ ] A good code: done, the cookie's attributes as D3; the store and the captured hub log hold no code or sign-in value
@@ -229,6 +229,7 @@ Code facts checked on 20261220 (the tasks rely on them). Source paths are under 
   - [ ] A wrong code while a thread holds `CALL_ORDER`: refused within a second (Test Case)
   - [ ] The config breaks between `view_code` and the sign-in: `hub_error` naming the key; fixed, the same code signs in (Test Case)
   - [ ] A missing or foreign `Origin`: `wrong_origin`, before the body is read
+  - [ ] The write opener raises `LocalStoreClosedError`: `hub_error` with its message, nothing raised, and the code still signs in with a working opener
   - [ ] `docs/cli-contract.md` lists the three refusal codes and when each is sent
   - [ ] Success: checks pass
 
