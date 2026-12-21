@@ -200,15 +200,15 @@ Code facts checked on 20261220 (the tasks rely on them). Source paths are under 
 
 ## 6. The two steps (D2, D8, API Contracts; effort 2)
 
-- [ ] **6.1 `operations/steps/models_view.py` and `operations/steps/view.py`**
-  - [ ] `VIEW_CODE` (`writes=True, keeps_result=False, needs_config=True`): no request fields; reply `code`, `expires_at`. The function calls `delete_expired_view`, makes a code, stores its hash with `insert_code`
-  - [ ] `VIEW_SIGN_OUT_ALL` (`writes=True, keeps_result=False, needs_config=False`): reply `signed_out`, from `sign_out_all`
-  - [ ] Both in `STEP_MODELS`, `STEP_FUNCTIONS` and `STEP_CALLS`, not in `WRITING_STEPS`. Pins: 21 steps in `tests/wire/test_protocol.py`; a document for each in `_step_documents()` of `tests/load/test_door_steps_load.py`, held to its bound
+- [x] **6.1 `operations/steps/models_view.py` and `operations/steps/view.py`**
+  - [x] `VIEW_CODE` (`writes=True, keeps_result=False, needs_config=True`): no request fields; reply `code`, `expires_at`. The function calls `delete_expired_view`, makes a code, stores its hash with `insert_code`
+  - [x] `VIEW_SIGN_OUT_ALL` (`writes=True, keeps_result=False, needs_config=False`): reply `signed_out`, from `sign_out_all`
+  - [x] Both in `STEP_MODELS`, `STEP_FUNCTIONS` and `STEP_CALLS`, not in `WRITING_STEPS`. Pins: 21 steps in `tests/wire/test_protocol.py`; a document for each in `_step_documents()` of `tests/load/test_door_steps_load.py`, held to its bound
 
-- [ ] **6.2 Tests** (`tests/operations/test_view_steps.py`, `tests/hub/test_door_steps.py`)
-  - [ ] Local: a code's hash is stored and the reply's code hashes to it; an expired row is gone after the next `view_code`; `view_sign_out_all` returns the count and leaves both tables empty
-  - [ ] Through the door: a repeated `view_code` makes a second code and `call_results` holds no code; a config that cannot load refuses `view_code` with the key's name
-  - [ ] Success: checks pass
+- [x] **6.2 Tests** (`tests/operations/test_view_steps.py`, `tests/hub/test_door_steps.py`)
+  - [x] Local: a code's hash is stored and the reply's code hashes to it; an expired row is gone after the next `view_code`; `view_sign_out_all` returns the count and leaves both tables empty
+  - [x] Through the door: a repeated `view_code` makes a second code and `call_results` holds no code; a config that cannot load refuses `view_code` with the key's name
+  - [x] Success: checks pass
 
 **Commit**: `feat: add the view_code and view_sign_out_all steps`
 
