@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Final
 
 from amoeba.store import sql_local_work, sql_machines
+from amoeba.store.callers import ActingMachine
 from amoeba.store.checkouts import delete_checkouts_on_machine
 from amoeba.store.errors import StoreError
 from amoeba.store.row_values import (
@@ -32,14 +33,6 @@ TOKEN_BYTES: Final = 32
 
 #: The one machine standing for a local install (D12).
 LOCAL_MACHINE_NAME: Final = "local"
-
-
-@dataclass(frozen=True)
-class ActingMachine:
-    """The machine a store call acts as, with its owner."""
-
-    machine_id: int
-    owner_id: int
 
 
 @dataclass(frozen=True)

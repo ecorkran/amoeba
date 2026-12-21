@@ -126,3 +126,28 @@ def open_state_store(layout: StateLayout) -> Store:
         if not ready:
             store.close()
     return store
+
+
+def open_state_store_for_reading(layout: StateLayout) -> Store:
+    """Open the local store for a page read, on a connection that cannot write (380 D4).
+
+    The guards of ``open_state_store`` run at every read, so a machine that joins a hub
+    while its loopback page is open gets the store's own message at the next read. It
+    does not act as ``local``, give old rows a machine or name members: ``amoeba view``
+    opens the store the ordinary way once, at its start, which does.
+
+    Raises:
+        LocalStoreClosedError: This machine is joined, or its store was set aside.
+        HubHomeError: This home is a hub's.
+        StoreError: The only store is a pre-228 one, or there is no store, which
+            ``amoeba view`` makes.
+    """
+    refuse_joined_or_hub_home(layout)
+    _refuse_set_aside_without_store(layout)
+    refuse_old_store(layout)
+    if not layout.store_path.exists():
+        raise StoreError(
+            f"there is no store at {layout.store_path}; `amoeba view` makes it when "
+            "it starts"
+        )
+    return Store.open_for_reading(layout.store_path)

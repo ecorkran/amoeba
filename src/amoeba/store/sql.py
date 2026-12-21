@@ -18,6 +18,10 @@ COMMIT: Final = "COMMIT"
 ROLLBACK: Final = "ROLLBACK"
 PRAGMA_JOURNAL_MODE_WAL: Final = "PRAGMA journal_mode=WAL"
 PRAGMA_FOREIGN_KEYS_ON: Final = "PRAGMA foreign_keys=ON"
+#: A reading connection (380 D4): the file opened read-write so its close folds in
+#: the log, and statements that cannot write.
+READING_URI_QUERY: Final = "?mode=rw"
+PRAGMA_QUERY_ONLY_ON: Final = "PRAGMA query_only=ON"
 #: Off only around a migration, which may rebuild a referenced table (228 D3).
 PRAGMA_FOREIGN_KEYS_OFF: Final = "PRAGMA foreign_keys=OFF"
 PRAGMA_FOREIGN_KEY_CHECK: Final = "PRAGMA foreign_key_check"

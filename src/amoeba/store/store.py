@@ -1,7 +1,9 @@
 """The store: open (creating and migrating), then short transactions (slice 222, D2).
 
 Writers are short-lived processes and rely on SQLite's busy timeout. There is no
-lock file, pid file or read-only mode; a missing store is created.
+lock file or pid file; a missing store is created. The one exception to writing is
+``Store.open_for_reading``: a connection whose statements cannot write, which never
+creates, migrates or switches the journal mode (slice 380, D4).
 """
 
 from __future__ import annotations
@@ -13,21 +15,24 @@ from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 from types import TracebackType
-from typing import TYPE_CHECKING, Final, Self
+from typing import Final, Self
 
 from amoeba.store import sql, sql_machines, sql_scope
+from amoeba.store.callers import ActingMachine, ActingOwner
 from amoeba.store.errors import (
     LocalStoreClosedError,
     NoActingMachineError,
     StoreError,
     StorePermissionError,
+    StoreSchemaError,
     store_error_for,
 )
-from amoeba.store.migrations import migrate
+from amoeba.store.migrations import (
+    EXPECTED_SCHEMA_VERSION,
+    migrate,
+    read_schema_version,
+)
 from amoeba.store.vocabulary import ClosedMarkReason
-
-if TYPE_CHECKING:
-    from amoeba.store.machines import ActingMachine
 
 logger = logging.getLogger(__name__)
 
@@ -68,25 +73,37 @@ class Transaction:
         *,
         path: Path,
         busy_timeout_seconds: float,
-        acting_machine: ActingMachine | None = None,
+        caller: ActingMachine | ActingOwner | None = None,
     ) -> None:
         self._connection = connection
         self._path = path
         self._busy_timeout_seconds = busy_timeout_seconds
-        self._acting_machine = acting_machine
+        self._caller = caller
+
+    @property
+    def caller(self) -> ActingMachine | ActingOwner | None:
+        """Who is calling: a machine, the owner with no machine, or no one set.
+        It never raises, so a read can branch on it (380 D5)."""
+        return self._caller
 
     def acting(self, table: str) -> ActingMachine:
         """The store's acting machine, for an insert into ``table``.
 
         Raises:
-            NoActingMachineError: No acting machine is set; there is no default.
+            NoActingMachineError: No acting machine is set, or the caller is the
+                owner with no machine; there is no default.
         """
-        if self._acting_machine is None:
+        if isinstance(self._caller, ActingOwner):
+            raise NoActingMachineError(
+                f"the store at {self._path} is read as the owner, who has no "
+                f"machine, so the insert into {table} cannot say whose it is"
+            )
+        if self._caller is None:
             raise NoActingMachineError(
                 f"the store at {self._path} has no acting machine set, so the "
                 f"insert into {table} cannot say whose it is"
             )
-        return self._acting_machine
+        return self._caller
 
     def execute(
         self, statement: str, parameters: Sequence[object] = ()
@@ -116,12 +133,16 @@ class Store:
         self._connection = connection
         self.path = path
         self._busy_timeout_seconds = busy_timeout_seconds
-        self._acting_machine: ActingMachine | None = None
+        self._caller: ActingMachine | ActingOwner | None = None
         self._in_call_scope = False
 
     def act_as(self, machine: ActingMachine) -> None:
         """Make ``machine`` the owner and machine of every record this store inserts."""
-        self._acting_machine = machine
+        self._caller = machine
+
+    def act_as_owner(self, owner_id: int) -> None:
+        """Make the owner, with no machine, the caller: for reads only (380 D5)."""
+        self._caller = ActingOwner(owner_id=owner_id)
 
     @classmethod
     def open(
@@ -161,6 +182,53 @@ class Store:
             raise
         except sqlite3.Error as error:
             logger.exception("cannot open store at %s", path)
+            connection.close()
+            raise store_error_for(
+                error, path=path, busy_timeout_seconds=busy_timeout_seconds
+            ) from error
+        return cls(connection, path=path, busy_timeout_seconds=busy_timeout_seconds)
+
+    @classmethod
+    def open_for_reading(
+        cls, path: Path, *, busy_timeout_seconds: float = BUSY_TIMEOUT_SECONDS
+    ) -> Self:
+        """Open an existing store on a connection whose statements cannot write.
+
+        ``mode=rw`` with ``query_only`` and not ``mode=ro``: a ``mode=ro`` reader that
+        closes last leaves the write-ahead log beside the store, and ``query_only``
+        folds it in (380 D4). Never creates, migrates or sets the journal mode.
+
+        Raises:
+            StorePermissionError: There is no file at ``path``, or it cannot be used.
+            StoreCorruptError: The file is not a SQLite database.
+            StoreBusyError: Another writer held the lock past the timeout.
+            StoreSchemaError: The store's schema is not the one this code expects.
+        """
+        uri = f"{path.absolute().as_uri()}{sql.READING_URI_QUERY}"
+        try:
+            connection = sqlite3.connect(
+                uri, uri=True, timeout=busy_timeout_seconds, isolation_level=None
+            )
+        except sqlite3.Error as error:
+            logger.exception("cannot open store at %s for reading", path)
+            raise store_error_for(
+                error, path=path, busy_timeout_seconds=busy_timeout_seconds
+            ) from error
+        try:
+            connection.execute(sql.PRAGMA_QUERY_ONLY_ON)
+            connection.execute(sql.PRAGMA_FOREIGN_KEYS_ON)
+            version = read_schema_version(connection)
+            if version != EXPECTED_SCHEMA_VERSION:
+                raise StoreSchemaError(
+                    f"the store at {path} is at schema {version} and this amoeba "
+                    f"reads {EXPECTED_SCHEMA_VERSION}, so it cannot be read here"
+                )
+        except StoreError:
+            logger.exception("cannot read the store at %s", path)
+            connection.close()
+            raise
+        except sqlite3.Error as error:
+            logger.exception("cannot read the store at %s", path)
             connection.close()
             raise store_error_for(
                 error, path=path, busy_timeout_seconds=busy_timeout_seconds
@@ -220,7 +288,7 @@ class Store:
             self._connection,
             path=self.path,
             busy_timeout_seconds=self._busy_timeout_seconds,
-            acting_machine=self._acting_machine,
+            caller=self._caller,
         )
 
     @contextmanager

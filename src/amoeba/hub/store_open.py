@@ -74,17 +74,9 @@ def open_hub_store(layout: StateLayout, *, create: bool = False) -> Store:
         HubStoreMissingError: There is no store file and ``create`` is false; raised
             before ``Store.open`` and before any directory is made.
     """
-    if layout.client_file.exists():
-        raise LocalStoreClosedError(
-            f"this home holds a client file ({layout.client_file}), so it is a "
-            "client's and has no hub store. Run `amoeba leave` to go back to a "
-            "local store"
-        )
-    if not create and not layout.store_path.exists():
-        raise HubStoreMissingError(
-            f"the hub has no store at {layout.store_path}; `amoeba hub serve` makes "
-            "one on a first start"
-        )
+    _refuse_client_home(layout)
+    if not create:
+        _refuse_missing_store(layout)
     store = Store.open(layout.store_path)
     named = False
     try:
@@ -95,3 +87,37 @@ def open_hub_store(layout: StateLayout, *, create: bool = False) -> Store:
         if not named:
             store.close()
     return store
+
+
+def _refuse_client_home(layout: StateLayout) -> None:
+    if layout.client_file.exists():
+        raise LocalStoreClosedError(
+            f"this home holds a client file ({layout.client_file}), so it is a "
+            "client's and has no hub store. Run `amoeba leave` to go back to a "
+            "local store"
+        )
+
+
+def _refuse_missing_store(layout: StateLayout) -> None:
+    if not layout.store_path.exists():
+        raise HubStoreMissingError(
+            f"the hub has no store at {layout.store_path}; `amoeba hub serve` makes "
+            "one on a first start"
+        )
+
+
+def open_hub_store_for_reading(layout: StateLayout) -> Store:
+    """Open the hub's store for a page read: the guards of ``open_hub_store``, then a
+    connection that cannot write (380 D4).
+
+    It does not call ``name_by_id``, which writes when a member has no name; the hub's
+    start has already done that.
+
+    Raises:
+        LocalStoreClosedError: The home holds a client file.
+        HubStoreMissingError: There is no store file.
+        StoreSchemaError: The store's schema is not the one this code expects.
+    """
+    _refuse_client_home(layout)
+    _refuse_missing_store(layout)
+    return Store.open_for_reading(layout.store_path)

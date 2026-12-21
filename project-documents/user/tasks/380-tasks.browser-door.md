@@ -145,30 +145,31 @@ Code facts checked on 20261220 (the tasks rely on them). Source paths are under 
 
 ## 4. Reading as the owner (D4, D5; effort 3)
 
-- [ ] **4.1 `Store.open_for_reading(path)`** (`store/store.py`)
-  - [ ] Opens `path.absolute().as_uri()` plus `?mode=rw` as a URI, as `refuse_unless_a_ready_hub` builds its URI, with `PRAGMA query_only=ON` and foreign keys on. Never creates, migrates or sets the journal mode. Raises `StoreSchemaError` when `read_schema_version` is not `EXPECTED_SCHEMA_VERSION`, and the existing typed errors for a missing or unreadable file. The module docstring's "no read-only mode" sentence changes to say what this is
-  - [ ] `tests/test_store_opened_only_by_openers.py`: the scan matches `open_for_reading` too, with a case for it; the two openers stay the only callers
+- [x] **4.1 `Store.open_for_reading(path)`** (`store/store.py`)
+  - [x] Opens `path.absolute().as_uri()` plus `?mode=rw` as a URI, as `refuse_unless_a_ready_hub` builds its URI, with `PRAGMA query_only=ON` and foreign keys on. Never creates, migrates or sets the journal mode. Raises `StoreSchemaError` when `read_schema_version` is not `EXPECTED_SCHEMA_VERSION`, and the existing typed errors for a missing or unreadable file. The module docstring's "no read-only mode" sentence changes to say what this is
+  - [x] `tests/test_store_opened_only_by_openers.py`: the scan matches `open_for_reading` too, with a case for it; the two openers stay the only callers
 
-- [ ] **4.2 The owner as a caller**
-  - [ ] `store/machines.py`: `ActingOwner` (frozen, `owner_id`). `Store.act_as_owner(owner_id)` beside `act_as`; the store holds one caller, `ActingMachine | ActingOwner | None`
-  - [ ] `Transaction.caller` returns it and never raises. `Transaction.acting` raises `NoActingMachineError` for an owner as for none, its message saying the caller is the owner with no machine
-  - [ ] Callers of `Transaction(...)` and `_acting_machine` change mechanically
+- [x] **4.2 The owner as a caller**
+  - Decided: `ActingMachine` and `ActingOwner` live in `store/callers.py`, not `store/machines.py`, because `store.store` needs them at runtime and `store.machines` imports `store.store` (a cycle); the tests import `ActingOwner` from `store.callers`. The one switch scan (`tests/test_one_switch_rules.py`) lists `_refuse_client_home`, which `open_hub_store` and the reading opener now share.
+  - [x] `store/machines.py`: `ActingOwner` (frozen, `owner_id`). `Store.act_as_owner(owner_id)` beside `act_as`; the store holds one caller, `ActingMachine | ActingOwner | None`
+  - [x] `Transaction.caller` returns it and never raises. `Transaction.acting` raises `NoActingMachineError` for an owner as for none, its message saying the caller is the owner with no machine
+  - [x] Callers of `Transaction(...)` and `_acting_machine` change mechanically
 
-- [ ] **4.3 The two read openers**
-  - [ ] `open_hub_store_for_reading(layout)` in `hub/store_open.py`: the client-file guard and the missing-store guard of `open_hub_store`, then `Store.open_for_reading`. No `name_by_id`
-  - [ ] `open_state_store_for_reading(layout)` in `operations/local_store.py`: `refuse_joined_or_hub_home`, `_refuse_set_aside_without_store`, `refuse_old_store`, then `Store.open_for_reading`. No `act_as_local`, no `give_old_rows_the_machine`, no `name_members`. A missing store raises a `StoreError` saying `amoeba view` makes it
+- [x] **4.3 The two read openers**
+  - [x] `open_hub_store_for_reading(layout)` in `hub/store_open.py`: the client-file guard and the missing-store guard of `open_hub_store`, then `Store.open_for_reading`. No `name_by_id`
+  - [x] `open_state_store_for_reading(layout)` in `operations/local_store.py`: `refuse_joined_or_hub_home`, `_refuse_set_aside_without_store`, `refuse_old_store`, then `Store.open_for_reading`. No `act_as_local`, no `give_old_rows_the_machine`, no `name_members`. A missing store raises a `StoreError` saying `amoeba view` makes it
 
-- [ ] **4.4 `read_machines` for the owner** (`operations/status_machines.py`)
-  - [ ] Branches on `transaction.caller`: an `ActingMachine` is today's path; an `ActingOwner` lists every machine with a token plus `local` when the store has a machine of that name, with `calling` false on every row; `None` raises `NoActingMachineError` as today
+- [x] **4.4 `read_machines` for the owner** (`operations/status_machines.py`)
+  - [x] Branches on `transaction.caller`: an `ActingMachine` is today's path; an `ActingOwner` lists every machine with a token plus `local` when the store has a machine of that name, with `calling` false on every row; `None` raises `NoActingMachineError` as today
 
-- [ ] **4.5 Tests** (`tests/store/test_open_for_reading.py`, `tests/operations/test_read_as_owner.py`)
-  - [ ] An `INSERT` on the reading connection is refused; a missing file is not created; a store at schema 18 raises `StoreSchemaError`
-  - [ ] A read completes while another connection holds `BEGIN IMMEDIATE` (Technical Requirements)
-  - [ ] A reading connection that closes last leaves no `-wal` file beside the store (Test Case; the same check as D4's of 20261217)
-  - [ ] A hub store with an unnamed member: a read through `open_hub_store_for_reading` answers with `name_by_id` patched to raise, and after the connection closes the store file's bytes and every row are unchanged (Test Case)
-  - [ ] `open_state_store_for_reading` refuses a joined home with the client-file message, a hub home, and a set-aside store (Test Case: the machine joins while its loopback page is open)
-  - [ ] `read_machines`: on a hub store with an owner caller, every machine with a token and none `calling`; on a local store, `local`; with no caller set, it raises (Test Case). `acting_machine_name` raises for an owner
-  - [ ] Success: checks pass
+- [x] **4.5 Tests** (`tests/store/test_open_for_reading.py`, `tests/operations/test_read_as_owner.py`)
+  - [x] An `INSERT` on the reading connection is refused; a missing file is not created; a store at schema 18 raises `StoreSchemaError`
+  - [x] A read completes while another connection holds `BEGIN IMMEDIATE` (Technical Requirements)
+  - [x] A reading connection that closes last leaves no `-wal` file beside the store (Test Case; the same check as D4's of 20261217)
+  - [x] A hub store with an unnamed member: a read through `open_hub_store_for_reading` answers with `name_by_id` patched to raise, and after the connection closes the store file's bytes and every row are unchanged (Test Case)
+  - [x] `open_state_store_for_reading` refuses a joined home with the client-file message, a hub home, and a set-aside store (Test Case: the machine joins while its loopback page is open)
+  - [x] `read_machines`: on a hub store with an owner caller, every machine with a token and none `calling`; on a local store, `local`; with no caller set, it raises (Test Case). `acting_machine_name` raises for an owner
+  - [x] Success: checks pass
 
 **Commit**: `feat: read the store as the owner on a connection that cannot write`
 
