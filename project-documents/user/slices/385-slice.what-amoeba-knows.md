@@ -10,7 +10,7 @@ dependencies:
 - 384
 interfaces: []
 dateCreated: 20261217
-dateUpdated: 20261217
+dateUpdated: 20261221
 status: not_started
 turns: 36
 promptTokens: 2010291
@@ -94,7 +94,7 @@ Excluded:
 | Report command | `cli/report_machine_command.py` | Beside the runs: ask, read, send (D3) |
 | Read | `operations/list_rules.py`, `operations/list_view.py`, `operations/served.py`, `operations/served_types.py`, `wiring_results.py` | The subject `rules` and its result, `RulesView`, in `ListOutcome`, `_LIST_VIEWS`, `ServedResult` and `OperationResult` (D1) |
 | Owner | `operations/list_registry.py`, `store/wakes.py` | `members_view` with no calling machine (D6) |
-| Page calls | `operations/page_calls.py` | `list` for `members`, `standing` and `rules`. `programs` is there from 384 and `machines` from 380 |
+| Page calls | `operations/page_calls.py` | `list` for `members`, `standing` and `rules`, and `all` for `programs`, which 384 serves without it. `machines` is there from 380 |
 | Text | `cli/render/rules.py`, `cli/render/dispatch.py` | The table of `list rules` |
 | Failure text | `upstream/git_read.py` | `stderr_head` holds stderr only (D4) |
 | Page | `page/src/known/` | The part |
@@ -146,7 +146,7 @@ Three things follow, and the page says the first:
 
 A file's size, `chars`, is the length of its whole text as read (`len(SourceFile.text)`), in characters. The list gives no total: an answering run counts a section repeated in a second file once, and adds the plan and concept files, so a sum here would not be what it compares with `passages_max_chars`.
 
-Checkouts are read one after another. All of them share 60 seconds, one named constant. Both functions run every `cf` and `git` call through the `run` they are given, so the gather gives them one that lowers each call's timeout to what is left of the 60 seconds, and times out at once when nothing is. Neither signature changes. The checkout being read then is reported with the call that timed out as its reason, and those after it as not read.
+Checkouts are read one after another. All of them share 60 seconds, one named constant. Both functions run every `cf` and `git` call through the `run` they are given, so the gather gives them one that lowers each call's timeout to what is left of the 60 seconds, and times out at once when nothing is. Neither signature changes. The checkout being read then is reported with that and the call that timed out as its reason, and those after it as not read.
 
 ### D3 — The rules go in a step of their own, beside the runs
 Status: decided
@@ -175,7 +175,7 @@ The report is stored as the document it arrived as, as `machine_runs` stores its
 
 Inside, each checkout is named by its id, which is never used twice. `list rules` starts from the checkouts registered now and looks each one up in its own machine's report. So nothing has to be cleaned up when a checkout is removed, and a machine cannot report on another's.
 
-The document is limited to 512 KB. Checkouts are added in order, and one that does not fit is sent with no files and that as its reason.
+The document is limited to 512 KiB. Checkouts are added in order, and one that does not fit is sent with no files and that as its reason.
 
 In `STORE_TABLES` it is `HUB_EMPTIED`, because it describes checkouts and they are emptied. It is also in `COPY_RUNTIME_TABLES`, beside `machine_runs`, so an adoption does not carry it over.
 
@@ -206,7 +206,7 @@ Both steps and the subject are new calls, and no existing result changes its sha
 | `rules_to_read` | none | `passages_max_chars`, and `checkouts`: each `checkout_id`, `path`, `cf_project_id`, `entries`, `optional` | no | yes |
 | `machine_rules` | `claim_id`, and `checkouts`, as below | `stored` or `superseded` | yes, no kept result | no |
 
-Each checkout in `machine_rules` has `checkout_id`, `target`, `commit`, `files` and `problem`. `target` is null when it could not be read, and `commit` whenever there is a `problem`. A file has `path`, `chars` and `changed_at`. `changed_at` is `git`'s time and not the hub's, so it travels as text. An existing test keeps fields of a date or time type out of every step's request. A text that is not a time with an offset is not of the document's shape (D5). `machine_rules` is not in `WRITING_STEPS`, because a repeat is `superseded`, which is harmless.
+Each checkout in `machine_rules` has `checkout_id`, `target`, `commit`, `files` and `problem`. `target` is null when it could not be read, and `commit` is null whenever there is a `problem`. A file has `path`, `chars` and `changed_at`. `changed_at` is `git`'s time and not the hub's, so it travels as text. An existing test keeps fields of a date or time type out of every step's request. A text that is not a time with an offset is not of the document's shape (D5). `machine_rules` is not in `WRITING_STEPS`, because a repeat is `superseded`, which is harmless.
 
 **`amoeba list rules [--program ID] [-j]`.** The alias is `rule`. Rows are in the order of `list members`, then by when the checkout was added.
 
@@ -215,7 +215,7 @@ Each checkout in `machine_rules` has `checkout_id`, `target`, `commit`, `files` 
 | `state` | Below |
 | `checkout_id`, `machine`, `path` | The checkout; null for a member with none |
 | `member_id`, `member_name` | Its member |
-| `reported_at` | When the hub stored the report this is from; null when the checkout is in none |
+| `reported_at` | When the hub stored the report this is from; null for `no_checkout` and `not_reported` |
 | `target`, `commit` | The branch and commit read; null when not known |
 | `files` | Each `path`, `chars` and `changed_at`, in the order they are read |
 | `problem` | Why there is no list; null otherwise |
@@ -226,7 +226,7 @@ The first row that fits gives the state:
 |---|---|---|
 | `no_checkout` | The member has no checkout | `no checkout on any machine` |
 | `no_rules` | The member is set to read no rules | `reads no rules` |
-| `not_reported` | The checkout is in no report | `not reported yet` |
+| `not_reported` | The checkout is in no report, or its report has neither files nor a reason: its member read no rules then and does now | `not reported yet` |
 | `unreadable` | `problem` is set | The reason |
 | `listed` | There are files | — |
 
@@ -282,7 +282,7 @@ The fixture set `full` gains a row of every `state` and a machine that is behind
 
 ### Consumes from Other Slices
 
-- 383's `amoeba report-machine` and its claim. `claim_work` also sets `rules_claim_id` where it sets `report_claim_id` and `report_claimed_at`, and `work_waiting` finds the report due for one more reason (D3). If the command never runs on a machine, the checkouts there stay "Not reported yet".
+- 383's `amoeba report-machine` and its claim. `claim_report`, which `claim_work` calls, also sets `rules_claim_id` where it sets `report_claim_id` and `report_claimed_at`, and `work_waiting` finds the report due for one more reason (D3). If the command never runs on a machine, the checkouts there stay "Not reported yet".
 - 380's owner as a caller. `list members` is one more read that asks who is calling.
 
 ## Success Criteria
@@ -301,14 +301,14 @@ The fixture set `full` gains a row of every `state` and a machine that is behind
 - No rules text leaves the machine. A test puts a marker string in a rules file, in an imported one and in one whose read fails after printing part of it. It finds the marker in no step request, in no row of the store and in no file the command wrote. A line that names a missing import leaves only the import's own word.
 - The page's reads write nothing: they run on 380's read-only connection.
 - Migrating a store at schema 23 changes no row.
-- 383's load case, with each page also making this part's five reads every second and two machines' rules reports stored at the 512 KB limit, keeps every tick under 2.0 seconds and every gap under 3.0 (`MAX_TICK_SECONDS` and `MAX_GAP_SECONDS`).
+- 383's load case, with each page also making this part's five reads every second and two machines' rules reports stored at the 512 KiB limit, keeps every tick under 2.0 seconds and every gap under 3.0 (`MAX_TICK_SECONDS` and `MAX_GAP_SECONDS`).
 - `DOOR_VERSION` stays 9, and the documents of `list`'s other subjects do not change for a machine.
 - The tests that pin what this slice adds to are updated with it:
   - `tests/wire/test_protocol.py`: the number of steps.
   - `tests/store/test_store_tables.py`, `tests/test_contract_docs.py`, `tests/store/test_schema.py`, `tests/store/test_schema_holds_no_mirrored_state.py` and `tests/store/seed_all.py`: the table and the column. In `COLUMN_REASONS` and the store contract, the columns of `machine_rules` are `presence`, as `machine_runs`' are, and `machines.rules_claim_id` is `ownership`.
   - `tests/laptop_home.py`, `tests/hub/test_adopt.py` and `tests/hub/test_adoption_load.py`: the tables an adoption leaves behind.
   - `tests/operations/test_list_view.py`: the subject and its alias.
-  - 380's walk of everything a sign-in is refused: `list` for `members`, `standing` and `rules` is now reached.
+  - 380's walk of everything a sign-in is refused: `list` for `members`, `standing` and `rules`, and for `programs` with `all`, is now reached.
   - `tests/load/test_door_steps_load.py`: it requires a timing for every step, so it times both new ones.
   - `tests/operations/work_support.py` and `tests/hub/test_session_calls.py`: 383's rigs store a fresh report so that none is due, and now store fresh rules too.
   - 383's tests of `amoeba report-machine`: the two calls beside the runs, and the time they may take.
@@ -341,7 +341,7 @@ A draft, to be refined in Phase 6. `list rules` and this part of the page do not
    printf '# Rules\n\nKeep it small.\n\n@rules/style.md\n' > CLAUDE.md
    printf '# Style\n\nShort names.\n' > rules/style.md
    git add -A && git commit -qm "chore: start"
-   cd "$FIXTURE/known-app" && git add -A && git commit -qm "chore: start"
+   cd "$FIXTURE/known-app" && git add -A && git commit -q --allow-empty -m "chore: start"
    amo add --program two --rules RULES.md
    (cd "$FIXTURE/known-lib" && amo add --program one)
    amo add --program one --depends-on known-lib
@@ -400,7 +400,7 @@ A draft, to be refined in Phase 6. `list rules` and this part of the page do not
 - A rules file the member names imports a file that is not there: the reason names the import and the file it is in.
 - The rules are longer than the hub's `passages_max_chars`: the reason an answering run gives, with the limit.
 - Neither default file is in the repo: the reason names the entries tried.
-- A member set to read no rules: `no_rules`, before its first report too.
+- A member set to read no rules: `no_rules`, before its first report too. Given rules later: `not_reported` until the next report.
 - A checkout whose directory is gone: its reason, and the other checkouts are listed.
 - A repo with no commit, or without its target branch: its reason.
 - A checkout whose integration branch is `dev/erik`: the files at that branch, and its name.
@@ -411,14 +411,14 @@ A draft, to be refined in Phase 6. `list rules` and this part of the page do not
 - A command whose claim was replaced sends its rules last: `superseded`, and the newer rules stay.
 - `status` stores the runs while the command reads the rules: the rules are stored.
 - The hub does not answer while the rules are sent: the last report stays, the failure is in the output file, and a report is due again one interval after the claim.
-- A rules document over 512 KB, or with a `changed_at` that has no offset: `malformed_call`, the last report stays, and the refusal is in the output file.
+- A rules document over 512 KiB, or with a `changed_at` that has no offset: `malformed_call`, the last report stays, and the refusal is in the output file.
 - A hub that does not know `rules_to_read`: the runs are stored, and the refusal is in the command's output file.
 - `AGENTS.md` repeats `CLAUDE.md`: both are listed, each with the `chars` of its whole text.
 - A checkout is added after the report: "Not reported yet". One is removed: its row goes at once.
 - A machine reports an id that is not its own checkout: that row never shows it.
 - A stored report that cannot be read: each checkout on that machine has that as its reason, and the other machines' show.
 - A removed member: none of its checkouts are listed, and they are not in `rules_to_read`.
-- `list rules --all`: `malformed`. An unknown program: `unknown_program`.
+- `list rules` with `all`: `malformed`, and `--all` a usage error, exit 2. An unknown program: `unknown_program`.
 - `list members` from the page, for a member with a wake command on two machines: `wake_command` is null on the member and in every entry of `checkouts`, and the reply holds neither command. From a machine: as before.
 - A machine with no checkouts: an empty report is stored.
 - `amoeba hub rm` on a machine: its checkouts and its report are gone.
