@@ -378,6 +378,15 @@ SESSION_DIRECTORY_MAX_LENGTH: Final = 4096
 #: (one text for ``machines``, ``status`` and a refused call).
 UPGRADE_COMMAND: Final = "uv tool install --upgrade amoeba-ai"
 AHEAD_OF_THE_HUB: Final = "ahead of the hub"
+#: The advice when the hub is the older side; one wording for a refused call, the
+#: machines table and ``HUB_OLDER_MESSAGE``.
+UPGRADE_THE_HUB: Final = "The hub is the one to upgrade"
+#: What ``list sessions`` adds to a hub's rejection of the subject: only a hub older
+#: than this machine rejects it (380 D7).
+HUB_OLDER_MESSAGE: Final = (
+    f"The hub is older than this machine and does not know this request. "
+    f"{UPGRADE_THE_HUB}: {UPGRADE_COMMAND}"
+)
 
 
 def is_session_directory(text: str) -> bool:

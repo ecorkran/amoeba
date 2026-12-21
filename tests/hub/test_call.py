@@ -15,7 +15,6 @@ import pytest
 from amoeba.client import call as call_module
 from amoeba.client.call import (
     NO_HUB_DOOR_VERSION,
-    UPGRADE_THE_HUB,
     UPGRADE_THIS_CLIENT,
     call,
 )
@@ -28,7 +27,12 @@ from amoeba.client.errors import (
 from amoeba.hub.calls import DoorHooks
 from amoeba.hub.certificate import make_certificate
 from amoeba.store.machine_invites import read_invite
-from amoeba.wire.protocol import HEADER_DOOR_VERSION, UPGRADE_COMMAND, RefusalCode
+from amoeba.wire.protocol import (
+    HEADER_DOOR_VERSION,
+    UPGRADE_COMMAND,
+    UPGRADE_THE_HUB,
+    RefusalCode,
+)
 from amoeba.wire.times import DOOR_VERSION, DoorTimes
 from hub.call_support import ALPHA_TOKEN
 from hub.in_process_hub import InProcessHub

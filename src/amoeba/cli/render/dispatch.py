@@ -22,6 +22,7 @@ from amoeba.cli.render.registry import (
 )
 from amoeba.cli.render.releases import render_changes, render_report_release
 from amoeba.cli.render.said import render_said
+from amoeba.cli.render.sessions import render_sessions
 from amoeba.cli.render.simple import (
     render_answer,
     render_decisions,
@@ -43,6 +44,7 @@ from amoeba.operations.list_registry import (
     ProgramsView,
     StandingView,
 )
+from amoeba.operations.list_sessions import SessionsView
 from amoeba.operations.list_view import DefaultListView
 from amoeba.operations.mark_read import MarkReadResult
 from amoeba.operations.message_results import (
@@ -100,6 +102,8 @@ def render_result(
             return render_standing_view(result, show_all=show_all, paint=paint)
         case MachinesView():
             return render_machines(result, now=now, paint=paint)
+        case SessionsView():
+            return render_sessions(result, now=now, paint=paint)
         case AnswerResult():
             return render_answer(result)
         case DecisionsResult():

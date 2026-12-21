@@ -40,6 +40,7 @@ from amoeba.wire.protocol import (
     HEADER_SESSION_PROJECT,
     UNKNOWN_ADVICE,
     UPGRADE_COMMAND,
+    UPGRADE_THE_HUB,
     WRITING_CALLS,
     WRITING_STEPS,
     DoneReply,
@@ -57,7 +58,6 @@ JSON_TYPE: Final = "application/json"
 MACHINE_PLACEHOLDER: Final = "<machine>"
 #: What a door-version refusal says, by the side that is behind (269 D6).
 UPGRADE_THIS_CLIENT: Final = f"Upgrade this client: `{UPGRADE_COMMAND}`"
-UPGRADE_THE_HUB: Final = "The hub is the one to upgrade"
 NO_HUB_DOOR_VERSION: Final = "sent no usable door version"
 
 

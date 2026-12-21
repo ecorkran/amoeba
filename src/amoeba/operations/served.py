@@ -38,6 +38,7 @@ from amoeba.operations.list_registry import (
     ProgramsView,
     StandingView,
 )
+from amoeba.operations.list_sessions import SessionsView
 from amoeba.operations.list_view import DefaultListView, ListRequest, ListSubject
 from amoeba.operations.mark_read import MarkReadResult
 from amoeba.operations.message_results import (
@@ -47,6 +48,7 @@ from amoeba.operations.message_results import (
     SendResult,
 )
 from amoeba.operations.names import OperationName
+from amoeba.operations.reject_codes import RejectCode
 from amoeba.operations.report_release_models import ReportReleaseResult
 from amoeba.operations.retract import RetractResult
 from amoeba.operations.runs_document import RUNS_KEY, parse_runs
@@ -95,6 +97,7 @@ from amoeba.operations.standing_models import StandingResult, WithdrawResult
 from amoeba.operations.status import StatusOutcome, StatusResult
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import Door
+from amoeba.wire.protocol import HUB_OLDER_MESSAGE
 
 
 @dataclass(frozen=True)
@@ -260,6 +263,7 @@ _LIST_VIEWS: Final[dict[ListSubject, type[ServedResult]]] = {
     ListSubject.DEPENDENCIES: DependenciesView,
     ListSubject.STANDING: StandingView,
     ListSubject.MACHINES: MachinesView,
+    ListSubject.SESSIONS: SessionsView,
 }
 
 
@@ -267,10 +271,28 @@ def _list_result(document: dict[str, object], request: object) -> ServedResult:
     """A rejected ``list`` is a rejected ``status`` result, whatever was asked (and the
     request may be what was rejected); any other reply follows the request's subject."""
     if document.get("outcome") == StatusOutcome.REJECTED:
-        return StatusResult.model_validate(document)
+        return _list_rejection(document, request)
     subject = ListRequest.model_validate(request).subject
     view = DefaultListView if subject is None else _LIST_VIEWS[subject]
     return TypeAdapter(view).validate_python(document)
+
+
+def _list_rejection(document: dict[str, object], request: object) -> StatusResult:
+    """The rejection, with ``HUB_OLDER_MESSAGE`` after the hub's own problems when
+    the request was a plain ``sessions``: a hub of this release never rejects that
+    (``all`` and ``program`` are the caller's mistakes), so an older hub did."""
+    rejected = StatusResult.model_validate(document)
+    if rejected.rejection is not RejectCode.MALFORMED:
+        return rejected
+    try:
+        asked = ListRequest.model_validate(request)
+    except ValueError:
+        # A request that does not parse is the caller's mistake, not an older hub's.
+        return rejected
+    if asked != ListRequest(subject=ListSubject.SESSIONS):
+        return rejected
+    problems = (*rejected.problems, HUB_OLDER_MESSAGE)
+    return rejected.model_copy(update={"problems": problems})
 
 
 def result_document(result: object) -> dict[str, object]:

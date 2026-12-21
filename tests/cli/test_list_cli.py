@@ -13,7 +13,9 @@ from fake_sq import FakeListing, recorded_listing, recorded_warning
 from amoeba.cli.exit_codes import EXIT_OK, EXIT_USAGE
 from amoeba.cli.main import main
 from amoeba.cli.render.registry import NO_PROGRAMS
+from amoeba.cli.render.sessions import NO_LIVE_SESSIONS
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
+from amoeba.wire.times import DOOR_VERSION
 from cli.cli_support import (
     PROJECT_ID,
     PROJECT_NAME,
@@ -246,7 +248,7 @@ def test_all_with_programs_is_accepted_and_with_members_is_a_usage_error(
 
     assert accepted.returncode == EXIT_OK, accepted.stderr
     assert accepted.stdout == NO_PROGRAMS + "\n"
-    for subject in ("members", "dependencies", "member", "dependency"):
+    for subject in ("members", "dependencies", "member", "dependency", "sessions"):
         with pytest.raises(SystemExit) as raised:
             main(["list", subject, "--all"])
         assert raised.value.code == EXIT_USAGE
@@ -342,3 +344,24 @@ def test_list_standing_with_none_says_so(tmp_path: Path) -> None:
     listed = run_amoeba(tmp_path, "list", "standing")
 
     assert (listed.returncode, listed.stdout) == (EXIT_OK, "No standing answers.\n")
+
+
+def test_list_sessions_with_none_says_so_and_json_is_the_view(tmp_path: Path) -> None:
+    _registered(tmp_path)
+
+    text = run_amoeba(tmp_path, "list", "sessions")
+    json_view = run_amoeba(tmp_path, "list", "session", as_json=True)
+
+    assert (text.returncode, text.stdout) == (EXIT_OK, NO_LIVE_SESSIONS + "\n")
+    assert result_of(json_view) == {
+        "hub_door_version": DOOR_VERSION,
+        "sessions": [],
+    }
+
+
+def test_list_sessions_takes_no_program(tmp_path: Path) -> None:
+    _registered(tmp_path)
+
+    refused = run_amoeba(tmp_path, "list", "sessions", "--program", PROJECT_NAME)
+
+    assert "rejected: malformed" in refused.stdout + refused.stderr

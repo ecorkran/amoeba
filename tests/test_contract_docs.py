@@ -41,6 +41,7 @@ from amoeba.operations.list_registry import (
     MemberRow,
     ProgramRow,
 )
+from amoeba.operations.list_sessions import SessionRow, SessionsView
 from amoeba.operations.list_view import DefaultListView, ListRequest, SettledEntry
 from amoeba.operations.local_store import LAST_RELEASE_THAT_MOVES_STATE
 from amoeba.operations.mark_read import MarkReadOutcome
@@ -329,6 +330,7 @@ def test_the_cli_contract_gives_each_registered_view_its_fields_in_order() -> No
         ],
         "**`members`**": list(MemberRow.model_fields),
         "**`dependencies`**": list(DependencyRow.model_fields),
+        "**`sessions`**": [*SessionsView.model_fields, *SessionRow.model_fields],
     }
 
     for anchor, fields in views.items():

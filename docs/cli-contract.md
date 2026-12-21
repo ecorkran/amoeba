@@ -321,8 +321,8 @@ amoeba list [SUBJECT] [--all] [--program ID] [-j]
 ```
 
 The members in scope, or what is registered. `SUBJECT` is `programs`, `members` or
-`dependencies` (the singular forms work too), `standing`, or `machines` (or `machine`);
-with none it is the default view. The MCP `list` tool takes the same as `subject`, `all` and `program`, plus
+`dependencies` (the singular forms work too), `standing`, `machines` (or `machine`), or
+`sessions` (or `session`); with none it is the default view. The MCP `list` tool takes the same as `subject`, `all` and `program`, plus
 `directory`. What needs the PM, runs, sessions, requests and waking are in `status`.
 
 **The default view** (slice 269) is the members in scope. The scope is `status`'s:
@@ -402,7 +402,21 @@ on the hub has those. The table is `Machine` (the calling one ends `(this one)`)
 `Version` (marked `behind` or `ahead` as in `status`, with the same advice under it) and
 `Last call`. `--program` does not apply and is `rejected`, `malformed`.
 
-`--all` with `members`, `dependencies` or `machines` is a usage error, exit 2 (as an operation it
+**`sessions`** (slice 380): `{hub_door_version, sessions: [{client, directory, started_at,
+heartbeat_at, push_confirmed_at, machine, client_version, door_version, behind,
+session_id, member_id, member_name, programs}]}`, oldest `started_at` first: every live
+session (the stale rule `status` uses) of every active member, so a session of a removed
+member is not listed. The fields up to `behind` are `status`'s session entry;
+`session_id`, `member_id`, `member_name` and `programs` (every program the member is in,
+sorted) are added. The document is the same for every caller. The text is the **Live
+sessions: every program** table of `status` with a `Programs` column after `Member`, and
+every directory whole (nothing says which machine is calling); with the `behind` or
+`ahead` advice under it as in `status`, and `No live sessions.` when there are none.
+`--program` does not apply and is `rejected`, `malformed`. A hub older than this machine
+rejects the subject as `malformed`; the text then gives the hub's own problems and a last
+line saying the hub is older and is the one to upgrade, with the upgrade command.
+
+`--all` with `members`, `dependencies`, `machines` or `sessions` is a usage error, exit 2 (as an operation it
 is `rejected`, `malformed`). The registered views read the store and run no `cf`. An unknown `--program` is `rejected` with
 `unknown_program`.
 

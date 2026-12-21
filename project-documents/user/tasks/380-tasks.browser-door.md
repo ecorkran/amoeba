@@ -175,25 +175,26 @@ Code facts checked on 20261220 (the tasks rely on them). Source paths are under 
 
 ## 5. `list sessions` (D7, API Contracts; effort 3)
 
-- [ ] **5.1 `operations/list_sessions.py`**
-  - [ ] `SessionRow` extends `status`'s `SessionEntry` (`operations/status_models.py`) with `session_id`, `member_id`, `member_name` and `programs`. `SessionsView`: `hub_door_version` and `sessions`, oldest first
-  - [ ] `list_sessions(store, config, clock, hub_door_version)`: one `store.read()`; starts from `store.sessions.live_sessions` (with `clock()` and `config.session_stale_seconds`, as `status` does), drops a session whose member `get_member` no longer finds, reads `programs_of`. Directories whole
-  - [ ] Each row's `status` fields come from `status_sessions._entry`, made public as `session_entry`; `status` and `list_sessions` both call it
-  - [ ] `ListSubject.SESSIONS`, alias `session`; in `ALL_NOT_ACCEPTED` and `PROGRAM_NOT_ACCEPTED`; its `match` case in `list_view`; `SessionsView` in `ListOutcome`, `_LIST_VIEWS`, `ServedResult` and `OperationResult`
+- [x] **5.1 `operations/list_sessions.py`**
+  - [x] `SessionRow` extends `status`'s `SessionEntry` (`operations/status_models.py`) with `session_id`, `member_id`, `member_name` and `programs`. `SessionsView`: `hub_door_version` and `sessions`, oldest first
+  - [x] `list_sessions(store, config, clock, hub_door_version)`: one `store.read()`; starts from `store.sessions.live_sessions` (with `clock()` and `config.session_stale_seconds`, as `status` does), drops a session whose member `get_member` no longer finds, reads `programs_of`. Directories whole
+  - [x] Each row's `status` fields come from `status_sessions._entry`, made public as `session_entry`; `status` and `list_sessions` both call it
+  - [x] `ListSubject.SESSIONS`, alias `session`; in `ALL_NOT_ACCEPTED` and `PROGRAM_NOT_ACCEPTED`; its `match` case in `list_view`; `SessionsView` in `ListOutcome`, `_LIST_VIEWS`, `ServedResult` and `OperationResult`
 
-- [ ] **5.2 Its text**
-  - [ ] `cli/render/sessions.py`: `_session_cells` becomes `session_cells`; `status` and the new renderer share it and `SESSION_HEADERS`, the new one adding a Programs column. `list sessions` has no `StatusScope` and no `calling` machine, so its renderer builds its own member and program cells and writes the Directory cell whole (D7). `render_result` (`cli/render/dispatch.py`) and `cli/render/commands.py` gain the view
-  - [ ] `mcp/tools.py`: the `list` description names `sessions`. `docs/cli-contract.md` (the subject, its fields in order, its text) and `docs/mcp-server.md`; `test_contract_docs.py` names each field
+- [x] **5.2 Its text**
+  - [x] `cli/render/sessions.py`: `_session_cells` becomes `session_cells`; `status` and the new renderer share it and `SESSION_HEADERS`, the new one adding a Programs column. `list sessions` has no `StatusScope` and no `calling` machine, so its renderer builds its own member and program cells and writes the Directory cell whole (D7). `render_result` (`cli/render/dispatch.py`) and `cli/render/commands.py` gain the view
+  - [x] `mcp/tools.py`: the `list` description names `sessions`. `docs/cli-contract.md` (the subject, its fields in order, its text) and `docs/mcp-server.md`; `test_contract_docs.py` names each field
 
-- [ ] **5.3 A hub older than the machine**
-  - [ ] `HUB_OLDER_MESSAGE` in `wire/protocol.py`, one sentence: the hub is older than this machine and is the one to upgrade, naming `UPGRADE_COMMAND`. "The hub is the one to upgrade" is worded once: `UPGRADE_THE_HUB` moves from `client/call.py` to `wire/protocol.py` with the same text (`tests/hub/test_access.py` pins it), and `HUB_OLDER_MESSAGE`, `UPGRADE_HUB_NOTE` and the client's door-version refusal are built from it
-  - [ ] `served._list_result`: when the request's subject is `sessions` and the reply is a `malformed` rejection, the result's problems gain that sentence after the hub's own. A hub of this release never rejects the subject, so only an older one does
+- [x] **5.3 A hub older than the machine**
+  - [x] `HUB_OLDER_MESSAGE` in `wire/protocol.py`, one sentence: the hub is older than this machine and is the one to upgrade, naming `UPGRADE_COMMAND`. "The hub is the one to upgrade" is worded once: `UPGRADE_THE_HUB` moves from `client/call.py` to `wire/protocol.py` with the same text (`tests/hub/test_access.py` pins it), and `HUB_OLDER_MESSAGE`, `UPGRADE_HUB_NOTE` and the client's door-version refusal are built from it
+  - [x] `served._list_result`: when the request's subject is `sessions` and the reply is a `malformed` rejection, the result's problems gain that sentence after the hub's own. A hub of this release never rejects the subject, so only an older one does
+  - Decided: `served._list_result` adds `HUB_OLDER_MESSAGE` only when the request is a plain `sessions` (no `all`, no `program`), since this release rejects those two itself and an older hub is not the cause. The text renderer (`render_waiting`) prints that one line uncut, without the `rejected: malformed:` prefix, because the 100-column cut would drop the upgrade command.
 
-- [ ] **5.4 Tests**
-  - [ ] `tests/operations/test_list_sessions.py`: rows oldest first with every field of API Contracts; a member in two programs lists both; a member removed while its session runs is not listed (Test Case); `all` or `program` with `sessions` is refused; an empty store gives `sessions: []`
-  - [ ] `tests/operations/test_list_view.py`: the alias pin gains `session`. `tests/cli/test_list_cli.py`: the table with its Programs column and whole directories; a member name holding markup is printed as text
-  - [ ] On the two-machine fixture: `amoeba list sessions` from `alpha` gives the same document as the in-process read. An in-process hub whose handler is wrapped to reply as an older hub does (a `malformed` rejection naming the subject): the CLI prints the rejection and `HUB_OLDER_MESSAGE` (Test Case). A different door version is not this case; `tests/hub_version_support.py` covers that
-  - [ ] Success: checks pass
+- [x] **5.4 Tests**
+  - [x] `tests/operations/test_list_sessions.py`: rows oldest first with every field of API Contracts; a member in two programs lists both; a member removed while its session runs is not listed (Test Case); `all` or `program` with `sessions` is refused; an empty store gives `sessions: []`
+  - [x] `tests/operations/test_list_view.py`: the alias pin gains `session`. `tests/cli/test_list_cli.py`: the table with its Programs column and whole directories; a member name holding markup is printed as text
+  - [x] On the two-machine fixture: `amoeba list sessions` from `alpha` gives the same document as the in-process read. An in-process hub whose handler is wrapped to reply as an older hub does (a `malformed` rejection naming the subject): the CLI prints the rejection and `HUB_OLDER_MESSAGE` (Test Case). A different door version is not this case; `tests/hub_version_support.py` covers that
+  - [x] Success: checks pass
 
 **Commit**: `feat: add list sessions`
 

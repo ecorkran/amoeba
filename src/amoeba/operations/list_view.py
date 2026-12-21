@@ -5,8 +5,9 @@ it, with the caller's place; ``all`` adds the questions that settled within
 ``prune_after_days`` (``settled``). It reads no run and sweeps nothing. The subjects
 ``programs``, ``members`` and ``dependencies`` give the registered views of
 ``list_registry``, and ``standing`` the standing answers (slice 230, D4), with ``all``
-adding withdrawn ones. ``machines`` is every machine that may call. A rejected
-``list`` is a rejected ``status`` result.
+adding withdrawn ones. ``machines`` is every machine that may call, and ``sessions``
+every live session of an active member (380 D7). A rejected ``list`` is a rejected
+``status`` result.
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ from amoeba.operations.list_registry import (
     programs_view,
     standing_view,
 )
+from amoeba.operations.list_sessions import SessionsView, list_sessions
 from amoeba.operations.reject_codes import (
     RejectCode,
     unknown_program_problem,
@@ -57,6 +59,7 @@ class ListSubject(StrEnum):
     DEPENDENCIES = "dependencies"
     STANDING = "standing"
     MACHINES = "machines"
+    SESSIONS = "sessions"
 
 
 #: The singular forms the CLI and the tool also take; each names one subject.
@@ -65,15 +68,23 @@ SUBJECT_ALIASES: Final[Mapping[str, ListSubject]] = {
     "member": ListSubject.MEMBERS,
     "dependency": ListSubject.DEPENDENCIES,
     "machine": ListSubject.MACHINES,
+    "session": ListSubject.SESSIONS,
 }
 #: The subjects ``all`` does not apply to.
 ALL_NOT_ACCEPTED: Final = frozenset(
-    {ListSubject.MEMBERS, ListSubject.DEPENDENCIES, ListSubject.MACHINES}
+    {
+        ListSubject.MEMBERS,
+        ListSubject.DEPENDENCIES,
+        ListSubject.MACHINES,
+        ListSubject.SESSIONS,
+    }
 )
 #: The subjects ``program`` does not apply to: a standing answer of reach ``all``
 #: reaches every program, so no program narrows the list honestly; and a machine is
-#: not a program's.
-PROGRAM_NOT_ACCEPTED: Final = frozenset({ListSubject.STANDING, ListSubject.MACHINES})
+#: not a program's; nor is a session (it lists every active member's).
+PROGRAM_NOT_ACCEPTED: Final = frozenset(
+    {ListSubject.STANDING, ListSubject.MACHINES, ListSubject.SESSIONS}
+)
 
 
 class ListRequest(FrozenModel):
@@ -131,6 +142,7 @@ type ListOutcome = (
     | DependenciesView
     | StandingView
     | MachinesView
+    | SessionsView
 )
 
 
@@ -189,6 +201,8 @@ def list_view(
             return standing_view(store, include_withdrawn=request.all)
         case ListSubject.MACHINES:
             return machines_view(store, door_version)
+        case ListSubject.SESSIONS:
+            return list_sessions(store, config, clock, door_version)
 
 
 def _default_view(

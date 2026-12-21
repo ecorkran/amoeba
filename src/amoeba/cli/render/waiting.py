@@ -55,6 +55,7 @@ from amoeba.operations.status_models import (
     WaitingRunState,
 )
 from amoeba.store.models import QuestionKey
+from amoeba.wire.protocol import HUB_OLDER_MESSAGE
 
 #: Section titles. Each that is about members ends in what it covers (269 D3).
 WAITING_ON_YOU: Final = "Waiting on you"
@@ -101,7 +102,13 @@ def render_waiting(
     """
     if result.outcome is StatusOutcome.REJECTED:
         code = "" if result.rejection is None else result.rejection.value
-        lines = [prose_line(f"rejected: {code}: ", p) for p in result.problems]
+        lines = [
+            # The hub-older line is the program's own text, so it is never cut.
+            problem
+            if problem == HUB_OLDER_MESSAGE
+            else prose_line(f"rejected: {code}: ", problem)
+            for problem in result.problems
+        ]
         return "\n".join(lines) + "\n"
     scope = status_scope(result)
     sections = _needs(result, scope, now, expand=expand, paint=paint)
