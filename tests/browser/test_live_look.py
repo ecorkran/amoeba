@@ -8,9 +8,11 @@ the page's own state kept.
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import signal
 import subprocess
+import threading
 from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
@@ -27,6 +29,11 @@ TOKENS: Final = Path("src") / "look" / "tokens.css"
 TOKEN: Final = "--accent-text"
 NEW_VALUE: Final = "rgb(255, 0, 0)"
 SERVING: Final = "Local:"
+#: Vite colors its output when ``CI`` is set, even into a pipe: ``Local`` and its
+#: colon then have an escape sequence between them, so the line is read without them.
+ANSI_ESCAPE: Final = re.compile(r"\x1b\[[0-9;]*m")
+#: How long the dev server has to print its serving line before it is ended.
+SERVE_SECONDS: Final = 60.0
 #: The computed color of ``var(--accent-text)``, from a probe element in the page.
 PROBE: Final = """() => {
     const probe = document.createElement('span');
@@ -94,18 +101,24 @@ def _dev_server(copy: Path, port: int) -> Generator[str]:
         text=True,
         start_new_session=True,
     )
+    # Ends a server that never prints its serving line, so the read below returns.
+    give_up = threading.Timer(SERVE_SECONDS, os.killpg, (child.pid, signal.SIGKILL))
+    give_up.start()
     try:
         assert child.stdout is not None
         seen: list[str] = []
         for line in child.stdout:
             seen.append(line)
-            if SERVING in line:
+            if SERVING in ANSI_ESCAPE.sub("", line):
                 break
         else:
             raise AssertionError(f"the dev server never served: {''.join(seen)}")
+        give_up.cancel()
         yield f"http://127.0.0.1:{port}/view/?fixture=full"
     finally:
-        os.killpg(child.pid, signal.SIGTERM)
+        give_up.cancel()
+        if child.poll() is None:
+            os.killpg(child.pid, signal.SIGTERM)
         child.wait(timeout=STOP_SECONDS)
 
 

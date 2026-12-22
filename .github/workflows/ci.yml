@@ -12,6 +12,8 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    # A hung test ends the job here instead of at GitHub's six hours.
+    timeout-minutes: 60
 
     steps:
       - uses: actions/checkout@v4
@@ -43,6 +45,8 @@ jobs:
   # `check` has no Node and no built page; the wheel is built from a stand-in page there.
   page:
     runs-on: ubuntu-latest
+    # A hung test ends the job here instead of at GitHub's six hours.
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v4
