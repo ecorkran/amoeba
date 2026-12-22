@@ -399,9 +399,9 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
 
 ## 13. The documents (Technical Scope, Operator walkthrough; effort 2)
 
-- [ ] **13.1** `docs/hub-setup.md`: opening the page with `amoeba view`, comparing the fingerprint (one that differs: do not accept it, and check the address), a lost laptop (`--sign-out-all` from any joined machine, and its token ended with `amoeba hub rm`), a phone or tablet, the browsers 1.2 found with no way past the warning, `--sign-out-all` after a restore, not running an untrusted HTTPS service on the hub's host, and in "Go back a version" deleting `view_sign_in_hours` from the hub's `config.yaml`, with `scripts/update_live.py restore` as the only way back on a machine with no hub
-- [ ] **13.2** `README.md`: `amoeba view` in a few lines. `docs/cli-contract.md`, `config-contract.md`, `store-contract.md` and `mcp-server.md` are already done (sections 2, 3, 5, 7, 8); confirm `tests/test_contract_docs.py` passes
-- [ ] Success: Python checks pass
+- [x] **13.1** `docs/hub-setup.md`: opening the page with `amoeba view`, comparing the fingerprint (one that differs: do not accept it, and check the address), a lost laptop (`--sign-out-all` from any joined machine, and its token ended with `amoeba hub rm`), a phone or tablet, the browsers 1.2 found with no way past the warning, `--sign-out-all` after a restore, not running an untrusted HTTPS service on the hub's host, and in "Go back a version" deleting `view_sign_in_hours` from the hub's `config.yaml`, with `scripts/update_live.py restore` as the only way back on a machine with no hub
+- [x] **13.2** `README.md`: `amoeba view` in a few lines. `docs/cli-contract.md`, `config-contract.md`, `store-contract.md` and `mcp-server.md` are already done (sections 2, 3, 5, 7, 8); confirm `tests/test_contract_docs.py` passes
+- [x] Success: Python checks pass
 
 **Commit**: `docs: describe the browser page`
 
