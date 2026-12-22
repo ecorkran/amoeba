@@ -81,6 +81,7 @@ Code facts checked on 20261220 (the tasks rely on them). Source paths are under 
 - [x] **1.1 Prepare the browsers**
   - [x] Install the iOS simulator runtime: `xcodebuild -downloadPlatform iOS`. Confirm `xcrun simctl list runtimes` lists an iOS runtime, and boot an iPad simulator
     - Decided: the runtime downloaded (`simctl runtime list`: Ready) but would not mount, so `simctl list runtimes` is empty and no simulator booted. Recorded as `not observed` in D10; the WebKit iPad-profile test of 11.2 stands for it.
+    - Redone after the merge (20261221): the runtime was installed again from an exported bundle (`xcodebuild -downloadPlatform iOS -exportPath`), an iPad (A16) simulator booted, and Chrome, Safari and the simulator were checked with screenshots. D10 holds the results.
   - [x] Look for an Android emulator: `emulator -list-avds`. If none is listed, write that under this task; the Chromium phone test of 11.2 stands for it (D10)
     - Result: `avdmanager list avd` is empty and there is no `emulator`; the Chromium test stands for it.
 

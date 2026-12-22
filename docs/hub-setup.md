@@ -164,18 +164,28 @@ showing, and says so when it cannot reach the hub.
 
 **The first time, the browser warns** that the connection is not private: the hub's
 certificate is its own, not one a browser trusts. Open the browser's certificate
-details and compare the SHA-256 fingerprint with the one `amoeba view` printed. If they
-are the same, accept the warning (Chrome: Advanced, then Proceed; Safari: Show Details,
-then visit the website). **If the fingerprint differs, do not accept it**, and check the
-address in the link. The certificate has no expiry, but a browser may ask again after a
-while; compare again.
+details and compare the SHA-256 fingerprint with the one `amoeba view` printed:
+
+- **Chrome:** Advanced, then "View Certificate"; it is under "SHA-256 Fingerprints",
+  "Certificate".
+- **Safari:** Show Details, then "view the certificate", then Details; it is under
+  "Fingerprints", "SHA-256".
+
+The digits are what must match. `amoeba view` prints them as upper-case pairs joined by
+colons; Safari separates the pairs with spaces, and Chrome shows lower-case digits with
+no separators. If they are the same, accept the warning (Chrome: Advanced, then Proceed;
+Safari: Show Details, then "visit this website", then Visit Website). The link still
+signs you in after the warning. **If the fingerprint differs, do not accept it**, and
+check the address in the link. The certificate has no expiry, but a browser may ask again
+after a while; compare again.
 
 **A phone or a tablet** takes the same link and shows the same warning. Send the link to
 it or type it: the link is spent only by the page that loads, not by a preview or by a
 browser that stopped at the warning, so it still works in another browser until it ends.
 A browser that gives no way past the warning cannot open the page. Chrome and Safari on
-a Mac gave their ordinary way past it; no browser tried gave none. The hub's certificate
-cannot change without breaking every joined machine's pin, so use another browser.
+a Mac and Safari on an iPad gave their ordinary way past it; no browser tried gave none.
+The hub's certificate cannot change without breaking every joined machine's pin, so use
+another browser.
 
 **A machine with no hub** serves the same page on `127.0.0.1` until Ctrl-C, over plain
 `http` and so with no warning. It shows that machine's own store.
