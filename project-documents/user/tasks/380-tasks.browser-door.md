@@ -20,8 +20,8 @@ projectState: Slices 260 to 271 merged to main. The store is at schema 18, `DOOR
   is 7, the hub serves `/call/`, `/adopt/store` and `/join` only, and there is no
   Node toolchain, `page/` directory or browser test in the repo.
 dateCreated: 20261220
-dateUpdated: 20261220
-status: not_started
+dateUpdated: 20261221
+status: complete
 turns: 52
 promptTokens: 5353547
 cachedTokens: 5190514
@@ -407,15 +407,15 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
 
 ## 14. Walkthrough and final validation (effort 3)
 
-- [ ] **14.1 The design's Verification Walkthrough**, steps 1 to 11
-  - [ ] Run them as written, with one change: build into `"$(mktemp -d)"` with `uv build --out-dir` instead of `dist/`, which already holds files this walkthrough did not make; update steps 10 and 11 in the design to match. When a step fails, still run those that do not depend on it, fix the cause and run it again. Put the real outputs in the design
-  - [ ] Step 6 runs with no terminal: take the code from `amoeba hub invite alpha`'s `code:` line and pass it to `amoeba join` with `--code`; update step 6 in the design to match
-  - [ ] Browser steps run with a short Playwright script (certificate errors ignored) in place of a person's clicks; the warning screens of step 6 are read from screenshots as in 1.2. Step 1's color change is the check of 11.3's `test_live_look.py`. Write `not observed` for any step that could not be done
-  - [ ] Step 7's `amoeba-mcp` session runs in a temporary checkout registered in the joined home, and is stopped in step 11
-  - [ ] Step 11 runs whatever happened before it: the hub stopped, every throwaway home, temporary build directory and test environment removed. Confirm with `lsof -i :8443` and `ps` that nothing of the walkthrough is left, and that `~/.config/amoeba` and `~/.local/state/amoeba` were not changed. The walkthrough starts no `sq` run
+- [x] **14.1 The design's Verification Walkthrough**, steps 1 to 11
+  - [x] Run them as written, with one change: build into `"$(mktemp -d)"` with `uv build --out-dir` instead of `dist/`, which already holds files this walkthrough did not make; update steps 10 and 11 in the design to match. When a step fails, still run those that do not depend on it, fix the cause and run it again. Put the real outputs in the design
+  - [x] Step 6 runs with no terminal: take the code from `amoeba hub invite alpha`'s `code:` line and pass it to `amoeba join` with `--code`; update step 6 in the design to match
+  - [x] Browser steps run with a short Playwright script (certificate errors ignored) in place of a person's clicks; the warning screens of step 6 are read from screenshots as in 1.2. Step 1's color change is the check of 11.3's `test_live_look.py`. Write `not observed` for any step that could not be done
+  - [x] Step 7's `amoeba-mcp` session runs in a temporary checkout registered in the joined home, and is stopped in step 11
+  - [x] Step 11 runs whatever happened before it: the hub stopped, every throwaway home, temporary build directory and test environment removed. Confirm with `lsof -i :8443` and `ps` that nothing of the walkthrough is left, and that `~/.config/amoeba` and `~/.local/state/amoeba` were not changed. The walkthrough starts no `sq` run
 
-- [ ] **14.2 Final validation**
-  - [ ] `uv run ruff format --check`, `uv run ruff check`, `uv run pyright`, `uv run pytest` (which includes `tests/load`), and `uv run pytest tests/browser` pass; in `page/`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass
-  - [ ] `DOOR_VERSION` is 7. Each Success Criterion and each Test Case of the design is covered by a test recorded above; add the test in its file if one is missing
+- [x] **14.2 Final validation**
+  - [x] `uv run ruff format --check`, `uv run ruff check`, `uv run pyright`, `uv run pytest` (which includes `tests/load`), and `uv run pytest tests/browser` pass; in `page/`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass
+  - [x] `DOOR_VERSION` is 7. Each Success Criterion and each Test Case of the design is covered by a test recorded above; add the test in its file if one is missing
 
 **Commit**: `docs: complete slice 380, the browser door`

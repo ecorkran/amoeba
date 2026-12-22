@@ -14,6 +14,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `amoeba view` signs a browser in to a page of your machines and their live sessions. Joined, it prints a one-time link and the hub's certificate fingerprint and opens the page the hub serves at `/view/`; with no hub it serves the same page on `127.0.0.1` until Ctrl-C. `amoeba view --sign-out-all` ends every sign-in.
+- `view_sign_in_hours` config key: how long a browser stays signed in. `amoeba hub init` adds it to a hub's config, `amoeba init` to a single machine's.
+- `amoeba list sessions`: every live session, with its member, programs and machine, as the page reads it.
+- The page is a React app in `page/`, built into the package (`pnpm --dir page build`); a wheel or source archive built without it fails and says so.
+- Browser tests in `tests/browser` (Playwright, Chromium and WebKit), run by the CI `page` job; the load case now includes ten pages reading.
+
+### Changed
+
+- Migration 019 adds the `view_codes` and `view_sign_ins` tables; they hold SHA-256 hashes only. The door version stays 7.
+
 ## [0.4.0] - 2026-12-14
 
 ### Added

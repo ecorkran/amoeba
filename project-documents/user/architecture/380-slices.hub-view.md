@@ -31,7 +31,7 @@ Slice numbers are execution order. The first slice takes the plan's index (380).
 
 ## Foundation Work
 
-1. [ ] **(380) Browser Door** — The PM opens a page served by his hub, signed in.
+1. [x] **(380) Browser Door** — The PM opens a page served by his hub, signed in.
    - **Signing in.** `amoeba view` asks the hub for a one-time code, prints the link and the certificate's fingerprint, and opens the browser. The code has a route of its own and gives a sign-in held in a cookie scripts cannot read. Codes and sign-ins are two new tables holding hashes. The sign-in's length is a required setting, which `amoeba hub init` adds to an existing hub's file as it does other new keys. `amoeba view --sign-out-all` ends every sign-in. The sweep removes what has expired.
    - **Reading as the owner.** A call with a sign-in acts as the owner, with no machine, and can reach only the operations listed for the page. Its reads use a read-only connection outside the hub's call lock.
    - **The React app.** Its source, its build in the release, the built files in both the wheel and the source archive, and a CI job for its own checks and tests. A package build with no page in it fails.
