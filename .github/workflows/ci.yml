@@ -92,6 +92,13 @@ jobs:
         run: pnpm build
         working-directory: page
 
+      # The browser tests drive the built page in real browsers (380 D14).
+      - name: Install browsers
+        run: uv run playwright install --with-deps chromium webkit
+
+      - name: Browser tests
+        run: uv run pytest tests/browser
+
   # Publishes to PyPI on a version tag (vX.Y.Z), only after `check` and `page` pass.
   # Trusted publishing (OIDC): no token is stored; PyPI trusts this workflow
   # for the `amoeba` project.

@@ -367,25 +367,25 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
 
 ## 11. Browser tests (D10, D14, Success Criteria; effort 5)
 
-- [ ] **11.1 Set-up**
-  - [ ] `playwright` in the dev group; `--ignore=tests/browser` in `addopts`; `uv run playwright install chromium webkit`
-  - [ ] The `page` job gains `uv run playwright install --with-deps chromium webkit` and `uv run pytest tests/browser`. `tests/test_ci_gates_load.py`: the ignored list is `tests/live` and `tests/browser`, and a new test asserts the `page` job runs `uv run pytest tests/browser`
-  - [ ] `tests/browser/conftest.py`: fails with the build command when the page is not built; a browser context that ignores certificate errors; a helper that runs `amoeba view --no-open` in a fixture home and returns the link; sessions seeded with `session_tick` through the door. Every hub, process and browser is closed at the end, pass or fail
+- [x] **11.1 Set-up**
+  - [x] `playwright` in the dev group; `--ignore=tests/browser` in `addopts`; `uv run playwright install chromium webkit`
+  - [x] The `page` job gains `uv run playwright install --with-deps chromium webkit` and `uv run pytest tests/browser`. `tests/test_ci_gates_load.py`: the ignored list is `tests/live` and `tests/browser`, and a new test asserts the `page` job runs `uv run pytest tests/browser`
+  - [x] `tests/browser/conftest.py`: fails with the build command when the page is not built; a browser context that ignores certificate errors; a helper that runs `amoeba view --no-open` in a fixture home and returns the link; sessions seeded with `session_tick` through the door. Every hub, process and browser is closed at the end, pass or fail
 
-- [ ] **11.2 Joined machine** (`tests/browser/test_hub_page.py`, on `two_machine_hub`)
-  - [ ] The link signs in; both machines and their sessions show under the right program and machine (Success Criterion)
-  - [ ] The used link in a new context: the refused message names `amoeba view`. The used link in the context already signed in: the lists show and the sign-in stays (Test Case)
-  - [ ] A link never loaded in one context signs in another (Test Case)
-  - [ ] The sign-in's reply lost (the route lets the request reach the hub, then aborts the reply): the page says to run `amoeba view` again, and a new link works (Test Case)
-  - [ ] `--sign-out-all` from `beta`: within one read the page asks for a sign-in. The hub restarted: the page shows it cannot reach the hub, then recovers with no new sign-in (Success Criteria)
-  - [ ] Reads: every five seconds; none while the tab's visibility is set hidden; one at once when it is shown again (Success Criterion; requests counted)
-  - [ ] An Android phone's profile in Chromium and an iPad's in WebKit: sign-in, both lists, `scrollWidth` not over the viewport (Test Case)
+- [x] **11.2 Joined machine** (`tests/browser/test_hub_page.py`, on `two_machine_hub`)
+  - [x] The link signs in; both machines and their sessions show under the right program and machine (Success Criterion)
+  - [x] The used link in a new context: the refused message names `amoeba view`. The used link in the context already signed in: the lists show and the sign-in stays (Test Case)
+  - [x] A link never loaded in one context signs in another (Test Case)
+  - [x] The sign-in's reply lost (the route lets the request reach the hub, then aborts the reply): the page says to run `amoeba view` again, and a new link works (Test Case)
+  - [x] `--sign-out-all` from `beta`: within one read the page asks for a sign-in. The hub restarted: the page shows it cannot reach the hub, then recovers with no new sign-in (Success Criteria)
+  - [x] Reads: every five seconds; none while the tab's visibility is set hidden; one at once when it is shown again (Success Criterion; requests counted)
+  - [x] An Android phone's profile in Chromium and an iPad's in WebKit: sign-in, both lists, `scrollWidth` not over the viewport (Test Case)
 
-- [ ] **11.3 No hub, development, the installed package**
-  - [ ] `tests/browser/test_loopback_page.py`: `amoeba view --no-open` in a throwaway home with no hub; the page shows `local` and no sessions; SIGINT leaves no process and the port refuses connections
-  - [ ] `tests/browser/test_live_look.py`: a copy of `page/` (with `node_modules` linked) under `tmp_path` runs `dev:fixtures`; a value in the copy's `tokens.css` changes, and every element that uses it changes with no reload (a marker on `window` survives) (Success Criterion)
-  - [ ] `tests/browser/test_installed_page.py`: the wheel from `uv build` into `tmp_path`, installed in a new virtual environment, runs `amoeba view --no-open` in a throwaway home with no Node on `PATH`; the page loads and every recorded request's host is `127.0.0.1` (Technical Requirements)
-  - [ ] Success: `uv run pytest tests/browser` passes; Python checks pass
+- [x] **11.3 No hub, development, the installed package**
+  - [x] `tests/browser/test_loopback_page.py`: `amoeba view --no-open` in a throwaway home with no hub; the page shows `local` and no sessions; SIGINT leaves no process and the port refuses connections
+  - [x] `tests/browser/test_live_look.py`: a copy of `page/` (with `node_modules` linked) under `tmp_path` runs `dev:fixtures`; a value in the copy's `tokens.css` changes, and every element that uses it changes with no reload (a marker on `window` survives) (Success Criterion)
+  - [x] `tests/browser/test_installed_page.py`: the wheel from `uv build` into `tmp_path`, installed in a new virtual environment, runs `amoeba view --no-open` in a throwaway home with no Node on `PATH`; the page loads and every recorded request's host is `127.0.0.1` (Technical Requirements)
+  - [x] Success: `uv run pytest tests/browser` passes; Python checks pass
 
 **Commit**: `test: add browser tests for the page`
 
