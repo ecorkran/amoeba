@@ -20,6 +20,7 @@ from amoeba.cli.init_command import INIT_COMMAND
 from amoeba.cli.join_command import JOIN_COMMAND, LEAVE_COMMAND
 from amoeba.cli.record_said_command import RECORD_SAID_COMMAND
 from amoeba.cli.stand_in_command import STAND_IN_COMMAND
+from amoeba.cli.view_command import VIEW_COMMAND
 from amoeba.config.home import StateLayout
 from amoeba.operations.resume_run import RESUME_RUN_COMMAND
 from amoeba.operations.wake_run import WAKE_RUN_COMMAND, run_wake
@@ -40,6 +41,7 @@ CLI_ONLY_COMMANDS: Final = frozenset(
         LEAVE_COMMAND,
         HUB_COMMAND,
         ADOPT_COMMAND,
+        VIEW_COMMAND,
     }
 )
 

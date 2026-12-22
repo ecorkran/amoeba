@@ -14,6 +14,7 @@ from user_configs import example_config_text
 from amoeba.config.user_config import (
     MAX_REQUEST_OPEN_TTL_HOURS,
     MAX_SAID_KEEP_DAYS,
+    MAX_VIEW_SIGN_IN_HOURS,
     ConfigError,
     load_user_config,
 )
@@ -28,6 +29,7 @@ TOP_LEVEL_KEYS = [
     "resume_wait_seconds",
     "prune_after_days",
     "said_keep_days",
+    "view_sign_in_hours",
     "request_open_ttl_hours",
     "max_chain_depth",
     "notify_poll_seconds",
@@ -287,6 +289,27 @@ def test_a_bad_said_keep_value_names_its_key(tmp_path: Path, value: object) -> N
 
     with pytest.raises(ConfigError, match="said_keep_days"):
         load_user_config(_write(tmp_path, document))
+
+
+@pytest.mark.parametrize("value", [0, MAX_VIEW_SIGN_IN_HOURS + 1, "72", 1.5])
+def test_a_bad_view_sign_in_value_names_its_key(tmp_path: Path, value: object) -> None:
+    document = _example()
+    document["view_sign_in_hours"] = value
+
+    with pytest.raises(ConfigError, match="view_sign_in_hours"):
+        load_user_config(_write(tmp_path, document))
+
+
+def test_the_longest_view_sign_in_is_accepted_and_stated_in_the_contract(
+    tmp_path: Path,
+) -> None:
+    document = _example()
+    document["view_sign_in_hours"] = MAX_VIEW_SIGN_IN_HOURS
+
+    config = load_user_config(_write(tmp_path, document))
+
+    assert config.view_sign_in_hours == MAX_VIEW_SIGN_IN_HOURS
+    assert str(MAX_VIEW_SIGN_IN_HOURS) in CONTRACT.read_text(encoding="utf-8")
 
 
 def test_the_longest_request_ttl_is_accepted_and_stated_in_the_contract(

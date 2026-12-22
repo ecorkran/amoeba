@@ -32,12 +32,13 @@ def read_member_sessions(
     for row in rows:
         if row.member_id in wanted:
             by_member[row.member_id].append(
-                _entry(row, machines[row.session_id], hub_door_version)
+                session_entry(row, machines[row.session_id], hub_door_version)
             )
     return {member: tuple(entries) for member, entries in by_member.items()}
 
 
-def _entry(row: Session, machine: str, hub_door_version: int) -> SessionEntry:
+def session_entry(row: Session, machine: str, hub_door_version: int) -> SessionEntry:
+    """One live session as ``status`` and ``list sessions`` both show it."""
     return SessionEntry(
         client=row.client,
         directory=row.directory,

@@ -68,7 +68,18 @@ def test_addopts_ignores_only_the_live_tier_and_never_the_load_tier() -> None:
     assert [o for o in options if LOAD_DIRECTORY in o] == []
     assert not any(o.split("=", 1)[0] in {"-m", "-k", "--deselect"} for o in options)
     ignored = [o.split("=", 1)[1] for o in options if o.startswith("--ignore=")]
-    assert ignored == ["tests/live"]
+    assert ignored == ["tests/live", "tests/browser"]
+
+
+def test_the_page_job_runs_the_browser_tests() -> None:
+    workflow: dict[str, Any] = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    commands = [step.get("run") for step in workflow["jobs"]["page"]["steps"]]
+
+    assert "uv run pytest tests/browser" in commands
+    assert any(
+        str(command).startswith("uv run playwright install --with-deps chromium webkit")
+        for command in commands
+    )
 
 
 def test_the_load_tests_exist_where_a_bare_pytest_collects_them() -> None:

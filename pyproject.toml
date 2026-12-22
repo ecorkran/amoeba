@@ -25,8 +25,10 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/amoeba"]
-# The shipped answering pipeline file, the starter config and the store's numbered
-# migrations must ship in the wheel, not only exist in a source checkout.
+# The shipped answering pipeline file, the starter config, the store's numbered
+# migrations and the built page (`pnpm --dir page build`, git-ignored) must ship in the
+# wheel, not only exist in a source checkout. The source archive lists the same files, so
+# the wheel built from it has them.
 artifacts = [
     "src/amoeba/answering/answering.yaml",
     "src/amoeba/config/starter_config.yaml",
@@ -35,7 +37,24 @@ artifacts = [
     "src/amoeba/hub/hub.yaml.example",
     "src/amoeba/hub/hub.Dockerfile",
     "src/amoeba/hub/hub.compose.yaml",
+    "src/amoeba/hub/page/**",
 ]
+
+[tool.hatch.build.targets.sdist]
+artifacts = [
+    "src/amoeba/answering/answering.yaml",
+    "src/amoeba/config/starter_config.yaml",
+    "src/amoeba/operations/stand_in_instructions.md",
+    "src/amoeba/store/schema/*.sql",
+    "src/amoeba/hub/hub.yaml.example",
+    "src/amoeba/hub/hub.Dockerfile",
+    "src/amoeba/hub/hub.compose.yaml",
+    "src/amoeba/hub/page/**",
+]
+
+# A wheel or source archive with no built page fails, naming the command (380 D13).
+[tool.hatch.build.hooks.custom]
+path = "hatch_build.py"
 
 [dependency-groups]
 dev = [
@@ -43,6 +62,7 @@ dev = [
     "pyright>=1.1.390",
     "ruff>=0.8",
     "types-pyyaml>=6.0.12.20260906",
+    "playwright>=1.66.1",
 ]
 
 [tool.ruff]
@@ -69,4 +89,4 @@ testpaths = ["tests"]
 # `uv run pytest`. An explicit `uv run pytest tests/live` still collects it,
 # because a path named on the command line is collected regardless of --ignore.
 # Run it with the AMOEBA_LIVE_* variables set.
-addopts = ["--ignore=tests/live"]
+addopts = ["--ignore=tests/live", "--ignore=tests/browser"]

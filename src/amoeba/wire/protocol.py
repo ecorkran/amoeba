@@ -80,6 +80,8 @@ STEP_CALLS: Final[tuple[str, ...]] = (
     "session_tick",
     "session_end",
     "said_record",
+    "view_code",
+    "view_sign_out_all",
 )
 #: The steps whose result is kept for a repeated call: the writing rows of
 #: ``STEP_MODELS``.
@@ -143,6 +145,18 @@ ADOPT_BEGIN_CALL: Final = "adopt_begin"
 ADOPT_UPLOAD_PATH: Final = "/adopt/store"
 #: The join exchange (270): the one route that takes no token.
 JOIN_PATH: Final = "/join"
+#: The browser page (380): its files, its sign-in exchange and its reads. A read is
+#: ``VIEW_CALL_PATH_PREFIX + <name>``, a different route from a machine's call.
+VIEW_PATH: Final = "/view/"
+VIEW_ASSETS_PATH_PREFIX: Final = "/view/assets/"
+VIEW_SIGN_IN_PATH: Final = "/view/sign-in"
+VIEW_CALL_PATH_PREFIX: Final = "/view/call/"
+#: The hub's clock, on every reply to a page read: the page works every age out from it.
+HEADER_HUB_TIME: Final = "Amoeba-Hub-Time"
+#: The cookie's name is this stem and the port the page was served on.
+VIEW_COOKIE_STEM: Final = "amoeba_view_"
+#: The cookie's ``Path``: never sent to the machine door.
+VIEW_COOKIE_PATH: Final = "/view"
 HEADER_STORE_SHA256: Final = "Amoeba-Store-Sha256"
 HEADER_ROW_COUNTS: Final = "Amoeba-Row-Counts"
 #: The keys and values of the two replies' result documents.
@@ -188,6 +202,11 @@ class RefusalCode(StrEnum):
     #: The join exchange (270 D4): one code for every cause, so a caller without the
     #: code learns nothing, not even whether the machine exists.
     JOIN_REFUSED = "join_refused"
+    #: The browser page's routes (380 D3, D6): only ``/view/`` sends them, so no
+    #: client sees a new code.
+    SIGNED_OUT = "signed_out"
+    SIGN_IN_REFUSED = "sign_in_refused"
+    WRONG_ORIGIN = "wrong_origin"
 
 
 #: The HTTP status each refusal travels with. The client goes by the body, not this.
@@ -196,6 +215,9 @@ REFUSAL_STATUS: Final[dict[RefusalCode, int]] = {
     RefusalCode.SCHEMA_DIFFERS: 409,
     RefusalCode.COPY_DAMAGED: 422,
     RefusalCode.JOIN_REFUSED: 403,
+    RefusalCode.SIGNED_OUT: 401,
+    RefusalCode.SIGN_IN_REFUSED: 403,
+    RefusalCode.WRONG_ORIGIN: 403,
     RefusalCode.BAD_TOKEN: 401,
     RefusalCode.DOOR_VERSION: 426,
     RefusalCode.MALFORMED_CALL: 400,
@@ -378,6 +400,15 @@ SESSION_DIRECTORY_MAX_LENGTH: Final = 4096
 #: (one text for ``machines``, ``status`` and a refused call).
 UPGRADE_COMMAND: Final = "uv tool install --upgrade amoeba-ai"
 AHEAD_OF_THE_HUB: Final = "ahead of the hub"
+#: The advice when the hub is the older side; one wording for a refused call, the
+#: machines table and ``HUB_OLDER_MESSAGE``.
+UPGRADE_THE_HUB: Final = "The hub is the one to upgrade"
+#: What ``list sessions`` adds to a hub's rejection of the subject: only a hub older
+#: than this machine rejects it (380 D7).
+HUB_OLDER_MESSAGE: Final = (
+    f"The hub is older than this machine and does not know this request. "
+    f"{UPGRADE_THE_HUB}: {UPGRADE_COMMAND}"
+)
 
 
 def is_session_directory(text: str) -> bool:

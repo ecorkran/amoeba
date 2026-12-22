@@ -32,7 +32,7 @@ For a patch, state the chosen version in one line and proceed.
 1. Set `version` in `pyproject.toml`, then run `uv lock`.
 2. In `CHANGELOG.md`, insert `## [X.Y.Z] - YYYY-MM-DD` directly under `## [Unreleased]`, so the unreleased entries sit under the new version and `[Unreleased]` is empty. Entries stay short and user-facing.
 3. In `DEVLOG.md`, under today's `## YYYYMMDD` heading (create it at the top if missing), add `### Release X.Y.Z` with a one-line contents summary.
-4. Run `uv run ruff check .`, `uv run ruff format --check .`, `uv run pyright`, `uv run pytest`. Any failure stops the release; CI would block the publish anyway. These only check: if formatting or lint fails, stop, fix it in its own commit, and start the release again.
+4. Run `uv run ruff check .`, `uv run ruff format --check .`, `uv run pyright`, `uv run pytest`, and the page's checks in `page/`: `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` (the wheel ships the built page, and `uv build` fails without it). Any failure stops the release; CI would block the publish anyway. These only check: if formatting or lint fails, stop, fix it in its own commit, and start the release again.
 5. Commit: `package: bump version to X.Y.Z`.
 
 ## 5. Delete a failed release's tag

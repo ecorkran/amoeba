@@ -173,3 +173,7 @@ cython_debug/
 # Benchmark results (slice 141)
 bench/results/*.json
 bench/results/*.md
+
+# The page app (380): its build output is the wheel's page, made by `pnpm --dir page build`
+/src/amoeba/hub/page/
+node_modules/

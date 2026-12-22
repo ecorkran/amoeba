@@ -2,7 +2,9 @@
 
 ``seed_every_table`` writes a row in each record table and in `sessions`,
 `machine_runs`, `call_results` and `adoption`, for the tests of the table list, the
-emptying and the load. The store is opened acting as a machine (``open_local_store``).
+emptying and the load. `view_codes` and `view_sign_ins` are the two tables it leaves
+empty: the tests of the emptying and the load add their rows with `insert_code` and
+`insert_sign_in`. The store is opened acting as a machine (``open_local_store``).
 """
 
 from __future__ import annotations
@@ -214,7 +216,8 @@ def _hub_side(transaction: Transaction) -> None:
 
 
 def seed_every_table(store: Store) -> None:
-    """One committed transaction that fills every table that can hold rows."""
+    """One committed transaction that fills every table but `view_codes` and
+    `view_sign_ins`, which the tests that need them fill (see the module docstring)."""
     with store.write() as transaction:
         _registry(transaction)
         _work(transaction)

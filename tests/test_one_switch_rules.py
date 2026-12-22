@@ -31,7 +31,7 @@ ALLOWED: Final = {
     ("wiring_door.py", "join"): "a first join refuses a local store",
     ("operations/local_store.py", "refuse_local_store_if_joined"): "refuses",
     ("operations/adopt_local.py", "check_laptop"): "refuses a joined machine",
-    ("hub/store_open.py", "open_hub_store"): "refuses a client's home",
+    ("hub/store_open.py", "_refuse_client_home"): "refuses a client's home",
     ("cli/hub_commands.py", "_refuse_admin_on_a_client"): "refuses",
     ("cli/hub_container.py", "hub_container_command"): "refuses a client's home",
     ("cli/init_command.py", "_hub_address"): "reports the hub's address",

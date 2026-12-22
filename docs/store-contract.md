@@ -63,7 +63,7 @@ waits.
 ## Migrations
 
 - Numbered files in `src/amoeba/store/schema/` (`001_baseline.sql`, `002_pause_handling.sql`,
-  `003_question_lifecycle.sql`, `004_answer_via.sql`, `005_member_rules_from.sql`, `006_messages.sql`, `007_sessions.sql`, `008_waiting_on_request.sql`, `009_wakes.sql`, `010_standing_answers.sql`, `011_hub_and_door.sql`, `012_members_by_name.sql`, `013_local_work.sql`, `014_sessions_across_machines.sql`, `015_adoption.sql`, `016_join_by_code.sql`, `017_memberships.sql`, `018_said_records.sql`), shipped in the wheel. `EXPECTED_SCHEMA_VERSION` equals the highest number (18).
+  `003_question_lifecycle.sql`, `004_answer_via.sql`, `005_member_rules_from.sql`, `006_messages.sql`, `007_sessions.sql`, `008_waiting_on_request.sql`, `009_wakes.sql`, `010_standing_answers.sql`, `011_hub_and_door.sql`, `012_members_by_name.sql`, `013_local_work.sql`, `014_sessions_across_machines.sql`, `015_adoption.sql`, `016_join_by_code.sql`, `017_memberships.sql`, `018_said_records.sql`, `019_view_sign_ins.sql`), shipped in the wheel. `EXPECTED_SCHEMA_VERSION` equals the highest number (19).
 - Opening applies the missing files in order inside one write transaction and stamps
   `schema_meta.version`. A store stamped higher than the code expects is refused
   (`StoreSchemaError`) and left untouched.
@@ -483,6 +483,28 @@ At most one row (a `CHECK` on `adoption_key`). Empty in a local store; only a hu
 | `loaded_at` | UTC time the load ran, by the hub's clock. |
 | `counts` | JSON object of each record table's name to the row count the load answered with. |
 
+### `view_codes` (migration `019`, slice 380)
+
+One row per one-time code `amoeba view` asked for. The code is 32 random bytes; the row holds only its SHA-256. The row is deleted when the code is spent, when `expires_at` passes (the hub's call scope and `view_code` sweep expired rows), by `amoeba view --sign-out-all` and by `amoeba hub empty --yes`. The adoption load deletes it from the laptop's copy.
+
+| Column | Meaning |
+|---|---|
+| `code_hash` | The SHA-256 (hex) of the code. Key. |
+| `owner_id` | The owner, taken from the acting machine; references `owners`; a `BEFORE INSERT` trigger (`view_codes_owner_required`) aborts when it is null. |
+| `created_at` | UTC time the code was made. |
+| `expires_at` | `created_at` plus five minutes, fixed at the write. Indexed. |
+
+### `view_sign_ins` (migration `019`, slice 380)
+
+One row per browser signed in to the page: the SHA-256 of the cookie's value. It ends at `expires_at` (`view_sign_in_hours` after the sign-in, fixed at the write), by `--sign-out-all` and by `hub empty`; expired rows are swept as `view_codes` rows are. Using a sign-in writes nothing.
+
+| Column | Meaning |
+|---|---|
+| `sign_in_hash` | The SHA-256 (hex) of the cookie's value. Key. |
+| `owner_id` | The owner, copied from the code that made the sign-in, which is how the owner is known with no machine; references `owners`; a `BEFORE INSERT` trigger (`view_sign_ins_owner_required`) aborts when it is null. |
+| `created_at` | UTC time of the sign-in. |
+| `expires_at` | The end of the sign-in. Indexed. |
+
 ### `checkouts` (migration `012`, slice 261)
 
 One copy of a repo on one machine. A member has one per machine and clone, and all of
@@ -558,7 +580,7 @@ are never read as Context Forge's or git's current state.
 
 - **marker**: how far the PM has read the decisions. Columns: `pm_marker.id`, `pm_marker.last_seen_seq`.
 
-- **ownership**: who owns each record and which machine wrote it, the machines that may call the hub, and the kept results and closed mark of the door (slice 260). Amoeba is the only place this exists. Columns: `answers.owner_id`, `call_results.call_id`, `call_results.machine_id`, `call_results.operation`, `call_results.recorded_at`, `call_results.reply`, `call_results.request_hash`, `checkouts.owner_id`, `closed_mark.closed_at`, `closed_mark.hub_address`, `closed_mark.mark_key`, `closed_mark.reason`, `adoption.adoption_key`, `adoption.counts`, `adoption.loaded_at`, `adoption.loaded_sha256`, `deliveries.owner_id`, `dependency_pairs.owner_id`, `machines.client_version`, `machines.door_version`, `machines.invite_expires_at`, `machines.invite_key`, `machines.invite_wrong_tries`, `machines.created_at`, `machines.last_called_at`, `machines.machine_id`, `machines.name`, `machines.owner_id`, `machines.token_hash`, `members.owner_id`, `memberships.owner_id`, `message_rejections.owner_id`, `messages.owner_id`, `owners.created_at`, `owners.name`, `owners.owner_id`, `programs.owner_id`, `questions.owner_id`, `releases.owner_id`, `said_records.owner_id`, `sessions.machine_id`, `sessions.owner_id`, `standing_answers.owner_id`, `wakes.owner_id`.
+- **ownership**: who owns each record and which machine wrote it, the machines that may call the hub, and the kept results and closed mark of the door (slice 260). Amoeba is the only place this exists. Columns: `answers.owner_id`, `call_results.call_id`, `call_results.machine_id`, `call_results.operation`, `call_results.recorded_at`, `call_results.reply`, `call_results.request_hash`, `checkouts.owner_id`, `closed_mark.closed_at`, `closed_mark.hub_address`, `closed_mark.mark_key`, `closed_mark.reason`, `adoption.adoption_key`, `adoption.counts`, `adoption.loaded_at`, `adoption.loaded_sha256`, `deliveries.owner_id`, `dependency_pairs.owner_id`, `machines.client_version`, `machines.door_version`, `machines.invite_expires_at`, `machines.invite_key`, `machines.invite_wrong_tries`, `machines.created_at`, `machines.last_called_at`, `machines.machine_id`, `machines.name`, `machines.owner_id`, `machines.token_hash`, `members.owner_id`, `memberships.owner_id`, `message_rejections.owner_id`, `messages.owner_id`, `owners.created_at`, `owners.name`, `owners.owner_id`, `programs.owner_id`, `questions.owner_id`, `releases.owner_id`, `said_records.owner_id`, `view_codes.code_hash`, `view_codes.created_at`, `view_codes.expires_at`, `view_codes.owner_id`, `view_sign_ins.created_at`, `view_sign_ins.expires_at`, `view_sign_ins.owner_id`, `view_sign_ins.sign_in_hash`, `sessions.machine_id`, `sessions.owner_id`, `standing_answers.owner_id`, `wakes.owner_id`.
 
 - **presence**: which `amoeba-mcp` processes are serving now, as their own heartbeats say, and what each machine last said its runs were (`machine_runs`, replaced by each `status` call of that machine, shown with when it was reported). Nothing else knows this, and a row that stops beating stops counting. Columns: `machine_runs.document`, `machine_runs.machine_id`, `machine_runs.owner_id`, `machine_runs.reported_at`, `sessions.client`, `sessions.client_version`, `sessions.directory`, `sessions.door_version`, `sessions.heartbeat_at`, `sessions.member_id`, `sessions.push_confirmed_at`, `sessions.session_id`, `sessions.started_at`.
 

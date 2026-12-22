@@ -321,8 +321,8 @@ amoeba list [SUBJECT] [--all] [--program ID] [-j]
 ```
 
 The members in scope, or what is registered. `SUBJECT` is `programs`, `members` or
-`dependencies` (the singular forms work too), `standing`, or `machines` (or `machine`);
-with none it is the default view. The MCP `list` tool takes the same as `subject`, `all` and `program`, plus
+`dependencies` (the singular forms work too), `standing`, `machines` (or `machine`), or
+`sessions` (or `session`); with none it is the default view. The MCP `list` tool takes the same as `subject`, `all` and `program`, plus
 `directory`. What needs the PM, runs, sessions, requests and waking are in `status`.
 
 **The default view** (slice 269) is the members in scope. The scope is `status`'s:
@@ -396,13 +396,27 @@ apply (a reach `all` entry reaches every program) and is `rejected`, `malformed`
 not part of the default view.
 
 **`machines`**: `{hub_door_version, machines: [{name, last_called_at, client_version,
-door_version, behind, calling}]}`: every machine with a token, and the calling one
-(`calling` true). No token or join code is shown, so every machine may ask; `hub list`
+door_version, behind, calling, local}]}`: every machine with a token, and the calling one
+(`calling` true; `local` true only for the tokenless `local` machine of a machine with no hub). No token or join code is shown, so every machine may ask; `hub list`
 on the hub has those. The table is `Machine` (the calling one ends `(this one)`),
 `Version` (marked `behind` or `ahead` as in `status`, with the same advice under it) and
 `Last call`. `--program` does not apply and is `rejected`, `malformed`.
 
-`--all` with `members`, `dependencies` or `machines` is a usage error, exit 2 (as an operation it
+**`sessions`** (slice 380): `{hub_door_version, sessions: [{client, directory, started_at,
+heartbeat_at, push_confirmed_at, machine, client_version, door_version, behind,
+session_id, member_id, member_name, programs}]}`, oldest `started_at` first: every live
+session (the stale rule `status` uses) of every active member, so a session of a removed
+member is not listed. The fields up to `behind` are `status`'s session entry;
+`session_id`, `member_id`, `member_name` and `programs` (every program the member is in,
+sorted) are added. The document is the same for every caller. The text is the **Live
+sessions: every program** table of `status` with a `Programs` column after `Member`, and
+every directory whole (nothing says which machine is calling); with the `behind` or
+`ahead` advice under it as in `status`, and `No live sessions.` when there are none.
+`--program` does not apply and is `rejected`, `malformed`. A hub older than this machine
+rejects the subject as `malformed`; the text then gives the hub's own problems and a last
+line saying the hub is older and is the one to upgrade, with the upgrade command.
+
+`--all` with `members`, `dependencies`, `machines` or `sessions` is a usage error, exit 2 (as an operation it
 is `rejected`, `malformed`). The registered views read the store and run no `cf`. An unknown `--program` is `rejected` with
 `unknown_program`.
 
@@ -1632,6 +1646,63 @@ After `amoeba leave` the same hub is not empty, so `adopt` is `hub_not_empty`.
 takes no more writes, and that `amoeba leave` puts the machine back on it or
 `amoeba join <address> --id <machine> --set-aside-local` finishes joining; `loading` (set on a hub's own
 store while an adoption loads) says an adoption is loading and to run the command again.
+
+### `amoeba view [--no-open] [--port N]` and `amoeba view --sign-out-all` (slice 380)
+
+CLI-only: no tool, no `-j`. It signs a browser in to the page of machines and live
+sessions. Which page depends on the machine:
+
+- **Joined.** It runs the step `view_code` through the door with the machine's token,
+  then prints three lines and opens the link with the system browser unless
+  `--no-open`, and exits 0:
+
+  ```
+  open:         https://<hub address>/view/#code=<code>
+  good until:   14:32, for one browser
+  certificate:  SHA-256 3F:A1:...
+  ```
+
+  The code is in the link's fragment, which a browser never sends. `good until` is the
+  code's end (five minutes), in this machine's time zone. `certificate` is the SHA-256
+  fingerprint of the pinned certificate, in upper-case pairs joined by colons, the
+  form a browser's certificate viewer shows: compare it before accepting the warning.
+  `--port` is exit 1 with a message that it is for a machine with no hub. A hub
+  older than this machine (`not_served`) is exit 3 whose message says the hub is the
+  one to upgrade. A hub that cannot load its config is exit 3 whose message names the
+  key (`view_sign_in_hours`), with no link.
+- **No hub.** It serves the same page on `127.0.0.1` from this machine's own store
+  until Ctrl-C (exit 0), on `--port N` or any free port, over plain `http` and so with
+  no certificate warning. It binds the port before it prints anything; a port in use
+  is exit 3 naming it. It prints `open: http://127.0.0.1:<port>/view/#code=<code>`
+  and a line saying the page shows this machine's own store, and opens the link. A
+  hub's own home is `HubHomeError`, exit 3.
+- **`--sign-out-all`** ends every browser's sign-in and every unused link, on either
+  kind of machine, and prints how many sign-ins had not yet expired. It takes no other
+  option (exit 2).
+
+A config with no `view_sign_in_hours` is exit 3 naming the key, on a joined machine
+(the hub's config) and with no hub (this machine's), and prints no link.
+
+### The page's refusal codes (slice 380)
+
+`/view/` is the browser page's route, apart from `/call/`; each takes one kind of
+credential. Only `/view/` sends these three codes, so no client sees one. A reply to a
+`POST` under `/view/` is the door's done or refused shape, with `Cache-Control:
+no-store`.
+
+| Code | Status | When |
+|---|---|---|
+| `signed_out` | 401 | `POST /view/call/{name}` with no cookie, or one that is unknown, expired or ended; a machine's token in `Authorization` is ignored and the cookie still needed |
+| `sign_in_refused` | 403 | `POST /view/sign-in` with a code that is wrong, used or expired: one message for all three, so a caller without the code learns nothing. The cause (`expired`, `no_such_code`) is only in the hub's log |
+| `wrong_origin` | 403 | A `POST` under `/view/` whose `Origin` is missing or is not `<scheme>://<Host>` of the request: refused before anything else is read |
+
+A `Content-Length` that is missing, invalid or over `MAX_CALL_BYTES` is `malformed_call`
+before the body is read, as on `/call/`. A page read that gets no thread within five
+seconds is `hub_error` saying the hub is busy. The cookie is `amoeba_view_<port>`,
+`HttpOnly`, `SameSite=Strict`, `Path=/view`, `Max-Age` the sign-in's length
+(`view_sign_in_hours`), and `Secure` on a hub (not on the loopback server, which is
+plain HTTP). Done and refused replies to `/view/call/` carry `Amoeba-Hub-Time`, the
+hub's clock.
 
 ### `hello`'s `hub_version`
 

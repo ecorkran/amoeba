@@ -44,6 +44,8 @@ STALE_HEARTBEATS_MIN: Final = 2
 #: The longest a record of the user's words is kept: ten years, in days (slice 271,
 #: D11). Bounded so the time a record expires is always one the store can hold.
 MAX_SAID_KEEP_DAYS: Final = 3650
+#: The longest a browser sign-in lasts: one year, in hours (slice 380, D9).
+MAX_VIEW_SIGN_IN_HOURS: Final = 24 * 365
 
 #: A stripped, non-empty string.
 NonBlank = Annotated[StrictStr, StringConstraints(strip_whitespace=True, min_length=1)]
@@ -98,6 +100,9 @@ class UserConfig(BaseModel):
     #: Days a record of the user's words is kept; fixed into each record when it is
     #: written (slice 271, D11).
     said_keep_days: Annotated[StrictInt, Field(ge=1, le=MAX_SAID_KEEP_DAYS)]
+    #: Hours a browser stays signed in to the page; fixed into each sign-in when it
+    #: is made (slice 380, D9).
+    view_sign_in_hours: Annotated[StrictInt, Field(ge=1, le=MAX_VIEW_SIGN_IN_HOURS)]
     #: Hours an open request waits for an answer before it expires; fixed into each
     #: request at send (slice 240, D12). Bounded so ``created_at`` plus the TTL is
     #: always a time the store can hold.

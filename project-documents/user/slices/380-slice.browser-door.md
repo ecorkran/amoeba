@@ -24,8 +24,8 @@ interfaces:
 - 385
 - 386
 dateCreated: 20261217
-dateUpdated: 20261217
-status: not_started
+dateUpdated: 20261221
+status: complete
 turns: 39
 promptTokens: 1983846
 cachedTokens: 1696310
@@ -245,6 +245,17 @@ Chrome reports the hub's certificate as an unknown authority (`ERR_CERT_AUTHORIT
 
 **A phone or tablet** uses the same link, page and warning; nothing is built for it alone. The link can be sent to it or typed, because the code is not spent by a preview (D1) or by a browser that stops at the warning: only the loaded page posts it. So a link a browser refused still works in another one until it ends. The PM's devices are a Mac, an Android phone and an iPad (PM, 20261218), so the browsers to support are Chrome on a Mac and on Android, and Safari on a Mac and on an iPad. Two browser tests sign in and read both lists: one in Chromium with an Android phone's profile, one in WebKit with an iPad's. The first task opens the fixture hub in the real Safari, on a Mac and in the iPad simulator, where the warning is the real one. The simulator needs an iOS runtime, which is not installed on this Mac (checked 20261217): `xcodebuild -downloadPlatform iOS`. Chrome on Android gives Chrome's own warning, which D10 has from the Mac; the task tries it in an Android emulator if one is installed, and otherwise the Chromium test stands for it. A browser that gives no way past the warning cannot open the page, and `docs/hub-setup.md` names it. That would be a limit of that browser: the certificate cannot change without breaking every joined machine's pin.
 
+**What the browsers showed (20261221, task 1).** A throwaway hub (`127.0.0.1:8443`, a temporary home) was opened with `open -a` on this Mac (macOS 26.5.1). The session could not take screenshots (`screencapture`: "could not create image from display") or script the browsers' menus (`osascript is not allowed assistive access`), and both browsers refuse JavaScript from Apple Events, so only window titles and addresses could be read.
+
+| Browser | Warning | Fingerprint readable | Way past the warning |
+|---|---|---|---|
+| Chrome 159, Mac (fresh profile, read through its debugging port) | Page titled "Privacy error" at `https://127.0.0.1:8443/` | not observed | not observed (Chrome's "Advanced" then "Proceed" is its ordinary path) |
+| Safari, Mac | Window titled "Personal — This Connection Is Not Private" (Safari's own `CertificateWarningFall2023` page) | not observed | not observed (Safari's "Show Details", then "visit this website" is its ordinary path) |
+| Safari in the iPad simulator | not observed: `xcodebuild -downloadPlatform iOS` fetched the iOS 26.5 runtime (`xcrun simctl runtime list` says Ready), but the disk image would not mount in this session, so `xcrun simctl list runtimes` stays empty | not observed | not observed |
+| Chrome on Android | not observed: the Android SDK has `adb` and `avdmanager` but no `emulator` and no virtual device (`avdmanager list avd` is empty). The Chromium phone test of 11.2 stands for it (D10) | not observed | not observed |
+
+No browser was found with no way past the warning, so no limit is named for `docs/hub-setup.md` from this task. The two items the PM's devices need most, Safari's way past the warning on an iPad and on a Mac, are the ones to try by hand with the first `amoeba view`; the fingerprint `amoeba view` prints is what the person compares in either.
+
 ### D11 — The app's stack
 Status: decided
 
@@ -452,7 +463,7 @@ A Python test reads the same fixture files into the operations' result models, a
 
 ### Verification Walkthrough
 
-A draft, to be refined in Phase 6. Nothing here exists yet. It uses throwaway homes on one computer, never the live hub.
+Run in Phase 6 on 20261221 (macOS, Node 22.23.1, pnpm 10.18.2, Chromium 1.66 through Playwright), with throwaway homes on one computer and never the live hub. Browser steps use a short Playwright script (certificate errors ignored once the warning has been shown) in place of a person's clicks. `~/.config/amoeba`, `~/.local/state/amoeba` and `~/.claude/settings.json` were checked before and after (step 11).
 
 1. **Build the page and see it on fixtures.**
 
@@ -460,7 +471,16 @@ A draft, to be refined in Phase 6. Nothing here exists yet. It uses throwaway ho
    cd page && pnpm install && pnpm dev:fixtures
    ```
 
-   Open the address it prints. Two machines and their sessions show. Change the accent color in `src/look/tokens.css` and save: the open page changes. Try `?fixture=empty` and `?fixture=unreachable`. Switch the system between light and dark.
+   It prints `Local: http://localhost:5173/view/`; add `--host 127.0.0.1 --port <port> --strictPort` to choose the address. (A second `pnpm dev:fixtures` for this project is refused by Vite: `Found another Vite dev process for this project`; stop the first.) Observed, in Chromium with `?fixture=` for each file, in light and in dark:
+
+   ```
+   light full        body background oklch(0.984 0.004 174) | Amoeba / 127.0.0.1:5199 / read 0s ago / ● / live / Machines / desktop / 0.5.0last call 12s ago / laptop / 0.4.0last call 2h ago / ▲ / behind
+   light empty       ...                                     | Amoeba / ... / ● / live / Machines / No machines. / Sessions / No sessions.
+   light unreachable ...                                     | Amoeba / 127.0.0.1:5199 / ○ / cannot reach the hub / Cannot reach the hub. Still trying. / Machines / Reading… / Sessions
+   dark  full        body background oklch(0.156 0.025 174)  (same text as light)
+   ```
+
+   Changing the accent color in `src/look/tokens.css` and saving changes the open page with no reload: `uv run pytest tests/browser/test_live_look.py` changes `--accent-text` in a copy of `page/`, waits until every element that showed it shows the new value, and checks that a marker on `window` survived (`1 passed`).
 
 2. **One machine, no hub.** Stop the development server, then from the repo root:
 
@@ -470,15 +490,22 @@ A draft, to be refined in Phase 6. Nothing here exists yet. It uses throwaway ho
    uv run amoeba init && uv run amoeba view
    ```
 
-   The browser opens on `http://127.0.0.1:<port>/view/` with no warning and shows one machine and no sessions. With `AMOEBA_HOME` set, `amoeba init` writes its Claude Code hooks to a settings file in that home, not to the real one.
+   `amoeba init` printed `hooks: stand-in and record-said added or updated in $AMOEBA_HOME/claude-settings.json`; `~/.claude/settings.json` was byte-identical before and after. `amoeba view --no-open` printed (the script opens the link in Chromium in place of the system browser):
 
-3. **Open the same link again in a private window.** It says the link was already used and names `amoeba view`.
+   ```
+   open:         http://127.0.0.1:64138/view/#code=...
+   this page shows this machine's own store, served from this process only: press Ctrl-C to stop it
+   ```
 
-4. **Sign out.** In a second terminal with the same `AMOEBA_HOME`, run `uv run amoeba view --sign-out-all`. It prints `1`, and within five seconds the page asks for a new sign-in.
+   The page: `Amoeba / 127.0.0.1:64138 / read 0s ago / ● / live / Machines / local / this machine / Sessions / No sessions.` No warning.
 
-5. **Stop.** Press Ctrl-C in the first terminal. The page says it cannot reach the hub, and `lsof -i :<port>` prints nothing.
+3. **Open the same link again in a private window** (a new browser context). `Amoeba / 127.0.0.1:64138 / ○ / signed out / Run amoeba view to sign in. / This link was already used or has ended.`
 
-6. **A hub and a joined machine**, in two more throwaway homes. No Docker and no `amoeba hub init`, which would write to `~/amoeba-hub`.
+4. **Sign out.** In a second terminal with the same `AMOEBA_HOME`, `uv run amoeba view --sign-out-all` printed `1` (exit 0). The first window, 4.8 s later: `... read 4s ago / ○ / signed out / Run amoeba view to sign in.` A page that is signed out stops reading, so it shows nothing about the server after this point; step 5 therefore starts a new run.
+
+5. **Stop.** Run `amoeba view` again and sign a window in (`live`), then press Ctrl-C (SIGINT): exit code 0. The page, 5.3 s later: `Amoeba / 127.0.0.1:64156 / read 4s ago / ○ / cannot reach the hub / Cannot reach the hub since 05:46:02 PM. Still trying. / Machines / local / this machine / Sessions / No sessions.` `lsof -i :64156` prints nothing.
+
+6. **A hub and a joined machine**, in two more throwaway homes. No Docker and no `amoeba hub init`, which would write to `~/amoeba-hub`. With no terminal to type the code into, the join takes it with `--code`.
 
    ```bash
    export HUB=$(mktemp -d) LAPTOP=$(mktemp -d) && mkdir $HUB/backups
@@ -489,37 +516,48 @@ A draft, to be refined in Phase 6. Nothing here exists yet. It uses throwaway ho
    AMOEBA_HOME=$HUB uv run amoeba hub serve 2> $HUB/serve.err &
    for i in $(seq 30); do grep -q 'serving on' $HUB/serve.err && break; sleep 1; done   # the first start makes the store
    grep 'serving on' $HUB/serve.err || cat $HUB/serve.err   # an error here: stop and read it
-   AMOEBA_HOME=$HUB uv run amoeba hub invite alpha
-   AMOEBA_HOME=$LAPTOP uv run amoeba join 127.0.0.1:8443 --id alpha   # asks for the code
+   AMOEBA_HOME=$HUB uv run amoeba hub invite alpha          # prints a line `code: XXXX-XXXX`
+   AMOEBA_HOME=$LAPTOP uv run amoeba join 127.0.0.1:8443 --id alpha --code <the code: line>
    AMOEBA_HOME=$LAPTOP uv run amoeba view
    ```
 
-   The last command prints:
+   Observed: `amoeba hub: serving on 127.0.0.1:8443`; `invite` printed `machine: alpha (new)`, `code: V9SC-BT48` and the join command; `join` printed `joined the hub at 127.0.0.1:8443 as alpha`; `view --no-open` printed
 
    ```
    open:         https://127.0.0.1:8443/view/#code=...
-   good until:   14:32, for one browser
-   certificate:  SHA-256 3F:A1:...
+   good until:   17:51, for one browser
+   certificate:  SHA-256 CC:72:38:A9:43:8D:5C:F1:7A:20:A2:34:7A:36:0B:DC:DB:D8:43:69:0D:D2:A3:FB:C3:19:D0:AA:FE:E6:5B:86
    ```
 
-   The browser warns. Open its certificate details, compare the fingerprint, and accept. The page shows `alpha`.
+   The printed fingerprint equals the SHA-256 of the certificate the hub serves (computed with `ssl.get_server_certificate`). Chromium without accepting the warning: `net::ERR_CERT_AUTHORITY_INVALID`; with the error ignored (the person's click) the page shows `alpha` (`Machines / alpha / 0.4.0last call 0s ago / Sessions / No sessions.`). The warning screens of Chrome and Safari on a Mac are in D10 (task 1); Safari on an iPad and Chrome on Android are `not observed` there.
 
-7. **A session appears.** Start an `amoeba-mcp` session in a registered checkout of the joined home. It shows within five seconds. `AMOEBA_HOME=$LAPTOP uv run amoeba list sessions` gives the same row.
+7. **A session appears.** In the joined home (with the stub `cf` and `sq` of `tests/hub_clients.py` first on `PATH`, because the real Context Forge does not know a throwaway checkout), a temporary checkout is registered with `amoeba add --program walk` (`added member walk-repo`), and `amoeba-mcp` is started there over stdio and taken through the handshake. The page showed the session 3.8 s later: `Sessions / walk / alpha / walk-repo / walk<checkout path> / up 3s`. `AMOEBA_HOME=$LAPTOP uv run amoeba list sessions` gave the same row: `walk-repo  walk  walk  alpha  <1m  <1m ago  ○ unconfirmed  0.4.0  <checkout path>`. The session ends with its stdin in step 11.
 
-8. **Restart the hub.** The page says it cannot reach the hub, then recovers with no new sign-in.
+8. **Restart the hub** (SIGTERM, then `hub serve` again). Observed: the page, at its next read, `... read 4s ago / ○ / cannot reach the hub / Cannot reach the hub since 05:46:58 PM. Still trying.`, with the last good lists kept below; 4.3 s after the hub served again it was `live`, and the page had made 0 sign-in posts since.
 
-9. **Try what is not allowed.** With the cookie copied from the browser's developer tools:
+9. **Try what is not allowed.** With the cookie from the browser context (`amoeba_view_8443`):
 
    ```bash
    curl -sk https://127.0.0.1:8443/view/call/send -H "Origin: https://127.0.0.1:8443" -b "$COOKIE" -d '{"document":{}}'
    curl -sk https://127.0.0.1:8443/view/call/list -H "Origin: https://example.com" -b "$COOKIE" -d '{"document":{"subject":"machines"}}'
    ```
 
-   The first is `not_served`, the second `wrong_origin`.
+   ```
+   {"outcome":"refused","code":"not_served","message":"send is not served to the page"}
+   {"outcome":"refused","code":"wrong_origin","message":"the request did not come from this page: Origin must be the address the page was loaded from"}
+   ```
 
-10. **The package.** `uv build`, then install the wheel into a new environment and run its `amoeba view` with Node off the path. Move `src/amoeba/hub/page` aside and run `uv build` again: it fails and names `pnpm build`.
+10. **The package.** Build into a new temporary directory (the checkout's `dist/` already holds files this walkthrough did not make), install the wheel into a new environment, and run its `amoeba view` with Node off the path:
 
-11. **Clean up.** Stop the hub and remove the throwaway homes, the test environment and `dist/`.
+    ```bash
+    BUILD=$(mktemp -d) && uv build --out-dir $BUILD/dist
+    uv venv $BUILD/venv && uv pip install --python $BUILD/venv/bin/python $BUILD/dist/*.whl
+    PATH=$BUILD/venv/bin:/usr/bin:/bin AMOEBA_HOME=$BUILD/home $BUILD/venv/bin/amoeba init   # then: amoeba view --no-open
+    ```
+
+    Observed: `Successfully built ...amoeba_ai-0.4.0.tar.gz` and `...-py3-none-any.whl`; `which node` on that `PATH` is nothing; the link is `http://127.0.0.1:64347/view/#code=...`; the page is `Amoeba / 127.0.0.1:64347 / read 0s ago / ● / live / Machines / local / this machine / Sessions / No sessions.`; every request's host was `127.0.0.1`; Ctrl-C exits 0. With `src/amoeba/hub/page` moved aside, `uv build` exits 2: `RuntimeError: the sdist has no page: src/amoeba/hub/page/index.html is missing. Build it first with: pnpm --dir page install && pnpm --dir page build`. The page was moved back. `uv run pytest tests/browser/test_installed_page.py` does the first part.
+
+11. **Clean up.** Stop the hub and remove the throwaway homes, the test environment and the build directory (`$BUILD`, not `dist/`). Observed after the run: `lsof -i :8443` prints nothing; the `ps` listing of `amoeba` and `vite` processes has no process that was not there before; `md5` of `~/.config/amoeba/client.yaml` and `config.yaml`, and the sizes and times of every file in `~/.local/state/amoeba`, are the same as before the walkthrough; `~/.claude/settings.json` is byte-identical; `git status` is clean. The walkthrough started no `sq` run.
 
 ### Test Cases
 

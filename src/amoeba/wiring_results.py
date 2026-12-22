@@ -15,6 +15,7 @@ from amoeba.operations.list_registry import (
     ProgramsView,
     StandingView,
 )
+from amoeba.operations.list_sessions import SessionsView
 from amoeba.operations.list_view import DefaultListView
 from amoeba.operations.mark_read import MarkReadOutcome, MarkReadResult
 from amoeba.operations.message_models import (
@@ -57,6 +58,7 @@ type OperationResult = (
     | DependenciesView
     | StandingView
     | MachinesView
+    | SessionsView
     | AnswerResult
     | StatusResult
     | DecisionsResult

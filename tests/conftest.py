@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from cf_fixtures import OUTSIDE_ANY_PROJECT, write_fake_cf_with_projects
 from process_containment import reap_orphans
+from wheel_copy import add_stand_in_page, build_all, copy_tracked_files
 
 from amoeba.config import home as amoeba_homes
 
@@ -28,6 +29,25 @@ def amoeba_home(
     home = tmp_path_factory.mktemp("amoeba_home")
     monkeypatch.setenv(AMOEBA_HOME_VARIABLE, str(home))
     return home
+
+
+@pytest.fixture(scope="session")
+def built_wheel(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The wheel of a copy of the tracked files with a stand-in page (380 D13).
+
+    ``uv build`` makes the source archive and then the wheel from it, so the wheel
+    has the page only if the archive had it. One build serves every wheel test.
+    """
+    root = tmp_path_factory.mktemp("wheel_build")
+    tree = copy_tracked_files(root)
+    add_stand_in_page(tree)
+    out_directory = root / "out"
+    built = build_all(tree, out_directory)
+    assert built.returncode == 0, built.stderr
+    wheels = list(out_directory.glob("*.whl"))
+    assert len(wheels) == 1
+    assert len(list(out_directory.glob("*.tar.gz"))) == 1
+    return wheels[0]
 
 
 @pytest.fixture

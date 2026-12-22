@@ -9,9 +9,10 @@ own failures is ``hub_error`` with ``<ErrorName>: <text>``, anything else is
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
 from datetime import datetime
+from types import MappingProxyType
 
 from amoeba.hub.hub_log import refusal_line
 from amoeba.operations.errors import OPERATION_ERRORS
@@ -22,10 +23,12 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class CallReply:
-    """What ``handle_call`` returns: an HTTP status and a body."""
+    """What ``handle_call`` returns: an HTTP status and a body, and the headers to
+    send beside the door version (the page's cookie and hub time; none for a call)."""
 
     status: int
     body: bytes
+    headers: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
 
 
 def refused(code: RefusalCode, message: str) -> CallReply:

@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 from laptop_home import LaptopHome, make_laptop_home
+from store_open import open_local_store
 
 from amoeba.cli.join_command import BACK_ON_OWN_STORE_LINE
 from amoeba.cli.main import EXIT_OK, EXIT_REJECTED
@@ -27,6 +28,13 @@ from amoeba.store.machines import (
     machine_for_token,
 )
 from amoeba.store.set_aside import closed_mark_address
+from amoeba.store.view_sign_ins import (
+    CodeFound,
+    find_code,
+    find_sign_in,
+    insert_code,
+    insert_sign_in,
+)
 from hub.adopt_support import (
     LAPTOP_MACHINE,
     adopt_json,
@@ -37,7 +45,13 @@ from hub.call_support import BETA_TOKEN, NOW
 from hub.in_process_hub import InProcessHub
 from hub.join_support import join_words
 
-LAPTOP_TABLES = ("sessions", "machine_runs", "call_results")
+LAPTOP_TABLES = (
+    "sessions",
+    "machine_runs",
+    "call_results",
+    "view_codes",
+    "view_sign_ins",
+)
 MEMBERSHIP_ROWS = (
     "SELECT member_id, program_id, added_at FROM memberships "
     "ORDER BY member_id, program_id"
@@ -100,6 +114,25 @@ def test_a_fixture_laptop_store_is_adopted(
     assert "consumer-named" in {member["name"] for member in members["members"]}
     standing = json.loads(run_cli(capsys, "list", "standing", "-j")[1])
     assert len(standing["standing"]) == 2
+
+
+def test_a_laptops_view_sign_in_is_not_carried_to_the_hub(
+    home: LaptopHome, hub: InProcessHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    cookie_hash = hash_token("a-cookie-on-the-laptops-loopback-page")
+    with open_local_store(home.store_path) as laptop, laptop.write() as transaction:
+        insert_code(transaction, hash_token("a-waiting-code"), NOW)
+        found = find_code(transaction, hash_token("a-waiting-code"), NOW)
+        assert isinstance(found, CodeFound)
+        insert_sign_in(transaction, cookie_hash, found.owner_id, NOW, 72)
+
+    code, document, _err = adopt_json(capsys, hub)
+
+    assert code == EXIT_OK, document
+    assert _hub_rows(hub, "SELECT COUNT(*) FROM view_codes") == [(0,)]
+    assert _hub_rows(hub, "SELECT COUNT(*) FROM view_sign_ins") == [(0,)]
+    with hub.rig.open_store() as store, store.read() as transaction:
+        assert find_sign_in(transaction, cookie_hash, NOW) is None
 
 
 def test_the_laptops_machine_on_the_hub_has_the_name_it_was_invited_by(

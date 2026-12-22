@@ -27,6 +27,13 @@ from amoeba.store.machines import (
     write_closed_mark,
 )
 from amoeba.store.said import NewSaid, record_said
+from amoeba.store.store import Store
+from amoeba.store.view_sign_ins import (
+    CodeFound,
+    find_code,
+    insert_code,
+    insert_sign_in,
+)
 from amoeba.store.vocabulary import ClosedMarkReason
 from amoeba.wire.protocol import RefusedReply
 from hub.call_support import (
@@ -73,7 +80,21 @@ def hub_home(backups: Path) -> StateLayout:
         assert alpha is not None
         store.act_as(alpha)
         seed_every_table(store)
+        # `seed_every_table` leaves the two view tables empty: one row in each here.
+        with store.write() as transaction:
+            insert_code(transaction, hash_token("a-code"), NOW)
+            found = find_code(transaction, hash_token("a-code"), NOW)
+            assert isinstance(found, CodeFound)
+            insert_sign_in(transaction, hash_token("a-cookie"), found.owner_id, NOW, 72)
+        assert _rows_in_store(store, "view_codes") == 1
+        assert _rows_in_store(store, "view_sign_ins") == 1
     return layout
+
+
+def _rows_in_store(store: Store, table: str) -> int:
+    with store.read() as transaction:
+        row = transaction.execute(f"SELECT COUNT(*) FROM {table}").fetchone()  # noqa: S608 - a table name from this test's own calls
+    return int(row[0])
 
 
 def _run(capsys: pytest.CaptureFixture[str], *argv: str) -> tuple[int, str, str]:
@@ -139,7 +160,13 @@ def test_yes_backs_up_then_empties_every_record_and_hub_table(
     assert set(_counts(hub_home).values()) == {0}
     assert before["memberships"] > 0
     assert _rows_in(hub_home, "memberships") == 0
-    for table in ("sessions", "call_results", "adoption"):
+    for table in (
+        "sessions",
+        "call_results",
+        "adoption",
+        "view_codes",
+        "view_sign_ins",
+    ):
         assert _rows_in(hub_home, table) == 0
     for table in KEPT_TABLES:
         assert _rows_in(hub_home, table) > 0

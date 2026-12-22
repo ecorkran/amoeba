@@ -3,9 +3,9 @@ docType: reference
 layer: project
 project: amoeba
 audience: [human, ai]
-description: Runbook for hosting the Amoeba hub with `amoeba hub init` and Docker. Covers starting a hub, joining machines, updating, going back a version, backups and restore, moving the hub, taking over a hub the old set-up script made, and what to check when the hub does not start.
+description: Runbook for hosting the Amoeba hub with `amoeba hub init` and Docker. Covers starting a hub, joining machines, updating, opening the page with `amoeba view`, going back a version, backups and restore, moving the hub, taking over a hub the old set-up script made, and what to check when the hub does not start.
 dateCreated: 20261130
-dateUpdated: 20261214
+dateUpdated: 20261221
 status: complete
 ---
 
@@ -145,6 +145,54 @@ amoeba list machines                               # from any machine: each one,
 amoeba status                                      # what is waiting and running, on every machine
 ```
 
+## Open the page
+
+`amoeba view` signs a browser in to a page of your machines and live sessions. Run it
+on any joined machine:
+
+```bash
+amoeba view
+```
+
+It prints a link, when the link ends (five minutes), and the hub's certificate
+fingerprint, and opens the link in the machine's browser. The link works once, for one
+browser; if it was opened already or has ended, the page says to run `amoeba view`
+again. Over `ssh`, or with `--no-open`, the link is only printed: open it on any device
+that can reach the hub. The page then stays signed in for `view_sign_in_hours` (in the
+hub's `config.yaml`, 72 to start with), reads every five seconds while its tab is
+showing, and says so when it cannot reach the hub.
+
+**The first time, the browser warns** that the connection is not private: the hub's
+certificate is its own, not one a browser trusts. Open the browser's certificate
+details and compare the SHA-256 fingerprint with the one `amoeba view` printed. If they
+are the same, accept the warning (Chrome: Advanced, then Proceed; Safari: Show Details,
+then visit the website). **If the fingerprint differs, do not accept it**, and check the
+address in the link. The certificate has no expiry, but a browser may ask again after a
+while; compare again.
+
+**A phone or a tablet** takes the same link and shows the same warning. Send the link to
+it or type it: the link is spent only by the page that loads, not by a preview or by a
+browser that stopped at the warning, so it still works in another browser until it ends.
+A browser that gives no way past the warning cannot open the page. Chrome and Safari on
+a Mac gave their ordinary way past it; no browser tried gave none. The hub's certificate
+cannot change without breaking every joined machine's pin, so use another browser.
+
+**A machine with no hub** serves the same page on `127.0.0.1` until Ctrl-C, over plain
+`http` and so with no warning. It shows that machine's own store.
+
+**Sign everything out.** `amoeba view --sign-out-all` on any joined machine ends every
+browser's sign-in and every unused link, and prints how many sign-ins it ended.
+
+- **A lost laptop:** run `amoeba view --sign-out-all` from another joined machine, then
+  end the lost machine's token with `docker exec amoeba-hub-1 amoeba hub rm <machine>`.
+- **After a restore** (see "Backups and restore"): a sign-in that was made after the
+  backup was taken is back until its end time, so run `amoeba view --sign-out-all`.
+
+**Do not run an untrusted HTTPS service on the hub's host.** A browser sends a site's
+cookies to every port of the same name, so another service on that host could receive the
+page's cookie. The cookie's path, `Secure` and `HttpOnly` limit this; they do not remove
+it.
+
 ## Update
 
 The hub first, then each machine. On the hub host:
@@ -207,6 +255,14 @@ docker compose up -d
 
 What the newer hub recorded after that backup is not in it. When the newer release also
 added a config key, the older hub does not start and names the key: delete that line.
+The release that added the page added `view_sign_in_hours`: delete it from the hub's
+`config.yaml` (`~/amoeba-hub/config/config.yaml`). A joined machine's own config is not
+touched.
+
+**A machine with no hub** has one way back: `scripts/update_live.py restore` puts back
+the config and the store from the backup its `update` took. A machine upgraded another
+way has no such backup and stays on the newer release, as after any release that
+migrates the store.
 
 ## Backups and restore
 

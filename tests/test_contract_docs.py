@@ -41,6 +41,7 @@ from amoeba.operations.list_registry import (
     MemberRow,
     ProgramRow,
 )
+from amoeba.operations.list_sessions import SessionRow, SessionsView
 from amoeba.operations.list_view import DefaultListView, ListRequest, SettledEntry
 from amoeba.operations.local_store import LAST_RELEASE_THAT_MOVES_STATE
 from amoeba.operations.mark_read import MarkReadOutcome
@@ -122,7 +123,7 @@ def _schema(tmp_path: Path) -> dict[str, list[str]]:
 def test_the_store_contract_names_every_table_and_column(tmp_path: Path) -> None:
     text = STORE_CONTRACT.read_text(encoding="utf-8")
     schema = _schema(tmp_path)
-    assert len(schema) == 23
+    assert len(schema) == 25
 
     missing = [
         f"{table}.{column}" if column else table
@@ -329,6 +330,7 @@ def test_the_cli_contract_gives_each_registered_view_its_fields_in_order() -> No
         ],
         "**`members`**": list(MemberRow.model_fields),
         "**`dependencies`**": list(DependencyRow.model_fields),
+        "**`sessions`**": [*SessionsView.model_fields, *SessionRow.model_fields],
     }
 
     for anchor, fields in views.items():
@@ -494,6 +496,11 @@ def test_the_cli_contract_names_adopt_hub_empty_their_codes_and_leaves_new_line(
         "--yes",
         *(RefusalCode.HUB_NOT_EMPTY.value, RefusalCode.SCHEMA_DIFFERS.value),
         RefusalCode.COPY_DAMAGED.value,
+        *(
+            RefusalCode.SIGNED_OUT.value,
+            RefusalCode.SIGN_IN_REFUSED.value,
+            RefusalCode.WRONG_ORIGIN.value,
+        ),
         *(code.value for code in AdoptRejectCode),
         *(config.value for config in AdoptConfig),
         BACK_ON_OWN_STORE_LINE,
@@ -533,3 +540,17 @@ def test_the_doc_says_what_a_machine_with_no_hub_does(doc: Path) -> None:
 
     for command in ("amoeba init", "amoeba join", "amoeba adopt"):
         assert command in section
+
+
+def test_the_cli_contract_documents_amoeba_view() -> None:
+    text = CLI_CONTRACT.read_text(encoding="utf-8")
+    for name in (
+        "amoeba view [--no-open] [--port N]",
+        "--sign-out-all",
+        "view_sign_in_hours",
+        "#code=",
+        "good until",
+        "SHA-256",
+        "HubHomeError",
+    ):
+        assert name in text, name

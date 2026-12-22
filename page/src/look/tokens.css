@@ -1,0 +1,70 @@
+/*
+ * The page's look, defined once (380 D12). Every color, type size, spacing step, radius
+ * and shadow is a variable here, with its light and its dark value; nothing else under
+ * page/src holds a color literal (look/no-color-literals.test.ts greps for them).
+ * Tailwind's theme reads these in ../index.css. The color scales start from
+ * manta-templates' radixColors.css (the teal scale and the teal-tinted neutrals, and
+ * orange for what needs attention), cut to the steps used.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* Type: the system's font, named in this one variable. */
+  --font-family:
+    system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-family-mono:
+    ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --size-xs: 0.75rem;
+  --size-sm: 0.875rem;
+  --size-base: 1rem;
+  --size-lg: 1.125rem;
+  --size-xl: 1.5rem;
+  --leading-tight: 1.3;
+  --leading-normal: 1.5;
+
+  /* Spacing: every step is a multiple of this unit. */
+  --space-unit: 0.25rem;
+
+  /* Radius. */
+  --round-sm: 0.25rem;
+  --round-md: 0.5rem;
+  --round-lg: 0.75rem;
+
+  /* How far data fades when the hub cannot be reached. */
+  --dimmed: 0.55;
+
+  /* Color, light. */
+  --page: oklch(0.984 0.004 174);
+  --surface: oklch(0.995 0.003 174);
+  --border: oklch(0.877 0.008 174);
+  --text: oklch(0.156 0.025 174);
+  --text-muted: oklch(0.481 0.012 174);
+  --accent: oklch(0.57 0.14 174);
+  --accent-soft: oklch(0.94 0.02 174);
+  --accent-text: oklch(0.45 0.12 174);
+  --warn: oklch(0.598 0.125 50);
+  --warn-soft: oklch(0.946 0.025 50);
+  --warn-text: oklch(0.42 0.1 50);
+
+  /* Shadow, light. */
+  --elevation-card: 0 1px 2px oklch(0.156 0.025 174 / 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: oklch(0.156 0.025 174);
+    --surface: oklch(0.181 0.023 174);
+    --border: oklch(0.309 0.019 174);
+    --text: oklch(0.995 0.007 174);
+    --text-muted: oklch(0.877 0.012 174);
+    --accent: oklch(0.75 0.11 174);
+    --accent-soft: oklch(0.21 0.03 174);
+    --accent-text: oklch(0.75 0.11 174);
+    --warn: oklch(0.78 0.14 50);
+    --warn-soft: oklch(0.21 0.03 50);
+    --warn-text: oklch(0.78 0.14 50);
+
+    --elevation-card: 0 1px 3px oklch(0 0 0 / 0.5);
+  }
+}

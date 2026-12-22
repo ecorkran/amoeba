@@ -37,6 +37,7 @@ from amoeba.operations.steps.models_resume import (
 from amoeba.operations.steps.models_runs import OPEN_RUNS
 from amoeba.operations.steps.models_said import SAID_RECORD
 from amoeba.operations.steps.models_session import SESSION_END, SESSION_TICK
+from amoeba.operations.steps.models_view import VIEW_CODE, VIEW_SIGN_OUT_ALL
 from amoeba.operations.steps.models_wake import WAKE_FINISH, WAKE_READ, WAKE_SET_PID
 from amoeba.operations.steps.models_work import CLAIM_WORK
 
@@ -61,6 +62,8 @@ __all__ = [
     "SESSION_END",
     "SESSION_TICK",
     "STEP_MODELS",
+    "VIEW_CODE",
+    "VIEW_SIGN_OUT_ALL",
     "ClaimStatus",
     "ResumeClaimPayload",
     "ResumeClaimReply",
@@ -96,5 +99,7 @@ STEP_MODELS: Final[dict[str, Step[Any, Any]]] = {
         SESSION_TICK,
         SESSION_END,
         SAID_RECORD,
+        VIEW_CODE,
+        VIEW_SIGN_OUT_ALL,
     )
 }

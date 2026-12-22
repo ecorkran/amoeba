@@ -78,8 +78,11 @@ def test_the_body_keys_are_the_ones_the_hub_part_reads() -> None:
 
 def test_every_refusal_code_has_a_status() -> None:
     assert set(REFUSAL_STATUS) == set(RefusalCode)
-    assert len(RefusalCode) == 11
+    assert len(RefusalCode) == 14
     assert REFUSAL_STATUS[RefusalCode.JOIN_REFUSED] == 403
+    assert REFUSAL_STATUS[RefusalCode.SIGNED_OUT] == 401
+    assert REFUSAL_STATUS[RefusalCode.SIGN_IN_REFUSED] == 403
+    assert REFUSAL_STATUS[RefusalCode.WRONG_ORIGIN] == 403
     assert REFUSAL_STATUS[RefusalCode.HUB_NOT_EMPTY] == 409
     assert REFUSAL_STATUS[RefusalCode.SCHEMA_DIFFERS] == 409
     assert REFUSAL_STATUS[RefusalCode.COPY_DAMAGED] == 422
@@ -129,7 +132,7 @@ def test_a_machine_name_of_64_characters_is_valid() -> None:
 
 def test_the_step_calls_are_the_step_models_names_and_writing_rows() -> None:
     assert set(STEP_CALLS) == set(STEP_MODELS)
-    assert len(STEP_CALLS) == len(set(STEP_CALLS)) == 19
+    assert len(STEP_CALLS) == len(set(STEP_CALLS)) == 21
     assert {
         name for name, step in STEP_MODELS.items() if step.keeps_result
     } == WRITING_STEPS

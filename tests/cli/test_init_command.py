@@ -96,6 +96,22 @@ def test_init_adds_said_keep_days_and_changes_nothing_else(
     assert "said_keep_days" in out
 
 
+def test_init_adds_view_sign_in_hours_and_changes_nothing_else(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    before = _hand_edited_without("view_sign_in_hours")
+    _place(before)
+
+    code, out, _ = _run(capsys)
+
+    assert code == EXIT_OK
+    after = config_path().read_text(encoding="utf-8")
+    assert after.startswith(before)
+    added = yaml.safe_load(after[len(before) :])
+    assert added == {"view_sign_in_hours": starter_values()["view_sign_in_hours"]}
+    assert "view_sign_in_hours" in out
+
+
 def test_init_reports_a_config_it_cannot_fix_and_leaves_it_alone(
     capsys: pytest.CaptureFixture[str],
 ) -> None:

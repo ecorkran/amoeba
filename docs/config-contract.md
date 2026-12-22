@@ -35,6 +35,7 @@ Later slices add keys; each is required too, so an old file fails naming the new
 | `resume_wait_seconds` | number > 0 | Longest a resumed run may take to start running before the resume is judged refused. An `answer` from MCP is refused with `DeadlineError` when its worst case reaches the 300 s call deadline, so the value must be below 143.5 in the hub's config (the check runs on the hub) and below 209.5 in a local config (`mcp-server.md`) |
 | `prune_after_days` | integer >= 1 | Age in days after which settled answering scratch, logs and calls-log days are deleted; anything tied to an open question is kept |
 | `said_keep_days` | integer, 1 to 3650 (ten years) | Days a record of the user's words is kept. Fixed into each record when it is written, so a change moves new records only; it never moves an existing record's expiry |
+| `view_sign_in_hours` | integer, 1 to 8760 (one year) | Hours a browser stays signed in to the page `amoeba view` opens (slice 380). Fixed into each sign-in when it is made, so a change applies to new sign-ins only; an existing one keeps its end. Read on the hub for a joined machine, and from the machine's own `config.yaml` with no hub. `amoeba init`, `amoeba hub init` and `scripts/update_live.py` add the key to a config that lacks it |
 | `request_open_ttl_hours` | integer, 1 to 87600 (ten years) | Hours an open request waits for an answer before it reads `expired`. Fixed into each request when it is sent, so changing the key never moves an existing request's expiry. An accepted request never expires |
 | `max_chain_depth` | integer >= 1 | Deepest a chain of requests may go. A root request has depth 1; a `send` whose parent is already this deep is rejected `chain_too_deep` |
 | `notify_poll_seconds` | number > 0 | How often a serving `amoeba-mcp` checks its member's deliveries and pushes a channel event when one is new (`mcp-server.md`) |
@@ -88,6 +89,7 @@ answering_wait_seconds: 600
 resume_wait_seconds: 60
 prune_after_days: 30
 said_keep_days: 30
+view_sign_in_hours: 72
 request_open_ttl_hours: 72
 max_chain_depth: 3
 notify_poll_seconds: 5

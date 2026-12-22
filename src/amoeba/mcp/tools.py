@@ -93,8 +93,8 @@ TOOLS: Final = (
             "questions that settled recently. `programs`, `members` or "
             "`dependencies` show what is registered; `standing` shows the standing "
             "answers (with `all`, withdrawn ones too); `machines` shows who is on the "
-            "hub. What needs the PM is "
-            f"`status`. {QUOTED_DATA_NOTICE} Same request and result as "
+            "hub; `sessions` shows every live session of an active member. What needs "
+            f"the PM is `status`. {QUOTED_DATA_NOTICE} Same request and result as "
             "`amoeba list -j`."
         ),
         timeout_advice=READ_ADVICE,

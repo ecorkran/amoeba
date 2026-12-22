@@ -15,9 +15,11 @@ from pydantic import ValidationError
 from amoeba.operations.reject_codes import validation_problems
 from amoeba.operations.runs_document import RunsDocument
 from amoeba.operations.status_machine_models import MachineEntry, MachineRunLine
+from amoeba.store.callers import ActingOwner
 from amoeba.store.errors import StoreBusyError
 from amoeba.store.machine_runs import MachineRuns, all_machine_runs, put_machine_runs
 from amoeba.store.machines import (
+    LOCAL_MACHINE_NAME,
     MachineRow,
     acting_machine_name,
     list_machines,
@@ -64,17 +66,38 @@ def store_calling_runs(store: Store, runs: RunsDocument, now: datetime) -> str |
     return None
 
 
+def is_local_machine(row: MachineRow) -> bool:
+    """The one machine a machine with no hub has: the ``local`` row with no token. A
+    hub machine that chose the name ``local`` has a token and is not it."""
+    return row.name == LOCAL_MACHINE_NAME and not row.has_token
+
+
 def read_machines(store: Store, hub_door_version: int) -> tuple[MachineEntry, ...]:
     """The calling machine and every machine with a token, by name; each other machine
-    with the run lines it last reported, or why they cannot be read."""
+    with the run lines it last reported, or why they cannot be read.
+
+    For the owner as the caller (a signed-in browser, 380 D5) it is every machine with
+    a token plus ``local``, which a machine with no hub has, and none is ``calling``.
+    With no caller set it raises, as ``acting_machine_name`` does.
+    """
+    return tuple(entry for _, entry in read_machine_rows(store, hub_door_version))
+
+
+def read_machine_rows(
+    store: Store, hub_door_version: int
+) -> tuple[tuple[MachineRow, MachineEntry], ...]:
+    """``read_machines`` with each entry beside the store row it was made from."""
     with store.read() as transaction:
-        calling = acting_machine_name(transaction)
+        owner_reads = isinstance(transaction.caller, ActingOwner)
+        calling = None if owner_reads else acting_machine_name(transaction)
         rows = list_machines(transaction)
         reports = {item.machine: item for item in all_machine_runs(transaction)}
     return tuple(
-        _entry(row, hub_door_version, None if row.name == calling else reports)
+        (row, _entry(row, hub_door_version, None if row.name == calling else reports))
         for row in rows
-        if row.has_token or row.name == calling
+        if row.has_token
+        or row.name == calling
+        or (owner_reads and row.name == LOCAL_MACHINE_NAME)
     )
 
 

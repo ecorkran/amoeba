@@ -1,0 +1,126 @@
+{
+  "hub_time": "2026-12-21T12:00:00+00:00",
+  "signIn": {
+    "status": 200,
+    "body": {
+      "outcome": "done",
+      "result": {}
+    }
+  },
+  "machines": {
+    "status": 200,
+    "body": {
+      "outcome": "done",
+      "result": {
+        "hub_door_version": 7,
+        "machines": [
+          {
+            "name": "desktop",
+            "last_called_at": "2026-12-21T11:59:48+00:00",
+            "client_version": "0.5.0",
+            "door_version": 7,
+            "behind": false,
+            "calling": false,
+            "local": false
+          },
+          {
+            "name": "laptop",
+            "last_called_at": "2026-12-21T10:00:00+00:00",
+            "client_version": "0.4.0",
+            "door_version": 6,
+            "behind": true,
+            "calling": false,
+            "local": false
+          },
+          {
+            "name": "tablet",
+            "last_called_at": null,
+            "client_version": null,
+            "door_version": null,
+            "behind": null,
+            "calling": false,
+            "local": false
+          }
+        ]
+      }
+    }
+  },
+  "sessions": {
+    "status": 200,
+    "body": {
+      "outcome": "done",
+      "result": {
+        "hub_door_version": 7,
+        "sessions": [
+          {
+            "client": "claude-code",
+            "directory": "/home/manta/repos/amoeba",
+            "started_at": "2026-12-21T09:58:00+00:00",
+            "heartbeat_at": "2026-12-21T11:59:56+00:00",
+            "push_confirmed_at": "2026-12-21T10:00:30+00:00",
+            "machine": "desktop",
+            "client_version": "0.5.0",
+            "door_version": 7,
+            "behind": false,
+            "session_id": "session-1",
+            "member_id": "member-amoeba",
+            "member_name": "amoeba",
+            "programs": [
+              "manta"
+            ]
+          },
+          {
+            "client": "codex",
+            "directory": "/home/manta/repos/squadron",
+            "started_at": "2026-12-21T11:46:00+00:00",
+            "heartbeat_at": "2026-12-21T11:59:56+00:00",
+            "push_confirmed_at": null,
+            "machine": "desktop",
+            "client_version": "0.5.0",
+            "door_version": 7,
+            "behind": false,
+            "session_id": "session-2",
+            "member_id": "member-squadron",
+            "member_name": "squadron",
+            "programs": [
+              "manta",
+              "trading"
+            ]
+          },
+          {
+            "client": "claude-code",
+            "directory": "/home/manta/repos/core",
+            "started_at": "2026-12-20T12:00:00+00:00",
+            "heartbeat_at": "2026-12-21T11:59:56+00:00",
+            "push_confirmed_at": "2026-12-21T10:00:30+00:00",
+            "machine": "laptop",
+            "client_version": "0.4.0",
+            "door_version": 6,
+            "behind": true,
+            "session_id": "session-3",
+            "member_id": "member-core",
+            "member_name": "core",
+            "programs": [
+              "trading"
+            ]
+          },
+          {
+            "client": "claude-code",
+            "directory": "/home/manta/repos/notes",
+            "started_at": "2026-12-21T11:55:00+00:00",
+            "heartbeat_at": "2026-12-21T11:59:56+00:00",
+            "push_confirmed_at": "2026-12-21T10:00:30+00:00",
+            "machine": "laptop",
+            "client_version": "0.4.0",
+            "door_version": 6,
+            "behind": true,
+            "session_id": "session-4",
+            "member_id": "member-notes",
+            "member_name": "notes",
+            "programs": []
+          }
+        ]
+      }
+    }
+  }
+}

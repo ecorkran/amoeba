@@ -312,6 +312,8 @@ def _step_documents() -> list[tuple[str, object]]:
                 },
             },
         ),
+        ("view_code", {}),
+        ("view_sign_out_all", {}),
         (
             "wake_finish",
             {"wake_id": WAKE_ID, "outcome": "exited", "exit_code": 0, "detail": None},

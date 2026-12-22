@@ -26,6 +26,7 @@ from amoeba.operations.steps.said import said_record
 from amoeba.operations.steps.session import session_end, session_tick
 from amoeba.operations.steps.settle import question_settle
 from amoeba.operations.steps.sources import pause_sources
+from amoeba.operations.steps.view import view_code, view_sign_out_all
 from amoeba.operations.steps.wake import wake_finish, wake_read, wake_set_pid
 from amoeba.operations.steps.work import claim_work
 from amoeba.store.store import Store
@@ -54,6 +55,8 @@ STEP_FUNCTIONS: Final[dict[str, StepFunction]] = {
     "session_tick": session_tick,
     "session_end": session_end,
     "said_record": said_record,
+    "view_code": view_code,
+    "view_sign_out_all": view_sign_out_all,
 }
 
 

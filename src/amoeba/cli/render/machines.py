@@ -21,7 +21,7 @@ from amoeba.operations.list_registry import MachinesView
 from amoeba.operations.status_machine_models import MachineEntry, MachineRunLine
 from amoeba.operations.status_machines import is_ahead_of_hub
 from amoeba.operations.status_models import SessionEntry, StatusResult
-from amoeba.wire.protocol import UPGRADE_COMMAND
+from amoeba.wire.protocol import UPGRADE_COMMAND, UPGRADE_THE_HUB
 
 #: Machines and their runs are not a program's, so they are every program's (269 D3).
 RUNS_ON_OTHER_MACHINES: Final = section_title("Runs on other machines", EVERY_PROGRAM)
@@ -48,7 +48,9 @@ _NO_RUN_CELLS: Final = ("", "", "", "")
 #: last on its line so it can be selected to the end.
 RESTART_SESSIONS_ADVICE: Final = "Upgrade, then restart the sessions marked"
 UPGRADE_MACHINES_ADVICE: Final = "Upgrade the machines marked"
-UPGRADE_HUB_NOTE: Final = "A version marked ahead means the hub is the one to upgrade."
+UPGRADE_HUB_NOTE: Final = (
+    f"A version marked ahead means {UPGRADE_THE_HUB[0].lower()}{UPGRADE_THE_HUB[1:]}."
+)
 
 
 class VersionMark(StrEnum):
@@ -90,13 +92,14 @@ def upgrade_lines(result: StatusResult) -> list[str]:
         version_mark(entry.door_version, entry.behind, hub)
         for entry in other_machines(result)
     }
-    return _advice(hub, sessions, machines)
+    return advice_lines(hub, sessions, machines)
 
 
-def _advice(
+def advice_lines(
     hub: int, sessions: set[VersionMark | None], machines: set[VersionMark | None]
 ) -> list[str]:
-    """What to do about the marks shown on sessions and on machines."""
+    """The lines under a table, saying what to do about the marks shown on sessions
+    and on machines."""
     lines: list[str] = []
     if VersionMark.BEHIND in sessions:
         lines.append(_behind_line(hub, RESTART_SESSIONS_ADVICE))
@@ -126,7 +129,7 @@ def render_machines(view: MachinesView, *, now: datetime, paint: Painter) -> str
     ]
     lines = table(MACHINES_HEADERS, rows, paint).lines
     return "\n".join(
-        [MACHINES_TITLE, *lines, *_advice(hub, set(), set(marks.values()))]
+        [MACHINES_TITLE, *lines, *advice_lines(hub, set(), set(marks.values()))]
     )
 
 

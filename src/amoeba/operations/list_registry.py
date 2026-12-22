@@ -13,7 +13,7 @@ from datetime import datetime
 
 from amoeba.config.user_config import UserConfig
 from amoeba.operations.set_up_models import FrozenModel
-from amoeba.operations.status_machines import read_machines
+from amoeba.operations.status_machines import is_local_machine, read_machine_rows
 from amoeba.store.checkouts import checkout_listing, first_checkout_on
 from amoeba.store.errors import StoreRowError
 from amoeba.store.machines import acting_machine_id
@@ -61,6 +61,8 @@ class MachineLine(FrozenModel):
     behind: bool | None
     #: True for the machine that made this call.
     calling: bool
+    #: True for the ``local`` machine of a machine with no hub (no token).
+    local: bool
 
 
 class MachinesView(FrozenModel):
@@ -296,11 +298,13 @@ def standing_view(store: Store, *, include_withdrawn: bool) -> StandingView:
 
 def machines_view(store: Store, hub_door_version: int) -> MachinesView:
     """The machines ``status`` reads, without their runs."""
-    kept = set(MachineLine.model_fields)
+    kept = set(MachineLine.model_fields) - {"local"}
     return MachinesView(
         hub_door_version=hub_door_version,
         machines=tuple(
-            MachineLine.model_validate(entry.model_dump(include=kept))
-            for entry in read_machines(store, hub_door_version)
+            MachineLine.model_validate(
+                {**entry.model_dump(include=kept), "local": is_local_machine(row)}
+            )
+            for row, entry in read_machine_rows(store, hub_door_version)
         ),
     )
