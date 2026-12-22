@@ -1,1 +1,50 @@
 @import "tailwindcss";
+@import "./look/tokens.css";
+
+/* Tailwind's theme is read from the variables in look/tokens.css, so a change there
+   reaches every utility. Its own palette and sizes are cleared: nothing is styled
+   from a value that is not in tokens.css. */
+@theme inline {
+  --color-*: initial;
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-text: var(--warn-text);
+
+  --font-*: initial;
+  --font-sans: var(--font-family);
+  --font-mono: var(--font-family-mono);
+
+  --text-*: initial;
+  --text-xs: var(--size-xs);
+  --text-sm: var(--size-sm);
+  --text-base: var(--size-base);
+  --text-lg: var(--size-lg);
+  --text-xl: var(--size-xl);
+
+  --spacing: var(--space-unit);
+
+  --radius-*: initial;
+  --radius-sm: var(--round-sm);
+  --radius-md: var(--round-md);
+  --radius-lg: var(--round-lg);
+
+  --shadow-*: initial;
+  --shadow-card: var(--elevation-card);
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--font-family);
+  font-size: var(--size-base);
+  line-height: var(--leading-normal);
+}

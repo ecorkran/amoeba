@@ -318,10 +318,10 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
 
 **Commit**: `chore: scaffold the page app`
 
-- [ ] **9.2 The look** (`page/src/look/`)
-  - [ ] `tokens.css`: every color, type size, spacing step, radius and shadow as a CSS variable with its light and dark value; dark by `prefers-color-scheme`; the font in one variable. Colors start from `../manta-templates/packages/src/lib/ui-core/styles/radixColors.css` (the sibling checkout, a path from the repo root) and `semanticColors.css` (the teal scale), cut to what is used. Tailwind's theme reads these variables
-  - [ ] `cn.ts` and `Card` from manta-templates (`utils/cn.ts`, `components/ui/card.tsx`), then `StateMarker` (a state as text and a mark, never color alone), `ListRow` (stacks to two lines at a phone's width), `Section` (a heading and a list) and `Age` (an age from the hub's time, not the browser's). The pieces take props only: no fetching
-  - [ ] Tests: each piece renders its text; `StateMarker` shows its state in text; `Age` works from a given hub time; no piece reads a color outside `tokens.css` (a test greps `page/src` for color literals outside it)
+- [x] **9.2 The look** (`page/src/look/`)
+  - [x] `tokens.css`: every color, type size, spacing step, radius and shadow as a CSS variable with its light and dark value; dark by `prefers-color-scheme`; the font in one variable. Colors start from `../manta-templates/packages/src/lib/ui-core/styles/radixColors.css` (the sibling checkout, a path from the repo root) and `semanticColors.css` (the teal scale), cut to what is used. Tailwind's theme reads these variables
+  - [x] `cn.ts` and `Card` from manta-templates (`utils/cn.ts`, `components/ui/card.tsx`), then `StateMarker` (a state as text and a mark, never color alone), `ListRow` (stacks to two lines at a phone's width), `Section` (a heading and a list) and `Age` (an age from the hub's time, not the browser's). The pieces take props only: no fetching
+  - [x] Tests: each piece renders its text; `StateMarker` shows its state in text; `Age` works from a given hub time; no piece reads a color outside `tokens.css` (a test greps `page/src` for color literals outside it)
 
 **Commit**: `feat: add the page's look`
 
