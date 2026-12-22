@@ -12,7 +12,8 @@ dateUpdated: 20261222
 
 ## 20261222
 
-### Release 0.5.0
+### Release 0.5.1
+0.5.0 was tagged but never published (its CI failed on a load-test count); 0.5.1 is the same release.
 `amoeba view` and the hub view page (slice 380, Browser Door): browser sign-in, machines and live sessions, migration 019.
 
 ## 20261221
