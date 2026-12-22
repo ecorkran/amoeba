@@ -3,12 +3,17 @@ docType: devlog
 project: amoeba
 layer: project
 dateCreated: 20261009
-dateUpdated: 20261221
+dateUpdated: 20261222
 ---
 
 # Development Log
 
 ---
+
+## 20261222
+
+### Release 0.5.0
+`amoeba view` and the hub view page (slice 380, Browser Door): browser sign-in, machines and live sessions, migration 019.
 
 ## 20261221
 

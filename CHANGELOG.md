@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-22
+
 ### Added
 
 - `amoeba view` signs a browser in to a page of your machines and their live sessions. Joined, it prints a one-time link and the hub's certificate fingerprint and opens the page the hub serves at `/view/`; with no hub it serves the same page on `127.0.0.1` until Ctrl-C. `amoeba view --sign-out-all` ends every sign-in.
