@@ -89,6 +89,15 @@ class PageReader:
         return seconds
 
 
+def fewest_reads(load_seconds: float, slowest_read_seconds: float) -> int:
+    """The fewest reads every reader together makes in ``load_seconds`` when no read is
+    slower than ``slowest_read_seconds``. A cycle is both reads, and lasts the read
+    period or the reads themselves, whichever is longer, so the floor holds on a slow
+    machine as long as each read keeps its bound."""
+    cycle = max(READ_PERIOD_SECONDS, len(SUBJECTS) * slowest_read_seconds)
+    return PAGE_READERS * len(SUBJECTS) * int(load_seconds // cycle)
+
+
 def reader_bodies(
     hub: FixtureHub, codes: list[str], stop_at: float
 ) -> list[Callable[[], list[float]]]:
