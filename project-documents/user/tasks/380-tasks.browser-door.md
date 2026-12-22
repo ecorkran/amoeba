@@ -325,17 +325,17 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
 
 **Commit**: `feat: add the page's look`
 
-- [ ] **9.3 Replies and reads** (`page/src/data/`)
-  - [ ] Zod schemas for the done reply of `list machines` and `list sessions` (API Contracts, `operations/list_sessions.py`, `MachineLine`) and for the refused reply. A reply that fails its schema shows as the hub's error
-  - [ ] One `post(path, body)`: same-origin credentials, a 15-second abort, reads `Amoeba-Hub-Time`. Nothing is stored in `localStorage` or `sessionStorage`
-  - [ ] TanStack Query: both reads every 5 seconds, not while the tab is hidden, at once when it is shown, the last good data kept
-  - [ ] Tests (Vitest, `fetch` stubbed, fake timers): a request with no answer is aborted at 15 seconds and counts as no answer; a done reply that fails its schema shows as the hub's error; after a sign-in and both reads, `localStorage` and `sessionStorage` are empty
+- [x] **9.3 Replies and reads** (`page/src/data/`)
+  - [x] Zod schemas for the done reply of `list machines` and `list sessions` (API Contracts, `operations/list_sessions.py`, `MachineLine`) and for the refused reply. A reply that fails its schema shows as the hub's error
+  - [x] One `post(path, body)`: same-origin credentials, a 15-second abort, reads `Amoeba-Hub-Time`. Nothing is stored in `localStorage` or `sessionStorage`
+  - [x] TanStack Query: both reads every 5 seconds, not while the tab is hidden, at once when it is shown, the last good data kept
+  - [x] Tests (Vitest, `fetch` stubbed, fake timers): a request with no answer is aborted at 15 seconds and counts as no answer; a done reply that fails its schema shows as the hub's error; after a sign-in and both reads, `localStorage` and `sessionStorage` are empty
 
-- [ ] **9.4 Signing in and the page** (`page/src/`)
-  - [ ] Start: read `code` from the fragment and remove it with `history.replaceState`; try the reads first, and post the code to `/view/sign-in` only when they are refused as `signed_out`, so a failed sign-in never signs out a signed-in browser (UI Specifications)
-  - [ ] The header (address, "read Ns ago", the state marker), Machines, and Sessions grouped by program, then machine, members in no program last, as the UI sketch. "no calls yet", and with no hub no last call or version
-  - [ ] Every row of the states table, with its words; `signed_out` stops the reads
-  - [ ] Tests (Vitest, `fetch` stubbed): each state of the table; a refused code; `hub_error` on sign-in; no answer to the sign-in; a used link while signed in keeps the lists; grouping, with a member in two programs under both; a path and a member name holding markup shown as text (Test Case); reads stop after `signed_out`
+- [x] **9.4 Signing in and the page** (`page/src/`)
+  - [x] Start: read `code` from the fragment and remove it with `history.replaceState`; try the reads first, and post the code to `/view/sign-in` only when they are refused as `signed_out`, so a failed sign-in never signs out a signed-in browser (UI Specifications)
+  - [x] The header (address, "read Ns ago", the state marker), Machines, and Sessions grouped by program, then machine, members in no program last, as the UI sketch. "no calls yet", and with no hub no last call or version
+  - [x] Every row of the states table, with its words; `signed_out` stops the reads
+  - [x] Tests (Vitest, `fetch` stubbed): each state of the table; a refused code; `hub_error` on sign-in; no answer to the sign-in; a used link while signed in keeps the lists; grouping, with a member in two programs under both; a path and a member name holding markup shown as text (Test Case); reads stop after `signed_out`
 
 **Commit**: `feat: show machines and sessions on the page`
 
