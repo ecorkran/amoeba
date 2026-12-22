@@ -12,8 +12,8 @@ dateUpdated: 20261222
 
 ## 20261222
 
-### Release 0.5.1
-0.5.0 was tagged but never published (its CI failed on a load-test count); 0.5.1 is the same release.
+### Release 0.5.2
+0.5.0 and 0.5.1 were tagged but never published: 0.5.0's CI failed on a load-test count, and 0.5.1's hung in a browser test that could not read Vite's colored output under `CI`. 0.5.2 is the same release.
 `amoeba view` and the hub view page (slice 380, Browser Door): browser sign-in, machines and live sessions, migration 019.
 
 ## 20261221
