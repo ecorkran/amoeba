@@ -3,9 +3,9 @@ docType: review
 layer: project
 reviewType: code
 slice: browser-door
-projectRules: [general.md, python.md, react.md, sql.md, testing.md, typescript.md]
+projectRules: [general.md, python.md, sql.md, testing.md, typescript.md]
 project: amoeba
-verdict: FAIL
+verdict: CONCERNS
 verdictSource: derived
 sourceDocument: project-documents/user/slices/380-slice.browser-door.md
 aiModel: haiku-line-pass
@@ -14,10 +14,10 @@ recipeComplete: true
 status: complete
 dateCreated: 20261221
 dateUpdated: 20261221
-reviewedSha: 63f13285d1904c03fa1389d8def8e58ca3c1d028
+reviewedSha: fc47bc4a707ffb8de2c52039c7ee0d9232c95551
 reviewedBlob: b4de1474e2c0721d35b03be053b36ab19fa5a131
 reviewedBlobCurrent: true
-revision_number: 1
+revision_number: 2
 injected:
   - key: conventions
     path: "AGENTS.md"
@@ -25,89 +25,81 @@ injected:
     sha256: 35779966785bf62c13b37e25da5ca1828d0460747e72b911b6cd76ff74adeb6a
     whole: true
 filesRead:
-  - "src/amoeba/cli/view_local.py"
+  - "page/src/data/post.ts"
+  - "page/src/session/take-code.ts"
   - "src/amoeba/operations/status_machines.py"
-  - "src/amoeba/operations/list_registry.py"
   - "src/amoeba/operations/status_machine_models.py"
-  - "src/amoeba/operations/page_calls.py"
-  - "src/amoeba/hub/view_page.py"
-  - "src/amoeba/store/machines.py"
-  - "src/amoeba/store/callers.py"
-  - "hatch_build.py"
-  - "tests/update_live_support.py"
-  - "tests/cli/render/test_status_sessions.py"
-  - "tests/cli/render/test_waiting.py"
-  - "tests/test_wheel_contents.py"
+  - "src/amoeba/operations/list_registry.py"
+  - "src/amoeba/cli/view_local.py"
+  - "page/src/data/data.test.ts"
   - "tests/operations/test_read_as_owner.py"
-  - "page/src/panels/MachinesPanel.tsx"
-  - "project-documents/user/tasks/380-tasks.browser-door.md"
-  - "docs/cli-contract.md"
-  - "README.md"
-  - "tests/test_json_unchanged_269.py"
+  - "tests/cli/test_view_local.py"
+  - "src/amoeba/hub/calls.py"
   - "tests/fixtures/before_269/status.json"
-  - "tests/readable_baseline.py"
-  - "tests/hub/test_view_joined.py"
+  - "src/amoeba/operations/status.py"
+  - "page/src/testing/fake-hub.ts"
+  - "page/src/data/schemas.ts"
+  - "page/src/data/reads.ts"
+  - "page/src/data/sign-in.ts"
+  - "page/src/session/page-state.ts"
+  - "page/src/panels/Header.tsx"
 searches:
-  - "grep LOCAL_MACHINE_NAME|BUILD_COMMAND|pnpm --dir page build|minutes\\(|from (tests\\.)?(hub\\.)?view_support import|from browser\\.page_support import|from wheel_copy import in /Users/manta/source/repos/manta/amoeba"
-  - "grep MachineEntry\\(|MachineLine\\(|MachineLine\\.model|machines_view\\(|read_machines\\( in /Users/manta/source/repos/manta/amoeba"
-  - "grep calling:|LOCAL_MACHINE_NAME|\\blocal\\b.*machine in /Users/manta/source/repos/manta/amoeba/page/src"
-  - "grep \"local\"|'local'|this machine in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep ViewServeError|serve_loopback|_bind\\(|has no page|hatch_build|BUILD_COMMAND in /Users/manta/source/repos/manta/amoeba"
-  - "grep \"local\" in /Users/manta/source/repos/manta/amoeba/page/src"
-  - "grep view_local|serve_loopback|_bind|LOCAL_MACHINE_NAME|local in /Users/manta/source/repos/manta/amoeba/tests"
-  - "grep \\.local\\b|local=|\\blocal\\b.*has_token|name=\"local\"|\"local\",|listen|ECONNREFUSED|connect\\( in /Users/manta/source/repos/manta/amoeba/tests"
-  - "grep ^def |^async def |_bind|socket in /Users/manta/source/repos/manta/amoeba/tests/cli/test_view_local.py"
-  - "grep timedelta|minutes in /Users/manta/source/repos/manta/amoeba/tests/hub/view_support.py"
-  - "grep pnpm --dir page|door_version.*behind|calling.*behind in /Users/manta/source/repos/manta/amoeba"
-  - "grep pnpm in /Users/manta/source/repos/manta/amoeba/README.md"
-  - "grep not been built|answers 503|503 naming in /Users/manta/source/repos/manta/amoeba"
-  - "grep before_269 in /Users/manta/source/repos/manta/amoeba/tests"
-  - "grep BASELINE_DIR|readable_baseline in /Users/manta/source/repos/manta/amoeba"
-  - "grep def render_document|def capture|json\\.dumps|model_dump|BASELINE_CALLS|OperationName\\.STATUS|\"status\" in /Users/manta/source/repos/manta/amoeba/tests/readable_baseline.py"
-  - "grep def result_document|def _seed_machines in /Users/manta/source/repos/manta/amoeba/tests"
-  - "grep def result_document in /Users/manta/source/repos/manta/amoeba"
-  - "list_files tests/fixtures/before_269/*.json in /Users/manta/source/repos/manta/amoeba"
-  - "grep \"machines\"|\"calling\" in /Users/manta/source/repos/manta/amoeba/tests/fixtures/before_269"
-  - "grep \"machines\"|\"calling\" in /Users/manta/source/repos/manta/amoeba/tests/fixtures/before_269/list-rejected.json"
-  - "grep \"behind\"|\"runs_problem\"|\"calling\" in /Users/manta/source/repos/manta/amoeba/tests"
-  - "grep machines:|model_serializer|exclude|class StatusResult in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/status_models.py"
-turns: 49
-promptTokens: 2853994
-cachedTokens: 2674888
-cacheWriteTokens: 179056
-completionTokens: 61110
-durationSeconds: 280.1
-costUsd: 0.301283
+  - "grep \\.local\\b|\\blocal=|is_local_machine|read_machine_rows|read_machines\\(|machines_view|MachineEntry|MachineLine in /Users/manta/source/repos/manta/amoeba"
+  - "grep \\.local\\b|local=|is_local_machine|read_machine_rows|read_machines\\(|machines_view|MachineEntry|MachineLine in /Users/manta/source/repos/manta/amoeba/src"
+  - "grep \\.local\\b|local=|is_local_machine|read_machine_rows|read_machines\\(|machines_view|MachineEntry|MachineLine in /Users/manta/source/repos/manta/amoeba/tests"
+  - "grep printWidth|max-len|max_line_length|\"prettier\" in /Users/manta/source/repos/manta/amoeba/page"
+  - "list_files page/{.prettierrc*,prettier.config.*,biome.json*,eslint.config.*,package.json,tsconfig.json} in /Users/manta/source/repos/manta/amoeba"
+  - "grep baseline|byte.for.byte|status.*-j|\"local\" in /Users/manta/source/repos/manta/amoeba/tests"
+  - "list_files .venv/bin/{pytest,pyright,ruff} in /Users/manta/source/repos/manta/amoeba"
+  - "grep before_269|status\\.json in /Users/manta/source/repos/manta/amoeba/tests"
+  - "list_files page/node_modules/{vitest,.bin/vitest,.bin/eslint} in /Users/manta/source/repos/manta/amoeba"
+  - "grep has_token|LOCAL_MACHINE_NAME\\s*[:=] in /Users/manta/source/repos/manta/amoeba/src/amoeba/store/machines.py"
+  - "grep class FrozenModel|model_config in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/set_up_models.py"
+  - "grep \\blocal\\b in /Users/manta/source/repos/manta/amoeba/project-documents/user"
+  - "grep \\blocal\\b in /Users/manta/source/repos/manta/amoeba/page/src"
+  - "grep \\blocal\\b|runs_problem|calling in /Users/manta/source/repos/manta/amoeba/docs"
+  - "grep no_answer|cannot reach|Cannot reach in /Users/manta/source/repos/manta/amoeba/page/src"
+  - "grep cannot reach|no_answer|kind === \"refused\"|failure\\.kind in /Users/manta/source/repos/manta/amoeba/page/src"
+  - "list_files {.prettierrc,.prettierrc.json,.prettierrc.js,.prettierrc.yaml,.editorconfig,biome.json,biome.jsonc} in /Users/manta/source/repos/manta/amoeba"
+  - "grep max-len|printWidth|max_line_length|line-width|lineWidth|max-line in /Users/manta/source/repos/manta/amoeba/page"
+  - "grep isSignedOut|signed_out|SignedOut in /Users/manta/source/repos/manta/amoeba/page/src"
+turns: 44
+promptTokens: 1272107
+cachedTokens: 1124956
+cacheWriteTokens: 147119
+completionTokens: 38425
+durationSeconds: 172.5
+costUsd: 0.128843
 runId: run-20261221-p6-bfd43f86
 squadronVersion: 0.25.18
 findings:
   - id: F001
     severity: concern
     category: correctness
-    summary: "Early-return condition in `takeCodeFromFragment` deletes the code before checking it is non-empty"
-    location: "page/src/session/take-code.ts:15"
+    summary: "A malformed hub-time header is reported as \"cannot reach the hub\" and hides the hub's refusal"
+    location: "page/src/data/post.ts:71"
   - id: F002
     severity: concern
-    category: error-handling-observability
-    summary: "Hub-time header parsing silently drops an invalid stamp"
-    location: "page/src/data/post.ts:9"
-  - id: F003
-    severity: fail
     category: correctness
-    summary: "`status -j` gains a `local` key that its byte-for-byte baseline does not have"
-    location: "src/amoeba/operations/status_machine_models.py:46"
+    summary: "`is_local_machine` is computed from the store row, but `read_machine_rows` only filters rows that pass the token-or-caller check"
+    location: "src/amoeba/operations/list_registry.py:306"
+  - id: F003
+    severity: note
+    category: architectural-decay
+    summary: "The `- {\"local\"}` subtraction in `machines_view` has no effect"
+    location: "src/amoeba/operations/list_registry.py:301"
   - id: F004
     severity: note
     category: test-debt
-    summary: "No test would fail if the `listen()` call were removed"
-    location: "src/amoeba/cli/view_local.py:71"
+    summary: "`view_local._bind` is imported into a test as a private symbol"
+    location: "tests/cli/test_view_local.py:24"
 ---
 
 # Review: code — slice 380
 
-**Verdict:** FAIL
+**Verdict:** CONCERNS
 **Model:** haiku-line-pass
-**Earlier findings:** carried 2, new 2, closed 4
+**Earlier findings:** carried 0, new 4, closed 3
 
 ## Recipe
 
@@ -115,64 +107,63 @@ Recipe `haiku-line-pass`; complete: yes.
 
 | Stage | Kind | Alias | Answering model | Outcome | Findings | Cost |
 |---|---|---|---|---|---|---|
-| review haiku-xhigh | review | haiku-xhigh | claude-haiku-5-5 | ok | 5 findings | $0.2912 |
-| review haiku | review | haiku | claude-haiku-5-5 | ok | 2 findings | $0.0100 |
-| dedupe haiku | dedupe | haiku | — | ok | no call | — |
+| review haiku-xhigh | review | haiku-xhigh | claude-haiku-5-5 | ok | 2 findings | $0.1204 |
+| review haiku | review | haiku | claude-haiku-5-5 | ok | 3 findings | $0.0081 |
+| dedupe haiku | dedupe | haiku | claude-haiku-5-5 | ok | 2 → 2 findings | $0.0004 |
 
 ### Not gating
 
 | Reviewer | Category | Severity | Location | Title |
 |---|---|---|---|---|
-| haiku-xhigh | test-debt | CONCERN | src/amoeba/operations/status_machines.py:101 | No Python test covers the token-holding `local` branch of the new flag |
-| haiku-xhigh | architectural-decay | CONCERN | src/amoeba/hub/view_page.py:24 | The build command is still hard-coded in one test after the constant was centralised |
-| haiku-xhigh | documentation-drift | CONCERN | docs/cli-contract.md:936 | The contract doc lists the `status` machine fields without `local` |
-| haiku | dependency-config-debt | CONCERN | page/src/panels/MachinesPanel.tsx:8 | Removed `LOCAL_MACHINE_NAME` export may break existing importers |
-| haiku | dependency-config-debt | CONCERN | tests/hub/view_support.py:8 | Removed `minutes` helper and `timedelta` import may break test modules |
+| haiku | test-debt | CONCERN | page/src/data/data.test.ts:84 | `hubTimeOf` rejection is reported as no_answer, but the test asserts only the header name |
 
 ## Earlier findings
 
-Round diff: 7269d69b1e4b6c5921591e6f20edb37e929f89bd..63f13285d1904c03fa1389d8def8e58ca3c1d028.
+Round diff: 63f13285d1904c03fa1389d8def8e58ca3c1d028..fc47bc4a707ffb8de2c52039c7ee0d9232c95551.
 
 | Id | Severity | Location | Title | Result | Decided by | Note |
 |---|---|---|---|---|---|---|
-| F001 | CONCERN | src/amoeba/operations/page_calls.py:41 | Page read with a non-string subject crashes instead of being refused | closed | judge | — |
-| F002 | CONCERN | page/src/panels/MachinesPanel.tsx:15 | A hub machine named `local` is shown as "this machine" | closed | judge | — |
-| F003 | CONCERN | src/amoeba/cli/view_local.py:112-120 | The loopback link is printed before the socket accepts connections | closed | judge | — |
-| F004 | CONCERN | src/amoeba/hub/view_page.py:22 | The hub's "not built" message names a command that fails on a clean checkout | closed | judge | — |
-| F005 | CONCERN | page/src/session/take-code.ts:15 | Early-return condition in `takeCodeFromFragment` deletes the code before checking it is non-empty | open | judge | — |
-| F006 | CONCERN | page/src/data/post.ts:9 | Hub-time header parsing silently drops an invalid stamp | open | judge | — |
+| F001 | CONCERN | page/src/session/take-code.ts:15 | Early-return condition in `takeCodeFromFragment` deletes the code before checking it is non-empty | closed | judge | — |
+| F002 | CONCERN | page/src/data/post.ts:9 | Hub-time header parsing silently drops an invalid stamp | closed | judge | — |
+| F003 | FAIL | src/amoeba/operations/status_machine_models.py:46 | `status -j` gains a `local` key that its byte-for-byte baseline does not have | closed | judge | — |
 
 ## Findings
 
-### [CONCERN] Early-return condition in `takeCodeFromFragment` deletes the code before checking it is non-empty
-carried-from: 0
+### [CONCERN] A malformed hub-time header is reported as "cannot reach the hub" and hides the hub's refusal
 
-The function returns `null` for an empty code only after `history.replaceState` has already removed the `code=` key from the address. That matches the test "an empty code is no code, and is still taken out", so it is probably intended. The concern is the ordering: a valid-looking but empty fragment still rewrites history, which is correct, but the check `code === ""` is evaluated after the URL is changed, so the returned value and the address change are decoupled. Worth confirming this is the intended contract rather than a slip.
+`outcomeOf` now returns `no_answer` for a header that is not a time, whatever the reply's outcome. For a `refused` reply this loses the hub's code and words. The consequences, from reading the callers:
 
-Reviewer: haiku
+- The page header shows "cannot reach the hub" (`page/src/panels/Header.tsx:14-15`), because `no_answer` becomes the `unreachable` trouble (`page/src/session/page-state.ts:48`). The hub did answer.
+- A `signed_out` refusal with a malformed header does not trigger the sign-in flow. `isSignedOut` matches only `refused` (`page-state.ts:39-40`), and `use-page.ts:25` gates on it, so the page neither posts the code nor stops the reads.
+- A sign-in refused with a malformed header shows `sign_in_no_answer` (`use-page.ts:10`) instead of the refusal.
 
-### [CONCERN] Hub-time header parsing silently drops an invalid stamp
-carried-from: 0
+The same defect is classified two ways. A `done` reply with no header becomes a `refused` / `HubError` that the page shows as "hub error" (`page/src/data/reads.ts:53-54`, `Header.tsx:16`). A malformed header becomes `no_answer`. The new test (`page/src/data/data.test.ts:84-92`) covers only a `done` reply, so the refused path is untested.
 
-`hubTimeOf` returns `null` for an unparsable `Amoeba-Hub-Time` header. `readList` then throws a `hub_error` saying the hub did not say what time it is, which is explicit, so this is not a silent fallback. However the parse failure itself is not logged, so a malformed header from a proxy is hard to diagnose. Low severity.
-
-Reviewer: haiku
-
-### [FAIL] `status -j` gains a `local` key that its byte-for-byte baseline does not have
-
-`MachineEntry` now has `local`, and `StatusResult.machines` (`status_models.py:317`) has no serializer that drops it, so `result_document` (`served.py:303`) emits `"local": …` for every machine in `status -j`. `tests/test_json_unchanged_269.py:63-64` rebuilds each captured document through `readable_baseline.capture` and compares it byte for byte with `_expected("status")`, which re-renders `tests/fixtures/before_269/status.json`. That fixture's machine entries (lines 189-199 for `local`, and the `beta` entry above it) have no `local` key, and `render_document` does no key filtering. Both rebuilt entries therefore differ, so `test_the_document_is_what_it_was[status]` fails. The diff does not touch the fixture. Slice 267 handled a change to this baseline by re-capturing it and recording the reason in the test docstring (`test_json_unchanged_269.py`, `CAPTURED_DOOR_VERSION`). This change needs the same: re-capture `before_269/status.json` and record in the docstring that `local` was added in slice 380.
+Suggested fix: classify a malformed time the same way as a missing one, and keep the refusal's code and message when the reply is refused. Add a test for a refused reply with a malformed header.
 
 Reviewer: haiku-xhigh
 
-### [NOTE] No test would fail if the `listen()` call were removed
+### [CONCERN] `is_local_machine` is computed from the store row, but `read_machine_rows` only filters rows that pass the token-or-caller check
 
-The added `listener.listen()` is the fix for the connection race. `tests/cli/test_view_local.py` connects only after it has read the link and the child is serving, so nothing targets the window between printing the link and uvicorn starting. A direct test would pin the call: `_bind(None)` followed by `socket.create_connection` to the bound port should succeed with no `accept`, and would be refused without `listen()`.
+`machines_view` now maps `read_machine_rows` results and computes `local` from `row` for each entry. The row list is the same one `read_machines` filtered, so `row` and `entry` stay aligned. The alignment holds only because `read_machine_rows` pairs each entry with its own row inside one comprehension. This is correct today, but any future change that reorders or filters entries after pairing would silently mismatch `local` against the wrong machine. No test asserts that `view.machines[i].local` matches `view.machines[i].name` for a mixed set of machines.
+
+Reviewer: haiku
+
+### [NOTE] The `- {"local"}` subtraction in `machines_view` has no effect
+
+This revision removed `local` from `MachineEntry`, so `entry.model_dump(include=kept)` cannot select `local` in the first place. The subtraction is dead code. Dropping it leaves the output unchanged, and the next line already adds `local` explicitly.
 
 Reviewer: haiku-xhigh
+
+### [NOTE] `view_local._bind` is imported into a test as a private symbol
+
+The new socket test imports `_bind` with a pyright ignore. Testing a private helper directly ties the test to an implementation detail. The behavior under test (accepting connections before the server starts) could instead be exercised through the public startup path, which would also cover the ordering the comment describes.
+
+Reviewer: haiku
 
 ### Run Digest
 
-- Response length: 2918 chars
+- Response length: 3611 chars
 - Response is newline-free: no
 - Tool calls made: not offered
 - Tool calls failed: not computed
@@ -182,10 +173,10 @@ Reviewer: haiku-xhigh
 - Settings sources: not computed
 - Reasoning characters: not computed
 - Effort: backend default
-- Turns: 49
-- Tokens — prompt / cached / cache write / completion / reasoning: 2853994 / 2674888 / 179056 / 61110 / not computed
-- Duration: 280.1 s
-- Cost: $0.30
+- Turns: 44
+- Tokens — prompt / cached / cache write / completion / reasoning: 1272107 / 1124956 / 147119 / 38425 / not computed
+- Duration: 172.5 s
+- Cost: $0.13
 - `## Summary` located: not computed
 - `## Findings` located: not computed
 - Finding-shaped matches — whole response: not computed
