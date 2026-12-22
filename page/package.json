@@ -9,7 +9,7 @@
   "packageManager": "pnpm@10.18.2",
   "scripts": {
     "dev": "vite",
-    "dev:fixtures": "vite",
+    "dev:fixtures": "vite --mode fixtures",
     "build": "vite build",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",

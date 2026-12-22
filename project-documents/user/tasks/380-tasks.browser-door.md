@@ -339,11 +339,11 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
 
 **Commit**: `feat: show machines and sessions on the page`
 
-- [ ] **9.5 Fixtures and the two development servers**
-  - [ ] `page/fixtures/full.json`, `empty.json`, `signed-out.json`, `unreachable.json`: for each route, the status and body the hub would give, `unreachable` dropping the connection. `full` as the design says (two machines, one behind, a member in two programs, one in none)
-  - [ ] `pnpm dev:fixtures` serves the page from them, `?fixture=<name>` picking a set. `pnpm dev` proxies `/view/sign-in` and `/view/call/` to `AMOEBA_VIEW_URL`, rewriting `Origin` and `Host` to it, and stops with a message when it is not set
-  - [ ] Tests: a Vitest test parses each done body with the app's schemas; `tests/test_page_fixtures.py` validates the same bodies into `MachinesView` and `SessionsView`. `pnpm dev` with no `AMOEBA_VIEW_URL` exits non-zero naming it
-  - [ ] Success: Python checks and `pnpm lint typecheck test build` pass
+- [x] **9.5 Fixtures and the two development servers**
+  - [x] `page/fixtures/full.json`, `empty.json`, `signed-out.json`, `unreachable.json`: for each route, the status and body the hub would give, `unreachable` dropping the connection. `full` as the design says (two machines, one behind, a member in two programs, one in none)
+  - [x] `pnpm dev:fixtures` serves the page from them, `?fixture=<name>` picking a set. `pnpm dev` proxies `/view/sign-in` and `/view/call/` to `AMOEBA_VIEW_URL`, rewriting `Origin` and `Host` to it, and stops with a message when it is not set
+  - [x] Tests: a Vitest test parses each done body with the app's schemas; `tests/test_page_fixtures.py` validates the same bodies into `MachinesView` and `SessionsView`. `pnpm dev` with no `AMOEBA_VIEW_URL` exits non-zero naming it
+  - [x] Success: Python checks and `pnpm lint typecheck test build` pass
 
 **Commit**: `feat: add the page's fixtures and development servers`
 

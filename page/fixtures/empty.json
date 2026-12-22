@@ -1,0 +1,30 @@
+{
+  "hub_time": "2026-12-21T12:00:00+00:00",
+  "signIn": {
+    "status": 200,
+    "body": {
+      "outcome": "done",
+      "result": {}
+    }
+  },
+  "machines": {
+    "status": 200,
+    "body": {
+      "outcome": "done",
+      "result": {
+        "hub_door_version": 7,
+        "machines": []
+      }
+    }
+  },
+  "sessions": {
+    "status": 200,
+    "body": {
+      "outcome": "done",
+      "result": {
+        "hub_door_version": 7,
+        "sessions": []
+      }
+    }
+  }
+}
