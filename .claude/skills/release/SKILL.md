@@ -22,7 +22,7 @@ The working tree must be clean before continuing; if it isn't, stop and show `gi
 Current version: `version` in `pyproject.toml`. Read the unreleased changes: use `## [Unreleased]` in `CHANGELOG.md`.
 
 - **Patch** is the default: fixes, refinements, and new flags, options, parameters, config keys or checks. A non-empty changelog, or entries under `### Added`, does not make a release minor.
-- **Minor** only for a new user-facing feature or a significant new AI capability. Propose it in one line with the reason and wait for the user to confirm before changing any files.
+- **Minor** only for a new user-facing feature or a significant new AI capability. Choose it yourself, state it in one line with the reason, and proceed. Never ask the user which version to use.
 - **Major** only when the user explicitly asks for it.
 
 For a patch, state the chosen version in one line and proceed.
