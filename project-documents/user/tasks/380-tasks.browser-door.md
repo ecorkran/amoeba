@@ -349,19 +349,19 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
 
 ## 10. The package and CI (D13, CI and release; effort 3)
 
-- [ ] **10.1 The build**
-  - [ ] `pyproject.toml`: `src/amoeba/hub/page/**` in the wheel's `artifacts`; a `[tool.hatch.build.targets.sdist]` with the same artifacts; a custom build hook at `hatch_build.py`
-  - [ ] `hatch_build.py`: on a wheel or source archive build with no `src/amoeba/hub/page/index.html`, fail naming `pnpm --dir page install && pnpm --dir page build`; skip an editable build. `uv sync` with no built page still works
+- [x] **10.1 The build**
+  - [x] `pyproject.toml`: `src/amoeba/hub/page/**` in the wheel's `artifacts`; a `[tool.hatch.build.targets.sdist]` with the same artifacts; a custom build hook at `hatch_build.py`
+  - [x] `hatch_build.py`: on a wheel or source archive build with no `src/amoeba/hub/page/index.html`, fail naming `pnpm --dir page install && pnpm --dir page build`; skip an editable build. `uv sync` with no built page still works
 
-- [ ] **10.2 The two wheel tests** (D13)
-  - [ ] A session fixture copies the tracked files (`git ls-files`) to a temporary directory, adds a stand-in `index.html` and asset, and runs `uv build` (source archive, then the wheel from it). `tests/test_wheel_contents.py` asserts the wheel has the page as well as what it asserts today; `tests/answering/test_wheel_contents.py` takes its wheel from the same fixture. The copy takes tracked files only, so `git add hatch_build.py` before running it
-  - [ ] A second copy without the page: `uv build` fails and names the command
+- [x] **10.2 The two wheel tests** (D13)
+  - [x] A session fixture copies the tracked files (`git ls-files`) to a temporary directory, adds a stand-in `index.html` and asset, and runs `uv build` (source archive, then the wheel from it). `tests/test_wheel_contents.py` asserts the wheel has the page as well as what it asserts today; `tests/answering/test_wheel_contents.py` takes its wheel from the same fixture. The copy takes tracked files only, so `git add hatch_build.py` before running it
+  - [x] A second copy without the page: `uv build` fails and names the command
 
-- [ ] **10.3 CI** (`.github/workflows/ci.yml`)
-  - [ ] Job `page`: set up `pnpm` and Node at `page/package.json`'s versions, `uv` and Python as `check` does, `uv sync --dev`, then `pnpm install --frozen-lockfile`, lint, typecheck, test and build. No step in it is named `Tests` (`tests/test_ci_gates_load.py` reads the step of that name)
-  - [ ] `publish`: `needs: [check, page]`, the same `pnpm` and Node set-up, `pnpm install --frozen-lockfile` and `pnpm build` before `uv build`
-  - [ ] `.claude/skills/release/SKILL.md`: the local checks gain the page's lint, typecheck, test and build
-  - [ ] Success: Python checks pass; `uv run python -c "import yaml; yaml.safe_load(open('.github/workflows/ci.yml'))"` loads the workflow
+- [x] **10.3 CI** (`.github/workflows/ci.yml`)
+  - [x] Job `page`: set up `pnpm` and Node at `page/package.json`'s versions, `uv` and Python as `check` does, `uv sync --dev`, then `pnpm install --frozen-lockfile`, lint, typecheck, test and build. No step in it is named `Tests` (`tests/test_ci_gates_load.py` reads the step of that name)
+  - [x] `publish`: `needs: [check, page]`, the same `pnpm` and Node set-up, `pnpm install --frozen-lockfile` and `pnpm build` before `uv build`
+  - [x] `.claude/skills/release/SKILL.md`: the local checks gain the page's lint, typecheck, test and build
+  - [x] Success: Python checks pass; `uv run python -c "import yaml; yaml.safe_load(open('.github/workflows/ci.yml'))"` loads the workflow
 
 **Commit**: `feat: ship the built page in the package and build it in CI`
 

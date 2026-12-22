@@ -1,36 +1,26 @@
-"""The built wheel ships the store's migrations, the hub config example and the
-``amoeba`` entry point."""
+"""The built wheel ships the store's migrations, the hub config example, the page and
+the ``amoeba`` entry point; a build with no page fails and says how to make one."""
 
 from __future__ import annotations
 
-import subprocess
 import zipfile
 from pathlib import Path
 
-REPOSITORY_ROOT = Path(__file__).parents[1]
-BUILD_TIMEOUT_SECONDS = 300
+from wheel_copy import BUILD_COMMAND, build_all, copy_tracked_files
+
 BASELINE_MIGRATION = "amoeba/store/schema/001_baseline.sql"
 STARTER_CONFIG = "amoeba/config/starter_config.yaml"
 STAND_IN_INSTRUCTIONS = "amoeba/operations/stand_in_instructions.md"
 ENTRY_POINT = "amoeba = amoeba.cli.main:main"
 HUB_CONFIG_EXAMPLE = "amoeba/hub/hub.yaml.example"
 HUB_TEMPLATES = ("amoeba/hub/hub.Dockerfile", "amoeba/hub/hub.compose.yaml")
+PAGE_FILES = ("amoeba/hub/page/index.html", "amoeba/hub/page/assets/stand-in.js")
 
 
 def test_wheel_contains_the_baseline_migration_and_the_entry_point(
-    tmp_path: Path,
+    built_wheel: Path,
 ) -> None:
-    subprocess.run(
-        ["uv", "build", "--wheel", "--out-dir", str(tmp_path)],
-        cwd=REPOSITORY_ROOT,
-        check=True,
-        capture_output=True,
-        stdin=subprocess.DEVNULL,
-        timeout=BUILD_TIMEOUT_SECONDS,
-    )
-    wheels = list(tmp_path.glob("*.whl"))
-    assert len(wheels) == 1
-    with zipfile.ZipFile(wheels[0]) as wheel:
+    with zipfile.ZipFile(built_wheel) as wheel:
         names = wheel.namelist()
         entry_points = next(
             wheel.read(name).decode("utf-8")
@@ -44,3 +34,20 @@ def test_wheel_contains_the_baseline_migration_and_the_entry_point(
     assert "amoeba-start-gate" not in entry_points
     assert HUB_CONFIG_EXAMPLE in names
     assert set(HUB_TEMPLATES) <= set(names)
+
+
+def test_wheel_made_from_the_source_archive_ships_the_page(built_wheel: Path) -> None:
+    with zipfile.ZipFile(built_wheel) as wheel:
+        names = set(wheel.namelist())
+    assert set(PAGE_FILES) <= names
+
+
+def test_a_build_with_no_page_fails_and_names_the_command(tmp_path: Path) -> None:
+    tree = copy_tracked_files(tmp_path)
+    assert not (tree / "src/amoeba/hub/page").exists()
+
+    built = build_all(tree, tmp_path / "out")
+
+    assert built.returncode != 0
+    assert BUILD_COMMAND in built.stderr
+    assert not list((tmp_path / "out").glob("*.whl"))
