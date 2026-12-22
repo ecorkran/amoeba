@@ -7,6 +7,7 @@ import { bySubject, done, HUB_TIME, refused, stubHub } from "../testing/fake-hub
 import { MACHINES_BODY, SESSIONS_BODY } from "../testing/samples";
 import {
   CALL_PATH_PREFIX,
+  HEADER_HUB_TIME,
   READ_INTERVAL_MS,
   REQUEST_TIMEOUT_MS,
   RefusalCode,
@@ -78,6 +79,16 @@ test("a read reply with no hub time shows as the hub's error", async () => {
     kind: "refused",
     code: RefusalCode.HubError,
   });
+});
+
+test("a reply whose hub time is not a time is no answer, naming the header", async () => {
+  const reply = new Response(JSON.stringify({ outcome: "done", result: MACHINES_BODY }), {
+    headers: { [HEADER_HUB_TIME]: "not a time" },
+  });
+  vi.stubGlobal("fetch", () => Promise.resolve(reply));
+  const outcome = await post(LIST_PATH, {});
+  expect(outcome).toMatchObject({ kind: "no_answer" });
+  expect(outcome.kind === "no_answer" && outcome.reason).toContain(HEADER_HUB_TIME);
 });
 
 test("a refused read keeps the hub's code and words", async () => {

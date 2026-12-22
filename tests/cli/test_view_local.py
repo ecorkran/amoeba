@@ -21,6 +21,7 @@ from live_environment import process_environment
 from process_containment import contained_popen
 
 from amoeba.cli.exit_codes import EXIT_OK
+from amoeba.cli.view_local import _bind  # pyright: ignore[reportPrivateUsage]
 from amoeba.config.home import state_layout
 from amoeba.hub.view_sign_in import cookie_name
 from cli.cli_support import AMOEBA, SYSTEM_PATH, run_amoeba, write_config
@@ -100,6 +101,15 @@ def _view_rows(store: Path) -> str:
 def _read(port: int, cookie: str, document: object) -> tuple[int, dict[str, Any]]:
     status, _, reply = _post(port, "/view/call/list", {"document": document}, cookie)
     return status, reply
+
+
+def test_the_socket_accepts_connections_before_the_server_starts() -> None:
+    # The link is printed before uvicorn starts; a browser that connects in between
+    # waits in the backlog, which a bound socket that is not listening would refuse.
+    with closing(_bind(None)) as listener:
+        port = listener.getsockname()[1]
+        with socket.create_connection(("127.0.0.1", port), timeout=2):
+            pass
 
 
 def test_the_link_signs_in_both_reads_answer_sign_out_ends_it_and_ctrl_c_stops(

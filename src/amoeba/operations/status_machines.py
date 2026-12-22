@@ -66,6 +66,12 @@ def store_calling_runs(store: Store, runs: RunsDocument, now: datetime) -> str |
     return None
 
 
+def is_local_machine(row: MachineRow) -> bool:
+    """The one machine a machine with no hub has: the ``local`` row with no token. A
+    hub machine that chose the name ``local`` has a token and is not it."""
+    return row.name == LOCAL_MACHINE_NAME and not row.has_token
+
+
 def read_machines(store: Store, hub_door_version: int) -> tuple[MachineEntry, ...]:
     """The calling machine and every machine with a token, by name; each other machine
     with the run lines it last reported, or why they cannot be read.
@@ -74,13 +80,20 @@ def read_machines(store: Store, hub_door_version: int) -> tuple[MachineEntry, ..
     a token plus ``local``, which a machine with no hub has, and none is ``calling``.
     With no caller set it raises, as ``acting_machine_name`` does.
     """
+    return tuple(entry for _, entry in read_machine_rows(store, hub_door_version))
+
+
+def read_machine_rows(
+    store: Store, hub_door_version: int
+) -> tuple[tuple[MachineRow, MachineEntry], ...]:
+    """``read_machines`` with each entry beside the store row it was made from."""
     with store.read() as transaction:
         owner_reads = isinstance(transaction.caller, ActingOwner)
         calling = None if owner_reads else acting_machine_name(transaction)
         rows = list_machines(transaction)
         reports = {item.machine: item for item in all_machine_runs(transaction)}
     return tuple(
-        _entry(row, hub_door_version, None if row.name == calling else reports)
+        (row, _entry(row, hub_door_version, None if row.name == calling else reports))
         for row in rows
         if row.has_token
         or row.name == calling
@@ -98,7 +111,6 @@ def _entry(
         door_version=row.door_version,
         behind=is_behind(row.door_version, hub_door_version),
         calling=reports is None,
-        local=row.name == LOCAL_MACHINE_NAME and not row.has_token,
     )
     report = None if reports is None else reports.get(row.name)
     if report is None:

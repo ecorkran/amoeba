@@ -8,11 +8,13 @@ export type PostOutcome =
   /** Nothing usable came back: no connection, no answer in time, or not a hub reply. */
   | { kind: "no_answer"; reason: string };
 
-function hubTimeOf(headers: Headers): Date | null {
+/** The hub's time from the reply's header: `null` when it sent none, a reason when it is not a time. */
+function hubTimeOf(headers: Headers): { time: Date | null } | { reason: string } {
   const stamp = headers.get(HEADER_HUB_TIME);
-  if (stamp === null) return null;
+  if (stamp === null) return { time: null };
   const moment = new Date(stamp);
-  return Number.isNaN(moment.getTime()) ? null : moment;
+  if (Number.isNaN(moment.getTime())) return { reason: `the hub's ${HEADER_HUB_TIME} header was not a time: ${stamp}` };
+  return { time: moment };
 }
 
 /** The text of a reply, or the reason there is none. */
@@ -65,7 +67,9 @@ function outcomeOf(text: string, headers: Headers): PostOutcome {
   }
   const envelope = replyEnvelopeSchema.safeParse(json);
   if (!envelope.success) return { kind: "no_answer", reason: "the reply was not a hub reply" };
-  const hubTime = hubTimeOf(headers);
+  const stamped = hubTimeOf(headers);
+  if ("reason" in stamped) return { kind: "no_answer", reason: stamped.reason };
+  const hubTime = stamped.time;
   if (envelope.data.outcome === "done") {
     return { kind: "done", result: envelope.data.result, hubTime };
   }

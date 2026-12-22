@@ -41,9 +41,6 @@ class MachineEntry(_Model):
     behind: bool | None
     #: True for the machine that made this call.
     calling: bool = False
-    #: True for the one machine a machine with no hub has: the ``local`` row with no
-    #: token. A hub machine that chose the name ``local`` has a token and is not it.
-    local: bool = False
     #: The calling machine's own runs are in ``status``'s other fields, not here:
     #: for it these are null and empty.
     runs_reported_at: datetime | None = None
