@@ -17,7 +17,6 @@ BUILD_TIMEOUT_SECONDS = 600
 PAGE_DIRECTORY = Path("src/amoeba/hub/page")
 STAND_IN_INDEX = PAGE_DIRECTORY / "index.html"
 STAND_IN_ASSET = PAGE_DIRECTORY / "assets" / "stand-in.js"
-BUILD_COMMAND = "pnpm --dir page install && pnpm --dir page build"
 
 
 def copy_tracked_files(destination: Path) -> Path:

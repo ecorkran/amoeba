@@ -1,7 +1,7 @@
 """Who is calling the store: a machine, or the owner with no machine (slice 380, D5).
 
 A separate module so ``store.store`` can name them at runtime; ``store.machines``
-imports ``store.store`` for its types and re-exports both.
+imports ``store.store`` for its types and re-exports ``ActingMachine``.
 """
 
 from __future__ import annotations

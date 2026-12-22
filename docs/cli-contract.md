@@ -396,8 +396,8 @@ apply (a reach `all` entry reaches every program) and is `rejected`, `malformed`
 not part of the default view.
 
 **`machines`**: `{hub_door_version, machines: [{name, last_called_at, client_version,
-door_version, behind, calling}]}`: every machine with a token, and the calling one
-(`calling` true). No token or join code is shown, so every machine may ask; `hub list`
+door_version, behind, calling, local}]}`: every machine with a token, and the calling one
+(`calling` true; `local` true only for the tokenless `local` machine of a machine with no hub). No token or join code is shown, so every machine may ask; `hub list`
 on the hub has those. The table is `Machine` (the calling one ends `(this one)`),
 `Version` (marked `behind` or `ahead` as in `status`, with the same advice under it) and
 `Last call`. `--program` does not apply and is `rejected`, `malformed`.

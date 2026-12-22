@@ -10,6 +10,7 @@ export const MACHINES_BODY = {
       door_version: 7,
       behind: false,
       calling: true,
+      local: false,
     },
     {
       name: "laptop",
@@ -18,6 +19,7 @@ export const MACHINES_BODY = {
       door_version: 6,
       behind: true,
       calling: false,
+      local: false,
     },
   ],
 };

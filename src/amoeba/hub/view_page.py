@@ -19,7 +19,9 @@ from starlette.responses import FileResponse, PlainTextResponse, Response
 PAGE_DIRECTORY: Final = Path(__file__).resolve().parent / "page"
 INDEX_NAME: Final = "index.html"
 ASSETS_NAME: Final = "assets"
-BUILD_COMMAND: Final = "pnpm --dir page build"
+#: The same command the browser tests and the wheel build name: a checkout with no
+#: ``node_modules`` is the one that is unbuilt, so it installs first.
+BUILD_COMMAND: Final = "pnpm --dir page install && pnpm --dir page build"
 
 NOT_BUILT_MESSAGE: Final = (
     f"the page has not been built: run `{BUILD_COMMAND}` in the source tree"

@@ -61,6 +61,8 @@ class MachineLine(FrozenModel):
     behind: bool | None
     #: True for the machine that made this call.
     calling: bool
+    #: True for the ``local`` machine of a machine with no hub (no token).
+    local: bool
 
 
 class MachinesView(FrozenModel):

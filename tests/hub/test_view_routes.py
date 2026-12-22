@@ -208,7 +208,7 @@ def test_with_no_built_page_the_index_is_503_naming_the_command(
         answer = ViewClient(hub).send("GET", VIEW_PATH)
         assert answer.status == 503
         assert NOT_BUILT_MESSAGE.encode() in answer.body
-        assert b"pnpm --dir page build" in answer.body
+        assert b"pnpm --dir page install && pnpm --dir page build" in answer.body
 
 
 def test_a_laptops_sign_in_is_gone_once_the_laptop_is_adopted(tmp_path: Path) -> None:

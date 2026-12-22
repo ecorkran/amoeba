@@ -38,6 +38,7 @@ def test_a_hub_store_read_as_the_owner_lists_every_machine_and_none_calling(
 
     assert [entry.name for entry in entries] == ["alpha", "beta"]
     assert [entry.calling for entry in entries] == [False, False]
+    assert [entry.local for entry in entries] == [False, False]
 
 
 def test_machines_view_as_the_owner_has_no_calling_row(tmp_path: Path) -> None:
@@ -58,6 +59,7 @@ def test_a_local_store_read_as_the_owner_lists_local(tmp_path: Path) -> None:
 
     assert [entry.name for entry in entries] == [LOCAL_MACHINE_NAME]
     assert entries[0].calling is False
+    assert entries[0].local is True
 
 
 def test_a_machine_with_no_token_is_not_listed_on_a_hub_for_a_machine_caller(

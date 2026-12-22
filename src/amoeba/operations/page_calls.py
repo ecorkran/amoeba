@@ -35,11 +35,11 @@ PAGE_LIST_SUBJECTS: Final = frozenset(
 
 def _is_page_list(document: object) -> bool:
     """``list`` of ``machines`` or ``sessions`` with no other key."""
-    return (
-        isinstance(document, dict)
-        and set(document) == {SUBJECT_KEY}  # pyright: ignore[reportUnknownArgumentType]
-        and document[SUBJECT_KEY] in PAGE_LIST_SUBJECTS  # pyright: ignore[reportUnknownVariableType]
-    )
+    if not isinstance(document, dict) or set(document) != {SUBJECT_KEY}:  # pyright: ignore[reportUnknownArgumentType]
+        return False
+    subject = document[SUBJECT_KEY]  # pyright: ignore[reportUnknownVariableType]
+    # A list or dict subject is unhashable: refuse it before the set lookup.
+    return isinstance(subject, str) and subject in PAGE_LIST_SUBJECTS
 
 
 PAGE_CALLS: Final[dict[str, Callable[[object], bool]]] = {

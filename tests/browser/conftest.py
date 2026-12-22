@@ -14,7 +14,8 @@ import pytest
 from hub_fixture import FixtureHub, two_machine_hub
 from playwright.sync_api import Browser, BrowserContext, Playwright, sync_playwright
 
-from browser.page_support import BUILD_COMMAND, BUILT_PAGE, seed_hub
+from amoeba.hub.view_page import BUILD_COMMAND
+from browser.page_support import BUILT_PAGE, seed_hub
 
 type ContextMaker = Callable[..., BrowserContext]
 

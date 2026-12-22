@@ -98,6 +98,7 @@ def _entry(
         door_version=row.door_version,
         behind=is_behind(row.door_version, hub_door_version),
         calling=reports is None,
+        local=row.name == LOCAL_MACHINE_NAME and not row.has_token,
     )
     report = None if reports is None else reports.get(row.name)
     if report is None:

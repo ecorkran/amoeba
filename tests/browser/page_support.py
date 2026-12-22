@@ -30,7 +30,6 @@ from amoeba.wire.times import TICK_TIMES
 ROOT: Final = Path(__file__).parents[2]
 PAGE_DIRECTORY: Final = ROOT / "page"
 BUILT_PAGE: Final = ROOT / "src" / "amoeba" / "hub" / "page" / "index.html"
-BUILD_COMMAND: Final = "pnpm --dir page install && pnpm --dir page build"
 LINK_LINE: Final = re.compile(r"^open:\s+(\S+)$", re.MULTILINE)
 SESSION_CLIENT: Final = "claude-code"
 #: The sessions each machine holds: (member, session id, directory).

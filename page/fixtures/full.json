@@ -20,7 +20,8 @@
             "client_version": "0.5.0",
             "door_version": 7,
             "behind": false,
-            "calling": false
+            "calling": false,
+            "local": false
           },
           {
             "name": "laptop",
@@ -28,7 +29,8 @@
             "client_version": "0.4.0",
             "door_version": 6,
             "behind": true,
-            "calling": false
+            "calling": false,
+            "local": false
           },
           {
             "name": "tablet",
@@ -36,7 +38,8 @@
             "client_version": null,
             "door_version": null,
             "behind": null,
-            "calling": false
+            "calling": false,
+            "local": false
           }
         ]
       }

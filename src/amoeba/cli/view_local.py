@@ -56,7 +56,7 @@ def _now() -> datetime:
 
 
 def _bind(port: int | None) -> socket.socket:
-    """The listening socket, before anything is printed or made."""
+    """The bound, listening socket, before anything is printed or made."""
     wanted = ANY_PORT if port is None else port
     listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     try:
@@ -66,6 +66,9 @@ def _bind(port: int | None) -> socket.socket:
         raise ViewServeError(
             f"cannot serve on {LOOPBACK}:{wanted}: {error.strerror or error}"
         ) from error
+    # Listening now, so a browser that connects between the printed link and
+    # uvicorn's start waits in the backlog instead of being refused.
+    listener.listen()
     return listener
 
 

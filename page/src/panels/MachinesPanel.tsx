@@ -5,14 +5,8 @@ import { ListRow } from "../look/ListRow";
 import { Section } from "../look/Section";
 import { MarkerState, StateMarker } from "../look/StateMarker";
 
-/**
- * The name the store gives the one machine of a machine with no hub
- * (wiring_presence.py: LOCAL_MACHINE_NAME). It has made no calls and has no version.
- */
-export const LOCAL_MACHINE_NAME = "local";
-
 function MachineDetail({ machine, hubNow }: { machine: MachineLine; hubNow: Date }): React.JSX.Element {
-  if (machine.name === LOCAL_MACHINE_NAME) return <>this machine</>;
+  if (machine.local) return <>this machine</>;
   return (
     <>
       {machine.client_version === null ? null : <span className="mr-4">{machine.client_version}</span>}

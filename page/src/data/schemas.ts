@@ -11,6 +11,7 @@ export const machineLineSchema = z.object({
   door_version: z.number().int().nullable(),
   behind: z.boolean().nullable(),
   calling: z.boolean(),
+  local: z.boolean(),
 });
 
 /** `operations/list_registry.py: MachinesView`. */

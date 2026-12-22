@@ -6,7 +6,9 @@ from __future__ import annotations
 import zipfile
 from pathlib import Path
 
-from wheel_copy import BUILD_COMMAND, build_all, copy_tracked_files
+from wheel_copy import build_all, copy_tracked_files
+
+from amoeba.hub.view_page import BUILD_COMMAND
 
 BASELINE_MIGRATION = "amoeba/store/schema/001_baseline.sql"
 STARTER_CONFIG = "amoeba/config/starter_config.yaml"

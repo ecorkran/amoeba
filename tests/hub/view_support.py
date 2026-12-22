@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Mapping
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from amoeba.hub.call_refusals import CallReply
 from amoeba.hub.store_open import open_hub_store, open_hub_store_for_reading
@@ -90,7 +90,3 @@ def table_text(rig: HubRig, table: str) -> str:
         "view_sign_ins": "SELECT * FROM view_sign_ins",
     }
     return str(rig.rows(queries[table]))
-
-
-def minutes(count: int) -> timedelta:
-    return timedelta(minutes=count)

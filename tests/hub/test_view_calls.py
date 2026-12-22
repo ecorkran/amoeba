@@ -118,10 +118,15 @@ def test_a_foreign_origin_and_a_name_outside_page_calls_never_open_the_store(
         opener,
     )
 
+    unhashable = [
+        _call(rig, "list", _post({"document": {"subject": subject}}, cookie), opener)
+        for subject in (["machines"], {"machines": 1}, 7, None)
+    ]
+
     assert _refused(foreign).code is RefusalCode.WRONG_ORIGIN
-    assert [_refused(r).code for r in (members, step, plain, extra)] == [
+    assert [_refused(r).code for r in (members, step, plain, extra, *unhashable)] == [
         RefusalCode.NOT_SERVED
-    ] * 4
+    ] * 8
     assert opener.opened == 0
 
 

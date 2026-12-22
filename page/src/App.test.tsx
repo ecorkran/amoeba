@@ -94,6 +94,7 @@ test("with no hub, the one machine shows no last call and no version", async () 
           door_version: null,
           behind: null,
           calling: false,
+          local: true,
         },
       ],
     }),
@@ -104,6 +105,30 @@ test("with no hub, the one machine shows no last call and no version", async () 
   expect(within(machines).getByText("local")).toBeVisible();
   expect(within(machines).queryByText(/last call/)).toBeNull();
   expect(within(machines).queryByText(/no calls yet/)).toBeNull();
+});
+
+test("a hub machine that chose the name local is shown as a machine, not as this one", async () => {
+  signedInHub({
+    machines: done({
+      hub_door_version: 7,
+      machines: [
+        {
+          name: "local",
+          last_called_at: "2026-12-21T11:59:48+00:00",
+          client_version: "0.5.0",
+          door_version: 7,
+          behind: false,
+          calling: false,
+          local: false,
+        },
+      ],
+    }),
+  });
+  open();
+  await settle();
+  const machines = screen.getByRole("region", { name: "Machines" });
+  expect(within(machines).getByText("0.5.0")).toBeVisible();
+  expect(within(machines).queryByText("this machine")).toBeNull();
 });
 
 test("no machines and no sessions each say so", async () => {
