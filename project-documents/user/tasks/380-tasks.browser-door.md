@@ -391,9 +391,9 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
 
 ## 12. The load case (Technical Requirements; effort 2)
 
-- [ ] **12.1** Extend the existing `test_fifty_ticking_sessions_beside_the_sixteen_clients` (`tests/load/test_door_load.py`) with ten page readers, each signed in with its own code and making both reads every second over HTTPS with its cookie and `Origin`, through the whole run. Every tick within `MAX_TICK_SECONDS`, every gap within `MAX_GAP_SECONDS`, unchanged; the page reads answer
-- [ ] The CI gate is the `Tests` step of `ci.yml`, a bare `uv run pytest` that collects `tests/load`; `tests/test_ci_gates_load.py` pins it and still passes after 11.1's change to `addopts`
-- [ ] Success: `uv run pytest tests/load` passes
+- [x] **12.1** Extend the existing `test_fifty_ticking_sessions_beside_the_sixteen_clients` (`tests/load/test_door_load.py`) with ten page readers, each signed in with its own code and making both reads every second over HTTPS with its cookie and `Origin`, through the whole run. Every tick within `MAX_TICK_SECONDS`, every gap within `MAX_GAP_SECONDS`, unchanged; the page reads answer
+- [x] The CI gate is the `Tests` step of `ci.yml`, a bare `uv run pytest` that collects `tests/load`; `tests/test_ci_gates_load.py` pins it and still passes after 11.1's change to `addopts`
+- [x] Success: `uv run pytest tests/load` passes
 
 **Commit**: `test: hold the tick bounds with ten pages reading`
 

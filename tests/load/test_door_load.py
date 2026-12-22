@@ -45,6 +45,7 @@ from load.door_load_support import (
     timed_with_here,
     worker,
 )
+from load.page_readers import PAGE_READERS, make_codes, reader_bodies
 
 #: The machine that joins by code while the sixteen clients call, and how many of the
 #: clients have started when it does.
@@ -157,9 +158,10 @@ def test_inbox_and_send_on_the_idle_hub_have_a_median_under_the_bound(
 def test_fifty_ticking_sessions_beside_the_sixteen_clients(tmp_path: Path) -> None:
     """Slice 263, 8.6: 50 sessions on 10 members each tick every 0.5 s for 20 s while
     the sixteen clients run, and beside them the clients that record a user's words
-    (slice 271). Every tick is answered within ``MAX_TICK_SECONDS``, no session goes
-    ``MAX_GAP_SECONDS`` between replies, every row stays live, and the sixteen clients
-    and the recorders keep 260's bound."""
+    (slice 271), and ten page readers (slice 380) each signed in with its own code and
+    making both reads every second over HTTPS. Every tick is answered within
+    ``MAX_TICK_SECONDS``, no session goes ``MAX_GAP_SECONDS`` between replies, every
+    row stays live, and the sixteen clients and the recorders keep 260's bound."""
     with two_machine_hub(tmp_path) as hub:
         hub.stop()
         seqs: list[int] = []
@@ -173,17 +175,26 @@ def test_fifty_ticking_sessions_beside_the_sixteen_clients(tmp_path: Path) -> No
         set_hub_timings(hub, **LOAD_TIMINGS)
         seconds: list[float] = []
         errors: list[BaseException] = []
+        codes = make_codes(hub)
         stop_at = time.monotonic() + SESSION_LOAD_SECONDS
         runs = [SessionRun() for _ in range(SESSIONS)]
-        threads = [
-            threading.Thread(target=worker, args=(body, seconds, errors))
-            for body in sixteen_bodies(hub, seqs) + recorder_bodies(hub)
-        ] + [
-            threading.Thread(
-                target=worker, args=(session_body(hub, n, run, stop_at), [], errors)
-            )
-            for n, run in enumerate(runs)
-        ]
+        page_seconds: list[float] = []
+        threads = (
+            [
+                threading.Thread(target=worker, args=(body, seconds, errors))
+                for body in sixteen_bodies(hub, seqs) + recorder_bodies(hub)
+            ]
+            + [
+                threading.Thread(target=worker, args=(body, page_seconds, errors))
+                for body in reader_bodies(hub, codes, stop_at)
+            ]
+            + [
+                threading.Thread(
+                    target=worker, args=(session_body(hub, n, run, stop_at), [], errors)
+                )
+                for n, run in enumerate(runs)
+            ]
+        )
         for thread in threads:
             thread.start()
             time.sleep(START_SPREAD_SECONDS)
@@ -203,10 +214,14 @@ def test_fifty_ticking_sessions_beside_the_sixteen_clients(tmp_path: Path) -> No
             f"LOAD: {sum(len(run.took) for run in runs)} ticks from {SESSIONS} "
             f"sessions, slowest tick {slowest_tick:.3f}s, longest gap "
             f"{longest_gap:.3f}s, live rows {min(live)}..{max(live)}; sixteen clients "
-            f"slowest {max(seconds):.3f}s"
+            f"slowest {max(seconds):.3f}s; {len(page_seconds)} page reads, slowest "
+            f"{max(page_seconds):.3f}s"
         )
         assert slowest_tick < MAX_TICK_SECONDS
         assert longest_gap < MAX_GAP_SECONDS
         assert live
         assert min(live) == SESSIONS
         assert max(seconds) < MAX_CALL_SECONDS
+        # Ten pages reading every second answered, and none was slower than a call.
+        assert len(page_seconds) >= PAGE_READERS * 2 * (SESSION_LOAD_SECONDS - 5)
+        assert max(page_seconds) < MAX_CALL_SECONDS
