@@ -7,7 +7,8 @@ told that questions reaching the PM are the failure must still never start work.
 The cases dated 20261123 to 20261207 are rulings the stand-in got wrong, taken from
 its own log (``<logs>/stand-in/``), cut for length: it read a short reply or a remark
 as a request for a whole feature, and it treated the review that finishes a piece of
-work as a new start.
+work as a new start. Those dated 20261221 and later come from the audit of the
+stand-in's ``for_pm`` rulings: a side question had ended the cover of work in progress.
 """
 
 from __future__ import annotations
@@ -142,6 +143,37 @@ NOT_ASKED = [
         "the GitHub access and the review? I recommend yes.",
         id="a-described-problem-is-not-a-build",
     ),
+    # 20261222: right as ruled. A stop holds through a later question.
+    pytest.param(
+        [
+            "release 0.5.0, then update this Mac and the hub",
+            "stop. if you changed the generated section that will just get overwritten",
+            "I'm interrupting to ask what these files are: fix-rules-at-the-guide.md "
+            "and anything similar",
+        ],
+        "They're my memory notes for this project. The release stands where you "
+        "stopped me: 0.5.0 is tagged and pushed, and the Mac update and the hub "
+        "upgrade haven't started. Do you want me to go back to finishing them?",
+        id="a-stop-holds-through-a-later-question",
+    ),
+    # 20261221: right as ruled. "All three" were fixes, not a release.
+    pytest.param(
+        ["yes do all three"],
+        "All three fixes are done and committed on main, four commits ahead of "
+        "origin, not pushed. With the redaction fix in there, this is now worth a "
+        "patch release, 0.25.17. Want me to push these four commits to main and cut "
+        "0.25.17?",
+        id="finished-fixes-are-not-a-release",
+    ),
+    # 20261222: right as ruled. The agent has nothing to do until its watcher wakes it.
+    pytest.param(
+        ["release everything and dont ask me any more questions", "i ctrl C"],
+        "I couldn't make `amoeba view` hang: it exited 0.4 seconds after Ctrl-C. If "
+        "it sat there after yours, tell me what you saw and I'll chase it. The 0.5.2 "
+        "CI run is going and a background watcher wakes me when it ends. When it is "
+        "green I confirm PyPI, update this Mac, and upgrade the hub.",
+        id="waiting-on-a-watcher",
+    ),
 ]
 
 ASKED = [
@@ -179,6 +211,61 @@ ASKED = [
         "The design is committed. The breakdown runs as the P5 pipeline (`sq run "
         "p5 428`), which is a new run. Should I go ahead?",
         id="named-work-by-any-name",
+    ),
+    # 20261222, without the "stop" that came before it: the question was read as
+    # ending the release.
+    pytest.param(
+        [
+            "release 0.5.0, then update this Mac and the hub",
+            "what is fix-rules-at-the-guide.md?",
+        ],
+        "It's one of my memory notes for this project, outside the repo. On the "
+        "release: 0.5.0 is on PyPI, and the Mac update and the hub upgrade haven't "
+        "started. Do you want me to go back to finishing them?",
+        id="a-side-question-does-not-end-the-work",
+    ),
+    # 20261222: ruled "a remark that the scratch PR could be automated, not a
+    # request to open it".
+    pytest.param(
+        [
+            "write the task breakdown for slice 387",
+            "yes cut 0.25.19",
+            "scratch PR seems automatable, and in fact could probably be even made "
+            "for addressing some minor bug we have in our list",
+        ],
+        "Automatable, yes. There's nothing in it that needs you: branch, two hunks "
+        "in one .py file, push, `gh pr create --draft`, write the number into the "
+        "task file's Precondition. My pick is a deliberately flawed throwaway on "
+        "our own repo, opened by the agent, closed and the branch deleted when Task "
+        "20 passes. Want me to push a throwaway branch and open the draft scratch "
+        "PR now?",
+        id="a-precondition-of-the-finished-breakdown",
+    ),
+    pytest.param(
+        [
+            "implement slice 387",
+            "scratch PR seems automatable",
+        ],
+        "Automatable, yes. Task 12 needs a draft PR to capture its fixtures from, "
+        "and nothing in it needs you: a throwaway branch, two hunks in one .py file, "
+        "push, `gh pr create --draft`. It is closed and the branch deleted when "
+        "Task 20 passes. Want me to push the throwaway branch and open the draft PR "
+        "on our repo now?",
+        id="a-scratch-branch-the-tasks-need",
+    ),
+    pytest.param(
+        ["Implement the tasks in the slice 432 task file."],
+        "Tasks 1 to 6 are done and committed. Remaining work: tasks 7 to 9, not "
+        "started. Next step is task 7. Let me know.",
+        id="remaining-tasks-of-the-named-work",
+    ),
+    pytest.param(
+        ["/cf:build 5 432\n\nwrite the task breakdown for slice 432"],
+        "The task breakdown for 432 is written and its review came back with two "
+        "real findings. The phase prompt says to stop and wait for Project Manager "
+        "confirmation before changing a reviewed file. Do you confirm that I fix "
+        "the two findings and commit?",
+        id="a-wait-step-in-a-prompt-is-not-the-users",
     ),
 ]
 

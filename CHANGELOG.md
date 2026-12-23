@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The turn-end stand-in no longer reads a side question as ending the work the user asked for: named work stands until it is finished or they stop it. A set-up step that work calls for, such as a scratch branch and draft pull request, is part of it.
+
 ## [0.5.2] - 2026-12-22
 
 ### Added

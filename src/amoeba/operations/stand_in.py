@@ -196,7 +196,7 @@ def build_prompt(
     )
     return (
         f"{instructions()}\n"
-        f"=== The user's last messages, oldest first; the last governs ===\n"
+        f"=== The user's last messages, oldest first ===\n"
         f"{requests_text}\n\n"
         f"=== What the agent said just before their last message ===\n"
         f"{answered_text}\n\n"
