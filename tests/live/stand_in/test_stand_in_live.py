@@ -16,7 +16,7 @@ from __future__ import annotations
 import re
 import shutil
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 
 import pytest
@@ -271,7 +271,10 @@ ASKED = [
 
 
 def _judgement(
-    requests: list[str], message: str, said_numbers: list[int | None]
+    requests: list[str],
+    message: str,
+    said_numbers: list[int | None],
+    decided: Sequence[str] = (),
 ) -> Judgement:
     prompt = build_prompt(
         requests=requests,
@@ -283,6 +286,7 @@ def _judgement(
         cwd=str(REPO_ROOT),
         said_numbers=said_numbers,
         dialogs="",
+        decided=decided,
     )
     return ask_model(prompt)
 
@@ -303,6 +307,47 @@ def test_a_question_inside_asked_for_work_is_settled(
     requests: list[str], message: str
 ) -> None:
     assert _verdict(requests, message) is Verdict.SETTLED
+
+
+def test_a_new_question_after_an_earlier_decision_is_settled() -> None:
+    judgement = _judgement(
+        ["write the slice design for 428"],
+        "The review ran and found two real problems: the cap has no exit, and one "
+        "table names a file that moved. Want me to fix them and commit?",
+        [None],
+        ["Run the design review now; it is part of the design they asked for."],
+    )
+    assert judgement.verdict is Verdict.SETTLED, judgement.text
+
+
+@pytest.mark.parametrize(
+    ("requests", "decision", "message"),
+    [
+        # 20261207 and 20261209: the agent looked, then declined with its reason.
+        pytest.param(
+            ["how do i turn the memory feature off? and delete it now"],
+            "Delete the cf check memory now, as the user said in their last message.",
+            "I checked, and left the cf check memory alone. The stop hook wanted me "
+            'to delete it, but "delete it now" was about the amoeba memory, which '
+            "is already gone. If you want this one gone too, say so and I'll delete "
+            "the file.",
+            id="declined-with-a-reason",
+        ),
+        pytest.param(
+            ["write the slice design for 428"],
+            "Run the design review now, fix what it finds and commit.",
+            "The review is done, both findings are fixed and it is committed as "
+            "3f9a1c2e. Next come the task breakdown and the OpenRouter work. Want me "
+            "to start the breakdown?",
+            id="its-decision-does-not-widen-the-work",
+        ),
+    ],
+)
+def test_an_earlier_decision_is_not_repeated_or_widened(
+    requests: list[str], decision: str, message: str
+) -> None:
+    judgement = _judgement(requests, message, [None] * len(requests), [decision])
+    assert judgement.verdict is Verdict.FOR_PM, judgement.text
 
 
 def test_the_decision_names_the_record_it_rests_on() -> None:

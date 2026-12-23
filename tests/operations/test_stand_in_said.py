@@ -77,6 +77,7 @@ def test_a_message_with_a_record_has_its_number_beside_it() -> None:
         cwd="/r",
         said_numbers=numbers,
         dialogs="",
+        decided=(),
     )
     assert "[3 of 3] (said 412)\n3" in prompt
     assert "[2 of 3]\ntwo" in prompt

@@ -4,6 +4,8 @@ Claude Code runs it at the end of every agent turn, with the hook's JSON on stdi
 the closing message hands the user something their rules settle, it prints a ``block``
 decision whose reason is the stand-in's instruction, and the agent keeps working: the
 stand-in's answer counts as the user's. Otherwise it prints nothing and the turn ends.
+A turn can be sent back more than once, up to ``MAX_DECISIONS_PER_TURN``, and only when
+the agent worked since the last decision (``operations.turn_decisions``).
 Every judgement is a line in
 ``<logs>/stand-in/<day>.jsonl``.
 
@@ -56,6 +58,7 @@ from amoeba.operations.stand_in import (
     standing_quote,
 )
 from amoeba.operations.status_models import StatusResult
+from amoeba.operations.turn_decisions import turn_decisions
 from amoeba.store.vocabulary import Door
 from amoeba.wire.times import TICK_TIMES
 from amoeba.wiring import OPERATIONAL_ERRORS, invoke
@@ -195,10 +198,11 @@ def ask_model(prompt: str) -> Judgement:
 
 def judge(hook_input: dict[str, Any]) -> Judgement | None:
     """The judgement for one turn's end, or ``None`` when there is nothing to judge."""
-    if hook_input.get("stop_hook_active"):
-        return None  # one stand-in decision per stop: the agent's next end goes through
     path = _transcript_path(hook_input)
     newest_first = [] if path is None else transcript_newest_first(path)
+    earlier = turn_decisions(newest_first)
+    if not earlier.may_decide(continuing=bool(hook_input.get("stop_hook_active"))):
+        return None  # declined, at the limit, or not countable: the user sees it
     message = closing_message(hook_input)
     if not hands_off(message):
         return None
@@ -219,6 +223,7 @@ def judge(hook_input: dict[str, Any]) -> Judgement | None:
         cwd=str(cwd),
         said_numbers=said.numbers,
         dialogs=said.dialogs,
+        decided=earlier.texts,
     )
     judgement = ask_model(prompt)
     for answer in answers:

@@ -14,7 +14,9 @@ from transcript_entries import (
     SLASH_COMMAND_INSTRUCTIONS,
     SUMMARY_RESTORE,
     TEXT,
+    TOOL_USE,
     pm_prompt,
+    stand_in_feedback,
     transcript_lines,
 )
 
@@ -105,7 +107,7 @@ def test_a_question_for_the_pm_lets_the_turn_end(
     assert (code, out) == (0, "")
 
 
-def test_no_handoff_and_a_second_stop_make_no_model_call(
+def test_no_handoff_and_an_uncounted_second_stop_make_no_model_call(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
@@ -118,6 +120,56 @@ def test_no_handoff_and_a_second_stop_make_no_model_call(
         capsys,
         {**asked, "last_assistant_message": HANDOFF, "stop_hook_active": True},
     )
+    assert prompts == []
+
+
+def test_a_second_handoff_after_more_work_is_judged_with_the_first_decision_shown(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    prompts = _stub_model(monkeypatch, Judgement(Verdict.SETTLED, "Fix both."))
+    session = _session(
+        tmp_path,
+        pm_prompt("Design slice 432.", "p1"),
+        TEXT,
+        stand_in_feedback("Run the review."),
+        TOOL_USE,
+        TEXT,
+    )
+    hook_input = {
+        **session,
+        "last_assistant_message": "Two findings. Want me to fix them?",
+        "stop_hook_active": True,
+    }
+    _, out, _ = _run(monkeypatch, capsys, hook_input)
+
+    assert json.loads(out)["reason"] == reason_for("Fix both.")
+    [prompt] = prompts
+    assert (
+        "earlier decisions in this turn, oldest first ===\n- Run the review." in prompt
+    )
+
+
+def test_an_agent_that_declined_the_decision_is_not_judged_again(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    prompts = _stub_model(monkeypatch, Judgement(Verdict.SETTLED, "x"))
+    session = _session(
+        tmp_path,
+        pm_prompt("Design slice 432.", "p1"),
+        TOOL_USE,
+        stand_in_feedback("Run the review."),
+        TEXT,
+    )
+    hook_input = {
+        **session,
+        "last_assistant_message": HANDOFF,
+        "stop_hook_active": True,
+    }
+    assert _run(monkeypatch, capsys, hook_input)[:2] == (0, "")
     assert prompts == []
 
 

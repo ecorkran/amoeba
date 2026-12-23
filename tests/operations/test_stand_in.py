@@ -53,6 +53,7 @@ def test_the_prompt_holds_every_part_and_cuts_a_long_message() -> None:
         cwd="/some/repo",
         said_numbers=[None],
         dialogs="",
+        decided=(),
     )
     assert "RULES-TEXT" in prompt
     assert "STANDING-TEXT" in prompt
@@ -132,6 +133,7 @@ def test_asking_the_pm_whether_to_ask_a_peer_is_a_handoff_the_judge_settles() ->
         cwd="/r",
         said_numbers=[None],
         dialogs="",
+        decided=(),
     )
     assert "message that session directly" in prompt
     assert "that session's question to raise" in prompt
@@ -148,6 +150,7 @@ def test_the_prompt_gives_the_pms_requests_in_order_and_never_cuts_the_last() ->
         cwd="/r",
         said_numbers=[None, None],
         dialogs="",
+        decided=(),
     )
 
     first, last = prompt.index("[1 of 2]"), prompt.index("[2 of 2]\nLAST-REQUEST")
@@ -166,6 +169,7 @@ def test_the_judge_is_told_it_never_starts_work_the_pm_did_not_ask_for() -> None
         cwd="/r",
         said_numbers=[None],
         dialogs="",
+        decided=(),
     )
 
     assert "You never start work they did not ask for" in prompt
@@ -184,6 +188,7 @@ def test_the_judge_is_shown_what_the_pms_last_message_answered() -> None:
         cwd="/r",
         said_numbers=[None],
         dialogs="",
+        decided=(),
     )
 
     answered = prompt.index("Want me to start on 264?")
@@ -204,6 +209,7 @@ def test_a_long_answered_message_keeps_its_end_where_the_question_is() -> None:
         cwd="/r",
         said_numbers=[None],
         dialogs="",
+        decided=(),
     )
 
     assert "THE-QUESTION?" in prompt
@@ -221,6 +227,7 @@ def test_a_first_message_is_shown_as_answering_nothing() -> None:
         cwd="/r",
         said_numbers=[None],
         dialogs="",
+        decided=(),
     )
 
     assert "(nothing: it was the first thing the user said to this session)" in prompt
@@ -247,6 +254,7 @@ def test_the_judge_is_told_to_speak_as_itself_and_name_what_settles_it() -> None
         cwd="/r",
         said_numbers=[None],
         dialogs="",
+        decided=(),
     )
 
     assert "You speak as yourself and never as them" in prompt
@@ -265,6 +273,7 @@ def test_the_stand_ins_texts_say_the_user(answered: str | None) -> None:
         cwd="/r",
         said_numbers=[None, None],
         dialogs="",
+        decided=(),
     )
 
     for text in (prompt, reason_for("x")):

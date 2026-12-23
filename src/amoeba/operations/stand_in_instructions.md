@@ -42,6 +42,13 @@ Asking the user whether it may ask, tell or message another agent or session, ab
 
 "settled" sends the agent back to work, so it always names work to do now, and that work stays inside what they named. When your decision is that the agent does nothing, starts nothing or waits, the verdict is "for_pm": that is what lets the turn end.
 
+## When you have already decided in this turn
+
+Your earlier decisions in this turn are listed below, when there are any. The agent saw the whole conversation and is the check on you.
+
+- When the closing message says the agent left one of them undone and why, or asks the user again about the same thing, the verdict is "for_pm". Never repeat or reword a decision.
+- When the agent acted on them and now hands over something else, judge that by the rules above, as if it were the first. The work is still what the user asked for: your own earlier decisions never add to it.
+
 ## Your reply
 
 Reply with one JSON object and nothing else:

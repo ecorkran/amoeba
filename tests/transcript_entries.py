@@ -11,6 +11,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from amoeba.operations.stand_in import reason_for
+
 
 def stamp(when: datetime) -> str:
     """``when`` as Claude Code writes a ``timestamp``."""
@@ -144,6 +146,20 @@ HOOK_FEEDBACK: dict[str, Any] = {
     "isMeta": True,
     "message": {"role": "user", "content": "Stop hook feedback: carry on."},
 }
+
+
+def stand_in_feedback(decision: str) -> dict[str, Any]:
+    """The stand-in's decision as Claude Code gave it to the agent on 2026-12-07."""
+    content = f"Stop hook feedback:\n{reason_for(decision)}"
+    return {
+        "type": "user",
+        "isMeta": True,
+        "isSidechain": False,
+        "rowSource": "hook",
+        "message": {"role": "user", "content": content},
+    }
+
+
 PEER_MESSAGE: dict[str, Any] = {
     "type": "user",
     "isMeta": True,

@@ -116,7 +116,8 @@ def transcript_newest_first(path: Path) -> list[str]:
     return list(newest_lines(path))
 
 
-def _entries(newest_first: Iterable[str]) -> Iterator[dict[str, Any]]:
+def session_entries(newest_first: Iterable[str]) -> Iterator[dict[str, Any]]:
+    """The transcript's entries, without those of subagents' conversations."""
     for line in newest_first:
         try:
             entry = _dict(json.loads(line))
@@ -193,7 +194,7 @@ class PmMessage:
 
 
 def _pm_messages(newest_first: Iterable[str]) -> Iterator[PmMessage]:
-    for entry in _entries(newest_first):
+    for entry in session_entries(newest_first):
         words = _pm_words(entry)
         if words is not None:
             uuid = entry.get("uuid")
@@ -238,14 +239,14 @@ def _newest_agent_words(entries: Iterable[dict[str, Any]]) -> str | None:
 def last_agent_words(newest_first: Iterable[str]) -> str | None:
     """What the agent said last, past any newer entry with no text (a tool call);
     ``None`` when it has said nothing."""
-    return _newest_agent_words(_entries(newest_first))
+    return _newest_agent_words(session_entries(newest_first))
 
 
 def agent_words_before_last_request(newest_first: Iterable[str]) -> str | None:
     """What the agent last said before the PM's last message: the thing a short
     "yes" or "go ahead" answers. ``None`` when he has sent nothing, or the agent had
     said nothing before it."""
-    entries = _entries(newest_first)
+    entries = session_entries(newest_first)
     for entry in entries:
         if _pm_words(entry) is not None:
             return _newest_agent_words(entries)  # the entries older than his message
@@ -291,7 +292,7 @@ def fresh_user_entries(
     #: Indexes in ``found`` of the messages still looking for the agent's words.
     asking: list[int] = []
     searching = True
-    for entry in _entries(newest_first):
+    for entry in session_entries(newest_first):
         said = _agent_words(entry)
         if said is not None:
             for index in asking:

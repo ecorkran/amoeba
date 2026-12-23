@@ -240,7 +240,7 @@ Code facts checked on 20261220 against `main` and the 380 task file. Source path
 - [ ] **10.3 Tests** (`tests/cli/test_stand_in_command.py`)
   - [ ] PM asked for nothing, closing question: `waiting` with the question, and no model call (Test Case)
   - [ ] Settled: `working` with the decision's first line; the stand-in sends back after the session reported `waiting`: the session shows `working` (Test Case)
-  - [ ] `stop_hook_active` with a closing question: `waiting` (Test Case). The model call fails on a closing question: `waiting`, the stderr line and exit code as before (Test Case)
+  - [ ] `stop_hook_active` with a closing question and no work since the stand-in's decision: `waiting` (Test Case). The model call fails on a closing question: `waiting`, the stderr line and exit code as before (Test Case)
   - [ ] A closing message whose last line is 5,000 characters: the child starts and the line is 200 characters
   - [ ] A spawner that raises `OSError`, with and without a writable report log: the stand-in's output, stderr and exit code are those of the same turn with a working spawner
   - [ ] A prompt's report made while `judge` runs (its `hook_order` later): the stand-in's report is `superseded` and `working` stays (Test Case; in-process hub)

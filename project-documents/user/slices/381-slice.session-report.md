@@ -201,7 +201,7 @@ This is accepted: a missed prompt stops the work until someone looks, while a wr
 
 At `Stop`, only a settled judgement gives `working`. For every other result `run_stand_in` does not use what `judge` returned: it reads the closing message itself, with `closing_message`, and applies `hands_off`, the stand-in's existing pattern. So no model call made, a verdict that it is the PM's, and a failed model call all report the same way, and `judge` does not change. For `waiting` and `idle` the line is the closing message's own, never the model's text; only a settled judgement's `working` carries the first line of the decision the stand-in prints. A new function beside `hands_off`, `handoff_line`, gives the last line the pattern matches. While the model is being asked, up to 90 seconds, the state stays `working`. A `Stop` whose closing message cannot be read reports `idle` with no line.
 
-`run_stand_in` makes the report in one place, after `judge` has returned or raised and before it prints or exits, so every path reaches it: a decision, no judgement (the agent was already sent back once, nothing is handed over, or the PM asked for nothing), and an error. The stand-in's output, stderr line and exit code stay what they are today. A report child that does not start is a line in the report log. Hook input that is not JSON reports nothing. `run_stand_in` takes the spawner as a parameter, as `run_record_said` does, and its tests pass a fake.
+`run_stand_in` makes the report in one place, after `judge` has returned or raised and before it prints or exits, so every path reaches it: a decision, no judgement (the agent did no work since the stand-in last sent it back, or the turn reached its limit of decisions, nothing is handed over, or the PM asked for nothing), and an error. The stand-in's output, stderr line and exit code stay what they are today. A report child that does not start is a line in the report log. Hook input that is not JSON reports nothing. `run_stand_in` takes the spawner as a parameter, as `run_record_said` does, and its tests pass a fake.
 
 The pattern is broad, so a closing message that says "let me know" shows as waiting though it asks little. That is the safe side: a question is not missed.
 
@@ -473,7 +473,7 @@ A draft, to be refined in Phase 6. Nothing here exists yet. It uses a throwaway 
 - A session whose agent has changed into a repo that is not a member: its hooks' reports are still recorded.
 - The client restarts its MCP server and the old row is still live: the report goes to the new session.
 - A laptop sleeps past `session_stale_seconds` and wakes: the session is listed again with its last state.
-- A closing message with a question, after the stand-in has already sent the agent back once: `waiting`.
+- A closing message with a question, after the stand-in sent the agent back and it did no work since: `waiting`.
 - The stand-in's model call fails on a closing question: `waiting`, and the stand-in's own error is as before.
 - The stand-in's own model session runs: it reports nothing.
 - A line with markup, line breaks and 5,000 characters: one line of 200, shown as text.

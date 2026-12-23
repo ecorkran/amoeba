@@ -170,6 +170,7 @@ def build_prompt(
     cwd: str,
     said_numbers: Sequence[int | None],
     dialogs: str,
+    decided: Sequence[str],
 ) -> str:
     """The one prompt the model is given; each part cut to its bound.
 
@@ -177,6 +178,7 @@ def build_prompt(
     ``answered`` is what the agent said just before the last of them, or ``None``.
     ``said_numbers`` has, for each of ``requests``, its record's number or ``None``;
     ``dialogs`` is the list of the session's dialog answers, already bounded.
+    ``decided`` are the stand-in's own earlier decisions in this turn, oldest first.
     """
     requests_text = "\n\n".join(
         f"[{number} of {len(requests)}]{_said_mark(record)}\n"
@@ -194,6 +196,7 @@ def build_prompt(
         if answered
         else "(nothing: it was the first thing the user said to this session)"
     )
+    decided_text = "\n".join(f"- {decision}" for decision in decided) or "(none)"
     return (
         f"{instructions()}\n"
         f"=== The user's last messages, oldest first ===\n"
@@ -205,6 +208,8 @@ def build_prompt(
         f"=== The user's standing answers ===\n{standing_text}\n\n"
         f"=== The user's dialog answers in this session, newest first ===\n"
         f"{dialogs or '(none)'}\n\n"
+        f"=== Your earlier decisions in this turn, oldest first ===\n"
+        f"{decided_text}\n\n"
         f"=== The working directory ===\n{cwd}\n\n"
         f"=== The agent's closing message ===\n{message_text}\n"
     )
