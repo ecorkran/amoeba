@@ -28,6 +28,10 @@ from amoeba.operations.stand_in import (
         "Say the word and I'll fix them.",
         "Two options: A or B. Let me know.",
         "This is a PM decision.",
+        "**Needs you:** the paused run.",
+        "The run is paused at its review. I have not resumed it.",
+        "The last review predates this revision, and I didn't re-run it.",
+        "The fix is in. I haven\u2019t run the review.",
     ],
 )
 def test_a_message_that_hands_something_off_is_spotted(message: str) -> None:
@@ -36,7 +40,12 @@ def test_a_message_that_hands_something_off_is_spotted(message: str) -> None:
 
 @pytest.mark.parametrize(
     "message",
-    ["Done. Tests pass and the fix is committed as abc123.", "Committed and pushed."],
+    [
+        "Done. Tests pass and the fix is committed as abc123.",
+        "Committed and pushed.",
+        "Committed. **Needs you:** nothing.",
+        "Committed. Nothing needs you.",
+    ],
 )
 def test_a_report_of_finished_work_is_not_a_handoff(message: str) -> None:
     assert not hands_off(message)

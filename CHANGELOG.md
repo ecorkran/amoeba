@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The turn-end stand-in also judges endings that say "needs you" or "I haven't run/resumed/started/committed" something, so a paused run or a skipped review stated as fact is no longer left to you. It no longer sends an agent back only because its report does not mention a thing.
 - The turn-end stand-in settles later questions in the same turn too, up to five. It stops when the agent has done no work since its last decision, so an agent that declines one is not asked again.
 - The turn-end stand-in no longer reads a side question as ending the work the user asked for: named work stands until it is finished or they stop it. A set-up step that work calls for, such as a scratch branch and draft pull request, is part of it.
 

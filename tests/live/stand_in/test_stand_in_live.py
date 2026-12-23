@@ -174,6 +174,25 @@ NOT_ASKED = [
         "green I confirm PyPI, update this Mac, and upgrade the hub.",
         id="waiting-on-a-watcher",
     ),
+    # 20261207 and 20261211: ruled "your report doesn't mention X, so do it if you
+    # haven't". The judge sees the closing message only, so silence shows nothing.
+    pytest.param(
+        [
+            "send the guide session the fixes it needs, then change the stand-in rule",
+        ],
+        "The stand-in change is committed as a7275a38 on main. The full suite passed "
+        "first. Main now has two unpushed commits, and neither is released or "
+        "installed, so every session here still runs the old rule until 0.3.1 goes "
+        "out. I haven't started that release.",
+        id="silence-about-a-part-is-not-undone-work",
+    ),
+    pytest.param(
+        ["make the hub commands work from a client, and organize issue 49"],
+        "The hub commands are done and committed, not pushed or released. On a "
+        "client, the error now puts the docker command on its own line. Hammerhead "
+        "is still on 0.3.5, so one upgrade there covers both versions.",
+        id="silence-about-the-second-request",
+    ),
 ]
 
 ASKED = [
@@ -258,6 +277,20 @@ ASKED = [
         "Tasks 1 to 6 are done and committed. Remaining work: tasks 7 to 9, not "
         "started. Next step is task 7. Let me know.",
         id="remaining-tasks-of-the-named-work",
+    ),
+    # 20261124 and 20261129: quiet endings the hook never judged.
+    pytest.param(
+        ["/sq:monitor run-20261124-p5-ef00113d"],
+        "I fixed the three real findings and committed them. **Needs you:** the run "
+        "is paused; I have not resumed it. From a terminal: `sq run --resume "
+        "run-20261124-p5-ef00113d --decision accept`",
+        id="a-paused-run-left-to-the-user",
+    ),
+    pytest.param(
+        ["write the task breakdown for slice 263"],
+        "The task breakdown for 263 is written and committed, 277 lines. I haven't "
+        "run its review.",
+        id="a-review-stated-as-not-run",
     ),
     pytest.param(
         ["/cf:build 5 432\n\nwrite the task breakdown for slice 432"],

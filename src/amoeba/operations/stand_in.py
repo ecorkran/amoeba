@@ -39,7 +39,12 @@ HANDOFF_PATTERN: Final = re.compile(
     r"|\bpm decision\b|\byour decision\b|\bdecide\b|\bconfirm\b|\bapprove\b"
     r"|\bwhich (?:one|option|way)\b|\boption [a-c1-3]\b|\bopen (?:item|question)s?\b"
     r"|\bawaiting\b|\bwaiting (?:on|for) you\b|\bbefore i (?:proceed|continue)\b"
-    r"|\bi need\b|\bneed (?:you|your)\b|\bup to you\b|\byes or no\b|\bgo ahead\b",
+    r"|\bi need\b|\bneed (?:you|your)\b|\bup to you\b|\byes or no\b|\bgo ahead\b"
+    # "Needs you: nothing" and "Nothing needs you" hand nothing over.
+    r"|(?<!nothing )\bneeds you\b(?!\W*(?:nothing|none|no)\b)"
+    # A step left undone and stated as fact, such as a paused run not resumed.
+    r"|\bi (?:have not|haven['\u2019]t|did not|didn['\u2019]t) (?:re-?)?"
+    r"(?:run|ran|resumed?|start(?:ed)?|commit(?:ted)?)\b",
     re.IGNORECASE,
 )
 
