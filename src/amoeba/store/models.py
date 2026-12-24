@@ -266,6 +266,9 @@ class Session:
     #: (slice 263, D6); the door version decides whether the session is current.
     client_version: str
     door_version: int
+    #: The client that started the server, as a process id on its machine (slice 381,
+    #: D2); ``None`` when it was not found.
+    client_process: int | None = None
 
 
 @dataclass(frozen=True)

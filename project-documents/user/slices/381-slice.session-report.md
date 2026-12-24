@@ -90,7 +90,7 @@ Excluded:
 | Step | `operations/steps/models_report.py`, `operations/steps/report.py` | `session_report` |
 | Step lists | `operations/steps/models.py`, `operations/steps/dispatch.py`, `wire/protocol.py`, `hub/call_sessions.py` | Where the step is registered (D1) |
 | Client process | `operations/client_process.py` | The client a process was started by (D2) |
-| Tick | `mcp/server.py`, `mcp/presence.py`, `mcp/tick.py`, `operations/steps/models_session.py`, `operations/steps/session.py`, `store/sessions.py`, `store/sql_sessions.py`, `store/models.py` | `serve` finds the client process once and `PresenceState` holds it; each tick's request carries it; the session's row stores it |
+| Tick | `mcp/presence_task.py`, `mcp/presence.py`, `mcp/tick.py`, `operations/steps/models_session.py`, `operations/steps/session.py`, `store/sessions.py`, `store/sql_sessions.py`, `store/models.py` | the presence task finds the client process once, in a worker thread before the first tick, and `PresenceState` holds it; each tick's request carries it; the session's row stores it |
 | Tool | `mcp/session_tools.py`, `mcp/server.py`, `mcp/presence.py` | `report_state` |
 | Hook command | `cli/report_turn_command.py`, registered in `cli/parser.py`, `cli/main.py` and `cli/wake_command.py` | Reads the event, starts the child; the child sends the report |
 | Turn end | `cli/stand_in_command.py` | Starts the same child once the turn's end is judged |

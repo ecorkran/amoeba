@@ -11,6 +11,7 @@ from pathlib import Path
 import anyio
 import pytest
 from cf_fixtures import OUTSIDE_ANY_PROJECT, fake_cf_run
+from ps_fakes import CLIENT_PID, ps_printing
 
 from amoeba.client.errors import (
     ClientFileError,
@@ -22,6 +23,7 @@ from amoeba.mcp import tick as tick_module
 from amoeba.mcp.presence import PresenceDeps, PresenceState
 from amoeba.mcp.presence_task import run_presence
 from amoeba.store.errors import StoreBusyError
+from amoeba.store.models import Session
 from amoeba.upstream.context_forge.cli_call import CfRun
 from amoeba.wire.protocol import RefusalCode
 from mcp_server.presence_rig import (
@@ -236,3 +238,42 @@ def test_an_error_outside_the_set_at_exit_reaches_the_top_level_handler(
 
     (record,) = _exception_records(caplog)
     assert "presence stopped" in record.getMessage()
+
+
+async def _client_processes_while_serving(
+    deps: PresenceDeps, clock: FakeClock, store_path: Path
+) -> list[int | None]:
+    """The client process on each live row while presence runs."""
+    state = PresenceState(started_at=clock())
+    connection = make_connection(RecordingOutbound())
+    connection.initialized.set()
+    rows: tuple[Session, ...] = ()
+    async with anyio.create_task_group() as group:
+        group.start_soon(run_presence, connection, state, deps)
+        await eventually(lambda: state.told_member, "a first reply")
+        rows = sessions_in(store_path, clock(), 90)
+        group.cancel_scope.cancel()
+    return [row.client_process for row in rows]
+
+
+def test_the_first_tick_carries_the_client_process(store_path: Path) -> None:
+    clock = FakeClock()
+    deps = make_deps(Opener(store_path), clock)
+
+    found = anyio.run(_client_processes_while_serving, deps, clock, store_path)
+
+    assert found == [CLIENT_PID]
+
+
+def test_a_failed_ps_is_one_warning_and_the_session_still_ticks(
+    store_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    clock = FakeClock()
+    deps = make_deps(Opener(store_path), clock, ps_runner=ps_printing("", returncode=1))
+
+    with caplog.at_level(logging.WARNING):
+        found = anyio.run(_client_processes_while_serving, deps, clock, store_path)
+
+    assert found == [None]
+    warnings = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+    assert warnings == ["hook reports cannot reach this session: ps exited 1"]

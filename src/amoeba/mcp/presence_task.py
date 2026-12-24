@@ -23,6 +23,7 @@ from amoeba.mcp.tick import run_ticks
 from amoeba.wire.times import TICK_BOUND_SECONDS
 from amoeba.wiring_presence import (
     ClientFileError,
+    ClientProcessMissing,
     ConfigError,
     HubCertificateError,
     HubRefusedError,
@@ -31,6 +32,7 @@ from amoeba.wiring_presence import (
     SessionIdentity,
     StoreError,
     end_session,
+    find_client_process,
 )
 
 logger = logging.getLogger(__name__)
@@ -41,10 +43,23 @@ def _client_info_name(connection: Connection) -> str | None:
     return None if params is None else params.client_info.name
 
 
+async def _find_client(deps: PresenceDeps) -> int | None:
+    """The client process, by one ``ps`` in a worker thread (slice 381, D2). With none
+    the ticks still go; only the hooks' reports cannot reach this session."""
+    found = await anyio.to_thread.run_sync(
+        find_client_process, deps.ps_runner, abandon_on_cancel=True
+    )
+    if isinstance(found, ClientProcessMissing):
+        logger.warning("hook reports cannot reach this session: %s", found.reason)
+        return None
+    return found
+
+
 async def _serve_presence(
     connection: Connection, state: PresenceState, deps: PresenceDeps
 ) -> None:
     state.directory = str(Path.cwd())
+    state.client_process = await _find_client(deps)
     await connection.initialized.wait()
     client = client_name(_client_info_name(connection))
     async with anyio.create_task_group() as group:

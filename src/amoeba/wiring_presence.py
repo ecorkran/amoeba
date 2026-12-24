@@ -21,6 +21,11 @@ from amoeba.client.errors import (
 )
 from amoeba.config.home import AmoebaHomeError
 from amoeba.config.user_config import ConfigError
+from amoeba.operations.client_process import (
+    ClientProcessMissing,
+    PsRunner,
+    find_client_process,
+)
 from amoeba.operations.deps import Deps
 from amoeba.operations.errors import ContextForgeError
 from amoeba.operations.here import gather_caller
@@ -51,6 +56,7 @@ __all__ = [
     "AmoebaHomeError",
     "CfRun",
     "ClientFileError",
+    "ClientProcessMissing",
     "ConfigError",
     "ContextForgeError",
     "DeliveryEvent",
@@ -62,6 +68,7 @@ __all__ = [
     "HubUnreachableError",
     "LastReply",
     "MessageKind",
+    "PsRunner",
     "SessionIdentity",
     "SessionTickReply",
     "SessionTickRequest",
@@ -72,6 +79,7 @@ __all__ = [
     "TickEntry",
     "Way",
     "end_session",
+    "find_client_process",
     "gather_here",
     "machine_name",
     "program_version",

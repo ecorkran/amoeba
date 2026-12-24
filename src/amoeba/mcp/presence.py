@@ -10,6 +10,7 @@ keeps books.
 from __future__ import annotations
 
 import logging
+import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -19,7 +20,7 @@ from uuid import uuid4
 import anyio
 
 from amoeba.wire.protocol import CLIENT_NAME_PATTERN, SessionIdentity
-from amoeba.wiring_presence import CfRun, Deps, StepSource, Way
+from amoeba.wiring_presence import CfRun, Deps, PsRunner, StepSource, Way
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +41,8 @@ class PresenceDeps:
     clock: Callable[[], datetime]
     #: The operation deps the after-step is given (``wiring.default_deps``).
     after_deps: Callable[[], Deps]
+    #: Runs the one ``ps`` that finds the client process (slice 381, D2).
+    ps_runner: PsRunner = subprocess.run
 
 
 @dataclass
@@ -59,6 +62,9 @@ class PresenceState:
     #: Why the newest reply had no member.
     off_reason: str | None = None
     directory: str | None = None
+    #: The client that started this server, found once before the first tick; ``None``
+    #: when it was not found, and hook reports then cannot reach the session.
+    client_process: int | None = None
     #: The identity the newest tick went with; the exit call uses it (D6, D8).
     identity: SessionIdentity | None = None
     subscribed: bool = False

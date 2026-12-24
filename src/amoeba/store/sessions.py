@@ -18,6 +18,7 @@ from amoeba.store.row_values import (
     decode_timestamp,
     encode_timestamp,
     integer,
+    optional_integer,
     optional_timestamp,
     text,
 )
@@ -30,8 +31,8 @@ def _oldest_live_heartbeat(now: datetime, stale_seconds: float) -> str:
 
 
 def upsert_session(transaction: Transaction, session: Session) -> None:
-    """Insert ``session``, or set its ``heartbeat_at``, ``push_confirmed_at`` and
-    versions.
+    """Insert ``session``, or set its ``heartbeat_at``, ``push_confirmed_at``,
+    versions and client process.
 
     A row re-created after a prune carries ``session.started_at``, the caller's
     original start time.
@@ -54,6 +55,7 @@ def upsert_session(transaction: Transaction, session: Session) -> None:
             None if confirmed is None else encode_timestamp(confirmed),
             session.client_version,
             session.door_version,
+            session.client_process,
             acting.owner_id,
             acting.machine_id,
         ),
@@ -142,4 +144,5 @@ def _session(row: tuple[object, ...]) -> Session:
         push_confirmed_at=optional_timestamp(row[6], "sessions.push_confirmed_at"),
         client_version=text(row[7], "sessions.client_version"),
         door_version=integer(row[8], "sessions.door_version"),
+        client_process=optional_integer(row[9], "sessions.client_process"),
     )

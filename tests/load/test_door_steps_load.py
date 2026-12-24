@@ -222,6 +222,7 @@ def _step_documents() -> list[tuple[str, object]]:
                 "client_version": "1.2.3",
                 "last_seen": None,
                 "push_confirmed": False,
+                "client_process": None,
             },
         ),
         ("session_end", {"session_id": "a" * 32}),

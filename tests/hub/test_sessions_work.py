@@ -22,6 +22,7 @@ from mcp_server.presence_rig import (
 )
 from operations.handle_rig import KEY, PAUSE, QUESTION, RUNNING_DOC
 from operations.status_support import CfAnswer, FakeCf
+from ps_fakes import fake_ps
 from store.decision_support import CORE, LINT
 
 from amoeba import wiring
@@ -93,6 +94,7 @@ def _presence(homes: TwoHomes, machine: Machine, cf: object) -> PresenceDeps:
         cf_run=cf,  # pyright: ignore[reportArgumentType]
         clock=homes.clock,
         after_deps=lambda: machine.deps,
+        ps_runner=fake_ps(),
     )
 
 

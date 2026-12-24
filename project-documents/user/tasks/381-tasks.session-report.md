@@ -110,19 +110,21 @@ Code facts checked on 20261220 against `main` and the 380 task file. Source path
 
 ## 3. The client process and the tick (D2, D10; effort 3)
 
-- [ ] **3.1 `operations/client_process.py`**
-  - [ ] `STARTER_PROGRAMS` (`sh`, `bash`, `dash`, `zsh`, `fish`, `uv`) and `PS_TIMEOUT_SECONDS` (2) as named constants
-  - [ ] `parse_ps(text) -> dict[int, tuple[int, str]]`: pid to parent and name; a `comm` path keeps its last part, a leading `-` is dropped; lines that do not parse are skipped
-  - [ ] `nearest_client(table, start_pid) -> int | None`: from `start_pid`'s parent upward, the first process whose name is not in `STARTER_PROGRAMS`; `None` when the walk leaves the table or reaches pid 1
-  - [ ] `find_client_process(runner=subprocess.run) -> int | ClientProcessMissing`: one `ps -axo pid=,ppid=,comm=` with the timeout, starting from `os.getpid()`; a failure, a timeout or no client is a `ClientProcessMissing` with its reason
-- [ ] **3.2 Tests** (`tests/operations/test_client_process.py`): each fixture of 1.2 finds the expected pid (Test Case); the nested-`claude` fixture finds the inner one; `-zsh` and `/bin/zsh` are skipped; a runner that times out, exits non-zero or prints nothing gives a reason, never an exception
+- [x] **3.1 `operations/client_process.py`**
+  - [x] `STARTER_PROGRAMS` (`sh`, `bash`, `dash`, `zsh`, `fish`, `uv`) and `PS_TIMEOUT_SECONDS` (2) as named constants
+  - [x] `parse_ps(text) -> dict[int, tuple[int, str]]`: pid to parent and name; a `comm` path keeps its last part, a leading `-` is dropped; lines that do not parse are skipped
+  - [x] `nearest_client(table, start_pid) -> int | None`: from `start_pid`'s parent upward, the first process whose name is not in `STARTER_PROGRAMS`; `None` when the walk leaves the table or reaches pid 1
+  - [x] `find_client_process(runner=subprocess.run) -> int | ClientProcessMissing`: one `ps -axo pid=,ppid=,comm=` with the timeout, starting from `os.getpid()`; a failure, a timeout or no client is a `ClientProcessMissing` with its reason
+- [x] **3.2 Tests** (`tests/operations/test_client_process.py`): each fixture of 1.2 finds the expected pid (Test Case); the nested-`claude` fixture finds the inner one; `-zsh` and `/bin/zsh` are skipped; a runner that times out, exits non-zero or prints nothing gives a reason, never an exception
 
-- [ ] **3.3 The tick carries it**
-  - [ ] `PresenceState` gains `client_process: int | None`. `serve` (`mcp/server.py`) calls `find_client_process` once before the first tick, with the `ps` runner from a new `PresenceDeps` field `ps_runner`, appended last with the default `subprocess.run` so existing constructions do not change, and a fake in tests; on a miss it logs one warning with the reason and keeps `None`
-  - [ ] `SessionTickRequest` gains `client_process: int | None`. In `mcp/tick.py`, `Baseline` gains `client_process`, copied from the state on the event loop with the other fields, and `_request` sends `baseline.client_process`; the worker thread never reads `PresenceState`. The other builders, and the tick documents built as dicts, change mechanically
-  - [ ] `Session` gains `client_process: int | None = None` as its last field. `_SESSION_COLUMNS`, `UPSERT_SESSION` and `_session` carry it. `operations/steps/session.py` stores the request's value, and its `_due` gains a `client_process` parameter (the request's) and is also true when it differs from `row.client_process`, so a changed value is stored by the next tick, not the next heartbeat; `write_behind_session` stores none (D10)
-- [ ] **3.4 Tests**: a tick stores the client process, and a later tick within `session_heartbeat_seconds` with another value replaces it; `write_behind_session` clears it; a server whose `ps` fails still ticks with `None` and logs one warning (`tests/mcp_server/`)
-  - [ ] Success: checks pass
+- [x] **3.3 The tick carries it**
+  - [x] `PresenceState` gains `client_process: int | None`. `serve` (`mcp/server.py`) calls `find_client_process` once before the first tick, with the `ps` runner from a new `PresenceDeps` field `ps_runner`, appended last with the default `subprocess.run` so existing constructions do not change, and a fake in tests; on a miss it logs one warning with the reason and keeps `None`
+    - Decided: the call is in `run_presence` (`mcp/presence_task.py`), in a worker thread before the tick loop starts, not in `serve`, so a slow `ps` never holds up the client's handshake. The design's Component Structure says so.
+    - The request's number is bounded to a positive 32-bit process id, so the store never meets one it cannot hold.
+  - [x] `SessionTickRequest` gains `client_process: int | None`. In `mcp/tick.py`, `Baseline` gains `client_process`, copied from the state on the event loop with the other fields, and `_request` sends `baseline.client_process`; the worker thread never reads `PresenceState`. The other builders, and the tick documents built as dicts, change mechanically
+  - [x] `Session` gains `client_process: int | None = None` as its last field. `_SESSION_COLUMNS`, `UPSERT_SESSION` and `_session` carry it. `operations/steps/session.py` stores the request's value, and its `_due` gains a `client_process` parameter (the request's) and is also true when it differs from `row.client_process`, so a changed value is stored by the next tick, not the next heartbeat; `write_behind_session` stores none (D10)
+- [x] **3.4 Tests**: a tick stores the client process, and a later tick within `session_heartbeat_seconds` with another value replaces it; `write_behind_session` clears it; a server whose `ps` fails still ticks with `None` and logs one warning (`tests/mcp_server/`)
+  - [x] Success: checks pass
 
 **Commit**: `feat: send each session's client process with its tick`
 

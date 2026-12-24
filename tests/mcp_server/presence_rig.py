@@ -21,6 +21,7 @@ from mcp.server.connection import Connection
 from mcp.shared.dispatcher import CallOptions
 from mcp_types.version import LATEST_HANDSHAKE_VERSION
 from operations.status_support import status_deps
+from ps_fakes import fake_ps
 from store.message_support import send_request
 from store.seed import insert_checkout
 from store_open import open_local_store
@@ -38,7 +39,7 @@ from amoeba.store.programs import upsert_member, upsert_program
 from amoeba.store.sessions import live_sessions
 from amoeba.store.vocabulary import DeliveryEvent, RulesFrom
 from amoeba.upstream.context_forge.cli_call import CfRun
-from amoeba.wiring_presence import LastReply, SessionIdentity
+from amoeba.wiring_presence import LastReply, PsRunner, SessionIdentity
 
 START: Final = datetime(2026, 11, 16, 9, 0, tzinfo=UTC)
 #: The member the recorded ``cf get`` output resolves to.
@@ -195,6 +196,7 @@ def make_deps(
     cf_run: CfRun | None = None,
     config: UserConfig = FAST,
     after_deps: Callable[[], Deps] = _after_deps,
+    ps_runner: PsRunner | None = None,
 ) -> PresenceDeps:
     opener.clock, opener.config = clock, config
     return PresenceDeps(
@@ -202,6 +204,7 @@ def make_deps(
         cf_run=cf_run if cf_run is not None else fake_cf_run(DEFAULT_WORKTREE),
         clock=clock,
         after_deps=after_deps,
+        ps_runner=ps_runner if ps_runner is not None else fake_ps(),
     )
 
 

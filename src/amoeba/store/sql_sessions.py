@@ -22,7 +22,7 @@ WAKING_SESSION: Final = f"{LIVE_SESSION} AND {PUSH_CONFIRMED} AND door_version =
 #: Select order: ``store.sessions._session`` reads these positionally.
 _SESSION_COLUMNS: Final = (
     "session_id, member_id, client, directory, started_at, heartbeat_at, "
-    "push_confirmed_at, client_version, door_version"
+    "push_confirmed_at, client_version, door_version, client_process"
 )
 
 #: Register and beat in one statement: a first insert sets every column, a later
@@ -31,12 +31,13 @@ _SESSION_COLUMNS: Final = (
 #: no row is affected and ``upsert_session`` raises.
 UPSERT_SESSION: Final = (
     f"INSERT INTO sessions ({_SESSION_COLUMNS}, owner_id, machine_id) "
-    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
     "ON CONFLICT (session_id) DO UPDATE SET member_id = excluded.member_id, "
     "client = excluded.client, directory = excluded.directory, "
     "heartbeat_at = excluded.heartbeat_at, "
     "push_confirmed_at = excluded.push_confirmed_at, "
-    "client_version = excluded.client_version, door_version = excluded.door_version "
+    "client_version = excluded.client_version, door_version = excluded.door_version, "
+    "client_process = excluded.client_process "
     "WHERE sessions.machine_id = excluded.machine_id"
 )
 #: Only the calling machine's row: another machine's session id is left alone.

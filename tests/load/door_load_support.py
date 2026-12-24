@@ -320,6 +320,7 @@ def session_body(
             client_version="1.2.3",
             last_seen=None,
             push_confirmed=False,
+            client_process=None,
         )
         document = request.model_dump(mode="json")
         due = time.monotonic()

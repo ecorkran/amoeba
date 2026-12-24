@@ -38,6 +38,7 @@ def run_tick(
     project_id: str = RECIPIENT,
     last_seen: int | None = None,
     push_confirmed: bool = False,
+    client_process: int | None = None,
     here: dict[str, str] | None = None,
 ) -> SessionTickReply:
     document = {
@@ -48,6 +49,7 @@ def run_tick(
         "client_version": CLIENT_VERSION,
         "last_seen": last_seen,
         "push_confirmed": push_confirmed,
+        "client_process": client_process,
     }
     reply = run_step(
         "session_tick", store, document, StepEdges(lambda: now, lambda: CONFIG)

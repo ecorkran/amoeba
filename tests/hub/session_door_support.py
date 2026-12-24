@@ -20,6 +20,7 @@ from mcp_server.presence_rig import (
     RecordingOutbound,
     make_connection,
 )
+from ps_fakes import fake_ps
 from store.decision_support import CORE, TRADING
 from store.message_support import send_request
 from store.seed import insert_checkout, insert_member
@@ -112,6 +113,7 @@ def deps(clock: FakeClock) -> PresenceDeps:
         cf_run=fake_cf_run(DEFAULT_WORKTREE),
         clock=clock,
         after_deps=partial(wiring.default_deps, layout),
+        ps_runner=fake_ps(),
     )
 
 

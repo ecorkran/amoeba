@@ -80,6 +80,7 @@ def tick(hub: FixtureHub, machine: str) -> None:
         client_version="1.2.3",
         last_seen=None,
         push_confirmed=False,
+        client_process=None,
     )
     call(
         client,

@@ -220,3 +220,16 @@ def test_a_refused_session_gets_a_row_with_the_callers_versions(store: Store) ->
     assert row is not None
     assert (row.client_version, row.door_version) == ("0.9.0", 1)
     assert (row.started_at, row.heartbeat_at) == (NOW, later)
+
+
+def test_a_refused_session_loses_its_client_process(store: Store) -> None:
+    run_tick(store, client_process=4242)
+
+    with store.write() as transaction:
+        write_behind_session(
+            transaction, NOW, RECIPIENT, SESSION_ID, "claude-code", "/work", "0.9.0", 1
+        )
+
+    row = row_of(store)
+    assert row is not None
+    assert row.client_process is None

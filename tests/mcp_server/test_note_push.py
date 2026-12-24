@@ -94,6 +94,7 @@ def test_a_direct_note_a_program_note_and_a_release_note_make_one_event(
                 "client_version": "1.2.3",
                 "last_seen": last_seen,
                 "push_confirmed": False,
+                "client_process": None,
             },
             StepEdges(lambda: START, user_config),
         )
