@@ -28,12 +28,12 @@ from pathlib import Path
 from typing import Any, Final
 
 from amoeba.amoeba_script import resolve_amoeba_script
-from amoeba.cli.day_log import append_day_line, day_name
+from amoeba.cli.day_log import append_day_line, child_log_day_dir, prune_child_logs
 from amoeba.cli.help_format import add_command
 from amoeba.cli.hook_support import (
-    CHILD_LOG_DIR_NAME,
     HOOK_EXIT_FAILED,
     HOOK_EXIT_OK,
+    REASON_KEY,
     HookError,
     child_logs,
     logged_reason,
@@ -41,7 +41,7 @@ from amoeba.cli.hook_support import (
     read_hook_input,
 )
 from amoeba.cli.turn_events import reported_by
-from amoeba.config.home import AmoebaHomeError, logs_dir, state_layout
+from amoeba.config.home import AmoebaHomeError, state_layout
 from amoeba.operations.client_process import (
     ClientProcessMissing,
     PsRunner,
@@ -68,7 +68,6 @@ REPORT_TURN_COMMAND: Final = "report-turn"
 #: The day log of reports that were not recorded.
 REPORT_LOG_NAME: Final = "report"
 OUTCOME_KEY: Final = "outcome"
-REASON_KEY: Final = "reason"
 #: A log line's outcome is this or ``no_session``; ``amoeba status`` warns of this one.
 REPORT_FAILED: Final = "failed"
 #: The report, as JSON, from the hook to its child.
@@ -197,14 +196,15 @@ def start_report_child(report: TurnReport, cwd: Path, spawner: Spawner) -> None:
     Raises:
         HookError: The child did not start.
         AmoebaHomeError: There is no state home.
-        OSError: The log could not be written.
+        OSError: The log could not be written, or an old one not deleted.
     """
     if isinstance(report.client, ClientProcessMissing):
         outcome = SessionReportOutcome.NO_SESSION.value
         log_unrecorded(report.session, outcome, report.client.reason)
         return
     now = _utc_now()
-    logs = logs_dir() / REPORT_LOG_NAME / CHILD_LOG_DIR_NAME / day_name(now)
+    prune_child_logs(REPORT_LOG_NAME, now)
+    logs = child_log_day_dir(REPORT_LOG_NAME, now)
     argv = [str(resolve_amoeba_script()), REPORT_TURN_COMMAND, "--send"]
     # The child inherits it. Cut first: an environment variable has a size limit.
     os.environ[REPORT_ENV_VAR] = json.dumps(

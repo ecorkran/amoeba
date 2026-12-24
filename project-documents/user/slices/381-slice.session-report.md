@@ -165,6 +165,8 @@ The child makes one attempt with `TICK_TIMES`. On `no_session` it tries again af
 
 A child that did not record writes one line to `<logs>/report/<day>.jsonl`: the `session_id` Claude Code gave the hook, `no_session` or `failed`, and the reason. The reason follows `record-said`'s rule: the text of an operational error, and only the class name of any other, so it never holds the line. The child catches every error there, so none reaches the files that hold its stdout and stderr. `superseded` is not a failure and is not logged. `amoeba status` warns about `failed` lines of the last 24 hours, as it does for `record-said`, with the two warnings built by one function. It does not warn about `no_session`: that is the ordinary result in a member's session with no `amoeba-mcp`.
 
+The child's stdout and stderr go to `<logs>/report/children/<day>/`. Before a child starts, the day directories older than the day logs' keep time (30 days) are deleted, so these files are bounded too. `record-said`'s child logs are not changed: their pruning is issue #58.
+
 Both commands do nothing when `AMOEBA_STAND_IN_CHILD` is set.
 
 Rejected: Claude Code's `async` hook option, for the reason 271 gave: a version that ran the entry in step would hold each prompt.

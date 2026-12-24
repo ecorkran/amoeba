@@ -220,12 +220,13 @@ Code facts checked on 20261220 against `main` and the 380 task file. Source path
 
 ## 8. The report log's bounds and the `status` warning (D3; effort 2)
 
-- [ ] **8.1 Child logs**: `prune_child_logs(log_name, now)` in `cli/day_log.py` removes day directories under `<logs>/<log_name>/children/` older than `LOG_KEEP_DAYS` (one directory per day, so the listing is short); `report-turn`'s hook calls it for `report` before starting the child, so the files stay bounded. Note this decision under the task and add it to D3. `record-said`'s child logs are not changed here: their pruning is issue #58
-- [ ] **8.2 Warning** (`cli/commands.py`): one function builds both `status` warnings from a log name, a label and an explanation; `warn_unrecorded_said` and a new `warn_failed_reports` call it. Only `failed` report lines count. `tests/cli/test_record_said_warning.py` passes unchanged
-- [ ] **8.3 Tests**
-  - [ ] `prune_child_logs`: day directories older than `LOG_KEEP_DAYS` are removed, newer ones kept
-  - [ ] Hub stopped: after the child logs `failed`, `status` warns once with the count (Test Case). A member's repo with no session: `no_session` logged, no `status` warning (Test Case)
-  - [ ] Success: checks pass
+- [x] **8.1 Child logs**: `prune_child_logs(log_name, now)` in `cli/day_log.py` removes day directories under `<logs>/<log_name>/children/` older than `LOG_KEEP_DAYS` (one directory per day, so the listing is short); `report-turn`'s hook calls it for `report` before starting the child, so the files stay bounded. Note this decision under the task and add it to D3. `record-said`'s child logs are not changed here: their pruning is issue #58
+  - Decided: `start_report_child` does the pruning, so the stand-in's children are covered too. D3 says so.
+- [x] **8.2 Warning** (`cli/commands.py`): one function builds both `status` warnings from a log name, a label and an explanation; `warn_unrecorded_said` and a new `warn_failed_reports` call it. Only `failed` report lines count. `tests/cli/test_record_said_warning.py` passes unchanged
+- [x] **8.3 Tests**
+  - [x] `prune_child_logs`: day directories older than `LOG_KEEP_DAYS` are removed, newer ones kept
+  - [x] Hub stopped: after the child logs `failed`, `status` warns once with the count (Test Case). A member's repo with no session: `no_session` logged, no `status` warning (Test Case)
+  - [x] Success: checks pass
 
 **Commit**: `feat: bound the report log and warn of failed reports`
 

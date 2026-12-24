@@ -26,12 +26,12 @@ from pathlib import Path
 from typing import Any, Final
 
 from amoeba.amoeba_script import resolve_amoeba_script
-from amoeba.cli.day_log import append_day_line
+from amoeba.cli.day_log import CHILD_LOG_DIR_NAME, append_day_line
 from amoeba.cli.help_format import add_command
 from amoeba.cli.hook_support import (
-    CHILD_LOG_DIR_NAME,
     HOOK_EXIT_FAILED,
     HOOK_EXIT_OK,
+    REASON_KEY,
     HookError,
     child_logs,
     logged_reason,
@@ -130,7 +130,7 @@ def run_record_said(
             # words, so only its class name is written.
             append_day_line(
                 SAID_LOG_NAME,
-                {"session": noted, "reason": logged_reason(error)},
+                {"session": noted, REASON_KEY: logged_reason(error)},
                 waiting.clock(),
             )
     except (AmoebaHomeError, OSError) as error:

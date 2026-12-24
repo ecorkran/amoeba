@@ -20,8 +20,8 @@ from amoeba.operations.resume import LOG_STAMP_FORMAT
 from amoeba.upstream.squadron.launch import LaunchLogs
 from amoeba.wiring import OPERATIONAL_ERRORS
 
-#: Under a hook's day log directory: what its children wrote.
-CHILD_LOG_DIR_NAME: Final = "children"
+#: A failure's reason in a hook's day log.
+REASON_KEY: Final = "reason"
 
 HOOK_EXIT_OK: Final = 0
 HOOK_EXIT_FAILED: Final = 1

@@ -557,7 +557,10 @@ It prints nothing on either half, and does nothing in the stand-in's own model c
 report that was not recorded is one line in `<state home>/logs/report/<UTC day>.jsonl`:
 `at`, `session` (Claude Code's id), `outcome` (`no_session` or `failed`) and `reason`,
 which never holds the report's line. Day files older than 30 days are deleted at the
-next write. The child's stdout and stderr are under `logs/report/children/<UTC day>/`.
+next write. The child's stdout and stderr are under `logs/report/children/<UTC day>/`;
+day directories older than 30 days are deleted before the next child starts. `amoeba
+status` warns of the `failed` lines of the last 24 hours, and not of `no_session`, which
+is ordinary in a member's session that has no `amoeba-mcp`.
 Exit codes: 0, including after a failure it could log; 1 when the failure could not be
 logged, with one line on stderr. It is a CLI command only: no MCP tool, and it takes no
 `-j`.
@@ -879,12 +882,13 @@ ended, as `handle-pause`'s `held` describes; the result does not change. `--all`
 changes the text only: it is no field of the request, so the `-j` result and the MCP
 tool's are the same with and without it.
 
-The command also writes two warnings on stderr, after the result and with `-j` too;
-neither is in the result, and neither changes the exit code. One says that Amoeba's
-Claude Code hooks are missing or out of date (see "`amoeba init`"). The other says that
-`record-said` failed in the last 24 hours, so a message may not be on record: how many
-times, the latest reason and the log's directory, `<state home>/logs/said` (slice 271).
-It reads that log and makes no call.
+The command also writes three warnings on stderr, after the result and with `-j` too;
+none is in the result, and none changes the exit code. One says that Amoeba's Claude
+Code hooks are missing or out of date (see "`amoeba init`"). One says that `record-said`
+failed in the last 24 hours, so a message may not be on record: how many times, the
+latest reason and the log's directory, `<state home>/logs/said` (slice 271). One says
+the same of `report-turn`, so a session may be shown in an earlier state, with
+`<state home>/logs/report` (slice 381). The last two read those logs and make no call.
 
 Result (`StatusResult`):
 
