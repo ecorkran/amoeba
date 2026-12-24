@@ -450,7 +450,7 @@ A Python test reads the same fixture files into the operations' result models, a
 - With a valid cookie, every name in `SERVED_OPERATIONS` and `STEP_CALLS`, `hello`, `adopt_begin`, and `list` with every other subject are refused on `/view/call/`. The test walks those lists, so a new operation is refused until it is added to `PAGE_CALLS`. The cookie grants nothing on `/call/`, `/adopt/store` and `/join`: the first two refuse the request, and `/join`, which takes no credential, ignores it.
 - The store and the hub log hold no code and no sign-in value after a full sign-in.
 - A page read completes while another connection holds the write lock and `CALL_ORDER` is taken.
-- The load case of 50 ticking sessions, extended with ten pages that each make both reads every second, keeps every tick within `MAX_TICK_SECONDS` and every gap within `MAX_GAP_SECONDS`.
+- The load case of 50 ticking sessions, extended with ten pages that each make both reads every five seconds, as the page polls, keeps every tick within `MAX_TICK_SECONDS` and every gap within `MAX_GAP_SECONDS`.
 - The wheel from `uv build`, installed in a clean environment with no Node on its path, serves the page. The installed-package test records every request and finds no other host.
 - A wheel or source archive build with no built page fails and names the command to run.
 - `DOOR_VERSION` stays 7, and the existing tests pass with only the changes Technical Scope lists.

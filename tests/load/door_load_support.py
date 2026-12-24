@@ -236,19 +236,22 @@ def recorder_bodies(hub: FixtureHub) -> list[Callable[[], list[float]]]:
 
 SESSIONS = 50
 SESSION_MEMBERS = 10
-TICK_PERIOD_SECONDS = 0.5
+#: A real session ticks every 5 s, so 50 of these are the load of 125. At 0.5 s the hub
+#: was asked for more than a CI runner can serve, the calls queued, and the slowest
+#: tick measured the runner (1.7 to 4.2 s seen).
+TICK_PERIOD_SECONDS = 2.0
 SESSION_LOAD_SECONDS = 20.0
 #: Every tick answered within this; no session goes longer than the gap between replies.
 MAX_TICK_SECONDS = 2.0
-MAX_GAP_SECONDS = 3.0
-#: The hub's timings for the case: a tick every period, a row refresh each second, and
-#: a row stale after four, so a session that missed a few ticks would show.
+MAX_GAP_SECONDS = TICK_PERIOD_SECONDS + MAX_TICK_SECONDS
+LOAD_STALE_SECONDS = 4 * TICK_PERIOD_SECONDS
+#: The hub's timings for the case: a tick and a row refresh every period, and
+#: a row stale after four of them, so a session that missed a few ticks would show.
 LOAD_TIMINGS = {
     "notify_poll_seconds": TICK_PERIOD_SECONDS,
-    "session_heartbeat_seconds": 1.0,
-    "session_stale_seconds": 4.0,
+    "session_heartbeat_seconds": TICK_PERIOD_SECONDS,
+    "session_stale_seconds": LOAD_STALE_SECONDS,
 }
-LOAD_STALE_SECONDS = 4.0
 SESSION_CLIENT = "claude-code"
 
 

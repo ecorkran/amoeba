@@ -156,10 +156,10 @@ def test_inbox_and_send_on_the_idle_hub_have_a_median_under_the_bound(
 
 
 def test_fifty_ticking_sessions_beside_the_sixteen_clients(tmp_path: Path) -> None:
-    """Slice 263, 8.6: 50 sessions on 10 members each tick every 0.5 s for 20 s while
+    """Slice 263, 8.6: 50 sessions on 10 members each tick every 2 s for 20 s while
     the sixteen clients run, and beside them the clients that record a user's words
     (slice 271), and ten page readers (slice 380) each signed in with its own code and
-    making both reads every second over HTTPS. Every tick is answered within
+    making both reads as often as a page does, over HTTPS. Every tick is answered within
     ``MAX_TICK_SECONDS``, no session goes ``MAX_GAP_SECONDS`` between replies, every
     row stays live, and the sixteen clients and the recorders keep 260's bound."""
     with two_machine_hub(tmp_path) as hub:

@@ -59,12 +59,14 @@ BURSTED: Final = range(1, 7)
 BURSTS: Final = 3
 DELIVERIES_PER_BURST: Final = 2
 #: Long enough between bursts that every watcher ticks several times in the gap.
-BURST_GAP_SECONDS: Final = 0.6
+BURST_GAP_SECONDS: Final = 2.0
+#: One stale time is twenty heartbeats. A second of it was less than a CI runner's own
+#: stall (1.16 s seen), so the clock runs four times slower at the same proportions.
 TIMING: Final = FAST.model_copy(
     update={
-        "notify_poll_seconds": 0.02,
-        "session_heartbeat_seconds": 0.05,
-        "session_stale_seconds": 1.0,
+        "notify_poll_seconds": 0.08,
+        "session_heartbeat_seconds": 0.2,
+        "session_stale_seconds": 4.0,
     }
 )
 ANSWER_BOUND_SECONDS: Final = 1.0

@@ -1,9 +1,10 @@
 """Page readers for the door load case (slice 380, 12.1).
 
 A page reader is a browser's traffic without the browser: it signs in with its own
-one-time code over HTTPS, then makes the page's two reads every second with its cookie
-and its ``Origin``, as ``page/`` does (it polls every five seconds; a second is a
-heavier reader than any page).
+one-time code over HTTPS, then makes the page's two reads every five seconds with its
+cookie and its ``Origin``, as ``page/`` does. Reading every second, five times what a
+page does, asked for more than a CI runner can serve beside the ticks: the calls queued,
+and the slowest one measured the runner's speed, not the hub (0.5.0 and 0.5.3's CI).
 """
 
 from __future__ import annotations
@@ -23,7 +24,8 @@ from hub_fixture import FIRST, FixtureHub
 from amoeba.wire.protocol import VIEW_CALL_PATH_PREFIX, VIEW_SIGN_IN_PATH
 
 PAGE_READERS: Final = 10
-READ_PERIOD_SECONDS: Final = 1.0
+#: As often as the page polls.
+READ_PERIOD_SECONDS: Final = 5.0
 REQUEST_TIMEOUT_SECONDS: Final = 10
 LIST_PATH: Final = f"{VIEW_CALL_PATH_PREFIX}list"
 SUBJECTS: Final = ("machines", "sessions")
@@ -101,7 +103,7 @@ def fewest_reads(load_seconds: float, slowest_read_seconds: float) -> int:
 def reader_bodies(
     hub: FixtureHub, codes: list[str], stop_at: float
 ) -> list[Callable[[], list[float]]]:
-    """A body for each code: sign in, then read both lists every second until
+    """A body for each code: sign in, then read both lists every period until
     ``stop_at``. The body returns the seconds each read took."""
 
     def reader(code: str) -> Callable[[], list[float]]:
