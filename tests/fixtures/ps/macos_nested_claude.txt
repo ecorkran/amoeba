@@ -1,0 +1,27 @@
+    1     0 /sbin/launchd
+  331     1 /usr/libexec/logd
+  333     1 /usr/libexec/UserEventAgent
+  343     1 /usr/libexec/configd
+  345     1 /System/Library/CoreServices/powerd.bundle/powerd
+  346     1 /usr/libexec/IOMFB_bics_daemon
+  350     1 /usr/libexec/remoted
+  356     1 /usr/libexec/watchdogd
+  362     1 /usr/libexec/kernelmanagerd
+  363     1 /usr/libexec/diskarbitrationd
+  369     1 /usr/libexec/thermalmonitord
+  371     1 /usr/libexec/xprotectd
+  372     1 /usr/libexec/opendirectoryd
+  374     1 /System/Library/CoreServices/launchservicesd
+  375     1 /usr/libexec/timed
+  659     1 /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal
+70001 56805 /bin/zsh
+70002 70001 /home/user/.local/bin/claude
+61633 70002 /bin/zsh
+61635 61633 uv
+61636 61635 /bin/sh
+61637 61636 /bin/sh
+61638 61637 ps
+  920   659 login
+  924   920 -zsh
+56539   924 /home/user/.local/share/uv/tools/squadron-ai/bin/python
+56805 56539 /home/user/.local/share/uv/tools/squadron-ai/lib/python3.14/site-packages/claude_agent_sdk/_bundled/claude

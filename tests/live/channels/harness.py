@@ -59,10 +59,12 @@ KEY_DOWN: Final = "\x1b[B"
 KEY_ENTER: Final = "\r"
 #: Marks the highlighted line of a menu.
 MENU_POINTER: Final = "❯"
-#: Every confirmation screen's footer.
-CONFIRM_FOOTER: Final = "Enter to confirm"
-#: The input box's footer, shown once the session takes prompts.
-READY_TEXT: Final = "shift+tab to cycle"
+#: Every confirmation screen's footer, compared without case: 2.1.357 writes it in
+#: lower case.
+CONFIRM_FOOTER: Final = "enter to confirm"
+#: The input box's footers, one shown once the session takes prompts: the first in
+#: auto mode, the second in manual mode (2.1.357).
+READY_TEXTS: Final = ("shift+tab to cycle", "? for shortcuts")
 CHANNEL_FLAG: Final = "--dangerously-load-development-channels"
 EXIT_COMMAND: Final = "/exit"
 #: The variables the session gets beyond the named process variables.
@@ -82,8 +84,10 @@ class StartupScreen:
     choice: str
 
 
-#: Read from Claude Code 2.1.318 and 2.1.325 (20261116), in the order they appear.
+#: Read from Claude Code 2.1.318 and 2.1.325 (20261116), in the order they appear; the
+#: second trust screen from 2.1.357 (20261224).
 KNOWN_SCREENS: Final = (
+    StartupScreen("Trust this folder?", "Yes, I trust this folder"),
     StartupScreen("Quick safety check", "Yes, I trust this folder"),
     StartupScreen("New MCP server found in this project", "Use this MCP server"),
     StartupScreen(
@@ -167,9 +171,9 @@ class ClaudeSession:
                 position = self.screen.mark()
                 self.choose(screen.choice)
                 deadline = time.monotonic() + STARTUP_SCREEN_WAIT_SECONDS
-            elif READY_TEXT in text:
+            elif any(ready in text for ready in READY_TEXTS):
                 return
-            elif CONFIRM_FOOTER in text:
+            elif CONFIRM_FOOTER in text.lower():
                 self._fail("a known start-up screen (this one is unknown)")
             elif time.monotonic() > deadline:
                 self._fail("the next start-up screen or the ready prompt")

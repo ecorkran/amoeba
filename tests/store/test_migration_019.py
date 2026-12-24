@@ -54,7 +54,11 @@ def test_it_only_adds(connection: sqlite3.Connection) -> None:
     assert migrate(connection) == EXPECTED_SCHEMA_VERSION
 
     for table in kept:
-        assert _rows(connection, table) == before[table], table
+        after = _rows(connection, table)
+        if table == "sessions":  # migration 020 adds a column
+            assert all(row[-1] is None for row in after)
+            after = [row[:-1] for row in after]
+        assert after == before[table], table
     for table in NEW_TABLES:
         assert _rows(connection, table) == []
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []

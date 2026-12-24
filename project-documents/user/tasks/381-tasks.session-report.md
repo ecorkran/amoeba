@@ -10,8 +10,8 @@ projectState: Slices 260 to 271 merged to main. Slice 380 (browser door) is desi
   today the store is at schema 18 and `DOOR_VERSION` is 7; after 380 the store is
   at 19, the door version is still 7, there are 21 steps and 25 tables.
 dateCreated: 20261220
-dateUpdated: 20261220
-status: not_started
+dateUpdated: 20261224
+status: in_progress
 turns: 33
 promptTokens: 2812785
 cachedTokens: 2687380
@@ -67,41 +67,44 @@ Code facts checked on 20261220 against `main` and the 380 task file. Source path
 
 ## 1. Captured input and the schema-19 fixture (effort 2)
 
-- [ ] **1.1 Hook input** (`tests/fixtures/hooks/`)
-  - [ ] In a throwaway `AMOEBA_HOME` and checkout, write a settings file whose hooks on `UserPromptSubmit`, `PreToolUse` and `PostToolUse` (matcher `AskUserQuestion`), `Notification` (no matcher), `Stop` and `StopFailure` each run a script that copies stdin to a new file. Drive an interactive session with the pseudo-terminal harness of `tests/live/channels` (`--settings` that file, `--setting-sources project`): one prompt, one question dialog answered, one Bash command that needs permission left open more than ten seconds, then a dialog left open more than ten seconds
-  - [ ] Keep one file per event and notification type: `user_prompt_submit.json`, `pre_tool_use_ask.json`, `post_tool_use_ask.json`, `notification_permission_prompt.json`, `notification_dialog.json` (the notification for an open dialog, D5), `notification_idle_prompt.json` (or another type that is not `permission_prompt`), `stop.json`. Replace paths under the real home with `/home/user/...`. Write the Claude Code version in `tests/fixtures/hooks/README.md`
-  - [ ] `StopFailure` cannot be provoked on demand: build `stop_failure.json` from the shape in Claude Code's hooks documentation (context7 or the documentation page), and say so in the README
-  - [ ] If a capture differs from what D5 says (the question's path, the notification types), follow the capture and update D5
-  - [ ] Remove the throwaway home and checkout, and the one `~/.claude/projects/` folder of the captured session, found by its session id as the rule above says
-- [ ] **1.2 `ps` output** (`tests/fixtures/ps/`)
-  - [ ] macOS: from a Bash tool call inside a Claude Code session, run `ps -axo pid=,ppid=,comm=` through `/bin/sh -c` under `uv run --no-project`, so the chain holds `sh`, `uv`, `-zsh` or `zsh`, and `claude`. Save the output and the pid the walk starts from (the `ps` process's parent)
-  - [ ] Linux: the same on the hub host over `ssh 192.168.1.70` (read only), where the chain is `sshd`, `-bash`, `uv`, `sh`. No Claude Code runs there, so `sshd` is the nearest process that is not a starter and stands in for the client: the test expects its pid. Note in `tests/fixtures/ps/README.md` which names each chain holds and which pid is expected. Without ssh access to that host, write `BLOCKED: no access to the hub host for the Linux ps capture` under this task and stop
-  - [ ] A third fixture, edited from the macOS one: a `claude` whose shell started a second `claude` (D2, "Only the nearest")
-- [ ] **1.3 `tests/store/schema_19.py`**, modeled on 380's `schema_18.py`: migrate with the list cut at 19, then insert by plain SQL one program, a member with a membership, two live sessions on two machines, one `said_records` row and one `view_codes` row
-  - [ ] Success: a short test in a new `tests/store/test_schema_19_fixture.py` asserts the stamp is 19 and `PRAGMA foreign_key_check` is empty
+- [x] **1.1 Hook input** (`tests/fixtures/hooks/`)
+  - Note: captured from 2.1.357. Its trust screen and its manual-mode footer are new, so `tests/live/channels/harness.py` learned both. Sessions now start in auto mode, which asks for no permission, so the permission prompt was captured in a second session with `--permission-mode default`. The captures match D5.
+  - [x] In a throwaway `AMOEBA_HOME` and checkout, write a settings file whose hooks on `UserPromptSubmit`, `PreToolUse` and `PostToolUse` (matcher `AskUserQuestion`), `Notification` (no matcher), `Stop` and `StopFailure` each run a script that copies stdin to a new file. Drive an interactive session with the pseudo-terminal harness of `tests/live/channels` (`--settings` that file, `--setting-sources project`): one prompt, one question dialog answered, one Bash command that needs permission left open more than ten seconds, then a dialog left open more than ten seconds
+  - [x] Keep one file per event and notification type: `user_prompt_submit.json`, `pre_tool_use_ask.json`, `post_tool_use_ask.json`, `notification_permission_prompt.json`, `notification_dialog.json` (the notification for an open dialog, D5), `notification_idle_prompt.json` (or another type that is not `permission_prompt`), `stop.json`. Replace paths under the real home with `/home/user/...`. Write the Claude Code version in `tests/fixtures/hooks/README.md`
+  - [x] `StopFailure` cannot be provoked on demand: build `stop_failure.json` from the shape in Claude Code's hooks documentation (context7 or the documentation page), and say so in the README
+  - [x] If a capture differs from what D5 says (the question's path, the notification types), follow the capture and update D5
+  - [x] Remove the throwaway home and checkout, and the one `~/.claude/projects/` folder of the captured session, found by its session id as the rule above says
+- [x] **1.2 `ps` output** (`tests/fixtures/ps/`)
+  - Note: the fixtures keep the chain and a few system processes; the rest of each machine's process list is left out, because the repo is public. Linux prints `bash` for a login shell, not `-bash`; the README says so and `-bash` is covered by a unit test.
+  - [x] macOS: from a Bash tool call inside a Claude Code session, run `ps -axo pid=,ppid=,comm=` through `/bin/sh -c` under `uv run --no-project`, so the chain holds `sh`, `uv`, `-zsh` or `zsh`, and `claude`. Save the output and the pid the walk starts from (the `ps` process's parent)
+  - [x] Linux: the same on the hub host over `ssh 192.168.1.70` (read only), where the chain is `sshd`, `-bash`, `uv`, `sh`. No Claude Code runs there, so `sshd` is the nearest process that is not a starter and stands in for the client: the test expects its pid. Note in `tests/fixtures/ps/README.md` which names each chain holds and which pid is expected. Without ssh access to that host, write `BLOCKED: no access to the hub host for the Linux ps capture` under this task and stop
+  - [x] A third fixture, edited from the macOS one: a `claude` whose shell started a second `claude` (D2, "Only the nearest")
+- [x] **1.3 `tests/store/schema_19.py`**, modeled on 380's `schema_18.py`: migrate with the list cut at 19, then insert by plain SQL one program, a member with a membership, two live sessions on two machines, one `said_records` row and one `view_codes` row
+  - [x] Success: a short test in a new `tests/store/test_schema_19_fixture.py` asserts the stamp is 19 and `PRAGMA foreign_key_check` is empty
 
 ## 2. The table, its store functions and its pruning (D9, Database / Storage Schema; effort 3)
 
-- [ ] **2.1 Vocabulary** (`store/vocabulary.py`): `SessionState` (`working`, `waiting`, `idle`) and `ReportSource` (`agent`, `hook`), each a `StrEnum`
-- [ ] **2.2 Migration `020_session_reports.sql`** (`store/schema/`)
-  - [ ] `ls src/amoeba/store/schema`: the last file is `019_*`. If `020` is taken, use the next number everywhere the design names it, and update the design
-  - [ ] The table as the design's, with `CHECK`s listing every value of `SessionState` and `ReportSource`, `owner_id` referencing `owners`, a trigger `session_reports_owner_required` as `said_records_owner_required` is, and the indexes (`session_id`, `report_id`) and (`reported_at`). No foreign key to `sessions` (D9). `ALTER TABLE sessions ADD COLUMN client_process INTEGER`. Only adds. `EXPECTED_SCHEMA_VERSION` 20
-  - [ ] A test reads each `CHECK`'s values from the schema and compares them with the enums, so the two cannot drift
-- [ ] **2.3 Table lists** (`store/adoption.py`): `session_reports` as `TableKind.HUB_EMPTIED` in `STORE_TABLES` and in `COPY_RUNTIME_TABLES`. Pins: 26 tables in `tests/store/test_store_tables.py` and `tests/test_contract_docs.py`, the emptied set, the `TABLES` set of `tests/store/test_schema.py`, the column lists of `tests/store/test_schema_holds_no_mirrored_state.py`
-- [ ] **2.4 `store/sql_session_reports.py` and `store/session_reports.py`**
-  - [ ] `add_report(transaction, ...)`: one row, owner from `transaction.acting("session_reports")`, the hub's time, `member_id` from the session's row and `machine` the acting machine's name (D9)
-  - [ ] `newest_reports(transaction, session_ids) -> dict[str, SessionReport]`: the newest row of each given session, by the (`session_id`, `report_id`) index. `highest_hook_order(transaction, session_id) -> int | None`
-  - [ ] `prune_reports(transaction, cutoff)` and `reports_due(transaction, cutoff) -> bool`: rows older than `cutoff`, except a session's newest row while that session still has a row in `sessions`. Both start from the `reported_at` index (D9)
-  - [ ] `SessionReport` frozen dataclass in `store/models.py`
-- [ ] **2.5 Pruning** (`store/message_sweep.py`): `sweep` calls `prune_reports`; `sweep_due` is true also when `reports_due`. The module docstring names the reports
-- [ ] **2.6 Tests**
-  - [ ] `test_migration_020.py`: the schema-19 store opens at 20 with every other row unchanged (compare a dump of each table), `session_reports` empty, `client_process` null on both sessions, `foreign_key_check` empty; an insert with no `owner_id`, a bad `state` and a bad `source` are refused
-  - [ ] `tests/hub/test_schema_19_start.py`, modeled on 380's `test_schema_18_start.py`: a hub on a schema-19 store starts, with a backup for 19 under `pre-migration/`
-  - [ ] `tests/store/test_session_reports.py`: newest per session; a live session whose only report is older than `prune_after_days` keeps it, and once its `sessions` row is gone the sweep deletes it (Test Case); an old row of a session with a newer row is deleted; `sweep_due` is true when only reports are due; a row read back holds the session's member and its machine's name, and still does after the session's row is gone
-  - [ ] `tests/store/seed_all.py` seeds one report. `tests/hub/test_hub_empty.py`: `hub empty` clears it. `tests/hub/test_adopt.py`: a hub with sessions and their reports but no records accepts an adoption, and a laptop's reports are not carried over (Test Case)
-  - [ ] `amoeba hub rm` of a machine: its sessions go, its reports stay until pruned (Test Case)
-  - [ ] `docs/store-contract.md`: the table, each column under "Why each column exists", `sessions.client_process`, `020` in the migration list and 20 as the highest; `test_contract_docs.py` passes
-  - [ ] Success: checks pass
+- [x] **2.1 Vocabulary** (`store/vocabulary.py`): `SessionState` (`working`, `waiting`, `idle`) and `ReportSource` (`agent`, `hook`), each a `StrEnum`
+- [x] **2.2 Migration `020_session_reports.sql`** (`store/schema/`)
+  - [x] `ls src/amoeba/store/schema`: the last file is `019_*`. If `020` is taken, use the next number everywhere the design names it, and update the design
+  - [x] The table as the design's, with `CHECK`s listing every value of `SessionState` and `ReportSource`, `owner_id` referencing `owners`, a trigger `session_reports_owner_required` as `said_records_owner_required` is, and the indexes (`session_id`, `report_id`) and (`reported_at`). No foreign key to `sessions` (D9). `ALTER TABLE sessions ADD COLUMN client_process INTEGER`. Only adds. `EXPECTED_SCHEMA_VERSION` 20
+  - [x] A test reads each `CHECK`'s values from the schema and compares them with the enums, so the two cannot drift
+- [x] **2.3 Table lists** (`store/adoption.py`): `session_reports` as `TableKind.HUB_EMPTIED` in `STORE_TABLES` and in `COPY_RUNTIME_TABLES`. Pins: 26 tables in `tests/store/test_store_tables.py` and `tests/test_contract_docs.py`, the emptied set, the `TABLES` set of `tests/store/test_schema.py`, the column lists of `tests/store/test_schema_holds_no_mirrored_state.py`
+- [x] **2.4 `store/sql_session_reports.py` and `store/session_reports.py`**
+  - [x] `add_report(transaction, ...)`: one row, owner from `transaction.acting("session_reports")`, the hub's time, `member_id` from the session's row and `machine` the acting machine's name (D9)
+  - [x] `newest_reports(transaction, session_ids) -> dict[str, SessionReport]`: the newest row of each given session, by the (`session_id`, `report_id`) index. `highest_hook_order(transaction, session_id) -> int | None`
+  - [x] `prune_reports(transaction, cutoff)` and `reports_due(transaction, cutoff) -> bool`: rows older than `cutoff`, except a session's newest row while that session still has a row in `sessions`. Both start from the `reported_at` index (D9)
+  - [x] `SessionReport` frozen dataclass in `store/models.py`
+- [x] **2.5 Pruning** (`store/message_sweep.py`): `sweep` calls `prune_reports`; `sweep_due` is true also when `reports_due`. The module docstring names the reports
+- [x] **2.6 Tests**
+  - Note: `sessions.member_id` references `members`, a record, so a hub cannot hold a session and no records; the adoption test has reports alone. `test_migration_017.py` and `test_migration_019.py` allow for the new table and column.
+  - [x] `test_migration_020.py`: the schema-19 store opens at 20 with every other row unchanged (compare a dump of each table), `session_reports` empty, `client_process` null on both sessions, `foreign_key_check` empty; an insert with no `owner_id`, a bad `state` and a bad `source` are refused
+  - [x] `tests/hub/test_schema_19_start.py`, modeled on 380's `test_schema_18_start.py`: a hub on a schema-19 store starts, with a backup for 19 under `pre-migration/`
+  - [x] `tests/store/test_session_reports.py`: newest per session; a live session whose only report is older than `prune_after_days` keeps it, and once its `sessions` row is gone the sweep deletes it (Test Case); an old row of a session with a newer row is deleted; `sweep_due` is true when only reports are due; a row read back holds the session's member and its machine's name, and still does after the session's row is gone
+  - [x] `tests/store/seed_all.py` seeds one report. `tests/hub/test_hub_empty.py`: `hub empty` clears it. `tests/hub/test_adopt.py`: a hub with sessions and their reports but no records accepts an adoption, and a laptop's reports are not carried over (Test Case)
+  - [x] `amoeba hub rm` of a machine: its sessions go, its reports stay until pruned (Test Case)
+  - [x] `docs/store-contract.md`: the table, each column under "Why each column exists", `sessions.client_process`, `020` in the migration list and 20 as the highest; `test_contract_docs.py` passes
+  - [x] Success: checks pass
 
 **Commit**: `feat: add the session_reports table`
 

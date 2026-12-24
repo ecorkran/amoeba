@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 from store.decision_support import CORE, LINT, NAMES, seed_programs
 from store.seed import insert_checkout
+from store.seed_all import seed_every_table
 from user_configs import user_config
 
 from amoeba.cli.hub_commands import hub_config_loader
@@ -309,6 +310,26 @@ def test_rm_machine_removes_it(
 
     assert _run(capsys, "hub", "rm", "alpha")[0] == EXIT_OK
     assert json.loads(_run(capsys, "hub", "list", "-j")[1]) == []
+
+
+def test_rm_machine_ends_its_sessions_and_leaves_their_reports(
+    hub_home: StateLayout, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with open_hub_store(hub_home) as store:
+        with store.write() as transaction:
+            machine_with_token(transaction, "alpha", hash_token("a" * 64), NOW)
+        with store.read() as transaction:
+            alpha = machine_for_token(transaction, hash_token("a" * 64))
+        assert alpha is not None
+        store.act_as(alpha)
+        seed_every_table(store)  # one session of alpha's, with one report
+
+    assert _run(capsys, "hub", "rm", "alpha")[0] == EXIT_OK
+
+    with closing(sqlite3.connect(hub_home.store_path)) as connection:
+        assert connection.execute("SELECT * FROM sessions").fetchall() == []
+        reports = connection.execute("SELECT machine, line FROM session_reports")
+        assert reports.fetchall() == [("alpha", "Reading the plan")]
 
 
 def test_a_malformed_name_exits_1(

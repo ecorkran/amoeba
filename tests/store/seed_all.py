@@ -1,7 +1,8 @@
 """One row in every table of the store, through the store's own SQL (slice 264).
 
 ``seed_every_table`` writes a row in each record table and in `sessions`,
-`machine_runs`, `call_results` and `adoption`, for the tests of the table list, the
+`session_reports`, `machine_runs`, `call_results` and `adoption`, for the tests of the
+table list, the
 emptying and the load. `view_codes` and `view_sign_ins` are the two tables it leaves
 empty: the tests of the emptying and the load add their rows with `insert_code` and
 `insert_sign_in`. The store is opened acting as a machine (``open_local_store``).
@@ -22,6 +23,7 @@ from amoeba.store.models import Session
 from amoeba.store.releases import insert_release
 from amoeba.store.row_values import encode_timestamp
 from amoeba.store.said import NewSaid, record_said
+from amoeba.store.session_reports import add_report
 from amoeba.store.sessions import upsert_session
 from amoeba.store.standing import give_standing
 from amoeba.store.store import Store, Transaction
@@ -29,7 +31,9 @@ from amoeba.store.vocabulary import (
     ConsumedMode,
     DeliveryEvent,
     QuestionState,
+    ReportSource,
     ResumeOutcome,
+    SessionState,
     StandingReach,
 )
 from store.seed import (
@@ -195,19 +199,26 @@ def _said(transaction: Transaction) -> None:
 
 
 def _hub_side(transaction: Transaction) -> None:
-    upsert_session(
+    session = Session(
+        session_id="session-1",
+        member_id=CONSUMER,
+        client="claude-code",
+        directory="/work/consumer",
+        started_at=NOW,
+        heartbeat_at=NOW,
+        push_confirmed_at=None,
+        client_version="9.9.9",
+        door_version=5,
+    )
+    upsert_session(transaction, session)
+    add_report(
         transaction,
-        Session(
-            session_id="session-1",
-            member_id=CONSUMER,
-            client="claude-code",
-            directory="/work/consumer",
-            started_at=NOW,
-            heartbeat_at=NOW,
-            push_confirmed_at=None,
-            client_version="9.9.9",
-            door_version=5,
-        ),
+        session,
+        state=SessionState.WORKING,
+        line="Reading the plan",
+        source=ReportSource.AGENT,
+        hook_order=None,
+        now=NOW,
     )
     put_machine_runs(transaction, "{}", NOW)
     machine_id = transaction.acting("call_results").machine_id

@@ -10,8 +10,8 @@ interfaces:
 - 383
 - 384
 dateCreated: 20261217
-dateUpdated: 20261217
-status: not_started
+dateUpdated: 20261224
+status: in_progress
 turns: 39
 promptTokens: 1825375
 cachedTokens: 1552685
@@ -193,9 +193,9 @@ Status: decided
 | the closing message hands something over | `waiting` | The last line of it that does |
 | it does not | `idle` | Its first line |
 
-**The dialog's question** is `tool_input.questions[0].question` in the hook's input, the same on both events (read from real input of 2.1.325, 20261217). When it is missing or not text, the state is still reported, with no line. The test fixtures are captured hook input.
+**The dialog's question** is `tool_input.questions[0].question` in the hook's input, the same on both events (read from real input of 2.1.325, 20261217). When it is missing or not text, the state is still reported, with no line. The test fixtures are captured hook input, taken again from 2.1.357 (20261224) with the same result.
 
-**Permission prompts.** Claude Code sends this notification when a prompt has been open about six seconds, so one answered at once reports nothing. It also sends it for an open question dialog, with the same text (both seen on 2.1.325, 20261217). So the step replies `superseded` to a hook's `waiting` with no line when the session is already `waiting`, and the dialog's question stays. No event says a prompt was approved except the end of that tool call, and catching it would take a hook on every tool call. So after an approval the session shows `waiting` until its next report, at the latest the turn's end. A dialog closed with Esc fires no event either (checked the same day), so it shows `waiting` until the next prompt.
+**Permission prompts.** Claude Code sends this notification when a prompt has been open about six seconds, so one answered at once reports nothing. It also sends it for an open question dialog, with the same text (both seen on 2.1.325, 20261217, and on 2.1.357, 20261224). In auto mode, the default of 2.1.357, few tools ask, so this report is rarer there. So the step replies `superseded` to a hook's `waiting` with no line when the session is already `waiting`, and the dialog's question stays. No event says a prompt was approved except the end of that tool call, and catching it would take a hook on every tool call. So after an approval the session shows `waiting` until its next report, at the latest the turn's end. A dialog closed with Esc fires no event either (checked the same day), so it shows `waiting` until the next prompt.
 
 This is accepted: a missed prompt stops the work until someone looks, while a wrong `waiting` costs the PM a look. The cost is that 383's list will hold a session he has already dealt with, until its next report. The age is shown with it. `waiting` does not age into silence, because a prompt left open all day is still open.
 
