@@ -1,13 +1,16 @@
 """Amoeba's Claude Code hooks: write them into the settings, check them, remove them.
 
-Amoeba has three hooks: the stand-in (``Stop``), and ``record-said``, which records
-what the user types or chooses, on ``UserPromptSubmit`` and on ``PostToolUse`` of a
-question dialog. ``amoeba init`` writes them; ``amoeba init --remove-hooks`` takes them
-out. Only Amoeba's own hook entries are
-touched: every other hook, and every other setting, is left exactly as it was. Amoeba's
-entries are recognised by their command, so an entry added by hand or by an older
-release is replaced, not duplicated. The start gate (``PreToolUse`` on ``Bash``) of
-releases up to 0.3.0 is gone, and its entry is taken out wherever it is found.
+Amoeba has three hooks. The stand-in runs on ``Stop``. ``record-said`` records what the
+user types or chooses, on ``UserPromptSubmit`` and on ``PostToolUse`` of a question
+dialog. ``report-turn`` reports what the session is doing, on those two events, on
+``PreToolUse`` of a question dialog, on the ``Notification`` of a permission prompt and
+on ``StopFailure``; the stand-in reports the turn's end. ``amoeba init`` writes them;
+``amoeba init --remove-hooks`` takes them out.
+
+Only Amoeba's own hook entries are touched: every other hook, and every other setting,
+is left exactly as it was. Amoeba's entries are recognised by their command, so an entry
+added by hand or by an older release is replaced, not duplicated. That covers the start
+gate (``PreToolUse`` on ``Bash``) of releases up to 0.3.0, which is gone.
 """
 
 from __future__ import annotations
@@ -20,7 +23,17 @@ from pathlib import Path
 from typing import Any, Final
 
 from amoeba.cli.record_said_command import RECORD_SAID_COMMAND
+from amoeba.cli.report_turn_command import REPORT_TURN_COMMAND
 from amoeba.cli.stand_in_command import STAND_IN_COMMAND
+from amoeba.cli.turn_events import (
+    NOTIFICATION,
+    PERMISSION_PROMPT,
+    POST_TOOL_USE,
+    PRE_TOOL_USE,
+    QUESTION_TOOL,
+    STOP_FAILURE,
+    USER_PROMPT_SUBMIT,
+)
 
 #: Where ``uv tool install`` puts the executables. Hooks name the full path because
 #: a hook's ``PATH`` is not always the login shell's.
@@ -31,36 +44,50 @@ HOOKS_KEY: Final = "hooks"
 BACKUP_SUFFIX: Final = ".amoeba-backup"
 
 #: The tool whose use is a question dialog: its answer fires no ``UserPromptSubmit``.
-QUESTION_TOOL_MATCHER: Final = "AskUserQuestion"
-#: The stand-in waits for a model; ``record-said`` only starts a child.
+QUESTION_TOOL_MATCHER: Final = QUESTION_TOOL
+#: ``Notification`` is matched on its type: an idle prompt's runs nothing.
+PERMISSION_PROMPT_MATCHER: Final = PERMISSION_PROMPT
+#: The stand-in waits for a model; the other two only start a child.
 STAND_IN_TIMEOUT: Final = 120
 RECORD_SAID_TIMEOUT: Final = 10
+REPORT_TURN_TIMEOUT: Final = 10
 
 
-def _entry(command: str, timeout: int) -> dict[str, Any]:
+def _entry(command: str, timeout: int, matcher: str | None = None) -> dict[str, Any]:
     hook = {
         "type": "command",
         "command": f'"{HOOK_BIN}/amoeba" {command}',
         "timeout": timeout,
     }
-    return {"hooks": [hook]}
+    matched = {} if matcher is None else {"matcher": matcher}
+    return {**matched, "hooks": [hook]}
 
 
-#: Each hook event Amoeba uses, with the one entry it wants there.
-WANTED_ENTRIES: Final[dict[str, dict[str, Any]]] = {
-    "Stop": _entry(STAND_IN_COMMAND, STAND_IN_TIMEOUT),
-    "UserPromptSubmit": _entry(RECORD_SAID_COMMAND, RECORD_SAID_TIMEOUT),
-    "PostToolUse": {
-        "matcher": QUESTION_TOOL_MATCHER,
-        **_entry(RECORD_SAID_COMMAND, RECORD_SAID_TIMEOUT),
-    },
+def _record_said(matcher: str | None = None) -> dict[str, Any]:
+    return _entry(RECORD_SAID_COMMAND, RECORD_SAID_TIMEOUT, matcher)
+
+
+def _report_turn(matcher: str | None = None) -> dict[str, Any]:
+    return _entry(REPORT_TURN_COMMAND, REPORT_TURN_TIMEOUT, matcher)
+
+
+#: Each hook event Amoeba uses, with the entries it wants there, in order.
+WANTED_ENTRIES: Final[dict[str, list[dict[str, Any]]]] = {
+    "Stop": [_entry(STAND_IN_COMMAND, STAND_IN_TIMEOUT)],
+    USER_PROMPT_SUBMIT: [_record_said(), _report_turn()],
+    PRE_TOOL_USE: [_report_turn(QUESTION_TOOL_MATCHER)],
+    POST_TOOL_USE: [
+        _record_said(QUESTION_TOOL_MATCHER),
+        _report_turn(QUESTION_TOOL_MATCHER),
+    ],
+    NOTIFICATION: [_report_turn(PERMISSION_PROMPT_MATCHER)],
+    STOP_FAILURE: [_report_turn()],
 }
-#: Events an older release put an entry in; any Amoeba entry there is removed.
-RETIRED_EVENTS: Final = ("PreToolUse",)
 
 #: A hook command that is Amoeba's, however it was written (full path or bare name).
 _AMOEBA_COMMAND: Final = re.compile(
-    rf'amoeba"?\s+(?:{STAND_IN_COMMAND}|{RECORD_SAID_COMMAND})\b|amoeba-start-gate\b'
+    rf'amoeba"?\s+(?:{STAND_IN_COMMAND}|{RECORD_SAID_COMMAND}|{REPORT_TURN_COMMAND})\b'
+    r"|amoeba-start-gate\b"
 )
 
 
@@ -72,7 +99,8 @@ def wanted_commands() -> tuple[str, ...]:
     """The command each wanted entry runs, once each, in the entries' order."""
     named = (
         hook["command"].split()[-1]
-        for entry in WANTED_ENTRIES.values()
+        for entries in WANTED_ENTRIES.values()
+        for entry in entries
         for hook in entry["hooks"]
     )
     return tuple(dict.fromkeys(named))
@@ -123,10 +151,10 @@ def _without_amoeba(groups: list[Any]) -> list[Any]:
 def _changed(settings: dict[str, Any], path: Path, *, install: bool) -> dict[str, Any]:
     """The settings with Amoeba's entries rewritten (install) or removed."""
     hooks = dict(settings.get(HOOKS_KEY, {}))
-    for event in (*WANTED_ENTRIES, *RETIRED_EVENTS):
+    for event, entries in WANTED_ENTRIES.items():
         groups = _without_amoeba(_event_groups(settings, event, path))
-        if install and event in WANTED_ENTRIES:
-            groups.append(WANTED_ENTRIES[event])
+        if install:
+            groups.extend(entries)
         if groups:
             hooks[event] = groups
         else:
@@ -140,14 +168,14 @@ def _changed(settings: dict[str, Any], path: Path, *, install: bool) -> dict[str
 
 
 def stale_events(path: Path) -> list[str]:
-    """The hook events whose Amoeba entry is missing, differs from the wanted one, or
-    is a retired one still there."""
+    """The hook events whose Amoeba entries are not the wanted ones: one is missing or
+    differs, or a retired one is still there."""
     settings = read_settings(path)
     return [
         event
-        for event in (*WANTED_ENTRIES, *RETIRED_EVENTS)
+        for event, entries in WANTED_ENTRIES.items()
         if [g for g in _event_groups(settings, event, path) if _is_amoeba_group(g)]
-        != ([WANTED_ENTRIES[event]] if event in WANTED_ENTRIES else [])
+        != entries
     ]
 
 

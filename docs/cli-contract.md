@@ -119,13 +119,17 @@ machine, and it is safe to repeat.
   date.
 - **Hooks.** It writes Amoeba's three Claude Code hooks into
   `~/.claude/settings.json`: the stand-in on `Stop`
-  (`"$HOME/.local/bin/amoeba" stand-in`, timeout 120), and
+  (`"$HOME/.local/bin/amoeba" stand-in`, timeout 120),
   `"$HOME/.local/bin/amoeba" record-said` (timeout 10) on `UserPromptSubmit` and on
-  `PostToolUse` with the matcher `AskUserQuestion`. **With the `record-said` hooks, what
+  `PostToolUse` with the matcher `AskUserQuestion`, and
+  `"$HOME/.local/bin/amoeba" report-turn` (timeout 10) on the same two and on
+  `PreToolUse` with that matcher, `Notification` with the matcher `permission_prompt`,
+  and `StopFailure`. **With the `record-said` hooks, what
   the user types in a Claude Code session, and what they choose in its question dialogs,
   is stored**, with the question the agent had asked, in Amoeba's store in the state
   home (on a joined machine, the hub's store), for `said_keep_days` days (30 in the
-  starter config). See "`amoeba record-said`". It takes
+  starter config). See "`amoeba record-said`". `report-turn` reports what the session is
+  doing; see "`amoeba report-turn`". `amoeba init` takes
   out the start gate entry (`amoeba-start-gate` on `PreToolUse`) that releases up to
   0.3.0 wrote; the start gate no longer exists. Every other hook and setting is kept
   as it was. An Amoeba entry already
@@ -143,8 +147,8 @@ and does nothing to the config or the store.
 It prints what it did to the config (`wrote`, with a note that the two model aliases
 are placeholders; `added <keys> to`; or `is already complete`), one line for the store
 (`created` or `is already there`), one for the hooks (`added or updated in`, or
-`already in`), and the next step. The hooks line names both commands:
-`hooks: stand-in and record-said added or updated in <path>`.
+`already in`), and the next step. The hooks line names the commands:
+`hooks: stand-in, record-said and report-turn added or updated in <path>`.
 Exit 0. A config with a fault that adding keys does not fix (an unknown key, a bad
 value) is exit 3, naming the file and the key, and the file is left as it was.
 

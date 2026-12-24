@@ -7,6 +7,7 @@ config home, never the real ``~/.claude/settings.json``.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -50,6 +51,25 @@ RECORD_SAID: dict[str, Any] = {
         }
     ]
 }
+REPORT_TURN: dict[str, Any] = {
+    "hooks": [
+        {
+            "type": "command",
+            "command": '"$HOME/.local/bin/amoeba" report-turn',
+            "timeout": 10,
+        }
+    ]
+}
+ASK = {"matcher": "AskUserQuestion"}
+#: D6's entries for each event, as the design writes them, but for the stand-in's.
+QUIET_ENTRIES: dict[str, list[dict[str, Any]]] = {
+    "UserPromptSubmit": [RECORD_SAID, REPORT_TURN],
+    "PreToolUse": [{**ASK, **REPORT_TURN}],
+    "PostToolUse": [{**ASK, **RECORD_SAID}, {**ASK, **REPORT_TURN}],
+    "Notification": [{"matcher": "permission_prompt", **REPORT_TURN}],
+    "StopFailure": [REPORT_TURN],
+}
+HOOK_INPUTS = Path(__file__).parents[1] / "fixtures" / "hooks"
 #: The start gate's entry, as releases up to 0.3.0 wrote it.
 RETIRED_START_GATE: dict[str, Any] = {
     "matcher": "Bash",
@@ -72,17 +92,17 @@ def test_the_sandbox_never_points_at_the_real_settings() -> None:
     assert claude_settings_path().parent == config_home()
 
 
-def test_init_writes_every_entry_into_a_missing_file(
+def test_init_writes_each_events_entries_in_order_into_a_missing_file(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     assert main(["init"]) == EXIT_OK
 
-    assert _read() == {"hooks": {k: [v] for k, v in WANTED_ENTRIES.items()}}
-    assert "stand-in and record-said added or updated" in capsys.readouterr().out
+    assert _read() == {"hooks": WANTED_ENTRIES}
+    said = capsys.readouterr().out
+    assert "stand-in, record-said and report-turn added or updated" in said
     hooks = _read()["hooks"]
-    assert sorted(hooks) == ["PostToolUse", "Stop", "UserPromptSubmit"]
-    assert hooks["UserPromptSubmit"] == [RECORD_SAID]
-    assert hooks["PostToolUse"] == [{"matcher": "AskUserQuestion", **RECORD_SAID}]
+    del hooks["Stop"]
+    assert hooks == QUIET_ENTRIES
     assert stale_events(claude_settings_path()) == []
 
 
@@ -102,8 +122,12 @@ def test_other_hooks_and_settings_are_kept_and_old_entries_replaced() -> None:
 
     settings = _read()
     assert settings["model"] == "opus"
-    assert settings["hooks"]["Stop"] == [MONITOR_STOP, WANTED_ENTRIES["Stop"]]
-    assert settings["hooks"]["PreToolUse"] == [MONITOR_PRE]  # the start gate is gone
+    assert settings["hooks"]["Stop"] == [MONITOR_STOP, *WANTED_ENTRIES["Stop"]]
+    # The start gate is replaced; the other tool's entry stays.
+    assert settings["hooks"]["PreToolUse"] == [
+        MONITOR_PRE,
+        *QUIET_ENTRIES["PreToolUse"],
+    ]
     assert settings["hooks"]["SessionStart"] == [MONITOR_STOP]
     kept = claude_settings_path().with_name(claude_settings_path().name + BACKUP_SUFFIX)
     assert json.loads(kept.read_text(encoding="utf-8"))["hooks"]["Stop"][1] == (
@@ -130,7 +154,7 @@ def test_an_entry_mixed_into_another_group_loses_only_amoeba_hooks() -> None:
 
     assert _read()["hooks"]["Stop"] == [
         {"hooks": MONITOR_STOP["hooks"]},
-        WANTED_ENTRIES["Stop"],
+        *WANTED_ENTRIES["Stop"],
     ]
 
 
@@ -143,7 +167,9 @@ def test_remove_hooks_takes_out_only_amoeba(
     assert main(["init", "--remove-hooks"]) == EXIT_OK
 
     assert _read() == {"hooks": {"Stop": [MONITOR_STOP]}}
-    assert "stand-in and record-said removed from" in capsys.readouterr().out
+    assert (
+        "stand-in, record-said and report-turn removed from" in capsys.readouterr().out
+    )
     assert stale_events(claude_settings_path()) == list(WANTED_ENTRIES)
 
 
@@ -164,28 +190,57 @@ def test_a_hand_written_record_said_entry_is_replaced_not_duplicated() -> None:
 
     assert apply_hooks(claude_settings_path(), install=True)
 
-    assert _read()["hooks"]["UserPromptSubmit"] == [WANTED_ENTRIES["UserPromptSubmit"]]
+    assert _read()["hooks"]["UserPromptSubmit"] == QUIET_ENTRIES["UserPromptSubmit"]
 
 
-@pytest.mark.parametrize("event", ["UserPromptSubmit", "PostToolUse"])
+@pytest.mark.parametrize("event", list(WANTED_ENTRIES))
 def test_another_tools_hooks_stay_through_a_write_and_a_removal(event: str) -> None:
     _write({"hooks": {event: [MONITOR_PRE]}})
 
     apply_hooks(claude_settings_path(), install=True)
-    assert _read()["hooks"][event] == [MONITOR_PRE, WANTED_ENTRIES[event]]
+    assert _read()["hooks"][event] == [MONITOR_PRE, *WANTED_ENTRIES[event]]
 
     apply_hooks(claude_settings_path(), install=False)
     assert _read() == {"hooks": {event: [MONITOR_PRE]}}
 
 
 def test_a_retired_start_gate_entry_is_stale_until_init_takes_it_out() -> None:
-    _write({"hooks": {"PreToolUse": [MONITOR_PRE, RETIRED_START_GATE]}})
-    assert stale_events(claude_settings_path()) == [*WANTED_ENTRIES, "PreToolUse"]
+    apply_hooks(claude_settings_path(), install=True)
+    settings = _read()
+    settings["hooks"]["PreToolUse"].insert(0, RETIRED_START_GATE)
+    _write(settings)
+    assert stale_events(claude_settings_path()) == ["PreToolUse"]
 
     assert main(["init"]) == EXIT_OK
 
-    assert _read()["hooks"]["PreToolUse"] == [MONITOR_PRE]
+    assert _read()["hooks"]["PreToolUse"] == QUIET_ENTRIES["PreToolUse"]
     assert stale_events(claude_settings_path()) == []
+
+
+@pytest.mark.parametrize("event", ["UserPromptSubmit", "PostToolUse"])
+@pytest.mark.parametrize("missing", [0, 1])
+def test_an_event_missing_one_of_its_two_entries_is_stale(
+    event: str, missing: int
+) -> None:
+    apply_hooks(claude_settings_path(), install=True)
+    settings = _read()
+    del settings["hooks"][event][missing]
+    _write(settings)
+
+    assert stale_events(claude_settings_path()) == [event]
+
+
+def test_the_notification_entry_runs_for_a_permission_prompt_alone() -> None:
+    [entry] = WANTED_ENTRIES["Notification"]
+
+    def runs_for(name: str) -> bool:
+        text = (HOOK_INPUTS / f"{name}.json").read_text(encoding="utf-8")
+        captured: dict[str, str] = json.loads(text)
+        # Claude Code matches the whole of the notification's type.
+        return bool(re.fullmatch(entry["matcher"], captured["notification_type"]))
+
+    assert runs_for("notification_permission_prompt")
+    assert not runs_for("notification_idle_prompt")
 
 
 def test_bad_json_is_reported_and_left_alone(
@@ -211,7 +266,7 @@ def test_status_warns_when_the_hooks_are_missing(
     warn_stale_hooks()
 
     said = capsys.readouterr().err
-    assert "Stop, UserPromptSubmit, PostToolUse hook missing or out of date" in said
+    assert f"{', '.join(WANTED_ENTRIES)} hook missing or out of date" in said
     assert "run `amoeba init`" in said
 
 

@@ -232,14 +232,15 @@ Code facts checked on 20261220 against `main` and the 380 task file. Source path
 
 ## 9. The installer's several entries per event (D6; effort 2)
 
-- [ ] **9.1 `cli/claude_hooks.py`**
-  - [ ] The changes D6 lists: `WANTED_ENTRIES` to lists, `_entry` with an optional matcher, the `report-turn` entries with `REPORT_TURN_TIMEOUT` and `PERMISSION_PROMPT_MATCHER` as named constants, the three readers, `RETIRED_EVENTS` removed and `_AMOEBA_COMMAND` gaining `report-turn` while still matching `amoeba-start-gate`. The module docstring names the new hooks
-- [ ] **9.2 Tests** (`tests/cli/test_claude_hooks.py`; its one-entry shapes change mechanically)
-  - [ ] Install writes each event's entries in order; install twice changes nothing; `--remove-hooks` removes every Amoeba entry and keeps another tool's entry on the same events (Success Criterion)
-  - [ ] A file holding the old start-gate entry on `PreToolUse` beside another tool's: the gate is replaced by `report-turn`, the other stays (Test Case)
-  - [ ] `stale_events` names an event missing one of its two entries
-  - [ ] The `Notification` entry's matcher matches `notification_permission_prompt.json`'s `notification_type` and not `notification_idle_prompt.json`'s (Test Case)
-  - [ ] Success: checks pass
+- [x] **9.1 `cli/claude_hooks.py`**
+  - [x] The changes D6 lists: `WANTED_ENTRIES` to lists, `_entry` with an optional matcher, the `report-turn` entries with `REPORT_TURN_TIMEOUT` and `PERMISSION_PROMPT_MATCHER` as named constants, the three readers, `RETIRED_EVENTS` removed and `_AMOEBA_COMMAND` gaining `report-turn` while still matching `amoeba-start-gate`. The module docstring names the new hooks
+    - Decided: the line `amoeba init` prints now reads `stand-in, record-said and report-turn`. `docs/cli-contract.md` (`amoeba init`) and `README.md` name the new hooks.
+- [x] **9.2 Tests** (`tests/cli/test_claude_hooks.py`; its one-entry shapes change mechanically)
+  - [x] Install writes each event's entries in order; install twice changes nothing; `--remove-hooks` removes every Amoeba entry and keeps another tool's entry on the same events (Success Criterion)
+  - [x] A file holding the old start-gate entry on `PreToolUse` beside another tool's: the gate is replaced by `report-turn`, the other stays (Test Case)
+  - [x] `stale_events` names an event missing one of its two entries
+  - [x] The `Notification` entry's matcher matches `notification_permission_prompt.json`'s `notification_type` and not `notification_idle_prompt.json`'s (Test Case)
+  - [x] Success: checks pass
 
 **Commit**: `feat: install several Amoeba hook entries per event`
 
