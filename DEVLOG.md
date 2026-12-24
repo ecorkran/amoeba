@@ -12,7 +12,8 @@ dateUpdated: 20261224
 
 ## 20261224
 
-### Release 0.5.3
+### Release 0.5.4
+0.5.3 was tagged but never published: its CI failed on the load tests, which asked for more than a runner can serve. 0.5.4 is the same release with those tests at a servable rate.
 Three fixes to the turn-end stand-in: named work survives a side question, later questions in one turn are judged too (up to five), and a skipped step stated as fact is judged while silence about one is not. Guide v0.22.34.
 
 ## 20261222
