@@ -1,6 +1,7 @@
 """The tool table (slice 226, D2, D5): one row per operation, and each row's input.
 
-``TOOLS`` is the one list of what the server offers. A tool's name is its
+``TOOLS`` is the list of operations the server offers; ``report_state``
+(``session_tools``) is the one tool beside it. A tool's name is its
 operation's name, its schema is the operation's own request model, and its arguments
 reach the operation unvalidated (the operation validates, 222 D7). The only thing
 this module adds to a request is ``directory``, for the operations that need

@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 import threading
 from collections.abc import Callable, Generator, Mapping, Sequence
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -287,6 +287,12 @@ def make_connection(
     )
 
 
+def _no_steps(
+    last: LastReply, identity: SessionIdentity | None
+) -> AbstractContextManager[Steps]:
+    raise AssertionError("this test reports no state")
+
+
 def idle_presence() -> ToolPresence:
     """Presence for a tool test that is not about it; call inside the event loop."""
-    return ToolPresence(PresenceState(started_at=START), FakeClock())
+    return ToolPresence(PresenceState(started_at=START), FakeClock(), _no_steps)

@@ -22,6 +22,7 @@ from live_environment import process_environment
 from mcp import ClientSession, StdioServerParameters, stdio_client
 from user_configs import example_config_text
 
+from amoeba.mcp.session_tools import REPORT_STATE
 from amoeba.operations.names import OperationName
 
 SERVER = Path(sys.executable).with_name("amoeba-mcp")
@@ -67,8 +68,11 @@ def test_the_client_lists_every_tool_and_calls_decisions(tmp_path: Path) -> None
 
     tools, decided = anyio.run(_list_and_call, parameters)
 
-    assert {tool.name for tool in tools} == {name.value for name in OperationName}
-    assert len(tools) == len(OperationName)
+    assert {tool.name for tool in tools} == {
+        *(name.value for name in OperationName),
+        REPORT_STATE,
+    }
+    assert len(tools) == len(OperationName) + 1
     assert {"add", "rm", "list"} <= {tool.name for tool in tools}
     assert "set_up" not in {tool.name for tool in tools}
     for tool in tools:

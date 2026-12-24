@@ -14,6 +14,15 @@ def test_instructions_name_every_tool(tool: str) -> None:
     assert f"`{tool}`" in INSTRUCTIONS
 
 
+def test_instructions_give_the_two_moments_for_report_state() -> None:
+    assert (
+        "Say what this session is doing with `report_state`, at two moments: `working` "
+        "when you start a piece of work, with one line naming it, and `waiting` before "
+        "you end a turn that hands something to the user, with what you need from them "
+        "as the line. Do not call it at any other time. If it fails, carry on."
+    ) in INSTRUCTIONS
+
+
 def test_instructions_say_what_amoeba_is() -> None:
     assert "Squadron" in INSTRUCTIONS
     assert "pauses on a question" in INSTRUCTIONS

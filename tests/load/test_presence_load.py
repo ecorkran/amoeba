@@ -175,7 +175,9 @@ def test_twelve_presences_on_one_store_under_bursts_and_tool_calls(
     async def main() -> None:
         served_deps = _deps(store_path, 0)
         served_state = PresenceState(started_at=_wall_clock())
-        server = build_server(ToolPresence(served_state, _wall_clock))
+        server = build_server(
+            ToolPresence(served_state, _wall_clock, served_deps.open_steps)
+        )
         thread = threading.Thread(target=writer)
         thread.start()
         with anyio.fail_after(RUN_BUDGET_SECONDS):

@@ -39,6 +39,12 @@ from amoeba.mcp.inbox_resource import initialization_options, register_inbox_res
 from amoeba.mcp.pinned_loop import serve_pinned
 from amoeba.mcp.presence import PresenceDeps, PresenceState, ToolPresence
 from amoeba.mcp.presence_task import run_presence
+from amoeba.mcp.session_tools import (
+    REPORT_STATE,
+    REPORT_STATE_TOOL,
+    ReportNotSent,
+    report_state,
+)
 from amoeba.mcp.tools import (
     TOOLS,
     RequestError,
@@ -104,6 +110,10 @@ INSTRUCTIONS: Final = (
     "- `handle_pause` is normally started by Squadron's pause hook, not by you. It "
     "starts the work and returns a receipt; its result lands in the receipt's "
     "stdout log.\n\n"
+    "Say what this session is doing with `report_state`, at two moments: `working` "
+    "when you start a piece of work, with one line naming it, and `waiting` before "
+    "you end a turn that hands something to the user, with what you need from them "
+    "as the line. Do not call it at any other time. If it fails, carry on.\n\n"
     "The user's own words: what the user types in a Claude Code session, or answers "
     "in a question dialog, is recorded with a number when the hub can be reached. "
     "Before you pass a decision of theirs to another session, find its number with "
@@ -170,10 +180,12 @@ async def call_tool(
     push (slice 241, D6).
     """
     logger.info("tool %s called", name)
-    spec = _spec_named(name)
-    if spec is None:
-        return _error(f"unknown tool: {name}")
     try:
+        if name == REPORT_STATE:
+            return _ok(await report_state(arguments, presence))
+        spec = _spec_named(name)
+        if spec is None:
+            return _error(f"unknown tool: {name}")
         document = await _run(spec, arguments)
         # Serialized in a thread: a long ``decisions`` listing is not loop-sized work.
         result = await anyio.to_thread.run_sync(_ok, document)
@@ -184,6 +196,8 @@ async def call_tool(
         return _error(f"RequestError: {error}")
     except CallTimedOut as error:
         return _error(f"TimedOut: {error}")
+    except ReportNotSent as error:
+        return _error(str(error))
     except _REPORTED_ERRORS as error:
         return _error(f"{type(error).__name__}: {error}")
     except Exception as error:
@@ -192,8 +206,9 @@ async def call_tool(
 
 
 def build_server(presence: ToolPresence) -> Server[Any]:
-    """The MCP server: one tool per ``TOOLS`` row, no input validation by the SDK,
-    and the ``amoeba://inbox`` resource over ``presence`` (slice 241, D5).
+    """The MCP server: one tool per ``TOOLS`` row and ``report_state``, no input
+    validation by the SDK, and the ``amoeba://inbox`` resource over ``presence``
+    (slice 241, D5).
 
     The published tools, with their schemas, are built once here, not per request.
     """
@@ -206,6 +221,7 @@ def build_server(presence: ToolPresence) -> Server[Any]:
             )
             for spec in TOOLS
         ]
+        + [REPORT_STATE_TOOL]
     )
 
     async def on_list_tools(
@@ -231,7 +247,7 @@ def build_server(presence: ToolPresence) -> Server[Any]:
 async def _serve(deps: PresenceDeps) -> None:
     """Serve tools, with presence beside the loop in its own task (slice 241, D1)."""
     state = PresenceState(started_at=deps.clock())
-    server = build_server(ToolPresence(state, deps.clock))
+    server = build_server(ToolPresence(state, deps.clock, deps.open_steps))
 
     async def presence(connection: Connection) -> None:
         await run_presence(connection, state, deps)

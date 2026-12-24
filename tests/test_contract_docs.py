@@ -30,6 +30,7 @@ from amoeba.cli.render.sessions import NO_REPORT, SILENT_WORD, STATE_WORDS
 from amoeba.client.client_file import ClientFile
 from amoeba.config.user_config import NotAuthorizedItem, UserConfig
 from amoeba.hub.hub_config import HubConfig
+from amoeba.mcp.session_tools import REPORT_STATE, AgentState
 from amoeba.operations.add import AddRequest
 from amoeba.operations.adopt_local import AdoptRejectCode
 from amoeba.operations.answer import AnswerRejection
@@ -338,6 +339,14 @@ def test_the_cli_contract_gives_each_registered_view_its_fields_in_order() -> No
     for anchor, fields in views.items():
         shape = _shape(text, anchor)
         assert _in_order(shape, fields) == [], (anchor, shape)
+
+
+def test_the_mcp_doc_describes_report_state() -> None:
+    text = MCP_DOC.read_text(encoding="utf-8")
+    section = text.split(f"### `{REPORT_STATE}`", 1)[1].split("\n### ", 1)[0]
+
+    for name in (*AgentState, "`line`", "recorded", "no_session", "rejected"):
+        assert name in section, name
 
 
 def test_the_cli_contract_gives_the_report_its_fields_key_and_columns() -> None:

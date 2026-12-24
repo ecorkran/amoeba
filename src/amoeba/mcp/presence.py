@@ -29,6 +29,8 @@ logger = logging.getLogger(__name__)
 PUSH_ANSWER_SECONDS: Final = 300
 #: A ``clientInfo.name`` not matching ``CLIENT_NAME_PATTERN`` is stored as this.
 UNRECOGNIZED_CLIENT: Final = "unrecognized"
+#: Longest ``report_state`` waits for the first tick to end (slice 381, D7).
+FIRST_TICK_WAIT_SECONDS: Final = 10.0
 
 
 @dataclass(frozen=True)
@@ -152,10 +154,13 @@ def note_inbox_called(state: PresenceState, now: datetime) -> None:
 
 @dataclass(frozen=True)
 class ToolPresence:
-    """What ``call_tool`` needs of presence: the state and the clock (D6)."""
+    """What ``call_tool`` needs of presence: the state and the clock (D6), and for
+    ``report_state`` the server's step source (slice 381, D7)."""
 
     state: PresenceState
     clock: Callable[[], datetime]
+    open_steps: StepSource
+    first_tick_wait_seconds: float = FIRST_TICK_WAIT_SECONDS
 
     def inbox_called(self) -> None:
         note_inbox_called(self.state, self.clock())

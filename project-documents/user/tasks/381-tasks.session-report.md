@@ -176,17 +176,18 @@ Code facts checked on 20261220 against `main` and the 380 task file. Source path
 
 ## 6. The tool `report_state` (D7; effort 3)
 
-- [ ] **6.1 `mcp/session_tools.py`**
-  - [ ] `REPORT_STATE_TOOL`, its request model (`state`: `working` or `waiting`; `line`: required, not blank) and its published tool definition
-  - [ ] The call, with the results of D7's table: wait on `state.resolved` for at most `FIRST_TICK_WAIT_SECONDS` (10), held as a `ToolPresence` field so a test can set it short; read `session_id` and `member_id` on the event loop. With no member, the `no_session` reason is `off_reason`, else `last_error`, else `NO_TICK_YET_REASON` (a named constant saying the session's first tick has not finished), never null
-  - [ ] Otherwise a worker thread opens its own steps from the server's step source with `state.identity`, which is what selects `TICK_TIMES` (`wiring.py`: no identity means `DoorTimes()`, which retries for 30 seconds). `DoorSteps.run` sends the session headers only for `SESSION_STEP_NAMES` (263 D6, `wiring_steps.py`), so `session_report` goes without them, and a refused one writes no session row. It runs `SESSION_REPORT` with the session id and closes the steps
-  - [ ] `ToolPresence` gains the server's step source (required); `mcp/server.py` and the three tests that build one change mechanically
-- [ ] **6.2 The server** (`mcp/server.py`): `build_server` lists `report_state` after the `TOOLS` rows; `call_tool` checks its name before `_spec_named`, inside the same error handling. `TOOLS`' docstring (`mcp/tools.py`) says `report_state` is the one tool beside it. `INSTRUCTIONS` gains D7's paragraph word for word
-- [ ] **6.3 Tests** (`tests/mcp_server/test_report_state.py`, on the presence rig)
-  - [ ] Each row of D7's results table; a call before the first tick waits for it, and gives `no_session` with `NO_TICK_YET_REASON` when no tick ends within the wait (the wait set to a fraction of a second by the test); `idle` and a blank line are `rejected`
-  - [ ] `test_stdio_smoke.py` and `test_mcp_walkthrough_live.py`: the published tools are `OperationName` and `report_state`, nothing else (D7)
-  - [ ] `docs/mcp-server.md`: the tool, its results and the instructions' paragraph
-  - [ ] Success: checks pass
+- [x] **6.1 `mcp/session_tools.py`**
+  - [x] `REPORT_STATE_TOOL`, its request model (`state`: `working` or `waiting`; `line`: required, not blank) and its published tool definition
+  - [x] The call, with the results of D7's table: wait on `state.resolved` for at most `FIRST_TICK_WAIT_SECONDS` (10), held as a `ToolPresence` field so a test can set it short; read `session_id` and `member_id` on the event loop. With no member, the `no_session` reason is `off_reason`, else `last_error`, else `NO_TICK_YET_REASON` (a named constant saying the session's first tick has not finished), never null
+  - [x] Otherwise a worker thread opens its own steps from the server's step source with `state.identity`, which is what selects `TICK_TIMES` (`wiring.py`: no identity means `DoorTimes()`, which retries for 30 seconds). `DoorSteps.run` sends the session headers only for `SESSION_STEP_NAMES` (263 D6, `wiring_steps.py`), so `session_report` goes without them, and a refused one writes no session row. It runs `SESSION_REPORT` with the session id and closes the steps
+    - Decided: when the member is known but the step finds no live row (after a sleep), the reason is `last_error`, else `NO_LIVE_ROW_REASON`. The error for a hub that does not answer is `ReportNotSent`, raised by the tool with the original error's name in its text and the words to carry on.
+  - [x] `ToolPresence` gains the server's step source (required); `mcp/server.py` and the three tests that build one change mechanically
+- [x] **6.2 The server** (`mcp/server.py`): `build_server` lists `report_state` after the `TOOLS` rows; `call_tool` checks its name before `_spec_named`, inside the same error handling. `TOOLS`' docstring (`mcp/tools.py`) says `report_state` is the one tool beside it. `INSTRUCTIONS` gains D7's paragraph word for word
+- [x] **6.3 Tests** (`tests/mcp_server/test_report_state.py`, on the presence rig)
+  - [x] Each row of D7's results table; a call before the first tick waits for it, and gives `no_session` with `NO_TICK_YET_REASON` when no tick ends within the wait (the wait set to a fraction of a second by the test); `idle` and a blank line are `rejected`
+  - [x] `test_stdio_smoke.py` and `test_mcp_walkthrough_live.py`: the published tools are `OperationName` and `report_state`, nothing else (D7)
+  - [x] `docs/mcp-server.md`: the tool, its results and the instructions' paragraph
+  - [x] Success: checks pass
 
 **Commit**: `feat: add the report_state tool`
 
