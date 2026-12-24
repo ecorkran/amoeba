@@ -4,7 +4,7 @@ layer: project
 project: amoeba
 source: user/project-guides/000-concept.amoeba.md
 dateCreated: 20260620
-dateUpdated: 20261215
+dateUpdated: 20261224
 status: in_progress
 ---
 
@@ -16,6 +16,7 @@ status: in_progress
 
 Decisions that shape this plan, newest first:
 
+- **20261224, PM: 320 comes before 400, and 380 is finished before either.** Questions pile up across every project faster than he can read them; 380 gathers them in one list and only 320 makes them fewer.
 - **20261215, PM: 380 is next.** The hub (260) is finished.
 - **20261211, PM: the hub view (380) and the agent host (400) are added.** Squadron's `sq serve` agent commands were removed from Squadron the same day, and they are rebuilt here for any provider.
 - **20261201, PM: nothing waits on `agent-kit`.** The kit is building its review agent first, as a pattern, and a general kit may or may not follow. When Amoeba needs a part before something else provides it (a loop, a timer, a runner, memory), Amoeba builds it, as a module that can be lifted out or replaced if a better one appears.
@@ -34,7 +35,8 @@ Each step runs and is useful before the next one exists, and the order is set by
 
 1. The hub, so agents on every machine reach one Amoeba with one record of the PM's decisions (260). Built.
 2. The hub view, so the PM sees everything Amoeba knows in one place and can reach any agent (380). Next.
-3. The agent host, long-running agents on any provider (400), and the stand-in (320). Its first piece, the turn-end hook, was built 20261121 and stays in use.
+3. The stand-in (320), so fewer questions reach him. Its first piece, the turn-end hook, was built 20261121 and stays in use.
+4. The agent host, long-running agents on any provider (400).
 
 Initiatives 100 to 260 are built. They are not redone. Each new initiative says what it keeps, changes and deletes from them.
 
@@ -96,7 +98,7 @@ Initiatives 100 to 260 are built. They are not redone. Each new initiative says 
 
 - **320 depends on 220, 240 and 260,** all built. It carries its case record to every machine through the hub. It widens 140's question record into the case record, keeps 220's standing answers as the PM's instructions, keeps 220's pause entry, and deletes 140's answering pipeline.
 - **380 depends on 260 and 240.** It shows 260's directory and 240's messages and presence, and adds what a session reports about itself.
-- **400 depends on 380, 260 and 240.** Its agents report through 380's session report and are shown and messaged in 380's view. It overlaps 320 at the persistent agent, and its architecture settles the split.
+- **400 depends on 380, 260 and 240.** Its agents report through 380's session report and are shown and messaged in 380's view. It overlaps 320 at the persistent agent, and 320's architecture, written first, settles the split.
 
 ## External Dependencies
 
@@ -107,9 +109,9 @@ Initiatives 100 to 260 are built. They are not redone. Each new initiative says 
 
 ## Sequencing
 
-`260` is built. **`380` is next (PM, 20261215),** then `400`, which needs 380's session report.
+`260` is built. **`380` is being built and is finished first, then `320`, then `400` (PM, 20261224).** `400` needs 380's session report.
 
-`320` waits on nothing. Its order against 400 is the PM's to set; the two overlap at the persistent agent, and 400's architecture settles the split.
+`320` and `400` overlap at the persistent agent. `320`'s architecture, written first, settles the split.
 
 Within each initiative: architecture, then the slice plan, then slices. 320's first slice, the turn-end hook, was built ahead of its architecture on 20261121, and its architecture starts from what that hook did in use, including its misses.
 
