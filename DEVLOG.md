@@ -3,12 +3,17 @@ docType: devlog
 project: amoeba
 layer: project
 dateCreated: 20261009
-dateUpdated: 20261222
+dateUpdated: 20261224
 ---
 
 # Development Log
 
 ---
+
+## 20261224
+
+### Release 0.5.3
+Three fixes to the turn-end stand-in: named work survives a side question, later questions in one turn are judged too (up to five), and a skipped step stated as fact is judged while silence about one is not. Guide v0.22.34.
 
 ## 20261222
 

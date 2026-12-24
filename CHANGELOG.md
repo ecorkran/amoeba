@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-24
+
 ### Fixed
 
 - The turn-end stand-in also judges endings that say "needs you" or "I haven't run/resumed/started/committed" something, so a paused run or a skipped review stated as fact is no longer left to you. It no longer sends an agent back only because its report does not mention a thing.
