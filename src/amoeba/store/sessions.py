@@ -103,6 +103,39 @@ def live_sessions(
     return tuple(_session(row) for row in rows)
 
 
+def live_own_session(
+    transaction: Transaction, now: datetime, stale_seconds: float, session_id: str
+) -> Session | None:
+    """The acting machine's fresh session with this id (slice 381, D1)."""
+    return _live_one(
+        transaction,
+        sql_sessions.SELECT_LIVE_OWN_SESSION,
+        _oldest_live_heartbeat(now, stale_seconds),
+        session_id,
+    )
+
+
+def live_session_of_client(
+    transaction: Transaction, now: datetime, stale_seconds: float, client_process: int
+) -> Session | None:
+    """The acting machine's fresh session started by this client process, the newest
+    when there are two (slice 381, D2)."""
+    return _live_one(
+        transaction,
+        sql_sessions.SELECT_LIVE_SESSION_OF_CLIENT,
+        _oldest_live_heartbeat(now, stale_seconds),
+        client_process,
+    )
+
+
+def _live_one(
+    transaction: Transaction, statement: str, oldest: str, key: str | int
+) -> Session | None:
+    machine_id = transaction.acting("sessions").machine_id
+    row = transaction.execute(statement, (oldest, machine_id, key)).fetchone()
+    return None if row is None else _session(row)
+
+
 def session_machine_names(transaction: Transaction) -> dict[str, str]:
     """The name of the machine each session row belongs to, by session id."""
     return {

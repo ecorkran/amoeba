@@ -48,6 +48,19 @@ SELECT_LIVE_SESSIONS: Final = (
     f"SELECT {_SESSION_COLUMNS} FROM sessions WHERE {LIVE_SESSION} "
     "ORDER BY started_at, session_id"
 )
+#: One live session of one machine. Parameters: the oldest heartbeat, the machine, then
+#: the session's id.
+SELECT_LIVE_OWN_SESSION: Final = (
+    f"SELECT {_SESSION_COLUMNS} FROM sessions WHERE {LIVE_SESSION} "
+    "AND machine_id = ? AND session_id = ?"
+)
+#: The same by its client process. A client that restarts its server has two for a
+#: moment: the newest is the one that serves.
+SELECT_LIVE_SESSION_OF_CLIENT: Final = (
+    f"SELECT {_SESSION_COLUMNS} FROM sessions WHERE {LIVE_SESSION} "
+    "AND machine_id = ? AND client_process = ? "
+    "ORDER BY started_at DESC, session_id DESC LIMIT 1"
+)
 #: Each session's machine name, for the display (263 D12).
 SELECT_SESSION_MACHINES: Final = (
     "SELECT sessions.session_id, machines.name FROM sessions "

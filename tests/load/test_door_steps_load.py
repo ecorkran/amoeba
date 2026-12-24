@@ -225,6 +225,17 @@ def _step_documents() -> list[tuple[str, object]]:
                 "client_process": None,
             },
         ),
+        (
+            "session_report",
+            {
+                "session_id": "a" * 32,
+                "client_process": None,
+                "state": "working",
+                "line": "Reading the plan",
+                "hook_order": None,
+                "here": None,
+            },
+        ),
         ("session_end", {"session_id": "a" * 32}),
         ("wake_read", {"wake_id": WAKE_ID}),
         (

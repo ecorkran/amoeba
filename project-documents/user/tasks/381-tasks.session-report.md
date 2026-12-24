@@ -130,24 +130,25 @@ Code facts checked on 20261220 against `main` and the 380 task file. Source path
 
 ## 4. The step `session_report` (D1, D4, D5; effort 4)
 
-- [ ] **4.1 `operations/steps/models_report.py`**
-  - [ ] `REPORT_LINE_MAX_CHARS` (200) and `clean_line(text) -> str | None`: white space runs to one space, unprintable characters dropped, cut to 200 with `…`, empty to `None` (D1). The hook and the step both call it
-  - [ ] `SessionReportRequest`: `session_id: str | None`, `client_process: int | None` (a validator: exactly one is set), `state` (`SessionState`), `line`, `hook_order: int | None`, `here: HereCaller | HereNotAProject | None`. `hide_input_in_errors=True`, as `SaidRecordRequest`. `line` is cleaned by a validator
-  - [ ] `SessionReportOutcome` (D1's four words; `ReportOutcome` is taken by release reports); reply `outcome`
-  - [ ] `SESSION_REPORT = Step("session_report", ..., writes=True, keeps_result=False, needs_config=True)`: it reads `session_stale_seconds` for `LIVE_SESSION`
-- [ ] **4.2 `operations/steps/report.py`**
-  - [ ] Find the session among the acting machine's live rows: by `session_id`, or by `client_process` with the newest `started_at` when two match (D2). With none: a hook's report resolves `here` as `session_tick` resolves its own, `not_member` when the checkout is no member's, otherwise `no_session`; a tool's report is `no_session`
-  - [ ] A hook's report is `superseded` when its `hook_order` is not above `highest_hook_order` of the session (D4), or when it is `waiting` with no line and the session's newest report is `waiting` (D5). Otherwise `add_report` with source `hook`, or `agent` for a session id, and `recorded`
-  - [ ] Registered in `STEP_MODELS` (`operations/steps/models.py`), `STEP_FUNCTIONS` (`operations/steps/dispatch.py`), `STEP_CALLS` (`wire/protocol.py`) and `SESSION_CALLS` (`hub/call_sessions.py`); not in `WRITING_STEPS`. Pins: 22 steps in `tests/wire/test_protocol.py`; a document for it in `_step_documents()` of `tests/load/test_door_steps_load.py`, held to its bound
-- [ ] **4.3 Tests** (`tests/operations/test_report_step.py`, `tests/hub/test_report_door.py` on the two-machine fixture)
-  - [ ] `clean_line`: markup, line breaks and 5,000 characters give one line of 200 ending in `…` (Test Case); blank gives `None`
-  - [ ] By session id and by client process; two sessions in one checkout with different client processes: each report changes its own only (Test Case); the same client process on two machines: each goes to its own machine's session (Test Case); a session id of another machine: `no_session` (Test Case)
-  - [ ] Two live rows with one client process: the newer `started_at` gets it (Test Case: the client restarts its server)
-  - [ ] A hook report in a non-member checkout: `not_member`. A hook report whose `here` is not a member but whose client process matches a live session: `recorded` (Test Case: the agent changed directory)
-  - [ ] `hook_order` lower than the session's highest: `superseded` (Test Case: the dialog's late "waiting" child); a tool report with no `hook_order` is always added
-  - [ ] A hook `waiting` with no line after a `waiting` with a question: `superseded`, the question stays (Test Case); after a `working`: `recorded`
-  - [ ] Through the door: `session_report` refreshes the machine's row as a session call does (`SESSION_CALLS`)
-  - [ ] Success: checks pass
+- [x] **4.1 `operations/steps/models_report.py`**
+  - [x] `REPORT_LINE_MAX_CHARS` (200) and `clean_line(text) -> str | None`: white space runs to one space, unprintable characters dropped, cut to 200 with `…`, empty to `None` (D1). The hook and the step both call it
+  - [x] `SessionReportRequest`: `session_id: str | None`, `client_process: int | None` (a validator: exactly one is set), `state` (`SessionState`), `line`, `hook_order: int | None`, `here: HereCaller | HereNotAProject | None`. `hide_input_in_errors=True`, as `SaidRecordRequest`. `line` is cleaned by a validator
+    - Decided: the validator also requires `hook_order` and `here` with a client process and refuses them with a session id, so a report is always whole.
+  - [x] `SessionReportOutcome` (D1's four words; `ReportOutcome` is taken by release reports); reply `outcome`
+  - [x] `SESSION_REPORT = Step("session_report", ..., writes=True, keeps_result=False, needs_config=True)`: it reads `session_stale_seconds` for `LIVE_SESSION`
+- [x] **4.2 `operations/steps/report.py`**
+  - [x] Find the session among the acting machine's live rows: by `session_id`, or by `client_process` with the newest `started_at` when two match (D2). With none: a hook's report resolves `here` as `session_tick` resolves its own, `not_member` when the checkout is no member's, otherwise `no_session`; a tool's report is `no_session`
+  - [x] A hook's report is `superseded` when its `hook_order` is not above `highest_hook_order` of the session (D4), or when it is `waiting` with no line and the session's newest report is `waiting` (D5). Otherwise `add_report` with source `hook`, or `agent` for a session id, and `recorded`
+  - [x] Registered in `STEP_MODELS` (`operations/steps/models.py`), `STEP_FUNCTIONS` (`operations/steps/dispatch.py`), `STEP_CALLS` (`wire/protocol.py`) and `SESSION_CALLS` (`hub/call_sessions.py`); not in `WRITING_STEPS`. Pins: 22 steps in `tests/wire/test_protocol.py`; a document for it in `_step_documents()` of `tests/load/test_door_steps_load.py`, held to its bound
+- [x] **4.3 Tests** (`tests/operations/test_report_step.py`, `tests/hub/test_report_door.py` on the two-machine fixture)
+  - [x] `clean_line`: markup, line breaks and 5,000 characters give one line of 200 ending in `…` (Test Case); blank gives `None`
+  - [x] By session id and by client process; two sessions in one checkout with different client processes: each report changes its own only (Test Case); the same client process on two machines: each goes to its own machine's session (Test Case); a session id of another machine: `no_session` (Test Case)
+  - [x] Two live rows with one client process: the newer `started_at` gets it (Test Case: the client restarts its server)
+  - [x] A hook report in a non-member checkout: `not_member`. A hook report whose `here` is not a member but whose client process matches a live session: `recorded` (Test Case: the agent changed directory)
+  - [x] `hook_order` lower than the session's highest: `superseded` (Test Case: the dialog's late "waiting" child); a tool report with no `hook_order` is always added
+  - [x] A hook `waiting` with no line after a `waiting` with a question: `superseded`, the question stays (Test Case); after a `working`: `recorded`
+  - [x] Through the door: `session_report` refreshes the machine's row as a session call does (`SESSION_CALLS`)
+  - [x] Success: checks pass
 
 **Commit**: `feat: add the session_report step`
 

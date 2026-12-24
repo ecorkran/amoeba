@@ -21,6 +21,7 @@ from amoeba.operations.steps.pause import (
     question_replace_claim,
     question_wait,
 )
+from amoeba.operations.steps.report import session_report
 from amoeba.operations.steps.resume import resume_claim, resume_read, resume_record
 from amoeba.operations.steps.said import said_record
 from amoeba.operations.steps.session import session_end, session_tick
@@ -54,6 +55,7 @@ STEP_FUNCTIONS: Final[dict[str, StepFunction]] = {
     "claim_work": claim_work,
     "session_tick": session_tick,
     "session_end": session_end,
+    "session_report": session_report,
     "said_record": said_record,
     "view_code": view_code,
     "view_sign_out_all": view_sign_out_all,
