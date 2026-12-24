@@ -15,9 +15,7 @@ exit 1. CLI-only: no ``OperationName``, no tool, no ``-j``.
 from __future__ import annotations
 
 import argparse
-import json
 import os
-import secrets
 import subprocess
 import sys
 import time
@@ -25,19 +23,27 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any, Final, cast
+from typing import Any, Final
 
 from amoeba.amoeba_script import resolve_amoeba_script
 from amoeba.cli.day_log import append_day_line
 from amoeba.cli.help_format import add_command
+from amoeba.cli.hook_support import (
+    CHILD_LOG_DIR_NAME,
+    HOOK_EXIT_FAILED,
+    HOOK_EXIT_OK,
+    HookError,
+    child_logs,
+    logged_reason,
+    named_text,
+    read_hook_input,
+)
 from amoeba.config.home import AmoebaHomeError, logs_dir, state_layout
-from amoeba.operations.answering_run import STDERR_LOG_SUFFIX, STDOUT_LOG_SUFFIX
 from amoeba.operations.errors import stderr_text
 from amoeba.operations.here import CfRun, gather_caller
 from amoeba.operations.here_document import HereCaller, HereNotAProject
 from amoeba.operations.pm_requests import UserEntry, fresh_user_entries, newest_lines
 from amoeba.operations.processes import Spawner, start_child
-from amoeba.operations.resume import LOG_STAMP_FORMAT
 from amoeba.operations.said_models import (
     SAID_QUESTION_MAX_CHARS,
     SAID_TEXT_MAX_CHARS,
@@ -45,16 +51,15 @@ from amoeba.operations.said_models import (
 from amoeba.operations.stand_in import CHILD_ENV_VAR
 from amoeba.operations.steps.models import SAID_RECORD
 from amoeba.operations.steps.models_said import SaidEntry, SaidRecordRequest
-from amoeba.upstream.squadron.launch import LaunchError, LaunchLogs
+from amoeba.upstream.squadron.launch import LaunchError
 from amoeba.wire.times import TICK_TIMES
-from amoeba.wiring import OPERATIONAL_ERRORS, load_config
+from amoeba.wiring import load_config
 from amoeba.wiring_door import steps_for
 from amoeba.wiring_steps import LastReply
 
 RECORD_SAID_COMMAND: Final = "record-said"
 #: The day log of failures, which ``amoeba status`` warns about.
 SAID_LOG_NAME: Final = "said"
-CHILD_LOG_DIR_NAME: Final = "children"
 
 #: How often the child looks at the transcript, and for how long: Claude Code writes
 #: the entry shortly after the hook starts.
@@ -62,9 +67,6 @@ ENTRY_POLL_SECONDS: Final = 0.2
 ENTRY_WAIT_SECONDS: Final = 10.0
 #: An entry written longer than this before the child started is not sent by it.
 FRESH_SECONDS: Final = 10.0
-
-EXIT_OK: Final = 0
-EXIT_FAILED: Final = 1
 
 
 def _utc_now() -> datetime:
@@ -80,11 +82,6 @@ class Waiting:
     clock: Callable[[], datetime] = _utc_now
     monotonic: Callable[[], float] = time.monotonic
     sleep: Callable[[float], None] = time.sleep
-
-
-class RecordSaidInputError(Exception):
-    """The hook's input or a transcript entry cannot be used; the message never
-    quotes it."""
 
 
 def register_record_said(commands: Any) -> argparse.ArgumentParser:
@@ -113,19 +110,17 @@ def run_record_said(
     """The hook when no ``session`` is given, otherwise the child it started. Returns
     the process exit code: 0 after any failure that could be logged."""
     if os.environ.get(CHILD_ENV_VAR):
-        return EXIT_OK  # the stand-in's own model call: nothing of the user's
+        return HOOK_EXIT_OK  # the stand-in's own model call: nothing of the user's
     noted = session
     try:
         try:
             if session is None:
-                hook_input = _hook_input()
-                noted = _named(hook_input, "session_id")
+                hook_input = read_hook_input()
+                noted = named_text(hook_input, "session_id")
                 _start(hook_input, noted, spawner)
             else:
                 if transcript is None or directory is None:
-                    raise RecordSaidInputError(
-                        "--session needs --transcript and --directory"
-                    )
+                    raise HookError("--session needs --transcript and --directory")
                 _record(session, Path(transcript), directory, cf_run, waiting)
         except AmoebaHomeError:
             raise  # no state home: there is no log to write to
@@ -135,48 +130,24 @@ def run_record_said(
             # words, so only its class name is written.
             append_day_line(
                 SAID_LOG_NAME,
-                {"session": noted, "reason": _reason(error)},
+                {"session": noted, "reason": logged_reason(error)},
                 waiting.clock(),
             )
     except (AmoebaHomeError, OSError) as error:
         sys.stderr.write(f"amoeba {RECORD_SAID_COMMAND}: {stderr_text(error)}\n")
-        return EXIT_FAILED
-    return EXIT_OK
-
-
-def _reason(error: Exception) -> str:
-    if isinstance(error, (*OPERATIONAL_ERRORS, RecordSaidInputError)):
-        return stderr_text(error)
-    return type(error).__name__
+        return HOOK_EXIT_FAILED
+    return HOOK_EXIT_OK
 
 
 # --- the hook ---------------------------------------------------------------------
 
 
-def _hook_input() -> dict[str, Any]:
-    try:
-        value = json.loads(sys.stdin.read())
-    except ValueError as error:
-        raise RecordSaidInputError("the hook's input is not JSON") from error
-    if not isinstance(value, dict):
-        raise RecordSaidInputError("the hook's input is not a JSON object")
-    return cast("dict[str, Any]", value)
-
-
-def _named(hook_input: dict[str, Any], key: str) -> str:
-    value = hook_input.get(key)
-    if not isinstance(value, str) or not value:
-        raise RecordSaidInputError(f"the hook's input has no {key}")
-    return value
-
-
 def _start(hook_input: dict[str, Any], session: str, spawner: Spawner) -> None:
     """Start the child, detached. The prompt's text is not passed on."""
-    transcript = _named(hook_input, "transcript_path")
-    directory = _named(hook_input, "cwd")
+    transcript = named_text(hook_input, "transcript_path")
+    directory = named_text(hook_input, "cwd")
     script = resolve_amoeba_script()
     logs = logs_dir() / SAID_LOG_NAME / CHILD_LOG_DIR_NAME
-    stem = f"{_utc_now():{LOG_STAMP_FORMAT}}-{secrets.token_hex(4)}"
     started = spawner(
         [
             str(script),
@@ -186,13 +157,10 @@ def _start(hook_input: dict[str, Any], session: str, spawner: Spawner) -> None:
             f"--directory={directory}",
         ],
         Path(directory),
-        LaunchLogs(
-            stdout=logs / f"{stem}{STDOUT_LOG_SUFFIX}",
-            stderr=logs / f"{stem}{STDERR_LOG_SUFFIX}",
-        ),
+        child_logs(logs, _utc_now()),
     )
     if isinstance(started, LaunchError):
-        raise RecordSaidInputError(f"the child did not start: {started.detail}")
+        raise HookError(f"the child did not start: {started.detail}")
 
 
 # --- the child --------------------------------------------------------------------
@@ -226,7 +194,7 @@ def _record(
         waiting.sleep(waiting.poll_seconds)
     # Said once, after the whole wait: the readable entries are recorded first.
     if unreadable:
-        raise RecordSaidInputError(
+        raise HookError(
             "a message of the user's could not be read: no uuid or no timestamp"
         )
 

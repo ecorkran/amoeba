@@ -20,8 +20,13 @@ _DAY_FORMAT: Final = "%Y-%m-%d"
 _SUFFIX: Final = ".jsonl"
 
 
+def day_name(when: datetime) -> str:
+    """The name of ``when``'s day, which a log's files and directories are named by."""
+    return f"{when:{_DAY_FORMAT}}"
+
+
 def _day_file_name(when: datetime) -> str:
-    return f"{when:{_DAY_FORMAT}}{_SUFFIX}"
+    return f"{day_name(when)}{_SUFFIX}"
 
 
 def append_day_line(log_name: str, record: dict[str, Any], now: datetime) -> None:

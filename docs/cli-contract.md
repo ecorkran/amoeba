@@ -61,8 +61,8 @@ stay snake_case (`handle_pause`, `mark_read`), and so does the `operation` in JS
 `amoeba <command> [options]` and the command's arguments, `<required>` or
 `[optional]`), the description, `Arguments:` when the command takes any, `Options:`
 with `-h, --help` last, and, for `amoeba` and `amoeba hub`, `Commands:`. The internal
-commands `wake-run`, `resume-run`, `stand-in` and `record-said` are not listed there
-but answer `--help`. A usage error prints the `Usage:` line and exits 2.
+commands `wake-run`, `resume-run`, `stand-in`, `record-said` and `report-turn` are not
+listed there but answer `--help`. A usage error prints the `Usage:` line and exits 2.
 
 `amoeba --version` (or `-v`) prints the installed `amoeba-ai` version, read from the
 package metadata, and exits 0. On a machine joined to a hub it then asks the hub, once,
@@ -532,6 +532,35 @@ the user's words; day files older than 30 days are deleted at the next write. Th
 child's stdout and stderr are under `logs/said/children/`. Exit codes: 0, including
 after a failure it could log; 1 when the failure could not be logged, with one line on
 stderr. It is a CLI command only: no MCP tool, and it takes no `-j`.
+
+## `amoeba report-turn`
+
+Internal (slice 381): Claude Code runs it from hooks, so that `amoeba list sessions`
+shows what each session is doing. It takes the hook's JSON on stdin and works out a
+state and, for some events, a line:
+
+| Event | State | Line |
+|---|---|---|
+| `UserPromptSubmit` | `working` | none |
+| `PreToolUse`, `AskUserQuestion` | `waiting` | the dialog's first question |
+| `PostToolUse`, `AskUserQuestion` | `working` | `Answered: ` and that question |
+| `Notification`, `permission_prompt` | `waiting` | none |
+| `StopFailure` | `idle` | `The turn ended on an API error` |
+
+Any other event reports nothing. It then starts a detached child (the same command with
+`--send`) and exits, because the hook must not wait for the hub. The child gets the
+report in the environment variable `AMOEBA_REPORT_TURN`, never on its command line. It
+sends the report once, and while the hub knows no such session it tries again after 1,
+2, 4 and 8 seconds. In a repo that is not a member it stops and says nothing.
+
+It prints nothing on either half, and does nothing in the stand-in's own model call. A
+report that was not recorded is one line in `<state home>/logs/report/<UTC day>.jsonl`:
+`at`, `session` (Claude Code's id), `outcome` (`no_session` or `failed`) and `reason`,
+which never holds the report's line. Day files older than 30 days are deleted at the
+next write. The child's stdout and stderr are under `logs/report/children/<UTC day>/`.
+Exit codes: 0, including after a failure it could log; 1 when the failure could not be
+logged, with one line on stderr. It is a CLI command only: no MCP tool, and it takes no
+`-j`.
 
 ## `amoeba said [NUMBER] [--session ID]`
 

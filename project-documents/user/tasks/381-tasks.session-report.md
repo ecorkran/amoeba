@@ -193,25 +193,28 @@ Code facts checked on 20261220 against `main` and the 380 task file. Source path
 
 ## 7. `amoeba report-turn` (D2, D3, D5; effort 4)
 
-- [ ] **7.1 `cli/report_turn_command.py`, the hook**
-  - [ ] `REPORT_TURN_COMMAND` (`report-turn`). `register_report_turn` (`listed=False`, `cli_only=REPORT_TURN_COMMAND`, `--send`), called from `cli/parser.py`, dispatched in `cli/main.py`, in `CLI_ONLY_COMMANDS`. With `AMOEBA_STAND_IN_CHILD` set: exit 0, nothing else
-  - [ ] `hook_order = time.monotonic_ns()` first (D4). Read stdin and map the event to state and line by D5's table, as a table in code. Input that is not JSON, or an event or notification type D5 does not name, reports nothing; a question that is missing or not text gives the state with no line (D5)
-  - [ ] `find_client_process`; on a miss, a log line `no_session` with the reason and no child
-  - [ ] `start_report_child(report, cwd, spawner)`: sets `REPORT_ENV_VAR` (`AMOEBA_REPORT_TURN`) in its own environment to the JSON of state, line, client process, `hook_order` and Claude Code's `session_id`, then starts `amoeba report-turn --send` with `start_child`. It passes the line through `clean_line` first, so every line, the stand-in's included, is cleaned and cut before it goes into the variable (D3). The stand-in (section 10) calls the same function
-  - [ ] Child logs: `<logs>/report/children/<day>/<stem>.stdout.log` and `.stderr.log`. Section 8 bounds them
-  - [ ] Exit codes and the failure log `<logs>/report/<day>.jsonl` as D3 says, built as `run_record_said`'s are
-- [ ] **7.2 The child** (`--send`)
-  - [ ] Reads `REPORT_ENV_VAR`, gathers `here` from its working directory with `gather_caller`, and sends `SESSION_REPORT` through `steps_for(..., TICK_TIMES)`, opening the steps for each attempt
-  - [ ] Retries, stops and log lines per reply as D3 says; the waits are `HOOK_RETRY_SECONDS` (`RETRY_SECONDS` is taken in `wire/times.py`), with an injectable sleep. Every exception is caught
-- [ ] **7.3 Tests** (`tests/cli/test_report_turn.py`, with a fake spawner and a fake `ps` runner; door tests on the in-process hub)
-  - [ ] Each fixture of 1.1 gives D5's state and line; `notification_idle_prompt.json` reports nothing (Test Case); a dialog question of 5 MB: the child starts and the line is 200 characters (Test Case); `pre_tool_use_ask.json` with the question removed, and with a number in its place: `waiting` with no line
-  - [ ] With `AMOEBA_STAND_IN_CHILD` set nothing is started (Test Case: the stand-in's own model session)
-  - [ ] The spawned argv holds no line; after a hub refusal and after a child whose send raises an unexpected error, no file under `<logs>` holds the line (Test Case)
-  - [ ] First prompt before the first tick: `no_session`, then `recorded` on a later try (Test Case). Non-member repo: one attempt, no log line (Test Case). A member's repo with no session: `no_session` logged
-  - [ ] A hub address that accepts connections and never answers: the hook process exits within a second; the child gives up within `TICK_TIMES` (Test Case)
-  - [ ] Hub stopped: the hook exits 0 at once; the child logs `failed`
-  - [ ] `docs/cli-contract.md`: `report-turn` as internal, its exit codes and its log
-  - [ ] Success: checks pass
+- [x] **7.1 `cli/report_turn_command.py`, the hook**
+  - [x] `REPORT_TURN_COMMAND` (`report-turn`). `register_report_turn` (`listed=False`, `cli_only=REPORT_TURN_COMMAND`, `--send`), called from `cli/parser.py`, dispatched in `cli/main.py`, in `CLI_ONLY_COMMANDS`. With `AMOEBA_STAND_IN_CHILD` set: exit 0, nothing else
+  - [x] `hook_order = time.monotonic_ns()` first (D4). Read stdin and map the event to state and line by D5's table, as a table in code. Input that is not JSON, or an event or notification type D5 does not name, reports nothing; a question that is missing or not text gives the state with no line (D5)
+  - [x] `find_client_process`; on a miss, a log line `no_session` with the reason and no child
+  - [x] `start_report_child(report, cwd, spawner)`: sets `REPORT_ENV_VAR` (`AMOEBA_REPORT_TURN`) in its own environment to the JSON of state, line, client process, `hook_order` and Claude Code's `session_id`, then starts `amoeba report-turn --send` with `start_child`. It passes the line through `clean_line` first, so every line, the stand-in's included, is cleaned and cut before it goes into the variable (D3). The stand-in (section 10) calls the same function
+  - [x] Child logs: `<logs>/report/children/<day>/<stem>.stdout.log` and `.stderr.log`. Section 8 bounds them
+  - [x] Exit codes and the failure log `<logs>/report/<day>.jsonl` as D3 says, built as `run_record_said`'s are
+    - Decided: what the two quiet hooks share (input, log paths, the logged reason, exit codes) is in `cli/hook_support.py`, and `record-said` uses it. D5's table is `cli/turn_events.py`.
+    - Decided: input that is not JSON starts nothing and leaves one `failed` line; an event or type D5 does not name leaves none.
+    - Decided: the variable is taken out of the hook's environment after the spawn, and the child removes it from its own, so `cf` is never given the line.
+- [x] **7.2 The child** (`--send`)
+  - [x] Reads `REPORT_ENV_VAR`, gathers `here` from its working directory with `gather_caller`, and sends `SESSION_REPORT` through `steps_for(..., TICK_TIMES)`, opening the steps for each attempt
+  - [x] Retries, stops and log lines per reply as D3 says; the waits are `HOOK_RETRY_SECONDS` (`RETRY_SECONDS` is taken in `wire/times.py`), with an injectable sleep. Every exception is caught
+- [x] **7.3 Tests** (`tests/cli/test_report_turn.py`, with a fake spawner and a fake `ps` runner; door tests on the in-process hub)
+  - [x] Each fixture of 1.1 gives D5's state and line; `notification_idle_prompt.json` reports nothing (Test Case); a dialog question of 5 MB: the child starts and the line is 200 characters (Test Case); `pre_tool_use_ask.json` with the question removed, and with a number in its place: `waiting` with no line
+  - [x] With `AMOEBA_STAND_IN_CHILD` set nothing is started (Test Case: the stand-in's own model session)
+  - [x] The spawned argv holds no line; after a hub refusal and after a child whose send raises an unexpected error, no file under `<logs>` holds the line (Test Case)
+  - [x] First prompt before the first tick: `no_session`, then `recorded` on a later try (Test Case). Non-member repo: one attempt, no log line (Test Case). A member's repo with no session: `no_session` logged
+  - [x] A hub address that accepts connections and never answers: the hook process exits within a second; the child gives up within `TICK_TIMES` (Test Case)
+  - [x] Hub stopped: the hook exits 0 at once; the child logs `failed`
+  - [x] `docs/cli-contract.md`: `report-turn` as internal, its exit codes and its log
+  - [x] Success: checks pass
 
 **Commit**: `feat: add the report-turn hook`
 
