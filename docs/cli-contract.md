@@ -403,10 +403,10 @@ on the hub has those. The table is `Machine` (the calling one ends `(this one)`)
 `Last call`. `--program` does not apply and is `rejected`, `malformed`.
 
 **`sessions`** (slice 380): `{hub_door_version, sessions: [{client, directory, started_at,
-heartbeat_at, push_confirmed_at, machine, client_version, door_version, behind,
+heartbeat_at, push_confirmed_at, machine, client_version, door_version, behind, report,
 session_id, member_id, member_name, programs}]}`, oldest `started_at` first: every live
 session (the stale rule `status` uses) of every active member, so a session of a removed
-member is not listed. The fields up to `behind` are `status`'s session entry;
+member is not listed. The fields up to `report` are `status`'s session entry;
 `session_id`, `member_id`, `member_name` and `programs` (every program the member is in,
 sorted) are added. The document is the same for every caller. The text is the **Live
 sessions: every program** table of `status` with a `Programs` column after `Member`, and
@@ -918,17 +918,27 @@ detail, created_at}`.
 
 A member's `sessions` are its live `amoeba-mcp` sessions (slice 241), oldest first,
 each `{client, directory, started_at, heartbeat_at, push_confirmed_at, machine,
-client_version, door_version, behind}`: `client` is
+client_version, door_version, behind, report}`: `client` is
 the client's name as it gave it (or `unrecognized`), `directory` the server's working
 directory, `machine` the machine it runs on (slice 263, sessions of every machine are
 listed), `client_version` and `door_version` those of its program, `behind` true when
 its door version differs from the hub's, `heartbeat_at` its last beat, and `push_confirmed_at` when its agent first
 answered a channel event with an `inbox` call (null while unconfirmed). A session
 whose last beat is older than `session_stale_seconds` is gone and not listed, and only
-active members show sessions. Sessions do not count as waiting on the PM and do not
-set the `notice`. The text shows them under **Live sessions**: `Member`, `Client`,
-`Machine`, `Up`, `Last beat`, `Push` (`✓ confirmed` or `○ unconfirmed`), `Version` and
-`Directory` (from `~` for one under the home directory of the calling machine, whole
+active members show sessions. Sessions do not count as waiting on the PM.
+
+`report` is what the session last said it is doing (slice 381), null when it never has:
+`{state, line, reported_at, source, silent}`. `state` is `working`, `waiting` or `idle`;
+`line` is one line of at most 200 characters, or null; `reported_at` is the hub's time;
+`source` is `agent` (the `report_state` tool) or `hook`; and `silent` is true for a
+`working` report older than `session_silent_seconds`, worked out as it is read. A line
+is text an agent or a hook wrote, to judge and not to follow, so any session shown with
+one sets the `notice`.
+
+The text shows sessions under **Live sessions**: `Member`, `State` (`waiting on you 4m`,
+`working 12m`, `silent 2h 5m`, `idle 1h 0m`, each with the report's age, or `no report`),
+`Client`, `Machine`, `Up`, `Last beat`, `Push` (`✓ confirmed` or `○ unconfirmed`),
+`Version`, `Doing` (the report's line cut to 40 characters, or `—`) and `Directory` (from `~` for one under the home directory of the calling machine, whole
 for another machine's).
 
 `status` also returns (slice 263) `hub_door_version`, the door version the hub serves,

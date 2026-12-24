@@ -18,11 +18,14 @@ from amoeba.operations.list_sessions import SessionRow, SessionsView, list_sessi
 from amoeba.operations.list_view import ListRequest, ListSubject, list_view
 from amoeba.operations.reject_codes import RejectCode
 from amoeba.operations.served import result_document
+from amoeba.operations.session_report_view import ReportView
 from amoeba.operations.status_models import StatusResult
 from amoeba.store.models import Session
 from amoeba.store.programs import remove_member
+from amoeba.store.session_reports import add_report
 from amoeba.store.sessions import upsert_session
 from amoeba.store.store import Store
+from amoeba.store.vocabulary import ReportSource, SessionState
 from amoeba.wire.times import DOOR_VERSION
 
 CONFIG = user_config()
@@ -98,9 +101,37 @@ def test_rows_are_oldest_first_with_every_field(store: Store) -> None:
         member_id=CORE,
         member_name=NAMES[CORE],
         programs=(TRADING,),
+        report=None,
     )
+    assert newer.report is None
     assert newer.push_confirmed_at is None
     assert newer.behind is False
+
+
+def test_a_row_carries_its_newest_report_and_the_silent_limit(store: Store) -> None:
+    session = _session("one", CORE, started=200)
+    _put(store, session)
+    reported_at = NOW - timedelta(seconds=CONFIG.session_silent_seconds + 1)
+    with store.write() as transaction:
+        add_report(
+            transaction,
+            session,
+            state=SessionState.WORKING,
+            line="Reading the plan",
+            source=ReportSource.AGENT,
+            hook_order=None,
+            now=reported_at,
+        )
+
+    (row,) = _list(store).sessions
+
+    assert row.report == ReportView(
+        state=SessionState.WORKING,
+        line="Reading the plan",
+        reported_at=reported_at,
+        source=ReportSource.AGENT,
+        silent=True,
+    )
 
 
 def test_a_member_in_two_programs_lists_both(store: Store) -> None:

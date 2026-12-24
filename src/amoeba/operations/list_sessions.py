@@ -17,6 +17,7 @@ from amoeba.operations.status_models import SessionEntry
 from amoeba.operations.status_sessions import session_entry
 from amoeba.store.memberships import programs_of
 from amoeba.store.programs import get_member
+from amoeba.store.session_reports import newest_reports
 from amoeba.store.sessions import live_sessions, session_machine_names
 from amoeba.store.store import Store
 
@@ -54,16 +55,23 @@ def list_sessions(
     Raises:
         StoreError: The store cannot be used.
     """
+    now = clock()
     with store.read() as transaction:
-        sessions = live_sessions(transaction, clock(), config.session_stale_seconds)
+        sessions = live_sessions(transaction, now, config.session_stale_seconds)
         machines = session_machine_names(transaction)
+        reports = newest_reports(transaction, (each.session_id for each in sessions))
         rows: list[SessionRow] = []
         for session in sessions:
             member = get_member(transaction, session.member_id)
             if member is None:
                 continue
             entry = session_entry(
-                session, machines[session.session_id], hub_door_version
+                session,
+                machines[session.session_id],
+                hub_door_version,
+                reports.get(session.session_id),
+                now=now,
+                silent_seconds=config.session_silent_seconds,
             )
             rows.append(
                 SessionRow(

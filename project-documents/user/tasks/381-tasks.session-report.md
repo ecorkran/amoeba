@@ -154,21 +154,23 @@ Code facts checked on 20261220 against `main` and the 380 task file. Source path
 
 ## 5. The config key, the view, `status` and the door version (D8, D10, API Contracts; effort 3)
 
-- [ ] **5.1 `session_silent_seconds`**: `config/user_config.py`, a required whole number from 60 to 604800 (named constants); `config/starter_config.yaml` 3600. `docs/config-contract.md` (Keys row and Example). `tests/user_configs.py`, `TOP_LEVEL_KEYS` in `tests/config/test_user_config.py`, and the config of `tests/mcp_server/presence_rig.py`
-- [ ] **5.2 `operations/session_report_view.py`**: `ReportView` (`state`, `line`, `reported_at`, `source`, `silent`) and `report_view(report, now, silent_seconds) -> ReportView`; `silent` only for `working` older than the limit (D8)
-- [ ] **5.3 `status`**
-  - [ ] `SessionEntry` gains `report: ReportView | None`. `read_member_sessions` reads `newest_reports` in its one read transaction and takes the silent limit; `status.py` passes `config.session_silent_seconds`. 380's `list_sessions` gets it through the shared `session_entry`
-  - [ ] `notice=QUOTED_DATA_NOTICE` also when any session shown has a line (API Contracts)
-  - [ ] `tests/test_json_unchanged_269.py`: the expected document gains `report: null` on each session; the captured files are not edited
-  - [ ] `cli/render/sessions.py`: `State` after the member's cells and `Doing` before `Directory`, as the API Contracts table; `Doing` cut to 40 characters with `…`, or `—`. The module docstring's "they set no notice" sentence goes. 380's `list sessions` renderer shares the cells
-- [ ] **5.4 `DOOR_VERSION` 8** (`wire/times.py`). Pins: `tests/wire/test_times.py`; any test pinning 7
-- [ ] **5.5 Tests**
-  - [ ] Each of the five states in text and `-j` (`tests/cli/render/test_status_sessions.py`); a `working` report past the limit is `silent`, a `waiting` of the same age stays `waiting` (Test Case); a line holding markup is printed as text
-  - [ ] `list sessions` in text and `-j` (`tests/cli/test_list_cli.py`, `tests/operations/test_list_sessions.py`): each row carries `report` with the same value `status` gives, the State and Doing columns, and `report: null` for a session that never reported
-  - [ ] A session that sleeps past `session_stale_seconds` and ticks again is listed with its last report (Test Case)
-  - [ ] 59, 604801, `"3600"` and 1.5 are refused naming the key; `status` with the key missing names it; `amoeba init` on a machine with no hub and `amoeba hub init` add it, beside the `said_keep_days` tests; `scripts/update_live.py`'s `add_missing_keys` adds it (Test Case)
-  - [ ] `docs/cli-contract.md`: the `report` key and the two columns in `status` and `list sessions`; `test_contract_docs.py` names each field and the key
-  - [ ] Success: checks pass
+- [x] **5.1 `session_silent_seconds`**: `config/user_config.py`, a required whole number from 60 to 604800 (named constants); `config/starter_config.yaml` 3600. `docs/config-contract.md` (Keys row and Example). `tests/user_configs.py`, `TOP_LEVEL_KEYS` in `tests/config/test_user_config.py`, and the config of `tests/mcp_server/presence_rig.py`
+  - `presence_rig.py` builds its config from `user_config()`, so it needed no change.
+- [x] **5.2 `operations/session_report_view.py`**: `ReportView` (`state`, `line`, `reported_at`, `source`, `silent`) and `report_view(report, now, silent_seconds) -> ReportView`; `silent` only for `working` older than the limit (D8)
+- [x] **5.3 `status`**
+  - [x] `SessionEntry` gains `report: ReportView | None`. `read_member_sessions` reads `newest_reports` in its one read transaction and takes the silent limit; `status.py` passes `config.session_silent_seconds`. 380's `list_sessions` gets it through the shared `session_entry`
+  - [x] `notice=QUOTED_DATA_NOTICE` also when any session shown has a line (API Contracts)
+  - [x] `tests/test_json_unchanged_269.py`: the expected document gains `report: null` on each session; the captured files are not edited
+  - [x] `cli/render/sessions.py`: `State` after the member's cells and `Doing` before `Directory`, as the API Contracts table; `Doing` cut to 40 characters with `…`, or `—`. The module docstring's "they set no notice" sentence goes. 380's `list sessions` renderer shares the cells
+    - Decided: ages use `how_long`, as every other age in `status` does (`<1m`, `2h 5m`); the design's sample states are changed to match. `report` is a required field, so `page/fixtures/full.json` gains `report: null` now; 11.2 gives it the five states.
+- [x] **5.4 `DOOR_VERSION` 8** (`wire/times.py`). Pins: `tests/wire/test_times.py`; any test pinning 7
+- [x] **5.5 Tests**
+  - [x] Each of the five states in text and `-j` (`tests/cli/render/test_status_sessions.py`); a `working` report past the limit is `silent`, a `waiting` of the same age stays `waiting` (Test Case); a line holding markup is printed as text
+  - [x] `list sessions` in text and `-j` (`tests/cli/test_list_cli.py`, `tests/operations/test_list_sessions.py`): each row carries `report` with the same value `status` gives, the State and Doing columns, and `report: null` for a session that never reported
+  - [x] A session that sleeps past `session_stale_seconds` and ticks again is listed with its last report (Test Case)
+  - [x] 59, 604801, `"3600"` and 1.5 are refused naming the key; `status` with the key missing names it; `amoeba init` on a machine with no hub and `amoeba hub init` add it, beside the `said_keep_days` tests; `scripts/update_live.py`'s `add_missing_keys` adds it (Test Case)
+  - [x] `docs/cli-contract.md`: the `report` key and the two columns in `status` and `list sessions`; `test_contract_docs.py` names each field and the key
+  - [x] Success: checks pass
 
 **Commit**: `feat: show each session's report in status and list sessions`
 

@@ -239,14 +239,19 @@ def status(
     waiting = waiting_entries(open_rows, standing, machines, calling_machine)
     messages = read_member_messages(store, members, clock())
     sessions = read_member_sessions(
-        store, members, clock(), config.session_stale_seconds, door_version
+        store,
+        members,
+        clock(),
+        stale_seconds=config.session_stale_seconds,
+        silent_seconds=config.session_silent_seconds,
+        hub_door_version=door_version,
     )
     wakes = read_member_wakes(store, members, clock(), config, door_version)
     return StatusResult(
         outcome=StatusOutcome.LISTED,
         here=here_entry(store, here),
         notice=QUOTED_DATA_NOTICE
-        if _shows_others_text(messages, member_runs, waiting)
+        if _shows_others_text(messages, member_runs, waiting, sessions)
         else None,
         programs=tuple(
             _program_status(
@@ -267,12 +272,20 @@ def _shows_others_text(
     messages: dict[str, MemberMessages],
     runs: list[MemberRun],
     waiting: list[MemberWaiting],
+    sessions: dict[str, tuple[SessionEntry, ...]],
 ) -> bool:
     """Whether any entry shown came from another agent: a request, a rejected call,
-    a held run, or a waiting entry whose reason is its request's (242 D9)."""
+    a held run, a waiting entry whose reason is its request's (242 D9), or a session
+    whose report has a line (381)."""
     if any(item.requests or item.rejected_calls for item in messages.values()):
         return True
     if any(item.entry.pause is PauseClass.WAITING_ON_REQUEST for item in runs):
+        return True
+    if any(
+        entry.report is not None and entry.report.line is not None
+        for entries in sessions.values()
+        for entry in entries
+    ):
         return True
     return any(item.entry.request_id is not None for item in waiting)
 

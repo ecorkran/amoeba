@@ -4,17 +4,25 @@ from __future__ import annotations
 
 import json
 from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 from cf_fixtures import OUTSIDE_ANY_PROJECT
 from fake_sq import FakeListing, recorded_listing, recorded_warning
+from store_open import open_local_store
+from user_configs import example_config_text
 
-from amoeba.cli.exit_codes import EXIT_OK, EXIT_USAGE
+from amoeba.cli.exit_codes import EXIT_ERROR, EXIT_OK, EXIT_USAGE
 from amoeba.cli.main import main
 from amoeba.cli.render.registry import NO_PROGRAMS
-from amoeba.cli.render.sessions import NO_LIVE_SESSIONS
+from amoeba.cli.render.sessions import NO_LIVE_SESSIONS, NO_REPORT
+from amoeba.config.home import store_path
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
+from amoeba.store.models import Session
+from amoeba.store.session_reports import add_report
+from amoeba.store.sessions import upsert_session
+from amoeba.store.vocabulary import ReportSource, SessionState
 from amoeba.wire.times import DOOR_VERSION
 from cli.cli_support import (
     PROJECT_ID,
@@ -357,6 +365,73 @@ def test_list_sessions_with_none_says_so_and_json_is_the_view(tmp_path: Path) ->
         "hub_door_version": DOOR_VERSION,
         "sessions": [],
     }
+
+
+def _seed_two_sessions() -> None:
+    """Two live sessions of the one member; only the older one has reported."""
+    now = datetime.now(UTC)
+    member = registered_member_id()
+    with open_local_store(store_path()) as store, store.write() as transaction:
+        for number, name in enumerate(("reported", "quiet")):
+            session = Session(
+                session_id=name,
+                member_id=member,
+                client="claude-code",
+                directory=f"/work/{name}",
+                started_at=now + timedelta(milliseconds=number),
+                heartbeat_at=now,
+                push_confirmed_at=None,
+                client_version="9.9.9",
+                door_version=DOOR_VERSION,
+            )
+            upsert_session(transaction, session)
+            if name == "reported":
+                add_report(
+                    transaction,
+                    session,
+                    state=SessionState.WAITING,
+                    line="Merge now, or hold it?",
+                    source=ReportSource.HOOK,
+                    hook_order=1,
+                    now=now,
+                )
+
+
+def test_list_sessions_and_status_show_the_same_report(tmp_path: Path) -> None:
+    _registered(tmp_path)
+    _seed_two_sessions()
+
+    text = run_amoeba(tmp_path, "list", "sessions").stdout
+    rows = result_of(run_amoeba(tmp_path, "list", "sessions", as_json=True))["sessions"]
+    status = result_of(run_amoeba(tmp_path, "status", as_json=True))
+
+    (member,) = status["programs"][0]["members"]
+    reports = [row["report"] for row in rows]
+    assert reports == [session["report"] for session in member["sessions"]]
+    assert reports[0]["state"] == "waiting"
+    assert reports[0]["line"] == "Merge now, or hold it?"
+    assert reports[0]["silent"] is False
+    assert reports[1] is None
+    _title, header, _rule, reported, quiet, *_ = text.splitlines()
+    assert "State" in header and "Doing" in header
+    assert "waiting on you <1m" in reported and "Merge now, or hold it?" in reported
+    assert NO_REPORT in quiet
+
+
+def test_status_without_the_silent_limit_names_the_key(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    kept = [
+        line
+        for line in example_config_text().splitlines()
+        if not line.startswith("session_silent_seconds")
+    ]
+    write_config("\n".join(kept) + "\n")
+
+    code = main(["status"])
+
+    assert code == EXIT_ERROR
+    assert "session_silent_seconds" in capsys.readouterr().err
 
 
 def test_list_sessions_takes_no_program(tmp_path: Path) -> None:

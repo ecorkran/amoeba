@@ -61,6 +61,7 @@ def _session(*, door: int = HUB, behind: bool = False) -> SessionEntry:
         started_at=NOW - timedelta(hours=1),
         heartbeat_at=NOW - timedelta(minutes=1),
         push_confirmed_at=None,
+        report=None,
     )
 
 

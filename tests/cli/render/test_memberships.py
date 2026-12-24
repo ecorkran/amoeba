@@ -141,6 +141,7 @@ def _shared_member() -> MemberStatus:
         client_version="0.2.14",
         door_version=6,
         behind=False,
+        report=None,
     )
     return MemberStatus(
         member=MemberName(id="id-linter", name="linter"),

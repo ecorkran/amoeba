@@ -38,12 +38,14 @@ def _take_current(holder: dict[str, Any], field: str) -> None:
 
 def _at_current_door_version(status: dict[str, Any]) -> None:
     """The three fields of a ``status`` document that hold a door version: the hub's,
-    each session's and each machine's."""
+    each session's and each machine's; and the session's report, null for one that
+    never reported (381)."""
     _take_current(status, "hub_door_version")
     for program in status["programs"]:
         for member in program["members"]:
             for session in member["sessions"]:
                 _take_current(session, "door_version")
+                session["report"] = None
     for machine in status["machines"]:
         _take_current(machine, "door_version")
 

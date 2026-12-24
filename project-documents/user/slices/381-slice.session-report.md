@@ -288,8 +288,8 @@ The line is text an agent or the stand-in wrote. `status` therefore sets its exi
 |---|---|
 | `waiting on you 4m` | `waiting`, with its age |
 | `working 12m` | `working` |
-| `silent 2h` | `working`, past the limit |
-| `idle 1h` | `idle` |
+| `silent 2h 5m` | `working`, past the limit |
+| `idle 1h 0m` | `idle` |
 | `no report` | No report |
 
 `Doing` is the line cut to 40 characters, or `—`. `-j` has it whole.
@@ -417,7 +417,7 @@ A draft, to be refined in Phase 6. Nothing here exists yet. It uses a throwaway 
    $ "$REPO/.venv/bin/amoeba" status
    Live sessions: program report-fixture
      Member          State       Client  Machine  ...  Doing             Directory
-     report-fixture  working 3s  mcp     local    ...  Reading the plan  /private/var/...
+     report-fixture  working <1m  mcp     local    ...  Reading the plan  /private/var/...
    ```
 
 3. **The hooks.** `amoeba init` writes hook commands that run the installed `amoeba`, so make a copy that runs this checkout's. Then, in `$FIXTURE`, start Claude Code with that copy, without the user's own settings and servers:

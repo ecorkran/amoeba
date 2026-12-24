@@ -18,6 +18,7 @@ from amoeba.operations.decisions_models import MemberName
 from amoeba.operations.message_results import RequestDirection, WakeWaitingOn
 from amoeba.operations.pause_class import PauseClass
 from amoeba.operations.reject_codes import RejectCode
+from amoeba.operations.session_report_view import ReportView
 from amoeba.operations.status_machine_models import MachineEntry
 from amoeba.store.vocabulary import (
     ClosedReason,
@@ -169,6 +170,8 @@ class SessionEntry(_Model):
     client_version: str
     door_version: int
     behind: bool
+    #: What it last said it is doing; null when it never reported (slice 381).
+    report: ReportView | None
 
 
 class WakeRunning(_Model):

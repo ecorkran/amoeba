@@ -114,6 +114,24 @@ def test_add_missing_keys_adds_view_sign_in_hours_and_nothing_else(live: Path) -
     assert yaml.safe_load(after)["view_sign_in_hours"] == examples["view_sign_in_hours"]
 
 
+def test_add_missing_keys_adds_session_silent_seconds_and_nothing_else(
+    live: Path,
+) -> None:
+    _drop_key("session_silent_seconds")
+    before = config_path().read_text(encoding="utf-8")
+    examples = update_live.example_values()
+
+    added = update_live.add_missing_keys(config_path(), examples)
+
+    assert added == ["session_silent_seconds"]
+    after = config_path().read_text(encoding="utf-8")
+    assert after.startswith(before)
+    assert (
+        yaml.safe_load(after)["session_silent_seconds"]
+        == examples["session_silent_seconds"]
+    )
+
+
 def test_a_missing_key_with_no_example_stops_before_installing(live: Path) -> None:
     _drop_key("prune_after_days")
     fake = FakeSteps()

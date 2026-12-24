@@ -112,6 +112,24 @@ def test_init_adds_view_sign_in_hours_and_changes_nothing_else(
     assert "view_sign_in_hours" in out
 
 
+def test_init_adds_session_silent_seconds_and_changes_nothing_else(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    before = _hand_edited_without("session_silent_seconds")
+    _place(before)
+
+    code, out, _ = _run(capsys)
+
+    assert code == EXIT_OK
+    after = config_path().read_text(encoding="utf-8")
+    assert after.startswith(before)
+    added = yaml.safe_load(after[len(before) :])
+    assert added == {
+        "session_silent_seconds": starter_values()["session_silent_seconds"]
+    }
+    assert "session_silent_seconds" in out
+
+
 def test_init_reports_a_config_it_cannot_fix_and_leaves_it_alone(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
