@@ -12,6 +12,10 @@ dateUpdated: 20261225
 
 ## 20261225
 
+### Release 0.7.0
+
+Slice 382: the board of live sessions, a page for each session, and `amoeba session <id>` with the MCP tool `session`. Migration 021; the door version stays 8.
+
 **p6: devlog-4**
 - branch-0:branch-0: PASS
 - implement-1:cf-op-0: PASS

@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-25
+
 ### Added
 
 - The page opens on a board: a card for each live session, by program or by state, those waiting on you first. A card on another version than the hub's says which side to upgrade.
