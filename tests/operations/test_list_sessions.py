@@ -120,6 +120,7 @@ def test_a_row_carries_its_newest_report_and_the_silent_limit(store: Store) -> N
             line="Reading the plan",
             source=ReportSource.AGENT,
             hook_order=None,
+            conversation_id=None,
             now=reported_at,
         )
 
@@ -146,6 +147,7 @@ def test_a_session_back_from_sleep_is_listed_with_its_last_report(store: Store) 
             line="Merge now?",
             source=ReportSource.HOOK,
             hook_order=1,
+            conversation_id=None,
             now=NOW - slept,
         )
     asleep = _list(store).sessions

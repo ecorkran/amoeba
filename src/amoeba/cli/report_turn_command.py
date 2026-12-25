@@ -8,9 +8,10 @@ same child with ``start_report_child``.
 
 The report goes to the child in one environment variable, never on the command line,
 which other users of the machine can read. Neither half prints into the session. A
-report that was not recorded is one line in ``<logs>/report/<day>.jsonl``, which never
-holds the report's line, and exit 0; a state home that cannot be found or written is
-one stderr line and exit 1. CLI-only: no ``OperationName``, no tool, no ``-j``.
+report that was not recorded, or was recorded without its conversation (382, D1), is one
+line in ``<logs>/report/<day>.jsonl``, which never holds the report's line, and exit 0;
+a state home that cannot be found or written is one stderr line and exit 1. CLI-only: no
+``OperationName``, no tool, no ``-j``.
 """
 
 from __future__ import annotations
@@ -50,6 +51,7 @@ from amoeba.operations.client_process import (
 from amoeba.operations.errors import stderr_text
 from amoeba.operations.here import CfRun, gather_caller
 from amoeba.operations.processes import Spawner, start_child
+from amoeba.operations.said_models import is_entry_id
 from amoeba.operations.stand_in import CHILD_ENV_VAR
 from amoeba.operations.steps.models_report import (
     SESSION_REPORT,
@@ -68,8 +70,13 @@ REPORT_TURN_COMMAND: Final = "report-turn"
 #: The day log of reports that were not recorded.
 REPORT_LOG_NAME: Final = "report"
 OUTCOME_KEY: Final = "outcome"
-#: A log line's outcome is this or ``no_session``; ``amoeba status`` warns of this one.
+#: A log line's outcome is this, ``no_session`` or ``NO_CONVERSATION``; ``amoeba
+#: status`` warns of this one alone.
 REPORT_FAILED: Final = "failed"
+#: The report was sent, and says nothing of which conversation it came from (382, D1).
+NO_CONVERSATION: Final = "no_conversation"
+CONVERSATION_MISSING: Final = "the hook's input named no conversation"
+CONVERSATION_MALFORMED: Final = "the hook's input named a malformed conversation id"
 #: The report, as JSON, from the hook to its child.
 REPORT_ENV_VAR: Final = "AMOEBA_REPORT_TURN"
 
@@ -101,7 +108,8 @@ class TurnReport:
     hook_order: int
     #: The client that ran the hook, or why none was found.
     client: int | ClientProcessMissing
-    #: Claude Code's id of the session, for the log alone.
+    #: Claude Code's id of the session, which the hub stores as the report's
+    #: conversation (382, D1), as the hook's input gave it.
     session: str | None
 
 
@@ -159,7 +167,7 @@ def log_unrecorded(session: str | None, outcome: str, reason: str) -> None:
 
 
 def session_named(hook_input: dict[str, Any]) -> str | None:
-    """Claude Code's session id, for the log; a report does without it."""
+    """Claude Code's session id; a report does without it."""
     session = hook_input.get("session_id")
     return session if isinstance(session, str) else None
 
@@ -231,10 +239,15 @@ def _run_child(cf_run: CfRun, sending: Sending) -> None:
     session: str | None = None
     try:
         given = _given_report()
-        session = given.pop("session")
-        outcome = _send(given, cf_run, sending)
+        named = given.pop("session")
+        # From here on a malformed id is in no request and no log line.
+        session = named if named is not None and is_entry_id(named) else None
+        outcome = _send(given, session, cf_run, sending)
         if outcome is SessionReportOutcome.NO_SESSION:
             log_unrecorded(session, outcome.value, NO_SESSION_REASON)
+        if session is None:
+            reason = CONVERSATION_MISSING if named is None else CONVERSATION_MALFORMED
+            log_unrecorded(None, NO_CONVERSATION, reason)
     except AmoebaHomeError:
         raise  # no state home: there is no log to write to
     except Exception as error:  # noqa: BLE001 - the process boundary
@@ -252,7 +265,7 @@ def _given_report() -> dict[str, Any]:
 
 
 def _send(
-    given: dict[str, Any], cf_run: CfRun, sending: Sending
+    given: dict[str, Any], conversation: str | None, cf_run: CfRun, sending: Sending
 ) -> SessionReportOutcome:
     """The hub's answer, asked again after each of ``HOOK_RETRY_SECONDS`` while it is
     ``no_session``. The steps are opened for each attempt, so the local store is not
@@ -264,6 +277,7 @@ def _send(
         line=given["line"],
         hook_order=given["hook_order"],
         here=gather_caller(Path.cwd(), cf_run),
+        conversation=conversation,
     )
     outcome = _attempt(request, sending)
     for wait in HOOK_RETRY_SECONDS:

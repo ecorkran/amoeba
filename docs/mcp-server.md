@@ -153,7 +153,9 @@ no repo, give `member` instead.
 The agent says what its session is doing, and `status`, `list sessions` and the page show
 it (slice 381). It has no CLI form. `line` is one line, cut to 200 characters. In Claude
 Code the hooks that `amoeba init` installs also report, at each turn's start and end; on a
-client with no hooks this tool is the only source.
+client with no hooks this tool is the only source. A hook's report can also name its
+`conversation`, Claude Code's id of the conversation (optional, slice 382); this tool
+sends none, because an MCP server does not know it.
 
 The call waits up to 10 seconds for the session's first tick, then makes one attempt:
 

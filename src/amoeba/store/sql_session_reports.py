@@ -7,12 +7,13 @@ from typing import Final
 #: Select order: ``store.session_reports._report`` reads these positionally.
 _COLUMNS: Final = (
     "report_id, session_id, member_id, machine, state, line, source, reported_at, "
-    "hook_order"
+    "hook_order, conversation_id"
 )
 
 INSERT_REPORT: Final = (
     "INSERT INTO session_reports (session_id, member_id, machine, state, line, "
-    "source, reported_at, hook_order, owner_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    "source, reported_at, hook_order, conversation_id, owner_id) "
+    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
 )
 #: Parameter: session.
 SELECT_NEWEST_REPORT: Final = (

@@ -561,18 +561,22 @@ finished turn can still show `waiting`.
 
 `report-turn` then starts a detached child (the same command with
 `--send`) and exits, because the hook must not wait for the hub. The child gets the
-report in the environment variable `AMOEBA_REPORT_TURN`, never on its command line. It
-sends the report once, and while the hub knows no such session it tries again after 1,
+report in the environment variable `AMOEBA_REPORT_TURN`, never on its command line. With
+the report goes `conversation`, Claude Code's id of the conversation (slice 382), which
+ties the user's recorded words to the session; it is optional, and an older hub, which
+does not know the field, refuses the report. The child sends the report once, and while the hub knows no such session it tries again after 1,
 2, 4 and 8 seconds. In a repo that is not a member it stops and says nothing.
 
 It prints nothing on either half, and does nothing in the stand-in's own model call. A
 report that was not recorded is one line in `<state home>/logs/report/<UTC day>.jsonl`:
 `at`, `session` (Claude Code's id), `outcome` (`no_session` or `failed`) and `reason`,
-which never holds the report's line. Day files older than 30 days are deleted at the
+which never holds the report's line. A report whose hook input named no conversation, or
+one not of its shape, is still sent, without `conversation`, and adds a line with the
+outcome `no_conversation` that says which of the two it was and never holds the value. Day files older than 30 days are deleted at the
 next write. The child's stdout and stderr are under `logs/report/children/<UTC day>/`;
 day directories older than 30 days are deleted before the next child starts. `amoeba
-status` warns of the `failed` lines of the last 24 hours, and not of `no_session`, which
-is ordinary in a member's session that has no `amoeba-mcp`.
+status` warns of the `failed` lines of the last 24 hours, and not of `no_conversation` or
+of `no_session`, which is ordinary in a member's session that has no `amoeba-mcp`.
 Exit codes: 0, including after a failure it could log; 1 when the failure could not be
 logged, with one line on stderr. It is a CLI command only: no MCP tool, and it takes no
 `-j`.

@@ -188,6 +188,7 @@ def test_a_hub_with_reports_and_no_records_takes_an_adoption(
                 line="on the hub before the adoption",
                 source=ReportSource.AGENT,
                 hook_order=None,
+                conversation_id=None,
                 now=NOW,
             )
 

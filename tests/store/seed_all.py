@@ -218,6 +218,7 @@ def _hub_side(transaction: Transaction) -> None:
         line="Reading the plan",
         source=ReportSource.AGENT,
         hook_order=None,
+        conversation_id="conversation-1",
         now=NOW,
     )
     put_machine_runs(transaction, "{}", NOW)

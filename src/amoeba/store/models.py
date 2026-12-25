@@ -287,6 +287,8 @@ class SessionReport:
     reported_at: datetime
     #: The machine's monotonic clock when the hook started; ``None`` from the agent.
     hook_order: int | None
+    #: Claude Code's id of the conversation the hook ran in (382 D1).
+    conversation_id: str | None = None
 
 
 @dataclass(frozen=True)

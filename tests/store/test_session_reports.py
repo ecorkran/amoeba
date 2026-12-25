@@ -74,6 +74,7 @@ def _report(
             line=line,
             source=source,
             hook_order=hook_order,
+            conversation_id=None,
             now=now,
         )
 

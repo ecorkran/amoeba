@@ -393,6 +393,7 @@ def _seed_two_sessions() -> None:
                     line="Merge now, or hold it?",
                     source=ReportSource.HOOK,
                     hook_order=1,
+                    conversation_id=None,
                     now=now,
                 )
 

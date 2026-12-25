@@ -14,13 +14,24 @@ from amoeba.cli.report_turn_command import REPORT_ENV_VAR, run_report_turn
 from amoeba.operations.stand_in import Judgement, Verdict
 from cli.report_turn_support import (
     SpawnedReports,
+    conversation_on,
     joined_hub,
     list_session,
     report_log,
     run_hook,
     shown_on,
 )
-from cli.stand_in_support import HANDOFF, asked, no_standing, run_stop, stub_model
+from cli.stand_in_support import (
+    HANDOFF,
+    SESSION,
+    asked,
+    no_standing,
+    run_stop,
+    stub_model,
+)
+
+#: Claude Code's id in the prompts here, so that the stand-in's is told apart.
+PROMPTED = "prompted-1"
 
 
 def _send(monkeypatch: pytest.MonkeyPatch, spawned: SpawnedReports) -> None:
@@ -31,7 +42,11 @@ def _send(monkeypatch: pytest.MonkeyPatch, spawned: SpawnedReports) -> None:
 
 
 def _prompt(monkeypatch: pytest.MonkeyPatch, cwd: Path, event: str) -> SpawnedReports:
-    hook_input: dict[str, Any] = {"hook_event_name": event, "cwd": str(cwd)}
+    hook_input: dict[str, Any] = {
+        "hook_event_name": event,
+        "cwd": str(cwd),
+        "session_id": PROMPTED,
+    }
     if event == "PreToolUse":
         questions = [{"question": "Alpha or Beta?"}]
         hook_input |= {
@@ -50,6 +65,7 @@ def test_a_session_sent_back_after_it_was_waiting_shows_working(
         list_session(hub)
         _send(monkeypatch, _prompt(monkeypatch, tmp_path, "PreToolUse"))
         assert shown_on(hub) == ("waiting", "Alpha or Beta?")
+        assert conversation_on(hub) == PROMPTED
         stub_model(monkeypatch, Judgement(Verdict.SETTLED, "Run it."))
         spawned = SpawnedReports()
 
@@ -58,6 +74,7 @@ def test_a_session_sent_back_after_it_was_waiting_shows_working(
         _send(monkeypatch, spawned)
 
         assert shown_on(hub) == ("working", "Run it.")
+        assert conversation_on(hub) == SESSION
 
 
 def test_a_prompt_sent_while_the_model_is_asked_stays_working(

@@ -46,6 +46,7 @@ def hook_report(
     order: int = 100,
     client_process: int = CLIENT,
     here: dict[str, str] | None = None,
+    conversation: str | None = None,
 ) -> dict[str, Any]:
     """The document a hook's child sends."""
     return {
@@ -55,6 +56,7 @@ def hook_report(
         "line": line,
         "hook_order": order,
         "here": here if here is not None else {"project_id": RECIPIENT},
+        "conversation": conversation,
     }
 
 

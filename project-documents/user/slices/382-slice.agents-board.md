@@ -11,7 +11,7 @@ interfaces:
 - 384
 - 386
 dateCreated: 20261217
-dateUpdated: 20261224
+dateUpdated: 20261225
 status: in_progress
 turns: 30
 promptTokens: 1257331
@@ -85,7 +85,7 @@ Excluded:
 | Part | Where | What it does |
 |---|---|---|
 | Schema | `store/schema/021_report_conversation.sql`, `store/migrations.py` | The new column; `EXPECTED_SCHEMA_VERSION` 21 |
-| Filling it | `operations/steps/models_report.py`, `operations/steps/report.py`, `cli/report_turn_command.py`, `cli/stand_in_command.py`, `store/session_reports.py`, `store/sql_session_reports.py` | The hook's `session_id` goes with the report (D1) |
+| Filling it | `operations/steps/models_report.py`, `operations/steps/report.py`, `cli/report_turn_command.py`, `cli/stand_in_report.py` (381's, unchanged), `store/session_reports.py`, `store/sql_session_reports.py` | The hook's `session_id` goes with the report (D1) |
 | Store reads | `store/session_reports.py`, `store/said.py`, `store/questions.py`, `store/sessions.py`, and their SQL modules | A session's reports; the words of its conversations; a member's questions on a machine; a session's machine id |
 | Same checkout | `operations/same_checkout.py` | The one test of whether a path is in a session's checkout (D3) |
 | Operation | `operations/session_view.py`, `operations/session_models.py` | `session`: the request, the result and the read |
@@ -122,7 +122,7 @@ Status: decided
 
 The PM's words are stored under Claude Code's session id (271). Amoeba's session has its own id, and nothing in the store joins the two. Machine and checkout do not: two sessions in one checkout would show each other's words.
 
-`session_report` gains the optional field `conversation`, with the same shape check as `said_record`'s `session_id`. Both hook commands, `report-turn` and the stand-in, read `session_id` from the hook's input; it goes to the child under the `session_id` key 381 already writes into the JSON it passes (381, D3). The child puts it in the request as `conversation`. The tool sends none, because an MCP server does not know it. It is stored as `session_reports.conversation_id`.
+`session_report` gains the optional field `conversation`, with the same shape check as `said_record`'s `session_id`. Both hook commands, `report-turn` and the stand-in, read `session_id` from the hook's input; it goes to the child under the `session` key 381 already writes into the JSON it passes (381, D3). The child puts it in the request as `conversation`. The tool sends none, because an MCP server does not know it. It is stored as `session_reports.conversation_id`.
 
 A session's words are the records whose `session_id` is any conversation named by any of its kept reports, not only by the reports shown (D4). So:
 

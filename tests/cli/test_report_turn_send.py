@@ -13,6 +13,8 @@ from cf_fixtures import DEFAULT_WORKTREE, OUTSIDE_ANY_PROJECT, fake_cf_run
 from hub.in_process_hub import InProcessHub
 
 from amoeba.cli.report_turn_command import (
+    CONVERSATION_MALFORMED,
+    CONVERSATION_MISSING,
     HOOK_RETRY_SECONDS,
     NO_SESSION_REASON,
     REPORT_ENV_VAR,
@@ -27,6 +29,7 @@ from amoeba.wire.times import TICK_TIMES, DoorTimes
 from cli.report_turn_support import (
     CAPTURED_SESSION,
     MARKER,
+    conversation_on,
     files_holding,
     give_report,
     joined_hub,
@@ -36,6 +39,7 @@ from cli.report_turn_support import (
 )
 
 CF = fake_cf_run(DEFAULT_WORKTREE)
+BAD_ID = "XQZBADIDXQZ"
 
 
 @pytest.fixture
@@ -83,8 +87,46 @@ def test_a_report_is_recorded_for_the_session_of_its_client(
     assert _send() == []
 
     assert shown_on(hub) == ("working", MARKER)
+    assert conversation_on(hub) == CAPTURED_SESSION
     assert report_log() == []
     assert REPORT_ENV_VAR not in os.environ
+
+
+@pytest.mark.parametrize(
+    ("named", "reason"),
+    [
+        (None, CONVERSATION_MISSING),
+        ("", CONVERSATION_MALFORMED),
+        (f"{BAD_ID} no id", CONVERSATION_MALFORMED),
+    ],
+)
+def test_a_report_without_a_usable_conversation_is_sent_and_logged(
+    hub: InProcessHub, monkeypatch: pytest.MonkeyPatch, named: str | None, reason: str
+) -> None:
+    list_session(hub)
+    give_report(monkeypatch, session=named)
+
+    assert _send() == []
+
+    assert shown_on(hub) == ("working", MARKER)
+    assert conversation_on(hub) is None
+    assert report_log() == [
+        {"session": None, "outcome": "no_conversation", "reason": reason}
+    ]
+    assert files_holding(BAD_ID) == []
+
+
+def test_a_malformed_conversation_is_not_in_the_line_of_a_failed_report(
+    hub: InProcessHub, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    hub.stop()
+    give_report(monkeypatch, session=f"{BAD_ID} no id")
+
+    _send()
+
+    [line] = report_log()
+    assert (line["session"], line["outcome"]) == (None, "failed")
+    assert files_holding(BAD_ID) == []
 
 
 def test_a_prompt_before_the_first_tick_is_recorded_by_a_later_try(

@@ -33,6 +33,7 @@ RECORDED = SessionReportOutcome.RECORDED
 SUPERSEDED = SessionReportOutcome.SUPERSEDED
 NO_SESSION = SessionReportOutcome.NO_SESSION
 OTHER = "b" * 32
+CONVERSATION = "afbf79d5-ff02-41e0-b2cf-785195a13f2e"
 OUTSIDE = {"not_a_project": "no project here"}
 MARKER = "XQZMARKERXQZ"
 
@@ -247,6 +248,45 @@ def test_a_turn_end_that_reads_as_idle_ends_a_hooks_waiting(store: Store) -> Non
     assert report(store, hook_report("idle", "Done", order=200)) is RECORDED
 
     assert shown(store) == ("idle", "Done")
+
+
+# --- the conversation (382, D1) -----------------------------------------------------
+
+
+def test_a_report_keeps_the_conversation_it_names(store: Store) -> None:
+    run_tick(store, client_process=CLIENT)
+
+    assert report(store, hook_report(conversation=CONVERSATION)) is RECORDED
+
+    found = newest(store)
+    assert found is not None
+    assert found.conversation_id == CONVERSATION
+
+
+def test_a_report_without_a_conversation_is_recorded_with_none(store: Store) -> None:
+    run_tick(store, client_process=CLIENT)
+    document = hook_report("working", "Reading")
+    del document["conversation"]
+
+    assert report(store, document) is RECORDED
+
+    found = newest(store)
+    assert found is not None
+    assert (found.line, found.conversation_id) == ("Reading", None)
+
+
+@pytest.mark.parametrize("conversation", ["", f"{MARKER} it", MARKER * 6, 7])
+def test_a_malformed_conversation_is_refused_and_not_quoted(
+    store: Store, conversation: object
+) -> None:
+    run_tick(store, client_process=CLIENT)
+
+    with pytest.raises(StepDocumentError) as refused:
+        report(store, {**hook_report(), "conversation": conversation})
+
+    assert "conversation" in str(refused.value)
+    assert MARKER not in str(refused.value)
+    assert newest(store) is None
 
 
 # --- refused documents ------------------------------------------------------------

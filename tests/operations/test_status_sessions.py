@@ -98,6 +98,7 @@ def _report(
             line=line,
             source=ReportSource.HOOK,
             hook_order=1,
+            conversation_id=None,
             now=at,
         )
 

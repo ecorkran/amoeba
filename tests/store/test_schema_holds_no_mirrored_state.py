@@ -75,6 +75,7 @@ COLUMN_REASONS: Final[dict[str, frozenset[str]]] = {
             "session_reports.source",
             "session_reports.reported_at",
             "session_reports.hook_order",
+            "session_reports.conversation_id",
             "answers.resume_outcome",
             "answers.cited",
             "answers.resume_detail",

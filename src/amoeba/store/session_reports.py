@@ -37,6 +37,7 @@ def add_report(
     line: str | None,
     source: ReportSource,
     hook_order: int | None,
+    conversation_id: str | None,
     now: datetime,
 ) -> None:
     """Add a report of ``session``, a row of the acting machine's."""
@@ -53,6 +54,7 @@ def add_report(
             source.value,
             encode_timestamp(now),
             hook_order,
+            conversation_id,
             owner_id,
         ),
     )
@@ -104,4 +106,5 @@ def _report(row: tuple[object, ...]) -> SessionReport:
         source=ReportSource(text(row[6], "session_reports.source")),
         reported_at=decode_timestamp(row[7], "session_reports.reported_at"),
         hook_order=optional_integer(row[8], "session_reports.hook_order"),
+        conversation_id=optional_text(row[9], "session_reports.conversation_id"),
     )

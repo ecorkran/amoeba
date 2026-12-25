@@ -12,7 +12,7 @@ projectState: Slices 260 to 271 merged to main. Slices 380 (browser door) and 38
   is 7; after 381 the store is at 20, the door version is 8, and `list sessions`,
   `session_reports`, `report-turn` and `page/` exist.
 dateCreated: 20261220
-dateUpdated: 20261224
+dateUpdated: 20261225
 status: in_progress
 turns: 25
 promptTokens: 2266740
@@ -71,31 +71,33 @@ Code facts checked on 20261220 against `main` and the 380 and 381 task files. So
 
 **Commit**: `test: add the schema-20 fixture`
 
-- [ ] **1.2 Migration `021_report_conversation.sql`** (`store/schema/`)
-  - [ ] `ls src/amoeba/store/schema`: the last file is `020_*`. If `021` is taken, use the next number everywhere the design names it, and update the design
-  - [ ] `ALTER TABLE session_reports ADD COLUMN conversation_id TEXT`, and nothing else. `EXPECTED_SCHEMA_VERSION` 21 (`store/migrations.py`)
-  - [ ] Pins: any column list of `session_reports` (`tests/store/test_schema_holds_no_mirrored_state.py`, `store/adoption.py` if it names columns) gains it
-- [ ] **1.3 Tests**
-  - [ ] `tests/store/test_migration_021.py`: the schema-20 store opens at 21, every row of every table unchanged (compare a dump of each table), `conversation_id` null on both reports, `foreign_key_check` empty (Technical Requirement)
-  - [ ] `tests/hub/test_schema_20_start.py`, modeled on 381's `test_schema_19_start.py`: a hub on a schema-20 store starts, with a backup for 20 under `pre-migration/`
-  - [ ] `docs/store-contract.md`: the column under "Why each column exists" (which Claude Code conversation a hook's report came from, D1), `021` in the migration list and 21 as the highest; `tests/test_contract_docs.py` passes
-  - [ ] Success: checks pass
+- [x] **1.2 Migration `021_report_conversation.sql`** (`store/schema/`)
+  - [x] `ls src/amoeba/store/schema`: the last file is `020_*`. If `021` is taken, use the next number everywhere the design names it, and update the design
+  - [x] `ALTER TABLE session_reports ADD COLUMN conversation_id TEXT`, and nothing else. `EXPECTED_SCHEMA_VERSION` 21 (`store/migrations.py`)
+  - [x] Pins: any column list of `session_reports` (`tests/store/test_schema_holds_no_mirrored_state.py`, `store/adoption.py` if it names columns) gains it
+- [x] **1.3 Tests**
+  - [x] `tests/store/test_migration_021.py`: the schema-20 store opens at 21, every row of every table unchanged (compare a dump of each table), `conversation_id` null on both reports, `foreign_key_check` empty (Technical Requirement)
+  - [x] `tests/hub/test_schema_20_start.py`, modeled on 381's `test_schema_19_start.py`: a hub on a schema-20 store starts, with a backup for 20 under `pre-migration/`
+  - [x] `docs/store-contract.md`: the column under "Why each column exists" (which Claude Code conversation a hook's report came from, D1), `021` in the migration list and 21 as the highest; `tests/test_contract_docs.py` passes
+  - [x] Success: checks pass
 
 ## 2. The report names its conversation (D1, D8; effort 3)
 
-- [ ] **2.1 The step**
-  - [ ] `SessionReportRequest` gains `conversation: str | None = None`, checked with `is_entry_id` as `SaidRecordRequest`'s `session_id` is; the model's `hide_input_in_errors` keeps the value out of the refusal
-  - [ ] `add_report` (`store/session_reports.py`, `store/sql_session_reports.py`) takes `conversation_id: str | None` and stores it; `SessionReport` gains the field last, defaulting to `None`. `operations/steps/report.py` passes the request's value. Existing callers change mechanically
-- [ ] **2.2 The hook commands**
-  - [ ] `cli/report_turn_command.py`: the child reads the conversation from the `session_id` key of the `REPORT_ENV_VAR` JSON, which 381 already writes from the hook input (no second key), and sends it as the request's `conversation`. A hook input with no `session_id`, or one not of `is_entry_id`'s shape, still sends the report with `conversation` `None`, and the child writes one line to 381's report log (`<logs>/report/<day>.jsonl`) with the outcome `no_conversation` and whether the id was missing or malformed, never the value. `status` does not warn on it (it warns only on `failed`)
-  - [ ] `cli/stand_in_command.py`: `report_turn_end` passes the `Stop` hook input's `session_id` to `start_report_child` the same way
-  - [ ] `mcp/session_tools.py` (`report_state`) sends no `conversation`; nothing changes there
-- [ ] **2.3 Tests**
-  - [ ] `tests/operations/test_report_step.py`: a report with a `conversation` stores it; one without is recorded as before, with none (Test Case); a `conversation` not of its shape is refused and the refusal's text does not hold the value (Test Case)
-  - [ ] `tests/cli/test_report_turn.py` and `tests/cli/test_stand_in_command.py`: the JSON the fake spawner is given holds the hook input's `session_id`, and the child's request carries it as `conversation` (Technical Requirement: 381's tests of the two hook commands); hook input with no `session_id`, and with one of the wrong shape: the report is sent with `conversation` `None` and the report log has one `no_conversation` line that does not hold the value
-  - [ ] Through the door (in-process hub): a hook report with a conversation is stored with it
-  - [ ] `docs/cli-contract.md` and `docs/mcp-server.md` where they describe `session_report`'s fields: `conversation`, optional
-  - [ ] Success: checks pass
+- [x] **2.1 The step**
+  - [x] `SessionReportRequest` gains `conversation: str | None = None`, checked with `is_entry_id` as `SaidRecordRequest`'s `session_id` is; the model's `hide_input_in_errors` keeps the value out of the refusal
+  - [x] `add_report` (`store/session_reports.py`, `store/sql_session_reports.py`) takes `conversation_id: str | None` and stores it; `SessionReport` gains the field last, defaulting to `None`. `operations/steps/report.py` passes the request's value. Existing callers change mechanically
+- [x] **2.2 The hook commands**
+  - [x] `cli/report_turn_command.py`: the child reads the conversation from the `session_id` key of the `REPORT_ENV_VAR` JSON, which 381 already writes from the hook input (no second key), and sends it as the request's `conversation`. A hook input with no `session_id`, or one not of `is_entry_id`'s shape, still sends the report with `conversation` `None`, and the child writes one line to 381's report log (`<logs>/report/<day>.jsonl`) with the outcome `no_conversation` and whether the id was missing or malformed, never the value. `status` does not warn on it (it warns only on `failed`)
+    - Decided: 381's JSON names the key `session`, not `session_id`; the code is followed. The line is written after the send, so an unwritable log cannot cost the report; a malformed id is left out of a `failed` line too
+  - [x] `cli/stand_in_command.py`: `report_turn_end` passes the `Stop` hook input's `session_id` to `start_report_child` the same way
+    - Decided: 381 put it in `cli/stand_in_report.py` and it already passes the id, so no code changed; `tests/cli/test_stand_in_report_door.py` now asserts the stored conversation
+  - [x] `mcp/session_tools.py` (`report_state`) sends no `conversation`; nothing changes there
+- [x] **2.3 Tests**
+  - [x] `tests/operations/test_report_step.py`: a report with a `conversation` stores it; one without is recorded as before, with none (Test Case); a `conversation` not of its shape is refused and the refusal's text does not hold the value (Test Case)
+  - [x] `tests/cli/test_report_turn.py` and `tests/cli/test_stand_in_command.py`: the JSON the fake spawner is given holds the hook input's `session_id`, and the child's request carries it as `conversation` (Technical Requirement: 381's tests of the two hook commands); hook input with no `session_id`, and with one of the wrong shape: the report is sent with `conversation` `None` and the report log has one `no_conversation` line that does not hold the value
+  - [x] Through the door (in-process hub): a hook report with a conversation is stored with it
+  - [x] `docs/cli-contract.md` and `docs/mcp-server.md` where they describe `session_report`'s fields: `conversation`, optional
+  - [x] Success: checks pass
 
 **Commit**: `feat: record which conversation a hook's report came from`
 
