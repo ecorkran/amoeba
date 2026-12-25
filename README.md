@@ -80,6 +80,10 @@ cd ~/amoeba-hub && docker compose up -d --build
 
 Joining machines, backups, going back a version, moving the hub and what to check when it won't start are in [docs/hub-setup.md](docs/hub-setup.md).
 
+## What each session is doing
+
+`amoeba status`, `amoeba list sessions` and the browser page show each live session's state, with one line and its age: `working`, `waiting on you`, `idle`, `silent` (it said `working` longer than `session_silent_seconds` ago, an hour in the starter config) or `no report`. In Claude Code the hooks report it at each turn's start and end, around a question dialog and at a permission prompt. An agent on any client reports with the MCP tool `report_state`, when it starts a piece of work and before it ends a turn that needs you.
+
 ## The browser page
 
 `amoeba view` signs a browser in to a page of your machines and their live sessions. On a joined machine it prints a one-time link and the hub's certificate fingerprint (compare it when the browser warns), and opens the page the hub serves at `/view/`. On a machine with no hub it serves the same page on `127.0.0.1` until Ctrl-C. `amoeba view --sign-out-all` ends every sign-in. The page is built from `page/` (`pnpm --dir page install && pnpm --dir page build`) before a wheel is built; opening it, a lost laptop and going back a version are in [docs/hub-setup.md](docs/hub-setup.md).

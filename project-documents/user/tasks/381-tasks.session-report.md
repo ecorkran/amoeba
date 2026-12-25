@@ -11,7 +11,7 @@ projectState: Slices 260 to 271 merged to main. Slice 380 (browser door) is desi
   at 19, the door version is still 7, there are 21 steps and 25 tables.
 dateCreated: 20261220
 dateUpdated: 20261224
-status: in_progress
+status: complete
 turns: 33
 promptTokens: 2812785
 cachedTokens: 2687380
@@ -291,16 +291,18 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
 
 ## 13. The documents (Operator walkthrough; effort 1)
 
-- [ ] **13.1** `docs/hub-setup.md`: the upgrade order (hub, then each machine with `amoeba init`, then restart open sessions); in "Go back a version", `amoeba init --remove-hooks` on each machine **before** installing the older release, then `amoeba init` of the older release. If the older release was installed first, every prompt is blocked and the older `amoeba init` cannot remove `report-turn`: reinstall this release, run `amoeba init --remove-hooks`, then install the older one and run its `amoeba init`. `session_silent_seconds` is deleted from `config.yaml` by hand, as `view_sign_in_hours` is, because the older release refuses a key it does not know. `README.md`: `report_state` and the states in a few lines
+- [x] **13.1** `docs/hub-setup.md`: the upgrade order (hub, then each machine with `amoeba init`, then restart open sessions); in "Go back a version", `amoeba init --remove-hooks` on each machine **before** installing the older release, then `amoeba init` of the older release. If the older release was installed first, every prompt is blocked and the older `amoeba init` cannot remove `report-turn`: reinstall this release, run `amoeba init --remove-hooks`, then install the older one and run its `amoeba init`. `session_silent_seconds` is deleted from `config.yaml` by hand, as `view_sign_in_hours` is, because the older release refuses a key it does not know. `README.md`: `report_state` and the states in a few lines
 
 ## 14. Walkthrough and final validation (effort 3)
 
-- [ ] **14.1 The design's Verification Walkthrough**, steps 1 to 5
-  - [ ] Run them as written in a throwaway `AMOEBA_HOME`, never the live hub. Step 3's terminal session runs under the pseudo-terminal harness of `tests/live/channels`, with each table row sent as input and `status` read after it. Step 4's page is read with a short Playwright script. Write `not observed` for any step that could not be done. Put the real outputs in the design
-  - [ ] When a step fails, still run those that do not depend on it, fix the cause and run it again
-  - [ ] Step 5 runs whatever happened before it. Confirm that the settings file holds no Amoeba entry, `cf project list` has no `report-fixture`, no process of the walkthrough is left (`ps`), and `~/.config/amoeba`, `~/.local/state/amoeba` and `~/.claude/settings.json` were not changed. The walkthrough starts no `sq` run
-- [ ] **14.2 Final validation**
-  - [ ] `uv run ruff format --check`, `uv run ruff check`, `uv run pyright`, `uv run pytest` (which includes `tests/load`) and `uv run pytest tests/browser` pass; in `page/`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass
-  - [ ] `DOOR_VERSION` is 8. Each Success Criterion and Test Case of the design is covered by a test recorded above; add the test in its file if one is missing
+- [x] **14.1 The design's Verification Walkthrough**, steps 1 to 5
+  - [x] Run them as written in a throwaway `AMOEBA_HOME`, never the live hub. Step 3's terminal session runs under the pseudo-terminal harness of `tests/live/channels`, with each table row sent as input and `status` read after it. Step 4's page is read with a short Playwright script. Write `not observed` for any step that could not be done. Put the real outputs in the design
+  - [x] When a step fails, still run those that do not depend on it, fix the cause and run it again
+  - [x] Step 5 runs whatever happened before it. Confirm that the settings file holds no Amoeba entry, `cf project list` has no `report-fixture`, no process of the walkthrough is left (`ps`), and `~/.config/amoeba`, `~/.local/state/amoeba` and `~/.claude/settings.json` were not changed. The walkthrough starts no `sq` run
+  - Note: every step worked as written but one: `cf project rm` applies nothing without a terminal, so step 5 has `--yes`. Steps 3 and 4 ran in one script, so the page was read while the dialog was open
+- [x] **14.2 Final validation**
+  - [x] `uv run ruff format --check`, `uv run ruff check`, `uv run pyright`, `uv run pytest` (which includes `tests/load`) and `uv run pytest tests/browser` pass; in `page/`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass
+  - [x] `DOOR_VERSION` is 8. Each Success Criterion and Test Case of the design is covered by a test recorded above; add the test in its file if one is missing
+  - Note: none was missing. The suite ran in parts by directory, each in the foreground, 7,659 tests in all
 
 **Commit**: `docs: complete slice 381, session reports`

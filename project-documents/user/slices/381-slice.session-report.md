@@ -11,7 +11,7 @@ interfaces:
 - 384
 dateCreated: 20261217
 dateUpdated: 20261224
-status: in_progress
+status: complete
 turns: 39
 promptTokens: 1825375
 cachedTokens: 1552685
@@ -380,7 +380,7 @@ The `full` fixture set gains a session in each of the five states.
 
 ### Verification Walkthrough
 
-A draft, to be refined in Phase 6. Nothing here exists yet. It uses a throwaway home on one computer, never the live hub.
+Run on 20261224 on macOS with Claude Code 2.1.357, and every step did what it says, once step 5 had its `--yes`. The outputs below are from that run, with long paths and some columns cut to `...`. It uses a throwaway home on one computer, never the live hub.
 
 1. **A machine with no hub.**
 
@@ -389,7 +389,15 @@ A draft, to be refined in Phase 6. Nothing here exists yet. It uses a throwaway 
    uv run amoeba init
    ```
 
-   It names the hooks it wrote, `report-turn` among them. With `AMOEBA_HOME` set they go to a settings file in that home, not to the real one.
+   With `AMOEBA_HOME` set the hooks go to a settings file in that home, not to the real one:
+
+   ```
+   config: wrote .../config.yaml
+     answer_model and check_model are placeholders; ...
+   store: .../amoeba.sqlite3 created
+   hooks: stand-in, record-said and report-turn added or updated in .../claude-settings.json
+   next: run `amoeba add` in a repo to register it
+   ```
 
 2. **The tool, with no hooks.** Make a fixture checkout and register it. The client is a short script on the MCP SDK, which is not Claude Code and stays connected for a minute:
 
@@ -414,18 +422,33 @@ A draft, to be refined in Phase 6. Nothing here exists yet. It uses a throwaway 
    "$REPO/.venv/bin/python" "$AMOEBA_HOME/client.py" "$REPO/.venv/bin/amoeba-mcp" &
    ```
 
-   Once it prints `recorded`:
+   Once it prints `{"outcome": "recorded"}`:
 
    ```
    $ "$REPO/.venv/bin/amoeba" status
    Live sessions: program report-fixture
-     Member          State       Client  Machine  ...  Doing             Directory
-     report-fixture  working <1m  mcp     local    ...  Reading the plan  /private/var/...
+     Member          State        Client  Machine  Up   ...  Doing             Directory
+     report-fixture  working <1m  mcp     local    <1m  ...  Reading the plan  /private/var/...
    ```
+
+   `"$REPO/.venv/bin/amoeba" list sessions -j` holds the same report:
+
+   ```json
+   "report": {
+     "state": "working",
+     "line": "Reading the plan",
+     "reported_at": "2026-12-25T02:59:44.825809Z",
+     "source": "agent",
+     "silent": false
+   }
+   ```
+
+   When the client leaves after its minute, `status` lists no session.
 
 3. **The hooks.** `amoeba init` writes hook commands that run the installed `amoeba`, so make a copy that runs this checkout's. Then, in `$FIXTURE`, start Claude Code with that copy, without the user's own settings and servers:
 
    ```bash
+   mkdir src && touch src/a.txt src/b.txt src/c.txt
    sed "s|\$HOME/.local/bin/amoeba|$REPO/.venv/bin/amoeba|" \
      "$(find "$AMOEBA_HOME" -name claude-settings.json)" > "$AMOEBA_HOME/walkthrough.json"
    claude --settings "$AMOEBA_HOME/walkthrough.json" --setting-sources project \
@@ -433,25 +456,37 @@ A draft, to be refined in Phase 6. Nothing here exists yet. It uses a throwaway 
      "{\"mcpServers\":{\"amoeba\":{\"command\":\"$REPO/.venv/bin/amoeba-mcp\"}}}"
    ```
 
-   After each action run `"$REPO/.venv/bin/amoeba" status` in another terminal with the same three variables:
+   Claude Code asks once whether to trust the folder: yes. Before the first prompt `status` shows `no report`. After each action run `"$REPO/.venv/bin/amoeba" status` in another terminal with the same three variables, in `$FIXTURE`:
 
-   | Do this | State |
-   |---|---|
-   | Send "count the files in src" | `working`, with a line once the agent reports one |
-   | Let it finish | `idle` |
-   | Ask it to end its turn by asking which of two names you prefer | `waiting on you`, with the question |
-   | Ask it to use a question dialog | `waiting on you` while the dialog is open, `working` once answered |
+   | Do this | State and Doing seen | Written by |
+   |---|---|---|
+   | Send "count the files in src" | `working <1m`, no line | hook |
+   | Let it finish | `idle <1m`, `` `src` contains 3 files: `a.txt`, `b.txt` and `c.txt`. `` | hook |
+   | Ask it to end its turn by asking, in plain text, which of two names you prefer | `working`, then `waiting on you <1m`, "Which name do you prefer, Alpha or Beta?" | the agent, then the hook at the turn's end |
+   | Ask it to use a question dialog | `waiting on you <1m`, "You chose Alpha. Do you want me to go on?" while the dialog is open | hook |
+   | Answer the dialog | `working`, "Answered: You chose Alpha. Do you want me to go on?", then `idle`, "Done." | hook |
 
-4. **The page.** `"$REPO/.venv/bin/amoeba" view` shows the same sessions with the same states.
+   The `working` line is there only when the agent reports one: for a task of a few seconds it did not. The run was driven on a pseudo-terminal by a script on the harness of `tests/live/channels`, which typed each row and read `status` and `list sessions -j` until the state showed. `working` after a short task's answer lasts about a second, so by hand you may see only the `idle` that follows.
+
+4. **The page.** `"$REPO/.venv/bin/amoeba" view` shows the same sessions with the same states, and serves until Ctrl-C. Read in Chromium with Playwright (`view --no-open`) while the dialog of step 3 was open:
+
+   ```
+   report-fixture   ◆ waiting on you  You chose Alpha. Do you want me to go on?  4s ago   up 31s
+                    claude-code  /private/var/...
+   ```
 
 5. **Undo and clean up.** Close the sessions. The first command leaves no Amoeba entry in the settings file; the rest remove what the walkthrough made:
 
    ```bash
    "$REPO/.venv/bin/amoeba" init --remove-hooks
-   cd "$REPO" && cf project rm report-fixture
+   cd "$REPO" && cf project rm report-fixture --yes
    PROJECTS_DIR=~/.claude/projects/$(cd "$FIXTURE" && pwd -P | sed 's/[^A-Za-z0-9]/-/g')
    rm -r "$AMOEBA_HOME" "$(dirname "$FIXTURE")" "$PROJECTS_DIR"
    ```
+
+   The first command printed `hooks: stand-in, record-said and report-turn removed from .../claude-settings.json` and left `{}` in the file. Checked afterwards: the three directories are gone, `cf project list` has no `report-fixture`, no process of the walkthrough is left, `~/.config/amoeba` and `~/.claude/settings.json` have the checksums they had before, and the listing of `~/.local/state/amoeba` is the same.
+
+   `--yes` is needed only where there is no terminal to confirm on: without it `cf project rm` applies nothing there.
 
 ### Test Cases
 

@@ -14,6 +14,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Each live session shows what it is doing: `working`, `waiting on you`, `idle`, `silent` or `no report`, with one line and its age, in `amoeba status`, `amoeba list sessions` and on the browser page.
+- MCP tool `report_state`: an agent on any client says it is working or waiting on you, with one line.
+- In Claude Code the hooks report without the agent's help, at each turn's start and end, around a question dialog and at a permission prompt. Run `amoeba init` on each machine to install them. A hook never waits for the hub, and `amoeba status` warns when reports failed.
+- `session_silent_seconds` config key: how old a `working` report may be before the session shows as silent. `amoeba hub init` adds it to a hub's config, `amoeba init` to a single machine's.
+
+### Changed
+
+- The door version is 8: upgrade the hub first, then each machine, and restart open agent sessions. Migration 020 adds the `session_reports` table and `sessions.client_process`.
+- Before going back to 0.5.4 or older, run `amoeba init --remove-hooks` on each machine: an older `amoeba` does not know the new hook, and Claude Code then blocks every prompt.
+
 ## [0.5.4] - 2026-12-24
 
 ### Fixed
