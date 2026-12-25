@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-24
+
 ### Added
 
 - Each live session shows what it is doing: `working`, `waiting on you`, `idle`, `silent` or `no report`, with one line and its age, in `amoeba status`, `amoeba list sessions` and on the browser page.

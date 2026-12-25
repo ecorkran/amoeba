@@ -31,6 +31,9 @@ dateUpdated: 20261224
 - revise-code:review-4: PASS (verdict: CONCERNS)
 - revise-code:commit-5: PASS
 
+### Release 0.6.0
+Session reports (slice 381): each live session shows whether it is working, waiting on you or idle, in `amoeba status`, `amoeba list sessions` and on the page. Door version 8, migration 020.
+
 ### Release 0.5.4
 0.5.3 was tagged but never published: its CI failed on the load tests, which asked for more than a runner can serve. 0.5.4 is the same release with those tests at a servable rate.
 Three fixes to the turn-end stand-in: named work survives a side question, later questions in one turn are judged too (up to five), and a skipped step stated as fact is judged while silence about one is not. Guide v0.22.34.
