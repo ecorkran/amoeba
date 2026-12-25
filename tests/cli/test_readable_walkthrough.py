@@ -115,22 +115,20 @@ def test_step_2_piped_status_has_no_escapes(home: ReadableHome) -> None:
     assert ESCAPE not in _run(home, "status").stdout
 
 
-def test_step_3_status_all_tables_the_unplaced_and_other_runs(
+def test_step_3_status_all_tables_the_runs_with_no_entry(
     home: ReadableHome,
 ) -> None:
     lines = _run(home, "status", "--all").stdout.splitlines()
 
-    unplaced = _table_rows(
-        lines, "Unplaced runs: this machine", "Run Status Reason Detail"
-    )
-    assert _first_cells(unplaced, 1) == [UNPLACED_RUN]
+    # The waiting question's run and the run with no member have entries instead.
+    needs = lines[lines.index(f"Needs you: program {TRADING}") + 1 :]
+    entered = [line.split(" · ")[-1] for line in needs if " · on " in line]
+    assert entered == ["run-waiting", UNPLACED_RUN]
     others = _table_rows(
         lines, f"Other runs: program {TRADING}", "Member Run Pipeline Status Pause"
     )
     assert [row.split()[:2] for row in others] == [
         [MEMBER_NAMES[DATA], "run-data"],
-        # A member's paused runs come first (261 D11).
-        [MEMBER_NAMES[UI], "run-waiting"],
         [MEMBER_NAMES[UI], "run-ui"],
     ]
 

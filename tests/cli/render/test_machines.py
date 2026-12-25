@@ -28,8 +28,6 @@ from amoeba.operations.status_models import (
     SessionEntry,
     StatusOutcome,
     StatusResult,
-    WaitingEntry,
-    WaitingRunState,
 )
 from amoeba.wire.protocol import UPGRADE_COMMAND
 
@@ -68,12 +66,9 @@ def _session(*, door: int = HUB, behind: bool = False) -> SessionEntry:
 def _text(
     machines: tuple[MachineEntry, ...],
     sessions: tuple[SessionEntry, ...] = (),
-    waiting: tuple[WaitingEntry, ...] = (),
     hub: int | None = HUB,
 ) -> str:
-    member = MemberStatus(
-        member=CORE, runs=(), waiting_on_pm=waiting, sessions=sessions
-    )
+    member = MemberStatus(member=CORE, runs=(), waiting_on_pm=(), sessions=sessions)
     result = StatusResult(
         outcome=StatusOutcome.LISTED,
         programs=(ProgramStatus(program="trading", members=(member,)),),
@@ -225,28 +220,3 @@ def test_the_lines_follow_the_last_table_with_a_marked_row() -> None:
     line = f"Behind the hub's door {HUB}."
     assert current.index(line) < current.index(RUNS_ON_OTHER_MACHINES)
     assert old.index(line) > old.index(RUNS_ON_OTHER_MACHINES)
-
-
-def test_a_question_on_another_machine_renders_with_the_suffix() -> None:
-    waiting = WaitingEntry(
-        run_id="run-a1",
-        paused_at="t",
-        question="Ship?",
-        slice_label=None,
-        waiting_reason=None,
-        waiting_detail=None,
-        since=NOW - timedelta(hours=1),
-        run_state=WaitingRunState.OTHER_MACHINE,
-        detail=None,
-        next=None,
-        request_id=None,
-        machine="alpha",
-        machine_last_called_at=None,
-    )
-
-    text = _text((), waiting=(waiting,))
-
-    first = next(row for row in text.splitlines() if "run-a1" in row)
-    assert first.endswith("on alpha")
-    assert "the run is on another machine" in text
-    assert "machine: alpha" in text

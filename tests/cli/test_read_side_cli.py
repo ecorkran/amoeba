@@ -34,6 +34,7 @@ from user_configs import example_config_text
 
 from amoeba.cli.main import EXIT_ERROR, EXIT_OK, EXIT_REJECTED, EXIT_USAGE
 from amoeba.config.home import config_path, store_path
+from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
 from amoeba.store.member_names import set_member_name
 from amoeba.store.models import QuestionKey
 
@@ -151,10 +152,11 @@ def test_status_prints_text_without_json(tmp_path: Path) -> None:
     )
 
     assert completed.returncode == EXIT_OK, completed.stderr
-    here, unplaced = completed.stdout.split("\n\n", 1)[:2]
+    here, notice, needs = completed.stdout.split("\n\n", 2)
     assert here.startswith("Here: ")
-    assert unplaced.startswith("Unplaced runs: this machine\n")
-    assert "awaits_human" not in completed.stdout  # the text names the reason instead
+    assert notice == QUOTED_DATA_NOTICE
+    assert needs.startswith("Needs you: program trading\n")
+    assert "stopped at: awaits_human" in needs
     assert not completed.stdout.lstrip().startswith("{")
 
 

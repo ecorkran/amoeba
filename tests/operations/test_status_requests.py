@@ -15,7 +15,8 @@ from store.message_support import TTL, delivery_rows, send_request
 from store_open import open_local_store
 from user_configs import user_config
 
-from amoeba.cli.render.waiting import NOTHING_NEEDS_YOU, render_waiting
+from amoeba.cli.render.needs_you import NOTHING_NEEDS_YOU
+from amoeba.cli.render.waiting import render_waiting
 from amoeba.operations.deps import Deps
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
 from amoeba.operations.status import StatusResult
@@ -257,6 +258,9 @@ def test_the_status_keys_gain_only_the_notice_and_the_two_member_fields(
         # Slice 263 (D12): the hub's door version and each machine.
         "hub_door_version",
         "machines",
+        # Slice 383 (D3): what needs the PM.
+        "needs_you",
+        "needs_you_elsewhere",
         # What the calling directory is.
         "here",
     }

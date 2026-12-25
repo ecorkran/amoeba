@@ -55,6 +55,7 @@ from amoeba.operations.status_models import (
     StatusResult,
     WakeStatus,
 )
+from amoeba.operations.status_needs_you import ScopedNeeds, read_scoped_needs
 from amoeba.operations.status_placement import place_runs
 from amoeba.operations.status_requests import MemberMessages, read_member_messages
 from amoeba.operations.status_runs import (
@@ -247,12 +248,20 @@ def status(
         hub_door_version=door_version,
     )
     wakes = read_member_wakes(store, members, clock(), config, door_version)
+    where = here_entry(store, here)
+    # With no program asked for and from outside any member, the whole list, members in
+    # no program included (383 D3).
+    everywhere = request.program is None and where.kind is not HereKind.MEMBER
+    # After the report and the sweep, so it holds what is paused here now.
+    needs = read_scoped_needs(store, config, clock(), None if everywhere else members)
     return StatusResult(
         outcome=StatusOutcome.LISTED,
-        here=here_entry(store, here),
+        here=where,
         notice=QUOTED_DATA_NOTICE
-        if _shows_others_text(messages, member_runs, waiting, sessions)
+        if _shows_others_text(messages, member_runs, waiting, sessions, needs)
         else None,
+        needs_you=needs.entries,
+        needs_you_elsewhere=needs.elsewhere,
         programs=tuple(
             _program_status(
                 entry, names, member_runs, waiting, messages, sessions, wakes
@@ -264,7 +273,7 @@ def status(
         sweep_problem=joined(message_problem, report_problem, swept.problem),
         file_problems=file_problems(runs, with_calls.problems, ()),
         hub_door_version=door_version,
-        machines=read_machines(store, door_version),
+        machines=needs.beside(read_machines(store, door_version)),
     )
 
 
@@ -273,10 +282,13 @@ def _shows_others_text(
     runs: list[MemberRun],
     waiting: list[MemberWaiting],
     sessions: dict[str, tuple[SessionEntry, ...]],
+    needs: ScopedNeeds,
 ) -> bool:
     """Whether any entry shown came from another agent: a request, a rejected call,
-    a held run, a waiting entry whose reason is its request's (242 D9), or a session
-    whose report has a line (381)."""
+    a held run, a waiting entry whose reason is its request's (242 D9), a session
+    whose report has a line (381), or anything that needs the PM (383 D3)."""
+    if needs.entries:
+        return True
     if any(item.requests or item.rejected_calls for item in messages.values()):
         return True
     if any(item.entry.pause is PauseClass.WAITING_ON_REQUEST for item in runs):

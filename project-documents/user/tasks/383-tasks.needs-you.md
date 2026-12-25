@@ -270,15 +270,21 @@ Sections 5 to 8 commit together at section 8's marker: the item 6.3 starts needs
 
 ## 13. `status` on the same entries, and door 9 (D3, D9; effort 3)
 
-- [ ] **13.1 The result**: `StatusResult` gains `needs_you` and `needs_you_elsewhere` (models from section 10, so `status_models.py` does not grow past its size); `MachineEntry` gains `waiting_work`. After storing its runs and sweeping, `status` calls `needs_you_in` and keeps the entries of members in its scope and every entry with no member; with no `--program` and from outside any member, all of them. `notice` is also set when an entry is shown. `waiting_on_pm`, `runs` and `unplaced_runs` stay
-- [ ] **13.2 The text** (`cli/render/waiting.py` and `cli/render/runs.py`): one **Needs you** section from `needs_you_lines` replaces **Waiting on you**, **Paused, not handled** (with `is_unhandled` in `runs.py` if nothing else uses it) and **Unplaced runs** (`unplaced_section` in `runs.py`); `2 more in other programs: amoeba needs-you` when entries were left out. **Other runs** (`--all`, `other_runs_section` in `runs.py`) shows each run with no entry. Remove the replaced constants and helpers; the file stays under 300 lines. `tests/cli/render/test_waiting.py` and the other `status` text tests change with D3; note them
-- [ ] **13.3 Door version 9** (`wire/times.py`) and `RefusalCode.NOT_WAITING` (`not_waiting`, 409) in `wire/protocol.py`. Pins: `tests/wire/test_times.py`, `tests/wire/test_protocol.py`, any test pinning 8
-- [ ] **13.4 Tests**
-  - [ ] `tests/test_json_unchanged_269.py`: `_expected` adds the new keys, with the entries the baseline's paused and unplaced runs give written out in the test; the captured files are not edited (Technical Requirement)
-  - [ ] `status` from outside any member and `amoeba needs-you` give the same entries (Success Criterion; the page half is in 14.4)
-  - [ ] `status` in one program while another has entries: `Nothing needs you.` and the count (Test Case)
-  - [ ] Success: checks pass
-- [ ] **13.5 `docs/cli-contract.md`**, the `status` section: the paragraph on the text and its **Unplaced runs** item describe **Needs you**, the line for entries left out and the `waiting_work` lines in place of the three replaced sections; the keys gain `needs_you`, `needs_you_elsewhere` and each machine's `waiting_work`; what sets `notice` gains an entry. `grep -rn "Waiting on you\|Paused, not handled\|Unplaced runs" docs/` then finds no mention of them as sections of `status`
+- [x] **13.1 The result**: `StatusResult` gains `needs_you` and `needs_you_elsewhere` (models from section 10, so `status_models.py` does not grow past its size); `MachineEntry` gains `waiting_work`. After storing its runs and sweeping, `status` calls `needs_you_in` and keeps the entries of members in its scope and every entry with no member; with no `--program` and from outside any member, all of them. `notice` is also set when an entry is shown. `waiting_on_pm`, `runs` and `unplaced_runs` stay
+  - Note: the entries and each machine's waiting work are read in `operations/status_needs_you.py`, because `status.py` is already over 300 lines.
+- [x] **13.2 The text** (`cli/render/waiting.py` and `cli/render/runs.py`): one **Needs you** section from `needs_you_lines` replaces **Waiting on you**, **Paused, not handled** (with `is_unhandled` in `runs.py` if nothing else uses it) and **Unplaced runs** (`unplaced_section` in `runs.py`); `2 more in other programs: amoeba needs-you` when entries were left out. **Other runs** (`--all`, `other_runs_section` in `runs.py`) shows each run with no entry. Remove the replaced constants and helpers; the file stays under 300 lines. `tests/cli/render/test_waiting.py` and the other `status` text tests change with D3; note them
+  - Note: `Nothing needs you.` now prints whenever `needs_you` is empty (D3), so **Problems** follows it instead of replacing it.
+  - Note: a paused run with no member and no entry (its question is on record) is a row of **Other runs** too, with `—` for its member and its reason under `Pause`.
+  - Note: the text no longer shows a missed hook's newest calls-log line; it is still `last_call` in `-j`.
+  - Note: changed with D3: `test_waiting.py` (the tests of the three sections removed, `needs_you_lines` in their place), `test_machines.py`, `test_memberships.py`, `test_readable_walkthrough.py`, `test_read_side_cli.py`, `test_list_cli.py`, the live status walkthrough, and `requests_support.py`, which now lists no runs so that a `status` there holds only requests.
+- [x] **13.3 Door version 9** (`wire/times.py`) and `RefusalCode.NOT_WAITING` (`not_waiting`, 409) in `wire/protocol.py`. Pins: `tests/wire/test_times.py`, `tests/wire/test_protocol.py`, any test pinning 8
+- [x] **13.4 Tests**
+  - [x] `tests/test_json_unchanged_269.py`: `_expected` adds the new keys, with the entries the baseline's paused and unplaced runs give written out in the test; the captured files are not edited (Technical Requirement)
+  - [x] `status` from outside any member and `amoeba needs-you` give the same entries (Success Criterion; the page half is in 14.4)
+  - [x] `status` in one program while another has entries: `Nothing needs you.` and the count (Test Case)
+  - [x] Success: checks pass
+  - Note: `readable_baseline.capture` writes `/captured` for its directory, which the entries' problems name. The scope tests are in `tests/operations/test_status_needs_you.py`.
+- [x] **13.5 `docs/cli-contract.md`**, the `status` section: the paragraph on the text and its **Unplaced runs** item describe **Needs you**, the line for entries left out and the `waiting_work` lines in place of the three replaced sections; the keys gain `needs_you`, `needs_you_elsewhere` and each machine's `waiting_work`; what sets `notice` gains an entry. `grep -rn "Waiting on you\|Paused, not handled\|Unplaced runs" docs/` then finds no mention of them as sections of `status`
 
 **Commit**: `feat: show the needs-you entries in status and serve door version 9`
 

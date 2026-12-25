@@ -1031,7 +1031,9 @@ Result (`StatusResult`):
 | `outcome` | `listed` or `rejected` |
 | `rejection` | with `rejected`: `unknown_program` (`problems` lists the known ids) or `malformed` |
 | `here` | what the calling directory is, null when `rejected`: `{kind, member, programs}`, `kind` one of `member` (with the member's name and every program it is in, sorted; `programs` is empty for the other kinds), `not_in_program` or `not_a_project`. The text opens with one **Here** line: `Here: <member>, a member of program <program>` (`a member of programs <program>, <program>` for a member in several), `Here: not in any program; amoeba add registers this repo` (with `amoeba add` in backticks), or `Here: not a Context Forge project` |
-| `notice` | the quoted-data notice (`QUOTED_DATA_NOTICE`), set when any member shows a request, a rejected call, a `waiting_on_request` run or a waiting question with a `request_id`, and null otherwise: those subjects, recipients and request reasons are other agents' text |
+| `notice` | the quoted-data notice (`QUOTED_DATA_NOTICE`), set when any member shows a request, a rejected call, a `waiting_on_request` run or a waiting question with a `request_id`, or when `needs_you` has any entry, and null otherwise: those subjects, recipients, request reasons and entries are other agents' text |
+| `needs_you` | what needs the PM, for the scope: the entries of `amoeba needs-you` (their fields are in its section) about the members in scope, and every entry with no member. With no `--program` and from outside any member it is every entry. This machine's runs are stored first, so what is paused here now is among them |
+| `needs_you_elsewhere` | how many entries `needs_you` leaves out: those about members outside the scope |
 | `programs` | per program, `members`: each `{id, name}` with `runs`, `waiting_on_pm`, `requests`, `rejected_calls`, `sessions` and `wake`. A member in two programs in scope is listed under each, with the same entries under each, so adding up counts across programs counts a shared member's items once for each |
 | `unplaced_runs` | paused runs no member could be found for: `run_id`, `status`, `reason`, `checkpoint_kind`, `detail` |
 | `closed_now` | what this call closed (closures made by `handle-pause` are in that call's calls-log `detail`, not here), so each automatic closure is seen once: `{programs, member, run_id, paused_at, question, closed_reason, closed_detail}` for a question, and for an answer marked `not_delivered` the same with `answer_seq` and `resume_outcome` |
@@ -1049,30 +1051,28 @@ longer knows the run) or `machine_removed` (`amoeba hub rm` removed the machine 
 run paused on; `closed_detail` names it).
 
 **The text** opens with the **Here** line, then these sections, in order, each left out
-when empty: **Waiting on you** (member, run, how long, reason, the question on one
-line, and the `amoeba answer` and `amoeba dismiss` commands), **Paused, not handled**
-(runs the hook missed, each with `amoeba handle-pause RUN_ID` to run in the run's
-checkout and, for a missed hook or a dead claim, the newest calls-log line),
-**Unplaced runs: this machine**, **Problems** (`Nothing needs you.` when none of these
-four has anything), **Closed by this check**, **Requests**, **Rejected calls**, **Live
-sessions**, **Runs on other machines: every program**, **Waking** and, with `--all`,
-**Other runs**. A section about members ends its title with what the result covers,
-`program <id>` or `every program`, and its table has a `Program` column after `Member`
-when it covers several programs, with one row for each program a member is listed under.
-The blocks of **Waiting on you**, **Paused, not handled** and **Waking** repeat under
-each program too; those of a member listed under several name the program after the
-member.
+when empty but the first: **Needs you** (`Nothing needs you.` when `needs_you` is
+empty), **Problems**, **Closed by this check**, **Requests**, **Rejected calls**,
+**Live sessions**, **Runs on other machines: every program**, **Waking** and, with
+`--all`, **Other runs**. A section about members ends its title with what the result
+covers, `program <id>` or `every program`, and its table has a `Program` column after
+`Member` when it covers several programs, with one row for each program a member is
+listed under. The blocks of **Waking** repeat under each program too; those of a member
+listed under several name the program after the member.
 
-- **Unplaced runs** by default: each run whose lookup failed on its own lines, with
-  `amoeba status` to run again, and the runs Amoeba has no record of as one count with
-  `amoeba status --all`. With `--all`: a table `Run`, `Status`, `Reason`, `Detail`,
-  and under it how each kind of run leaves.
+- **Needs you**: each entry as `amoeba needs-you` prints it: its kind, member, machine,
+  age and run, its text, and the commands that clear it with the machine to run them
+  on. Then, when entries were left out, `<n> more in other programs: amoeba needs-you`,
+  and for each item of a machine's `waiting_work`, in any program, a line naming the
+  run, the machine and when it last called, with the `amoeba dismiss` command that ends
+  the wait.
 - **Requests**: `Member`, `Id`, `With` (`to <name>` or `from <name>`), `State`, `Age`,
   `Waiting on` (the live requests it waits for) and `Subject`.
 - **Rejected calls**: `Member`, `When`, `Operation`, `Code` and `Detail`, the newest
   five of each member; a line counts the rest, which are in `amoeba status -j`.
 - **Other runs** (`--all`): `Member`, `Run`, `Pipeline`, `Status` and `Pause`, every
-  run not under **Paused, not handled**.
+  run with no entry in `needs_you`. A paused run no member was found for has `—` for its
+  member and its pipeline, and the reason under `Pause`.
 
 A member's `requests` are its open and accepted requests, sent and received, each
 `{id, direction, other_member, other_name, subject, state, created_at, state_changed_at,
@@ -1111,7 +1111,8 @@ for another machine's).
 `status` also returns (slice 263) `hub_door_version`, the door version the hub serves,
 and `machines`: each machine with a token and the calling machine, by name, each
 `{name, last_called_at, client_version, door_version, behind, calling, runs_reported_at,
-runs, runs_problem}`. `behind` is true when `door_version` differs from the hub's, false
+runs, runs_problem, waiting_work}`. `waiting_work` is what that machine will do at its
+next call, as in `amoeba needs-you`. `behind` is true when `door_version` differs from the hub's, false
 when equal, null when none is recorded (the `local` machine); `calling` is true for the
 machine that made the call. For every other machine `runs_reported_at` is when it last
 reported its runs (null when it never did), `runs` its runs not completed, each

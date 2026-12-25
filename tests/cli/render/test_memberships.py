@@ -8,7 +8,6 @@ from pathlib import Path
 
 import pytest
 
-from amoeba.answering.values import DeclineReason
 from amoeba.cli.render.here import here_line
 from amoeba.cli.render.registry import render_dependencies, render_members
 from amoeba.cli.render.waiting import render_waiting
@@ -27,8 +26,7 @@ from amoeba.operations.status_models import (
     SessionEntry,
     StatusOutcome,
     StatusResult,
-    WaitingEntry,
-    WaitingRunState,
+    WakeStatus,
 )
 from amoeba.store.vocabulary import ConsumedMode, RulesFrom
 
@@ -119,18 +117,6 @@ def test_the_dependencies_of_two_programs_name_each_rows_program() -> None:
 
 
 def _shared_member() -> MemberStatus:
-    waiting = WaitingEntry(
-        run_id="run-1",
-        paused_at="2026-11-14T06:48:00+00:00",
-        question="Which limit?",
-        slice_label=None,
-        waiting_reason=DeclineReason.ANSWER_LIMIT_REACHED,
-        waiting_detail="limit 3",
-        since=NOW - timedelta(hours=5),
-        run_state=WaitingRunState.AT_PAUSE,
-        detail=None,
-        next=None,
-    )
     session = SessionEntry(
         client="claude-code",
         directory="/home/pm/repos/linter",
@@ -146,14 +132,13 @@ def _shared_member() -> MemberStatus:
     return MemberStatus(
         member=MemberName(id="id-linter", name="linter"),
         runs=(),
-        waiting_on_pm=(waiting,),
+        waiting_on_pm=(),
         sessions=(session,),
+        wake=WakeStatus(command="wake", running=None, stopped=None, last_problem=None),
     )
 
 
-def test_status_has_one_row_per_program_for_a_shared_members_question_and_session() -> (
-    None
-):
+def test_status_has_one_row_per_program_for_a_shared_members_wake_and_session() -> None:
     shared = _shared_member()
     result = StatusResult(
         outcome=StatusOutcome.LISTED,
@@ -168,8 +153,8 @@ def test_status_has_one_row_per_program_for_a_shared_members_question_and_sessio
     lines = text.splitlines()
     rows = [line.split()[:2] for line in lines]
     for program in ("tools", "trading"):
-        # Its question is one block under each program, headed by the program.
-        assert f"  linter · {program} · run-1 · 5h 0m" in lines
+        # Its wake is one block under each program, headed by the program.
+        assert f"  linter · {program}" in lines
         # Its live session is one row under each, the program in its column.
         assert rows.count(["linter", program]) == 1
 
@@ -185,4 +170,4 @@ def test_a_member_listed_under_one_program_has_no_program_in_its_blocks() -> Non
 
     text = render_waiting(result, now=NOW, home=HOME)
 
-    assert "  linter · run-1 · 5h 0m" in text.splitlines()
+    assert "  linter" in text.splitlines()

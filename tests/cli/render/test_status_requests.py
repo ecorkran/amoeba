@@ -8,8 +8,9 @@ from pathlib import Path
 
 from amoeba.cli.render.commands import CUT_TEXT_NOTE
 from amoeba.cli.render.messages import REJECTED_CALLS_SHOWN
+from amoeba.cli.render.needs_you import NOTHING_NEEDS_YOU
 from amoeba.cli.render.text import COLUMNS
-from amoeba.cli.render.waiting import NOTHING_NEEDS_YOU, render_waiting
+from amoeba.cli.render.waiting import render_waiting
 from amoeba.operations.decisions_models import MemberName
 from amoeba.operations.message_results import RequestDirection
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE

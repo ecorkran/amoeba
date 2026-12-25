@@ -211,6 +211,9 @@ class RefusalCode(StrEnum):
     SIGNED_OUT = "signed_out"
     SIGN_IN_REFUSED = "sign_in_refused"
     WRONG_ORIGIN = "wrong_origin"
+    #: The page's ``answer`` or ``dismiss`` names a question that does not wait on the
+    #: PM (383 D4).
+    NOT_WAITING = "not_waiting"
 
 
 #: The HTTP status each refusal travels with. The client goes by the body, not this.
@@ -222,6 +225,7 @@ REFUSAL_STATUS: Final[dict[RefusalCode, int]] = {
     RefusalCode.SIGNED_OUT: 401,
     RefusalCode.SIGN_IN_REFUSED: 403,
     RefusalCode.WRONG_ORIGIN: 403,
+    RefusalCode.NOT_WAITING: 409,
     RefusalCode.BAD_TOKEN: 401,
     RefusalCode.DOOR_VERSION: 426,
     RefusalCode.MALFORMED_CALL: 400,

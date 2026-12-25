@@ -58,9 +58,9 @@ waiting on the PM. This file says what the wiring must satisfy. The CLI is in
 
 ## What a missed hook looks like
 
-A pause for which the hook never ran leaves no row. `amoeba status` shows such
-pauses under **Paused, not handled**, with the command to run in the run's checkout:
-`amoeba handle-pause <run_id>` handles one late.
+A pause for which the hook never ran leaves no row. `amoeba status` and `amoeba
+needs-you` show such a pause under **Needs you**, with the command to run in the run's
+checkout: `amoeba handle-pause <run_id>` handles one late.
 
 A hook that ran and did nothing, or failed, leaves a line: every `handle-pause` call is
 appended to `<state home>/logs/calls/<UTC date>.jsonl`, an error exit and a `ConfigError`
@@ -84,7 +84,7 @@ The calls log, the scratch and every log stay on this machine.
 When the hub does not answer, `handle-pause` stops at the first step that gets no reply,
 after one call bound (43 seconds), with exit 3 and the error as its calls-log line, and
 starts nothing more. What it leaves is handled by this machine's next call once the hub
-is back: no row yet shows the run as **Paused, not handled** with the command to run; a
+is back: no row yet shows the run under **Needs you** with the command to run; a
 `claimed` row goes stale and is started again; an answered row's resume claim runs out
 and is handed out again; a held row is started when its request ends. `amoeba wake-run`
 and `amoeba resume-run` run the same way.

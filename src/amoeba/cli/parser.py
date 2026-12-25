@@ -107,7 +107,7 @@ def build_parser() -> argparse.ArgumentParser:
     status_parser.add_argument(
         "--all",
         action="store_true",
-        help="also show each unplaced run and the other runs",
+        help="also show the runs that do not need you",
     )
     decisions_parser = _command(
         commands,

@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from cf_routing import RoutedProject
+from fake_sq import FakeListing
 
 from amoeba.cli.exit_codes import EXIT_OK
 from amoeba.config.home import store_path
@@ -16,6 +17,8 @@ from cli.cli_support import result_of, run_amoeba
 HASH = "cd34" * 10
 PARENT = "squadron-needs-a-flag"
 CHILD = "context-forge-needs-guide-text"
+#: No run is paused, so a ``status`` holds nothing but the requests.
+NO_RUNS = FakeListing(stdout="[]", stderr="", exit_code=0)
 
 
 class Repos:
@@ -51,6 +54,7 @@ class Repos:
             as_json=True,
             cwd=repo.path,
             routing=self.projects,
+            listing=NO_RUNS,
         )
         assert completed.returncode == expect, completed.stderr + completed.stdout
         return result_of(completed)

@@ -138,7 +138,7 @@ def test_status_all_json_is_the_status_json(tmp_path: Path) -> None:
     assert result_of(everything) == result_of(plain)
 
 
-def test_status_all_text_adds_the_other_runs_and_each_unplaced_run(
+def test_status_all_text_adds_the_runs_with_no_entry(
     tmp_path: Path,
 ) -> None:
     _registered(tmp_path)
@@ -148,14 +148,11 @@ def test_status_all_text_adds_the_other_runs_and_each_unplaced_run(
     everything = run_amoeba(tmp_path, "status", "--all", listing=listing).stdout
 
     assert "Other runs" not in plain
-    assert "amoeba status --all\n" in plain
-    assert "amoeba status --all\n" not in everything
     extra = everything.split("\n\nOther runs", 1)[1]
-    # Paused runs come first in the runs document (261 D11), then the other runs.
     rows = [line.split() for line in extra.splitlines()[3:]]
+    assert rows
     assert [row[0] for row in rows] == [PROJECT_NAME] * len(rows)
-    assert rows[0][1].startswith("demo-")
-    assert any(row[1].startswith("run-") for row in rows)
+    assert not [row for row in rows if row[1] in plain]
 
 
 def test_list_programs_text_and_json(tmp_path: Path) -> None:

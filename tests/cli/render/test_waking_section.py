@@ -5,7 +5,8 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from amoeba.cli.render.waiting import NOTHING_NEEDS_YOU, render_waiting
+from amoeba.cli.render.needs_you import NOTHING_NEEDS_YOU
+from amoeba.cli.render.waiting import render_waiting
 from amoeba.cli.render.waking import WAKING
 from amoeba.operations.decisions_models import MemberName
 from amoeba.operations.status_models import (

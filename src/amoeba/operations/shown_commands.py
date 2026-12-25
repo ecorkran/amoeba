@@ -60,9 +60,8 @@ def handle_pause_command(run_id: str, directory: Path | None) -> str:
     return _in_directory(directory, command)
 
 
-def status_command(*, as_json: bool = False, show_all: bool = False) -> str:
-    flags = [*([ALL_FLAG] if show_all else []), *([JSON_FLAG] if as_json else [])]
-    return amoeba_command(OperationName.STATUS, *flags)
+def status_command(*, as_json: bool = False) -> str:
+    return amoeba_command(OperationName.STATUS, *([JSON_FLAG] if as_json else []))
 
 
 def resume_run_command(directory: Path, run_id: str) -> str:
