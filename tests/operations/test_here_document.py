@@ -4,7 +4,12 @@ from __future__ import annotations
 
 import pytest
 
-from amoeba.operations.errors import MALFORMED_CALL, NOT_SERVED, CallRefused
+from amoeba.operations.errors import (
+    MALFORMED_CALL,
+    NOT_SERVED,
+    NOT_WAITING,
+    CallRefused,
+)
 from amoeba.operations.here_document import (
     HereCaller,
     HereCheckout,
@@ -85,6 +90,7 @@ def test_an_unreduced_origin_is_refused_without_naming_its_value(
 
 
 def test_the_two_refusal_codes_are_refusal_code_values() -> None:
-    assert {MALFORMED_CALL, NOT_SERVED} <= {code.value for code in RefusalCode}
+    own = {MALFORMED_CALL, NOT_SERVED, NOT_WAITING}
+    assert own <= {code.value for code in RefusalCode}
     assert RefusalCode(MALFORMED_CALL) is RefusalCode.MALFORMED_CALL
     assert RefusalCode(NOT_SERVED) is RefusalCode.NOT_SERVED

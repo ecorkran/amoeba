@@ -1,22 +1,39 @@
-"""What a browser sign-in can reach (slice 380, D6).
+"""What a browser sign-in can reach (slice 380, D6; slice 383, D4).
 
-``PAGE_CALLS`` maps an operation's name to a test of its document. It is the one list:
-it holds ``list`` for the subjects ``machines`` and ``sessions``, and ``session`` (382
-D2), and nothing else, so ``list members``, every step and every admin call is refused
-as ``not_served`` before the store is read for it.
+``PAGE_CALLS`` maps an operation's name to a test of its document and says whether it
+writes. It is the one list: the reads are ``list`` for the subjects ``machines`` and
+``sessions``, ``session`` (382 D2) and ``needs_you``; the writes are ``answer`` and
+``dismiss``. ``list members``, every step and every admin call is refused as
+``not_served`` before the store is read for it.
+
+A write names the pause it is for, and is taken only for a question that waits on the
+PM or whose last answer was refused: what the page's list shows. Any other question is
+refused as ``not_waiting``, though a terminal may still answer it.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Final
 
-from amoeba.operations.errors import NOT_SERVED, CallRefused
+from pydantic import BaseModel, ConfigDict, ValidationError
+
+from amoeba.config.user_config import NonBlank
+from amoeba.operations.errors import (
+    MALFORMED_CALL,
+    NOT_SERVED,
+    NOT_WAITING,
+    CallRefused,
+)
 from amoeba.operations.list_view import SUBJECT_ALIASES, ListSubject
 from amoeba.operations.names import OperationName
 from amoeba.operations.served import run_served
-from amoeba.operations.served_types import ServedEdges, ServedResult
-from amoeba.store.store import Store
+from amoeba.operations.served_types import ClientValues, ServedEdges, ServedResult
+from amoeba.store.models import QuestionKey
+from amoeba.store.questions import get_question, latest_answer
+from amoeba.store.store import Store, Transaction
+from amoeba.store.vocabulary import Door, QuestionState, ResumeOutcome
 
 #: The one key a page's ``list`` document holds.
 SUBJECT_KEY: Final = "subject"
@@ -42,28 +59,113 @@ def _is_page_list(document: object) -> bool:
     return isinstance(subject, str) and subject in PAGE_LIST_SUBJECTS
 
 
-PAGE_CALLS: Final[dict[str, Callable[[object], bool]]] = {
-    OperationName.LIST: _is_page_list,
+def _is_empty(document: object) -> bool:
+    return document == {}
+
+
+class _NamedPause(BaseModel):
+    """The part of a page write that says which question it is for."""
+
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    run_id: NonBlank
+    paused_at: NonBlank
+
+
+def _named_pause(document: object) -> QuestionKey | None:
+    try:
+        named = _NamedPause.model_validate(document)
+    except ValidationError:
+        # Not a document that names a pause: the caller refuses the call and says so.
+        return None
+    return QuestionKey(named.run_id, named.paused_at)
+
+
+@dataclass(frozen=True)
+class PageCall:
+    """One operation a page may run: which documents it takes, whether it writes, and
+    how any other document is refused."""
+
+    accepts: Callable[[object], bool]
+    writes: bool = False
+    refusal: str = NOT_SERVED
+    message: str = "is not served to the page"
+
+
+_NAMES_ITS_PAUSE: Final = PageCall(
+    lambda document: _named_pause(document) is not None,
+    writes=True,
+    refusal=MALFORMED_CALL,
+    message="from the page needs the run_id and paused_at of its question",
+)
+
+PAGE_CALLS: Final[dict[str, PageCall]] = {
+    OperationName.LIST: PageCall(_is_page_list),
     # Its request model refuses a document that is not of its shape.
-    OperationName.SESSION: lambda _document: True,
+    OperationName.SESSION: PageCall(lambda _document: True),
+    OperationName.NEEDS_YOU: PageCall(_is_empty),
+    OperationName.ANSWER: _NAMES_ITS_PAUSE,
+    OperationName.DISMISS: _NAMES_ITS_PAUSE,
 }
 
 
-def is_page_call(name: str, document: object) -> bool:
-    """Whether a page may run the operation ``name`` on ``document``."""
-    allowed = PAGE_CALLS.get(name)
-    return allowed is not None and allowed(document)
+def page_call(name: str, document: object) -> PageCall:
+    """The entry of the operation ``name``, which a page may run on ``document``.
+
+    Raises:
+        CallRefused: ``not_served``: a page may not run it; ``malformed_call``: a
+            write that does not name its pause. The store has not been read.
+    """
+    call = PAGE_CALLS.get(name)
+    if call is None:
+        raise CallRefused(NOT_SERVED, f"{name} is not served to the page")
+    if not call.accepts(document):
+        raise CallRefused(call.refusal, f"{name} {call.message}")
+    return call
 
 
 def run_page_call(
     name: str, store: Store, document: object, edges: ServedEdges
 ) -> ServedResult:
-    """Run an operation a page may reach.
+    """Run an operation a page may reach, a read or a write.
 
     Raises:
-        CallRefused: ``not_served``: ``name`` with ``document`` is not in
-            ``PAGE_CALLS``; the store has not been read.
+        CallRefused: As ``page_call``; ``not_waiting``: a write whose question does
+            not wait on the PM, with nothing written.
     """
-    if not is_page_call(name, document):
-        raise CallRefused(NOT_SERVED, f"{name} is not served to the page")
+    if page_call(name, document).writes:
+        return run_page_write(name, store, document, edges)
     return run_served(name, store, document, edges)
+
+
+def run_page_write(
+    name: str, store: Store, document: object, edges: ServedEdges
+) -> ServedResult:
+    """Run ``answer`` or ``dismiss`` for the page, in one transaction with the look at
+    the question, so the question it goes on for is the one it writes to.
+
+    Raises:
+        CallRefused: ``malformed_call`` or ``not_waiting``; nothing was written.
+    """
+    key = _named_pause(document)
+    if key is None:
+        raise CallRefused(MALFORMED_CALL, f"{name} {_NAMES_ITS_PAUSE.message}")
+    with store.call_scope() as scope:
+        if not _waits_on_pm(scope, key):
+            raise CallRefused(
+                NOT_WAITING,
+                f"the question of {key.run_id} at {key.paused_at} does not wait on "
+                "you: it was answered or closed, or Amoeba is working on it",
+            )
+        return run_served(name, store, document, edges, ClientValues(via=Door.PAGE))
+
+
+def _waits_on_pm(transaction: Transaction, key: QuestionKey) -> bool:
+    """Whether the page's list shows the question ``key`` with a form."""
+    question = get_question(transaction, key)
+    if question is None:
+        return False
+    if question.state is QuestionState.ANSWERED:
+        latest = latest_answer(transaction, key)
+        return latest is not None and latest.resume_outcome is ResumeOutcome.REFUSED
+    return question.state is QuestionState.WAITING_ON_PM

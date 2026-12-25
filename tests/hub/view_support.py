@@ -10,7 +10,7 @@ from datetime import datetime
 from amoeba.hub.call_refusals import CallReply
 from amoeba.hub.store_open import open_hub_store, open_hub_store_for_reading
 from amoeba.hub.view_sign_in import ViewPost, cookie_name, handle_sign_in
-from amoeba.store.machines import hash_token
+from amoeba.store.machines import hash_token, the_owner
 from amoeba.store.store import Store
 from amoeba.store.view_sign_ins import insert_code, insert_sign_in, new_secret
 from hub.call_support import ALPHA_TOKEN, HubRig
@@ -40,20 +40,18 @@ def make_code(rig: HubRig, now: datetime | None = None) -> str:
 def make_sign_in(rig: HubRig, *, now: datetime | None = None, hours: int = 1) -> str:
     """A sign-in for the rig's owner; the cookie value that holds it."""
     value = new_secret()
-    with rig.open_store() as store:
-        owner_id = _act(rig, store)
-        with store.write() as transaction:
-            insert_sign_in(
-                transaction, hash_token(value), owner_id, now or rig.clock(), hours
-            )
+    with rig.open_store() as store, store.write() as transaction:
+        owner_id = the_owner(transaction)
+        insert_sign_in(
+            transaction, hash_token(value), owner_id, now or rig.clock(), hours
+        )
     return value
 
 
-def _act(rig: HubRig, store: Store) -> int:
+def _act(rig: HubRig, store: Store) -> None:
     machine = rig.machine(ALPHA_TOKEN)
     assert machine is not None
     store.act_as(machine)
-    return machine.owner_id
 
 
 def post_of(

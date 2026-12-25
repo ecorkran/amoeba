@@ -76,6 +76,10 @@ def _post(document: object, cookie: str | None, **headers: str) -> ViewPost:
     return ViewPost(headers=sent, body=json.dumps(document).encode(), peer=PEER)
 
 
+def _no_write() -> Store:
+    raise AssertionError("a read opened the store for writing")
+
+
 def _call(
     rig: HubRig,
     name: str,
@@ -86,6 +90,7 @@ def _call(
     edges = PageEdges(
         scheme=SCHEME,
         open_read_store=opener or Opener(rig),
+        open_write_store=_no_write,
         clock=rig.clock,
         load_config=load_config or (lambda: rig.config()),  # type: ignore[arg-type]
         door_version=DOOR_VERSION,
@@ -127,6 +132,8 @@ def test_a_foreign_origin_and_a_name_outside_page_calls_never_open_the_store(
     assert [_refused(r).code for r in (members, step, plain, extra, *unhashable)] == [
         RefusalCode.NOT_SERVED
     ] * 8
+    more = _call(rig, "needs_you", _post({"document": {"all": True}}, cookie), opener)
+    assert _refused(more).code is RefusalCode.NOT_SERVED
     assert opener.opened == 0
 
 

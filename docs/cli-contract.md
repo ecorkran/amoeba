@@ -1862,10 +1862,10 @@ sessions. Which page depends on the machine:
 A config with no `view_sign_in_hours` is exit 3 naming the key, on a joined machine
 (the hub's config) and with no hub (this machine's), and prints no link.
 
-### The page's refusal codes (slice 380)
+### The page's refusal codes (slices 380 and 383)
 
 `/view/` is the browser page's route, apart from `/call/`; each takes one kind of
-credential. Only `/view/` sends these three codes, so no client sees one. A reply to a
+credential. Only `/view/` sends these four codes, so no client sees one. A reply to a
 `POST` under `/view/` is the door's done or refused shape, with `Cache-Control:
 no-store`.
 
@@ -1873,16 +1873,21 @@ no-store`.
 |---|---|---|
 | `signed_out` | 401 | `POST /view/call/{name}` with no cookie, or one that is unknown, expired or ended; a machine's token in `Authorization` is ignored and the cookie still needed |
 | `sign_in_refused` | 403 | `POST /view/sign-in` with a code that is wrong, used or expired: one message for all three, so a caller without the code learns nothing. The cause (`expired`, `no_such_code`) is only in the hub's log |
+| `not_waiting` | 409 | `answer` or `dismiss` from the page for a question that does not wait on the PM and whose last answer was not refused, or that is not on record: nothing is written. A terminal's `answer` still takes a question in any state |
 | `wrong_origin` | 403 | A `POST` under `/view/` whose `Origin` is missing or is not `<scheme>://<Host>` of the request: refused before anything else is read |
 
 A `Content-Length` that is missing, invalid or over `MAX_CALL_BYTES` is `malformed_call`
-before the body is read, as on `/call/`. A page read that gets no thread within five
+before the body is read, as on `/call/`. A page call that gets no thread within five
 seconds is `hub_error` saying the hub is busy. The cookie is `amoeba_view_<port>`,
 `HttpOnly`, `SameSite=Strict`, `Path=/view`, `Max-Age` the sign-in's length
 (`view_sign_in_hours`), and `Secure` on a hub (not on the loopback server, which is
 plain HTTP). Done and refused replies to `/view/call/` carry `Amoeba-Hub-Time`, the
-hub's clock. `/view/call/` serves `list` of `machines` and of `sessions`, and `session`;
-any other call is `not_served`.
+hub's clock. `/view/call/` serves the reads `list` of `machines` and of
+`sessions`, `session` and `needs_you`, and the writes `answer` and `dismiss`; any other
+call is `not_served`. A write must hold the `paused_at` of its question, and one without
+it is `malformed_call`. It returns the operation's own result: `answer`'s is `result` and
+a `claim` that is always null, because its run resumes at its own machine's next call. An
+answer from the page is recorded with `via` `page`. No result is kept for a repeat.
 
 ### `hello`'s `hub_version`
 

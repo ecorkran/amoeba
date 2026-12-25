@@ -9,9 +9,10 @@ from __future__ import annotations
 import os
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
-from operations.handle_rig import KEY, PAUSE, QUESTION, RUNNING_DOC
+from operations.handle_rig import KEY, OTHER_PAUSE, PAUSE, QUESTION, RUNNING_DOC
 from store.decision_support import CORE, LINT, NAMES
 from store.seed import insert_checkout
 
@@ -20,6 +21,7 @@ from amoeba.answering.values import DeclineReason
 from amoeba.operations.answer import AnswerOutcome, AnswerResult
 from amoeba.operations.message_results import SendResult
 from amoeba.operations.names import Door, OperationName
+from amoeba.operations.pause_models import ResumeResult
 from amoeba.operations.resume_run import RESUME_RUN_COMMAND, run_resume
 from amoeba.operations.steps.models import CLAIM_WORK
 from amoeba.operations.steps.models_work import ClaimWorkRequest, WakeItem
@@ -31,6 +33,8 @@ from amoeba.store.vocabulary import ResumeOutcome
 from amoeba.wire.times import DOOR_VERSION
 from amoeba.wiring_steps import DoorSteps, LastReply
 from hub.two_homes import ALPHA, BETA, TwoHomes, two_homes
+from hub.view_http import ViewClient
+from hub.view_support import make_sign_in
 
 COMMAND = "wake-agent --max-seconds 60"
 
@@ -93,6 +97,55 @@ def test_a_pause_on_alpha_answered_from_beta_is_resumed_by_alphas_next_call(
     assert result is not None and result.outcome is ResumeOutcome.RESUMED
     assert homes.hub.rig.rows("SELECT resume_outcome FROM answers") == [("resumed",)]
     assert beta.spawned == []
+
+
+def _answer_on_the_page(homes: TwoHomes, text: str) -> dict[str, Any]:
+    page = ViewClient(homes.hub)
+    document = {"run_id": KEY.run_id, "paused_at": KEY.paused_at, "text": text}
+    done = page.read("answer", document, make_sign_in(homes.hub.rig)).done()
+    return cast("dict[str, Any]", done.result["result"])
+
+
+def _alphas_next_call_resumes(homes: TwoHomes) -> ResumeResult | None:
+    """Any command on alpha starts ``resume-run``; run it as that child would."""
+    alpha = homes.use(ALPHA)
+    wiring.invoke(OperationName.DECISIONS, {}, None, Door.CLI)
+    (started,) = alpha.spawned
+    assert started[1] == RESUME_RUN_COMMAND
+    return run_resume(DoorSteps(LastReply()), alpha.deps, int(started[2]), started[3])
+
+
+def test_an_answer_on_the_page_is_resumed_by_the_runs_machine_at_its_next_call(
+    homes: TwoHomes,
+) -> None:
+    _paused_question(homes, ALPHA)
+    homes.machines[ALPHA].polls[KEY.run_id] = [PAUSE, PAUSE, RUNNING_DOC]
+
+    answered = _answer_on_the_page(homes, "300")
+
+    assert answered["waiting_on_machine"]["machine"] == ALPHA
+    assert homes.machines[ALPHA].spawned == []
+    result = _alphas_next_call_resumes(homes)
+    assert result is not None and result.outcome is ResumeOutcome.RESUMED
+    assert homes.hub.rig.rows("SELECT via FROM answers") == [("page",)]
+
+
+def test_a_page_answer_goes_to_the_pause_it_named_though_the_run_paused_again(
+    homes: TwoHomes,
+) -> None:
+    """Nothing has judged the old question yet: the answer is recorded for it, and is
+    not delivered to the pause the page never showed."""
+    _paused_question(homes, ALPHA)
+    later = OTHER_PAUSE.checkpoint
+    assert later is not None and later.paused_at_text not in {None, KEY.paused_at}
+    homes.machines[ALPHA].polls[KEY.run_id] = [OTHER_PAUSE]
+
+    assert _answer_on_the_page(homes, "300")["outcome"] == "recorded"
+
+    result = _alphas_next_call_resumes(homes)
+    assert result is not None and result.outcome is ResumeOutcome.NOT_DELIVERED
+    stored = "SELECT paused_at, resume_outcome FROM answers"
+    assert homes.hub.rig.rows(stored) == [(KEY.paused_at, "not_delivered")]
 
 
 def _wakeable_on(homes: TwoHomes, machine: str) -> None:

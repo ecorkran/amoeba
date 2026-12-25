@@ -290,16 +290,20 @@ Sections 5 to 8 commit together at section 8's marker: the item 6.3 starts needs
 
 ## 14. Page calls: the read and the two writes (D4; effort 4)
 
-- [ ] **14.1 `operations/page_calls.py`**: each `PAGE_CALLS` entry becomes a small frozen record of its document test and `writes: bool`. `needs_you` (read, empty document); `answer` and `dismiss` (writes, a document holding `paused_at`; any other `malformed_call`)
-- [ ] **14.2 `run_page_write(name, store, document, edges)`** in `page_calls.py`, shared by the hub and `amoeba view`: in one `store.call_scope()`, read the question named by `run_id` and `paused_at`; go on only for `waiting_on_pm`, or `answered` with a `refused` latest answer; otherwise refuse `not_waiting` with nothing written. Then `run_served` with `ClientValues(via=Door.PAGE)` for `answer`. Returns what the operation does: `AnswerRecorded`, its `claim` always null, or `DismissResult`
-- [ ] **14.3 The routes**: `hub/view_calls.py` and `cli/view_local.py` take a write the same way after the same checks (origin, `PAGE_CALLS`, cookie): the write opener, `CALL_ORDER`, `act_as_owner`, `run_page_write`. Reads are unchanged. `not_waiting` is sent only from `/view/`
-- [ ] **14.4 Tests** (`tests/hub/test_view_calls.py`, `tests/hub/test_view_routes.py`)
-  - [ ] 380's walk of refused names: `needs_you`, `answer` and `dismiss` leave the refused set (Technical Requirement). A write with another site's `Origin`, with none, or with no cookie: refused, the store unchanged (Technical Requirement)
-  - [ ] An answer: recorded with the owner and `via` `page`; the reply names the machine and its last call; that machine's next tick claims the resume (Success Criterion, through the door)
-  - [ ] No `paused_at`: `malformed_call` (Test Case). A dismissed, run-gone, held, claimed or resumed question: `not_waiting`, nothing written; the same `answer` from a terminal: as today (Test Case). Two answers to one question: the second `not_waiting` (Test Case)
-  - [ ] A refused resume answered on the page: the entry goes, and returns with the new reason when refused again (Test Case). The run paused again since the page read it: the answer goes to the pause the page named and is `not_delivered` once the old question is judged (Test Case)
-  - [ ] Signed-in `/view/call/needs_you` equals `amoeba needs-you -j` (Success Criterion)
-  - [ ] Success: checks pass
+- [x] **14.1 `operations/page_calls.py`**: each `PAGE_CALLS` entry becomes a small frozen record of its document test and `writes: bool`. `needs_you` (read, empty document); `answer` and `dismiss` (writes, a document holding `paused_at`; any other `malformed_call`)
+  - Note: a write must name both `run_id` and `paused_at` as text; the refusal comes before the store is opened.
+- [x] **14.2 `run_page_write(name, store, document, edges)`** in `page_calls.py`, shared by the hub and `amoeba view`: in one `store.call_scope()`, read the question named by `run_id` and `paused_at`; go on only for `waiting_on_pm`, or `answered` with a `refused` latest answer; otherwise refuse `not_waiting` with nothing written. Then `run_served` with `ClientValues(via=Door.PAGE)` for `answer`. Returns what the operation does: `AnswerRecorded`, its `claim` always null, or `DismissResult`
+  - Note: a question that is not on record is `not_waiting` too: the page's list cannot have shown it. `run_page_call` sends a write to `run_page_write`, so the routes have one call to make.
+- [x] **14.3 The routes**: `hub/view_calls.py` and `cli/view_local.py` take a write the same way after the same checks (origin, `PAGE_CALLS`, cookie): the write opener, `CALL_ORDER`, `act_as_owner`, `run_page_write`. Reads are unchanged. `not_waiting` is sent only from `/view/`
+  - Note: `cli/view_local.py` already passed the write opener to `view_handlers`, so only the shared handler changed. The busy message says to try again, not to reload, which would lose unsent text.
+- [x] **14.4 Tests** (`tests/hub/test_view_calls.py`, `tests/hub/test_view_routes.py`)
+  - [x] 380's walk of refused names: `needs_you`, `answer` and `dismiss` leave the refused set (Technical Requirement). A write with another site's `Origin`, with none, or with no cookie: refused, the store unchanged (Technical Requirement)
+  - [x] An answer: recorded with the owner and `via` `page`; the reply names the machine and its last call; that machine's next tick claims the resume (Success Criterion, through the door)
+  - [x] No `paused_at`: `malformed_call` (Test Case). A dismissed, run-gone, held, claimed or resumed question: `not_waiting`, nothing written; the same `answer` from a terminal: as today (Test Case). Two answers to one question: the second `not_waiting` (Test Case)
+  - [x] A refused resume answered on the page: the entry goes, and returns with the new reason when refused again (Test Case). The run paused again since the page read it: the answer goes to the pause the page named and is `not_delivered` once the old question is judged (Test Case)
+  - [x] Signed-in `/view/call/needs_you` equals `amoeba needs-you -j` (Success Criterion)
+  - [x] Success: checks pass
+  - Note: the writes' tests are in `tests/hub/test_view_writes.py` and `test_view_writes_refused.py` on `page_rig.py`, for size; the resume at the run's machine and the run paused again in `tests/hub/test_across_machines.py`; the comparison with `amoeba needs-you -j` in `tests/hub/test_view_joined.py`.
 
 **Commit**: `feat: serve needs_you and the page's answer and dismiss`
 

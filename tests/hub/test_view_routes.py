@@ -113,16 +113,25 @@ def test_a_missing_or_oversized_length_is_malformed_before_the_body(
     assert over.header("Cache-Control") == "no-store"
 
 
+#: Operations a page may run, beside ``list`` of those subjects (382 D2, 383 D4).
+PAGE_NAMES = {
+    OperationName.SESSION,
+    OperationName.NEEDS_YOU,
+    OperationName.ANSWER,
+    OperationName.DISMISS,
+}
+
+
 def _unreachable_documents() -> list[tuple[str, object]]:
     names = {*SERVED_OPERATIONS, *STEP_CALLS, "hello", "adopt_begin"}
-    names -= {OperationName.SESSION}
+    names -= PAGE_NAMES
     calls: list[tuple[str, object]] = [(name, {}) for name in sorted(names)]
     others = [s.value for s in ListSubject if s.value not in PAGE_SUBJECTS]
     return calls + [("list", {"subject": subject}) for subject in others]
 
 
 @pytest.mark.parametrize(("name", "document"), _unreachable_documents())
-def test_a_page_reaches_nothing_but_the_two_lists_and_a_session(
+def test_a_page_reaches_nothing_but_its_own_calls(
     hub: InProcessHub, browser: ViewClient, name: str, document: object
 ) -> None:
     cookie = make_sign_in(hub.rig)

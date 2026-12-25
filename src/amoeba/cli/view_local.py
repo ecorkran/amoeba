@@ -3,8 +3,8 @@
 The store is opened once, the socket bound before anything is printed, and the code
 made in the local store like a hub's. The app is the browser door's four routes and
 nothing else, served over plain ``http`` on ``127.0.0.1`` until Ctrl-C. Reads open the
-store on a connection that cannot write; the sign-in opens it for writing, as the hub
-does.
+store on a connection that cannot write; the sign-in, an answer and a dismissal open it
+for writing, as the hub does.
 """
 
 from __future__ import annotations
