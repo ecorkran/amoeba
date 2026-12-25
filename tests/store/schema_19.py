@@ -48,11 +48,12 @@ def build_schema_19_store(path: Path) -> None:
         connection.execute("PRAGMA foreign_keys=ON")
         migrate_to_nineteen(connection)
         connection.execute("BEGIN")
-        _rows(connection)
+        insert_rows(connection)
         connection.execute("COMMIT")
 
 
-def _rows(connection: sqlite3.Connection) -> None:
+def insert_rows(connection: sqlite3.Connection) -> None:
+    """The rows described above, for a store at schema 19 or later."""
     for machine in (MACHINE_NAME, SECOND_MACHINE):
         connection.execute(
             f"INSERT INTO machines (name, owner_id, created_at) VALUES (?, {OWNER}, ?)",

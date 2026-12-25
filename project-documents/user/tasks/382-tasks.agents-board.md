@@ -12,8 +12,8 @@ projectState: Slices 260 to 271 merged to main. Slices 380 (browser door) and 38
   is 7; after 381 the store is at 20, the door version is 8, and `list sessions`,
   `session_reports`, `report-turn` and `page/` exist.
 dateCreated: 20261220
-dateUpdated: 20261220
-status: not_started
+dateUpdated: 20261224
+status: in_progress
 turns: 25
 promptTokens: 2266740
 cachedTokens: 2138057
@@ -66,8 +66,8 @@ Code facts checked on 20261220 against `main` and the 380 and 381 task files. So
 
 ## 1. The column and the schema-20 fixture (D1, Database / Storage Schema; effort 2)
 
-- [ ] **1.1 `tests/store/schema_20.py`**, modeled on 381's `schema_19.py`: migrate with the list cut at 20, then insert by plain SQL what `schema_19.py` inserts plus two `session_reports` rows (one live session's, one of a session with no `sessions` row)
-  - [ ] Success: a short test in `tests/store/test_schema_20_fixture.py` asserts the stamp is 20 and `PRAGMA foreign_key_check` is empty
+- [x] **1.1 `tests/store/schema_20.py`**, modeled on 381's `schema_19.py`: migrate with the list cut at 20, then insert by plain SQL what `schema_19.py` inserts plus two `session_reports` rows (one live session's, one of a session with no `sessions` row)
+  - [x] Success: a short test in `tests/store/test_schema_20_fixture.py` asserts the stamp is 20 and `PRAGMA foreign_key_check` is empty
 
 **Commit**: `test: add the schema-20 fixture`
 
