@@ -3,7 +3,6 @@ docType: review
 layer: project
 reviewType: code
 slice: session-report
-projectRules: [general.md, python.md, sql.md, testing.md]
 project: amoeba
 verdict: CONCERNS
 verdictSource: derived
@@ -14,39 +13,10 @@ recipeComplete: true
 status: complete
 dateCreated: 20261224
 dateUpdated: 20261224
-reviewedSha: d14e40f4406447303a6a460ee0f0d140355bb845
+reviewedSha: 5259f85ba414deb3f51ca8caf77a32398eec4537
 reviewedBlob: 975b169d925fd815839444f74e93d108ac522a9b
 reviewedBlobCurrent: true
-revision_number: 1
-injected:
-  - key: conventions
-    path: "AGENTS.md"
-    chars: 33677
-    sha256: d5ab259fac3abca19c4612d1116b19423dd5a38fcde2014daf19c79549f4a878
-    whole: true
-filesRead:
-  - "tests/cli/test_claude_hooks.py"
-  - "tests/operations/test_list_sessions.py"
-  - "tests/operations/test_client_process.py"
-  - "src/amoeba/operations/steps/session.py"
-  - "project-documents/user/tasks/381-tasks.session-report.md"
-  - "tests/operations/test_status_sessions.py"
-  - "src/amoeba/operations/client_process.py"
-  - "tests/store/test_session_reports.py"
-searches:
-  - "grep RETIRED_START_GATE|MONITOR_PRE|def apply_hooks|def stale_events|starter|STARTER|def add_report|session_stale_seconds in /Users/manta/source/repos/manta/amoeba"
-  - "grep prune_stale_sessions|session_reports?\\b|DELETE FROM session|def upsert_session|back from sleep|woke|asleep|sleep in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep (?i)sleep|last report|prune in /Users/manta/source/repos/manta/amoeba/project-documents/user"
-  - "grep sleep|slept|woke|wakes_again|after_stale|back in /Users/manta/source/repos/manta/amoeba/tests"
-  - "grep after_the_session|row_is_gone|delete_session|prune_stale_sessions in /Users/manta/source/repos/manta/amoeba/tests/store/test_session_reports.py"
-  - "grep start.gate|PreToolUse|-bash|PostToolUse in /Users/manta/source/repos/manta/amoeba/project-documents/user/tasks/381-tasks.session-report.md"
-turns: 15
-promptTokens: 405590
-cachedTokens: 339565
-cacheWriteTokens: 66011
-completionTokens: 4751
-durationSeconds: 31.8
-costUsd: 0.346956
+revision_number: 2
 runId: run-20261224-p6-7892d745
 squadronVersion: 0.26.2
 findings:
@@ -55,39 +25,25 @@ findings:
     category: correctness
     summary: "The `Stop` hook overwrites the agent's own `waiting` report"
     location: "src/amoeba/cli/turn_events.py:101"
-  - id: F002
-    severity: pass
-    category: other
-    summary: "The added cases match the code and the slice tasks"
-    location: "tests/cli/test_claude_hooks.py:220-230"
-  - id: F003
-    severity: note
-    category: test-debt
-    summary: "The sleep test never removes the session row"
-    location: "tests/operations/test_list_sessions.py:137-158"
 ---
 
 # Review: code — slice 381
 
 **Verdict:** CONCERNS
 **Model:** sonnet-high-behavior
-**Earlier findings:** carried 1, new 2, closed 0
+**Earlier findings:** carried 1, new 0, closed 0
 
-## Recipe
+No reviewer was called: the round changed no reviewable file.
 
-Recipe `sonnet-high-behavior`; complete: yes.
 
-| Stage | Kind | Alias | Answering model | Outcome | Findings | Cost |
-|---|---|---|---|---|---|---|
-| review sonnet-high | review | sonnet-high | claude-sonnet-5-6 | ok | 2 findings | $0.3470 |
 
 ## Earlier findings
 
-Round diff: 5d04f279b3c814e2ccc4650f104973467dd828e9..d14e40f4406447303a6a460ee0f0d140355bb845.
+Round diff: d14e40f4406447303a6a460ee0f0d140355bb845..5259f85ba414deb3f51ca8caf77a32398eec4537.
 
 | Id | Severity | Location | Title | Result | Decided by | Note |
 |---|---|---|---|---|---|---|
-| F001 | CONCERN | src/amoeba/cli/turn_events.py:101 | The `Stop` hook overwrites the agent's own `waiting` report | open | judge | — |
+| F001 | CONCERN | src/amoeba/cli/turn_events.py:101 | The `Stop` hook overwrites the agent's own `waiting` report | open | byte_identical | the round changed no reviewable file |
 
 ## Findings
 
@@ -107,27 +63,10 @@ The code follows D5's table, so a fix needs a design update too. One option: a `
 
 Reviewer: sonnet-high
 
-### [PASS] The added cases match the code and the slice tasks
-
-- **Start gate:** the new test matches the case the task file names at `project-documents/user/tasks/381-tasks.session-report.md:251`. It puts the retired gate ahead of the other tool's entry. The existing test at `tests/cli/test_claude_hooks.py:109-131` has them the other way round.
-- **`-bash`:** the new case at `tests/operations/test_client_process.py:43` is handled by the code. `parse_ps` strips the leading `-` (`src/amoeba/operations/client_process.py:49`), and `bash` is in `STARTER_PROGRAMS`.
-
-Reviewer: sonnet-high
-
-### [NOTE] The sleep test never removes the session row
-
-The test makes the heartbeat stale and then refreshes it with `upsert_session`, so the row exists throughout. `asleep == ()` therefore tests only the liveness filter.
-
-In production, a tick runs `prune_stale_sessions` before it upserts (`src/amoeba/operations/steps/session.py:64`), so a stale row is deleted and then recreated.
-
-A report surviving that deletion is already covered at store level (`tests/store/test_session_reports.py:137-152`), so no change is needed.
-
-Reviewer: sonnet-high
-
 ### Run Digest
 
-- Response length: 1425 chars
-- Response is newline-free: no
+- Response length: 61 chars
+- Response is newline-free: yes
 - Tool calls made: not offered
 - Tool calls failed: not computed
 - Stop reason: not computed
@@ -136,10 +75,10 @@ Reviewer: sonnet-high
 - Settings sources: not computed
 - Reasoning characters: not computed
 - Effort: backend default
-- Turns: 15
-- Tokens — prompt / cached / cache write / completion / reasoning: 405590 / 339565 / 66011 / 4751 / not computed
-- Duration: 31.8 s
-- Cost: $0.35
+- Turns: not computed
+- Tokens — prompt / cached / cache write / completion / reasoning: not computed / not computed / not computed / not computed / not computed
+- Duration: not computed
+- Cost: not reported
 - `## Summary` located: not computed
 - `## Findings` located: not computed
 - Finding-shaped matches — whole response: not computed
