@@ -77,7 +77,7 @@ Slice numbers are execution order. The first slice takes the plan's index (380).
    **Risk Level:** Medium. The hooks run on every turn.
    **Relative Effort:** 4
 
-3. [ ] **(382) Agents Board** — One card per live session, and a page for each.
+3. [x] **(382) Agents Board** — One card per live session, and a page for each.
    - **The board.** Cards grouped by program and then by machine, and a view by state with "waiting on you" first. A card shows the member, client, machine, state, line and age. A member in two programs is under both, and a session in no program is under its machine.
    - **The session's page.** Its reports over time, the questions and runs from its checkout, and the PM's recorded words from it. It is one new operation, `session`, which the CLI and MCP have too.
    - **The tie to his words.** A hook's report also names the client's conversation, which is what recorded words are stored under.

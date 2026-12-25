@@ -13,7 +13,7 @@ projectState: Slices 260 to 271 merged to main. Slices 380 (browser door) and 38
   `session_reports`, `report-turn` and `page/` exist.
 dateCreated: 20261220
 dateUpdated: 20261225
-status: in_progress
+status: complete
 turns: 25
 promptTokens: 2266740
 cachedTokens: 2138057
@@ -282,12 +282,13 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
 
 ## 14. Walkthrough and final validation (effort 3)
 
-- [ ] **14.1 The design's Verification Walkthrough**, steps 1 to 6
-  - [ ] Run them as written in a throwaway `AMOEBA_HOME`, never the live hub. Step 1's page is read with a short Playwright script against `pnpm dev:fixtures`; steps 2 to 5 read the page with Playwright after `amoeba view --no-open`. Step 4's Claude Code session runs under the pseudo-terminal harness of `tests/live/channels`. Write `not observed` for any step that could not be done. Put the real outputs in the design
-  - [ ] When a step fails, still run those that do not depend on it, fix the cause and run it again
-  - [ ] Step 6 runs whatever happened before it. Confirm that `cf project list` has no `board-fixture`, no process of the walkthrough is left (`ps`), the one Claude Code project directory of the step-4 session was removed as 381's cleanup rule finds it (by its session id; update step 6 in the design, which removes `~/.claude/projects/*-board-fixture` by a name pattern, to match), and `~/.config/amoeba`, `~/.local/state/amoeba` and `~/.claude/settings.json` were not changed. The walkthrough starts no `sq` run
-- [ ] **14.2 Final validation**
-  - [ ] `uv run ruff format --check`, `uv run ruff check`, `uv run pyright`, `uv run pytest` (which includes `tests/load`) and `uv run pytest tests/browser` pass; in `page/`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass
-  - [ ] `DOOR_VERSION` is 8 and the `status` document unchanged. Each Success Criterion and Test Case of the design is covered by a test recorded above; add the test in its file if one is missing
+- [x] **14.1 The design's Verification Walkthrough**, steps 1 to 6
+  - [x] Run them as written in a throwaway `AMOEBA_HOME`, never the live hub. Step 1's page is read with a short Playwright script against `pnpm dev:fixtures`; steps 2 to 5 read the page with Playwright after `amoeba view --no-open`. Step 4's Claude Code session runs under the pseudo-terminal harness of `tests/live/channels`. Write `not observed` for any step that could not be done. Put the real outputs in the design
+  - [x] When a step fails, still run those that do not depend on it, fix the cause and run it again
+  - [x] Step 6 runs whatever happened before it. Confirm that `cf project list` has no `board-fixture`, no process of the walkthrough is left (`ps`), the one Claude Code project directory of the step-4 session was removed as 381's cleanup rule finds it (by its session id; update step 6 in the design, which removes `~/.claude/projects/*-board-fixture` by a name pattern, to match), and `~/.config/amoeba`, `~/.local/state/amoeba` and `~/.claude/settings.json` were not changed. The walkthrough starts no `sq` run
+  - Decided: step 4's prompt is "run sleep 10, then list the files here", because the page's five-second read missed the working state of a shorter turn. Step 6 removes what Claude Code kept with `claude purge` on the fixture's exact path, after the transcript named by the session's id was seen to be in that one directory, and the empty `session-env` folder by the id
+- [x] **14.2 Final validation**
+  - [x] `uv run ruff format --check`, `uv run ruff check`, `uv run pyright`, `uv run pytest` (which includes `tests/load`) and `uv run pytest tests/browser` pass; in `page/`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass
+  - [x] `DOOR_VERSION` is 8 and the `status` document unchanged. Each Success Criterion and Test Case of the design is covered by a test recorded above; add the test in its file if one is missing
 
 **Commit**: `docs: complete slice 382, the agents board`
