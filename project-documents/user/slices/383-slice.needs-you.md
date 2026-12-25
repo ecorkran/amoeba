@@ -12,8 +12,8 @@ interfaces:
 - 385
 - 386
 dateCreated: 20261217
-dateUpdated: 20261220
-status: in_progress
+dateUpdated: 20261225
+status: complete
 turns: 64
 promptTokens: 4326178
 cachedTokens: 3914727
@@ -375,7 +375,9 @@ The fixture set `full` gains an entry of every kind and both writes' replies, an
 
 ### Verification Walkthrough
 
-A draft, to be refined in Phase 6. Nothing here exists yet. It uses a throwaway home on one computer, never the live hub. Step 2 makes one cheap model call, because Squadron has no pause without one.
+Run on 20261225 on one Mac (`sq` 0.26.2), with a throwaway home and never the live hub. The outputs are from that run, with the temporary directories shortened to `$AMOEBA_HOME` and `$FIXTURE`. A Playwright script pressed the buttons of steps 1 to 6; a person can press them. Step 2 makes one cheap model call and step 5 another, because Squadron has no pause without one.
+
+**Before you start:** the list shows every paused run of this computer's own Squadron whose directory is gone, with no member. That run had five old `replay-...` entries beside the demo's. They are real, and `sq runs prune <id>` without `--yes` only previews.
 
 1. **Every kind, on fixtures.**
 
@@ -383,9 +385,16 @@ A draft, to be refined in Phase 6. Nothing here exists yet. It uses a throwaway 
    cd page && pnpm install && pnpm dev:fixtures
    ```
 
-   Open the address it prints and press "Needs you". Each kind shows. Answer the question: the outcome shows above the list. Narrow the window to a phone's width.
+   Open the address it prints (`http://localhost:5173/view/`) and press "Needs you". Seen, in this order: three questions, a waiting session, a refused answer, two paused runs (one on a `BLOCKED:` line, one whose directory is gone), then three machines with their reports. Answer the first question and press "Send answer". The outcome takes the form's place in the entry:
 
-2. **A run nobody handled.** From the repo root, with the development server stopped:
+   ```
+   Recorded as answer 43, but it cannot be handed over: the machine the run was on was removed, so the answer cannot be delivered.
+   Later questions may be answered from it. To stop that, run on any machine: amoeba retract 43
+   ```
+
+   At 390 pixels wide the page's `scrollWidth` is 390. Stop the server with Ctrl-C.
+
+2. **A run nobody handled.** From the repo root:
 
    ```bash
    (cd page && pnpm build)
@@ -399,47 +408,78 @@ A draft, to be refined in Phase 6. Nothing here exists yet. It uses a throwaway 
    "$REPO/.venv/bin/amoeba" add
    sq run "$REPO/tests/live/pause/asks_unsettled_question.yaml" 100 -p model=haiku \
      --no-pause-hook --run-id "$RUN"
-   "$REPO/.venv/bin/amoeba" view
+   "$REPO/.venv/bin/amoeba" view          # --no-open prints the link and opens nothing
    ```
 
-   In a little over three minutes at most, "Needs you" lists `needs-you-demo` under Paused runs, with its `handle-pause` command. Nobody ran `status`: `amoeba view` claimed the report. (`amoeba add` claimed the first one, before the run paused.)
+   `init` writes the hooks to `$AMOEBA_HOME/claude-settings.json`, not to the real settings. The run ends with `Agent is waiting for an answer: Should the project's logo use teal or amber?` (the model words it). Press "Needs you" on the page. The run was listed at 16:37:56 for a page opened at 16:35:05, 2 minutes 51 seconds later; it is never much over three minutes:
+
+   ```
+   paused run
+   needs-fixture
+   on local
+   3m ago
+   Should the project's logo use teal or amber?
+   stopped at: agent_question
+   pipeline: asks_unsettled_question
+   Run on local:
+   cd $FIXTURE && amoeba handle-pause needs-you-demo
+   ```
+
+   Nobody ran `status`: `amoeba view` claimed the report. (`amoeba add` claimed the first one, before the run paused.)
 
 3. **A question.** In a second terminal with the same four variables, run the command the page shows, with this checkout's `amoeba`:
 
-   ```bash
-   cd "$FIXTURE" && "$REPO/.venv/bin/amoeba" handle-pause "$RUN"
+   ```
+   $ cd "$FIXTURE" && "$REPO/.venv/bin/amoeba" handle-pause "$RUN"
+   waiting_on_pm: sources_unreadable: `git log -1 --format=%H main` exited 128: fatal: ambiguous argum…
    ```
 
-   It answers `waiting_on_pm`. The entry moves to Questions at the next read.
+   The reason is the fixture's: its repo has no commit. The entry is a question, first in the list, at the page's next read.
 
 4. **The same from the terminal.**
 
    ```
    $ "$REPO/.venv/bin/amoeba" needs-you
-   $ "$REPO/.venv/bin/amoeba" status
+   Needs you: every program
+     question · needs-fixture · on local · <1m · needs-you-demo
+       Should the project's logo use teal or amber?
+       reason: sources_unreadable: `git log -1 --format=%H main` exited 128: fatal: ambiguous argument…
+       run on any machine:
+         amoeba answer needs-you-demo --paused-at 2026-12-25T23:34:52.535623+00:00 --text "<your answer>"
+         amoeba dismiss needs-you-demo --paused-at 2026-12-25T23:34:52.535623+00:00 --reason "<why it is closed>"
    ```
 
-   Both show the question with its `answer` and `dismiss` commands.
+   `"$REPO/.venv/bin/amoeba" status` shows the same entries under `Needs you: program needs-fixture`, run from the repo root, which this store does not know.
 
-5. **Answer it on the page.** Type `teal` and press Answer. The page gives the answer's number, and the entry goes. Within a few seconds `sq runs list` shows the run going again. `"$REPO/.venv/bin/amoeba" decisions -j` has `"via": "page"`.
+5. **Answer it on the page.** Type `teal` and press "Send answer". Seen: `Recorded as answer 1. local hands it to the run at its next call.`, then the retract command. Press "Close" and the entry is gone. `"$REPO/.venv/bin/amoeba" decisions -j` has:
 
-6. **Dismiss.** The fixture pipeline asks again, so a new paused run is listed, as in step 2. Run step 3's command again, then dismiss the question on the page with a reason. It goes and does not return.
-
-7. **Two machines, and what is refused.**
-
-   ```bash
-   cd "$REPO" && uv run pytest tests/browser -k needs_you
+   ```
+   "answered_by": "pm", "via": "page", "answer": "teal",
+   "resume": {"outcome": "resumed", "detail": null, "at": "2026-12-25T23:38:17.829328Z"}
    ```
 
-   On the two-machine fixture it answers on the page a question whose run is on the other machine, sees that machine resume it, lists a `BLOCKED` run from a recorded listing and run file, and is refused a write with another site's `Origin`.
+   The answer was recorded at 23:38:10, so the run had taken it 7 seconds later, through `amoeba view` alone. `sq runs list` can already show `paused` again: the fixture asks its question once more, here at 23:38:18.
+
+6. **Dismiss.** That second pause was listed as a paused run at the next report (16:41:08). Run step 3's command again, press "Dismiss…" on the question, give a reason and press "Dismiss the question". Seen: `Dismissed. The run stays paused in Squadron.` The question is `closed`, `dismissed`, with the reason. The next report (16:44:12) still held the paused run, and the page did not list it again.
+
+7. **Two machines, and what is refused.** In a terminal where `AMOEBA_HOME` is not set:
+
+   ```
+   $ cd "$REPO" && uv run pytest tests/browser -k needs_you
+   7 passed, 21 deselected
+   ```
+
+   On the two-machine fixture it answers on the page a question whose run is on the other machine, sees that machine resume it, lists a `BLOCKED` run from a recorded listing and run file, and is refused a write with another site's `Origin`, and with none.
 
 8. **Clean up.** Press Ctrl-C in the first terminal, then there:
 
    ```bash
-   sq runs prune "$RUN" --yes && sq runs list --all | grep -c "$RUN"   # 0
-   cd "$REPO" && cf project rm needs-fixture
+   sq runs prune "$RUN" --yes && sq runs list --all | grep -c "$RUN"   # Removed 1 run(s). then 0
+   cd "$REPO" && cf project rm needs-fixture --yes                      # Project 'needs-fixture' removed.
    rm -r "$AMOEBA_HOME" "$(dirname "$FIXTURE")"
    ```
+
+   With no terminal to confirm on, `cf project rm` without `--yes` removes nothing. Afterwards `sq runs list --all` and `cf project list` were as before step 1, no process was left, and the config and the store under `~/.config/amoeba` and `~/.local/state/amoeba` had the same checksums.
 
 ### Test Cases
 

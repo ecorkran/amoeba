@@ -14,6 +14,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- "Needs you" on the page: everything that waits on you, on every machine, in one list. Questions, waiting sessions, answers a run did not take, and paused runs with the text of their `BLOCKED:` line, each with the command that clears it and the machine to run it on.
+- Answer or dismiss a question on the page, there or on its session's page. The answer reaches the run at its machine's next call, and `amoeba decisions` shows its door as `page`.
+- `amoeba needs-you`, also the MCP tool `needs_you`: the same list in a terminal.
+- Each machine reports its Squadron runs by itself every `machine_report_seconds` (new config key, 180 in the starter), so a pause the hook missed is listed with nobody running `amoeba status`. A report also closes the questions whose run has moved on.
+
+### Changed
+
+- The door version is 9: upgrade the hub first (`amoeba hub init` adds the key), then each machine, and restart open agent sessions. With no hub, `amoeba init` adds it. Migration 022 lets an answer come from the page and adds the report's columns to `machines`.
+- `amoeba status` shows the same entries under **Needs you**, in place of its three sections of waiting questions, paused runs and unplaced runs.
+- `amoeba view` on a machine with no hub hands answers back and reports the runs while it serves.
+
 ## [0.7.0] - 2026-12-25
 
 ### Added

@@ -14,8 +14,8 @@ projectState: Slices 260 to 271 merged to main. Slices 380 (browser door), 381 (
   and `PAGE_CALLS`, `act_as_owner`, `session_reports`, the operation `session` and
   `page/` with its address list exist.
 dateCreated: 20261220
-dateUpdated: 20261220
-status: in_progress
+dateUpdated: 20261225
+status: complete
 turns: 42
 promptTokens: 4482555
 cachedTokens: 4317372
@@ -366,12 +366,14 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
 
 ## 19. Walkthrough and final validation (effort 3)
 
-- [ ] **19.1 The design's Verification Walkthrough**, steps 1 to 8
-  - [ ] Run as written in a throwaway `AMOEBA_HOME`, never the live hub. The page is driven with a short Playwright script (`pnpm dev:fixtures` for step 1; `amoeba view --no-open` for steps 2 to 6). Put the real outputs in the design; write `not observed` for a step that could not be done
-  - [ ] When a step fails, still run those that do not depend on it, fix the cause and run it again
-  - [ ] Step 8 runs whatever happened before it, and prunes every run the walkthrough started (step 6's included, if it has its own id). Confirm `sq runs list --all` shows no run of the walkthrough, `cf project list` has no `needs-fixture`, no process of it is left (`ps`), and `~/.config/amoeba` and `~/.local/state/amoeba` were not changed
-- [ ] **19.2 Final validation**
-  - [ ] `uv run ruff format --check`, `uv run ruff check`, `uv run pyright`, `uv run pytest` and `uv run pytest tests/browser` pass; in `page/`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass
-  - [ ] `DOOR_VERSION` is 9 and `EXPECTED_SCHEMA_VERSION` 22. Confirm each Success Criterion and Test Case of the design has the test its section names, and that each passed
+- [x] **19.1 The design's Verification Walkthrough**, steps 1 to 8
+  - [x] Run as written in a throwaway `AMOEBA_HOME`, never the live hub. The page is driven with a short Playwright script (`pnpm dev:fixtures` for step 1; `amoeba view --no-open` for steps 2 to 6). Put the real outputs in the design; write `not observed` for a step that could not be done
+  - [x] When a step fails, still run those that do not depend on it, fix the cause and run it again
+  - [x] Step 8 runs whatever happened before it, and prunes every run the walkthrough started (step 6's included, if it has its own id). Confirm `sq runs list --all` shows no run of the walkthrough, `cf project list` has no `needs-fixture`, no process of it is left (`ps`), and `~/.config/amoeba` and `~/.local/state/amoeba` were not changed
+  - Note: `cf project rm` needs `--yes` without a terminal, and the outcome of a write shows in the entry's place, not above the list; both steps corrected in the design
+- [x] **19.2 Final validation**
+  - [x] `uv run ruff format --check`, `uv run ruff check`, `uv run pyright`, `uv run pytest` and `uv run pytest tests/browser` pass; in `page/`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass
+  - [x] `DOOR_VERSION` is 9 and `EXPECTED_SCHEMA_VERSION` 22. Confirm each Success Criterion and Test Case of the design has the test its section names, and that each passed
+  - Note: `uv run pytest` ran as 12 shards and `tests/load` (8,070 passed on 20261225); `tests/browser` 28 passed, the page's tests 184
 
 **Commit**: `docs: complete slice 383, needs you`
