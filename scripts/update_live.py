@@ -90,7 +90,7 @@ from amoeba.config.home import (
 )
 from amoeba.config.starter import fill_missing_keys, starter_values
 from amoeba.config.user_config import ConfigError
-from amoeba.operations.names import OperationName
+from amoeba.mcp.server import published_tools
 from amoeba.operations.status import StatusResult
 from amoeba.store import sql, sql_local_work
 from amoeba.store.machines import LOCAL_MACHINE_NAME
@@ -489,7 +489,7 @@ def _status_and_tool_failures(steps: Steps, joined_as: str | None) -> list[str]:
     """The read-back every machine gets: ``status`` and the MCP tool list."""
     failures = check_status(steps.status(), joined_as)
     tools = steps.list_tools()
-    wanted = {name.value for name in OperationName}
+    wanted = {tool.name for tool in published_tools()}
     if tools != wanted:
         failures.append(f"amoeba-mcp tools differ: {sorted(tools ^ wanted)}")
     return failures
