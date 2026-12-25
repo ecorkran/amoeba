@@ -356,10 +356,11 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
 
 ## 18. The documents (D9, Operator walkthrough; effort 1)
 
-- [ ] **18.1** `docs/hub-setup.md`: the upgrade order (hub first with `amoeba hub init`, then each machine, then restart its sessions), what happens between, and in "Go back a version" deleting `machine_report_seconds` and that answers given since the backup are lost
-- [ ] **18.2** `docs/squadron-hook.md`: a pause the hook missed is now found by the machine's report within `machine_report_seconds`, without `status`
-- [ ] **18.3** Confirm `docs/cli-contract.md`, `docs/mcp-server.md`, `docs/store-contract.md` and `docs/config-contract.md` hold what sections 1 to 14 added; `tests/test_contract_docs.py` passes
-- [ ] Success: Python checks pass
+- [x] **18.1** `docs/hub-setup.md`: the upgrade order (hub first with `amoeba hub init`, then each machine, then restart its sessions), what happens between, and in "Go back a version" deleting `machine_report_seconds` and that answers given since the backup are lost
+- [x] **18.2** `docs/squadron-hook.md`: a pause the hook missed is now found by the machine's report within `machine_report_seconds`, without `status`
+- [x] **18.3** Confirm `docs/cli-contract.md`, `docs/mcp-server.md`, `docs/store-contract.md` and `docs/config-contract.md` hold what sections 1 to 14 added; `tests/test_contract_docs.py` passes
+  - Note: two gaps found and filled in `docs/store-contract.md`: who writes and closes through a machine's own report
+- [x] Success: Python checks pass
 
 **Commit**: `docs: describe needs-you, the machine report and the upgrade order`
 

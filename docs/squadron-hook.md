@@ -5,7 +5,7 @@ project: amoeba
 audience: [human, ai]
 description: How Squadron's pause command is wired to amoeba handle-pause, and what the hook needs.
 dateCreated: 20261110
-dateUpdated: 20261130
+dateUpdated: 20261225
 status: complete
 ---
 
@@ -58,9 +58,16 @@ waiting on the PM. This file says what the wiring must satisfy. The CLI is in
 
 ## What a missed hook looks like
 
-A pause for which the hook never ran leaves no row. `amoeba status` and `amoeba
-needs-you` show such a pause under **Needs you**, with the command to run in the run's
-checkout: `amoeba handle-pause <run_id>` handles one late.
+A pause for which the hook never ran leaves no row. The machine finds it by itself: it
+reads its Squadron runs and reports them every `machine_report_seconds` (180 to start
+with; `config-contract.md`), and nobody has to run `amoeba status` for that. The page and
+`amoeba needs-you`, on any joined machine, then list the pause with the command to run in
+the run's checkout: `amoeba handle-pause <run_id>` handles one late. `amoeba status` on
+the run's machine reads the runs at once.
+
+The report is made by a session's tick, by any `amoeba` command, or by `amoeba view` on a
+machine with no hub. A joined machine with no session open where no command runs reports
+nothing until one does; the list shows how old each machine's last report is.
 
 A hook that ran and did nothing, or failed, leaves a line: every `handle-pause` call is
 appended to `<state home>/logs/calls/<UTC date>.jsonl`, an error exit and a `ConfigError`

@@ -468,7 +468,7 @@ one per machine invited with `amoeba hub invite` on a hub. The migration makes n
 
 ### `machine_runs` (migration `014`, slice 263)
 
-One row per machine: the `runs` document that machine last sent with `status`, so other machines can show its runs. The hub replaces it, with the hub's own time, in the call's transaction. A machine's removal deletes it (`remove_machine`).
+One row per machine: the `runs` document that machine last sent, with `status` or in its own report (`machine_report`, slice 383), so other machines can show its runs. The hub replaces it, with the hub's own time, in the call's transaction. A machine's removal deletes it (`remove_machine`).
 
 | Column | Meaning |
 |---|---|
@@ -642,7 +642,7 @@ one short write transaction, so a PM answer made meanwhile wins.
 | the shared resume (both) | `answers.resume_started_at` just before every spawn, then `resume_outcome`, `resume_detail`, `resume_log`, `resume_at` |
 | `dismiss` | `closed` with `closed_reason` `dismissed`, `closed_detail` (the PM's reason) and `closed_at`, from `claimed`, `waiting_on_pm`, `waiting_on_request` or `answered` with an unresumed answer; that answer becomes `not_delivered` (`dismissed`) in the same transaction |
 | `retract` | `answers.retracted_at` and `retract_reason` on a PM answer, once |
-| the close sweep: `handle_pause` (that run's rows at other pauses), `status` (open rows of the members in scope) | `closed` with `closed_reason` `run_moved_on` or `run_gone` and the run's state as `closed_detail`; a claim only once its `updated_at` is `pause_claim_seconds` old; a `refused` answer whose newest sign of life is `resume_claim_seconds` old becomes `not_delivered`, and an answer with no outcome is left to its resume attempt (slice 262) |
+| the close sweep: `handle_pause` (that run's rows at other pauses), `status` (open rows of the members in scope), `machine_report` (every member's open rows on the reporting machine whose `updated_at` is before the report was claimed, slice 383) | `closed` with `closed_reason` `run_moved_on` or `run_gone` and the run's state as `closed_detail`; a claim only once its `updated_at` is `pause_claim_seconds` old; a `refused` answer whose newest sign of life is `resume_claim_seconds` old becomes `not_delivered`, and an answer with no outcome is left to its resume attempt (slice 262) |
 | `set_up` removal | `members.removed_at`; the member's `dependency_pairs` rows are deleted |
 
 How each state ends with nobody editing a file: `claimed` settles, or is replaced or
@@ -785,6 +785,7 @@ machine, and `handle_call` sets the calling machine for the one call.
 | `amoeba hub invite` | a `machines` row, or the code columns (`invite_key`, `invite_expires_at`, `invite_wrong_tries`) of an existing one, with its `token_hash` nulled in either case |
 | the join exchange (`POST /join`, slice 270) | in one write transaction: a right proof writes the machine's `token_hash` and clears the code columns; a wrong one counts `invite_wrong_tries` and clears the columns at the fifth; a try after the end time clears them |
 | every hub call | `machines.last_called_at` and `client_version` (the touch, committed even when the call is refused); for a writing call, a `call_results` row in the same transaction as the operation |
+| a machine's report (slice 383) | `claim_work` sets `machines.report_claim_id` and `report_claimed_at`; `machine_report`, while that claim is still the machine's, replaces the `machine_runs` row and clears `report_claim_id` and `report_problem`, or keeps the row and sets `report_problem` when the listing failed; `status` storing its runs clears both too |
 | the next call scope | deletes `call_results` rows older than `CALL_RESULT_LIFETIME_SECONDS`, and clears the code columns of every machine whose `invite_expires_at` is at or before the hub's now (slice 270) |
 | `amoeba hub rm` | in one transaction: closes the machine's open questions as `machine_removed` (detail naming the machine), marks each such answered question's latest answer `not_delivered` and clears its resume claim, ends its unended wakes as `machine_removed`, sets `machine_id` to null on its question and wake rows and `log_stem` to null on its wakes, then deletes its `sessions`, `call_results` and `machine_runs` rows and the machine (slices 262, 263) |
 | `amoeba join --set-aside-local` | the `closed_mark` row, on a plain connection, then the store is copied aside and the original deleted |
