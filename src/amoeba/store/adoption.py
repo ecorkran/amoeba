@@ -55,6 +55,7 @@ STORE_TABLES: Final[tuple[tuple[str, TableKind], ...]] = (
     ("machine_runs", TableKind.HUB_KEPT),
     ("closed_mark", TableKind.HUB_KEPT),
     ("sessions", TableKind.HUB_EMPTIED),
+    ("session_reports", TableKind.HUB_EMPTIED),
     ("call_results", TableKind.HUB_EMPTIED),
     ("adoption", TableKind.HUB_EMPTIED),
     ("view_codes", TableKind.HUB_EMPTIED),
@@ -105,6 +106,7 @@ SELECT_HUB_MACHINES: Final = (
 #: The copy's tables that describe programs on the laptop, not on the hub.
 COPY_RUNTIME_TABLES: Final = (
     "sessions",
+    "session_reports",
     "machine_runs",
     "call_results",
     "view_codes",

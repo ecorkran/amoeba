@@ -23,9 +23,11 @@ from amoeba.store.vocabulary import (
     Door,
     MessageKind,
     QuestionState,
+    ReportSource,
     RequestState,
     ResumeOutcome,
     RulesFrom,
+    SessionState,
     StandingReach,
     WakeOutcome,
 )
@@ -61,6 +63,8 @@ ENUM_FOR_COLUMN: dict[str, type[StrEnum]] = {
     "deliveries.event": DeliveryEvent,
     "wakes.outcome": WakeOutcome,
     "standing_answers.reach": StandingReach,
+    "session_reports.state": SessionState,
+    "session_reports.source": ReportSource,
 }
 
 

@@ -8,8 +8,8 @@ component: hub-view
 audience: [human, ai]
 description: Slice plan for Amoeba initiative 380. The browser door and the React page first; then what a session reports about itself; then the agents board; then the list of what needs the PM, with answering from the page; then the activity list; then the page of what Amoeba knows; then writing to a session.
 dateCreated: 20261217
-dateUpdated: 20261217
-status: not_started
+dateUpdated: 20261224
+status: in_progress
 ---
 
 # Slice Plan: Hub View
@@ -56,7 +56,7 @@ Slice numbers are execution order. The first slice takes the plan's index (380).
 
 ## Feature Slices (in implementation order)
 
-2. [ ] **(381) Session Report** — A session says what it is doing and whether it waits on a person.
+2. [x] **(381) Session Report** — A session says what it is doing and whether it waits on a person.
    - **The record.** Report rows tied to a session: working, waiting on a person, or idle; one line of text; the hub's time; and the source. The newest row is the current state. Rows are pruned at `prune_after_days`.
    - **Any agent.** One new MCP tool, and the server's instructions on when to call it: when starting a piece of work, and before a turn that ends by handing something to the user.
    - **Claude Code hooks.** Amoeba's hooks write the same record when the PM's prompt arrives, at turn end, and while a question dialog or a permission prompt is open. `amoeba init` installs what is new, and `--remove-hooks` removes it.

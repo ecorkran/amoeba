@@ -48,6 +48,7 @@ TABLES = {
     "said_records",
     "view_codes",
     "view_sign_ins",
+    "session_reports",
 }
 
 

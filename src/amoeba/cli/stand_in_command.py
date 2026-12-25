@@ -12,6 +12,10 @@ Every judgement is a line in
 A failure (no model, a timeout, an unreadable reply)
 is one line on stderr and exit 1, which Claude Code shows without stopping the session;
 the turn ends as it would have.
+
+It also reports what the session is doing once the turn's end is judged (381, D5), with
+the child ``report-turn`` starts. That report never changes what is printed or the exit
+code.
 CLI-only: no ``OperationName``, no tool, no ``-j``.
 """
 
@@ -24,6 +28,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 from dataclasses import replace
 from datetime import UTC, datetime
 from importlib.metadata import PackageNotFoundError
@@ -32,17 +37,23 @@ from typing import Any, Final
 
 from amoeba.cli.day_log import append_day_line
 from amoeba.cli.help_format import add_command
+from amoeba.cli.stand_in_input import StandInError, closing_message, transcript_path
+from amoeba.cli.stand_in_report import TurnEnd, report_turn_end
 from amoeba.cli.stand_in_rules import gather_memory, gather_rules
 from amoeba.cli.stand_in_said import choose_quote, gather_said
 from amoeba.config.home import AmoebaHomeError
+from amoeba.operations.client_process import (
+    PsRunner,
+    find_client_process,
+)
 from amoeba.operations.list_registry import StandingView
 from amoeba.operations.names import OperationName
 from amoeba.operations.pm_requests import (
     agent_words_before_last_request,
-    last_agent_words,
     recent_pm_requests,
     transcript_newest_first,
 )
+from amoeba.operations.processes import Spawner, start_child
 from amoeba.operations.stand_in import (
     CHILD_ENV_VAR,
     PM_REQUESTS_SHOWN,
@@ -80,10 +91,6 @@ EXIT_OK: Final = 0
 EXIT_FAILED: Final = 1
 
 
-class StandInError(Exception):
-    """The judgement could not be made; the turn ends as it would have."""
-
-
 def register_stand_in(commands: Any) -> argparse.ArgumentParser:
     parser = add_command(
         commands,
@@ -93,23 +100,6 @@ def register_stand_in(commands: Any) -> argparse.ArgumentParser:
     )
     parser.set_defaults(cli_only=STAND_IN_COMMAND)
     return parser
-
-
-def _transcript_path(hook_input: dict[str, Any]) -> Path | None:
-    """The session transcript the hook names, or ``None`` when it names none."""
-    transcript_path = hook_input.get("transcript_path")
-    return Path(transcript_path) if isinstance(transcript_path, str) else None
-
-
-def closing_message(hook_input: dict[str, Any]) -> str:
-    """The agent's closing message, from the hook's field or its transcript."""
-    direct = hook_input.get("last_assistant_message")
-    if isinstance(direct, str) and direct.strip():
-        return direct
-    path = _transcript_path(hook_input)
-    if path is None:
-        raise StandInError("the hook gave no closing message and no transcript path")
-    return last_agent_words(transcript_newest_first(path)) or ""
 
 
 def gather_standing(cwd: Path) -> tuple[StandingAnswer, ...] | str:
@@ -198,7 +188,7 @@ def ask_model(prompt: str) -> Judgement:
 
 def judge(hook_input: dict[str, Any]) -> Judgement | None:
     """The judgement for one turn's end, or ``None`` when there is nothing to judge."""
-    path = _transcript_path(hook_input)
+    path = transcript_path(hook_input)
     newest_first = [] if path is None else transcript_newest_first(path)
     earlier = turn_decisions(newest_first)
     if not earlier.may_decide(continuing=bool(hook_input.get("stop_hook_active"))):
@@ -230,7 +220,7 @@ def judge(hook_input: dict[str, Any]) -> Judgement | None:
         if answer.number == judgement.standing:
             # Quoted by the code, word for word, so the agent can check it (not the
             # model's paraphrase of it).
-            judgement = replace(judgement, text=judgement.text + standing_quote(answer))
+            judgement = replace(judgement, quotes=standing_quote(answer))
     quote = choose_quote(judgement, said)
     append_day_line(
         LOG_DIR_NAME,
@@ -238,7 +228,7 @@ def judge(hook_input: dict[str, Any]) -> Judgement | None:
             "cwd": str(cwd),
             "session": hook_input.get("session_id"),
             "verdict": judgement.verdict.value,
-            "text": judgement.text,
+            "text": judgement.decision,
             "said": quote.number,
             "request": requests[-1][:2000],
             "message": message[:2000],
@@ -246,28 +236,50 @@ def judge(hook_input: dict[str, Any]) -> Judgement | None:
         datetime.now(UTC),
     )
     # After the line is written, so the log gets the record's number, not its quote.
-    return replace(judgement, text=judgement.text + quote.text)
+    return replace(judgement, quotes=judgement.quotes + quote.text)
 
 
-def run_stand_in() -> int:
-    """Read the hook's input, judge, print the decision; the process exit code."""
+#: What ends the judging but not the turn: one stderr line, and exit 1.
+_JUDGING_FAILURES: Final = (
+    StandInError,
+    AmoebaHomeError,
+    PackageNotFoundError,  # no install record to choose the default home by
+    OSError,
+    json.JSONDecodeError,
+)
+
+
+def _failed(error: Exception) -> int:
+    """The process boundary: report once, and let the turn end as it would have."""
+    sys.stderr.write(f"amoeba stand-in: {error}\n")
+    return EXIT_FAILED
+
+
+def run_stand_in(
+    *, spawner: Spawner = start_child, ps_runner: PsRunner = subprocess.run
+) -> int:
+    """Read the hook's input, judge, report the turn's end, print the decision; the
+    process exit code."""
+    hook_order = time.monotonic_ns()
     if os.environ.get(CHILD_ENV_VAR):
         return EXIT_OK  # the judge's own session ending: never judged
     try:
         hook_input = json.loads(sys.stdin.read())
+    except _JUDGING_FAILURES as error:
+        return _failed(error)  # no input, so nothing to report either
+    end = TurnEnd(hook_order, find_client_process(ps_runner), spawner)
+    judgement: Judgement | None = None
+    failure: Exception | None = None
+    try:
         judgement = judge(hook_input)
-        if judgement is None or judgement.verdict is not Verdict.SETTLED:
-            return EXIT_OK
-    except (
-        StandInError,
-        AmoebaHomeError,
-        PackageNotFoundError,  # no install record to choose the default home by
-        OSError,
-        json.JSONDecodeError,
-    ) as error:
-        # The process boundary: report once, and let the turn end as it would have.
-        sys.stderr.write(f"amoeba stand-in: {error}\n")
-        return EXIT_FAILED
-    decision = {"decision": "block", "reason": reason_for(judgement.text)}
+    except _JUDGING_FAILURES as error:
+        failure = error
+    finally:
+        report_turn_end(hook_input, judgement, end)
+    if failure is not None:
+        return _failed(failure)
+    if judgement is None or judgement.verdict is not Verdict.SETTLED:
+        return EXIT_OK
+    decision = {"decision": "block", "reason": reason_for(judgement.decision)}
     sys.stdout.write(json.dumps(decision))
     return EXIT_OK

@@ -111,6 +111,7 @@ def test_a_client_clock_an_hour_ahead_changes_nothing_stored(store: Store) -> No
         "client_version": CLIENT_VERSION,
         "last_seen": None,
         "push_confirmed": False,
+        "client_process": None,
         "client_time": (NOW + timedelta(hours=1)).isoformat(),
     }
     with pytest.raises(StepDocumentError, match="client_time"):
@@ -145,6 +146,7 @@ def test_a_tick_with_a_bad_client_or_directory_is_refused_and_writes_nothing(
         "client_version": CLIENT_VERSION,
         "last_seen": None,
         "push_confirmed": False,
+        "client_process": None,
         field: value,
     }
 
@@ -152,5 +154,34 @@ def test_a_tick_with_a_bad_client_or_directory_is_refused_and_writes_nothing(
         run_step(
             "session_tick", store, document, StepEdges(lambda: NOW, lambda: CONFIG)
         )
+
+    assert row_of(store) is None
+
+
+def test_a_tick_stores_the_client_process_and_a_changed_one_before_the_heartbeat(
+    store: Store,
+) -> None:
+    run_tick(store, client_process=4242)
+    first = row_of(store)
+    soon = NOW + timedelta(seconds=1)
+    assert soon - NOW < HEARTBEAT
+
+    run_tick(store, soon, client_process=4242)
+    unchanged = row_of(store)
+    run_tick(store, soon, client_process=5353)
+    changed = row_of(store)
+
+    assert first is not None and first.client_process == 4242
+    assert unchanged == first
+    assert changed is not None
+    assert (changed.client_process, changed.heartbeat_at) == (5353, soon)
+
+
+@pytest.mark.parametrize("value", [0, -1, 2**31, "a number", 1.5])
+def test_a_tick_with_a_client_process_that_is_no_process_id_is_refused(
+    store: Store, value: object
+) -> None:
+    with pytest.raises(StepDocumentError, match="client_process"):
+        run_tick(store, client_process=value)  # pyright: ignore[reportArgumentType]
 
     assert row_of(store) is None

@@ -133,6 +133,7 @@ class Baseline:
     way: Way | None
     last_seen: int | None
     push_confirmed: bool
+    client_process: int | None
 
 
 def _request(
@@ -151,6 +152,7 @@ def _request(
         client_version=program_version(),
         last_seen=baseline.last_seen if way == baseline.way else None,
         push_confirmed=baseline.push_confirmed,
+        client_process=baseline.client_process,
     )
 
 
@@ -175,7 +177,12 @@ async def _step(
         directory=_directory(state),
     )
     state.identity = identity
-    baseline = Baseline(state.way, state.last_seen, state.push_confirmed_at is not None)
+    baseline = Baseline(
+        way=state.way,
+        last_seen=state.last_seen,
+        push_confirmed=state.push_confirmed_at is not None,
+        client_process=state.client_process,
+    )
 
     def work() -> TickOutcome:
         last = LastReply()

@@ -405,6 +405,18 @@ def test_a_hub_config_without_view_sign_in_hours_gains_it(home: HubHome) -> None
     assert "config/config.yaml: added view_sign_in_hours" in done.out
 
 
+def test_a_hub_config_without_session_silent_seconds_gains_it(home: HubHome) -> None:
+    before = _config_without("session_silent_seconds")
+    home.write("config/config.yaml", before)
+
+    done = home.first()
+
+    after = home.text("config/config.yaml")
+    assert after.startswith(before)
+    assert yaml.safe_load(after) == starter_values()
+    assert "config/config.yaml: added session_silent_seconds" in done.out
+
+
 def test_a_linked_config_stays_a_link_and_keeps_its_mode(home: HubHome) -> None:
     target = home.root / "dotfiles-config.yaml"
     target.write_text(_config_without("max_cost_usd"), encoding="utf-8")

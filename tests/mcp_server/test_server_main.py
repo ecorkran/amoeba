@@ -188,6 +188,7 @@ def test_a_tool_call_and_a_tick_run_on_a_joined_machine_with_no_local_config(
             client_version="1.2.3",
             last_seen=None,
             push_confirmed=False,
+            client_process=None,
         )
 
         listed = wiring.invoke(OperationName.DECISIONS, {}, None, Door.MCP)

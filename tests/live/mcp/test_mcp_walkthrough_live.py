@@ -27,6 +27,7 @@ from live_settings import LiveSettings
 from mcp import ClientSession, StdioServerParameters, stdio_client
 
 from amoeba.config.home import calls_log_dir
+from amoeba.mcp.session_tools import REPORT_STATE
 from amoeba.operations.names import OperationName
 from amoeba.upstream.squadron.launch import mint_run_id
 from amoeba.upstream.squadron.run_outcome import (
@@ -167,8 +168,11 @@ def test_the_mcp_walkthrough(
 
     # Step 3: every tool; list, status, decisions, mark_read and add agree with the CLI.
     tools = _list_tools(world, workdir)
-    assert {tool.name for tool in tools} == {name.value for name in OperationName}
-    assert len(tools) == len(OperationName)
+    assert {tool.name for tool in tools} == {
+        *(name.value for name in OperationName),
+        REPORT_STATE,
+    }
+    assert len(tools) == len(OperationName) + 1
     assert {"add", "rm", "list"} <= {tool.name for tool in tools}
     assert "set_up" not in {tool.name for tool in tools}
     first, second, third = (_new_run(world) for _ in range(3))

@@ -10,6 +10,7 @@ keeps books.
 from __future__ import annotations
 
 import logging
+import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -19,7 +20,7 @@ from uuid import uuid4
 import anyio
 
 from amoeba.wire.protocol import CLIENT_NAME_PATTERN, SessionIdentity
-from amoeba.wiring_presence import CfRun, Deps, StepSource, Way
+from amoeba.wiring_presence import CfRun, Deps, PsRunner, StepSource, Way
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +29,8 @@ logger = logging.getLogger(__name__)
 PUSH_ANSWER_SECONDS: Final = 300
 #: A ``clientInfo.name`` not matching ``CLIENT_NAME_PATTERN`` is stored as this.
 UNRECOGNIZED_CLIENT: Final = "unrecognized"
+#: Longest ``report_state`` waits for the first tick to end (slice 381, D7).
+FIRST_TICK_WAIT_SECONDS: Final = 10.0
 
 
 @dataclass(frozen=True)
@@ -40,6 +43,8 @@ class PresenceDeps:
     clock: Callable[[], datetime]
     #: The operation deps the after-step is given (``wiring.default_deps``).
     after_deps: Callable[[], Deps]
+    #: Runs the one ``ps`` that finds the client process (slice 381, D2).
+    ps_runner: PsRunner = subprocess.run
 
 
 @dataclass
@@ -59,6 +64,9 @@ class PresenceState:
     #: Why the newest reply had no member.
     off_reason: str | None = None
     directory: str | None = None
+    #: The client that started this server, found once before the first tick; ``None``
+    #: when it was not found, and hook reports then cannot reach the session.
+    client_process: int | None = None
     #: The identity the newest tick went with; the exit call uses it (D6, D8).
     identity: SessionIdentity | None = None
     subscribed: bool = False
@@ -146,10 +154,13 @@ def note_inbox_called(state: PresenceState, now: datetime) -> None:
 
 @dataclass(frozen=True)
 class ToolPresence:
-    """What ``call_tool`` needs of presence: the state and the clock (D6)."""
+    """What ``call_tool`` needs of presence: the state and the clock (D6), and for
+    ``report_state`` the server's step source (slice 381, D7)."""
 
     state: PresenceState
     clock: Callable[[], datetime]
+    open_steps: StepSource
+    first_tick_wait_seconds: float = FIRST_TICK_WAIT_SECONDS
 
     def inbox_called(self) -> None:
         note_inbox_called(self.state, self.clock())

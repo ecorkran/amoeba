@@ -14,7 +14,9 @@ from user_configs import example_config_text
 from amoeba.config.user_config import (
     MAX_REQUEST_OPEN_TTL_HOURS,
     MAX_SAID_KEEP_DAYS,
+    MAX_SESSION_SILENT_SECONDS,
     MAX_VIEW_SIGN_IN_HOURS,
+    MIN_SESSION_SILENT_SECONDS,
     ConfigError,
     load_user_config,
 )
@@ -35,6 +37,7 @@ TOP_LEVEL_KEYS = [
     "notify_poll_seconds",
     "session_heartbeat_seconds",
     "session_stale_seconds",
+    "session_silent_seconds",
     "wake_timeout_seconds",
     "max_wakes_per_day",
     "default_rules_paths",
@@ -355,3 +358,30 @@ def test_the_example_loads_with_both_wake_keys(tmp_path: Path) -> None:
 
     assert config.wake_timeout_seconds == example["wake_timeout_seconds"]
     assert config.max_wakes_per_day == example["max_wakes_per_day"]
+
+
+@pytest.mark.parametrize(
+    "value",
+    [MIN_SESSION_SILENT_SECONDS - 1, MAX_SESSION_SILENT_SECONDS + 1, "3600", 1.5],
+)
+def test_a_bad_silent_limit_names_its_key(tmp_path: Path, value: object) -> None:
+    document = _example()
+    document["session_silent_seconds"] = value
+
+    with pytest.raises(ConfigError, match="session_silent_seconds"):
+        load_user_config(_write(tmp_path, document))
+
+
+@pytest.mark.parametrize(
+    "value", [MIN_SESSION_SILENT_SECONDS, MAX_SESSION_SILENT_SECONDS]
+)
+def test_the_silent_limits_are_accepted_and_stated_in_the_contract(
+    tmp_path: Path, value: int
+) -> None:
+    document = _example()
+    document["session_silent_seconds"] = value
+
+    config = load_user_config(_write(tmp_path, document))
+
+    assert config.session_silent_seconds == value
+    assert str(value) in CONTRACT.read_text(encoding="utf-8")

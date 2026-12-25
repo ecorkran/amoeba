@@ -68,7 +68,7 @@ def _serve(
 ) -> None:
     async def main() -> None:
         state = PresenceState(started_at=clock())
-        server = build_server(ToolPresence(state, clock))
+        server = build_server(ToolPresence(state, clock, deps.open_steps))
         with anyio.fail_after(20):
             async with serving(server, presence_background(state, deps)) as session:
                 await test(session, state)

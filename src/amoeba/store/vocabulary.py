@@ -140,6 +140,24 @@ class StandingReach(StrEnum):
     MEMBER = "member"
 
 
+class SessionState(StrEnum):
+    """What a session says it is doing (381 D5)."""
+
+    WORKING = "working"
+    #: It handed something to a person, or asks for a permission.
+    WAITING = "waiting"
+    IDLE = "idle"
+
+
+class ReportSource(StrEnum):
+    """Who wrote a session's report (381 D1)."""
+
+    #: The session's agent, with ``report_state``.
+    AGENT = "agent"
+    #: A hook of the session's client.
+    HOOK = "hook"
+
+
 #: The reason ``rm`` writes on what a removed member leaves: its cancelled requests
 #: (240 D10) and its withdrawn member-reach standing answers (230 D8).
 MEMBER_REMOVED_REASON = "member_removed"

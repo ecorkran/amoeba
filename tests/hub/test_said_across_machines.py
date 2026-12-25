@@ -122,6 +122,7 @@ def test_a_row_past_its_time_is_gone_after_another_machines_tick(
             "client_version": "1.2.3",
             "last_seen": None,
             "push_confirmed": False,
+            "client_process": None,
         },
     )
 

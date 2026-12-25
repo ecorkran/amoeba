@@ -24,6 +24,7 @@ from cf_fixtures import DEFAULT_WORKTREE, fake_cf_run
 from mcp_server.presence_rig import eventually, idle_presence
 from operations.pause_support import FakeChild, SpawnRecorder
 from operations.status_support import CfAnswer, FakeCf
+from ps_fakes import fake_ps
 from store.message_support import send_request
 from store.question_support import (
     MEMBER_ID,
@@ -188,6 +189,7 @@ def test_the_mcp_door_starts_nothing_and_the_next_tick_starts_the_held_question(
         cf_run=fake_cf_run(DEFAULT_WORKTREE),
         clock=lambda: datetime.now(UTC),
         after_deps=partial(wiring.default_deps, layout),
+        ps_runner=fake_ps(),
     )
 
     async def call_then_tick() -> bool:

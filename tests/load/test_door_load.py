@@ -18,34 +18,22 @@ import time
 from pathlib import Path
 
 from hub_fixture import FIRST, two_machine_hub
-from hub_mcp import set_hub_timings
 from store.decision_support import LINT, NAMES, seed_programs
 
-from amoeba.store.store import Store
 from load.door_load_support import (
-    LOAD_TIMINGS,
     MAX_CALL_SECONDS,
-    MAX_GAP_SECONDS,
-    MAX_TICK_SECONDS,
     MEDIAN_CALL_SECONDS,
-    SESSION_LOAD_SECONDS,
-    SESSIONS,
     SINGLE_THREAD_CALLS,
     START_SPREAD_SECONDS,
     THREADS,
-    SessionRun,
     client_of,
-    live_session_rows,
-    recorder_bodies,
     seed_answers,
-    seed_session_members,
-    session_body,
     sixteen_bodies,
     timed,
     timed_with_here,
     worker,
 )
-from load.page_readers import fewest_reads, make_codes, reader_bodies
+from load.session_load import REPORTING, TICKING, hold_the_bounds
 
 #: The machine that joins by code while the sixteen clients call, and how many of the
 #: clients have started when it does.
@@ -162,68 +150,10 @@ def test_fifty_ticking_sessions_beside_the_sixteen_clients(tmp_path: Path) -> No
     making both reads as often as a page does, over HTTPS. Every tick is answered within
     ``MAX_TICK_SECONDS``, no session goes ``MAX_GAP_SECONDS`` between replies, every
     row stays live, and the sixteen clients and the recorders keep 260's bound."""
-    with two_machine_hub(tmp_path) as hub:
-        hub.stop()
-        seqs: list[int] = []
+    hold_the_bounds(tmp_path, TICKING)
 
-        def seed(store: Store) -> None:
-            seqs.append(seed_answers(store))
-            seed_session_members(store)
 
-        hub.seed(seed)
-        hub.start()
-        set_hub_timings(hub, **LOAD_TIMINGS)
-        seconds: list[float] = []
-        errors: list[BaseException] = []
-        codes = make_codes(hub)
-        stop_at = time.monotonic() + SESSION_LOAD_SECONDS
-        runs = [SessionRun() for _ in range(SESSIONS)]
-        page_seconds: list[float] = []
-        threads = (
-            [
-                threading.Thread(target=worker, args=(body, seconds, errors))
-                for body in sixteen_bodies(hub, seqs) + recorder_bodies(hub)
-            ]
-            + [
-                threading.Thread(target=worker, args=(body, page_seconds, errors))
-                for body in reader_bodies(hub, codes, stop_at)
-            ]
-            + [
-                threading.Thread(
-                    target=worker, args=(session_body(hub, n, run, stop_at), [], errors)
-                )
-                for n, run in enumerate(runs)
-            ]
-        )
-        for thread in threads:
-            thread.start()
-            time.sleep(START_SPREAD_SECONDS)
-        live: list[int] = []
-        while time.monotonic() < stop_at - 1:
-            time.sleep(1.0)
-            if time.monotonic() > stop_at - SESSION_LOAD_SECONDS + 4:
-                live.append(live_session_rows(hub))
-        for thread in threads:
-            thread.join(120)
-
-        assert not errors, errors
-        assert all(not thread.is_alive() for thread in threads)
-        slowest_tick = max(max(run.took) for run in runs)
-        longest_gap = max(run.longest_gap() for run in runs)
-        print(
-            f"LOAD: {sum(len(run.took) for run in runs)} ticks from {SESSIONS} "
-            f"sessions, slowest tick {slowest_tick:.3f}s, longest gap "
-            f"{longest_gap:.3f}s, live rows {min(live)}..{max(live)}; sixteen clients "
-            f"slowest {max(seconds):.3f}s; {len(page_seconds)} page reads, slowest "
-            f"{max(page_seconds):.3f}s"
-        )
-        assert slowest_tick < MAX_TICK_SECONDS
-        assert longest_gap < MAX_GAP_SECONDS
-        assert live
-        assert min(live) == SESSIONS
-        assert max(seconds) < MAX_CALL_SECONDS
-        # No page read was slower than a call, and every reader kept reading: at least
-        # as many reads as that bound allows in the time (a slow runner makes fewer).
-        assert max(page_seconds) < MAX_CALL_SECONDS
-        floor = fewest_reads(SESSION_LOAD_SECONDS - 5, MAX_CALL_SECONDS)
-        assert len(page_seconds) >= floor
+def test_fifty_reporting_sessions_beside_the_sixteen_clients(tmp_path: Path) -> None:
+    """Slice 381: the same sessions, clients and page readers, each session ticking as
+    often as a real one and also reporting what it is doing. The bounds are the same."""
+    hold_the_bounds(tmp_path, REPORTING)

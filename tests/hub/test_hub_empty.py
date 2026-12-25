@@ -162,6 +162,7 @@ def test_yes_backs_up_then_empties_every_record_and_hub_table(
     assert _rows_in(hub_home, "memberships") == 0
     for table in (
         "sessions",
+        "session_reports",
         "call_results",
         "adoption",
         "view_codes",

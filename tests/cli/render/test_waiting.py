@@ -526,6 +526,7 @@ def _full_member() -> MemberStatus:
         started_at=NOW,
         heartbeat_at=NOW,
         push_confirmed_at=None,
+        report=None,
     )
     wake = WakeStatus(command="wake", running=None, stopped=None, last_problem=None)
     return MemberStatus(

@@ -222,9 +222,12 @@ Then on each machine:
 
 ```bash
 uv tool install --upgrade amoeba-ai
+amoeba init
 ```
 
-Restart open agent sessions there. When a release changes the door version, a client
+`amoeba init` writes the hooks the release added; until then `amoeba status` warns that
+they are out of date. Restart open agent sessions there: a session from before the
+upgrade is listed as `behind` and reports nothing of what it is doing. When a release changes the door version, a client
 and a hub on different door versions refuse each other's calls, and the refusal says
 which side to upgrade.
 
@@ -234,7 +237,23 @@ Each rebuild leaves the previous image untagged. `docker image prune -f` removes
 ## Go back a version
 
 `<old>` must be this release or later: an older release has no `hub init`. (To leave a
-hub taken over from the old set-up script, see "Take over" below.) On the hub host:
+hub taken over from the old set-up script, see "Take over" below.)
+
+**First, when `<old>` has no `report-turn` hook (0.5.4 and older), take the hooks out on
+each machine, before you install the older release there:**
+
+```bash
+amoeba init --remove-hooks
+uv tool install --force amoeba-ai==<old>
+amoeba init                                        # writes the older release's own hooks
+```
+
+An older `amoeba` does not know `report-turn` and exits 2, which Claude Code takes as
+"block this prompt". If you installed the older release first, every prompt is blocked,
+and its `amoeba init` cannot take the hook out: install this release again, then run the
+three commands above in order.
+
+On the hub host:
 
 ```bash
 uv tool install --force amoeba-ai==<old>
@@ -265,12 +284,14 @@ docker compose up -d
 
 What the newer hub recorded after that backup is not in it. When the newer release also
 added a config key, the older hub does not start and names the key: delete that line.
-The release that added the page added `view_sign_in_hours`: delete it from the hub's
-`config.yaml` (`~/amoeba-hub/config/config.yaml`). A joined machine's own config is not
+The release that added the page added `view_sign_in_hours`, and the one that added
+session reports added `session_silent_seconds`: delete each that `<old>` does not know
+from the hub's `config.yaml` (`~/amoeba-hub/config/config.yaml`). A joined machine's own config is not
 touched.
 
 **A machine with no hub** has one way back: `scripts/update_live.py restore` puts back
-the config and the store from the backup its `update` took. A machine upgraded another
+the config and the store from the backup its `update` took. Take the hooks out first
+there too, as above. A machine upgraded another
 way has no such backup and stays on the newer release, as after any release that
 migrates the store.
 

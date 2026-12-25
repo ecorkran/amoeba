@@ -136,6 +136,7 @@ TABLES: Final = (
     "releases",
     "said_records",
     "schema_meta",
+    "session_reports",
     "sessions",
     "standing_answers",
     "view_codes",

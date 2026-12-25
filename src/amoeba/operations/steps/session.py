@@ -38,12 +38,15 @@ def _due(
     row: Session | None,
     member_id: str,
     push_confirmed: bool,
+    client_process: int | None,
     now: datetime,
     config: UserConfig,
 ) -> bool:
-    """D2's rule: no row, a heartbeat that old, another member, or a new push
-    confirmation."""
+    """D2's rule: no row, a heartbeat that old, another member, another
+    client process (381 D2), or a new push confirmation."""
     if row is None or row.member_id != member_id:
+        return True
+    if row.client_process != client_process:
         return True
     if now - row.heartbeat_at >= timedelta(seconds=config.session_heartbeat_seconds):
         return True
@@ -75,6 +78,7 @@ def _refresh(
             push_confirmed_at=confirmed_at,
             client_version=request.client_version,
             door_version=context.door_version,
+            client_process=request.client_process,
         ),
     )
 
@@ -103,7 +107,14 @@ def session_tick(context: StepContext, request: SessionTickRequest) -> SessionTi
         )
     member_id = found.project_id
     row = get_session(transaction, request.session_id)
-    if _due(row, member_id, request.push_confirmed, context.now, config):
+    if _due(
+        row,
+        member_id,
+        request.push_confirmed,
+        request.client_process,
+        context.now,
+        config,
+    ):
         _refresh(context, config, request, member_id)
     return _reply(transaction, config, request, found)
 
@@ -157,7 +168,8 @@ def write_behind_session(
     door_version: int,
 ) -> None:
     """Keep or make the row of a session whose tick was refused for its door version,
-    with the versions the caller sent (D6). The row's start and push confirmation stay.
+    with the versions the caller sent (D6). The row's start and push confirmation stay;
+    its client process is cleared, because a refused call names none (381 D10).
 
     Raises:
         StoreError: The session id belongs to another machine.

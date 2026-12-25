@@ -55,6 +55,7 @@ def _tick(rig: HubRig) -> None:
         client_version="1.2.3",
         last_seen=None,
         push_confirmed=False,
+        client_process=None,
     )
     reply = result_of(
         rig.call("session_tick", request.model_dump(mode="json"), headers=HEADERS)

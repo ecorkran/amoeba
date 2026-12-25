@@ -34,7 +34,7 @@ Then set the machine up, once:
 amoeba init
 ```
 
-It writes the starter config, creates the store and adds Amoeba's Claude Code hooks to `~/.claude/settings.json`: the stand-in, and `record-said`. It is safe to run again. `amoeba init --remove-hooks` takes the hooks out.
+It writes the starter config, creates the store and adds Amoeba's Claude Code hooks to `~/.claude/settings.json`: the stand-in, `record-said` and `report-turn`. It is safe to run again. `amoeba init --remove-hooks` takes the hooks out.
 
 With the `record-said` hooks, what you type in a Claude Code session, and what you choose in its question dialogs, is stored with the question the agent had asked. It is kept in Amoeba's store (`~/.local/state/amoeba/`, or the hub's store on a joined machine) for `said_keep_days` days, 30 in the starter config.
 
@@ -79,6 +79,10 @@ cd ~/amoeba-hub && docker compose up -d --build
 ```
 
 Joining machines, backups, going back a version, moving the hub and what to check when it won't start are in [docs/hub-setup.md](docs/hub-setup.md).
+
+## What each session is doing
+
+`amoeba status`, `amoeba list sessions` and the browser page show each live session's state, with one line and its age: `working`, `waiting on you`, `idle`, `silent` (it said `working` longer than `session_silent_seconds` ago, an hour in the starter config) or `no report`. In Claude Code the hooks report it at each turn's start and end, around a question dialog and at a permission prompt. An agent on any client reports with the MCP tool `report_state`, when it starts a piece of work and before it ends a turn that needs you.
 
 ## The browser page
 

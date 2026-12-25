@@ -21,10 +21,21 @@ from amoeba.client.errors import (
 )
 from amoeba.config.home import AmoebaHomeError
 from amoeba.config.user_config import ConfigError
+from amoeba.operations.client_process import (
+    ClientProcessMissing,
+    PsRunner,
+    find_client_process,
+)
 from amoeba.operations.deps import Deps
 from amoeba.operations.errors import ContextForgeError
 from amoeba.operations.here import gather_caller
 from amoeba.operations.here_document import HereCaller, HereNotAProject
+from amoeba.operations.steps.models_report import (
+    SESSION_REPORT,
+    SessionReportOutcome,
+    SessionReportRequest,
+    clean_line,
+)
 from amoeba.operations.steps.models_session import (
     SESSION_END,
     SESSION_TICK,
@@ -36,7 +47,7 @@ from amoeba.operations.steps.models_session import (
 from amoeba.operations.store_steps import Steps, Way
 from amoeba.program_version import program_version
 from amoeba.store.errors import StoreBusyError, StoreError
-from amoeba.store.vocabulary import DeliveryEvent, MessageKind
+from amoeba.store.vocabulary import DeliveryEvent, MessageKind, SessionState
 from amoeba.upstream.context_forge.cli_call import CfRun
 from amoeba.wire.protocol import SessionIdentity
 from amoeba.wiring_door import joined
@@ -51,6 +62,7 @@ __all__ = [
     "AmoebaHomeError",
     "CfRun",
     "ClientFileError",
+    "ClientProcessMissing",
     "ConfigError",
     "ContextForgeError",
     "DeliveryEvent",
@@ -62,7 +74,11 @@ __all__ = [
     "HubUnreachableError",
     "LastReply",
     "MessageKind",
+    "PsRunner",
     "SessionIdentity",
+    "SessionReportOutcome",
+    "SessionReportRequest",
+    "SessionState",
     "SessionTickReply",
     "SessionTickRequest",
     "StepSource",
@@ -71,10 +87,13 @@ __all__ = [
     "StoreError",
     "TickEntry",
     "Way",
+    "clean_line",
     "end_session",
+    "find_client_process",
     "gather_here",
     "machine_name",
     "program_version",
+    "report_session",
     "run_after_step",
     "tick_session",
 ]
@@ -108,6 +127,11 @@ def tick_session(steps: Steps, request: SessionTickRequest) -> SessionTickReply:
 def end_session(steps: Steps, session_id: str) -> None:
     """One ``session_end`` step; an id with no row is done."""
     steps.run(SESSION_END, SessionEndRequest(session_id=session_id))
+
+
+def report_session(steps: Steps, request: SessionReportRequest) -> SessionReportOutcome:
+    """One ``session_report`` step."""
+    return steps.run(SESSION_REPORT, request).outcome
 
 
 def machine_name() -> str:

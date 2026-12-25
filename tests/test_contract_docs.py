@@ -26,9 +26,11 @@ from amoeba.cli.hub_commands import (
 from amoeba.cli.hub_init_command import INIT
 from amoeba.cli.join_command import BACK_ON_OWN_STORE_LINE
 from amoeba.cli.parser import build_parser
+from amoeba.cli.render.sessions import NO_REPORT, SILENT_WORD, STATE_WORDS
 from amoeba.client.client_file import ClientFile
 from amoeba.config.user_config import NotAuthorizedItem, UserConfig
 from amoeba.hub.hub_config import HubConfig
+from amoeba.mcp.session_tools import REPORT_STATE, AgentState
 from amoeba.operations.add import AddRequest
 from amoeba.operations.adopt_local import AdoptRejectCode
 from amoeba.operations.answer import AnswerRejection
@@ -69,6 +71,7 @@ from amoeba.operations.release_notes import (
 from amoeba.operations.report_release_models import ReportMode, ReportOutcome
 from amoeba.operations.retract import RetractOutcome, RetractRejection
 from amoeba.operations.rm import RmRequest
+from amoeba.operations.session_report_view import ReportView
 from amoeba.operations.set_up_models import RemoveRequest, SetUpProblemCode
 from amoeba.operations.status_models import (
     ClosedNowEntry,
@@ -123,7 +126,7 @@ def _schema(tmp_path: Path) -> dict[str, list[str]]:
 def test_the_store_contract_names_every_table_and_column(tmp_path: Path) -> None:
     text = STORE_CONTRACT.read_text(encoding="utf-8")
     schema = _schema(tmp_path)
-    assert len(schema) == 25
+    assert len(schema) == 26
 
     missing = [
         f"{table}.{column}" if column else table
@@ -336,6 +339,24 @@ def test_the_cli_contract_gives_each_registered_view_its_fields_in_order() -> No
     for anchor, fields in views.items():
         shape = _shape(text, anchor)
         assert _in_order(shape, fields) == [], (anchor, shape)
+
+
+def test_the_mcp_doc_describes_report_state() -> None:
+    text = MCP_DOC.read_text(encoding="utf-8")
+    section = text.split(f"### `{REPORT_STATE}`", 1)[1].split("\n### ", 1)[0]
+
+    for name in (*AgentState, "`line`", "recorded", "no_session", "rejected"):
+        assert name in section, name
+
+
+def test_the_cli_contract_gives_the_report_its_fields_key_and_columns() -> None:
+    text = CLI_CONTRACT.read_text(encoding="utf-8")
+
+    shape = _shape(text, "`report` is what the session last said")
+    assert _in_order(shape, list(ReportView.model_fields)) == [], shape
+    assert "`session_silent_seconds`" in text
+    for words in ("`State`", "`Doing`", SILENT_WORD, NO_REPORT, *STATE_WORDS.values()):
+        assert words in text, words
 
 
 def test_the_cli_contract_names_each_request_and_settled_field_in_backticks() -> None:

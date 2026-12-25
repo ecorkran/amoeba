@@ -244,14 +244,21 @@ SESSION_LOAD_SECONDS = 20.0
 #: Every tick answered within this; no session goes longer than the gap between replies.
 MAX_TICK_SECONDS = 2.0
 MAX_GAP_SECONDS = TICK_PERIOD_SECONDS + MAX_TICK_SECONDS
-LOAD_STALE_SECONDS = 4 * TICK_PERIOD_SECONDS
-#: The hub's timings for the case: a tick and a row refresh every period, and
-#: a row stale after four of them, so a session that missed a few ticks would show.
-LOAD_TIMINGS = {
-    "notify_poll_seconds": TICK_PERIOD_SECONDS,
-    "session_heartbeat_seconds": TICK_PERIOD_SECONDS,
-    "session_stale_seconds": LOAD_STALE_SECONDS,
-}
+#: A session's row is stale after this many ticks.
+STALE_TICKS = 4
+
+
+def load_timings(tick_period: float) -> dict[str, float]:
+    """The hub's timings for a case: a tick and a row refresh every period, and a row
+    stale after ``STALE_TICKS`` of them, so a session that missed a few would show."""
+    return {
+        "notify_poll_seconds": tick_period,
+        "session_heartbeat_seconds": tick_period,
+        "session_stale_seconds": STALE_TICKS * tick_period,
+    }
+
+
+LOAD_TIMINGS = load_timings(TICK_PERIOD_SECONDS)
 SESSION_CLIENT = "claude-code"
 
 
@@ -302,16 +309,25 @@ class SessionRun:
         )
 
 
+def load_session_id(number: int) -> str:
+    return f"{number:032x}"
+
+
 def session_body(
-    hub: FixtureHub, number: int, run: SessionRun, stop_at: float
+    hub: FixtureHub,
+    number: int,
+    run: SessionRun,
+    stop_at: float,
+    period: float = TICK_PERIOD_SECONDS,
 ) -> Callable[[], list[float]]:
-    """Session ``number``: a tick every ``TICK_PERIOD_SECONDS`` until ``stop_at``."""
+    """Session ``number``: a tick every ``period`` seconds until ``stop_at``."""
 
     def ticking() -> list[float]:
         client, cert = client_of(hub, FIRST)
         member = session_member(number)
         directory = f"/work/{member}/session-{number}"
-        identity = SessionIdentity(f"{number:032x}", member, SESSION_CLIENT, directory)
+        session_id = load_session_id(number)
+        identity = SessionIdentity(session_id, member, SESSION_CLIENT, directory)
         request = SessionTickRequest(
             here=HereCaller(project_id=member),
             session_id=identity.session_id,
@@ -320,6 +336,7 @@ def session_body(
             client_version="1.2.3",
             last_seen=None,
             push_confirmed=False,
+            client_process=None,
         )
         document = request.model_dump(mode="json")
         due = time.monotonic()
@@ -329,16 +346,16 @@ def session_body(
             ended = time.monotonic()
             run.took.append(ended - began)
             run.replied_at.append(ended)
-            due += TICK_PERIOD_SECONDS
+            due += period
             time.sleep(max(0.0, due - time.monotonic()))
         return run.took
 
     return ticking
 
 
-def live_session_rows(hub: FixtureHub) -> int:
+def live_session_rows(hub: FixtureHub, stale_seconds: float) -> int:
     """How many rows have a heartbeat inside the stale time, on a plain read."""
-    oldest = encode_timestamp(datetime.now(UTC) - timedelta(seconds=LOAD_STALE_SECONDS))
+    oldest = encode_timestamp(datetime.now(UTC) - timedelta(seconds=stale_seconds))
     with closing(sqlite3.connect(hub.layout.store_path)) as connection:
         row = connection.execute(
             "SELECT COUNT(*) FROM sessions WHERE heartbeat_at > ?", (oldest,)

@@ -27,6 +27,7 @@ from amoeba.store.programs import upsert_member, upsert_pair, upsert_program
 from amoeba.store.questions import NewQuestion, insert_question
 from amoeba.store.releases import insert_release
 from amoeba.store.said import NewSaid, record_said
+from amoeba.store.session_reports import add_report
 from amoeba.store.sessions import upsert_session
 from amoeba.store.standing import give_standing
 from amoeba.store.store import Store, Transaction
@@ -34,7 +35,9 @@ from amoeba.store.vocabulary import (
     ConsumedMode,
     DeliveryEvent,
     QuestionState,
+    ReportSource,
     RulesFrom,
+    SessionState,
     StandingReach,
 )
 from amoeba.store.wakes import WakeLimits, claim_wake
@@ -47,7 +50,7 @@ RECORD_TABLES = (
     "programs", "members", "memberships", "dependency_pairs", "releases", "questions",
     "answers",
     "standing_answers", "messages", "deliveries", "message_rejections", "sessions",
-    "wakes", "said_records",
+    "wakes", "said_records", "session_reports",
 )  # fmt: skip
 SEEDED_KEY = QuestionKey("run-seed", "2026-11-20T11:00:00Z")
 LIMITS = WakeLimits(
@@ -191,6 +194,15 @@ def _inserts() -> dict[str, Callable[[Transaction], object]]:
             NewSaid("s1", "u1", None, "/c", "words", False, None, False),
             now=NOW,
             expires_at=NOW + timedelta(days=1),
+        ),
+        "session_reports": lambda tx: add_report(
+            tx,
+            session,
+            state=SessionState.IDLE,
+            line=None,
+            source=ReportSource.AGENT,
+            hook_order=None,
+            now=NOW,
         ),
     }
 

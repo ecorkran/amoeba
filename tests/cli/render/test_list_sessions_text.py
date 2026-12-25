@@ -39,6 +39,7 @@ def _row(
         "client_version": "0.5.0",
         "door_version": door,
         "behind": door != HUB,
+        "report": None,
         "session_id": f"session-{member}",
         "member_id": f"id-{member}",
         "member_name": member,

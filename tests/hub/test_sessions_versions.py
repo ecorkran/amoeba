@@ -76,6 +76,7 @@ def _tick(rig: HubRig, session: str, door: int) -> RefusedReply:
         client_version="1.2.3",
         last_seen=None,
         push_confirmed=False,
+        client_process=None,
     )
     parsed = result_of(
         rig.call(

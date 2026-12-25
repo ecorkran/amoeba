@@ -97,7 +97,7 @@ def test_step_1_status_tables_the_sessions_and_says_how_to_upgrade(
     rows = _table_rows(
         lines,
         f"Live sessions: program {TRADING}",
-        "Member Client Machine Up Last beat Push Version Directory",
+        "Member State Client Machine Up Last beat Push Version Doing Directory",
     )
     sessions = {row.split()[0]: row for row in rows[: len(TRADING_MEMBERS)]}
     assert set(sessions) == set(TRADING_MEMBERS)

@@ -27,6 +27,8 @@ from amoeba.store.machines import (
     hash_token,
     machine_for_token,
 )
+from amoeba.store.models import Session
+from amoeba.store.session_reports import add_report
 from amoeba.store.set_aside import closed_mark_address
 from amoeba.store.view_sign_ins import (
     CodeFound,
@@ -35,6 +37,7 @@ from amoeba.store.view_sign_ins import (
     insert_code,
     insert_sign_in,
 )
+from amoeba.store.vocabulary import ReportSource, SessionState
 from hub.adopt_support import (
     LAPTOP_MACHINE,
     adopt_json,
@@ -47,6 +50,7 @@ from hub.join_support import join_words
 
 LAPTOP_TABLES = (
     "sessions",
+    "session_reports",
     "machine_runs",
     "call_results",
     "view_codes",
@@ -161,6 +165,37 @@ def test_the_laptops_machine_on_the_hub_has_the_name_it_was_invited_by(
     joined, out, _err = run_cli(capsys, "join", *join_words(hub, "beta"), "-j")
     assert joined == EXIT_OK, out
     assert json.loads(out)["machine"] == "beta"
+
+
+def test_a_hub_with_reports_and_no_records_takes_an_adoption(
+    home: LaptopHome, hub: InProcessHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Reports describe programs that ran, as sessions do (381 D9): they do not make
+    the hub non-empty, and the laptop's own are not carried over. The session itself is
+    not there: its row needs a member, which is a record."""
+    with hub.rig.open_store() as store:
+        with store.read() as transaction:
+            beta = machine_for_token(transaction, hash_token(BETA_TOKEN))
+        assert beta is not None
+        store.act_as(beta)
+        with store.write() as transaction:
+            add_report(
+                transaction,
+                Session(
+                    "beta-session", "m", "claude-code", "/c", NOW, NOW, None, "9.9.9", 8
+                ),
+                state=SessionState.WORKING,
+                line="on the hub before the adoption",
+                source=ReportSource.AGENT,
+                hook_order=None,
+                now=NOW,
+            )
+
+    code, document, _err = adopt_json(capsys, hub)
+
+    assert code == EXIT_OK, document
+    lines = _hub_rows(hub, "SELECT line FROM session_reports")
+    assert ("Reading the plan",) not in lines
 
 
 # --- the config -----------------------------------------------------------------

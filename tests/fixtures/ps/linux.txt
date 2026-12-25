@@ -1,0 +1,23 @@
+      1       0 systemd
+      2       0 kthreadd
+      4       2 kworker/R-rcu_gp
+      5       2 kworker/R-sync_wq
+      6       2 kworker/R-kvfree_rcu_reclaim
+      7       2 kworker/R-slub_flushwq
+      8       2 kworker/R-netns
+     10       2 kworker/0:0H-events_highpri
+     13       2 kworker/R-mm_percpu_wq
+     14       2 ksoftirqd/0
+     24       2 ksoftirqd/2
+     26       2 kworker/2:0H-events_highpri
+     30       2 ksoftirqd/4
+     32       2 kworker/4:0H-events_highpri
+     36       2 ksoftirqd/6
+3572130       1 sshd
+3605072 3572130 sshd
+3605127 3605072 sshd
+3605128 3605127 bash
+3605139 3605128 uv
+3605144 3605139 sh
+3605145 3605144 sh
+3605146 3605145 ps

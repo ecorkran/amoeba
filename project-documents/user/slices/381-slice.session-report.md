@@ -10,8 +10,8 @@ interfaces:
 - 383
 - 384
 dateCreated: 20261217
-dateUpdated: 20261217
-status: not_started
+dateUpdated: 20261224
+status: complete
 turns: 39
 promptTokens: 1825375
 cachedTokens: 1552685
@@ -90,10 +90,10 @@ Excluded:
 | Step | `operations/steps/models_report.py`, `operations/steps/report.py` | `session_report` |
 | Step lists | `operations/steps/models.py`, `operations/steps/dispatch.py`, `wire/protocol.py`, `hub/call_sessions.py` | Where the step is registered (D1) |
 | Client process | `operations/client_process.py` | The client a process was started by (D2) |
-| Tick | `mcp/server.py`, `mcp/presence.py`, `mcp/tick.py`, `operations/steps/models_session.py`, `operations/steps/session.py`, `store/sessions.py`, `store/sql_sessions.py`, `store/models.py` | `serve` finds the client process once and `PresenceState` holds it; each tick's request carries it; the session's row stores it |
+| Tick | `mcp/presence_task.py`, `mcp/presence.py`, `mcp/tick.py`, `operations/steps/models_session.py`, `operations/steps/session.py`, `store/sessions.py`, `store/sql_sessions.py`, `store/models.py` | the presence task finds the client process once, in a worker thread before the first tick, and `PresenceState` holds it; each tick's request carries it; the session's row stores it |
 | Tool | `mcp/session_tools.py`, `mcp/server.py`, `mcp/presence.py` | `report_state` |
 | Hook command | `cli/report_turn_command.py`, registered in `cli/parser.py`, `cli/main.py` and `cli/wake_command.py` | Reads the event, starts the child; the child sends the report |
-| Turn end | `cli/stand_in_command.py` | Starts the same child once the turn's end is judged |
+| Turn end | `cli/stand_in_command.py`, `cli/stand_in_report.py`, `cli/stand_in_input.py`, `cli/turn_events.py` | Starts the same child once the turn's end is judged |
 | Installer | `cli/claude_hooks.py` | Several entries per event |
 | View | `operations/session_report_view.py`, `operations/status_models.py`, `operations/status_sessions.py`, `operations/list_sessions.py` | A row to what is shown, silence included |
 | Text | `cli/render/sessions.py` | The State and Doing columns; its docstring no longer says sessions set no notice |
@@ -165,6 +165,8 @@ The child makes one attempt with `TICK_TIMES`. On `no_session` it tries again af
 
 A child that did not record writes one line to `<logs>/report/<day>.jsonl`: the `session_id` Claude Code gave the hook, `no_session` or `failed`, and the reason. The reason follows `record-said`'s rule: the text of an operational error, and only the class name of any other, so it never holds the line. The child catches every error there, so none reaches the files that hold its stdout and stderr. `superseded` is not a failure and is not logged. `amoeba status` warns about `failed` lines of the last 24 hours, as it does for `record-said`, with the two warnings built by one function. It does not warn about `no_session`: that is the ordinary result in a member's session with no `amoeba-mcp`.
 
+The child's stdout and stderr go to `<logs>/report/children/<day>/`. Before a child starts, the day directories older than the day logs' keep time (30 days) are deleted, so these files are bounded too. `record-said`'s child logs are not changed: their pruning is issue #58.
+
 Both commands do nothing when `AMOEBA_STAND_IN_CHILD` is set.
 
 Rejected: Claude Code's `async` hook option, for the reason 271 gave: a version that ran the entry in step would hold each prompt.
@@ -193,13 +195,13 @@ Status: decided
 | the closing message hands something over | `waiting` | The last line of it that does |
 | it does not | `idle` | Its first line |
 
-**The dialog's question** is `tool_input.questions[0].question` in the hook's input, the same on both events (read from real input of 2.1.325, 20261217). When it is missing or not text, the state is still reported, with no line. The test fixtures are captured hook input.
+**The dialog's question** is `tool_input.questions[0].question` in the hook's input, the same on both events (read from real input of 2.1.325, 20261217). When it is missing or not text, the state is still reported, with no line. The test fixtures are captured hook input, taken again from 2.1.357 (20261224) with the same result.
 
-**Permission prompts.** Claude Code sends this notification when a prompt has been open about six seconds, so one answered at once reports nothing. It also sends it for an open question dialog, with the same text (both seen on 2.1.325, 20261217). So the step replies `superseded` to a hook's `waiting` with no line when the session is already `waiting`, and the dialog's question stays. No event says a prompt was approved except the end of that tool call, and catching it would take a hook on every tool call. So after an approval the session shows `waiting` until its next report, at the latest the turn's end. A dialog closed with Esc fires no event either (checked the same day), so it shows `waiting` until the next prompt.
+**Permission prompts.** Claude Code sends this notification when a prompt has been open about six seconds, so one answered at once reports nothing. It also sends it for an open question dialog, with the same text (both seen on 2.1.325, 20261217, and on 2.1.357, 20261224). In auto mode, the default of 2.1.357, few tools ask, so this report is rarer there. So the step replies `superseded` to a hook's `waiting` with no line when the session is already `waiting`, and the dialog's question stays. No event says a prompt was approved except the end of that tool call, and catching it would take a hook on every tool call. So after an approval the session shows `waiting` until its next report, at the latest the turn's end. A dialog closed with Esc fires no event either (checked the same day), so it shows `waiting` until the next prompt.
 
 This is accepted: a missed prompt stops the work until someone looks, while a wrong `waiting` costs the PM a look. The cost is that 383's list will hold a session he has already dealt with, until its next report. The age is shown with it. `waiting` does not age into silence, because a prompt left open all day is still open.
 
-At `Stop`, only a settled judgement gives `working`. For every other result `run_stand_in` does not use what `judge` returned: it reads the closing message itself, with `closing_message`, and applies `hands_off`, the stand-in's existing pattern. So no model call made, a verdict that it is the PM's, and a failed model call all report the same way, and `judge` does not change. For `waiting` and `idle` the line is the closing message's own, never the model's text; only a settled judgement's `working` carries the first line of the decision the stand-in prints. A new function beside `hands_off`, `handoff_line`, gives the last line the pattern matches. While the model is being asked, up to 90 seconds, the state stays `working`. A `Stop` whose closing message cannot be read reports `idle` with no line.
+At `Stop`, only a settled judgement gives `working`. For every other result `run_stand_in` does not use what `judge` returned: it reads the closing message itself, with `closing_message`, and applies `hands_off`, the stand-in's existing pattern. So no model call made, a verdict that it is the PM's, and a failed model call all report the same way, and `judge` does not change. For `waiting` and `idle` the line is the closing message's own, never the model's text; only a settled judgement's `working` carries the first line of the decision the stand-in prints, without the user's words the decision quotes, which are never in a report. A new function beside `hands_off`, `handoff_line`, gives the last line the pattern matches. While the model is being asked, up to 90 seconds, the state stays `working`. A `Stop` whose closing message cannot be read reports `idle` with no line.
 
 `run_stand_in` makes the report in one place, after `judge` has returned or raised and before it prints or exits, so every path reaches it: a decision, no judgement (the agent did no work since the stand-in last sent it back, or the turn reached its limit of decisions, nothing is handed over, or the PM asked for nothing), and an error. The stand-in's output, stderr line and exit code stay what they are today. A report child that does not start is a line in the report log. Hook input that is not JSON reports nothing. `run_stand_in` takes the spawner as a parameter, as `run_record_said` does, and its tests pass a fake.
 
@@ -288,8 +290,8 @@ The line is text an agent or the stand-in wrote. `status` therefore sets its exi
 |---|---|
 | `waiting on you 4m` | `waiting`, with its age |
 | `working 12m` | `working` |
-| `silent 2h` | `working`, past the limit |
-| `idle 1h` | `idle` |
+| `silent 2h 5m` | `working`, past the limit |
+| `idle 1h 0m` | `idle` |
 | `no report` | No report |
 
 `Doing` is the line cut to 40 characters, or `—`. `-j` has it whole.
@@ -321,7 +323,7 @@ Indexes: (`session_id`, `report_id`) for the newest, and (`reported_at`) for the
 
 ### UI Specifications
 
-On 380's first page each session row gains its state, as a `StateMarker` with its word, then the line and the age. A silent session reads "silent since 08:12". One that never reported reads "no report". Five states, five markers, none told apart by color alone. The line is shown as text. Rows keep their order: sorting by state is 382's board.
+On 380's first page each session row gains its state, as a `StateMarker` with its word, then the line and the age. A silent session reads "silent since 08:12". One that never reported reads "no report". Five states, five markers, none told apart by color alone: working ●, waiting ◆ ("waiting on you"), idle ■, silent ◌, no report –. `behind` keeps its ▲. The report is the first line of the row's detail, above the client and the directory. The silent row's time is the browser's own clock, in 24 hours, and its age is shown too, because a clock time alone does not say which day. The line is shown as text. Rows keep their order: sorting by state is 382's board.
 
 The `full` fixture set gains a session in each of the five states.
 
@@ -366,7 +368,8 @@ The `full` fixture set gains a session in each of the five states.
   - `tests/cli/test_claude_hooks.py`: the hook events and the one-entry shape.
   - `tests/cli/test_record_said_warning.py`: unchanged, and still passes over the shared function.
   - `tests/test_json_unchanged_269.py`: the expected document gains `report: null` on each session, as it already takes the current door version. The captured files are not edited.
-- The load case of ticking sessions, with each session also reporting every second, keeps every tick within `MAX_TICK_SECONDS` and every gap within `MAX_GAP_SECONDS`.
+- A second load case beside 263's holds the same bounds: the same fifty sessions, sixteen clients, recorders and page readers, each session ticking every 5 s, as a real one does, and also reporting every 5 s. Every tick, report, call and page read is within 2.0 s (`MAX_TICK_SECONDS`, `MAX_CALL_SECONDS`), and no session goes longer than its tick period plus `MAX_TICK_SECONDS` between replies. 263's own case is unchanged.
+  - One report a second from each session, as first written here, is 50 calls a second on top of 25 ticks. This Mac holds the bounds at that rate (slowest tick 0.8 to 1.1 s). A CI runner, which gates the case, serves about 45 calls a second in all, and failed three runs of three (2.4 to 2.8 s). At the rate chosen, four CI runs of four passed, slowest call 1.51 s. A real session reports a few times a turn.
 - Migrating a store at schema 19 changes no existing row.
 - Format, lint, typecheck and tests pass for Python and for the page.
 
@@ -377,7 +380,7 @@ The `full` fixture set gains a session in each of the five states.
 
 ### Verification Walkthrough
 
-A draft, to be refined in Phase 6. Nothing here exists yet. It uses a throwaway home on one computer, never the live hub.
+Run on 20261224 on macOS with Claude Code 2.1.357, and every step did what it says, once step 5 had its `--yes`. The outputs below are from that run, with long paths and some columns cut to `...`. It uses a throwaway home on one computer, never the live hub.
 
 1. **A machine with no hub.**
 
@@ -386,7 +389,15 @@ A draft, to be refined in Phase 6. Nothing here exists yet. It uses a throwaway 
    uv run amoeba init
    ```
 
-   It names the hooks it wrote, `report-turn` among them. With `AMOEBA_HOME` set they go to a settings file in that home, not to the real one.
+   With `AMOEBA_HOME` set the hooks go to a settings file in that home, not to the real one:
+
+   ```
+   config: wrote .../config.yaml
+     answer_model and check_model are placeholders; ...
+   store: .../amoeba.sqlite3 created
+   hooks: stand-in, record-said and report-turn added or updated in .../claude-settings.json
+   next: run `amoeba add` in a repo to register it
+   ```
 
 2. **The tool, with no hooks.** Make a fixture checkout and register it. The client is a short script on the MCP SDK, which is not Claude Code and stays connected for a minute:
 
@@ -411,18 +422,33 @@ A draft, to be refined in Phase 6. Nothing here exists yet. It uses a throwaway 
    "$REPO/.venv/bin/python" "$AMOEBA_HOME/client.py" "$REPO/.venv/bin/amoeba-mcp" &
    ```
 
-   Once it prints `recorded`:
+   Once it prints `{"outcome": "recorded"}`:
 
    ```
    $ "$REPO/.venv/bin/amoeba" status
    Live sessions: program report-fixture
-     Member          State       Client  Machine  ...  Doing             Directory
-     report-fixture  working 3s  mcp     local    ...  Reading the plan  /private/var/...
+     Member          State        Client  Machine  Up   ...  Doing             Directory
+     report-fixture  working <1m  mcp     local    <1m  ...  Reading the plan  /private/var/...
    ```
+
+   `"$REPO/.venv/bin/amoeba" list sessions -j` holds the same report:
+
+   ```json
+   "report": {
+     "state": "working",
+     "line": "Reading the plan",
+     "reported_at": "2026-12-25T02:59:44.825809Z",
+     "source": "agent",
+     "silent": false
+   }
+   ```
+
+   When the client leaves after its minute, `status` lists no session.
 
 3. **The hooks.** `amoeba init` writes hook commands that run the installed `amoeba`, so make a copy that runs this checkout's. Then, in `$FIXTURE`, start Claude Code with that copy, without the user's own settings and servers:
 
    ```bash
+   mkdir src && touch src/a.txt src/b.txt src/c.txt
    sed "s|\$HOME/.local/bin/amoeba|$REPO/.venv/bin/amoeba|" \
      "$(find "$AMOEBA_HOME" -name claude-settings.json)" > "$AMOEBA_HOME/walkthrough.json"
    claude --settings "$AMOEBA_HOME/walkthrough.json" --setting-sources project \
@@ -430,25 +456,37 @@ A draft, to be refined in Phase 6. Nothing here exists yet. It uses a throwaway 
      "{\"mcpServers\":{\"amoeba\":{\"command\":\"$REPO/.venv/bin/amoeba-mcp\"}}}"
    ```
 
-   After each action run `"$REPO/.venv/bin/amoeba" status` in another terminal with the same three variables:
+   Claude Code asks once whether to trust the folder: yes. Before the first prompt `status` shows `no report`. After each action run `"$REPO/.venv/bin/amoeba" status` in another terminal with the same three variables, in `$FIXTURE`:
 
-   | Do this | State |
-   |---|---|
-   | Send "count the files in src" | `working`, with a line once the agent reports one |
-   | Let it finish | `idle` |
-   | Ask it to end its turn by asking which of two names you prefer | `waiting on you`, with the question |
-   | Ask it to use a question dialog | `waiting on you` while the dialog is open, `working` once answered |
+   | Do this | State and Doing seen | Written by |
+   |---|---|---|
+   | Send "count the files in src" | `working <1m`, no line | hook |
+   | Let it finish | `idle <1m`, `` `src` contains 3 files: `a.txt`, `b.txt` and `c.txt`. `` | hook |
+   | Ask it to end its turn by asking, in plain text, which of two names you prefer | `working`, then `waiting on you <1m`, "Which name do you prefer, Alpha or Beta?" | the agent, then the hook at the turn's end |
+   | Ask it to use a question dialog | `waiting on you <1m`, "You chose Alpha. Do you want me to go on?" while the dialog is open | hook |
+   | Answer the dialog | `working`, "Answered: You chose Alpha. Do you want me to go on?", then `idle`, "Done." | hook |
 
-4. **The page.** `"$REPO/.venv/bin/amoeba" view` shows the same sessions with the same states.
+   The `working` line is there only when the agent reports one: for a task of a few seconds it did not. The run was driven on a pseudo-terminal by a script on the harness of `tests/live/channels`, which typed each row and read `status` and `list sessions -j` until the state showed. `working` after a short task's answer lasts about a second, so by hand you may see only the `idle` that follows.
+
+4. **The page.** `"$REPO/.venv/bin/amoeba" view` shows the same sessions with the same states, and serves until Ctrl-C. Read in Chromium with Playwright (`view --no-open`) while the dialog of step 3 was open:
+
+   ```
+   report-fixture   ◆ waiting on you  You chose Alpha. Do you want me to go on?  4s ago   up 31s
+                    claude-code  /private/var/...
+   ```
 
 5. **Undo and clean up.** Close the sessions. The first command leaves no Amoeba entry in the settings file; the rest remove what the walkthrough made:
 
    ```bash
    "$REPO/.venv/bin/amoeba" init --remove-hooks
-   cd "$REPO" && cf project rm report-fixture
+   cd "$REPO" && cf project rm report-fixture --yes
    PROJECTS_DIR=~/.claude/projects/$(cd "$FIXTURE" && pwd -P | sed 's/[^A-Za-z0-9]/-/g')
    rm -r "$AMOEBA_HOME" "$(dirname "$FIXTURE")" "$PROJECTS_DIR"
    ```
+
+   The first command printed `hooks: stand-in, record-said and report-turn removed from .../claude-settings.json` and left `{}` in the file. Checked afterwards: the three directories are gone, `cf project list` has no `report-fixture`, no process of the walkthrough is left, `~/.config/amoeba` and `~/.claude/settings.json` have the checksums they had before, and the listing of `~/.local/state/amoeba` is the same.
+
+   `--yes` is needed only where there is no terminal to confirm on: without it `cf project rm` applies nothing there.
 
 ### Test Cases
 

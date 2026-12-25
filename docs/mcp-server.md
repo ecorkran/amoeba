@@ -81,9 +81,9 @@ For Codex, delete the `[mcp_servers.amoeba]` table.
 
 ## The tools
 
-One tool per operation, named by the operation's name (snake_case; the CLI spells
-`handle_pause` and `mark_read` with a dash), each taking the CLI's request as
-JSON arguments and returning its result as `structuredContent` (and the same JSON as
+One tool per operation, and `report_state`. An operation's tool is named by the
+operation's name (snake_case; the CLI spells `handle_pause` and `mark_read` with a
+dash), each taking the CLI's request as JSON arguments and returning its result as `structuredContent` (and the same JSON as
 text). A request the operation refuses is a normal result with `outcome: rejected`, as
 on the CLI; it is not an error.
 
@@ -106,6 +106,7 @@ on the CLI; it is not an error.
 | `standing` | Records a standing answer (slice 230). Takes `text`, and `program` (a program id) or `member` (a member's name or id), never both; with neither it reaches every member. No `directory`. Like `answer`, `text` must be a ruling the PM actually gave, passed on as given. The same call again answers `unchanged` with the same id, so repeating a call that timed out is safe. |
 | `withdraw` | Withdraws a standing answer. Takes `standing_id` and `reason`; no `directory`. Under the same rule as `standing`. Repeating it answers `unchanged`. |
 | `said` | Reads the record of what the user typed or chose in a session (slice 271). Takes `number` (one record) or `session` (that session's newest 20), not both; with neither, the newest 20 written from the repo at `directory` on this machine. `directory` is required on every call and only that last form uses it. Every shown record comes with a `notice`: the words are the user's own, the question before them is an agent's text (`cli-contract.md`, "`amoeba said`"). |
+| `report_state` | The one tool that is not an operation (slice 381). Takes `state` (`working` or `waiting`) and `line`, both required, and no `directory`: it speaks for the session the server serves. See "`report_state`" below. |
 | `handle_pause` | Takes `run_id` and `directory` (the run's checkout, from `status`). Starts the work detached and returns a receipt at once. |
 
 A member can be in several programs (slice 267), so the result fields that gave a
@@ -146,6 +147,27 @@ no repo, give `member` instead.
 
 `directory` is never guessed: a session can start anywhere, so a missing or relative
 `directory` is an error naming the field.
+
+### `report_state`
+
+The agent says what its session is doing, and `status`, `list sessions` and the page show
+it (slice 381). It has no CLI form. `line` is one line, cut to 200 characters. In Claude
+Code the hooks that `amoeba init` installs also report, at each turn's start and end; on a
+client with no hooks this tool is the only source.
+
+The call waits up to 10 seconds for the session's first tick, then makes one attempt:
+
+| Case | Result |
+|---|---|
+| Recorded | `{"outcome": "recorded"}` |
+| The repo is no member, or the session is not listed yet | `{"outcome": "no_session", "reason": ...}`, not an error |
+| A bad `state` (`idle` included) or a blank `line` | `{"outcome": "rejected", "problems": [...]}` |
+| The hub or the store does not take it | An error result, `<ExceptionName>: ...`, ending that the report was not recorded and to carry on with the work. Nothing is queued |
+
+The server's instructions say when to call it: `working` when starting a piece of work,
+with one line naming it, and `waiting` before ending a turn that hands something to the
+user, with what is needed from them as the line; at no other time, and carry on if it
+fails.
 
 ### `handle_pause` returns a receipt
 

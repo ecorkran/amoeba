@@ -21,6 +21,7 @@ from amoeba.operations.steps.models_pause import (
     QUESTION_SETTLE,
     QUESTION_WAIT,
 )
+from amoeba.operations.steps.models_report import SESSION_REPORT
 from amoeba.operations.steps.models_resume import (
     RESUME_CLAIM,
     RESUME_READ,
@@ -60,6 +61,7 @@ __all__ = [
     "RESUME_RECORD",
     "SAID_RECORD",
     "SESSION_END",
+    "SESSION_REPORT",
     "SESSION_TICK",
     "STEP_MODELS",
     "VIEW_CODE",
@@ -98,6 +100,7 @@ STEP_MODELS: Final[dict[str, Step[Any, Any]]] = {
         CLAIM_WORK,
         SESSION_TICK,
         SESSION_END,
+        SESSION_REPORT,
         SAID_RECORD,
         VIEW_CODE,
         VIEW_SIGN_OUT_ALL,

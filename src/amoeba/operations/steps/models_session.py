@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Final
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 
 from amoeba.operations.here_document import HereCaller, HereNotAProject
 from amoeba.operations.steps.model_base import Step, StepModel
@@ -19,6 +19,9 @@ from amoeba.wire.protocol import (
     is_session_directory,
     is_session_id,
 )
+
+#: No system's process ids go above a signed 32-bit number.
+PROCESS_ID_MAX: Final = 2**31 - 1
 
 
 class SessionTickRequest(StepModel):
@@ -34,6 +37,8 @@ class SessionTickRequest(StepModel):
     #: The highest delivery number the session has seen, or ``None`` for a baseline.
     last_seen: int | None
     push_confirmed: bool
+    #: The process that started the server, on its own machine (slice 381, D2).
+    client_process: int | None = Field(ge=1, le=PROCESS_ID_MAX)
 
     @field_validator("session_id")
     @classmethod

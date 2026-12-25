@@ -5,6 +5,7 @@ import { ListRow } from "../look/ListRow";
 import { Section } from "../look/Section";
 import { MarkerState, StateMarker } from "../look/StateMarker";
 import { groupSessions } from "./group-sessions";
+import { SessionReport } from "./SessionReport";
 
 /** The heading of the group of members who are in no program. */
 export const NO_PROGRAM_HEADING = "In no program";
@@ -15,6 +16,9 @@ function SessionLine({ session, hubNow }: { session: SessionRow; hubNow: Date })
       title={session.member_name}
       detail={
         <>
+          <span className="block">
+            <SessionReport report={session.report} hubNow={hubNow} />
+          </span>
           <span className="mr-4">{session.client}</span>
           <span className="font-mono">{session.directory}</span>
         </>

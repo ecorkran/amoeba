@@ -46,6 +46,10 @@ STALE_HEARTBEATS_MIN: Final = 2
 MAX_SAID_KEEP_DAYS: Final = 3650
 #: The longest a browser sign-in lasts: one year, in hours (slice 380, D9).
 MAX_VIEW_SIGN_IN_HOURS: Final = 24 * 365
+#: How old a session's ``working`` report may be before it reads as silent: a minute
+#: to a week, in seconds (slice 381, D8).
+MIN_SESSION_SILENT_SECONDS: Final = 60
+MAX_SESSION_SILENT_SECONDS: Final = 60 * 60 * 24 * 7
 
 #: A stripped, non-empty string.
 NonBlank = Annotated[StrictStr, StringConstraints(strip_whitespace=True, min_length=1)]
@@ -119,6 +123,11 @@ class UserConfig(BaseModel):
     session_heartbeat_seconds: Annotated[StrictInt | StrictFloat, Field(gt=0)]
     #: Age of a session's last heartbeat past which it counts as gone (slice 241, D6).
     session_stale_seconds: Annotated[StrictInt | StrictFloat, Field(gt=0)]
+    #: Age of a session's ``working`` report past which it reads as silent, judged when
+    #: it is shown (slice 381, D8).
+    session_silent_seconds: Annotated[
+        StrictInt, Field(ge=MIN_SESSION_SILENT_SECONDS, le=MAX_SESSION_SILENT_SECONDS)
+    ]
     #: Longest a woken agent's command may run before its wrapper stops it, in
     #: seconds; fixed into each wake at the claim (slice 244, D7, D8).
     wake_timeout_seconds: Annotated[StrictInt | StrictFloat, Field(gt=0)]

@@ -1,10 +1,10 @@
 """The **Live sessions** section of ``status`` (slice 241, D8; slice 269, D2).
 
-One row per live ``amoeba-mcp`` session: its member, client, machine, how long it has
-served, how long since its last beat, whether push is confirmed, so the PM can see
-which sessions hold off waking, its version and its directory. Left out when no member
-has one. Sessions are not other agents' text and wait on nobody: they set no
-notice and do not change ``Nothing needs you.``
+One row per live ``amoeba-mcp`` session: its member, what it last reported and how long
+ago (slice 381), its client, machine, how long it has served, how long since its last
+beat, whether push is confirmed, so the PM can see which sessions hold off waking, its
+version, the line of its report and its directory. Left out when no member has one.
+Sessions do not change ``Nothing needs you.``
 
 A directory on the calling machine is written from ``~``; another machine's is whole.
 """
@@ -18,20 +18,31 @@ from typing import Final
 from amoeba.cli.render.machines import advice_lines, version_cell, version_mark
 from amoeba.cli.render.scope import PlacedMember, StatusScope
 from amoeba.cli.render.style import Painter, Tone
-from amoeba.cli.render.table import OPEN_MARK, YES_MARK, Cell, short_path, table
-from amoeba.cli.render.text import EVERY_PROGRAM, how_long, section_title
+from amoeba.cli.render.table import (
+    EMPTY_MARK,
+    OPEN_MARK,
+    YES_MARK,
+    Cell,
+    short_path,
+    table,
+)
+from amoeba.cli.render.text import EVERY_PROGRAM, cut, how_long, section_title
 from amoeba.operations.list_sessions import SessionsView
+from amoeba.operations.session_report_view import ReportView
 from amoeba.operations.status_models import SessionEntry, StatusResult
+from amoeba.store.vocabulary import SessionState
 
 LIVE_SESSIONS: Final = "Live sessions"
 #: The columns after the member's (and its program's).
 SESSION_HEADERS: Final = (
+    "State",
     "Client",
     "Machine",
     "Up",
     "Last beat",
     "Push",
     "Version",
+    "Doing",
     "Directory",
 )
 #: ``list sessions``: every program's sessions, with the member's programs in a column.
@@ -40,6 +51,19 @@ LIST_SESSIONS_HEADERS: Final = ("Member", "Programs", *SESSION_HEADERS)
 NO_LIVE_SESSIONS: Final = "No live sessions."
 PUSH_CONFIRMED: Final = f"{YES_MARK} confirmed"
 PUSH_UNCONFIRMED: Final = f"{OPEN_MARK} unconfirmed"
+
+
+#: The words a report's state reads as, before its age.
+STATE_WORDS: Final = {
+    SessionState.WAITING: "waiting on you",
+    SessionState.WORKING: "working",
+    SessionState.IDLE: "idle",
+}
+#: A ``working`` report past the silent limit.
+SILENT_WORD: Final = "silent"
+NO_REPORT: Final = "no report"
+#: The most of a report's line the table shows; ``-j`` has it whole.
+DOING_COLUMNS: Final = 40
 
 
 def sessions_section(
@@ -77,7 +101,7 @@ def _sessions(scope: StatusScope) -> list[tuple[PlacedMember, SessionEntry]]:
 def session_cells(
     entry: SessionEntry, hub_door_version: int | None, now: datetime
 ) -> list[str | Cell]:
-    """The columns from Client to Version."""
+    """The columns from State to Doing."""
     push = (
         Cell(PUSH_UNCONFIRMED)
         if entry.push_confirmed_at is None
@@ -85,13 +109,30 @@ def session_cells(
     )
     mark = version_mark(entry.door_version, entry.behind, hub_door_version)
     return [
+        _state_cell(entry.report, now),
         entry.client,
         entry.machine,
         how_long(entry.started_at, now),
         f"{how_long(entry.heartbeat_at, now)} ago",
         push,
         version_cell(entry.client_version, mark),
+        _doing(entry.report),
     ]
+
+
+def _state_cell(report: ReportView | None, now: datetime) -> Cell:
+    """The state's words and its age; a session waiting on the PM stands out."""
+    if report is None:
+        return Cell(NO_REPORT)
+    word = SILENT_WORD if report.silent else STATE_WORDS[report.state]
+    tone = Tone.ATTENTION if report.state is SessionState.WAITING else None
+    return Cell(f"{word} {how_long(report.reported_at, now)}", tone)
+
+
+def _doing(report: ReportView | None) -> str:
+    if report is None or report.line is None:
+        return EMPTY_MARK
+    return cut(report.line, DOING_COLUMNS)
 
 
 def render_sessions(view: SessionsView, *, now: datetime, paint: Painter) -> str:

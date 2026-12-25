@@ -35,6 +35,7 @@ from amoeba.cli.join_command import JOIN_COMMAND, LEAVE_COMMAND, run_join, run_l
 from amoeba.cli.parser import build_parser
 from amoeba.cli.record_said_command import RECORD_SAID_COMMAND, run_record_said
 from amoeba.cli.registration_arguments import check_usage
+from amoeba.cli.report_turn_command import REPORT_TURN_COMMAND, run_report_turn
 from amoeba.cli.resume_command import run_resume_run
 from amoeba.cli.stand_in_command import STAND_IN_COMMAND, run_stand_in
 from amoeba.cli.terminal_log import terminal_log
@@ -109,6 +110,9 @@ def _run(parser: argparse.ArgumentParser, arguments: argparse.Namespace) -> int:
             return run_record_said(
                 arguments.session, arguments.transcript, arguments.directory
             )
+        if getattr(arguments, "cli_only", None) == REPORT_TURN_COMMAND:
+            # The hooks that report a session's state: as quiet as the two above.
+            return run_report_turn(send=arguments.send)
         if getattr(arguments, "cli_only", None) == INIT_COMMAND:
             # Sets the machine up: must run before any config load, which would fail.
             return run_init(remove_hooks=arguments.remove_hooks)

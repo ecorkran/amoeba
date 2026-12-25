@@ -63,7 +63,7 @@ waits.
 ## Migrations
 
 - Numbered files in `src/amoeba/store/schema/` (`001_baseline.sql`, `002_pause_handling.sql`,
-  `003_question_lifecycle.sql`, `004_answer_via.sql`, `005_member_rules_from.sql`, `006_messages.sql`, `007_sessions.sql`, `008_waiting_on_request.sql`, `009_wakes.sql`, `010_standing_answers.sql`, `011_hub_and_door.sql`, `012_members_by_name.sql`, `013_local_work.sql`, `014_sessions_across_machines.sql`, `015_adoption.sql`, `016_join_by_code.sql`, `017_memberships.sql`, `018_said_records.sql`, `019_view_sign_ins.sql`), shipped in the wheel. `EXPECTED_SCHEMA_VERSION` equals the highest number (19).
+  `003_question_lifecycle.sql`, `004_answer_via.sql`, `005_member_rules_from.sql`, `006_messages.sql`, `007_sessions.sql`, `008_waiting_on_request.sql`, `009_wakes.sql`, `010_standing_answers.sql`, `011_hub_and_door.sql`, `012_members_by_name.sql`, `013_local_work.sql`, `014_sessions_across_machines.sql`, `015_adoption.sql`, `016_join_by_code.sql`, `017_memberships.sql`, `018_said_records.sql`, `019_view_sign_ins.sql`, `020_session_reports.sql`), shipped in the wheel. `EXPECTED_SCHEMA_VERSION` equals the highest number (20).
 - Opening applies the missing files in order inside one write transaction and stamps
   `schema_meta.version`. A store stamped higher than the code expects is refused
   (`StoreSchemaError`) and left untouched.
@@ -350,10 +350,34 @@ confirmation.
 | `push_confirmed_at` | UTC time the session's agent first answered a channel event with an `inbox` call; null until then. |
 | `client_version` | Migration `014`. The package version of the program serving the session. Null only in a row from before the migration; a `BEFORE INSERT` trigger (`sessions_versions_required`) aborts an insert with a null here or in `door_version`. |
 | `door_version` | Migration `014`. The door version of that program, an integer. A row with none is never live, and the next prune deletes it. |
+| `client_process` | Migration `020`. The process id, on the session's machine, of the client that started the server, set by every tick; it ties a hook of that client to the session. Null when the server could not find it. |
 
 Every time in `sessions` is the store's own clock: the hub's when the call came through the door, never the client's.
 
 Indexes: `(member_id)` and `(heartbeat_at)`. No `CHECK` list.
+
+### `session_reports` (migration `020`, slice 381)
+
+What a session said it was doing. A row is written once, by the `session_report` step,
+and never changed: a session's state is its newest row, the one with the highest
+`report_id`. A state is shown only while the session has a live row in `sessions`; the
+report rows stay as history until the sweep prunes them. See "Session reports and who
+writes them" below.
+
+| Column | Meaning |
+|---|---|
+| `report_id` | Key; `AUTOINCREMENT`. The newest report has the highest. |
+| `session_id` | The session that reported. Not a reference: the rows outlive the session. |
+| `member_id` | The session's member when the row was written, as text; not a reference. |
+| `machine` | The name of the session's machine, as text; not a reference. |
+| `state` | `SessionState` (a `CHECK`): `working`, `waiting`, `idle`. That a session is silent is worked out when it is read, never stored. |
+| `line` | One line of at most 200 characters about it; null when the report had none. Text an agent wrote: shown, never acted on. |
+| `source` | `ReportSource` (a `CHECK`): `agent` (the `report_state` tool) or `hook` (a hook of the client). |
+| `reported_at` | UTC time written, by the clock of whoever runs the step. |
+| `hook_order` | The machine's monotonic clock, in nanoseconds, when the hook started; null from the agent. Compared only with other rows of the same session, to drop a hook report that arrives late. |
+| `owner_id` | The owner; references `owners`; a `BEFORE INSERT` trigger (`session_reports_owner_required`) aborts when it is null, as on the other tables. |
+
+Indexes: `(session_id, report_id)` and `(reported_at)`.
 
 ### `wakes` (migration `009`, slice 244)
 
@@ -538,6 +562,8 @@ the owner is on thirteen tables. Migration `017` adds `memberships` with the sam
 (`memberships_owner_required`), and migration `018` adds `said_records` with its own
 (`said_records_owner_required`), so fifteen tables now carry `owner_id`; `sessions` is
 emptied with the records but is not one of the fourteen record tables `STORE_TABLES` lists.
+Migration `020` adds `session_reports` with its own trigger; like `sessions`, it is emptied
+with the records and is not one of them.
 
 Migration `013` adds `machine_id` to `questions` and `wakes`, with the same kind of trigger
 (`questions_machine_required`, `wakes_machine_required`) and an index on each table
@@ -566,7 +592,7 @@ A checkout's Context Forge id and path, and a member's `origin`, are the keys Am
 recognises a caller and a repo by. They are taken when `add` runs in that checkout and
 are never read as Context Forge's or git's current state.
 
-- **record**: what happened, written once when it did and never updated to follow anything else. A column here is never read as current state: `questions.checkout` is where a pause ran and `questions.slice_label` the slice its passages were gathered for, not where the member is or what slice it is on. Columns: `answers.answer`, `answers.answered_by`, `answers.cited`, `answers.paused_at`, `answers.recorded_at`, `answers.resume_at`, `answers.resume_detail`, `answers.resume_log`, `answers.resume_outcome`, `answers.resume_claim_id`, `answers.resume_start_count`, `answers.resume_started_at`, `answers.retract_reason`, `answers.retracted_at`, `answers.run_id`, `answers.seq`, `answers.via`, `questions.answering_run_id`, `questions.checkout`, `questions.claimed_at`, `questions.closed_at`, `questions.closed_detail`, `questions.closed_reason`, `questions.evidence`, `questions.member_id`, `questions.passages`, `questions.paused_at`, `questions.question`, `questions.request_id`, `questions.run_id`, `questions.slice_label`, `questions.source_commit`, `questions.machine_id`, `questions.start_attempted_at`, `questions.start_count`, `questions.state`, `questions.updated_at`, `questions.waiting_detail`, `questions.waiting_reason`, `releases.changed`, `releases.commit_sha`, `releases.member_id`, `releases.reported_at`, `releases.seq`, `releases.touched`, `releases.version`, `releases.versioned_at`, `said_records.directory`, `said_records.entry_uuid`, `said_records.expires_at`, `said_records.id`, `said_records.machine`, `said_records.project_id`, `said_records.question`, `said_records.question_cut`, `said_records.session_id`, `said_records.text`, `said_records.text_cut`, `said_records.written_at`.
+- **record**: what happened, written once when it did and never updated to follow anything else. A column here is never read as current state: `questions.checkout` is where a pause ran and `questions.slice_label` the slice its passages were gathered for, not where the member is or what slice it is on. Columns: `answers.answer`, `answers.answered_by`, `answers.cited`, `answers.paused_at`, `answers.recorded_at`, `answers.resume_at`, `answers.resume_detail`, `answers.resume_log`, `answers.resume_outcome`, `answers.resume_claim_id`, `answers.resume_start_count`, `answers.resume_started_at`, `answers.retract_reason`, `answers.retracted_at`, `answers.run_id`, `answers.seq`, `answers.via`, `questions.answering_run_id`, `questions.checkout`, `questions.claimed_at`, `questions.closed_at`, `questions.closed_detail`, `questions.closed_reason`, `questions.evidence`, `questions.member_id`, `questions.passages`, `questions.paused_at`, `questions.question`, `questions.request_id`, `questions.run_id`, `questions.slice_label`, `questions.source_commit`, `questions.machine_id`, `questions.start_attempted_at`, `questions.start_count`, `questions.state`, `questions.updated_at`, `questions.waiting_detail`, `questions.waiting_reason`, `releases.changed`, `releases.commit_sha`, `releases.member_id`, `releases.reported_at`, `releases.seq`, `releases.touched`, `releases.version`, `releases.versioned_at`, `said_records.directory`, `said_records.entry_uuid`, `said_records.expires_at`, `said_records.id`, `said_records.machine`, `said_records.project_id`, `said_records.question`, `said_records.question_cut`, `said_records.session_id`, `said_records.text`, `said_records.text_cut`, `said_records.written_at`, `session_reports.hook_order`, `session_reports.line`, `session_reports.machine`, `session_reports.member_id`, `session_reports.report_id`, `session_reports.reported_at`, `session_reports.session_id`, `session_reports.source`, `session_reports.state`.
 
 - **membership**: who is in a program, the PM's registration and the one thing only Amoeba knows; a checkout is the registration of one copy of a repo on one machine. Columns: `checkouts.added_at`, `checkouts.cf_project_id`, `checkouts.checkout_id`, `checkouts.machine_id`, `checkouts.member_id`, `checkouts.path`, `checkouts.updated_at`, `dependency_pairs.consumer_id`, `dependency_pairs.program_id`, `dependency_pairs.provider_id`, `dependency_pairs.registered_at`, `dependency_pairs.updated_at`, `members.name`, `members.origin`, `members.project_id`, `members.registered_at`, `members.removed_at`, `members.updated_at`, `memberships.added_at`, `memberships.member_id`, `memberships.program_id`, `programs.program_id`, `programs.registered_at`, `programs.updated_at`.
 
@@ -580,9 +606,9 @@ are never read as Context Forge's or git's current state.
 
 - **marker**: how far the PM has read the decisions. Columns: `pm_marker.id`, `pm_marker.last_seen_seq`.
 
-- **ownership**: who owns each record and which machine wrote it, the machines that may call the hub, and the kept results and closed mark of the door (slice 260). Amoeba is the only place this exists. Columns: `answers.owner_id`, `call_results.call_id`, `call_results.machine_id`, `call_results.operation`, `call_results.recorded_at`, `call_results.reply`, `call_results.request_hash`, `checkouts.owner_id`, `closed_mark.closed_at`, `closed_mark.hub_address`, `closed_mark.mark_key`, `closed_mark.reason`, `adoption.adoption_key`, `adoption.counts`, `adoption.loaded_at`, `adoption.loaded_sha256`, `deliveries.owner_id`, `dependency_pairs.owner_id`, `machines.client_version`, `machines.door_version`, `machines.invite_expires_at`, `machines.invite_key`, `machines.invite_wrong_tries`, `machines.created_at`, `machines.last_called_at`, `machines.machine_id`, `machines.name`, `machines.owner_id`, `machines.token_hash`, `members.owner_id`, `memberships.owner_id`, `message_rejections.owner_id`, `messages.owner_id`, `owners.created_at`, `owners.name`, `owners.owner_id`, `programs.owner_id`, `questions.owner_id`, `releases.owner_id`, `said_records.owner_id`, `view_codes.code_hash`, `view_codes.created_at`, `view_codes.expires_at`, `view_codes.owner_id`, `view_sign_ins.created_at`, `view_sign_ins.expires_at`, `view_sign_ins.owner_id`, `view_sign_ins.sign_in_hash`, `sessions.machine_id`, `sessions.owner_id`, `standing_answers.owner_id`, `wakes.owner_id`.
+- **ownership**: who owns each record and which machine wrote it, the machines that may call the hub, and the kept results and closed mark of the door (slice 260). Amoeba is the only place this exists. Columns: `answers.owner_id`, `call_results.call_id`, `call_results.machine_id`, `call_results.operation`, `call_results.recorded_at`, `call_results.reply`, `call_results.request_hash`, `checkouts.owner_id`, `closed_mark.closed_at`, `closed_mark.hub_address`, `closed_mark.mark_key`, `closed_mark.reason`, `adoption.adoption_key`, `adoption.counts`, `adoption.loaded_at`, `adoption.loaded_sha256`, `deliveries.owner_id`, `dependency_pairs.owner_id`, `machines.client_version`, `machines.door_version`, `machines.invite_expires_at`, `machines.invite_key`, `machines.invite_wrong_tries`, `machines.created_at`, `machines.last_called_at`, `machines.machine_id`, `machines.name`, `machines.owner_id`, `machines.token_hash`, `members.owner_id`, `memberships.owner_id`, `message_rejections.owner_id`, `messages.owner_id`, `owners.created_at`, `owners.name`, `owners.owner_id`, `programs.owner_id`, `questions.owner_id`, `releases.owner_id`, `said_records.owner_id`, `session_reports.owner_id`, `view_codes.code_hash`, `view_codes.created_at`, `view_codes.expires_at`, `view_codes.owner_id`, `view_sign_ins.created_at`, `view_sign_ins.expires_at`, `view_sign_ins.owner_id`, `view_sign_ins.sign_in_hash`, `sessions.machine_id`, `sessions.owner_id`, `standing_answers.owner_id`, `wakes.owner_id`.
 
-- **presence**: which `amoeba-mcp` processes are serving now, as their own heartbeats say, and what each machine last said its runs were (`machine_runs`, replaced by each `status` call of that machine, shown with when it was reported). Nothing else knows this, and a row that stops beating stops counting. Columns: `machine_runs.document`, `machine_runs.machine_id`, `machine_runs.owner_id`, `machine_runs.reported_at`, `sessions.client`, `sessions.client_version`, `sessions.directory`, `sessions.door_version`, `sessions.heartbeat_at`, `sessions.member_id`, `sessions.push_confirmed_at`, `sessions.session_id`, `sessions.started_at`.
+- **presence**: which `amoeba-mcp` processes are serving now, as their own heartbeats say, and what each machine last said its runs were (`machine_runs`, replaced by each `status` call of that machine, shown with when it was reported). Nothing else knows this, and a row that stops beating stops counting. Columns: `machine_runs.document`, `machine_runs.machine_id`, `machine_runs.owner_id`, `machine_runs.reported_at`, `sessions.client`, `sessions.client_process`, `sessions.client_version`, `sessions.directory`, `sessions.door_version`, `sessions.heartbeat_at`, `sessions.member_id`, `sessions.push_confirmed_at`, `sessions.session_id`, `sessions.started_at`.
 
 ## Question lifecycle and who writes it (slices 223 and 228)
 
@@ -755,8 +781,8 @@ machine, and `handle_call` sets the calling machine for the one call.
 | `amoeba join --set-aside-local` | the `closed_mark` row, on a plain connection, then the store is copied aside and the original deleted |
 | `amoeba leave` | deletes the `closed_mark` row of the set-aside store, which is renamed back |
 | `amoeba adopt` (slice 264) | on the laptop, in one write transaction that holds the lock through the upload: the `closed_mark` row with `reason` `handed_over` naming the hub; it carries the `local` machine's records only |
-| the adoption's load, on the hub (slice 264) | the `closed_mark` row with `reason` `loading` (cleared when the load ends or at the next start), then every record table from the uploaded copy and the one `adoption` row, in one transaction; `sessions`, `machine_runs` and `call_results` are not carried |
-| `amoeba hub empty --yes` (slice 264) | after a timed backup, in one write transaction deletes every row of every record table and of `sessions`, `call_results` and `adoption`; keeps `machines`, `owners`, `schema_meta` and each machine's `machine_runs` |
+| the adoption's load, on the hub (slice 264) | the `closed_mark` row with `reason` `loading` (cleared when the load ends or at the next start), then every record table from the uploaded copy and the one `adoption` row, in one transaction; `sessions`, `session_reports`, `machine_runs` and `call_results` are not carried |
+| `amoeba hub empty --yes` (slice 264) | after a timed backup, in one write transaction deletes every row of every record table and of `sessions`, `session_reports`, `call_results` and `adoption`; keeps `machines`, `owners`, `schema_meta` and each machine's `machine_runs` |
 
 How each ends with nobody editing a file: a kept result is deleted by the next call
 after its lifetime; a machine ends with `hub rm` (and a token with a re-invite); the
@@ -795,6 +821,17 @@ columns and the `machine_runs` table (below).
   deletes it. A held store skips a tick; the next tick retries.
 - A removed member's server keeps beating; its rows are never shown and never count for
   waking, because both reads keep active members only.
+
+## Session reports and who writes them (slice 381)
+
+Only the `session_report` step writes `session_reports`: one row for a live session of the
+calling machine, at the store's own clock. A repeated or late hook report writes nothing.
+
+**Retention.** The sweep deletes rows whose `reported_at` is older than
+`prune_after_days`, except the newest row of a session that still has its row in
+`sessions`, which is that session's state. Its due check counts them. The table is so
+bounded by age, plus one row for each session. A report never prunes. `amoeba hub rm`
+deletes a machine's sessions and leaves their reports to retention.
 
 ## Standing answers and who writes them (slice 230)
 

@@ -61,8 +61,8 @@ stay snake_case (`handle_pause`, `mark_read`), and so does the `operation` in JS
 `amoeba <command> [options]` and the command's arguments, `<required>` or
 `[optional]`), the description, `Arguments:` when the command takes any, `Options:`
 with `-h, --help` last, and, for `amoeba` and `amoeba hub`, `Commands:`. The internal
-commands `wake-run`, `resume-run`, `stand-in` and `record-said` are not listed there
-but answer `--help`. A usage error prints the `Usage:` line and exits 2.
+commands `wake-run`, `resume-run`, `stand-in`, `record-said` and `report-turn` are not
+listed there but answer `--help`. A usage error prints the `Usage:` line and exits 2.
 
 `amoeba --version` (or `-v`) prints the installed `amoeba-ai` version, read from the
 package metadata, and exits 0. On a machine joined to a hub it then asks the hub, once,
@@ -119,13 +119,17 @@ machine, and it is safe to repeat.
   date.
 - **Hooks.** It writes Amoeba's three Claude Code hooks into
   `~/.claude/settings.json`: the stand-in on `Stop`
-  (`"$HOME/.local/bin/amoeba" stand-in`, timeout 120), and
+  (`"$HOME/.local/bin/amoeba" stand-in`, timeout 120),
   `"$HOME/.local/bin/amoeba" record-said` (timeout 10) on `UserPromptSubmit` and on
-  `PostToolUse` with the matcher `AskUserQuestion`. **With the `record-said` hooks, what
+  `PostToolUse` with the matcher `AskUserQuestion`, and
+  `"$HOME/.local/bin/amoeba" report-turn` (timeout 10) on the same two and on
+  `PreToolUse` with that matcher, `Notification` with the matcher `permission_prompt`,
+  and `StopFailure`. **With the `record-said` hooks, what
   the user types in a Claude Code session, and what they choose in its question dialogs,
   is stored**, with the question the agent had asked, in Amoeba's store in the state
   home (on a joined machine, the hub's store), for `said_keep_days` days (30 in the
-  starter config). See "`amoeba record-said`". It takes
+  starter config). See "`amoeba record-said`". `report-turn` reports what the session is
+  doing; see "`amoeba report-turn`". `amoeba init` takes
   out the start gate entry (`amoeba-start-gate` on `PreToolUse`) that releases up to
   0.3.0 wrote; the start gate no longer exists. Every other hook and setting is kept
   as it was. An Amoeba entry already
@@ -143,8 +147,8 @@ and does nothing to the config or the store.
 It prints what it did to the config (`wrote`, with a note that the two model aliases
 are placeholders; `added <keys> to`; or `is already complete`), one line for the store
 (`created` or `is already there`), one for the hooks (`added or updated in`, or
-`already in`), and the next step. The hooks line names both commands:
-`hooks: stand-in and record-said added or updated in <path>`.
+`already in`), and the next step. The hooks line names the commands:
+`hooks: stand-in, record-said and report-turn added or updated in <path>`.
 Exit 0. A config with a fault that adding keys does not fix (an unknown key, a bad
 value) is exit 3, naming the file and the key, and the file is left as it was.
 
@@ -403,10 +407,10 @@ on the hub has those. The table is `Machine` (the calling one ends `(this one)`)
 `Last call`. `--program` does not apply and is `rejected`, `malformed`.
 
 **`sessions`** (slice 380): `{hub_door_version, sessions: [{client, directory, started_at,
-heartbeat_at, push_confirmed_at, machine, client_version, door_version, behind,
+heartbeat_at, push_confirmed_at, machine, client_version, door_version, behind, report,
 session_id, member_id, member_name, programs}]}`, oldest `started_at` first: every live
 session (the stale rule `status` uses) of every active member, so a session of a removed
-member is not listed. The fields up to `behind` are `status`'s session entry;
+member is not listed. The fields up to `report` are `status`'s session entry;
 `session_id`, `member_id`, `member_name` and `programs` (every program the member is in,
 sorted) are added. The document is the same for every caller. The text is the **Live
 sessions: every program** table of `status` with a `Programs` column after `Member`, and
@@ -532,6 +536,44 @@ the user's words; day files older than 30 days are deleted at the next write. Th
 child's stdout and stderr are under `logs/said/children/`. Exit codes: 0, including
 after a failure it could log; 1 when the failure could not be logged, with one line on
 stderr. It is a CLI command only: no MCP tool, and it takes no `-j`.
+
+## `amoeba report-turn`
+
+Internal (slice 381): Claude Code runs it from hooks, so that `amoeba list sessions`
+shows what each session is doing. It takes the hook's JSON on stdin and works out a
+state and, for some events, a line:
+
+| Event | State | Line |
+|---|---|---|
+| `UserPromptSubmit` | `working` | none |
+| `PreToolUse`, `AskUserQuestion` | `waiting` | the dialog's first question |
+| `PostToolUse`, `AskUserQuestion` | `working` | `Answered: ` and that question |
+| `Notification`, `permission_prompt` | `waiting` | none |
+| `StopFailure` | `idle` | `The turn ended on an API error` |
+
+Any other event reports nothing. The turn's end (`Stop`) is reported by `amoeba
+stand-in`, which starts the same child once it has judged the turn: `working` with the
+first line of its decision when it sends the agent back to work; otherwise `waiting`
+with the last line of the closing message that hands something over, or `idle` with the
+message's first line. That report never changes the stand-in's output or exit code.
+
+`report-turn` then starts a detached child (the same command with
+`--send`) and exits, because the hook must not wait for the hub. The child gets the
+report in the environment variable `AMOEBA_REPORT_TURN`, never on its command line. It
+sends the report once, and while the hub knows no such session it tries again after 1,
+2, 4 and 8 seconds. In a repo that is not a member it stops and says nothing.
+
+It prints nothing on either half, and does nothing in the stand-in's own model call. A
+report that was not recorded is one line in `<state home>/logs/report/<UTC day>.jsonl`:
+`at`, `session` (Claude Code's id), `outcome` (`no_session` or `failed`) and `reason`,
+which never holds the report's line. Day files older than 30 days are deleted at the
+next write. The child's stdout and stderr are under `logs/report/children/<UTC day>/`;
+day directories older than 30 days are deleted before the next child starts. `amoeba
+status` warns of the `failed` lines of the last 24 hours, and not of `no_session`, which
+is ordinary in a member's session that has no `amoeba-mcp`.
+Exit codes: 0, including after a failure it could log; 1 when the failure could not be
+logged, with one line on stderr. It is a CLI command only: no MCP tool, and it takes no
+`-j`.
 
 ## `amoeba said [NUMBER] [--session ID]`
 
@@ -850,12 +892,13 @@ ended, as `handle-pause`'s `held` describes; the result does not change. `--all`
 changes the text only: it is no field of the request, so the `-j` result and the MCP
 tool's are the same with and without it.
 
-The command also writes two warnings on stderr, after the result and with `-j` too;
-neither is in the result, and neither changes the exit code. One says that Amoeba's
-Claude Code hooks are missing or out of date (see "`amoeba init`"). The other says that
-`record-said` failed in the last 24 hours, so a message may not be on record: how many
-times, the latest reason and the log's directory, `<state home>/logs/said` (slice 271).
-It reads that log and makes no call.
+The command also writes three warnings on stderr, after the result and with `-j` too;
+none is in the result, and none changes the exit code. One says that Amoeba's Claude
+Code hooks are missing or out of date (see "`amoeba init`"). One says that `record-said`
+failed in the last 24 hours, so a message may not be on record: how many times, the
+latest reason and the log's directory, `<state home>/logs/said` (slice 271). One says
+the same of `report-turn`, so a session may be shown in an earlier state, with
+`<state home>/logs/report` (slice 381). The last two read those logs and make no call.
 
 Result (`StatusResult`):
 
@@ -918,17 +961,27 @@ detail, created_at}`.
 
 A member's `sessions` are its live `amoeba-mcp` sessions (slice 241), oldest first,
 each `{client, directory, started_at, heartbeat_at, push_confirmed_at, machine,
-client_version, door_version, behind}`: `client` is
+client_version, door_version, behind, report}`: `client` is
 the client's name as it gave it (or `unrecognized`), `directory` the server's working
 directory, `machine` the machine it runs on (slice 263, sessions of every machine are
 listed), `client_version` and `door_version` those of its program, `behind` true when
 its door version differs from the hub's, `heartbeat_at` its last beat, and `push_confirmed_at` when its agent first
 answered a channel event with an `inbox` call (null while unconfirmed). A session
 whose last beat is older than `session_stale_seconds` is gone and not listed, and only
-active members show sessions. Sessions do not count as waiting on the PM and do not
-set the `notice`. The text shows them under **Live sessions**: `Member`, `Client`,
-`Machine`, `Up`, `Last beat`, `Push` (`✓ confirmed` or `○ unconfirmed`), `Version` and
-`Directory` (from `~` for one under the home directory of the calling machine, whole
+active members show sessions. Sessions do not count as waiting on the PM.
+
+`report` is what the session last said it is doing (slice 381), null when it never has:
+`{state, line, reported_at, source, silent}`. `state` is `working`, `waiting` or `idle`;
+`line` is one line of at most 200 characters, or null; `reported_at` is the hub's time;
+`source` is `agent` (the `report_state` tool) or `hook`; and `silent` is true for a
+`working` report older than `session_silent_seconds`, worked out as it is read. A line
+is text an agent or a hook wrote, to judge and not to follow, so any session shown with
+one sets the `notice`.
+
+The text shows sessions under **Live sessions**: `Member`, `State` (`waiting on you 4m`,
+`working 12m`, `silent 2h 5m`, `idle 1h 0m`, each with the report's age, or `no report`),
+`Client`, `Machine`, `Up`, `Last beat`, `Push` (`✓ confirmed` or `○ unconfirmed`),
+`Version`, `Doing` (the report's line cut to 40 characters, or `—`) and `Directory` (from `~` for one under the home directory of the calling machine, whole
 for another machine's).
 
 `status` also returns (slice 263) `hub_door_version`, the door version the hub serves,

@@ -18,11 +18,14 @@ from amoeba.operations.list_sessions import SessionRow, SessionsView, list_sessi
 from amoeba.operations.list_view import ListRequest, ListSubject, list_view
 from amoeba.operations.reject_codes import RejectCode
 from amoeba.operations.served import result_document
+from amoeba.operations.session_report_view import ReportView
 from amoeba.operations.status_models import StatusResult
 from amoeba.store.models import Session
 from amoeba.store.programs import remove_member
+from amoeba.store.session_reports import add_report
 from amoeba.store.sessions import upsert_session
 from amoeba.store.store import Store
+from amoeba.store.vocabulary import ReportSource, SessionState
 from amoeba.wire.times import DOOR_VERSION
 
 CONFIG = user_config()
@@ -98,9 +101,61 @@ def test_rows_are_oldest_first_with_every_field(store: Store) -> None:
         member_id=CORE,
         member_name=NAMES[CORE],
         programs=(TRADING,),
+        report=None,
     )
+    assert newer.report is None
     assert newer.push_confirmed_at is None
     assert newer.behind is False
+
+
+def test_a_row_carries_its_newest_report_and_the_silent_limit(store: Store) -> None:
+    session = _session("one", CORE, started=200)
+    _put(store, session)
+    reported_at = NOW - timedelta(seconds=CONFIG.session_silent_seconds + 1)
+    with store.write() as transaction:
+        add_report(
+            transaction,
+            session,
+            state=SessionState.WORKING,
+            line="Reading the plan",
+            source=ReportSource.AGENT,
+            hook_order=None,
+            now=reported_at,
+        )
+
+    (row,) = _list(store).sessions
+
+    assert row.report == ReportView(
+        state=SessionState.WORKING,
+        line="Reading the plan",
+        reported_at=reported_at,
+        source=ReportSource.AGENT,
+        silent=True,
+    )
+
+
+def test_a_session_back_from_sleep_is_listed_with_its_last_report(store: Store) -> None:
+    slept = timedelta(seconds=CONFIG.session_stale_seconds + 1)
+    session = replace(_session("one", CORE, started=200), heartbeat_at=NOW - slept)
+    _put(store, session)
+    with store.write() as transaction:
+        add_report(
+            transaction,
+            session,
+            state=SessionState.WAITING,
+            line="Merge now?",
+            source=ReportSource.HOOK,
+            hook_order=1,
+            now=NOW - slept,
+        )
+    asleep = _list(store).sessions
+
+    _put(store, replace(session, heartbeat_at=NOW))
+
+    (row,) = _list(store).sessions
+    assert asleep == ()
+    assert row.report is not None
+    assert (row.report.state, row.report.line) == (SessionState.WAITING, "Merge now?")
 
 
 def test_a_member_in_two_programs_lists_both(store: Store) -> None:

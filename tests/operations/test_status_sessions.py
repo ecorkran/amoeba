@@ -18,12 +18,16 @@ from store_open import open_local_store
 from user_configs import user_config
 
 from amoeba.operations.deps import Deps
+from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
+from amoeba.operations.session_report_view import ReportView
 from amoeba.operations.status import StatusResult
 from amoeba.operations.status_models import MemberStatus
 from amoeba.store.models import Session
 from amoeba.store.programs import remove_member
+from amoeba.store.session_reports import add_report
 from amoeba.store.sessions import live_member_ids, upsert_session
 from amoeba.store.store import Store
+from amoeba.store.vocabulary import ReportSource, SessionState
 from amoeba.wire.times import DOOR_VERSION
 from operations.list_support import ListCf, project_entry
 from operations.release_support import SettableClock
@@ -81,6 +85,21 @@ def _write(store: Store, *sessions: Session) -> None:
     with store.write() as transaction:
         for session in sessions:
             upsert_session(transaction, session)
+
+
+def _report(
+    store: Store, session: Session, state: SessionState, line: str | None, at: datetime
+) -> None:
+    with store.write() as transaction:
+        add_report(
+            transaction,
+            session,
+            state=state,
+            line=line,
+            source=ReportSource.HOOK,
+            hook_order=1,
+            now=at,
+        )
 
 
 def _status(store: Store, deps: Deps) -> StatusResult:
@@ -149,6 +168,63 @@ def test_sessions_alone_set_no_notice(
 
     assert result.notice is None
     assert _members(result)[CORE].sessions
+
+
+def test_a_session_shows_its_newest_report_and_its_line_sets_the_notice(
+    store: Store, deps: Deps, clock: SettableClock
+) -> None:
+    session = _session("s1", CORE, clock.now)
+    _write(store, session, _session("s2", LINT, clock.now))
+    _report(store, session, SessionState.WORKING, None, clock.now)
+    before = _status(store, deps)
+    _report(store, session, SessionState.WAITING, "Merge now?", clock.now)
+
+    result = _status(store, deps)
+
+    assert before.notice is None
+    assert result.notice == QUOTED_DATA_NOTICE
+    members = _members(result)
+    assert members[CORE].sessions[0].report == ReportView(
+        state=SessionState.WAITING,
+        line="Merge now?",
+        reported_at=clock.now,
+        source=ReportSource.HOOK,
+        silent=False,
+    )
+    assert members[LINT].sessions[0].report is None
+
+
+def test_an_old_working_report_is_silent_and_an_old_waiting_one_is_not(
+    store: Store, deps: Deps, clock: SettableClock
+) -> None:
+    working = _session("s1", CORE, clock.now)
+    waiting = _session("s2", LINT, clock.now)
+    _write(store, working, waiting)
+    old = clock.now - timedelta(seconds=CONFIG.session_silent_seconds + 1)
+    _report(store, working, SessionState.WORKING, None, old)
+    _report(store, waiting, SessionState.WAITING, None, old)
+
+    members = _members(_status(store, deps))
+
+    shown = [members[each].sessions[0].report for each in (CORE, LINT)]
+    assert [report.silent for report in shown if report is not None] == [True, False]
+
+
+def test_a_session_back_from_sleep_shows_its_last_report(
+    store: Store, deps: Deps, clock: SettableClock
+) -> None:
+    session = _session("s1", CORE, clock.now)
+    _write(store, session)
+    _report(store, session, SessionState.WAITING, "Merge now?", clock.now)
+    clock.now += STALE * 3
+    asleep = _members(_status(store, deps))[CORE].sessions
+
+    _write(store, replace(session, heartbeat_at=clock.now))
+
+    (entry,) = _members(_status(store, deps))[CORE].sessions
+    assert asleep == ()
+    assert entry.report is not None
+    assert entry.report.line == "Merge now?"
 
 
 def test_live_member_ids_matches_the_confirmed_fresh_sessions_status_shows(

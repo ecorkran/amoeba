@@ -23,8 +23,10 @@ POLL_SECONDS: Final = 0.5
 
 
 def _install_hook(world: PauseWorld) -> None:
-    entry = json.loads(json.dumps(WANTED_ENTRIES["UserPromptSubmit"]))
+    # The first of the event's two entries; the other is `report-turn`'s.
+    entry = json.loads(json.dumps(WANTED_ENTRIES["UserPromptSubmit"][0]))
     (hook,) = entry["hooks"]
+    assert "record-said" in hook["command"]
     hook["command"] = f'"{AMOEBA}" record-said'
     settings = {"hooks": {"UserPromptSubmit": [entry]}}
     path = world.repo / ".claude" / "settings.json"

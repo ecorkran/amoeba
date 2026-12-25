@@ -54,6 +54,7 @@ def _tick(here: HereCaller | HereNotAProject | None = None) -> dict[str, object]
         client_version="1.2.3",
         last_seen=None,
         push_confirmed=False,
+        client_process=None,
     )
     return request.model_dump(mode="json")
 

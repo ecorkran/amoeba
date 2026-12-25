@@ -17,6 +17,7 @@ from mcp_server.presence_rig import (
     make_connection,
     seed_member,
 )
+from ps_fakes import fake_ps
 
 from amoeba import wiring
 from amoeba.cli.main import EXIT_ERROR, main
@@ -87,6 +88,7 @@ def test_a_running_mcp_server_that_is_then_joined_ticks_on_the_door_and_writes_n
         cf_run=fake_cf_run(DEFAULT_WORKTREE),
         clock=clock,
         after_deps=partial(wiring.default_deps, layout),
+        ps_runner=fake_ps(),
     )
     state = PresenceState(started_at=clock())
     connection = make_connection(RecordingOutbound())

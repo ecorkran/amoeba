@@ -12,17 +12,19 @@ import argparse
 import json
 import os
 import sys
+from collections.abc import Callable
 from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Final
+from typing import Any, Final
 
 import yaml
 
 from amoeba.cli.claude_hooks import ClaudeSettingsError, stale_events
 from amoeba.cli.day_log import recent_lines
 from amoeba.cli.exit_codes import EXIT_OK, EXIT_REJECTED
-from amoeba.cli.record_said_command import SAID_LOG_NAME
+from amoeba.cli.hook_support import REASON_KEY
+from amoeba.cli.record_said_command import RECORD_SAID_COMMAND, SAID_LOG_NAME
 from amoeba.cli.registration_arguments import add_document, list_document, rm_document
 from amoeba.cli.registration_messages import (
     cancel_document,
@@ -33,6 +35,12 @@ from amoeba.cli.registration_messages import (
 from amoeba.cli.render.dispatch import render_result
 from amoeba.cli.render.simple import render_handle_pause
 from amoeba.cli.render.style import painter_for
+from amoeba.cli.report_turn_command import (
+    OUTCOME_KEY,
+    REPORT_FAILED,
+    REPORT_LOG_NAME,
+    REPORT_TURN_COMMAND,
+)
 from amoeba.config.home import StateLayout, claude_settings_path, logs_dir, user_home
 from amoeba.operations.calls_log import append_call, error_entry, result_entry
 from amoeba.operations.names import Door, OperationName
@@ -50,8 +58,8 @@ from amoeba.wiring_door import joined
 from amoeba.wiring_pause import handle_pause_in
 
 STDIN_SOURCE: Final = "-"
-#: How far back ``status`` looks for messages that were not recorded.
-SAID_WARN_HOURS: Final = 24
+#: How far back ``status`` looks for what the quiet hooks could not do.
+HOOK_WARN_HOURS: Final = 24
 STDIN_NAME: Final = "<stdin>"
 JSON_INDENT: Final = 2
 
@@ -202,6 +210,7 @@ def run_invoked(name: OperationName, arguments: argparse.Namespace) -> int:
     if name is OperationName.STATUS:
         warn_stale_hooks()
         warn_unrecorded_said()
+        warn_failed_reports()
     return EXIT_REJECTED if is_rejected(result) else EXIT_OK
 
 
@@ -224,19 +233,44 @@ def warn_stale_hooks() -> None:
 def warn_unrecorded_said() -> None:
     """Say on stderr when ``record-said`` failed lately: the hook prints nothing, so
     this is where its user learns that a message was not recorded."""
-    since = datetime.now(UTC) - timedelta(hours=SAID_WARN_HOURS)
+    _warn_of_failures(
+        SAID_LOG_NAME, RECORD_SAID_COMMAND, "a message may not be recorded"
+    )
+
+
+def warn_failed_reports() -> None:
+    """Say on stderr when ``report-turn`` failed lately. A ``no_session`` line is not a
+    failure: it is the ordinary result in a session with no ``amoeba-mcp``."""
+    _warn_of_failures(
+        REPORT_LOG_NAME,
+        REPORT_TURN_COMMAND,
+        "a session may be shown in an earlier state",
+        counts=lambda line: line.get(OUTCOME_KEY) == REPORT_FAILED,
+    )
+
+
+def _warn_of_failures(
+    log_name: str,
+    label: str,
+    explanation: str,
+    *,
+    counts: Callable[[dict[str, Any]], bool] = lambda _line: True,
+) -> None:
+    """One stderr line for the lines a quiet hook logged lately that ``counts`` takes:
+    how many, what they mean, the latest reason and where the log is."""
+    since = datetime.now(UTC) - timedelta(hours=HOOK_WARN_HOURS)
     try:
-        failures = recent_lines(SAID_LOG_NAME, since)
+        failures = [line for line in recent_lines(log_name, since) if counts(line)]
     except OSError as error:
         # status still reports; a log that cannot be read is the warning itself
-        sys.stderr.write(f"warning: cannot check for unrecorded messages: {error}\n")
+        sys.stderr.write(f"warning: cannot check {label}'s log: {error}\n")
         return
     if failures:
-        latest = " ".join(str(failures[-1].get("reason")).split())
+        latest = " ".join(str(failures[-1].get(REASON_KEY)).split())
         sys.stderr.write(
-            f"warning: record-said failed {len(failures)} time(s) in the last "
-            f"{SAID_WARN_HOURS} hours, so a message may not be recorded; latest: "
-            f"{latest}; see {logs_dir() / SAID_LOG_NAME}\n"
+            f"warning: {label} failed {len(failures)} time(s) in the last "
+            f"{HOOK_WARN_HOURS} hours, so {explanation}; latest: "
+            f"{latest}; see {logs_dir() / log_name}\n"
         )
 
 

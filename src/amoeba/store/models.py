@@ -21,9 +21,11 @@ from amoeba.store.vocabulary import (
     Door,
     MessageKind,
     QuestionState,
+    ReportSource,
     RequestState,
     ResumeOutcome,
     RulesFrom,
+    SessionState,
     StandingReach,
     WakeOutcome,
 )
@@ -264,6 +266,27 @@ class Session:
     #: (slice 263, D6); the door version decides whether the session is current.
     client_version: str
     door_version: int
+    #: The client that started the server, as a process id on its machine (slice 381,
+    #: D2); ``None`` when it was not found.
+    client_process: int | None = None
+
+
+@dataclass(frozen=True)
+class SessionReport:
+    """One ``session_reports`` row: what a session said it was doing (slice 381)."""
+
+    #: The newest report of a session is the one with the highest number.
+    report_id: int
+    session_id: str
+    #: The session's member and its machine's name when it was written; not references.
+    member_id: str
+    machine: str
+    state: SessionState
+    line: str | None
+    source: ReportSource
+    reported_at: datetime
+    #: The machine's monotonic clock when the hook started; ``None`` from the agent.
+    hook_order: int | None
 
 
 @dataclass(frozen=True)

@@ -1,11 +1,12 @@
 """What the hub does for a session's calls before it checks the door version
 (slice 263, D6).
 
-A session's ``session_tick`` and ``session_end`` set ``last_called_at`` and nothing
-else of the machine's row, so an old session ticking never writes old versions onto a
-machine an upgraded ``amoeba`` command has just touched. A ``session_tick`` refused
-for its door version still leaves its row, with the versions the caller sent, so
-``status`` can show the session as behind. The four session headers are read here and
+A session's ``session_tick``, ``session_end`` and ``session_report`` set
+``last_called_at`` and nothing else of the machine's row, so an old session ticking
+never writes old versions onto a machine an upgraded ``amoeba`` command has just
+touched. A ``session_tick`` refused for its door version still leaves its row, with the
+versions the caller sent, so ``status`` can show the session as behind. The four session
+headers are read here and
 nothing from them is stored unless every one has its shape.
 """
 
@@ -17,6 +18,7 @@ from urllib.parse import unquote
 
 from amoeba.operations.caller import find_caller
 from amoeba.operations.here_document import HereCaller, HereNotAProject
+from amoeba.operations.steps.models_report import SESSION_REPORT
 from amoeba.operations.steps.models_session import SESSION_END, SESSION_TICK
 from amoeba.operations.steps.session import write_behind_session
 from amoeba.store.errors import SessionOfAnotherMachineError
@@ -33,7 +35,7 @@ from amoeba.wire.protocol import (
 )
 
 #: The calls whose touch sets the time only.
-SESSION_CALLS = frozenset({SESSION_TICK.name, SESSION_END.name})
+SESSION_CALLS = frozenset({SESSION_TICK.name, SESSION_END.name, SESSION_REPORT.name})
 
 type HeaderReader = Callable[[str], str | None]
 
