@@ -151,7 +151,7 @@ The operation itself only reads. The words need a new query, because 271's takes
 ### D3 — "Its checkout" is one rule, on the paths the hub holds
 Status: decided
 
-Questions hold the directory their run paused in, runs hold their working directory, and a session holds the directory its server started in. Any of them can be below the repo's root. The hub never reads a client's disk, so the rule compares text, and every path must reach it resolved. Checkouts, questions and sessions already do. A run's directory is sent as Squadron gives it, so `run_gather` now resolves it on the machine when it builds the runs document. The rule:
+Questions hold the directory their run paused in, runs hold their working directory, and a session holds the directory its server started in. Any of them can be below the repo's root. The hub never reads a client's disk, so the rule compares text, and every path must reach it resolved. Checkouts, questions and sessions already do. A run's directory is sent as Squadron gives it, so `run_gather` now resolves it on the machine when it builds the runs document. A relative one, which nothing says the start of, is sent as it is. The rule:
 
 - A path's checkout is the longest registered checkout path on that machine that equals it or is above it. With none, it is the path itself.
 - Two paths are in one checkout when that gives the same answer.

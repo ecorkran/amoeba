@@ -103,31 +103,33 @@ Code facts checked on 20261220 against `main` and the 380 and 381 task files. So
 
 ## 3. The store reads (D1, D2, D3, D4; effort 3)
 
-- [ ] **3.1 `store/session_reports.py`**: `reports_of_session(transaction, session_id, limit) -> tuple[SessionReport, ...]`, newest first by the (`session_id`, `report_id`) index. Callers ask for one more than the cap to set `more`
-- [ ] **3.2 `store/said.py`**: `said_of_reported_conversations(transaction, session_id, now, limit) -> tuple[SaidRecord, ...]`. SQL in `sql_said.py` from `_COLUMNS`, `_LIVE` and `_NEWEST_FIRST`: records whose `session_id` is in a subquery of the non-null `conversation_id`s of every kept report of that session (not only those shown, D1), live at `now`, newest first. Nothing is deleted
-- [ ] **3.3 `store/questions.py`**: `member_questions_on_machine(transaction, member_id, machine_id) -> tuple[QuestionRecord, ...]`, SQL beside `select_member_questions` in `store/sql.py`: those not `answered` or `closed` first, then `updated_at` newest first (D4). The checkout filter and the cap are the operation's (section 6), because the cap counts only questions of the checkout
-- [ ] **3.4 `store/sessions.py`**: `session_machine_id(transaction, session_id) -> int | None`, from a new constant in `sql_sessions.py`
-- [ ] **3.5 Tests** (`tests/store/test_session_reports.py`, `tests/store/test_said.py`, `tests/store/test_questions.py`, `tests/store/test_sessions.py`, or new files beside them)
-  - [ ] Reports newest first and cut at the limit
-  - [ ] Words: two conversations named by one session's reports both come back; a conversation named only by a report beyond any cap still comes back; a record of a conversation no report names does not; an expired record is left out and the row is still in the table afterwards; a report with no conversation adds nothing
-  - [ ] Questions: an older `waiting_on_pm` comes before newer `answered` and `closed` ones; another member's and another machine's are left out
-  - [ ] `session_machine_id` of a known and an unknown session
-  - [ ] Success: checks pass
+- [x] **3.1 `store/session_reports.py`**: `reports_of_session(transaction, session_id, limit) -> tuple[SessionReport, ...]`, newest first by the (`session_id`, `report_id`) index. Callers ask for one more than the cap to set `more`
+- [x] **3.2 `store/said.py`**: `said_of_reported_conversations(transaction, session_id, now, limit) -> tuple[SaidRecord, ...]`. SQL in `sql_said.py` from `_COLUMNS`, `_LIVE` and `_NEWEST_FIRST`: records whose `session_id` is in a subquery of the non-null `conversation_id`s of every kept report of that session (not only those shown, D1), live at `now`, newest first. Nothing is deleted
+- [x] **3.3 `store/questions.py`**: `member_questions_on_machine(transaction, member_id, machine_id) -> tuple[QuestionRecord, ...]`, SQL beside `select_member_questions` in `store/sql.py`: those not `answered` or `closed` first, then `updated_at` newest first (D4). The checkout filter and the cap are the operation's (section 6), because the cap counts only questions of the checkout
+- [x] **3.4 `store/sessions.py`**: `session_machine_id(transaction, session_id) -> int | None`, from a new constant in `sql_sessions.py`
+- [x] **3.5 Tests** (`tests/store/test_session_reports.py`, `tests/store/test_said.py`, `tests/store/test_questions.py`, `tests/store/test_sessions.py`, or new files beside them)
+  - Decided: all of them are in the new `tests/store/test_session_page_reads.py`
+  - [x] Reports newest first and cut at the limit
+  - [x] Words: two conversations named by one session's reports both come back; a conversation named only by a report beyond any cap still comes back; a record of a conversation no report names does not; an expired record is left out and the row is still in the table afterwards; a report with no conversation adds nothing
+  - [x] Questions: an older `waiting_on_pm` comes before newer `answered` and `closed` ones; another member's and another machine's are left out
+  - [x] `session_machine_id` of a known and an unknown session
+  - [x] Success: checks pass
 
 ## 4. One checkout rule (D3; effort 2)
 
-- [ ] **4.1 `operations/same_checkout.py`**
-  - [ ] `checkout_of(path, registered) -> str`: the longest registered checkout path that equals `path` or is above it, by whole path parts (`/repos/amoeba` is not above `/repos/amoeba-two`); with none, `path` itself. Text only: no filesystem call
-  - [ ] `same_checkout(a, b, registered) -> bool`: `checkout_of` gives the same answer for both. The module docstring says 383 and 384 use it
-- [ ] **4.2 Tests** (`tests/operations/test_same_checkout.py`, parametrized): a run in a folder below the checkout and a session started in another folder below it (Test Case); two registered checkouts one inside the other, each path belonging to the inner one when in it (Test Case); `/repos/amoeba` and `/repos/amoeba-two` (Test Case); no registered checkout: only the same directory matches (Test Case); a trailing slash and the root `/`
-  - [ ] Success: checks pass
+- [x] **4.1 `operations/same_checkout.py`**
+  - [x] `checkout_of(path, registered) -> str`: the longest registered checkout path that equals `path` or is above it, by whole path parts (`/repos/amoeba` is not above `/repos/amoeba-two`); with none, `path` itself. Text only: no filesystem call
+  - [x] `same_checkout(a, b, registered) -> bool`: `checkout_of` gives the same answer for both. The module docstring says 383 and 384 use it
+- [x] **4.2 Tests** (`tests/operations/test_same_checkout.py`, parametrized): a run in a folder below the checkout and a session started in another folder below it (Test Case); two registered checkouts one inside the other, each path belonging to the inner one when in it (Test Case); `/repos/amoeba` and `/repos/amoeba-two` (Test Case); no registered checkout: only the same directory matches (Test Case); a trailing slash and the root `/`
+  - [x] Success: checks pass
 
 ## 5. Reported runs, resolved (D3; effort 2)
 
-- [ ] **5.1 `operations/status_machines.py`**: the part of `_entry` that turns a `MachineRuns` into run lines becomes `reported_run_lines(report) -> tuple[tuple[MachineRunLine, ...], str | None]` (lines, or the problem text). `_entry` calls it; the `status` and `list machines` documents do not change (`tests/test_json_unchanged_269.py` passes unchanged)
-- [ ] **5.2 `operations/run_gather.py`**: `_open_run` and `_facts_of` write `working_directory` as `str(directory.resolve())`, so a run started through a symbolic link holds the real path, as checkouts and sessions do. Only the written value is resolved: `_open_run`'s `found[directory]` lookup, whose keys come from `_directories`, keeps the unresolved path
-- [ ] **5.3 Tests**: a run whose directory is a symbolic link to a checkout is sent with the target's path (`tests/operations/test_run_gather.py` or its neighbor); `reported_run_lines` on a good document and on one that does not parse; the existing `status` machine tests pass unchanged
-  - [ ] Success: checks pass
+- [x] **5.1 `operations/status_machines.py`**: the part of `_entry` that turns a `MachineRuns` into run lines becomes `reported_run_lines(report) -> tuple[tuple[MachineRunLine, ...], str | None]` (lines, or the problem text). `_entry` calls it; the `status` and `list machines` documents do not change (`tests/test_json_unchanged_269.py` passes unchanged)
+- [x] **5.2 `operations/run_gather.py`**: `_open_run` and `_facts_of` write `working_directory` as `str(directory.resolve())`, so a run started through a symbolic link holds the real path, as checkouts and sessions do. Only the written value is resolved: `_open_run`'s `found[directory]` lookup, whose keys come from `_directories`, keeps the unresolved path
+  - Decided: a relative directory is sent as Squadron gave it, because nothing says what it is relative to; `tests/test_json_unchanged_269.py` has one and stays unchanged
+- [x] **5.3 Tests**: a run whose directory is a symbolic link to a checkout is sent with the target's path (`tests/operations/test_run_gather.py` or its neighbor); `reported_run_lines` on a good document and on one that does not parse; the existing `status` machine tests pass unchanged
+  - [x] Success: checks pass
 
 **Commit**: `feat: add the reads and the checkout rule for a session's page`
 

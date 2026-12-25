@@ -62,6 +62,7 @@ __all__ = [
     "latest_rows_by_run",
     "mark_not_delivered",
     "member_open_questions",
+    "member_questions_on_machine",
     "open_questions",
     "open_rows_of_run",
     "pm_precedent",
@@ -110,6 +111,23 @@ def open_questions(
     rows = transaction.execute(
         sql.select_open_questions(len(member_ids)),
         (QuestionState.WAITING_ON_PM.value, *member_ids),
+    ).fetchall()
+    return tuple(question_from_row(row) for row in rows)
+
+
+def member_questions_on_machine(
+    transaction: Transaction, member_id: str, machine_id: int
+) -> tuple[QuestionRecord, ...]:
+    """The member's questions from runs on one machine: those neither answered nor
+    closed first, then by last change, newest first (382, D4)."""
+    rows = transaction.execute(
+        sql.SELECT_MEMBER_QUESTIONS_ON_MACHINE,
+        (
+            member_id,
+            machine_id,
+            QuestionState.ANSWERED.value,
+            QuestionState.CLOSED.value,
+        ),
     ).fetchall()
     return tuple(question_from_row(row) for row in rows)
 

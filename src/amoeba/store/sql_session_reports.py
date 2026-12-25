@@ -20,6 +20,11 @@ SELECT_NEWEST_REPORT: Final = (
     f"SELECT {_COLUMNS} FROM session_reports WHERE session_id = ? "
     "ORDER BY report_id DESC LIMIT 1"
 )
+#: Parameters: session, limit.
+SELECT_REPORTS_OF_SESSION: Final = (
+    f"SELECT {_COLUMNS} FROM session_reports WHERE session_id = ? "
+    "ORDER BY report_id DESC LIMIT ?"
+)
 #: Parameter: session. Null when no hook has reported for it.
 SELECT_HIGHEST_HOOK_ORDER: Final = (
     "SELECT MAX(hook_order) FROM session_reports WHERE session_id = ?"

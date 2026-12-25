@@ -74,6 +74,17 @@ def newest_reports(
     return found
 
 
+def reports_of_session(
+    transaction: Transaction, session_id: str, limit: int
+) -> tuple[SessionReport, ...]:
+    """The session's kept reports, newest first, at most ``limit``: a caller that must
+    know whether there are more asks for one more than it shows."""
+    rows = transaction.execute(
+        sql_session_reports.SELECT_REPORTS_OF_SESSION, (session_id, limit)
+    ).fetchall()
+    return tuple(_report(row) for row in rows)
+
+
 def highest_hook_order(transaction: Transaction, session_id: str) -> int | None:
     """The highest ``hook_order`` the session has; ``None`` when no hook reported."""
     row = transaction.execute(

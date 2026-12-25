@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 from collections.abc import Sequence
@@ -136,6 +137,27 @@ def test_each_kind_of_run_and_lookup_is_in_the_document(
     ]
     assert document.open_runs[0].run_id == PAUSED, "paused runs come first"
     assert sorted(cf.calls) == sorted([forge, other])
+
+
+def test_a_run_started_through_a_link_is_sent_with_the_real_directory(
+    tmp_path: Path, rig: _Rig
+) -> None:
+    (checkout,) = _directories(tmp_path, "checkout")
+    link = tmp_path / "link"
+    link.symlink_to(checkout)
+    run_file = json.loads((SQUADRON_FIXTURES / RUN_FILE).read_text(encoding="utf-8"))
+    run_file["working_directory"] = str(link)
+    (rig.runs_dir / f"{PAUSED}.json").write_text(json.dumps(run_file), encoding="utf-8")
+
+    document = rig.gather(
+        [in_directory(recorded_run(PAUSED), link)], FakeCf({link: CF_ID})
+    )
+
+    [run] = document.open_runs
+    assert run.working_directory == str(checkout.resolve())
+    assert run.run_file is not None
+    assert run.run_file.working_directory == str(checkout.resolve())
+    assert run.lookup.project_id == CF_ID
 
 
 def test_a_directory_is_looked_up_once_for_all_its_runs(

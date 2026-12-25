@@ -233,7 +233,7 @@ def _open_run(item: ListedRun, found: Mapping[Path, RunLookup]) -> OpenRun:
         run_id=item.run_id,
         pipeline=item.pipeline,
         status=item.status,
-        working_directory=None if directory is None else str(directory),
+        working_directory=_resolved_text(directory),
         checkpoint=_checkpoint_of(item.checkpoint),
         lookup=lookup,
     )
@@ -261,8 +261,17 @@ def _facts_of(facts: RunFacts) -> RunFileFacts:
     return RunFileFacts(
         params=dict(facts.params),
         execution_mode=facts.execution_mode.value,
-        working_directory=None if directory is None else str(directory),
+        working_directory=_resolved_text(directory),
     )
+
+
+def _resolved_text(directory: Path | None) -> str | None:
+    """The directory as the hub is sent it: resolved, as a checkout's and a session's
+    are, because the hub compares the text of the three (382, D3). A relative one is
+    sent as it is: nothing says which directory it starts from."""
+    if directory is None:
+        return None
+    return str(directory.resolve() if directory.is_absolute() else directory)
 
 
 def _call_line(entry: CallEntry) -> CallLine:

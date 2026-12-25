@@ -115,12 +115,25 @@ def _entry(
     report = None if reports is None else reports.get(row.name)
     if report is None:
         return entry
-    entry = entry.model_copy(update={"runs_reported_at": report.reported_at})
+    lines, problem = reported_run_lines(report)
+    return entry.model_copy(
+        update={
+            "runs_reported_at": report.reported_at,
+            "runs": lines,
+            "runs_problem": problem,
+        }
+    )
+
+
+def reported_run_lines(
+    report: MachineRuns,
+) -> tuple[tuple[MachineRunLine, ...], str | None]:
+    """The runs in a machine's stored report that are not completed, or none and why
+    the report cannot be read."""
     try:
         document = RunsDocument.model_validate_json(report.document)
     except ValidationError as error:
-        problem = "; ".join(validation_problems(error))
-        return entry.model_copy(update={"runs_problem": problem})
+        return (), "; ".join(validation_problems(error))
     lines = tuple(
         MachineRunLine(
             run_id=run.run_id,
@@ -131,4 +144,4 @@ def _entry(
         )
         for run in document.open_runs
     )
-    return entry.model_copy(update={"runs": lines})
+    return lines, None
