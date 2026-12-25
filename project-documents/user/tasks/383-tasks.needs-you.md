@@ -15,7 +15,7 @@ projectState: Slices 260 to 271 merged to main. Slices 380 (browser door), 381 (
   `page/` with its address list exist.
 dateCreated: 20261220
 dateUpdated: 20261220
-status: not_started
+status: in_progress
 turns: 42
 promptTokens: 4482555
 cachedTokens: 4317372
@@ -74,8 +74,9 @@ Code facts checked on 20261220 against `main` and the 380, 381 and 382 task file
 
 ## 1. Migration `022` (Database / Storage Schema; effort 3)
 
-- [ ] **1.1 `tests/store/schema_21.py`**, modeled on 382's `schema_20.py`: migrate to 21 with the helper `schema_20.py` uses to stop at a version (`migrate` itself has no cut-off), then insert by plain SQL what `schema_20.py` inserts plus answers with `via` `cli`, `mcp` and null, an automatic answer, and one answer deleted afterwards so `sqlite_sequence` is above the highest kept `seq`
-  - [ ] Success: a short test asserts the stamp is 21 and `PRAGMA foreign_key_check` is empty
+- [x] **1.1 `tests/store/schema_21.py`**, modeled on 382's `schema_20.py`: migrate to 21 with the helper `schema_20.py` uses to stop at a version (`migrate` itself has no cut-off), then insert by plain SQL what `schema_20.py` inserts plus answers with `via` `cli`, `mcp` and null, an automatic answer, and one answer deleted afterwards so `sqlite_sequence` is above the highest kept `seq`
+  - [x] Success: a short test asserts the stamp is 21 and `PRAGMA foreign_key_check` is empty
+  - Note: `schema_20.py`'s inserts became the function `insert_schema_20_rows`, so this fixture reuses them.
 
 **Commit**: `test: add the schema-21 fixture`
 
