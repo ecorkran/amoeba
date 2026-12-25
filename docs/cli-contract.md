@@ -408,13 +408,17 @@ on the hub has those. The table is `Machine` (the calling one ends `(this one)`)
 
 **`sessions`** (slice 380): `{hub_door_version, sessions: [{client, directory, started_at,
 heartbeat_at, push_confirmed_at, machine, client_version, door_version, behind, report,
-session_id, member_id, member_name, programs}]}`, oldest `started_at` first: every live
+session_id, member_id, member_name, programs}]}`: every live
 session (the stale rule `status` uses) of every active member, so a session of a removed
 member is not listed. The fields up to `report` are `status`'s session entry;
 `session_id`, `member_id`, `member_name` and `programs` (every program the member is in,
-sorted) are added. The document is the same for every caller. The text is the **Live
-sessions: every program** table of `status` with a `Programs` column after `Member`, and
-every directory whole (nothing says which machine is calling); with the `behind` or
+sorted) are added. The document is the same for every caller. The rows are in the
+board's order (slice 382): `waiting`, `working`, silent (`report.silent` true), `idle`,
+then no report. Waiting ones are by the time of their report, oldest first; every other
+state is by `member_name`, then `started_at`, then `session_id`. The text is the **Live
+sessions: every program** table of `status` with a `Session` column first (the first
+eight characters of the id, which `amoeba session` takes), a `Programs` column after
+`Member`, and every directory whole (nothing says which machine is calling); with the `behind` or
 `ahead` advice under it as in `status`, and `No live sessions.` when there are none.
 `--program` does not apply and is `rejected`, `malformed`. A hub older than this machine
 rejects the subject as `malformed`; the text then gives the hub's own problems and a last
@@ -561,18 +565,22 @@ finished turn can still show `waiting`.
 
 `report-turn` then starts a detached child (the same command with
 `--send`) and exits, because the hook must not wait for the hub. The child gets the
-report in the environment variable `AMOEBA_REPORT_TURN`, never on its command line. It
-sends the report once, and while the hub knows no such session it tries again after 1,
+report in the environment variable `AMOEBA_REPORT_TURN`, never on its command line. With
+the report goes `conversation`, Claude Code's id of the conversation (slice 382), which
+ties the user's recorded words to the session; it is optional, and an older hub, which
+does not know the field, refuses the report. The child sends the report once, and while the hub knows no such session it tries again after 1,
 2, 4 and 8 seconds. In a repo that is not a member it stops and says nothing.
 
 It prints nothing on either half, and does nothing in the stand-in's own model call. A
 report that was not recorded is one line in `<state home>/logs/report/<UTC day>.jsonl`:
 `at`, `session` (Claude Code's id), `outcome` (`no_session` or `failed`) and `reason`,
-which never holds the report's line. Day files older than 30 days are deleted at the
+which never holds the report's line. A report whose hook input named no conversation, or
+one not of its shape, is still sent, without `conversation`, and adds a line with the
+outcome `no_conversation` that says which of the two it was and never holds the value. Day files older than 30 days are deleted at the
 next write. The child's stdout and stderr are under `logs/report/children/<UTC day>/`;
 day directories older than 30 days are deleted before the next child starts. `amoeba
-status` warns of the `failed` lines of the last 24 hours, and not of `no_session`, which
-is ordinary in a member's session that has no `amoeba-mcp`.
+status` warns of the `failed` lines of the last 24 hours, and not of `no_conversation` or
+of `no_session`, which is ordinary in a member's session that has no `amoeba-mcp`.
 Exit codes: 0, including after a failure it could log; 1 when the failure could not be
 logged, with one line on stderr. It is a CLI command only: no MCP tool, and it takes no
 `-j`.
@@ -617,6 +625,47 @@ say what is claimed of it, whatever its number.
 run the hook command with a transcript it wrote. The record stops an honest session from
 doubting a true claim and from rewording what the user said; it does not stop a session
 that lies.
+
+## `amoeba session ID`
+
+One session's page (slice 382): what the session reported, the user's recorded words
+from it, and the questions and runs of its checkout. Also the MCP tool `session`, and
+the browser page reads the same document. It only reads, and any joined machine may read
+any session.
+
+`ID` is the session's id, from `amoeba list sessions -j`, or its first eight or more
+characters while the session runs.
+
+| Outcome | When | Exit |
+|---|---|---|
+| `shown` | `list sessions` gives the session | 0 |
+| `ended` | it does not, and reports of that whole id are kept | 0 |
+| `rejected`, `no_such_session` | neither | 1 |
+| `rejected`, `ambiguous_session` | the short form fits more than one running session | 1 |
+| `rejected`, `malformed` | `ID` is no session id, nor the start of one | 1 |
+
+The result (`-j`) holds, with each list newest first:
+
+| Key | Value |
+|---|---|
+| `outcome`, `rejection`, `problems` | as above; `problems` has a line for each reason |
+| `hub_door_version` | the hub's door version, as in `list sessions` |
+| `session` | the row `list sessions` gives; null unless `shown` |
+| `ended` | for `ended`: `session_id`, `member_id`, `member_name` (a removed member's too; null when the store has no row of it), `machine` and `last_reported_at`; otherwise null |
+| `reports`, `reports_more` | the session's reports: `state`, `line`, `reported_at` and `source` of each |
+| `words`, `words_more` | records of what the user typed or chose, as `said` gives them, from every conversation a kept report of a hook's names |
+| `questions`, `questions_more` | the checkout's questions: `run_id`, `paused_at`, `question`, `slice_label`, `state`, `claimed_at`, `updated_at`, and the latest answer's `answered_by`, `answer` and `recorded_at`, or nulls. Those neither answered nor closed come first |
+| `runs` | the checkout's runs that are not completed, in the form `status` gives another machine's |
+| `runs_reported_at` | when the session's machine last reported its runs (`status` there does); null when it never did |
+| `runs_problem` | why that report cannot be read; `runs` is then empty |
+| `notice` | the quoted-data notice, when a report's line, a question or a run is shown |
+| `said_notice` | `said`'s notice, when any of the user's words are |
+
+Each list holds at most 50, and its `_more` is true when older ones were left out. A
+question or run belongs to the checkout when its directory and the session's have the
+same registered checkout above them on that machine. An `ended` session has no questions
+or runs. `words` is empty when no hook reported for the session: its client has no
+Amoeba hooks, or they have not run.
 
 ## The wake command
 
@@ -1757,7 +1806,8 @@ seconds is `hub_error` saying the hub is busy. The cookie is `amoeba_view_<port>
 `HttpOnly`, `SameSite=Strict`, `Path=/view`, `Max-Age` the sign-in's length
 (`view_sign_in_hours`), and `Secure` on a hub (not on the loopback server, which is
 plain HTTP). Done and refused replies to `/view/call/` carry `Amoeba-Hub-Time`, the
-hub's clock.
+hub's clock. `/view/call/` serves `list` of `machines` and of `sessions`, and `session`;
+any other call is `not_served`.
 
 ### `hello`'s `hub_version`
 

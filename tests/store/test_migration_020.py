@@ -11,6 +11,7 @@ import pytest
 
 from amoeba.store.migrations import EXPECTED_SCHEMA_VERSION, migrate
 from store.schema_19 import OWNER, build_schema_19_store
+from store.table_dump import dump_tables
 
 
 @pytest.fixture
@@ -22,28 +23,12 @@ def connection(tmp_path: Path) -> Iterator[sqlite3.Connection]:
         yield opened
 
 
-def _dump(connection: sqlite3.Connection) -> dict[str, list[dict[str, object]]]:
-    """Every row of every table but the schema's stamp, by column name."""
-    tables = connection.execute(
-        "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name"
-    ).fetchall()
-    dump: dict[str, list[dict[str, object]]] = {}
-    for (table,) in tables:
-        if table == "schema_meta":
-            continue
-        # The table name comes from the fixture's own schema.
-        cursor = connection.execute(f"SELECT * FROM {table} ORDER BY rowid")  # noqa: S608
-        columns = [column[0] for column in cursor.description]
-        dump[table] = [dict(zip(columns, row, strict=True)) for row in cursor]
-    return dump
-
-
 def test_it_only_adds(connection: sqlite3.Connection) -> None:
-    before = _dump(connection)
+    before = dump_tables(connection)
 
     assert migrate(connection) == EXPECTED_SCHEMA_VERSION
 
-    after = _dump(connection)
+    after = dump_tables(connection)
     assert after.pop("session_reports") == []
     assert len(after["sessions"]) == 2
     assert [row.pop("client_process") for row in after["sessions"]] == [None, None]

@@ -71,6 +71,15 @@ from amoeba.operations.release_notes import (
 from amoeba.operations.report_release_models import ReportMode, ReportOutcome
 from amoeba.operations.retract import RetractOutcome, RetractRejection
 from amoeba.operations.rm import RmRequest
+from amoeba.operations.session_models import (
+    SESSION_LIST_LIMIT,
+    EndedSession,
+    SessionOutcome,
+    SessionQuestion,
+    SessionRejection,
+    SessionReportLine,
+    SessionResult,
+)
 from amoeba.operations.session_report_view import ReportView
 from amoeba.operations.set_up_models import RemoveRequest, SetUpProblemCode
 from amoeba.operations.status_models import (
@@ -357,6 +366,23 @@ def test_the_cli_contract_gives_the_report_its_fields_key_and_columns() -> None:
     assert "`session_silent_seconds`" in text
     for words in ("`State`", "`Doing`", SILENT_WORD, NO_REPORT, *STATE_WORDS.values()):
         assert words in text, words
+
+
+def test_the_cli_contract_names_every_field_and_code_of_a_session() -> None:
+    section = _command_section(CLI_CONTRACT.read_text(encoding="utf-8"), "session ID")
+    names = [
+        *SessionResult.model_fields,
+        *EndedSession.model_fields,
+        *SessionReportLine.model_fields,
+        *SessionQuestion.model_fields,
+        *SessionOutcome,
+        *SessionRejection,
+    ]
+
+    missing = [name for name in names if f"`{name}`" not in section]
+
+    assert not missing, f"the session section does not name {missing}"
+    assert _mentions_number(section, SESSION_LIST_LIMIT)
 
 
 def test_the_cli_contract_names_each_request_and_settled_field_in_backticks() -> None:

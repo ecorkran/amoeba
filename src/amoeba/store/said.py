@@ -115,6 +115,19 @@ def said_of_session(
     return [_record(row) for row in rows]
 
 
+def said_of_reported_conversations(
+    transaction: Transaction, session_id: str, now: datetime, limit: int
+) -> tuple[SaidRecord, ...]:
+    """The records of every conversation any kept report of ``session_id`` names,
+    newest first, at most ``limit`` (382, D1). ``session_id`` is Amoeba's own, which a
+    record does not hold: a record's is the conversation's."""
+    rows = transaction.execute(
+        sql_said.SELECT_SAID_OF_REPORTED_CONVERSATIONS,
+        (session_id, encode_timestamp(now), limit),
+    ).fetchall()
+    return tuple(_record(row) for row in rows)
+
+
 def said_at_place(
     transaction: Transaction,
     machine: str,

@@ -13,6 +13,7 @@ from typing import Annotated, Final, Self
 from pydantic import ConfigDict, Field, StrictInt, field_validator, model_validator
 
 from amoeba.operations.here_document import HereCaller, HereNotAProject
+from amoeba.operations.said_models import is_entry_id
 from amoeba.operations.steps.model_base import Step, StepModel
 from amoeba.operations.steps.models_session import PROCESS_ID_MAX
 from amoeba.store.vocabulary import SessionState
@@ -51,12 +52,22 @@ class SessionReportRequest(StepModel):
     hook_order: Annotated[StrictInt, Field(ge=0, le=_MAX_HOOK_ORDER)] | None
     #: The project of the hook's directory; ``None`` from the agent.
     here: HereCaller | HereNotAProject | None
+    #: Claude Code's id of the conversation the hook ran in, as ``said_record`` holds
+    #: it (382 D1); ``None`` from the agent, whose server does not know it.
+    conversation: str | None = None
 
     @field_validator("session_id")
     @classmethod
     def _session_id_has_its_shape(cls, value: str | None) -> str | None:
         if value is not None and not is_session_id(value):
             raise ValueError("session_id is not a session id")
+        return value
+
+    @field_validator("conversation")
+    @classmethod
+    def _conversation_has_its_shape(cls, value: str | None) -> str | None:
+        if value is not None and not is_entry_id(value):
+            raise ValueError("conversation is not a conversation id")
         return value
 
     @field_validator("line")

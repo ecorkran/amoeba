@@ -2,8 +2,17 @@ import { useEffect, useRef, useState } from "react";
 
 import { RefusalCode } from "../data/constants";
 import { postSignIn, type SignInOutcome } from "../data/sign-in";
-import { useReads } from "../data/use-reads";
-import { isSignedOut, pageStateOf, type PageState, type Phase, type StopReason } from "./page-state";
+import { useReads, type Read } from "../data/use-reads";
+import {
+  isSignedOut,
+  lastReadAtOf,
+  pageStateOf,
+  readsOnScreen,
+  type PageState,
+  type Phase,
+  type ReadState,
+  type StopReason,
+} from "./page-state";
 
 /** What a failed sign-in stops the page with. */
 function stopReasonOf(outcome: Exclude<SignInOutcome, { kind: "signed_in" }>): StopReason {
@@ -16,15 +25,21 @@ function stopReasonOf(outcome: Exclude<SignInOutcome, { kind: "signed_in" }>): S
  * The page's life: read first; post the code only when a read is refused as `signed_out`,
  * and only once, so a link that fails never signs out a browser that is signed in. A read
  * refused as `signed_out` with no code, or after the code was used, stops the reads.
+ * `sessionId` is the open session's, or `null` for the board.
  */
-export function usePage(code: string | null): { state: PageState; lastReadAt: number | null } {
+export function usePage(
+  code: string | null,
+  sessionId: string | null,
+): { state: PageState; lastReadAt: number | null } {
   const [phase, setPhase] = useState<Phase>({ kind: "reading" });
   const codeSpent = useRef(false);
-  const reads = useReads(phase.kind === "reading");
-  const signedOut =
-    isSignedOut(reads.machines.error?.failure) || isSignedOut(reads.sessions.error?.failure);
-
-  const signedInBefore = reads.machines.data !== undefined || reads.sessions.data !== undefined;
+  const sessionIsOpen = sessionId !== null;
+  const reads = useReads(phase.kind === "reading", sessionId);
+  const { machines, sessions, session } = reads;
+  const signedOut = readsOnScreen<Read<unknown>>(reads, sessionIsOpen).some(({ error }) =>
+    isSignedOut(error?.failure),
+  );
+  const signedInBefore = [machines, sessions, session].some(({ data }) => data !== undefined);
 
   useEffect(() => {
     if (phase.kind !== "reading" || !signedOut) return;
@@ -42,18 +57,19 @@ export function usePage(code: string | null): { state: PageState; lastReadAt: nu
         return;
       }
       // The reads were off while the code was posted; `refetch` runs a disabled query too.
-      await Promise.all([reads.machines.refetch(), reads.sessions.refetch()]);
+      const refused = readsOnScreen<Read<unknown>>({ machines, sessions, session }, sessionIsOpen);
+      await Promise.all(refused.map((read) => read.refetch()));
       setPhase({ kind: "reading" });
     });
-  }, [phase.kind, signedOut, signedInBefore, code, reads.machines, reads.sessions]);
+  }, [phase.kind, signedOut, signedInBefore, code, machines, sessions, session, sessionIsOpen]);
 
-  const machines = { result: reads.machines.data, error: reads.machines.error };
-  const sessions = { result: reads.sessions.data, error: reads.sessions.error };
-  const received = [machines.result?.receivedAt, sessions.result?.receivedAt].filter(
-    (at) => at !== undefined,
-  );
+  const states = {
+    machines: { result: machines.data, error: machines.error },
+    sessions: { result: sessions.data, error: sessions.error },
+    session: { result: session.data, error: session.error },
+  };
   return {
-    state: pageStateOf(phase, machines, sessions),
-    lastReadAt: received.length === 0 ? null : Math.max(...received),
+    state: pageStateOf(phase, states, sessionIsOpen),
+    lastReadAt: lastReadAtOf(readsOnScreen<ReadState<unknown>>(states, sessionIsOpen)),
   };
 }

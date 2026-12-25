@@ -1,5 +1,6 @@
 /** The fragment key `amoeba view` puts the code under (cli/view_command.py: CODE_FRAGMENT). */
 const CODE_KEY = "code";
+const BOARD_FRAGMENT = "/";
 
 /**
  * Read the sign-in code from the address's fragment and take it out of the address, so it
@@ -16,7 +17,8 @@ export function takeCodeFromFragment(
   // The code key leaves the address whatever it held, an empty one included: the
   // address is cleaned first, then an empty code is reported as no code.
   fragment.delete(CODE_KEY);
-  const rest = fragment.toString();
-  history.replaceState(null, "", location.pathname + location.search + (rest === "" ? "" : `#${rest}`));
+  // With nothing else in it, the address becomes the board's (382 D5).
+  const rest = fragment.toString() || BOARD_FRAGMENT;
+  history.replaceState(null, "", `${location.pathname}${location.search}#${rest}`);
   return code === "" ? null : code;
 }

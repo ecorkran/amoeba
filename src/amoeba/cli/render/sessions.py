@@ -28,6 +28,7 @@ from amoeba.cli.render.table import (
 )
 from amoeba.cli.render.text import EVERY_PROGRAM, cut, how_long, section_title
 from amoeba.operations.list_sessions import SessionsView
+from amoeba.operations.session_models import SHORT_SESSION_ID_CHARS
 from amoeba.operations.session_report_view import ReportView
 from amoeba.operations.status_models import SessionEntry, StatusResult
 from amoeba.store.vocabulary import SessionState
@@ -45,9 +46,10 @@ SESSION_HEADERS: Final = (
     "Doing",
     "Directory",
 )
-#: ``list sessions``: every program's sessions, with the member's programs in a column.
+#: ``list sessions``: every program's sessions, each with the short id ``session``
+#: takes and its member's programs.
 LIST_SESSIONS_TITLE: Final = section_title(LIVE_SESSIONS, EVERY_PROGRAM)
-LIST_SESSIONS_HEADERS: Final = ("Member", "Programs", *SESSION_HEADERS)
+LIST_SESSIONS_HEADERS: Final = ("Session", "Member", "Programs", *SESSION_HEADERS)
 NO_LIVE_SESSIONS: Final = "No live sessions."
 PUSH_CONFIRMED: Final = f"{YES_MARK} confirmed"
 PUSH_UNCONFIRMED: Final = f"{OPEN_MARK} unconfirmed"
@@ -109,7 +111,7 @@ def session_cells(
     )
     mark = version_mark(entry.door_version, entry.behind, hub_door_version)
     return [
-        _state_cell(entry.report, now),
+        state_cell(entry.report, now),
         entry.client,
         entry.machine,
         how_long(entry.started_at, now),
@@ -120,7 +122,7 @@ def session_cells(
     ]
 
 
-def _state_cell(report: ReportView | None, now: datetime) -> Cell:
+def state_cell(report: ReportView | None, now: datetime) -> Cell:
     """The state's words and its age; a session waiting on the PM stands out."""
     if report is None:
         return Cell(NO_REPORT)
@@ -136,13 +138,15 @@ def _doing(report: ReportView | None) -> str:
 
 
 def render_sessions(view: SessionsView, *, now: datetime, paint: Painter) -> str:
-    """``list sessions``: the **Live sessions** table with a Programs column. Every
-    directory is whole: the same text for every caller, so none is shortened."""
+    """``list sessions``: the **Live sessions** table with a Session and a Programs
+    column. Every directory is whole: the same text for every caller, so none is
+    shortened."""
     if not view.sessions:
         return NO_LIVE_SESSIONS + "\n"
     hub = view.hub_door_version
     rows = [
         [
+            row.session_id[:SHORT_SESSION_ID_CHARS],
             row.member_name,
             ", ".join(row.programs),
             *session_cells(row, hub, now),

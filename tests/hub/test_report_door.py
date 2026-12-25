@@ -24,6 +24,7 @@ from hub.call_support import (
 
 ALPHA_SESSION = "a" * 32
 BETA_SESSION = "b" * 32
+CONVERSATION = "afbf79d5-ff02-41e0-b2cf-785195a13f2e"
 MACHINE_VERSIONS = (
     "SELECT client_version, door_version, last_called_at FROM machines "
     "WHERE name = 'alpha'"
@@ -78,6 +79,12 @@ def test_the_same_client_process_on_two_machines_is_two_sessions(rig: HubRig) ->
         (ALPHA_SESSION, "alpha", "working"),
         (BETA_SESSION, "beta", "idle"),
     ]
+
+
+def test_a_hooks_report_is_stored_with_its_conversation(rig: HubRig) -> None:
+    _outcome(rig, hook_report(conversation=CONVERSATION))
+
+    assert rig.rows("SELECT conversation_id FROM session_reports") == [(CONVERSATION,)]
 
 
 def test_a_session_id_of_another_machine_is_no_session(rig: HubRig) -> None:

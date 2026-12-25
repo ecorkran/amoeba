@@ -34,6 +34,14 @@ SELECT_SAID_OF_SESSION: Final = (
     f"SELECT {_COLUMNS} FROM said_records WHERE session_id = ? AND {_LIVE} "
     f"{_NEWEST_FIRST}"
 )
+#: The records of every conversation a kept report of one session names (382, D1).
+#: Parameters: Amoeba's session, time, limit.
+SELECT_SAID_OF_REPORTED_CONVERSATIONS: Final = (
+    f"SELECT {_COLUMNS} FROM said_records WHERE session_id IN ("
+    "SELECT conversation_id FROM session_reports "
+    "WHERE session_reports.session_id = ? AND conversation_id IS NOT NULL"
+    f") AND {_LIVE} {_NEWEST_FIRST}"
+)
 #: Parameters: machine name, project, time, limit. A null project matches none.
 SELECT_SAID_AT_PLACE: Final = (
     f"SELECT {_COLUMNS} FROM said_records "

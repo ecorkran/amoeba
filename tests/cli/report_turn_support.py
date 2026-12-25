@@ -28,7 +28,7 @@ from amoeba.cli.report_turn_command import (
 )
 from amoeba.config.home import logs_dir
 from amoeba.operations.client_process import PsRunner
-from amoeba.store.models import Session
+from amoeba.store.models import Session, SessionReport
 from amoeba.store.session_reports import newest_reports
 from amoeba.store.sessions import upsert_session
 from amoeba.upstream.squadron.launch import LaunchLogs
@@ -157,6 +157,17 @@ def list_session(hub: InProcessHub) -> None:
 
 def shown_on(hub: InProcessHub) -> tuple[str, str | None] | None:
     """The state and line of the session's newest report on the hub."""
-    with hub.rig.open_store() as store, store.read() as transaction:
-        found = newest_reports(transaction, (SESSION_ID,)).get(SESSION_ID)
+    found = _newest_on(hub)
     return None if found is None else (found.state.value, found.line)
+
+
+def conversation_on(hub: InProcessHub) -> str | None:
+    """The conversation of the session's newest report on the hub."""
+    found = _newest_on(hub)
+    assert found is not None
+    return found.conversation_id
+
+
+def _newest_on(hub: InProcessHub) -> SessionReport | None:
+    with hub.rig.open_store() as store, store.read() as transaction:
+        return newest_reports(transaction, (SESSION_ID,)).get(SESSION_ID)

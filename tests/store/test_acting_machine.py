@@ -202,6 +202,7 @@ def _inserts() -> dict[str, Callable[[Transaction], object]]:
             line=None,
             source=ReportSource.AGENT,
             hook_order=None,
+            conversation_id=None,
             now=NOW,
         ),
     }

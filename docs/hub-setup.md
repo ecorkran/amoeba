@@ -5,7 +5,7 @@ project: amoeba
 audience: [human, ai]
 description: Runbook for hosting the Amoeba hub with `amoeba hub init` and Docker. Covers starting a hub, joining machines, updating, opening the page with `amoeba view`, going back a version, backups and restore, moving the hub, taking over a hub the old set-up script made, and what to check when the hub does not start.
 dateCreated: 20261130
-dateUpdated: 20261221
+dateUpdated: 20261225
 status: complete
 ---
 
@@ -162,6 +162,12 @@ that can reach the hub. The page then stays signed in for `view_sign_in_hours` (
 hub's `config.yaml`, 72 to start with), reads every five seconds while its tab is
 showing, and says so when it cannot reach the hub.
 
+The page opens on the board: a card for each live session, by program and machine or by
+state, with the sessions waiting on you first. A card opens that session's own page: what
+it reported, what you typed or chose there, and the questions and runs of its checkout.
+Each has its own address, so a reload, the back button and a bookmark lead to it, from a
+browser that is signed in.
+
 **The first time, the browser warns** that the connection is not private: the hub's
 certificate is its own, not one a browser trusts. Open the browser's certificate
 details and compare the SHA-256 fingerprint with the one `amoeba view` printed:
@@ -230,6 +236,14 @@ they are out of date. Restart open agent sessions there: a session from before t
 upgrade is listed as `behind` and reports nothing of what it is doing. When a release changes the door version, a client
 and a hub on different door versions refuse each other's calls, and the refusal says
 which side to upgrade.
+
+**Why the hub goes first:** a newer machine may send what an older hub does not know. The
+release that added the board of sessions is one: its hooks send `conversation` with each
+report, and an older hub refuses the whole report. The door version does not change, so
+what that machine could do before still works. Until the hub is upgraded, that machine's
+sessions show no new state, `amoeba session` is refused there, and `amoeba status` there
+warns of reports that `failed`. Upgrading the hub ends it, with nothing to do on the
+machine; the warning goes 24 hours after the last one that failed.
 
 Each rebuild leaves the previous image untagged. `docker image prune -f` removes it,
 **with every other untagged image on the machine**.

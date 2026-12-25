@@ -38,6 +38,7 @@ from amoeba.operations.retract import RetractOutcome, RetractResult
 from amoeba.operations.said_models import SaidOutcome, SaidResult
 from amoeba.operations.served import result_document as json_document
 from amoeba.operations.served import result_from_document
+from amoeba.operations.session_models import SessionOutcome, SessionResult
 from amoeba.operations.set_up_models import SetUpOutcome, SetUpResult
 from amoeba.operations.standing_models import (
     StandingOutcome,
@@ -74,6 +75,7 @@ type OperationResult = (
     | StandingResult
     | WithdrawResult
     | SaidResult
+    | SessionResult
 )
 
 
@@ -105,6 +107,7 @@ def is_rejected(result: OperationResult) -> bool:
             | StandingResult(outcome=StandingOutcome.REJECTED)
             | WithdrawResult(outcome=WithdrawOutcome.REJECTED)
             | SaidResult(outcome=SaidOutcome.REJECTED | SaidOutcome.EXPIRED)
+            | SessionResult(outcome=SessionOutcome.REJECTED)
         ):
             return True
         case _:

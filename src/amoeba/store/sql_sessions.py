@@ -66,6 +66,10 @@ SELECT_SESSION_MACHINES: Final = (
     "SELECT sessions.session_id, machines.name FROM sessions "
     "JOIN machines ON machines.machine_id = sessions.machine_id"
 )
+#: Parameter: session.
+SELECT_SESSION_MACHINE_ID: Final = (
+    "SELECT machine_id FROM sessions WHERE session_id = ?"
+)
 SELECT_LIVE_MEMBER_IDS: Final = (
     f"SELECT DISTINCT member_id FROM sessions WHERE {WAKING_SESSION} ORDER BY member_id"
 )

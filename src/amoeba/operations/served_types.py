@@ -40,6 +40,7 @@ from amoeba.operations.report_release_models import ReportReleaseResult
 from amoeba.operations.retract import RetractResult
 from amoeba.operations.runs_document import RunsDocument
 from amoeba.operations.said_models import SaidResult
+from amoeba.operations.session_models import SessionResult
 from amoeba.operations.set_up_models import SetUpResult
 from amoeba.operations.standing_models import StandingResult, WithdrawResult
 from amoeba.operations.status import StatusResult
@@ -70,6 +71,7 @@ type ServedResult = (
     | ReportReleaseResult
     | AnswerRecorded
     | SaidResult
+    | SessionResult
 )
 
 

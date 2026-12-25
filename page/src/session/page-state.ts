@@ -1,6 +1,7 @@
 import { RefusalCode } from "../data/constants";
 import type { ReadError, ReadFailure, ReadResult } from "../data/reads";
 import type { MachinesView, SessionsView } from "../data/schemas";
+import type { SessionView } from "../data/session-schemas";
 
 /** Why the page has stopped reading and asks for a sign-in. */
 export type StopReason =
@@ -33,6 +34,8 @@ export type PageState =
       kind: "live";
       machines: ReadResult<MachinesView> | undefined;
       sessions: ReadResult<SessionsView> | undefined;
+      /** The open session's; undefined while the board is on screen. */
+      session: ReadResult<SessionView> | undefined;
       trouble: Trouble | null;
     };
 
@@ -48,29 +51,40 @@ function troubleOf(
   return { kind: "unreachable", lastGoodAt };
 }
 
-/** When the newest good read of either list arrived, in the browser's `Date.now()` terms. */
-function lastGoodOf(...results: (ReadResult<unknown> | undefined)[]): number | null {
-  const times = results.flatMap((result) => (result === undefined ? [] : [result.receivedAt]));
+/** The latest of every read the page makes. */
+export interface ReadStates {
+  machines: ReadState<MachinesView>;
+  sessions: ReadState<SessionsView>;
+  session: ReadState<SessionView>;
+}
+
+/** The reads that are on screen: the open session's, or the board's two. */
+export function readsOnScreen<T>(
+  reads: { machines: T; sessions: T; session: T },
+  sessionIsOpen: boolean,
+): readonly T[] {
+  return sessionIsOpen ? [reads.session] : [reads.machines, reads.sessions];
+}
+
+/** When the newest good one of these reads arrived, in the browser's `Date.now()` terms. */
+export function lastReadAtOf(reads: readonly ReadState<unknown>[]): number | null {
+  const times = reads.flatMap(({ result }) => (result === undefined ? [] : [result.receivedAt]));
   return times.length === 0 ? null : Math.max(...times);
 }
 
-/** What the page shows, from where the sign-in is and what the two reads last gave. */
-export function pageStateOf(
-  phase: Phase,
-  machines: ReadState<MachinesView>,
-  sessions: ReadState<SessionsView>,
-): PageState {
+/** What the page shows, from where the sign-in is and what the reads last gave. */
+export function pageStateOf(phase: Phase, reads: ReadStates, sessionIsOpen: boolean): PageState {
   if (phase.kind === "stopped") return { kind: "needs_sign_in", reason: phase.reason };
   if (phase.kind === "posting") return { kind: "signing_in" };
-  const failure = machines.error?.failure ?? sessions.error?.failure;
-  if (failure === undefined && machines.result === undefined && sessions.result === undefined) {
-    return { kind: "signing_in" };
-  }
-  const lastGoodAt = lastGoodOf(machines.result, sessions.result);
+  const onScreen = readsOnScreen<ReadState<unknown>>(reads, sessionIsOpen);
+  const failure = onScreen.find(({ error }) => error !== null)?.error?.failure;
+  const neverRead = lastReadAtOf(Object.values(reads)) === null;
+  if (failure === undefined && neverRead) return { kind: "signing_in" };
   return {
     kind: "live",
-    machines: machines.result,
-    sessions: sessions.result,
-    trouble: failure === undefined ? null : troubleOf(failure, lastGoodAt),
+    machines: reads.machines.result,
+    sessions: reads.sessions.result,
+    session: reads.session.result,
+    trouble: failure === undefined ? null : troubleOf(failure, lastReadAtOf(onScreen)),
   };
 }

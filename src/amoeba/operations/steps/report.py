@@ -41,6 +41,7 @@ def session_report(
         line=request.line,
         source=ReportSource.HOOK if from_hook else ReportSource.AGENT,
         hook_order=request.hook_order,
+        conversation_id=request.conversation,
         now=context.now,
     )
     return SessionReportReply(outcome=SessionReportOutcome.RECORDED)

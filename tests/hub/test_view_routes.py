@@ -7,8 +7,10 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import closing
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
+from operations.session_page_rig import ONE, report, say, tick
 from store.seed_all import seed_every_table
 from store_open import open_local_store
 
@@ -18,6 +20,7 @@ from amoeba.hub.view_page import (
     NOT_BUILT_MESSAGE,
 )
 from amoeba.operations.list_view import ListSubject
+from amoeba.operations.names import OperationName
 from amoeba.store.adoption import record_counts
 from amoeba.store.machines import hash_token
 from amoeba.store.relocate import backup_store
@@ -36,7 +39,7 @@ from amoeba.wire.protocol import (
     DoneReply,
     RefusalCode,
 )
-from hub.call_support import ALPHA_TOKEN, NOW
+from hub.call_support import ALPHA_TOKEN, NOW, result_of
 from hub.in_process_hub import InProcessHub
 from hub.upload_support import upload_whole
 from hub.view_http import ViewClient
@@ -112,18 +115,55 @@ def test_a_missing_or_oversized_length_is_malformed_before_the_body(
 
 def _unreachable_documents() -> list[tuple[str, object]]:
     names = {*SERVED_OPERATIONS, *STEP_CALLS, "hello", "adopt_begin"}
+    names -= {OperationName.SESSION}
     calls: list[tuple[str, object]] = [(name, {}) for name in sorted(names)]
     others = [s.value for s in ListSubject if s.value not in PAGE_SUBJECTS]
     return calls + [("list", {"subject": subject}) for subject in others]
 
 
 @pytest.mark.parametrize(("name", "document"), _unreachable_documents())
-def test_a_page_reaches_nothing_but_the_two_lists(
+def test_a_page_reaches_nothing_but_the_two_lists_and_a_session(
     hub: InProcessHub, browser: ViewClient, name: str, document: object
 ) -> None:
     cookie = make_sign_in(hub.rig)
     answer = browser.read(name, document, cookie)
     assert answer.refusal().code is RefusalCode.NOT_SERVED, (name, document)
+
+
+def test_a_page_reads_a_session_and_writes_nothing(
+    hub: InProcessHub, browser: ViewClient
+) -> None:
+    now = hub.rig.clock()
+    with hub.rig.open_store() as store:
+        machine = hub.rig.machine(ALPHA_TOKEN)
+        assert machine is not None
+        store.act_as(machine)
+        tick(store, ONE, now=now)
+        report(store, "A line", conversation="talk", now=now)
+        say(store, "talk", "expired", expires_in_days=0, now=now)
+        say(store, "talk", "kept", now=now)
+    said = "SELECT text FROM said_records ORDER BY id"
+    cookie = make_sign_in(hub.rig)
+
+    page = browser.read("session", {"session": ONE}, cookie).done().result
+
+    assert page["outcome"] == "shown"
+    assert [word["text"] for word in cast("list[Any]", page["words"])] == ["kept"]
+    # A machine's own call would delete the expired word; the page's leaves it.
+    assert hub.rig.rows(said) == [("expired",), ("kept",)]
+    door = result_of(hub.rig.call("session", {"session": ONE}))
+    assert isinstance(door, DoneReply)
+    # ``work`` is what the machine's own door adds to every reply (262).
+    assert door.result == {**page, "work": False}
+
+
+@pytest.mark.parametrize("document", [{}, {"session": "short"}, [], None])
+def test_a_pages_malformed_session_is_rejected_by_the_operation(
+    hub: InProcessHub, browser: ViewClient, document: object
+) -> None:
+    answer = browser.read("session", document, make_sign_in(hub.rig))
+    result = answer.done().result
+    assert (result["outcome"], result["rejection"]) == ("rejected", "malformed")
 
 
 def test_the_cookie_opens_no_other_door(hub: InProcessHub, browser: ViewClient) -> None:

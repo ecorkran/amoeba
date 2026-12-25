@@ -36,11 +36,12 @@ SERVED_OPERATIONS: Final[tuple[str, ...]] = (
     "send",
     "answer",
     "said",
+    "session",
 )
 #: Served operations that write, so their results are kept for a repeated call (D9).
-#: ``inbox``, ``changes`` and ``list`` read. ``status`` writes only the message
-#: expiry and the run report, and ``said`` only deletes expired records; those are safe
-#: to write twice, so neither keeps a result (261 D12, 271 D4).
+#: ``inbox``, ``changes``, ``list`` and ``session`` read. ``status`` writes only the
+#: message expiry and the run report, and ``said`` only deletes expired records; those
+#: are safe to write twice, so neither keeps a result (261 D12, 271 D4).
 WRITING_CALLS: Final[frozenset[str]] = frozenset(
     {
         "mark_read",
@@ -372,7 +373,8 @@ def is_header_value(text: str) -> bool:
 
 
 #: A session id: ``uuid4().hex`` (263 D2, D6).
-SESSION_ID_PATTERN: Final = r"[0-9a-f]{32}"
+SESSION_ID_CHARS: Final = 32
+SESSION_ID_PATTERN: Final = rf"[0-9a-f]{{{SESSION_ID_CHARS}}}"
 _SESSION_ID: Final = re.compile(SESSION_ID_PATTERN)
 
 

@@ -14,6 +14,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The page opens on a board: a card for each live session, by program or by state, those waiting on you first. A card on another version than the hub's says which side to upgrade.
+- Each session has its own page and address: its reports, your words from it with their `said` numbers, and the questions and runs of its checkout. It stays readable after the session ends.
+- `amoeba session <id>`, also the MCP tool `session`: the same page in a terminal. The first eight characters of a running session's id are enough.
+
+### Changed
+
+- `amoeba list sessions` shows each session's short id and lists the sessions in the board's order.
+- The Claude Code hooks name the conversation in each report, which ties your words to the session. An older hub refuses those reports, so upgrade the hub first. The door version stays 8. Migration 021 adds `session_reports.conversation_id`.
+
 ## [0.6.0] - 2026-12-24
 
 ### Added

@@ -531,6 +531,14 @@ def select_member_questions(member_count: int) -> str:
     )
 
 
+#: One member's questions from one machine, those with no end yet first, then by last
+#: change, newest first (382, D4). Parameters: member, machine, the two ended states.
+SELECT_MEMBER_QUESTIONS_ON_MACHINE: Final = (
+    f"SELECT {QUESTION_COLUMNS} FROM questions WHERE member_id = ? AND machine_id = ? "
+    "ORDER BY state IN (?, ?), updated_at DESC, rowid DESC"
+)
+
+
 def select_answers_of_runs(run_count: int) -> str:
     """Every answer of the runs, in ``seq`` order."""
     return (

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { ReportSource, SessionState } from "./constants";
 
 /** A time the hub wrote: ISO-8601 with an offset, kept as a `Date`. */
-const hubTimestamp = z.iso.datetime({ offset: true }).transform((text) => new Date(text));
+export const hubTimestamp = z.iso.datetime({ offset: true }).transform((text) => new Date(text));
 
 /** `operations/list_registry.py: MachineLine`. */
 export const machineLineSchema = z.object({

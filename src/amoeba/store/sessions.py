@@ -144,6 +144,14 @@ def session_machine_names(transaction: Transaction) -> dict[str, str]:
     }
 
 
+def session_machine_id(transaction: Transaction, session_id: str) -> int | None:
+    """The machine the session's row belongs to; ``None`` when there is no row."""
+    row = transaction.execute(
+        sql_sessions.SELECT_SESSION_MACHINE_ID, (session_id,)
+    ).fetchone()
+    return None if row is None else integer(row[0], "sessions.machine_id")
+
+
 def live_member_ids(
     transaction: Transaction, now: datetime, stale_seconds: float, door_version: int
 ) -> frozenset[str]:

@@ -15,7 +15,7 @@ interface AgeProps {
 export function Age({ since, hubNow, before, after }: AgeProps): React.JSX.Element {
   const age = formatAge((hubNow.getTime() - since.getTime()) / 1000);
   return (
-    <time dateTime={since.toISOString()}>
+    <time dateTime={since.toISOString()} className="whitespace-nowrap">
       {[before, age, after].filter((part) => part !== undefined).join(" ")}
     </time>
   );

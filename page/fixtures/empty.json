@@ -26,5 +26,35 @@
         "sessions": []
       }
     }
+  },
+  "session": {
+    "byId": {},
+    "other": {
+      "status": 200,
+      "body": {
+        "outcome": "done",
+        "result": {
+          "outcome": "rejected",
+          "rejection": "no_such_session",
+          "problems": [
+            "no session with that id is running, and no report of it is kept; a session that has ended is found by its whole id"
+          ],
+          "hub_door_version": 7,
+          "session": null,
+          "ended": null,
+          "reports": [],
+          "reports_more": false,
+          "words": [],
+          "words_more": false,
+          "questions": [],
+          "questions_more": false,
+          "runs": [],
+          "runs_reported_at": null,
+          "runs_problem": null,
+          "notice": null,
+          "said_notice": null
+        }
+      }
+    }
   }
 }

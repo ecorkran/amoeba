@@ -147,9 +147,11 @@ def test_fifty_ticking_sessions_beside_the_sixteen_clients(tmp_path: Path) -> No
     """Slice 263, 8.6: 50 sessions on 10 members each tick every 2 s for 20 s while
     the sixteen clients run, and beside them the clients that record a user's words
     (slice 271), and ten page readers (slice 380) each signed in with its own code and
-    making both reads as often as a page does, over HTTPS. Every tick is answered within
-    ``MAX_TICK_SECONDS``, no session goes ``MAX_GAP_SECONDS`` between replies, every
-    row stays live, and the sixteen clients and the recorders keep 260's bound."""
+    reading, as often as a page does and over HTTPS, both lists and one session's page
+    with the most words of the greatest length it can hold (slice 382).
+    Every tick is answered within ``MAX_TICK_SECONDS``, no session goes
+    ``MAX_GAP_SECONDS`` between replies, every row stays live, and the sixteen clients
+    and the recorders keep 260's bound."""
     hold_the_bounds(tmp_path, TICKING)
 
 

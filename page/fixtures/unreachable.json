@@ -8,5 +8,11 @@
   },
   "sessions": {
     "drop": true
+  },
+  "session": {
+    "byId": {},
+    "other": {
+      "drop": true
+    }
   }
 }

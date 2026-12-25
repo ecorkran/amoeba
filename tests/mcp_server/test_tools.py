@@ -56,6 +56,7 @@ READ_TOOLS = {
     OperationName.CHANGES,
     OperationName.INBOX,
     OperationName.SAID,
+    OperationName.SESSION,
 }
 #: The message tools that write: their advice points at ``inbox``.
 MESSAGE_WRITE_TOOLS = {OperationName.SEND, OperationName.REPLY, OperationName.CANCEL}

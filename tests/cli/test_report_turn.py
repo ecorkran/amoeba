@@ -68,12 +68,14 @@ def test_each_event_reports_its_state_and_line(
 ) -> None:
     before = time.monotonic_ns()
 
-    code, spawned = run_hook(monkeypatch, captured(name, tmp_path))
+    hook_input = captured(name, tmp_path)
+    code, spawned = run_hook(monkeypatch, hook_input)
 
     assert code == 0
     assert spawned.said() == [(state, line)]
     [report] = spawned.reports
     assert report["client_process"] == CLIENT_PID
+    assert report["session"] == hook_input["session_id"]
     assert before <= report["hook_order"] <= time.monotonic_ns()
     [(argv, cwd, logs)] = spawned.calls
     assert argv == [str(resolve_amoeba_script()), REPORT_TURN_COMMAND, "--send"]
