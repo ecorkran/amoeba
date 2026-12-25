@@ -41,7 +41,7 @@ from amoeba.store.question_json import serialize_evidence, serialize_passages
 from amoeba.store.question_rows import question_from_row
 from amoeba.store.row_values import encode_timestamp
 from amoeba.store.store import Transaction
-from amoeba.store.vocabulary import QuestionState
+from amoeba.store.vocabulary import QuestionState, ResumeOutcome
 
 __all__ = [
     "Lost",
@@ -68,11 +68,13 @@ __all__ = [
     "pm_precedent",
     "question_from_row",
     "record_resume",
+    "refused_questions",
     "replace_claim",
     "retract_answer",
     "settle_answered",
     "settle_waiting",
     "sweep_candidates",
+    "waiting_questions",
 ]
 
 
@@ -113,6 +115,29 @@ def open_questions(
         (QuestionState.WAITING_ON_PM.value, *member_ids),
     ).fetchall()
     return tuple(question_from_row(row) for row in rows)
+
+
+def waiting_questions(transaction: Transaction) -> tuple[QuestionRecord, ...]:
+    """Every ``waiting_on_pm`` question, whoever's, oldest first (383 D1)."""
+    rows = transaction.execute(
+        sql.SELECT_QUESTIONS_IN_STATE, (QuestionState.WAITING_ON_PM.value,)
+    ).fetchall()
+    return tuple(question_from_row(row) for row in rows)
+
+
+def refused_questions(
+    transaction: Transaction,
+) -> tuple[tuple[QuestionRecord, AnswerRecord], ...]:
+    """Every ``answered`` question whose latest answer is ``refused``, with that
+    answer, in the answers' order (383 D1)."""
+    rows = transaction.execute(
+        sql.SELECT_QUESTIONS_BY_LATEST_OUTCOME,
+        (QuestionState.ANSWERED.value, ResumeOutcome.REFUSED.value),
+    ).fetchall()
+    width = len(sql.ANSWER_COLUMNS.split(","))
+    return tuple(
+        (question_from_row(row[width:]), answer_from_row(row[:width])) for row in rows
+    )
 
 
 def member_questions_on_machine(

@@ -15,7 +15,12 @@ from datetime import datetime, timedelta
 from amoeba.store import sql_local_work
 from amoeba.store.models import QuestionRecord
 from amoeba.store.question_rows import question_from_row
-from amoeba.store.row_values import encode_timestamp, integer, text
+from amoeba.store.row_values import (
+    decode_timestamp,
+    encode_timestamp,
+    integer,
+    text,
+)
 from amoeba.store.store import Transaction
 from amoeba.store.vocabulary import QuestionState, RequestState
 
@@ -28,6 +33,9 @@ class ResumeWork:
     run_id: str
     #: How many resumes ``claim_work`` has already handed out for it.
     start_count: int
+    paused_at: str
+    member_id: str
+    recorded_at: datetime
 
 
 def _cutoff(now: datetime, seconds: float) -> str:
@@ -48,6 +56,9 @@ def resume_work(
             answer_seq=integer(row[0], "answers.seq"),
             run_id=text(row[1], "answers.run_id"),
             start_count=integer(row[2], "answers.resume_start_count"),
+            paused_at=text(row[3], "answers.paused_at"),
+            member_id=text(row[4], "questions.member_id"),
+            recorded_at=decode_timestamp(row[5], "answers.recorded_at"),
         )
         for row in rows
     )

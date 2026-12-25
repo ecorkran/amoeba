@@ -13,7 +13,6 @@ from datetime import UTC, datetime
 from typing import Final
 
 from amoeba.answering.values import AnsweredBy
-from amoeba.cli.render.commands import answer_command
 from amoeba.cli.render.machines import advice_lines, version_cell, version_mark
 from amoeba.cli.render.sessions import STATE_WORDS, state_cell
 from amoeba.cli.render.simple import rejected_text
@@ -38,6 +37,7 @@ from amoeba.operations.session_models import (
     SessionReportLine,
     SessionResult,
 )
+from amoeba.operations.shown_commands import answer_command
 from amoeba.store.models import QuestionKey
 from amoeba.store.vocabulary import QuestionState, ReportSource
 

@@ -12,9 +12,9 @@ from pathlib import Path
 import pytest
 
 from amoeba.answering.values import AnsweredBy
-from amoeba.cli.render.commands import answer_command
 from amoeba.cli.render.session import QUESTION_WORDS
 from amoeba.operations.session_models import SessionOutcome, SessionRejection
+from amoeba.operations.shown_commands import answer_command
 from amoeba.store.models import QuestionKey
 from amoeba.store.vocabulary import QuestionState, ReportSource, SessionState
 

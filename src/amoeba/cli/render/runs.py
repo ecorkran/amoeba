@@ -11,12 +11,13 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Final
 
-from amoeba.cli.render.commands import CUT_TEXT_NOTE, status_command
+from amoeba.cli.render.commands import CUT_TEXT_NOTE
 from amoeba.cli.render.scope import StatusScope
 from amoeba.cli.render.style import Painter
 from amoeba.cli.render.table import table
 from amoeba.cli.render.text import SEPARATOR, command_line, indented, prose_line
 from amoeba.operations.pause_class import PauseClass
+from amoeba.operations.shown_commands import status_command
 from amoeba.operations.status_models import (
     RunEntry,
     UnplacedReason,

@@ -71,7 +71,9 @@ WHERE seq = ?
 #: Oldest first. Parameters: machine id, the answered state, the oldest
 #: ``resume_started_at`` that still holds a claim (inclusive).
 SELECT_RESUME_WORK: Final = """
-SELECT answers.seq, answers.run_id, answers.resume_start_count FROM answers
+SELECT answers.seq, answers.run_id, answers.resume_start_count, answers.paused_at,
+    questions.member_id, answers.recorded_at
+FROM answers
 JOIN questions ON questions.run_id = answers.run_id
     AND questions.paused_at = answers.paused_at
 WHERE questions.machine_id = ? AND questions.state = ?

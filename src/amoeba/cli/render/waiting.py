@@ -14,12 +14,6 @@ from datetime import datetime
 from pathlib import Path
 from typing import Final
 
-from amoeba.cli.render.commands import (
-    answer_command,
-    dismiss_command,
-    handle_pause_command,
-    status_command,
-)
 from amoeba.cli.render.here import here_line
 from amoeba.cli.render.machines import (
     other_machines,
@@ -47,6 +41,12 @@ from amoeba.cli.render.text import (
 from amoeba.cli.render.waking import waking_section
 from amoeba.operations.calls_log import CallEntry
 from amoeba.operations.pause_class import PauseClass
+from amoeba.operations.shown_commands import (
+    answer_command,
+    dismiss_command,
+    handle_pause_command,
+    status_command,
+)
 from amoeba.operations.status_models import (
     RunEntry,
     StatusOutcome,

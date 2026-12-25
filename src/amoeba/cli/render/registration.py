@@ -16,9 +16,7 @@ from typing import Final
 
 from amoeba.cli.render.commands import (
     NOT_A_PROJECT_FIXES,
-    answer_command,
     clear_concept_command,
-    dismiss_command,
     rm_member_command,
 )
 from amoeba.cli.render.text import (
@@ -38,6 +36,7 @@ from amoeba.operations.set_up_models import (
     SetUpResult,
     WorkingDirectoryNotAProject,
 )
+from amoeba.operations.shown_commands import answer_command, dismiss_command
 from amoeba.store.models import QuestionKey
 from amoeba.store.vocabulary import RulesFrom
 

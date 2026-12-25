@@ -512,6 +512,29 @@ def placeholders(count: int) -> str:
     return ", ".join("?" * count)
 
 
+#: Every question in one state, whoever's, oldest first. Parameter: the state.
+SELECT_QUESTIONS_IN_STATE: Final = (
+    f"SELECT {QUESTION_COLUMNS} FROM questions WHERE state = ? "
+    "ORDER BY claimed_at, rowid"
+)
+#: Every question whose latest answer has one resume outcome, by that answer's number.
+#: Parameters: the answered state, the outcome.
+SELECT_QUESTIONS_BY_LATEST_OUTCOME: Final = f"""
+SELECT {_qualified(ANSWER_COLUMNS, "answer_row")},
+    {_qualified(QUESTION_COLUMNS, "question_row")}
+FROM questions AS question_row
+JOIN answers AS answer_row
+    ON answer_row.run_id = question_row.run_id
+    AND answer_row.paused_at = question_row.paused_at
+WHERE question_row.state = ? AND answer_row.resume_outcome = ?
+    AND answer_row.seq = (
+        SELECT MAX(any_answer.seq) FROM answers AS any_answer
+        WHERE any_answer.run_id = question_row.run_id
+            AND any_answer.paused_at = question_row.paused_at)
+ORDER BY answer_row.seq
+"""
+
+
 def select_open_questions(member_count: int) -> str:
     """Every ``waiting_on_pm`` question of the members, oldest first."""
     return (
