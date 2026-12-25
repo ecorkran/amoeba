@@ -1,4 +1,6 @@
 import type { BoardAddress } from "../address/addresses";
+import { AnswerForm } from "../answer/AnswerForm";
+import { KeptHead, useKeptDrafts } from "../answer/KeptQuestions";
 import { NeedsYouKind, NeedsYouOutcome } from "../data/constants";
 import type { NeedsYouEntry, NeedsYouView } from "../data/needs-you-schemas";
 import type { ReadResult } from "../data/reads";
@@ -8,6 +10,7 @@ import { BackToBoard } from "../panels/BackToBoard";
 import { Commands } from "./Commands";
 import { EntryHead } from "./EntryHead";
 import { ReportedMachines } from "./ReportedMachines";
+import { rowsOf, type Row } from "./rows";
 
 interface NeedsYouPageProps {
   /** Undefined before the first good read. */
@@ -17,25 +20,44 @@ interface NeedsYouPageProps {
   board: BoardAddress;
 }
 
-/** What tells one entry from every other: its session, or its run and pause. */
-function keyOf(entry: NeedsYouEntry): string {
-  if (entry.kind === NeedsYouKind.Session) return entry.session.session_id;
-  return JSON.stringify([entry.run.run_id, entry.run.paused_at]);
+/** An entry's commands; a question's, which its form stands for, are closed at first. */
+function EntryCommands({ entry }: { entry: NeedsYouEntry }): React.JSX.Element {
+  const commands = <Commands commands={entry.commands} runOn={entry.run_on} />;
+  if (entry.kind !== NeedsYouKind.Question) return commands;
+  return (
+    <details>
+      <summary className="text-muted cursor-pointer text-sm">From a terminal</summary>
+      {commands}
+    </details>
+  );
+}
+
+function RowCard({ row, hubNow }: { row: Row; hubNow: Date }): React.JSX.Element {
+  const { entry, asked } = row;
+  // The form keeps its place among the card's children, so it is the same one, with its
+  // focus, when the entry above it goes.
+  return (
+    <Card className="flex flex-col gap-3">
+      {entry === null ? <KeptHead question={asked} /> : <EntryHead entry={entry} hubNow={hubNow} />}
+      {asked === null ? null : <AnswerForm question={asked} waits={entry !== null} />}
+      {entry === null ? null : <EntryCommands entry={entry} />}
+    </Card>
+  );
 }
 
 function Entries({ entries, hubNow }: { entries: readonly NeedsYouEntry[]; hubNow: Date }): React.JSX.Element {
-  if (entries.length === 0) return <p className="m-0">Nothing needs you.</p>;
+  const rows = rowsOf(entries, useKeptDrafts());
   return (
-    <ul className="m-0 flex list-none flex-col gap-3 p-0">
-      {entries.map((entry) => (
-        <li key={keyOf(entry)}>
-          <Card className="flex flex-col gap-3">
-            <EntryHead entry={entry} hubNow={hubNow} />
-            <Commands commands={entry.commands} runOn={entry.run_on} />
-          </Card>
-        </li>
-      ))}
-    </ul>
+    <>
+      {entries.length === 0 ? <p className="m-0">Nothing needs you.</p> : null}
+      <ul className="m-0 flex list-none flex-col gap-3 p-0 empty:hidden">
+        {rows.map((row) => (
+          <li key={row.key}>
+            <RowCard row={row} hubNow={hubNow} />
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 

@@ -1,10 +1,12 @@
-import { AnsweredBy, QuestionState } from "../data/constants";
+import { AnswerForm } from "../answer/AnswerForm";
+import { pauseKey, type AskedQuestion } from "../answer/drafts";
+import { KeptElsewhere, useKeptDrafts } from "../answer/KeptQuestions";
+import { AnsweredBy, NeedsYouKind, QuestionState } from "../data/constants";
 import type { SessionQuestion, ShownSession } from "../data/session-schemas";
 import { Age } from "../look/Age";
 import { formatAge } from "../look/format-age";
 import { ListRow } from "../look/ListRow";
 import { Section } from "../look/Section";
-import { answerCommand } from "./answer-command";
 import { OlderNotShown } from "./OlderNotShown";
 
 /** The words of each state, as in cli/render/session.py: QUESTION_WORDS. */
@@ -26,7 +28,24 @@ interface PartProps {
   hubNow: Date;
 }
 
-function QuestionRow({ question, hubNow }: { question: SessionQuestion; hubNow: Date }): React.JSX.Element {
+function askedOf(question: SessionQuestion): AskedQuestion {
+  return {
+    runId: question.run_id,
+    pausedAt: question.paused_at,
+    kind: NeedsYouKind.Question,
+    since: question.updated_at,
+    text: question.question,
+  };
+}
+
+interface QuestionRowProps {
+  question: SessionQuestion;
+  /** Whether its form is shown: it waits, or what was typed for it here is still kept. */
+  withForm: boolean;
+  hubNow: Date;
+}
+
+function QuestionRow({ question, withForm, hubNow }: QuestionRowProps): React.JSX.Element {
   const waits = question.state === QuestionState.WaitingOnPm;
   return (
     <li className="flex flex-col gap-1 py-2">
@@ -42,13 +61,20 @@ function QuestionRow({ question, hubNow }: { question: SessionQuestion; hubNow: 
           <span className="text-muted">{ANSWERERS[question.answered_by]}</span> {question.answer}
         </span>
       )}
-      {waits ? <code className="font-mono text-sm wrap-anywhere">{answerCommand(question)}</code> : null}
+      {withForm ? <AnswerForm question={askedOf(question)} waits={waits} /> : null}
     </li>
   );
 }
 
 function Questions({ view, hubNow }: PartProps): React.JSX.Element {
   const { questions } = view;
+  // A refused resume is answered on Needs you: this list cannot tell it from an answer that took.
+  const kept = useKeptDrafts().flatMap(([key, { question }]) => (question.kind === NeedsYouKind.Question ? [key] : []));
+  const withForm = new Set(
+    questions
+      .filter((question) => question.state === QuestionState.WaitingOnPm || kept.includes(pauseKey(askedOf(question))))
+      .map((question) => pauseKey(askedOf(question))),
+  );
   return (
     <Section title="Questions" level={3}>
       {questions.length === 0 ? (
@@ -56,11 +82,17 @@ function Questions({ view, hubNow }: PartProps): React.JSX.Element {
       ) : (
         <ul className="m-0 flex list-none flex-col p-0">
           {questions.map((question) => (
-            <QuestionRow key={`${question.run_id} ${question.paused_at}`} question={question} hubNow={hubNow} />
+            <QuestionRow
+              key={pauseKey(askedOf(question))}
+              question={question}
+              withForm={withForm.has(pauseKey(askedOf(question)))}
+              hubNow={hubNow}
+            />
           ))}
         </ul>
       )}
       <OlderNotShown more={view.questions_more} />
+      <KeptElsewhere shown={withForm} />
     </Section>
   );
 }

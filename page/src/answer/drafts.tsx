@@ -1,0 +1,76 @@
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+
+import type { NeedsYouKind } from "../data/constants";
+import type { Pause, WriteOutcome } from "../data/writes";
+
+/** A question a form answers, with what is shown of it once no read holds it any more. */
+export interface AskedQuestion extends Pause {
+  kind: typeof NeedsYouKind.Question | typeof NeedsYouKind.RefusedResume;
+  since: Date | null;
+  text: string | null;
+}
+
+/** What the user has typed for one question, and what came of sending it. */
+export interface Draft {
+  question: AskedQuestion;
+  answer: string;
+  /** Whether the reason for a dismissal is asked for. */
+  dismissing: boolean;
+  reason: string;
+  sending: boolean;
+  outcome: WriteOutcome | null;
+}
+
+type DraftChanges = Partial<Omit<Draft, "question">>;
+
+interface Drafts {
+  drafts: ReadonlyMap<string, Draft>;
+  change: (question: AskedQuestion, changes: DraftChanges) => void;
+  /** Forget the question's text and outcome. */
+  close: (question: Pause) => void;
+}
+
+/** What tells one question from another: its run and its pause. */
+export function pauseKey({ runId, pausedAt }: Pause): string {
+  return JSON.stringify([runId, pausedAt]);
+}
+
+export function blankDraft(question: AskedQuestion): Draft {
+  return { question, answer: "", dismissing: false, reason: "", sending: false, outcome: null };
+}
+
+/** Whether the write is over: there is nothing left to send. */
+export function isSettled({ outcome }: Draft): boolean {
+  return outcome?.kind === "recorded" || outcome?.kind === "dismissed";
+}
+
+/** Whether there is something to lose: text, or an outcome that has not been closed. */
+export function isKept({ answer, reason, sending, outcome }: Draft): boolean {
+  return answer.trim() !== "" || reason.trim() !== "" || sending || outcome !== null;
+}
+
+const DraftsContext = createContext<Drafts | null>(null);
+
+/**
+ * Holds every draft of the page in memory, above what the address shows, so neither a new
+ * read nor another part of the page loses one. A reload does.
+ */
+export function DraftsProvider({ children }: { children: ReactNode }): React.JSX.Element {
+  const [drafts, setDrafts] = useState<ReadonlyMap<string, Draft>>(() => new Map());
+  const change = useCallback((question: AskedQuestion, changes: DraftChanges) => {
+    const key = pauseKey(question);
+    setDrafts((held) => new Map(held).set(key, { ...(held.get(key) ?? blankDraft(question)), question, ...changes }));
+  }, []);
+  const close = useCallback((question: Pause) => {
+    setDrafts((held) => new Map([...held].filter(([key]) => key !== pauseKey(question))));
+  }, []);
+  const value = useMemo(() => ({ drafts, change, close }), [drafts, change, close]);
+  return <DraftsContext value={value}>{children}</DraftsContext>;
+}
+
+/** @throws {Error} outside a {@link DraftsProvider}. */
+export function useDrafts(): Drafts {
+  const drafts = useContext(DraftsContext);
+  if (drafts === null) throw new Error("no DraftsProvider is above this component");
+  return drafts;
+}

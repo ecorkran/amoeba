@@ -2,6 +2,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test } from "vitest";
 
 import { loadFixture } from "../../dev/fixture-server.ts";
+import { DraftsProvider } from "../answer/drafts";
 import { CALL_PATH_PREFIX, READ_INTERVAL_MS } from "../data/constants";
 import { needsYouViewSchema } from "../data/needs-you-schemas";
 import { replyEnvelopeSchema } from "../data/schemas";
@@ -20,7 +21,11 @@ afterEach(resetPage);
 
 function show(body: unknown): void {
   const read = { data: needsYouViewSchema.parse(body), hubTime: new Date("2026-12-21T12:00:00Z"), receivedAt: 0 };
-  render(<NeedsYouPage read={read} failed={false} board={{ kind: "board", layout: "program" }} />);
+  render(
+    <DraftsProvider>
+      <NeedsYouPage read={read} failed={false} board={{ kind: "board", layout: "program" }} />
+    </DraftsProvider>,
+  );
 }
 
 function showFull(): void {

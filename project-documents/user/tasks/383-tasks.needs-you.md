@@ -332,10 +332,13 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
 
 ## 16B. The page: answer and dismiss (UI Specifications; effort 3)
 
-- [ ] **16.4 `page/src/answer/`**: one component for answer and dismiss. Dismiss opens a required reason (two presses). Unsent text is kept in memory by run and pause; a new read neither clears it nor moves focus. The outcome stays until closed: the answer's number and `amoeba retract <n>`, or for a removed machine that it cannot be handed over. No reply in 15 seconds: says it may have been recorded, keeps the text, sends nothing again. Refused or signed out: says why, keeps the text. The entry gone while typing: says it no longer waits, keeps the text until closed. Used by each question and refused resume of 16.2
-- [ ] **16.5 Session page**: 382's command under a waiting question becomes the same component
-- [ ] **16.6 Tests** (Vitest, `fetch` stubbed): every remaining Test Case of the page (15 s timeout with fake timers, refused, signed out, entry gone while typing, outcome kept, removed machine); dismiss needs a reason; the posted body names `paused_at`; the session page shows the form
-  - [ ] Success: checks pass
+- [x] **16.4 `page/src/answer/`**: one component for answer and dismiss. Dismiss opens a required reason (two presses). Unsent text is kept in memory by run and pause; a new read neither clears it nor moves focus. The outcome stays until closed: the answer's number and `amoeba retract <n>`, or for a removed machine that it cannot be handed over. No reply in 15 seconds: says it may have been recorded, keeps the text, sends nothing again. Refused or signed out: says why, keeps the text. The entry gone while typing: says it no longer waits, keeps the text until closed. Used by each question and refused resume of 16.2
+  - Note: The drafts are held above everything the address shows, so a form also survives a move to another part of the page, and one whose sign-in ended stays on the page and can send again once another window has signed the browser in.
+  - Note: When an entry goes, its form stays where it stood in the list. A question's commands are closed under "From a terminal", since its form does the same; the other kinds show theirs.
+- [x] **16.5 Session page**: 382's command under a waiting question becomes the same component
+  - Note: 382's `answer-command.ts`, its cases and their Python test are removed with the command. An ended session has no checkout, so its page says that unsent text is on Needs you.
+- [x] **16.6 Tests** (Vitest, `fetch` stubbed): every remaining Test Case of the page (15 s timeout with fake timers, refused, signed out, entry gone while typing, outcome kept, removed machine); dismiss needs a reason; the posted body names `paused_at`; the session page shows the form
+  - [x] Success: checks pass
 
 **Commit**: `feat: answer and dismiss on the page`
 

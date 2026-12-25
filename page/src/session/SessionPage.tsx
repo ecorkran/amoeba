@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 
 import type { BoardAddress } from "../address/addresses";
+import { KeptElsewhere } from "../answer/KeptQuestions";
 import { NO_SUCH_SESSION, SessionOutcome } from "../data/constants";
 import type { ReadResult } from "../data/reads";
 import type { SessionView } from "../data/session-schemas";
@@ -18,6 +19,9 @@ interface SessionPageProps {
   /** The board the page goes back to. */
   board: BoardAddress;
 }
+
+/** An ended session has no checkout, so no form is on its page. */
+const NONE: ReadonlySet<string> = new Set();
 
 function Notice({ text }: { text: string | null }): React.JSX.Element | null {
   return text === null ? null : <p className="text-muted m-0 text-sm">{text}</p>;
@@ -39,6 +43,7 @@ function Body({ read }: { read: ReadResult<SessionView> }): React.JSX.Element {
         <>
           <EndedHeader view={view} hubNow={hubTime} />
           <Notice text={view.notice} />
+          <KeptElsewhere shown={NONE} />
           <ThisSession view={view} hubNow={hubTime} />
         </>
       );

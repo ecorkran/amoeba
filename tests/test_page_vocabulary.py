@@ -4,7 +4,6 @@ The page is TypeScript and cannot import them, so its source is read as text her
 
 from __future__ import annotations
 
-import json
 import re
 from collections.abc import Mapping
 from enum import StrEnum
@@ -23,8 +22,6 @@ from amoeba.operations.needs_you_models import (
     WaitingWorkKind,
 )
 from amoeba.operations.session_models import SessionOutcome, SessionRejection
-from amoeba.operations.shown_commands import answer_command
-from amoeba.store.models import QuestionKey
 from amoeba.store.vocabulary import (
     QuestionState,
     ReportSource,
@@ -36,8 +33,6 @@ PAGE_SOURCE = Path(__file__).parent.parent / "page" / "src"
 CONSTANTS = PAGE_SOURCE / "data" / "constants.ts"
 NEEDS_YOU_WORDS = PAGE_SOURCE / "needs-you" / "words.ts"
 CHECKOUT_PART = PAGE_SOURCE / "session" / "ThisCheckout.tsx"
-#: ``answer-command.test.ts`` holds the page's command to the same cases.
-ANSWER_CASES = PAGE_SOURCE / "session" / "answer-command.cases.json"
 
 
 def _object_body(path: Path, name: str) -> str:
@@ -106,11 +101,3 @@ def test_the_page_says_what_an_entry_lacks_in_the_clis_words(name: str) -> None:
     found = re.search(rf'\bconst {name}\s*=\s*"([^"]*)"', source)
     assert found is not None
     assert found.group(1) == getattr(needs_you_text, name)
-
-
-def test_the_answer_command_the_page_is_held_to_is_the_clis() -> None:
-    cases = json.loads(ANSWER_CASES.read_text(encoding="utf-8"))
-    assert cases
-    for case in cases:
-        key = QuestionKey(case["run_id"], case["paused_at"])
-        assert answer_command(key) == case["command"]

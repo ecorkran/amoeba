@@ -1,5 +1,7 @@
 import type { Address, BoardAddress } from "./address/addresses";
 import { useAddress, useLastBoard } from "./address/use-address";
+import { DraftsProvider } from "./answer/drafts";
+import { KeptQuestions } from "./answer/KeptQuestions";
 import { Board } from "./board/Board";
 import { NeedsYouPage } from "./needs-you/NeedsYouPage";
 import { Header } from "./panels/Header";
@@ -54,18 +56,25 @@ export function App({ code, address = window.location.host }: AppProps): React.J
   const now = useNow(CLOCK_TICK_MS);
   const dimmed = state.kind === "live" && state.trouble?.kind === "unreachable";
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-6 p-4">
-      <Header shown={shown} state={state} address={address} lastReadAt={lastReadAt} now={now} />
-      {state.kind === "signing_in" ? <SigningInNotice /> : null}
-      {state.kind === "needs_sign_in" ? <SignInNotice reason={state.reason} /> : null}
-      {state.kind === "live" ? (
-        <>
-          {state.trouble === null ? null : <TroubleNotice trouble={state.trouble} />}
-          <div className={cn("flex flex-col gap-6", dimmed && "opacity-(--dimmed)")}>
-            <Shown shown={shown} board={board} state={state} />
-          </div>
-        </>
-      ) : null}
-    </main>
+    <DraftsProvider>
+      <main className="mx-auto flex max-w-6xl flex-col gap-6 p-4">
+        <Header shown={shown} state={state} address={address} lastReadAt={lastReadAt} now={now} />
+        {state.kind === "signing_in" ? <SigningInNotice /> : null}
+        {state.kind === "needs_sign_in" ? (
+          <>
+            <SignInNotice reason={state.reason} />
+            <KeptQuestions />
+          </>
+        ) : null}
+        {state.kind === "live" ? (
+          <>
+            {state.trouble === null ? null : <TroubleNotice trouble={state.trouble} />}
+            <div className={cn("flex flex-col gap-6", dimmed && "opacity-(--dimmed)")}>
+              <Shown shown={shown} board={board} state={state} />
+            </div>
+          </>
+        ) : null}
+      </main>
+    </DraftsProvider>
   );
 }
