@@ -14,7 +14,7 @@ import json
 import stat
 import sys
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final
@@ -94,7 +94,12 @@ def launcher(world: ChannelWorld, name: str) -> tuple[Path, Path, Path]:
 
 
 def session_in(
-    world: ChannelWorld, directory: Path, name: str
+    world: ChannelWorld,
+    directory: Path,
+    name: str,
+    *,
+    more_tools: Sequence[str] = (),
+    claude_args: Sequence[str] = (),
 ) -> tuple[ClaudeSession, Path, Path]:
     """A session, not yet started, in ``directory``; its server log and pid file."""
     script, log, pid_file = launcher(world, name)
@@ -104,10 +109,11 @@ def session_in(
         model=world.model,
         registration=ServerRegistration(SERVER_NAME, str(script), (), variables),
         form=FORM,
-        allowed_tools=ALLOWED_TOOLS,
+        allowed_tools=(*ALLOWED_TOOLS, *more_tools),
         scratch=world.scratch,
         environ=world.forge.environ,
         extra_environment=variables,
+        claude_args=claude_args,
     )
     return ClaudeSession(spec), log, pid_file
 

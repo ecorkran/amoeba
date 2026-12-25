@@ -24,6 +24,7 @@ import subprocess
 import termios
 import threading
 import time
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
@@ -33,6 +34,7 @@ from process_containment import contained_popen
 
 from live.channels.registration import SessionSpec, register
 from live.channels.screen import ScreenLog, normalized
+from live.claude_sessions import remove_session_files
 
 #: How long each start-up screen, and the ready prompt after the last, may take.
 STARTUP_SCREEN_WAIT_SECONDS: Final = 60
@@ -102,6 +104,8 @@ class ClaudeSession:
 
     def __init__(self, spec: SessionSpec) -> None:
         self.spec = spec
+        #: Claude Code's id of the session, chosen here so its files can be removed.
+        self.session_id = str(uuid.uuid4())
         self.screen = ScreenLog()
         self._process: subprocess.Popen[bytes] | None = None
         self._master: int | None = None
@@ -115,6 +119,9 @@ class ClaudeSession:
         command = [
             "claude",
             *channel_args,
+            "--session-id",
+            self.session_id,
+            *self.spec.claude_args,
             "--model",
             self.spec.model,
             "--setting-sources",
@@ -260,3 +267,4 @@ class ClaudeSession:
         if self._master is not None:
             os.close(self._master)
             self._master = None
+            remove_session_files(self.session_id)

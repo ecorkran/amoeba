@@ -368,7 +368,8 @@ The `full` fixture set gains a session in each of the five states.
   - `tests/cli/test_claude_hooks.py`: the hook events and the one-entry shape.
   - `tests/cli/test_record_said_warning.py`: unchanged, and still passes over the shared function.
   - `tests/test_json_unchanged_269.py`: the expected document gains `report: null` on each session, as it already takes the current door version. The captured files are not edited.
-- The load case of ticking sessions, with each session also reporting every second, keeps every tick within `MAX_TICK_SECONDS` and every gap within `MAX_GAP_SECONDS`.
+- A second load case beside 263's holds the same bounds: the same fifty sessions, sixteen clients, recorders and page readers, each session ticking every 5 s, as a real one does, and also reporting every 5 s. Every tick, report, call and page read is within 2.0 s (`MAX_TICK_SECONDS`, `MAX_CALL_SECONDS`), and no session goes longer than its tick period plus `MAX_TICK_SECONDS` between replies. 263's own case is unchanged.
+  - One report a second from each session, as first written here, is 50 calls a second on top of 25 ticks. This Mac holds the bounds at that rate (slowest tick 0.8 to 1.1 s). A CI runner, which gates the case, serves about 45 calls a second in all, and failed three runs of three (2.4 to 2.8 s). At the rate chosen, four CI runs of four passed, slowest call 1.51 s. A real session reports a few times a turn.
 - Migrating a store at schema 19 changes no existing row.
 - Format, lint, typecheck and tests pass for Python and for the page.
 

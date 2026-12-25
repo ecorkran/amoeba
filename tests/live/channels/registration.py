@@ -58,6 +58,8 @@ class SessionSpec:
     #: Whether the session loads the server as a development channel. A server that
     #: sends no channel events (the long-call server) is loaded as a plain one.
     as_channel: bool = True
+    #: More arguments of ``claude``, such as a permission mode.
+    claude_args: Sequence[str] = ()
 
 
 def register(spec: SessionSpec) -> tuple[list[str], dict[str, str]]:
