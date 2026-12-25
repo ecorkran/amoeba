@@ -143,19 +143,18 @@ def test_a_hub_home_is_hub_home_error_with_exit_3(
     assert captured.out == ""
 
 
-def test_a_config_without_the_sign_in_key_is_exit_3_naming_it_and_no_link(
-    capsys: pytest.CaptureFixture[str],
+@pytest.mark.parametrize("key", ["view_sign_in_hours", "machine_report_seconds"])
+def test_a_config_without_a_key_is_exit_3_naming_it_and_no_link(
+    capsys: pytest.CaptureFixture[str], key: str
 ) -> None:
     kept = [
-        line
-        for line in example_config_text().splitlines()
-        if not line.startswith("view_sign_in_hours")
+        line for line in example_config_text().splitlines() if not line.startswith(key)
     ]
     write_config("\n".join(kept) + "\n")
     code = main(["view", "--no-open"])
     captured = capsys.readouterr()
     assert code == EXIT_ERROR
-    assert "view_sign_in_hours" in captured.err
+    assert key in captured.err
     assert "#code=" not in captured.out
 
 

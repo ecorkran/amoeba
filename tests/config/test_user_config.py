@@ -12,6 +12,8 @@ from user_configs import CONFIG_CONTRACT as CONTRACT
 from user_configs import example_config_text
 
 from amoeba.config.user_config import (
+    MACHINE_REPORT_SECONDS_MAX,
+    MACHINE_REPORT_SECONDS_MIN,
     MAX_REQUEST_OPEN_TTL_HOURS,
     MAX_SAID_KEEP_DAYS,
     MAX_SESSION_SILENT_SECONDS,
@@ -38,6 +40,7 @@ TOP_LEVEL_KEYS = [
     "session_heartbeat_seconds",
     "session_stale_seconds",
     "session_silent_seconds",
+    "machine_report_seconds",
     "wake_timeout_seconds",
     "max_wakes_per_day",
     "default_rules_paths",
@@ -384,4 +387,33 @@ def test_the_silent_limits_are_accepted_and_stated_in_the_contract(
     config = load_user_config(_write(tmp_path, document))
 
     assert config.session_silent_seconds == value
+    assert str(value) in CONTRACT.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "value",
+    [MACHINE_REPORT_SECONDS_MIN - 1, MACHINE_REPORT_SECONDS_MAX + 1, "180", 180.5],
+)
+def test_a_bad_machine_report_value_names_its_key(
+    tmp_path: Path, value: object
+) -> None:
+    document = _example()
+    document["machine_report_seconds"] = value
+
+    with pytest.raises(ConfigError, match="machine_report_seconds"):
+        load_user_config(_write(tmp_path, document))
+
+
+@pytest.mark.parametrize(
+    "value", [MACHINE_REPORT_SECONDS_MIN, MACHINE_REPORT_SECONDS_MAX]
+)
+def test_the_machine_report_limits_are_accepted_and_stated_in_the_contract(
+    tmp_path: Path, value: int
+) -> None:
+    document = _example()
+    document["machine_report_seconds"] = value
+
+    config = load_user_config(_write(tmp_path, document))
+
+    assert config.machine_report_seconds == value
     assert str(value) in CONTRACT.read_text(encoding="utf-8")

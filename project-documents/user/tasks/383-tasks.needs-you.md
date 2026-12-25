@@ -114,9 +114,10 @@ Code facts checked on 20261220 against `main` and the 380, 381 and 382 task file
 
 ## 3. `machine_report_seconds` (D6; effort 2)
 
-- [ ] **3.1** `config/user_config.py`: a required whole number from `MACHINE_REPORT_SECONDS_MIN` (180) to `MACHINE_REPORT_SECONDS_MAX` (86400), named constants. `config/starter_config.yaml`: 180. `docs/config-contract.md`: the Keys row (a hub's and a no-hub machine's; a joined machine needs none) and the Example. `tests/user_configs.py` and `TOP_LEVEL_KEYS` in `tests/config/test_user_config.py`
-- [ ] **3.2 Tests**: 179, 86401, `"180"` and 180.5 are refused naming the key; `amoeba init`, `amoeba hub init` and `fill_missing_keys` (`config/starter.py`; `scripts/update_live.py`'s `add_missing_keys` wraps it) each add it to a config that lacks it and change nothing else, beside 380's `view_sign_in_hours` tests; a command that reads the config with the key missing names it (Test Case)
-  - [ ] Success: checks pass
+- [x] **3.1** `config/user_config.py`: a required whole number from `MACHINE_REPORT_SECONDS_MIN` (180) to `MACHINE_REPORT_SECONDS_MAX` (86400), named constants. `config/starter_config.yaml`: 180. `docs/config-contract.md`: the Keys row (a hub's and a no-hub machine's; a joined machine needs none) and the Example. `tests/user_configs.py` and `TOP_LEVEL_KEYS` in `tests/config/test_user_config.py`
+- [x] **3.2 Tests**: 179, 86401, `"180"` and 180.5 are refused naming the key; `amoeba init`, `amoeba hub init` and `fill_missing_keys` (`config/starter.py`; `scripts/update_live.py`'s `add_missing_keys` wraps it) each add it to a config that lacks it and change nothing else, beside 380's `view_sign_in_hours` tests; a command that reads the config with the key missing names it (Test Case)
+  - [x] Success: checks pass
+  - Note: the tests of `session_silent_seconds` and of the missing key in `test_view_cli.py` now take the key as a parameter, instead of a copy for this key.
 
 **Commit**: `feat: add machine_report_seconds`
 

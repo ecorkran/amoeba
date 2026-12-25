@@ -405,8 +405,9 @@ def test_a_hub_config_without_view_sign_in_hours_gains_it(home: HubHome) -> None
     assert "config/config.yaml: added view_sign_in_hours" in done.out
 
 
-def test_a_hub_config_without_session_silent_seconds_gains_it(home: HubHome) -> None:
-    before = _config_without("session_silent_seconds")
+@pytest.mark.parametrize("key", ["session_silent_seconds", "machine_report_seconds"])
+def test_a_hub_config_without_a_newer_key_gains_it(home: HubHome, key: str) -> None:
+    before = _config_without(key)
     home.write("config/config.yaml", before)
 
     done = home.first()
@@ -414,7 +415,7 @@ def test_a_hub_config_without_session_silent_seconds_gains_it(home: HubHome) -> 
     after = home.text("config/config.yaml")
     assert after.startswith(before)
     assert yaml.safe_load(after) == starter_values()
-    assert "config/config.yaml: added session_silent_seconds" in done.out
+    assert f"config/config.yaml: added {key}" in done.out
 
 
 def test_a_linked_config_stays_a_link_and_keeps_its_mode(home: HubHome) -> None:

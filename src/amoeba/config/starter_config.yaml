@@ -18,6 +18,7 @@ notify_poll_seconds: 5
 session_heartbeat_seconds: 30
 session_stale_seconds: 90
 session_silent_seconds: 3600
+machine_report_seconds: 180
 wake_timeout_seconds: 1800
 max_wakes_per_day: 6
 default_rules_paths: [CLAUDE.md, AGENTS.md]
