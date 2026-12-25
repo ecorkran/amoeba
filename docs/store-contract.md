@@ -826,6 +826,8 @@ columns and the `machine_runs` table (below).
 
 Only the `session_report` step writes `session_reports`: one row for a live session of the
 calling machine, at the store's own clock. A repeated or late hook report writes nothing.
+Nor does a hook's `waiting` with no line when a `waiting` is already the newest report, or
+a hook's `idle` when the newest report is the agent's own `waiting`.
 
 **Retention.** The sweep deletes rows whose `reported_at` is older than
 `prune_after_days`, except the newest row of a session that still has its row in
