@@ -214,12 +214,14 @@ Until 6.6, a `shown` result has empty `questions` and `runs` and a null `runs_re
 
 Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`; context7 for React and TanStack Query. Commands run in `page/`.
 
-- [ ] **9.1 `page/src/address/`**
-  - [ ] `ADDRESSES`: one list of the parts after `#` and what each shows (D5's table), so a later slice adds one line. `parseAddress(hash)`: `#/` and empty are the board by program, `#/states` the board by state, `#/session/<id>` one session; anything else the board. `#code=...` stays 380's sign-in, which then replaces the address with `#/`
-  - [ ] `useAddress()`: reads `location.hash` and listens for `hashchange`; links are plain `href="#/..."`, so back and reload keep what is open. Nothing in `localStorage`
-- [ ] **9.2 `page/src/board/layout.ts`**: `byProgram(rows)` (each program by name, each machine by name, rows in the order given; a member in two programs under both; sessions in no program last, under their machine) and `byState(rows)` (one column per state in the board's order, each with its count, empty columns kept; each session once). The page's list of states is one constant in this module, in the order of `BOARD_STATE_ORDER`; a test in `tests/test_page_fixtures.py` reads the constant from `layout.ts` and fails when it differs from `BOARD_STATE_ORDER`
-- [ ] **9.3 Tests** (Vitest, no browser): each address of D5 and an unknown one (Test Case); `byProgram` and `byState` on rows of five states, two machines and two programs, with a member in two programs under both by program and once by state, and "Waiting on you: 0" kept when none waits
-  - [ ] Success: checks pass
+- [x] **9.1 `page/src/address/`**
+  - [x] `ADDRESSES`: one list of the parts after `#` and what each shows (D5's table), so a later slice adds one line. `parseAddress(hash)`: `#/` and empty are the board by program, `#/states` the board by state, `#/session/<id>` one session; anything else the board. `#code=...` stays 380's sign-in, which then replaces the address with `#/`
+  - [x] `useAddress()`: reads `location.hash` and listens for `hashchange`; links are plain `href="#/..."`, so back and reload keep what is open. Nothing in `localStorage`
+- [x] **9.2 `page/src/board/layout.ts`**: `byProgram(rows)` (each program by name, each machine by name, rows in the order given; a member in two programs under both; sessions in no program last, under their machine) and `byState(rows)` (one column per state in the board's order, each with its count, empty columns kept; each session once). The page's list of states is one constant in this module, in the order of `BOARD_STATE_ORDER`; a test in `tests/test_page_fixtures.py` reads the constant from `layout.ts` and fails when it differs from `BOARD_STATE_ORDER`
+- [x] **9.3 Tests** (Vitest, no browser): each address of D5 and an unknown one (Test Case); `byProgram` and `byState` on rows of five states, two machines and two programs, with a member in two programs under both by program and once by state, and "Waiting on you: 0" kept when none waits
+  - Decided: the "Board" link of a session's page leads to the arrangement last shown (`useLastBoard`), held in memory; after a reload of a session's page it leads to the board by program.
+  - Decided: at a page-only commit the hub and root tests, which read `page/`, and `tests/browser` are run; the whole suite is run again at sections 12 and 14.
+  - [x] Success: checks pass
 
 **Commit**: `feat: add the page's address and the board's layout`
 

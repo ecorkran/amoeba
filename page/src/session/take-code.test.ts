@@ -9,7 +9,7 @@ afterEach(() => {
 test("the code is read from the fragment and taken out of the address", () => {
   window.history.replaceState(null, "", "/view/?a=1#code=abc_DEF-123");
   expect(takeCodeFromFragment(window)).toBe("abc_DEF-123");
-  expect(window.location.hash).toBe("");
+  expect(window.location.hash).toBe("#/");
   expect(window.location.pathname + window.location.search).toBe("/view/?a=1");
 });
 
@@ -25,8 +25,14 @@ test("no code gives null and leaves the address alone", () => {
   expect(window.location.hash).toBe("#other=1");
 });
 
+test.each(["#/", "#/states", "#/session/a1a1a1a1"])("the address %j holds no code and stays", (hash) => {
+  window.history.replaceState(null, "", `/view/${hash}`);
+  expect(takeCodeFromFragment(window)).toBeNull();
+  expect(window.location.hash).toBe(hash);
+});
+
 test("an empty code is no code, and is still taken out", () => {
   window.history.replaceState(null, "", "/view/#code=");
   expect(takeCodeFromFragment(window)).toBeNull();
-  expect(window.location.hash).toBe("");
+  expect(window.location.hash).toBe("#/");
 });

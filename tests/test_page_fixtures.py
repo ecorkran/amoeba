@@ -6,16 +6,18 @@ parses the same files with its Zod schemas."""
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any, cast
 
 import pytest
 
 from amoeba.operations.list_registry import MachinesView
-from amoeba.operations.list_sessions import SessionsView
+from amoeba.operations.list_sessions import BOARD_STATE_ORDER, SessionsView
 from amoeba.wire.protocol import DoneReply, RefusalCode, RefusedReply
 
-FIXTURE_DIRECTORY = Path(__file__).parent.parent / "page" / "fixtures"
+PAGE_DIRECTORY = Path(__file__).parent.parent / "page"
+FIXTURE_DIRECTORY = PAGE_DIRECTORY / "fixtures"
 FIXTURES = sorted(FIXTURE_DIRECTORY.glob("*.json"))
 #: The reads' fixture keys and the model each one's done body is read into.
 READS: dict[str, type[MachinesView] | type[SessionsView]] = {
@@ -70,3 +72,15 @@ def test_full_is_the_design_sample() -> None:
     assert sum(1 for machine in machines.machines if machine.behind) == 1
     assert any(len(row.programs) == 2 for row in sessions.sessions)
     assert any(not row.programs for row in sessions.sessions)
+
+
+def test_the_page_has_the_boards_states_in_the_hubs_order() -> None:
+    """``BoardState`` in ``layout.ts``, whose order is the columns' (382 D6)."""
+    layout = (PAGE_DIRECTORY / "src" / "board" / "layout.ts").read_text(
+        encoding="utf-8"
+    )
+    states = re.search(r"export const BoardState = \{(.*?)\} as const;", layout, re.S)
+    assert states is not None
+    assert re.findall(r'"([^"]+)"', states.group(1)) == [
+        state.value for state in BOARD_STATE_ORDER
+    ]
