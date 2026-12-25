@@ -274,9 +274,9 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
 
 ## 13. The documents (D8, Operator walkthrough; effort 1)
 
-- [ ] **13.1** `docs/hub-setup.md`: the upgrade order says the hub first because an older hub refuses `conversation`, and that a machine upgraded before it shows `failed` report warnings in `status` until the hub is upgraded (D8). "Go back a version" needs no new step: no config key was added
-- [ ] **13.2** Confirm `docs/cli-contract.md`, `docs/mcp-server.md` and `docs/store-contract.md` hold what sections 1, 2, 7 and 8 added; `tests/test_contract_docs.py` passes
-- [ ] Success: Python checks pass
+- [x] **13.1** `docs/hub-setup.md`: the upgrade order says the hub first because an older hub refuses `conversation`, and that a machine upgraded before it shows `failed` report warnings in `status` until the hub is upgraded (D8). "Go back a version" needs no new step: no config key was added
+- [x] **13.2** Confirm `docs/cli-contract.md`, `docs/mcp-server.md` and `docs/store-contract.md` hold what sections 1, 2, 7 and 8 added; `tests/test_contract_docs.py` passes
+- [x] Success: Python checks pass
 
 **Commit**: `docs: describe the board and the upgrade order for 382`
 
