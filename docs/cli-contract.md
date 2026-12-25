@@ -556,6 +556,8 @@ stand-in`, which starts the same child once it has judged the turn: `working` wi
 first line of its decision when it sends the agent back to work; otherwise `waiting`
 with the last line of the closing message that hands something over, or `idle` with the
 message's first line. That report never changes the stand-in's output or exit code.
+The hub drops a hook's `idle` when the agent's own `waiting` is the newest report, so a
+finished turn can still show `waiting`.
 
 `report-turn` then starts a detached child (the same command with
 `--send`) and exits, because the hook must not wait for the hub. The child gets the
