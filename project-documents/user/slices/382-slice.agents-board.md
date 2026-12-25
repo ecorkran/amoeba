@@ -358,7 +358,7 @@ The fixture set `full` gains a member with two sessions in one checkout, one `se
   - 380's walk of everything a sign-in is refused: `session` is now reached.
   - 381's tests of the two hook commands: the conversation in what the child is given.
   - 380's tests of `list sessions`: the order, and the `Session` column in its text.
-- 380's load case, with each of its ten pages also reading `session` every second for a session with 50 full-length words, keeps every tick within `MAX_TICK_SECONDS` and every gap within `MAX_GAP_SECONDS`.
+- 380's load case, with each of its ten pages also reading `session` as often as a page does (every five seconds) for a session with 50 full-length words, keeps every tick within `MAX_TICK_SECONDS` and every gap within `MAX_GAP_SECONDS`.
 - Format, lint, typecheck and tests pass for Python and for the page.
 
 ### Integration Requirements

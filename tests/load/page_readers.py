@@ -1,10 +1,12 @@
-"""Page readers for the door load case (slice 380, 12.1).
+"""Page readers for the door load case (slice 380, 12.1; slice 382, 12.2).
 
 A page reader is a browser's traffic without the browser: it signs in with its own
-one-time code over HTTPS, then makes the page's two reads every five seconds with its
-cookie and its ``Origin``, as ``page/`` does. Reading every second, five times what a
-page does, asked for more than a CI runner can serve beside the ticks: the calls queued,
-and the slowest one measured the runner's speed, not the hub (0.5.0 and 0.5.3's CI).
+one-time code over HTTPS, then makes the page's reads every five seconds with its
+cookie and its ``Origin``, as ``page/`` does. It makes all three of them, the two
+lists and one session's page, where a real page makes the lists or the session's.
+Reading every second, five times what a page does, asked for more than a CI runner can
+serve beside the ticks: the calls queued, and the slowest one measured the runner's
+speed, not the hub (0.5.0 and 0.5.3's CI).
 """
 
 from __future__ import annotations
@@ -14,21 +16,82 @@ import json
 import ssl
 import time
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Final
+from typing import Any, Final
 from urllib.parse import urlsplit
 
 from browser.page_support import code_of, link_in
 from hub_fixture import FIRST, FixtureHub
 
+from amoeba.operations.said_models import SAID_QUESTION_MAX_CHARS, SAID_TEXT_MAX_CHARS
+from amoeba.operations.session_models import SESSION_LIST_LIMIT
+from amoeba.store.models import Session
+from amoeba.store.said import NewSaid, record_said
+from amoeba.store.session_reports import add_report
+from amoeba.store.store import Store
+from amoeba.store.vocabulary import ReportSource, SessionState
 from amoeba.wire.protocol import VIEW_CALL_PATH_PREFIX, VIEW_SIGN_IN_PATH
+from amoeba.wire.times import DOOR_VERSION
+from load.door_load_support import SESSION_CLIENT, load_session_id, session_member
 
 PAGE_READERS: Final = 10
 #: As often as the page polls.
 READ_PERIOD_SECONDS: Final = 5.0
 REQUEST_TIMEOUT_SECONDS: Final = 10
 LIST_PATH: Final = f"{VIEW_CALL_PATH_PREFIX}list"
+SESSION_PATH: Final = f"{VIEW_CALL_PATH_PREFIX}session"
 SUBJECTS: Final = ("machines", "sessions")
+#: The number, among the load's sessions, of the one whose page is read.
+READ_SESSION: Final = 0
+READ_CONVERSATION: Final = "load-read-conversation"
+#: The two lists and the session's page.
+READS_PER_CYCLE: Final = len(SUBJECTS) + 1
+
+
+def seed_read_session(store: Store) -> None:
+    """The heaviest page a session can have: as many of the user's words as it shows,
+    each of the greatest length, and the report that ties them to the session."""
+    now = datetime.now(UTC)
+    member = session_member(READ_SESSION)
+    session = Session(
+        session_id=load_session_id(READ_SESSION),
+        member_id=member,
+        client=SESSION_CLIENT,
+        directory=f"/work/{member}/session-{READ_SESSION}",
+        started_at=now,
+        heartbeat_at=now,
+        push_confirmed_at=None,
+        client_version="1.2.3",
+        door_version=DOOR_VERSION,
+    )
+    with store.write() as transaction:
+        add_report(
+            transaction,
+            session,
+            state=SessionState.WORKING,
+            line="the report that names the conversation",
+            source=ReportSource.AGENT,
+            hook_order=None,
+            conversation_id=READ_CONVERSATION,
+            now=now,
+        )
+        for number in range(SESSION_LIST_LIMIT):
+            record_said(
+                transaction,
+                NewSaid(
+                    session_id=READ_CONVERSATION,
+                    entry_uuid=f"load-read-{number}",
+                    project_id=member,
+                    directory=session.directory,
+                    text="w" * SAID_TEXT_MAX_CHARS,
+                    text_cut=True,
+                    question="q" * SAID_QUESTION_MAX_CHARS,
+                    question_cut=True,
+                ),
+                now=now,
+                expires_at=now + timedelta(days=1),
+            )
 
 
 def make_codes(hub: FixtureHub) -> list[str]:
@@ -42,7 +105,7 @@ def make_codes(hub: FixtureHub) -> list[str]:
 
 
 class PageReader:
-    """One signed-in browser: a cookie, and the two reads."""
+    """One signed-in browser: a cookie, and the page's reads."""
 
     def __init__(self, hub: FixtureHub, code: str) -> None:
         self._port = int(urlsplit(f"https://{hub.address}").port or 0)
@@ -76,34 +139,51 @@ class PageReader:
         self._cookie = cookie.split(";", 1)[0]
         reply.read()
 
-    def read_both(self) -> list[float]:
-        """Each list once; the seconds each took. Every reply must be ``done``."""
+    def _read(
+        self, path: str, document: dict[str, str]
+    ) -> tuple[float, dict[str, Any]]:
+        """One read: the seconds it took, and its result. It must be ``done``."""
+        began = time.monotonic()
+        reply = self._post(path, {"document": document}, {"Cookie": self._cookie})
+        body = reply.read()
+        took = time.monotonic() - began
+        assert reply.status == 200, (document, reply.status, body[:500])
+        parsed = json.loads(body)
+        assert parsed["outcome"] == "done", body[:500]
+        return took, parsed["result"]
+
+    def read_all(self) -> list[float]:
+        """Each list and the session's page once; the seconds each took."""
         seconds: list[float] = []
         for subject in SUBJECTS:
-            began = time.monotonic()
-            reply = self._post(
-                LIST_PATH, {"document": {"subject": subject}}, {"Cookie": self._cookie}
-            )
-            body = reply.read()
-            seconds.append(time.monotonic() - began)
-            assert reply.status == 200, (subject, reply.status, body)
-            assert json.loads(body)["outcome"] == "done", body
+            took, _ = self._read(LIST_PATH, {"subject": subject})
+            seconds.append(took)
+        took, shown = self._read(
+            SESSION_PATH, {"session": load_session_id(READ_SESSION)}
+        )
+        # Every word came whole, so the read was the heaviest one there is.
+        lengths = [
+            (len(word["text"]), len(word["question"])) for word in shown["words"]
+        ]
+        longest = (SAID_TEXT_MAX_CHARS, SAID_QUESTION_MAX_CHARS)
+        assert lengths == [longest] * SESSION_LIST_LIMIT, shown["outcome"]
+        seconds.append(took)
         return seconds
 
 
 def fewest_reads(load_seconds: float, slowest_read_seconds: float) -> int:
     """The fewest reads every reader together makes in ``load_seconds`` when no read is
-    slower than ``slowest_read_seconds``. A cycle is both reads, and lasts the read
+    slower than ``slowest_read_seconds``. A cycle is every read, and lasts the read
     period or the reads themselves, whichever is longer, so the floor holds on a slow
     machine as long as each read keeps its bound."""
-    cycle = max(READ_PERIOD_SECONDS, len(SUBJECTS) * slowest_read_seconds)
-    return PAGE_READERS * len(SUBJECTS) * int(load_seconds // cycle)
+    cycle = max(READ_PERIOD_SECONDS, READS_PER_CYCLE * slowest_read_seconds)
+    return PAGE_READERS * READS_PER_CYCLE * int(load_seconds // cycle)
 
 
 def reader_bodies(
     hub: FixtureHub, codes: list[str], stop_at: float
 ) -> list[Callable[[], list[float]]]:
-    """A body for each code: sign in, then read both lists every period until
+    """A body for each code: sign in, then make the page's reads every period until
     ``stop_at``. The body returns the seconds each read took."""
 
     def reader(code: str) -> Callable[[], list[float]]:
@@ -113,7 +193,7 @@ def reader_bodies(
             seconds: list[float] = []
             due = time.monotonic()
             while time.monotonic() < stop_at:
-                seconds.extend(page.read_both())
+                seconds.extend(page.read_all())
                 due += READ_PERIOD_SECONDS
                 time.sleep(max(0.0, due - time.monotonic()))
             return seconds

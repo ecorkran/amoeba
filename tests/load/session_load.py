@@ -43,7 +43,12 @@ from load.door_load_support import (
     sixteen_bodies,
     worker,
 )
-from load.page_readers import fewest_reads, make_codes, reader_bodies
+from load.page_readers import (
+    fewest_reads,
+    make_codes,
+    reader_bodies,
+    seed_read_session,
+)
 
 #: How often a session that has not ticked yet looks again before its first report.
 FIRST_TICK_POLL_SECONDS: Final = 0.05
@@ -147,6 +152,7 @@ def hold_the_bounds(tmp_path: Path, load: SessionLoad) -> None:
         def seed(store: Store) -> None:
             seqs.append(seed_answers(store))
             seed_session_members(store)
+            seed_read_session(store)
 
         hub.seed(seed)
         hub.start()

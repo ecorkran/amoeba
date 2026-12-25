@@ -51,13 +51,14 @@ def seed_hub(hub: FixtureHub) -> None:
     from each machine. The hub is serving again when this returns."""
     hub.stop()
     hub.seed(seed_programs, FIRST)
-    hub.seed(_second_machine_checkout, SECOND)
+    hub.seed(second_machine_checkout, SECOND)
     hub.start()
     for machine in (FIRST, SECOND):
         tick(hub, machine)
 
 
-def _second_machine_checkout(store: Store) -> None:
+def second_machine_checkout(store: Store) -> None:
+    """A checkout of ``LINT``'s on the machine the store acts as."""
     with store.write() as transaction:
         insert_checkout(
             transaction,
@@ -100,6 +101,18 @@ def report(hub: FixtureHub, machine: str, state: SessionState, line: str) -> Non
 
 def _call_door(hub: FixtureHub, machine: str, step: str, request: BaseModel) -> None:
     member, session_id, directory = SESSIONS[machine]
+    identity = SessionIdentity(session_id, member, SESSION_CLIENT, directory)
+    call_step(hub, machine, step, request, identity)
+
+
+def call_step(
+    hub: FixtureHub,
+    machine: str,
+    step: str,
+    request: BaseModel,
+    identity: SessionIdentity,
+) -> None:
+    """``step`` from ``machine`` as the session ``identity`` is, through the door."""
     home = hub.clients[machine].home
     cert = home / "pinned-hub-cert.pem"
     call(
@@ -108,7 +121,7 @@ def _call_door(hub: FixtureHub, machine: str, step: str, request: BaseModel) -> 
         step,
         request.model_dump(mode="json"),
         TICK_TIMES,
-        identity=SessionIdentity(session_id, member, SESSION_CLIENT, directory),
+        identity=identity,
     )
 
 

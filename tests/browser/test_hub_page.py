@@ -14,6 +14,13 @@ from playwright.sync_api import BrowserContext, Page, Playwright, Request, expec
 
 from amoeba.store.vocabulary import SessionState
 from browser.conftest import ContextMaker
+from browser.page_driving import (
+    NEXT_READ_MS,
+    POLL_SECONDS,
+    expect_signed_in,
+    fits_the_screen,
+    open_link,
+)
 from browser.page_support import (
     MEMBER_NAME_OF,
     PROGRAM_OF,
@@ -23,8 +30,6 @@ from browser.page_support import (
     view_link,
 )
 
-#: The page's polling period (page/src/data/constants.ts).
-POLL_SECONDS = 5
 SIGN_IN_PATH = "/view/sign-in"
 READ_PATH = "/view/call/list"
 SETTLE_SECONDS = 1.5
@@ -40,17 +45,6 @@ def device(driver: Playwright, name: str) -> dict[str, Any]:
 def wait(page: Page, seconds: float) -> None:
     """Wait while the page's events are delivered (``time.sleep`` would hold them)."""
     page.wait_for_timeout(int(seconds * 1000))
-
-
-def open_link(context: BrowserContext, link: str) -> Page:
-    page = context.new_page()
-    page.goto(link)
-    return page
-
-
-def expect_signed_in(page: Page) -> None:
-    expect(page.get_by_text("live", exact=True)).to_be_visible()
-    expect(page.get_by_role("heading", name="Sessions")).to_be_visible()
 
 
 def cookie_value(context: BrowserContext) -> str:
@@ -109,7 +103,7 @@ def test_a_session_shows_what_it_last_reported(
 
     # The page's next read shows it, with no reload.
     expect(first.get_by_text("waiting on you", exact=True)).to_be_visible(
-        timeout=(POLL_SECONDS + 5) * 1000
+        timeout=NEXT_READ_MS
     )
     expect(first.get_by_text(line, exact=True)).to_be_visible()
     expect(first.get_by_text("Reading the plan")).to_have_count(0)
@@ -183,7 +177,7 @@ def test_sign_out_all_from_beta_signs_the_page_out_at_its_next_read(
     assert done.out.strip() == "1"
 
     expect(page.get_by_text("signed out", exact=True)).to_be_visible(
-        timeout=(POLL_SECONDS + 5) * 1000
+        timeout=NEXT_READ_MS
     )
     expect(page.get_by_role("alert")).to_contain_text("amoeba view")
     assert_no_secret(seeded_hub, code_of(link), cookie)
@@ -262,15 +256,6 @@ def test_reads_come_every_five_seconds_none_while_hidden_and_one_at_once_when_sh
     assert_no_secret(seeded_hub, code_of(link), cookie_value(context))
 
 
-def _fits_the_screen(page: Page) -> bool:
-    return bool(
-        page.evaluate(
-            "document.documentElement.scrollWidth"
-            " <= document.documentElement.clientWidth"
-        )
-    )
-
-
 def test_a_phone_in_chromium_shows_both_lists_without_scrolling_sideways(
     seeded_hub: FixtureHub, make_context: ContextMaker, playwright_driver: Playwright
 ) -> None:
@@ -280,7 +265,7 @@ def test_a_phone_in_chromium_shows_both_lists_without_scrolling_sideways(
 
     expect_signed_in(page)
     expect_both_lists(page)
-    assert _fits_the_screen(page)
+    assert fits_the_screen(page)
     assert_no_secret(seeded_hub, code_of(link), cookie_value(context))
 
 
@@ -297,7 +282,7 @@ def test_a_tablet_in_webkit_shows_both_lists_without_scrolling_sideways(
 
         expect_signed_in(page)
         expect_both_lists(page)
-        assert _fits_the_screen(page)
+        assert fits_the_screen(page)
         assert_no_secret(seeded_hub, code_of(link), cookie_value(context))
     finally:
         webkit.close()

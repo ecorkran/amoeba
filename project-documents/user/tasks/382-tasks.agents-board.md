@@ -260,14 +260,15 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
 
 ## 12. Browser tests and the load case (Success Criteria, Technical Requirements; effort 4)
 
-- [ ] **12.1 `tests/browser/test_board_page.py`** on `two_machine_hub`, sessions seeded with `session_tick` and `session_report` through the door, words with `said_record`. Each seeded session's `session_report` carries its own `conversation` (for the two in one checkout, two distinct values), and each `said_record`'s `session_id` is that value
-  - [ ] Every state on the right card in the right place in both arrangements (Success Criterion); a `session_report` of `waiting` moves its card first at the next read (Success Criterion)
-  - [ ] Two sessions in one checkout: each one's page shows its own reports and its own words, and none of the other's (Success Criterion); each page shows at least one word, so an empty page fails
-  - [ ] A card opens its page, "Board" and the browser's back return to the same arrangement, a reload keeps both
-  - [ ] A session's address in a context not signed in: 380's notice, the address kept; an unknown address: the board (Test Case)
-  - [ ] At 390 pixels wide in Chromium and WebKit: `scrollWidth` not over the viewport on the board and on a session's page (Success Criterion)
-- [ ] **12.2 Load** (`tests/load/test_door_load.py`): each of 380's ten page readers also reads `session` every second for one session with 50 words at `SAID_TEXT_MAX_CHARS` and `SAID_QUESTION_MAX_CHARS`, tied through a report's conversation. Every tick within `MAX_TICK_SECONDS`, every gap within `MAX_GAP_SECONDS`, unchanged (Technical Requirement). CI gates it through the `Tests` step of `.github/workflows/ci.yml`, a bare `uv run pytest` that collects `tests/load`; `tests/test_ci_gates_load.py` pins that step
-- [ ] Success: `uv run pytest tests/browser` and `uv run pytest tests/load` pass
+- [x] **12.1 `tests/browser/test_board_page.py`** on `two_machine_hub`, sessions seeded with `session_tick` and `session_report` through the door, words with `said_record`. Each seeded session's `session_report` carries its own `conversation` (for the two in one checkout, two distinct values), and each `said_record`'s `session_id` is that value
+  - [x] Every state on the right card in the right place in both arrangements (Success Criterion); a `session_report` of `waiting` moves its card first at the next read (Success Criterion)
+  - [x] Two sessions in one checkout: each one's page shows its own reports and its own words, and none of the other's (Success Criterion); each page shows at least one word, so an empty page fails
+  - [x] A card opens its page, "Board" and the browser's back return to the same arrangement, a reload keeps both
+  - [x] A session's address in a context not signed in: 380's notice, the address kept; an unknown address: the board (Test Case)
+  - [x] At 390 pixels wide in Chromium and WebKit: `scrollWidth` not over the viewport on the board and on a session's page (Success Criterion)
+- [x] **12.2 Load** (`tests/load/test_door_load.py`): each of 380's ten page readers also reads `session` every five seconds, as the page does, for one session with 50 words at `SAID_TEXT_MAX_CHARS` and `SAID_QUESTION_MAX_CHARS`, tied through a report's conversation. Every tick within `MAX_TICK_SECONDS`, every gap within `MAX_GAP_SECONDS`, unchanged (Technical Requirement). CI gates it through the `Tests` step of `.github/workflows/ci.yml`, a bare `uv run pytest` that collects `tests/load`; `tests/test_ci_gates_load.py` pins that step
+  - Decided: every five seconds, not every second as first written. The page reads every five, and 380's readers were moved to that in 0.5.3 because reading every second measured the CI runner and not the hub. The design's Technical Requirement says the same
+- [x] Success: `uv run pytest tests/browser` and `uv run pytest tests/load` pass
 
 **Commit**: `test: drive the board in browsers and hold the tick bounds with session reads`
 
