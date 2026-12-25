@@ -13,7 +13,17 @@ const DEFAULT_FIXTURE = "full";
 const SIGN_IN_PATH = "/view/sign-in";
 const LIST_PATH = "/view/call/list";
 const SESSION_PATH = "/view/call/session";
-const PATHS: readonly (string | undefined)[] = [SIGN_IN_PATH, LIST_PATH, SESSION_PATH];
+const NEEDS_YOU_PATH = "/view/call/needs_you";
+const ANSWER_PATH = "/view/call/answer";
+const DISMISS_PATH = "/view/call/dismiss";
+const PATHS: readonly (string | undefined)[] = [
+  SIGN_IN_PATH,
+  LIST_PATH,
+  SESSION_PATH,
+  NEEDS_YOU_PATH,
+  ANSWER_PATH,
+  DISMISS_PATH,
+];
 const HEADER_HUB_TIME = "Amoeba-Hub-Time";
 
 /** The fixture sets there are: the names of `fixtures/*.json`. */
@@ -71,14 +81,27 @@ function documentText(body: unknown, key: string): string | undefined {
   return typeof text === "string" ? text : undefined;
 }
 
-/** What the set holds for a read, or `undefined` for a subject it has none of. */
-export function readRouteOf(fixture: Fixture, path: string, body: unknown): FixtureRoute | undefined {
-  if (path === SESSION_PATH) {
-    const id = documentText(body, "session");
-    return (id === undefined ? undefined : fixture.session.byId[id]) ?? fixture.session.other;
+/** The reply for the id the document names, or the one for any other id. */
+function byIdOr(routes: Record<string, FixtureRoute>, id: string | undefined, other: FixtureRoute): FixtureRoute {
+  return (id === undefined ? undefined : routes[id]) ?? other;
+}
+
+/** What the set holds for a call, or `undefined` for a subject it has none of. */
+export function callRouteOf(fixture: Fixture, path: string, body: unknown): FixtureRoute | undefined {
+  switch (path) {
+    case SESSION_PATH:
+      return byIdOr(fixture.session.byId, documentText(body, "session"), fixture.session.other);
+    case NEEDS_YOU_PATH:
+      return fixture.needsYou;
+    case ANSWER_PATH:
+      return byIdOr(fixture.answer.byRun, documentText(body, "run_id"), fixture.answer.other);
+    case DISMISS_PATH:
+      return byIdOr(fixture.dismiss.byRun, documentText(body, "run_id"), fixture.dismiss.other);
+    default: {
+      const subject = documentText(body, "subject");
+      return subject === "machines" || subject === "sessions" ? fixture[subject] : undefined;
+    }
   }
-  const subject = documentText(body, "subject");
-  return subject === "machines" || subject === "sessions" ? fixture[subject] : undefined;
 }
 
 async function answer(request: IncomingMessage, response: ServerResponse): Promise<void> {
@@ -89,7 +112,7 @@ async function answer(request: IncomingMessage, response: ServerResponse): Promi
     play(fixture.signIn, request, response);
     return;
   }
-  const route = readRouteOf(fixture, pathname, JSON.parse(text));
+  const route = callRouteOf(fixture, pathname, JSON.parse(text));
   if (route === undefined) {
     send(response, 404, { outcome: "refused", code: "not_served", message: `no fixture for ${text}` });
     return;

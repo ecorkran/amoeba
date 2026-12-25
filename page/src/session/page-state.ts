@@ -1,4 +1,6 @@
+import type { Address } from "../address/addresses";
 import { RefusalCode } from "../data/constants";
+import type { NeedsYouView } from "../data/needs-you-schemas";
 import type { ReadError, ReadFailure, ReadResult } from "../data/reads";
 import type { MachinesView, SessionsView } from "../data/schemas";
 import type { SessionView } from "../data/session-schemas";
@@ -34,8 +36,9 @@ export type PageState =
       kind: "live";
       machines: ReadResult<MachinesView> | undefined;
       sessions: ReadResult<SessionsView> | undefined;
-      /** The open session's; undefined while the board is on screen. */
+      /** The open session's; undefined while no session is on screen. */
       session: ReadResult<SessionView> | undefined;
+      needsYou: ReadResult<NeedsYouView> | undefined;
       trouble: Trouble | null;
     };
 
@@ -56,14 +59,22 @@ export interface ReadStates {
   machines: ReadState<MachinesView>;
   sessions: ReadState<SessionsView>;
   session: ReadState<SessionView>;
+  needsYou: ReadState<NeedsYouView>;
 }
 
-/** The reads that are on screen: the open session's, or the board's two. */
+/** The reads that are on screen: the board's two, the open session's, or what needs the PM. */
 export function readsOnScreen<T>(
-  reads: { machines: T; sessions: T; session: T },
-  sessionIsOpen: boolean,
+  reads: Record<keyof ReadStates, T>,
+  shown: Address["kind"],
 ): readonly T[] {
-  return sessionIsOpen ? [reads.session] : [reads.machines, reads.sessions];
+  switch (shown) {
+    case "board":
+      return [reads.machines, reads.sessions];
+    case "session":
+      return [reads.session];
+    case "needs_you":
+      return [reads.needsYou];
+  }
 }
 
 /** When the newest good one of these reads arrived, in the browser's `Date.now()` terms. */
@@ -73,10 +84,10 @@ export function lastReadAtOf(reads: readonly ReadState<unknown>[]): number | nul
 }
 
 /** What the page shows, from where the sign-in is and what the reads last gave. */
-export function pageStateOf(phase: Phase, reads: ReadStates, sessionIsOpen: boolean): PageState {
+export function pageStateOf(phase: Phase, reads: ReadStates, shown: Address["kind"]): PageState {
   if (phase.kind === "stopped") return { kind: "needs_sign_in", reason: phase.reason };
   if (phase.kind === "posting") return { kind: "signing_in" };
-  const onScreen = readsOnScreen<ReadState<unknown>>(reads, sessionIsOpen);
+  const onScreen = readsOnScreen<ReadState<unknown>>(reads, shown);
   const failure = onScreen.find(({ error }) => error !== null)?.error?.failure;
   const neverRead = lastReadAtOf(Object.values(reads)) === null;
   if (failure === undefined && neverRead) return { kind: "signing_in" };
@@ -85,6 +96,7 @@ export function pageStateOf(phase: Phase, reads: ReadStates, sessionIsOpen: bool
     machines: reads.machines.result,
     sessions: reads.sessions.result,
     session: reads.session.result,
+    needsYou: reads.needsYou.result,
     trouble: failure === undefined ? null : troubleOf(failure, lastReadAtOf(onScreen)),
   };
 }

@@ -25,7 +25,7 @@ export function useAddress(): Address {
 /** The board the page last showed, for the link back to it; by program when it showed none. */
 export function useLastBoard(address: Address): BoardAddress {
   const [board, setBoard] = useState<BoardAddress>({ kind: "board", layout: "program" });
-  if (address.kind === "session") return board;
+  if (address.kind !== "board") return board;
   if (address.layout !== board.layout) setBoard(address);
   return address;
 }

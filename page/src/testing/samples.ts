@@ -156,3 +156,90 @@ export function runBody(overrides: Record<string, unknown> = {}): Record<string,
     ...overrides,
   };
 }
+
+/** `needs_you`: nothing waits, and one machine reported a minute ago. */
+export function needsYouBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    outcome: "listed",
+    rejection: null,
+    problems: [],
+    notice: null,
+    entries: [],
+    machines: [reportedMachineBody()],
+    ...overrides,
+  };
+}
+
+export function reportedMachineBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    name: "desktop",
+    last_called_at: "2026-12-21T11:59:48+00:00",
+    runs_reported_at: "2026-12-21T11:59:00+00:00",
+    runs_problem: null,
+    waiting_work: [],
+    ...overrides,
+  };
+}
+
+/** The question of `questionBody` as an entry of `needs_you`. */
+export function questionEntryBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    kind: "question",
+    since: "2026-12-21T11:30:00+00:00",
+    member: { id: "member-1", name: "amoeba" },
+    programs: ["manta"],
+    machine: "desktop",
+    text: "Which of the two names?",
+    commands: ['amoeba answer run-1 --paused-at review-code --text "<your answer>"'],
+    run_on: null,
+    run: entryRunBody(),
+    session: null,
+    ...overrides,
+  };
+}
+
+export function entryRunBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    run_id: "run-1",
+    paused_at: "review-code",
+    directory: "/home/manta/repos/amoeba",
+    slice_label: null,
+    waiting_reason: null,
+    waiting_detail: null,
+    answer: null,
+    resume_detail: null,
+    pipeline: null,
+    checkpoint_kind: null,
+    problem: null,
+    ...overrides,
+  };
+}
+
+/** `answer` from the page: recorded as number 41, and waiting for desktop's next call. */
+export function answerRecordedBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    result: {
+      outcome: "recorded",
+      rejection: null,
+      key: { run_id: "run-1", paused_at: "review-code" },
+      answer_seq: 41,
+      resume: null,
+      problems: [],
+      waiting_on_machine: { machine: "desktop", last_called_at: "2026-12-21T10:00:00+00:00" },
+      ...overrides,
+    },
+    claim: null,
+  };
+}
+
+export function dismissResultBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    outcome: "dismissed",
+    rejection: null,
+    key: { run_id: "run-1", paused_at: "review-code" },
+    closed_reason: "dismissed",
+    closed_detail: "Not needed",
+    problems: [],
+    ...overrides,
+  };
+}

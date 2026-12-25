@@ -56,5 +56,49 @@
         }
       }
     }
+  },
+  "needsYou": {
+    "status": 200,
+    "body": {
+      "outcome": "done",
+      "result": {
+        "outcome": "listed",
+        "rejection": null,
+        "problems": [],
+        "notice": null,
+        "entries": [],
+        "machines": [
+          {
+            "name": "desktop",
+            "last_called_at": "2026-12-21T11:59:48Z",
+            "runs_reported_at": null,
+            "runs_problem": null,
+            "waiting_work": []
+          }
+        ]
+      }
+    }
+  },
+  "answer": {
+    "byRun": {},
+    "other": {
+      "status": 409,
+      "body": {
+        "outcome": "refused",
+        "code": "not_waiting",
+        "message": "the question does not wait on you: it was answered or closed, or Amoeba is working on it"
+      }
+    }
+  },
+  "dismiss": {
+    "byRun": {},
+    "other": {
+      "status": 409,
+      "body": {
+        "outcome": "refused",
+        "code": "not_waiting",
+        "message": "the question does not wait on you: it was answered or closed, or Amoeba is working on it"
+      }
+    }
   }
 }

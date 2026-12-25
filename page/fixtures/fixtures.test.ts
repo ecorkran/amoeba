@@ -2,12 +2,19 @@ import { expect, test } from "vitest";
 
 import { boardStateOf } from "../src/board/layout";
 import type { Fixture, FixtureRoute } from "../dev/fixture-schema.ts";
-import { fixtureNames, loadFixture, readRouteOf } from "../dev/fixture-server.ts";
+import { fixtureNames, loadFixture, callRouteOf } from "../dev/fixture-server.ts";
+import { NeedsYouKind } from "../src/data/constants";
 import { machinesViewSchema, replyEnvelopeSchema, sessionsViewSchema } from "../src/data/schemas";
+import { needsYouViewSchema } from "../src/data/needs-you-schemas";
 import { sessionViewSchema } from "../src/data/session-schemas";
+import { answerRecordedSchema, dismissResultSchema } from "../src/data/write-schemas";
 
 function sessionRoutes({ session }: Fixture): FixtureRoute[] {
   return [...Object.values(session.byId), session.other];
+}
+
+function writeRoutes(write: Fixture["answer"]): FixtureRoute[] {
+  return [...Object.values(write.byRun), write.other];
 }
 
 test("the five sets are there", () => {
@@ -16,7 +23,8 @@ test("the five sets are there", () => {
 
 test.each(fixtureNames())("every route of %s is a hub reply or a dropped connection", (name) => {
   const fixture = loadFixture(name);
-  for (const route of [fixture.signIn, fixture.machines, fixture.sessions, ...sessionRoutes(fixture)]) {
+  const reads = [fixture.machines, fixture.sessions, ...sessionRoutes(fixture), fixture.needsYou];
+  for (const route of [fixture.signIn, ...reads, ...writeRoutes(fixture.answer), ...writeRoutes(fixture.dismiss)]) {
     if ("drop" in route) continue;
     expect(replyEnvelopeSchema.safeParse(route.body).success).toBe(true);
   }
@@ -28,6 +36,9 @@ test.each(fixtureNames())("a done body of %s parses with the app's schemas", (na
     [fixture.machines, machinesViewSchema],
     [fixture.sessions, sessionsViewSchema],
     ...sessionRoutes(fixture).map((route) => [route, sessionViewSchema] as const),
+    [fixture.needsYou, needsYouViewSchema],
+    ...writeRoutes(fixture.answer).map((route) => [route, answerRecordedSchema] as const),
+    ...writeRoutes(fixture.dismiss).map((route) => [route, dismissResultSchema] as const),
   ] as const;
   for (const [route, schema] of routes) {
     if ("drop" in route) continue;
@@ -73,7 +84,7 @@ test("full has a session in each of the five states, one behind, and two in one 
 });
 
 function sessionOf(name: string, id: string): unknown {
-  const route = readRouteOf(loadFixture(name), "/view/call/session", { document: { session: id } });
+  const route = callRouteOf(loadFixture(name), "/view/call/session", { document: { session: id } });
   if (route === undefined) throw new Error("the set has no session route");
   return resultOf(route);
 }
@@ -91,6 +102,36 @@ test("full has a page for each card and for an ended session, and none for anoth
 test("older-hub serves the lists and refuses a session", () => {
   const fixture = loadFixture("older-hub");
   expect(resultOf(fixture.sessions)).toBeDefined();
-  const route = readRouteOf(fixture, "/view/call/session", { document: { session: "session-1" } });
+  const route = callRouteOf(fixture, "/view/call/session", { document: { session: "session-1" } });
   expect(route).toMatchObject({ status: 404, body: { code: "not_served" } });
+});
+
+test("full has an entry of every kind, and a machine for each thing the page says of one", () => {
+  const view = needsYouViewSchema.parse(resultOf(loadFixture("full").needsYou));
+  if (view.outcome !== "listed") throw new Error("the list is rejected");
+  expect(new Set(view.entries.map((entry) => entry.kind))).toEqual(new Set(Object.values(NeedsYouKind)));
+  expect(view.machines.some((machine) => machine.waiting_work.length > 0)).toBe(true);
+  expect(view.machines.some((machine) => machine.runs_reported_at === null)).toBe(true);
+  expect(view.machines.some((machine) => machine.runs_problem !== null)).toBe(true);
+});
+
+test("full answers a write by its run: recorded, for a removed machine, dismissed, or not waiting", () => {
+  const fixture = loadFixture("full");
+  const write = (operation: string, runId: string): FixtureRoute | undefined =>
+    callRouteOf(fixture, `/view/call/${operation}`, { document: { run_id: runId, paused_at: "x" } });
+  const resultFor = (operation: string, runId: string): unknown => {
+    const route = write(operation, runId);
+    if (route === undefined) throw new Error("the set has no such write");
+    return resultOf(route);
+  };
+  expect(resultFor("answer", "run-20261219-p5-90")).toMatchObject({
+    result: { outcome: "recorded", waiting_on_machine: { machine: "laptop" } },
+  });
+  expect(resultFor("answer", "run-20261215-old")).toMatchObject({
+    result: { outcome: "recorded", resume: { outcome: "not_delivered" } },
+  });
+  expect(resultFor("dismiss", "run-20261219-p5-90")).toMatchObject({ outcome: "dismissed" });
+  for (const operation of ["answer", "dismiss"]) {
+    expect(write(operation, "another")).toMatchObject({ status: 409, body: { code: "not_waiting" } });
+  }
 });

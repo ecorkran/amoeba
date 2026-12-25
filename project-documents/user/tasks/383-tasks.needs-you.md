@@ -321,10 +321,12 @@ Sections 5 to 8 commit together at section 8's marker: the item 6.3 starts needs
 
 Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`; context7 for React and TanStack Query. Commands run in `page/`.
 
-- [ ] **16.1 Data and fixtures**: Zod schemas for `NeedsYouResult`, `AnswerRecorded` (`result`, and a null `claim`) and `DismissResult` in `page/src/data/`. `page/fixtures/full.json` gains an entry of every kind, a machine with `waiting_work`, a machine that never reported, and both writes' replies (recorded, `waiting_on_machine`, `not_delivered`, `not_waiting`); the fixture server answers `/view/call/answer` and `/view/call/dismiss` from them. `tests/test_page_fixtures.py` validates each into its Python model
-- [ ] **16.2 `page/src/needs-you/`**: `#/needs-you` added to 382's `ADDRESSES`, a header link; the list in the result's order, each entry stacked at a phone's width, commands wrapping, with `run_on`; the machines' `waiting_work` and report ages; reads every five seconds as the board does
-- [ ] **16.3 Tests** (Vitest, `fetch` stubbed): each kind from the fixture in order; no entries, naming a machine that never reported (Test Case); text with markup shown as text
-  - [ ] Success: checks pass
+- [x] **16.1 Data and fixtures**: Zod schemas for `NeedsYouResult`, `AnswerRecorded` (`result`, and a null `claim`) and `DismissResult` in `page/src/data/`. `page/fixtures/full.json` gains an entry of every kind, a machine with `waiting_work`, a machine that never reported, and both writes' replies (recorded, `waiting_on_machine`, `not_delivered`, `not_waiting`); the fixture server answers `/view/call/answer` and `/view/call/dismiss` from them. `tests/test_page_fixtures.py` validates each into its Python model
+  - Note: Each set of the fixtures has the three new routes, so `fixtures/*.json` stay one shape. A write is answered by its run id, and any other id is `not_waiting`. The bodies were dumped from the hub's own models and command builders.
+- [x] **16.2 `page/src/needs-you/`**: `#/needs-you` added to 382's `ADDRESSES`, a header link; the list in the result's order, each entry stacked at a phone's width, commands wrapping, with `run_on`; the machines' `waiting_work` and report ages; reads every five seconds as the board does
+  - Note: context7 was not connected in this session: the page uses only what 380 and 382 already use of React and TanStack Query, checked against the installed types.
+- [x] **16.3 Tests** (Vitest, `fetch` stubbed): each kind from the fixture in order; no entries, naming a machine that never reported (Test Case); text with markup shown as text
+  - [x] Success: checks pass
 
 **Commit**: `feat: show what needs the PM on the page`
 

@@ -203,5 +203,35 @@
         "message": "session is not served to the page"
       }
     }
+  },
+  "needsYou": {
+    "status": 404,
+    "body": {
+      "outcome": "refused",
+      "code": "not_served",
+      "message": "needs_you is not served to the page"
+    }
+  },
+  "answer": {
+    "byRun": {},
+    "other": {
+      "status": 404,
+      "body": {
+        "outcome": "refused",
+        "code": "not_served",
+        "message": "answer is not served to the page"
+      }
+    }
+  },
+  "dismiss": {
+    "byRun": {},
+    "other": {
+      "status": 404,
+      "body": {
+        "outcome": "refused",
+        "code": "not_served",
+        "message": "dismiss is not served to the page"
+      }
+    }
   }
 }

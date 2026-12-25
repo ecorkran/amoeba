@@ -1,9 +1,10 @@
 import { useEffect } from "react";
 
-import { hrefOf, type BoardAddress } from "../address/addresses";
+import type { BoardAddress } from "../address/addresses";
 import { NO_SUCH_SESSION, SessionOutcome } from "../data/constants";
 import type { ReadResult } from "../data/reads";
 import type { SessionView } from "../data/session-schemas";
+import { BackToBoard } from "../panels/BackToBoard";
 import { EndedHeader, RunningHeader } from "./SessionHeader";
 import { ThisCheckout } from "./ThisCheckout";
 import { ThisSession } from "./ThisSession";
@@ -61,11 +62,7 @@ export function SessionPage({ sessionId, read, failed, board }: SessionPageProps
   }, [sessionId]);
   return (
     <>
-      <nav aria-label="Back">
-        <a href={hrefOf(board)} className="text-accent-text">
-          ‹ Board
-        </a>
-      </nav>
+      <BackToBoard board={board} />
       {read !== undefined ? <Body read={read} /> : failed ? null : <p className="text-muted m-0">Reading…</p>}
     </>
   );
