@@ -242,17 +242,19 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
 
 ## 11. The session's page (D4, D5, UI Specifications; effort 4)
 
-- [ ] **11.1 Reads and header** (`page/src/session/`, `page/src/data/`)
-  - [ ] A Zod schema for the `session` reply in `page/src/data/`, from `SessionResult`
-  - [ ] At `#/session/<id>` the page posts `{"document": {"session": "<id>"}}` to `/view/call/session`, the `document` wrapper 380 uses for every page call, every five seconds while it is on screen; the board's reads stop meanwhile (`enabled` false) and start again at once on the way back
-  - [ ] "‹ Board" link; header (member, state, age, the line whole, client · machine · directory as the hub holds it · up · programs); for `ended`, "This session is not running" and its last report's time; for `no_such_session`, the sentence and a link to the board. A hub that refuses `session` (an older one): its message, and the "Board" link still works
-- [ ] **11.2 Tests of 11.1** (Vitest, `fetch` stubbed): reads of `list` stop while the session's page is open and resume on the way back; a page that is open when its session ends shows "not running", and "running" again after it ticks (Test Case); `no_such_session` and a refused `session` each show their message and a working "Board" link; a line holding markup in the header shown as text
-- [ ] **11.3 Body and states** (`page/src/session/`)
-  - [ ] "This session" with reports and "Your words" (number, time, text; a long word with the agent's text before it opens in place, the agent's text labelled as the agent's); "From this checkout" with questions (the `amoeba answer` command under a waiting one) and "Runs, as <machine> reported <age>"
-  - [ ] The remaining rows of the UI Specifications' states table (no words, with and without hook reports; the machine never reported runs), with their words; "Older ones are not shown" under a list whose `more` is true; both notices
-- [ ] **11.4 Tests of 11.3** (Vitest): each of those rows of the states table; a word, a report line and a question holding markup shown as text (Test Case); the agent's text labelled; "Older ones are not shown" when `more` is true and absent when false
-- [ ] **11.5 Fixtures**: `full.json` gains one `session` reply per card and one for an ended session, keyed by `document.session` in the posted body (`{"document": {"session": "<id>"}}`); the fixture server answers `/view/call/session` from them, and an id it does not hold as `no_such_session`. A set whose `session` reply is a `not_served` refusal. `tests/test_page_fixtures.py` validates each into `SessionResult`
-  - [ ] Success: checks pass
+- [x] **11.1 Reads and header** (`page/src/session/`, `page/src/data/`)
+  - [x] A Zod schema for the `session` reply in `page/src/data/`, from `SessionResult`
+  - [x] At `#/session/<id>` the page posts `{"document": {"session": "<id>"}}` to `/view/call/session`, the `document` wrapper 380 uses for every page call, every five seconds while it is on screen; the board's reads stop meanwhile (`enabled` false) and start again at once on the way back
+  - [x] "‹ Board" link; header (member, state, age, the line whole, client · machine · directory as the hub holds it · up · programs); for `ended`, "This session is not running" and its last report's time; for `no_such_session`, the sentence and a link to the board. A hub that refuses `session` (an older one): its message, and the "Board" link still works
+- [x] **11.2 Tests of 11.1** (Vitest, `fetch` stubbed): reads of `list` stop while the session's page is open and resume on the way back; a page that is open when its session ends shows "not running", and "running" again after it ticks (Test Case); `no_such_session` and a refused `session` each show their message and a working "Board" link; a line holding markup in the header shown as text
+- [x] **11.3 Body and states** (`page/src/session/`)
+  - [x] "This session" with reports and "Your words" (number, time, text; a long word with the agent's text before it opens in place, the agent's text labelled as the agent's); "From this checkout" with questions (the `amoeba answer` command under a waiting one) and "Runs, as <machine> reported <age>"
+  - [x] The remaining rows of the UI Specifications' states table (no words, with and without hook reports; the machine never reported runs), with their words; "Older ones are not shown" under a list whose `more` is true; both notices
+- [x] **11.4 Tests of 11.3** (Vitest): each of those rows of the states table; a word, a report line and a question holding markup shown as text (Test Case); the agent's text labelled; "Older ones are not shown" when `more` is true and absent when false
+- [x] **11.5 Fixtures**: `full.json` gains one `session` reply per card and one for an ended session, keyed by `document.session` in the posted body (`{"document": {"session": "<id>"}}`); the fixture server answers `/view/call/session` from them, and an id it does not hold as `no_such_session`. A set whose `session` reply is a `not_served` refusal. `tests/test_page_fixtures.py` validates each into `SessionResult`
+  - Decided: each set has `session: {byId, other}`, `other` being the reply for any id not in `byId`; the `not_served` set is `older-hub`.
+  - Decided: a session's page shows its age from the hub's time as the board does; a report or word of another day has its date. A run's directory is not repeated, since the section is the checkout's.
+  - [x] Success: checks pass
 
 **Commit**: `feat: show a session's own page`
 

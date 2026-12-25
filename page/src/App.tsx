@@ -4,6 +4,7 @@ import { Header } from "./panels/Header";
 import { MachinesPanel } from "./panels/MachinesPanel";
 import { SigningInNotice, SignInNotice, TroubleNotice } from "./panels/Notice";
 import { usePage } from "./session/use-page";
+import { SessionPage } from "./session/SessionPage";
 import { useNow } from "./session/use-now";
 import { cn } from "./look/cn";
 
@@ -17,10 +18,12 @@ interface AppProps {
   address?: string;
 }
 
-/** The page: a header, then the board and the machines, or why there is neither. */
+/** The page: a header, then the board and the machines or one session, or why there is neither. */
 export function App({ code, address = window.location.host }: AppProps): React.JSX.Element {
-  const board = useLastBoard(useAddress());
-  const { state, lastReadAt } = usePage(code);
+  const shown = useAddress();
+  const board = useLastBoard(shown);
+  const sessionId = shown.kind === "session" ? shown.sessionId : null;
+  const { state, lastReadAt } = usePage(code, sessionId);
   const now = useNow(CLOCK_TICK_MS);
   const dimmed = state.kind === "live" && state.trouble?.kind === "unreachable";
   return (
@@ -32,8 +35,19 @@ export function App({ code, address = window.location.host }: AppProps): React.J
         <>
           {state.trouble === null ? null : <TroubleNotice trouble={state.trouble} />}
           <div className={cn("flex flex-col gap-6", dimmed && "opacity-(--dimmed)")}>
-            <Board read={state.sessions} layout={board.layout} />
-            <MachinesPanel read={state.machines} />
+            {sessionId === null ? (
+              <>
+                <Board read={state.sessions} layout={board.layout} />
+                <MachinesPanel read={state.machines} />
+              </>
+            ) : (
+              <SessionPage
+                sessionId={sessionId}
+                read={state.session}
+                failed={state.trouble !== null}
+                board={board}
+              />
+            )}
           </div>
         </>
       ) : null}

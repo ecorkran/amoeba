@@ -15,6 +15,8 @@ export const fixtureSchema = z.object({
   signIn: routeSchema,
   machines: routeSchema,
   sessions: routeSchema,
+  /** `session`: the reply for each session id, and the one for any other id. */
+  session: z.object({ byId: z.record(z.string(), routeSchema), other: routeSchema }),
 });
 
 export type Fixture = z.output<typeof fixtureSchema>;

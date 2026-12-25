@@ -1,6 +1,6 @@
 import { CALL_PATH_PREFIX, RefusalCode, SIGN_IN_PATH } from "../data/constants";
 import { bySubject, done, refused, stubHub, type RecordedRequest, type Route } from "./fake-hub";
-import { MACHINES_BODY, SESSIONS_BODY } from "./samples";
+import { MACHINES_BODY, SESSIONS_BODY, sessionViewBody } from "./samples";
 
 /** A hub whose answers a test can change as it goes. */
 export interface PageHub {
@@ -11,6 +11,8 @@ export interface PageHub {
   /** What a signed-in browser's reads get; a signed-out one is refused. */
   machines: Route;
   sessions: Route;
+  /** What a session's page gets, whichever session it asks for. */
+  session: Route;
   requests: RecordedRequest[];
 }
 
@@ -22,6 +24,7 @@ export function stubPageHub(initial: Partial<Omit<PageHub, "requests">> = {}): P
     signIn: done({}),
     machines: done(MACHINES_BODY),
     sessions: done(SESSIONS_BODY),
+    session: done(sessionViewBody()),
     requests: [],
     ...initial,
   };
@@ -34,6 +37,7 @@ export function stubPageHub(initial: Partial<Omit<PageHub, "requests">> = {}): P
       hub.signedIn
         ? bySubject({ machines: hub.machines, sessions: hub.sessions })(body)
         : SIGNED_OUT,
+    [CALL_PATH_PREFIX + "session"]: () => (hub.signedIn ? hub.session : SIGNED_OUT),
   });
   return hub;
 }

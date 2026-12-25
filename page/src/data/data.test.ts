@@ -4,7 +4,7 @@ import { createElement, type ReactNode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { bySubject, done, HUB_TIME, refused, stubHub } from "../testing/fake-hub";
-import { MACHINES_BODY, SESSIONS_BODY } from "../testing/samples";
+import { MACHINES_BODY, SESSIONS_BODY, sessionViewBody } from "../testing/samples";
 import {
   CALL_PATH_PREFIX,
   HEADER_HUB_TIME,
@@ -19,6 +19,7 @@ import { postSignIn } from "./sign-in";
 import { createQueryClient, useReads } from "./use-reads";
 
 const LIST_PATH = CALL_PATH_PREFIX + "list";
+const SESSION_PATH = CALL_PATH_PREFIX + "session";
 const NOTIFY_SETTLE_MS = 100;
 
 beforeEach(() => {
@@ -138,13 +139,13 @@ function listCount(requests: { path: string }[]): number {
   return requests.filter((request) => request.path === LIST_PATH).length;
 }
 
-function renderReads(enabled = true) {
+function renderReads(enabled = true, openSession: string | null = null) {
   const client = createQueryClient();
   const wrapper = ({ children }: { children: ReactNode }): React.JSX.Element =>
     createElement(QueryClientProvider, { client }, children);
-  return renderHook(({ on }: { on: boolean }) => useReads(on), {
+  return renderHook(({ on, open }: { on: boolean; open: string | null }) => useReads(on, open), {
     wrapper,
-    initialProps: { on: enabled },
+    initialProps: { on: enabled, open: openSession },
   });
 }
 
@@ -193,4 +194,22 @@ test("no read is made while reads are disabled", async () => {
   renderReads(false);
   await act(() => vi.advanceTimersByTimeAsync(READ_INTERVAL_MS * 3));
   expect(requests).toHaveLength(0);
+});
+
+test("an open session is read every five seconds, and the lists not; the way back reads them at once", async () => {
+  const requests = stubHub({
+    [LIST_PATH]: bySubject({ machines: done(MACHINES_BODY), sessions: done(SESSIONS_BODY) }),
+    [SESSION_PATH]: done(sessionViewBody()),
+  });
+  const countOfSession = (): number => requests.filter(({ path }) => path === SESSION_PATH).length;
+  const { rerender } = renderReads(true, "session-1");
+  await act(() => vi.advanceTimersByTimeAsync(READ_INTERVAL_MS));
+  expect(countOfSession()).toBe(2);
+  expect(requests[0]?.body).toEqual({ document: { session: "session-1" } });
+  expect(listCount(requests)).toBe(0);
+  rerender({ on: true, open: null });
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(listCount(requests)).toBe(2);
+  await act(() => vi.advanceTimersByTimeAsync(READ_INTERVAL_MS));
+  expect(countOfSession()).toBe(2);
 });

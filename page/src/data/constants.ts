@@ -6,7 +6,7 @@ export const HEADER_HUB_TIME = "Amoeba-Hub-Time";
 
 /** A request that has not been answered by now counts as no answer (380 UI Specifications). */
 export const REQUEST_TIMEOUT_MS = 15_000;
-/** How often both lists are read. */
+/** How often what is on screen is read: both lists, or one session. */
 export const READ_INTERVAL_MS = 5_000;
 
 /** The refusal codes the page acts on; the hub may send others, which it shows as the hub's words. */
@@ -31,10 +31,38 @@ export const ReportSource = {
   Hook: "hook",
 } as const;
 
-/** The one operation the page reads, and its two subjects (operations/page_calls.py). */
+/** The operations the page reads (operations/page_calls.py), and the two subjects of `list`. */
 export const LIST_OPERATION = "list";
+export const SESSION_OPERATION = "session";
 export const ListSubject = {
   Machines: "machines",
   Sessions: "sessions",
 } as const;
 export type ListSubject = (typeof ListSubject)[keyof typeof ListSubject];
+
+/** What `session` came to (operations/session_models.py: SessionOutcome). */
+export const SessionOutcome = {
+  Shown: "shown",
+  Ended: "ended",
+  Rejected: "rejected",
+} as const;
+
+/** The rejection the page has its own words for (operations/session_models.py: SessionRejection). */
+export const NO_SUCH_SESSION = "no_such_session";
+
+/** Where a question stands (store/vocabulary.py: QuestionState). */
+export const QuestionState = {
+  Claimed: "claimed",
+  Answered: "answered",
+  WaitingOnPm: "waiting_on_pm",
+  Closed: "closed",
+  WaitingOnRequest: "waiting_on_request",
+} as const;
+export type QuestionState = (typeof QuestionState)[keyof typeof QuestionState];
+
+/** Who answered a question (answering/values.py: AnsweredBy). */
+export const AnsweredBy = {
+  Answerer: "answerer",
+  Pm: "pm",
+} as const;
+export type AnsweredBy = (typeof AnsweredBy)[keyof typeof AnsweredBy];

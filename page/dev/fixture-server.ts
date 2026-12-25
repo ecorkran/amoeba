@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { join } from "node:path";
 
 import type { Plugin } from "vite";
+import { z } from "zod";
 
 import { fixtureSchema, type Fixture, type FixtureRoute } from "./fixture-schema.ts";
 
@@ -11,6 +12,8 @@ const FIXTURE_DIRECTORY = join(import.meta.dirname, "..", "fixtures");
 const DEFAULT_FIXTURE = "full";
 const SIGN_IN_PATH = "/view/sign-in";
 const LIST_PATH = "/view/call/list";
+const SESSION_PATH = "/view/call/session";
+const PATHS: readonly (string | undefined)[] = [SIGN_IN_PATH, LIST_PATH, SESSION_PATH];
 const HEADER_HUB_TIME = "Amoeba-Hub-Time";
 
 /** The fixture sets there are: the names of `fixtures/*.json`. */
@@ -61,33 +64,41 @@ function play(route: FixtureRoute, request: IncomingMessage, response: ServerRes
   send(response, route.status, route.body, hubTime);
 }
 
-async function subjectOf(request: IncomingMessage): Promise<string | undefined> {
-  return documentSubject(JSON.parse(await readBody(request)));
+/** One text of the posted `{"document": {...}}`, such as its `subject`. */
+function documentText(body: unknown, key: string): string | undefined {
+  const posted = z.object({ document: z.record(z.string(), z.unknown()) }).safeParse(body);
+  const text = posted.data?.document[key];
+  return typeof text === "string" ? text : undefined;
 }
 
-function documentSubject(body: unknown): string | undefined {
-  if (typeof body !== "object" || body === null || !("document" in body)) return undefined;
-  const { document } = body;
-  if (typeof document !== "object" || document === null || !("subject" in document)) return undefined;
-  return typeof document.subject === "string" ? document.subject : undefined;
+/** What the set holds for a read, or `undefined` for a subject it has none of. */
+export function readRouteOf(fixture: Fixture, path: string, body: unknown): FixtureRoute | undefined {
+  if (path === SESSION_PATH) {
+    const id = documentText(body, "session");
+    return (id === undefined ? undefined : fixture.session.byId[id]) ?? fixture.session.other;
+  }
+  const subject = documentText(body, "subject");
+  return subject === "machines" || subject === "sessions" ? fixture[subject] : undefined;
 }
 
 async function answer(request: IncomingMessage, response: ServerResponse): Promise<void> {
-  const url = new URL(request.url ?? "/", "http://fixtures.invalid");
+  const { pathname } = new URL(request.url ?? "/", "http://fixtures.invalid");
   const fixture = loadFixture(fixtureNameOf(request.headers.referer));
-  if (url.pathname === SIGN_IN_PATH) {
-    await readBody(request);
+  const text = await readBody(request);
+  if (pathname === SIGN_IN_PATH) {
     play(fixture.signIn, request, response);
     return;
   }
-  const subject = await subjectOf(request);
-  if (subject === "machines") play(fixture.machines, request, response, fixture.hub_time);
-  else if (subject === "sessions") play(fixture.sessions, request, response, fixture.hub_time);
-  else send(response, 400, { outcome: "refused", code: "not_served", message: `no fixture for ${String(subject)}` });
+  const route = readRouteOf(fixture, pathname, JSON.parse(text));
+  if (route === undefined) {
+    send(response, 404, { outcome: "refused", code: "not_served", message: `no fixture for ${text}` });
+    return;
+  }
+  play(route, request, response, fixture.hub_time);
 }
 
 /**
- * A Vite plugin that plays `fixtures/<name>.json` for the page's two POSTs, so the page
+ * A Vite plugin that plays `fixtures/<name>.json` for the page's POSTs, so the page
  * runs with no Amoeba. `?fixture=<name>` on the page's address picks the set.
  */
 export function fixtureServer(): Plugin {
@@ -96,7 +107,7 @@ export function fixtureServer(): Plugin {
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
         const path = (request.url ?? "").split("?")[0];
-        if (request.method !== "POST" || (path !== SIGN_IN_PATH && path !== LIST_PATH)) {
+        if (request.method !== "POST" || !PATHS.includes(path)) {
           next();
           return;
         }

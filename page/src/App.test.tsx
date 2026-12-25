@@ -1,57 +1,17 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import { App } from "./App";
 import { CALL_PATH_PREFIX, READ_INTERVAL_MS, RefusalCode, SIGN_IN_PATH } from "./data/constants";
-import { createQueryClient } from "./data/use-reads";
-import { done, HUB_TIME, refused } from "./testing/fake-hub";
-import { countOf, stubPageHub, type PageHub } from "./testing/page-hub";
+import { done, refused } from "./testing/fake-hub";
+import { elapse, follow, open, resetPage, settle, signedInHub, startClock } from "./testing/open-page";
+import { countOf, stubPageHub } from "./testing/page-hub";
 import { MACHINES_BODY, reportBody, SESSIONS_BODY, sessionBody } from "./testing/samples";
 
 const LIST_PATH = CALL_PATH_PREFIX + "list";
 const CODE = "the-code-0123456789";
 
-beforeEach(() => {
-  // The clock moves with real time, so Testing Library's waits work, and a test can jump it.
-  vi.useFakeTimers({ shouldAdvanceTime: true });
-  vi.setSystemTime(HUB_TIME);
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-  window.history.replaceState(null, "", "/");
-});
-
-function open(code: string | null = null): void {
-  render(
-    <QueryClientProvider client={createQueryClient()}>
-      <App code={code} address="hub.example:8443" />
-    </QueryClientProvider>,
-  );
-}
-
-async function elapse(milliseconds: number): Promise<void> {
-  await act(() => vi.advanceTimersByTimeAsync(milliseconds));
-}
-
-/** Let the reads and the state changes they cause finish. */
-async function settle(): Promise<void> {
-  await elapse(50);
-}
-
-/** Follow a link of the page, as the browser does. */
-function follow(href: string): void {
-  act(() => {
-    window.history.pushState(null, "", href);
-    window.dispatchEvent(new HashChangeEvent("hashchange"));
-  });
-}
-
-function signedInHub(overrides: Partial<Omit<PageHub, "requests">> = {}): PageHub {
-  return stubPageHub({ signedIn: true, ...overrides });
-}
+beforeEach(startClock);
+afterEach(resetPage);
 
 test("a signed-in browser shows the header, the machines and the sessions", async () => {
   signedInHub();

@@ -23,5 +23,16 @@
       "code": "signed_out",
       "message": "sign in with amoeba view"
     }
+  },
+  "session": {
+    "byId": {},
+    "other": {
+      "status": 401,
+      "body": {
+        "outcome": "refused",
+        "code": "signed_out",
+        "message": "sign in with amoeba view"
+      }
+    }
   }
 }

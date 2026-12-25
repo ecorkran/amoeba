@@ -5,9 +5,11 @@ import {
   LIST_OPERATION,
   ListSubject,
   RefusalCode,
+  SESSION_OPERATION,
 } from "./constants";
 import { post, type PostOutcome } from "./post";
 import { machinesViewSchema, sessionsViewSchema } from "./schemas";
+import { sessionViewSchema, type SessionView } from "./session-schemas";
 
 /** Why a read gave no data: the hub refused it, or did not answer. */
 export type ReadFailure =
@@ -40,7 +42,8 @@ function hubError(message: string): ReadError {
 
 /** A reply that fails its schema is shown as the hub's error. */
 function parseResult<S extends z.ZodType>(
-  subject: ListSubject,
+  /** What was asked for, as an error names it. */
+  what: string,
   schema: S,
   outcome: Extract<PostOutcome, { kind: "done" }>,
 ): ReadResult<z.output<S>> {
@@ -48,23 +51,27 @@ function parseResult<S extends z.ZodType>(
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     const where = issue === undefined ? "" : ` (${issue.path.join(".")}: ${issue.message})`;
-    throw hubError(`the hub's list of ${subject} was not what this page expects${where}`);
+    throw hubError(`the hub's ${what} was not what this page expects${where}`);
   }
   if (outcome.hubTime === null) {
-    throw hubError(`the hub's list of ${subject} did not say what time it is`);
+    throw hubError(`the hub's ${what} did not say what time it is`);
   }
   return { data: parsed.data, hubTime: outcome.hubTime, receivedAt: Date.now() };
 }
 
-async function readList<S extends z.ZodType>(
-  subject: ListSubject,
-  schema: S,
+/** Post one document to an operation and read its result. @throws {ReadError} */
+async function read<S extends z.ZodType>(
+  operation: string,
+  document: Record<string, string>,
+  { what, schema }: { what: string; schema: S },
 ): Promise<ReadResult<z.output<S>>> {
-  const outcome = await post(CALL_PATH_PREFIX + LIST_OPERATION, {
-    document: { subject },
-  });
-  if (outcome.kind === "done") return parseResult(subject, schema, outcome);
+  const outcome = await post(CALL_PATH_PREFIX + operation, { document });
+  if (outcome.kind === "done") return parseResult(what, schema, outcome);
   throw new ReadError(outcome);
+}
+
+function readList<S extends z.ZodType>(subject: ListSubject, schema: S): Promise<ReadResult<z.output<S>>> {
+  return read(LIST_OPERATION, { subject }, { what: `list of ${subject}`, schema });
 }
 
 /** `list machines`. @throws {ReadError} */
@@ -75,4 +82,9 @@ export function readMachines(): Promise<ReadResult<z.output<typeof machinesViewS
 /** `list sessions`. @throws {ReadError} */
 export function readSessions(): Promise<ReadResult<z.output<typeof sessionsViewSchema>>> {
   return readList(ListSubject.Sessions, sessionsViewSchema);
+}
+
+/** `session`: one session's own page. @throws {ReadError} */
+export function readSession(sessionId: string): Promise<ReadResult<SessionView>> {
+  return read(SESSION_OPERATION, { session: sessionId }, { what: "page of a session", schema: sessionViewSchema });
 }
