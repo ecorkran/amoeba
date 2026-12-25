@@ -52,8 +52,8 @@ SELECT_MACHINE_NAME: Final = "SELECT name FROM machines WHERE machine_id = ?"
 SELECT_MACHINES: Final = (
     "SELECT name, token_hash IS NOT NULL, last_called_at, client_version, "
     "door_version, "
-    "CASE WHEN invite_key IS NULL THEN NULL ELSE invite_expires_at END "
-    "FROM machines ORDER BY name"
+    "CASE WHEN invite_key IS NULL THEN NULL ELSE invite_expires_at END, "
+    "machine_id, report_problem FROM machines ORDER BY name"
 )
 DELETE_MACHINE_SESSIONS: Final = (
     "DELETE FROM sessions WHERE machine_id = (SELECT machine_id FROM machines "

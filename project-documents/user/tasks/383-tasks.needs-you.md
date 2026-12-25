@@ -212,24 +212,26 @@ Sections 5 to 8 commit together at section 8's marker: the item 6.3 starts needs
 
 ## 10. The operation `needs_you`: models, questions, sessions, waiting work (D1; effort 3)
 
-- [ ] **10.1 `operations/needs_you_models.py`**: `NeedsYouKind` (`question`, `session`, `refused_resume`, `paused_run`, in that order), `NeedsYouEntry`, `NeedsYouRun`, `NeedsYouSession`, `WaitingWork`, `NeedsYouMachine`, `NeedsYouResult`, with every key of API Contracts in order
-- [ ] **10.2 `operations/needs_you.py`**: `needs_you_in(transaction, config, now) -> (entries, machines)`, the one definition `status` also calls; `needs_you(store, document, config, clock)` validates an empty document (anything else `rejected`, `malformed`) and runs it in one `store.read()`
-  - [ ] Questions and refused resumes, with member, programs, machine, text, commands and `run_on` as API Contracts says; sessions with `session` and the text naming the window; entries sorted by kind, then `since` oldest first, then run and pause or session
-  - [ ] `machines`: each machine that can call (as 380's owner view of `read_machines` lists them), with `last_called_at`, `runs_reported_at`, `runs_problem` (`report_problem`, or a stored document that does not validate) and `waiting_work` from `resume_work` and `dead_claim_work`, each with its `dismiss` command
-  - [ ] `notice` is `QUOTED_DATA_NOTICE` when there is an entry
-- [ ] **10.3 Tests** (`tests/operations/test_needs_you.py`, a temporary store seeded through store functions)
-  - [ ] One entry of each of the three kinds here, in order, with its machine and member; each goes when cleared as its commands say (Success Criterion, first half)
-  - [ ] An answer recorded for a machine that is off: no entry, in that machine's `waiting_work`; a stale claim there: the same (Test Case). A refused resume dismissed: the question closes and the answer is `not_delivered` (Test Case)
-  - [ ] An answer and a stale claim each handed out `MAX_AUTOMATIC_STARTS` times with no outcome: the next `claim_work` makes them a `refused_resume` entry and a `question` entry with the reason `starts_exhausted`, and neither is in `waiting_work` any more (D1)
-  - [ ] A session in no program is listed (Test Case); `hub rm` of a machine removes its questions' entries (Test Case)
-  - [ ] Success: checks pass
+- [x] **10.1 `operations/needs_you_models.py`**: `NeedsYouKind` (`question`, `session`, `refused_resume`, `paused_run`, in that order), `NeedsYouEntry`, `NeedsYouRun`, `NeedsYouSession`, `WaitingWork`, `NeedsYouMachine`, `NeedsYouResult`, with every key of API Contracts in order
+- [x] **10.2 `operations/needs_you.py`**: `needs_you_in(transaction, config, now) -> (entries, machines)`, the one definition `status` also calls; `needs_you(store, document, config, clock)` validates an empty document (anything else `rejected`, `malformed`) and runs it in one `store.read()`
+  - [x] Questions and refused resumes, with member, programs, machine, text, commands and `run_on` as API Contracts says; sessions with `session` and the text naming the window; entries sorted by kind, then `since` oldest first, then run and pause or session
+  - [x] `machines`: each machine that can call (as 380's owner view of `read_machines` lists them), with `last_called_at`, `runs_reported_at`, `runs_problem` (`report_problem`, or a stored document that does not validate) and `waiting_work` from `resume_work` and `dead_claim_work`, each with its `dismiss` command
+  - [x] `notice` is `QUOTED_DATA_NOTICE` when there is an entry
+  - Note: `answer it in that session: ...` is the renderers' line, made from `session` and `machine` (12.3, 16.2); `text` is the session's line, as the entry table of API Contracts says. `runs_problem` also shows a stored document's own `listing_problem`, which `status` stores when `sq` fails. The reads of many questions moved to `store/question_reads.py` to keep `questions.py` under its size.
+- [x] **10.3 Tests** (`tests/operations/test_needs_you.py`, a temporary store seeded through store functions)
+  - [x] One entry of each of the three kinds here, in order, with its machine and member; each goes when cleared as its commands say (Success Criterion, first half)
+  - [x] An answer recorded for a machine that is off: no entry, in that machine's `waiting_work`; a stale claim there: the same (Test Case). A refused resume dismissed: the question closes and the answer is `not_delivered` (Test Case)
+  - [x] An answer and a stale claim each handed out `MAX_AUTOMATIC_STARTS` times with no outcome: the next `claim_work` makes them a `refused_resume` entry and a `question` entry with the reason `starts_exhausted`, and neither is in `waiting_work` any more (D1)
+  - [x] A session in no program is listed (Test Case); `hub rm` of a machine removes its questions' entries (Test Case)
+  - [x] Success: checks pass
 
 ## 11. Placing the paused runs (D2; effort 2)
 
-- [ ] **11.1** `_pause_of` becomes public as `pause_of` in `status_runs.py`; `status` calls it unchanged
-- [ ] **11.2 Placing** (`operations/needs_you_runs.py`): each paused run of each machine's stored report goes to a member by that machine's own checkouts (`checkouts_on_machine` to members by project id, then `place_runs`). A run `place_runs` leaves unplaced becomes an entry with no member, by D2's second table: no directory or a directory that is gone with `prune_run_command`; a failed lookup with `status_command`. `run_on` is the machine, for these and for 11.4's
-- [ ] **11.3 Tests of 11.2** (`tests/operations/test_needs_you_placing.py`, stored reports written as documents, asserted on the module's own functions): one test per row of D2's second table, a directory that is gone listed with no member among them (Test Case); a run in a project that is no member's: not listed (Test Case); the same directory on two machines: each run placed by its own machine (Test Case)
-  - [ ] Success: checks pass
+- [x] **11.1** `_pause_of` becomes public as `pause_of` in `status_runs.py`; `status` calls it unchanged
+- [x] **11.2 Placing** (`operations/needs_you_runs.py`): each paused run of each machine's stored report goes to a member by that machine's own checkouts (`checkouts_on_machine` to members by project id, then `place_runs`). A run `place_runs` leaves unplaced becomes an entry with no member, by D2's second table: no directory or a directory that is gone with `prune_run_command`; a failed lookup with `status_command`. `run_on` is the machine, for these and for 11.4's
+  - Note: an unplaced run's `problem` says why it has no member, with the lookup's error, so the list explains its command. A failed lookup of a run whose file could not be read shows both.
+- [x] **11.3 Tests of 11.2** (`tests/operations/test_needs_you_placing.py`, stored reports written as documents, asserted on the module's own functions): one test per row of D2's second table, a directory that is gone listed with no member among them (Test Case); a run in a project that is no member's: not listed (Test Case); the same directory on two machines: each run placed by its own machine (Test Case)
+  - [x] Success: checks pass
 
 **Commit**: `feat: add the needs_you read and place each machine's paused runs`
 

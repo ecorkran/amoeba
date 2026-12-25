@@ -3,12 +3,12 @@
 Every function takes an open transaction (``Store.read()`` or ``Store.write()``);
 none is held across a subprocess. Every move out of ``claimed`` names the claim it
 holds (``answering_run_id``), so nobody settles a claim they do not hold. The answer
-functions live in ``store.answers`` and are re-exported here.
+functions live in ``store.answers``, and the reads of many questions in
+``store.question_reads``; both are re-exported here.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -18,7 +18,6 @@ from amoeba.store.answers import (
     Lost,
     Settled,
     add_pm_answer,
-    answer_from_row,
     answers_of,
     automatic_answer_count,
     get_answer,
@@ -29,7 +28,7 @@ from amoeba.store.answers import (
     retract_answer,
     settle_answered,
 )
-from amoeba.store.models import AnswerRecord, QuestionKey, QuestionRecord
+from amoeba.store.models import QuestionKey, QuestionRecord
 from amoeba.store.question_closing import (
     close_question,
     dismiss_question,
@@ -38,10 +37,18 @@ from amoeba.store.question_closing import (
     sweep_candidates,
 )
 from amoeba.store.question_json import serialize_evidence, serialize_passages
+from amoeba.store.question_reads import (
+    latest_rows_by_run,
+    latest_rows_of_runs,
+    member_questions_on_machine,
+    open_questions,
+    refused_questions,
+    waiting_questions,
+)
 from amoeba.store.question_rows import question_from_row
 from amoeba.store.row_values import encode_timestamp
 from amoeba.store.store import Transaction
-from amoeba.store.vocabulary import QuestionState, ResumeOutcome
+from amoeba.store.vocabulary import QuestionState
 
 __all__ = [
     "Lost",
@@ -60,6 +67,7 @@ __all__ = [
     "latest_answer",
     "latest_question",
     "latest_rows_by_run",
+    "latest_rows_of_runs",
     "mark_not_delivered",
     "member_open_questions",
     "member_questions_on_machine",
@@ -101,92 +109,6 @@ def find_question(
     if paused_at is not None:
         return get_question(transaction, QuestionKey(run_id, paused_at))
     return latest_question(transaction, run_id)
-
-
-def open_questions(
-    transaction: Transaction, member_ids: Sequence[str]
-) -> tuple[QuestionRecord, ...]:
-    """Every ``waiting_on_pm`` question of these members, oldest first by
-    ``claimed_at``."""
-    if not member_ids:
-        return ()
-    rows = transaction.execute(
-        sql.select_open_questions(len(member_ids)),
-        (QuestionState.WAITING_ON_PM.value, *member_ids),
-    ).fetchall()
-    return tuple(question_from_row(row) for row in rows)
-
-
-def waiting_questions(transaction: Transaction) -> tuple[QuestionRecord, ...]:
-    """Every ``waiting_on_pm`` question, whoever's, oldest first (383 D1)."""
-    rows = transaction.execute(
-        sql.SELECT_QUESTIONS_IN_STATE, (QuestionState.WAITING_ON_PM.value,)
-    ).fetchall()
-    return tuple(question_from_row(row) for row in rows)
-
-
-def refused_questions(
-    transaction: Transaction,
-) -> tuple[tuple[QuestionRecord, AnswerRecord], ...]:
-    """Every ``answered`` question whose latest answer is ``refused``, with that
-    answer, in the answers' order (383 D1)."""
-    rows = transaction.execute(
-        sql.SELECT_QUESTIONS_BY_LATEST_OUTCOME,
-        (QuestionState.ANSWERED.value, ResumeOutcome.REFUSED.value),
-    ).fetchall()
-    width = len(sql.ANSWER_COLUMNS.split(","))
-    return tuple(
-        (question_from_row(row[width:]), answer_from_row(row[:width])) for row in rows
-    )
-
-
-def member_questions_on_machine(
-    transaction: Transaction, member_id: str, machine_id: int
-) -> tuple[QuestionRecord, ...]:
-    """The member's questions from runs on one machine: those neither answered nor
-    closed first, then by last change, newest first (382, D4)."""
-    rows = transaction.execute(
-        sql.SELECT_MEMBER_QUESTIONS_ON_MACHINE,
-        (
-            member_id,
-            machine_id,
-            QuestionState.ANSWERED.value,
-            QuestionState.CLOSED.value,
-        ),
-    ).fetchall()
-    return tuple(question_from_row(row) for row in rows)
-
-
-def latest_rows_by_run(
-    transaction: Transaction, member_ids: Sequence[str]
-) -> dict[str, tuple[QuestionRecord, AnswerRecord | None]]:
-    """For each run that has a question of these members, the run's latest question
-    (by ``claimed_at``) and that question's latest answer, keyed by ``run_id``.
-
-    A run id is not known until ``sq`` is asked, so this reads every run of the
-    members; a run with no entry has no row.
-    """
-    if not member_ids:
-        return {}
-    rows = transaction.execute(
-        sql.select_member_questions(len(member_ids)), tuple(member_ids)
-    ).fetchall()
-    latest: dict[str, QuestionRecord] = {}
-    for row in rows:
-        record = question_from_row(row)
-        latest[record.key.run_id] = record  # oldest first: the last one wins
-    if not latest:
-        return {}
-    answer_rows = transaction.execute(
-        sql.select_answers_of_runs(len(latest)), tuple(latest)
-    ).fetchall()
-    newest: dict[QuestionKey, AnswerRecord] = {}
-    for answer_row in answer_rows:
-        answer = answer_from_row(answer_row)
-        newest[answer.key] = answer  # seq order: the last one wins
-    return {
-        run_id: (record, newest.get(record.key)) for run_id, record in latest.items()
-    }
 
 
 def any_answering_run_id(transaction: Transaction, run_id: str) -> bool:

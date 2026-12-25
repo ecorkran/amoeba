@@ -562,6 +562,14 @@ SELECT_MEMBER_QUESTIONS_ON_MACHINE: Final = (
 )
 
 
+def select_questions_of_runs(run_count: int) -> str:
+    """Every question of the runs, oldest first, as ``select_member_questions``."""
+    return (
+        f"SELECT {QUESTION_COLUMNS} FROM questions "
+        f"WHERE run_id IN ({placeholders(run_count)}) ORDER BY claimed_at, rowid"
+    )
+
+
 def select_answers_of_runs(run_count: int) -> str:
     """Every answer of the runs, in ``seq`` order."""
     return (
