@@ -1,7 +1,8 @@
+import { useAddress, useLastBoard } from "./address/use-address";
+import { Board } from "./board/Board";
 import { Header } from "./panels/Header";
 import { MachinesPanel } from "./panels/MachinesPanel";
 import { SigningInNotice, SignInNotice, TroubleNotice } from "./panels/Notice";
-import { SessionsPanel } from "./panels/SessionsPanel";
 import { usePage } from "./session/use-page";
 import { useNow } from "./session/use-now";
 import { cn } from "./look/cn";
@@ -16,13 +17,14 @@ interface AppProps {
   address?: string;
 }
 
-/** The page: a header, then machines and sessions, or why there is neither. */
+/** The page: a header, then the board and the machines, or why there is neither. */
 export function App({ code, address = window.location.host }: AppProps): React.JSX.Element {
+  const board = useLastBoard(useAddress());
   const { state, lastReadAt } = usePage(code);
   const now = useNow(CLOCK_TICK_MS);
   const dimmed = state.kind === "live" && state.trouble?.kind === "unreachable";
   return (
-    <main className="mx-auto flex max-w-4xl flex-col gap-6 p-4">
+    <main className="mx-auto flex max-w-6xl flex-col gap-6 p-4">
       <Header state={state} address={address} lastReadAt={lastReadAt} now={now} />
       {state.kind === "signing_in" ? <SigningInNotice /> : null}
       {state.kind === "needs_sign_in" ? <SignInNotice reason={state.reason} /> : null}
@@ -30,8 +32,8 @@ export function App({ code, address = window.location.host }: AppProps): React.J
         <>
           {state.trouble === null ? null : <TroubleNotice trouble={state.trouble} />}
           <div className={cn("flex flex-col gap-6", dimmed && "opacity-(--dimmed)")}>
+            <Board read={state.sessions} layout={board.layout} />
             <MachinesPanel read={state.machines} />
-            <SessionsPanel read={state.sessions} />
           </div>
         </>
       ) : null}

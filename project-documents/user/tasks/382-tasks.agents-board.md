@@ -227,14 +227,16 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
 
 ## 10. The board (D6, D7, UI Specifications; effort 4)
 
-- [ ] **10.1 `page/src/data/`**: the `list sessions` schema keeps its keys; no change but what 9.2 reads
-- [ ] **10.2 `page/src/board/`**: replaces 380's Sessions section; Machines stays below. The "By program" / "By state" switch is two links to the two addresses
-  - [ ] A card is one link to `#/session/<id>`, its accessible name the state, member and line. It shows `StateMarker` (word and mark), the member, the line cut to two lines, client · machine, the report's `Age`, and how long the session has been up. By state, it names its programs
-  - [ ] Behind (D7): 380's version mark beside the state and one line: upgrade that machine and restart the session, or, when the session's door version is above the hub's, upgrade the hub (as 380's version mark decides it)
-  - [ ] "No session is running" with the machines when the list is empty. At a phone's width the state columns stack in the same order
-- [ ] **10.3 Fixtures**: `page/fixtures/full.json` gains sessions in all five states across two machines and two programs, one behind, a member in two programs, and a member with two sessions in one checkout
-- [ ] **10.4 Tests** (Vitest, `fetch` stubbed): both arrangements from the fixture; a session that turns `waiting` moves to the first column at the next read with no reload, and by program ahead of every card in its group that is not waiting (Success Criterion); working, silent, no report and behind each differ by a word and a mark (Success Criterion); a line and a member name holding markup shown as text
-  - [ ] Success: checks pass; `tests/test_page_fixtures.py` validates the new bodies
+- [x] **10.1 `page/src/data/`**: the `list sessions` schema keeps its keys; no change but what 9.2 reads
+- [x] **10.2 `page/src/board/`**: replaces 380's Sessions section; Machines stays below. The "By program" / "By state" switch is two links to the two addresses
+  - [x] A card is one link to `#/session/<id>`, its accessible name the state, member and line. It shows `StateMarker` (word and mark), the member, the line cut to two lines, client · machine, the report's `Age`, and how long the session has been up. By state, it names its programs
+  - [x] Behind (D7): 380's version mark beside the state and one line: upgrade that machine and restart the session, or, when the session's door version is above the hub's, upgrade the hub (as 380's version mark decides it)
+  - [x] "No session is running" with the machines when the list is empty. At a phone's width the state columns stack in the same order
+- [x] **10.3 Fixtures**: `page/fixtures/full.json` gains sessions in all five states across two machines and two programs, one behind, a member in two programs, and a member with two sessions in one checkout
+  - Decided: the session behind is `atlas`, with no report, as D7 says such a session usually is; `core` and `notes` are now on the hub's version.
+- [x] **10.4 Tests** (Vitest, `fetch` stubbed): both arrangements from the fixture; a session that turns `waiting` moves to the first column at the next read with no reload, and by program ahead of every card in its group that is not waiting (Success Criterion); working, silent, no report and behind each differ by a word and a mark (Success Criterion); a line and a member name holding markup shown as text
+  - Changed: 381's `SessionReport` became `board/SessionState` (state words and marks only; the card and the session's page place the line and the age); "No sessions." became the design's "No session is running." in the App and loopback browser tests.
+  - [x] Success: checks pass; `tests/test_page_fixtures.py` validates the new bodies
 
 **Commit**: `feat: show the board of sessions`
 

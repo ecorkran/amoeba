@@ -13,7 +13,13 @@ from typing import Any, cast
 import pytest
 
 from amoeba.operations.list_registry import MachinesView
-from amoeba.operations.list_sessions import BOARD_STATE_ORDER, SessionsView
+from amoeba.operations.list_sessions import (
+    BOARD_STATE_ORDER,
+    BoardState,
+    SessionsView,
+    board_key,
+    board_state,
+)
 from amoeba.wire.protocol import DoneReply, RefusalCode, RefusedReply
 
 PAGE_DIRECTORY = Path(__file__).parent.parent / "page"
@@ -72,6 +78,8 @@ def test_full_is_the_design_sample() -> None:
     assert sum(1 for machine in machines.machines if machine.behind) == 1
     assert any(len(row.programs) == 2 for row in sessions.sessions)
     assert any(not row.programs for row in sessions.sessions)
+    assert {board_state(row.report) for row in sessions.sessions} == set(BoardState)
+    assert list(sessions.sessions) == sorted(sessions.sessions, key=board_key)
 
 
 def test_the_page_has_the_boards_states_in_the_hubs_order() -> None:

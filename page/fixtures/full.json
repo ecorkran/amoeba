@@ -77,6 +77,30 @@
             ]
           },
           {
+            "client": "claude-code",
+            "directory": "/home/manta/repos/amoeba",
+            "started_at": "2026-12-21T10:30:00+00:00",
+            "heartbeat_at": "2026-12-21T11:59:56+00:00",
+            "push_confirmed_at": null,
+            "machine": "desktop",
+            "client_version": "0.5.0",
+            "door_version": 7,
+            "behind": false,
+            "report": {
+              "state": "working",
+              "line": "Writing the release notes",
+              "reported_at": "2026-12-21T11:51:00+00:00",
+              "source": "hook",
+              "silent": false
+            },
+            "session_id": "session-6",
+            "member_id": "member-amoeba",
+            "member_name": "amoeba",
+            "programs": [
+              "manta"
+            ]
+          },
+          {
             "client": "codex",
             "directory": "/home/manta/repos/squadron",
             "started_at": "2026-12-21T11:46:00+00:00",
@@ -108,9 +132,9 @@
             "heartbeat_at": "2026-12-21T11:59:56+00:00",
             "push_confirmed_at": "2026-12-21T10:00:30+00:00",
             "machine": "laptop",
-            "client_version": "0.4.0",
-            "door_version": 6,
-            "behind": true,
+            "client_version": "0.5.0",
+            "door_version": 7,
+            "behind": false,
             "report": {
               "state": "working",
               "line": "Rebuilding the index",
@@ -132,9 +156,9 @@
             "heartbeat_at": "2026-12-21T11:59:56+00:00",
             "push_confirmed_at": "2026-12-21T10:00:30+00:00",
             "machine": "laptop",
-            "client_version": "0.4.0",
-            "door_version": 6,
-            "behind": true,
+            "client_version": "0.5.0",
+            "door_version": 7,
+            "behind": false,
             "report": {
               "state": "idle",
               "line": "The notes are filed.",
@@ -153,10 +177,10 @@
             "started_at": "2026-12-21T11:59:30+00:00",
             "heartbeat_at": "2026-12-21T11:59:56+00:00",
             "push_confirmed_at": null,
-            "machine": "desktop",
-            "client_version": "0.5.0",
-            "door_version": 7,
-            "behind": false,
+            "machine": "laptop",
+            "client_version": "0.4.0",
+            "door_version": 6,
+            "behind": true,
             "report": null,
             "session_id": "session-5",
             "member_id": "member-atlas",

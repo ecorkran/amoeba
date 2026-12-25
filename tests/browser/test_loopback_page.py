@@ -38,7 +38,7 @@ def test_the_page_shows_the_local_machine_and_no_sessions_and_ctrl_c_ends_it(
         machines = page.get_by_role("region", name="Machines")
         expect(machines.get_by_text("local", exact=True)).to_be_visible()
         expect(machines.get_by_text("this machine")).to_be_visible()
-        expect(page.get_by_text("No sessions.")).to_be_visible()
+        expect(page.get_by_text("No session is running.")).to_be_visible()
         assert "#code=" not in page.url
 
         child.send_signal(signal.SIGINT)

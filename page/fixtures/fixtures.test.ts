@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 
+import { boardStateOf } from "../src/board/layout";
 import { fixtureNames, loadFixture } from "../dev/fixture-server.ts";
 import { machinesViewSchema, replyEnvelopeSchema, sessionsViewSchema } from "../src/data/schemas";
 
@@ -57,8 +58,11 @@ test("full has two machines, one behind, a member in two programs and one in non
   expect(sessions.some((row) => row.programs.length === 0)).toBe(true);
 });
 
-test("full has a session in each of the five states", () => {
-  const sessions = sessionsViewSchema.parse(resultOf(loadFixture("full").sessions)).sessions;
-  const states = sessions.map(({ report }) => (report?.silent ? "silent" : (report?.state ?? "none")));
-  expect(states.sort()).toEqual(["idle", "none", "silent", "waiting", "working"]);
+test("full has a session in each of the five states, one behind, and two in one checkout", () => {
+  const { sessions } = sessionsViewSchema.parse(resultOf(loadFixture("full").sessions));
+  expect(new Set(sessions.map((row) => boardStateOf(row.report))).size).toBe(5);
+  expect(sessions.filter((row) => row.behind)).toHaveLength(1);
+  expect(new Set(sessions.map((row) => row.machine)).size).toBe(2);
+  const checkouts = sessions.map((row) => `${row.machine}:${row.directory}`);
+  expect(checkouts).toHaveLength(new Set(checkouts).size + 1);
 });

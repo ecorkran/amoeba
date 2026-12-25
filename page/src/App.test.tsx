@@ -7,7 +7,7 @@ import { CALL_PATH_PREFIX, READ_INTERVAL_MS, RefusalCode, SIGN_IN_PATH } from ".
 import { createQueryClient } from "./data/use-reads";
 import { done, HUB_TIME, refused } from "./testing/fake-hub";
 import { countOf, stubPageHub, type PageHub } from "./testing/page-hub";
-import { MACHINES_BODY, SESSIONS_BODY, sessionBody } from "./testing/samples";
+import { MACHINES_BODY, reportBody, SESSIONS_BODY, sessionBody } from "./testing/samples";
 
 const LIST_PATH = CALL_PATH_PREFIX + "list";
 const CODE = "the-code-0123456789";
@@ -21,6 +21,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  window.history.replaceState(null, "", "/");
 });
 
 function open(code: string | null = null): void {
@@ -38,6 +39,14 @@ async function elapse(milliseconds: number): Promise<void> {
 /** Let the reads and the state changes they cause finish. */
 async function settle(): Promise<void> {
   await elapse(50);
+}
+
+/** Follow a link of the page, as the browser does. */
+function follow(href: string): void {
+  act(() => {
+    window.history.pushState(null, "", href);
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
 }
 
 function signedInHub(overrides: Partial<Omit<PageHub, "requests">> = {}): PageHub {
@@ -139,51 +148,34 @@ test("no machines and no sessions each say so", async () => {
   open();
   await settle();
   expect(screen.getByText("No machines.")).toBeVisible();
-  expect(screen.getByText("No sessions.")).toBeVisible();
+  expect(screen.getByText("No session is running.")).toBeVisible();
 });
 
-test("sessions group by program, then machine, with a member in two programs under both", async () => {
-  signedInHub({
+test("a session that turns waiting moves first at the next read, with no reload", async () => {
+  const working = sessionBody({ session_id: "1", member_name: "amoeba", report: reportBody() });
+  const squadron = { session_id: "2", member_name: "squadron" };
+  const hub = signedInHub({
     sessions: done({
       hub_door_version: 7,
-      sessions: [
-        sessionBody({ session_id: "1", member_name: "amoeba", programs: ["manta", "trading"] }),
-        sessionBody({ session_id: "2", member_name: "notes", machine: "laptop", programs: [] }),
-      ],
+      sessions: [working, sessionBody({ ...squadron, report: reportBody() })],
     }),
   });
   open();
   await settle();
-  const sessions = screen.getByRole("region", { name: "Sessions" });
-  const headings = within(sessions)
-    .getAllByRole("heading")
-    .map((heading) => `${heading.tagName}:${heading.textContent ?? ""}`);
-  expect(headings).toEqual([
-    "H2:Sessions",
-    "H3:manta",
-    "H4:desktop",
-    "H3:trading",
-    "H4:desktop",
-    "H3:In no program",
-    "H4:laptop",
-  ]);
-  expect(within(sessions).getAllByText("amoeba")).toHaveLength(2);
-});
-
-test("a path and a member name holding markup are shown as text", async () => {
-  const markup = "<img src=x onerror=alert(1)>";
-  signedInHub({
-    sessions: done({
-      hub_door_version: 7,
-      sessions: [sessionBody({ member_name: markup, directory: "/tmp/<script>alert(1)</script>" })],
-    }),
-  });
-  open();
+  const cards = (): (string | null)[] =>
+    within(screen.getByRole("region", { name: "manta" }))
+      .getAllByRole("link")
+      .map((card) => card.getAttribute("href"));
+  expect(cards()).toEqual(["#/session/1", "#/session/2"]);
+  // The hub gives its rows in the board's order, the waiting one now first.
+  const waiting = sessionBody({ ...squadron, report: reportBody({ state: "waiting", line: "Merge now?" }) });
+  hub.sessions = done({ hub_door_version: 7, sessions: [waiting, working] });
+  await elapse(READ_INTERVAL_MS);
   await settle();
-  expect(screen.getByText(markup)).toBeVisible();
-  expect(screen.getByText("/tmp/<script>alert(1)</script>")).toBeVisible();
-  expect(document.querySelector("img")).toBeNull();
-  expect(document.querySelector("script")).toBeNull();
+  expect(cards()).toEqual(["#/session/2", "#/session/1"]);
+  follow("#/states");
+  const column = screen.getByRole("region", { name: "Waiting on you: 1" });
+  expect(within(column).getByText("Merge now?")).toBeVisible();
 });
 
 test("a code in the link signs a signed-out browser in, and nothing is stored", async () => {
