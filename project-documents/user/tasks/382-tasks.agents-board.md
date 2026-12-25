@@ -135,26 +135,26 @@ Code facts checked on 20261220 against `main` and the 380 and 381 task files. So
 
 ## 6. The operation `session`: its row, reports and words (D2, D4, API Contracts; effort 3)
 
-- [ ] **6.1 `operations/session_models.py`**
-  - [ ] `SESSION_LIST_LIMIT` (50, D4) and `SHORT_SESSION_ID_CHARS` (8) as named constants; the renderer of section 8 uses the second for the `Session` column
-  - [ ] `SessionRequest` (`session: str`, extra forbidden): a whole session id (`is_session_id`), or 8 or more characters of the same alphabet. Anything else, seven characters included, is `malformed`
-  - [ ] `SessionOutcome` (`shown`, `ended`, `rejected`), `SessionRejection` (`no_such_session`, `ambiguous_session`, `malformed`), `EndedSession` (id, member id, member name, machine, last report time), `SessionQuestion` (API Contracts' fields), `SessionResult` with every key of API Contracts' result table, in that order. `reports` items are `ReportView` without `silent` (a model of their own, built from it); `words` items `SaidRecordView`; `runs` items `MachineRunLine`
-- [ ] **6.2 Finding the session** (`operations/session_view.py`): `session(store, document, config, clock, hub_door_version) -> SessionResult`, one `store.read()` for everything
-  - [ ] 380's row builder in `list_sessions.py` is split so the rows are built from a transaction (`session_rows(transaction, ...)`) and both operations call it; `list_sessions` keeps its one read and its tests pass unchanged
-  - [ ] Find the row among those rows: a whole id matches equal; a short one matches by prefix in Python; two or more short matches are `ambiguous_session`
-  - [ ] Not listed: when the whole id has kept reports, `ended`, with `EndedSession` from the newest report (member name by `get_member_any`, so a removed member's too); otherwise `no_such_session`. A short id never matches an ended session
-- [ ] **6.3 Tests of 6.2** (`tests/operations/test_session_view.py`, on a temporary store seeded through the store functions)
-  - [ ] `shown` gives the same `session` row as `list sessions` for that id; `ended`; `no_such_session`; a short id that fits two running sessions: `ambiguous_session`; seven characters: `malformed` (Test Cases)
-  - [ ] A session whose heartbeat goes stale: `ended`; after another tick: `shown` (Test Case: a laptop sleeps). A removed member's live session: `ended` while its reports are kept; the board half of this Test Case is 380's "a member removed while its session runs is not listed" in `tests/operations/test_list_sessions.py`
-- [ ] **6.4 Reports, words and notices** (`session_view.py`)
-  - [ ] `reports_of_session` and `said_of_reported_conversations` with `SESSION_LIST_LIMIT + 1`, cut to the cap, `*_more` true when the extra row came back
-  - [ ] `notice` is `QUOTED_DATA_NOTICE` when any report line, question or run is shown; `said_notice` is `SAID_NOTICE` when any word is
-- [ ] **6.5 Tests of 6.4** (same file)
-  - [ ] `/clear`: reports naming two conversations, words of both shown (Test Case). More reports than the cap since a `/clear`: the earlier conversation's words still shown (Test Case). A word recorded before the session's row exists, then the first tick, then a hook report of its conversation: shown (Test Case). A conversation named by an ended session's report and then by a new session's: its earlier words on the new session's page (Test Case)
-  - [ ] Only tool reports: reports, `words: []` (Test Case). An expired word: not shown and not counted in `words_more` (Test Case)
-  - [ ] Two sessions of one member in one checkout, each with its own conversation: each result holds only its own reports and words (Success Criterion)
-  - [ ] Exactly 50 reports and words: each `more` false; 51: true (Test Case)
-  - [ ] `notice` and `said_notice` set and unset as 6.4 says
+- [x] **6.1 `operations/session_models.py`**
+  - [x] `SESSION_LIST_LIMIT` (50, D4) and `SHORT_SESSION_ID_CHARS` (8) as named constants; the renderer of section 8 uses the second for the `Session` column
+  - [x] `SessionRequest` (`session: str`, extra forbidden): a whole session id (`is_session_id`), or 8 or more characters of the same alphabet. Anything else, seven characters included, is `malformed`
+  - [x] `SessionOutcome` (`shown`, `ended`, `rejected`), `SessionRejection` (`no_such_session`, `ambiguous_session`, `malformed`), `EndedSession` (id, member id, member name, machine, last report time), `SessionQuestion` (API Contracts' fields), `SessionResult` with every key of API Contracts' result table, in that order. `reports` items are `ReportView` without `silent` (a model of their own, built from it); `words` items `SaidRecordView`; `runs` items `MachineRunLine`
+- [x] **6.2 Finding the session** (`operations/session_view.py`): `session(store, document, config, clock, hub_door_version) -> SessionResult`, one `store.read()` for everything
+  - [x] 380's row builder in `list_sessions.py` is split so the rows are built from a transaction (`session_rows(transaction, ...)`) and both operations call it; `list_sessions` keeps its one read and its tests pass unchanged
+  - [x] Find the row among those rows: a whole id matches equal; a short one matches by prefix in Python; two or more short matches are `ambiguous_session`
+  - [x] Not listed: when the whole id has kept reports, `ended`, with `EndedSession` from the newest report (member name by `get_member_any`, so a removed member's too); otherwise `no_such_session`. A short id never matches an ended session
+- [x] **6.3 Tests of 6.2** (`tests/operations/test_session_view.py`, on a temporary store seeded through the store functions)
+  - [x] `shown` gives the same `session` row as `list sessions` for that id; `ended`; `no_such_session`; a short id that fits two running sessions: `ambiguous_session`; seven characters: `malformed` (Test Cases)
+  - [x] A session whose heartbeat goes stale: `ended`; after another tick: `shown` (Test Case: a laptop sleeps). A removed member's live session: `ended` while its reports are kept; the board half of this Test Case is 380's "a member removed while its session runs is not listed" in `tests/operations/test_list_sessions.py`
+- [x] **6.4 Reports, words and notices** (`session_view.py`)
+  - [x] `reports_of_session` and `said_of_reported_conversations` with `SESSION_LIST_LIMIT + 1`, cut to the cap, `*_more` true when the extra row came back
+  - [x] `notice` is `QUOTED_DATA_NOTICE` when any report line, question or run is shown; `said_notice` is `SAID_NOTICE` when any word is
+- [x] **6.5 Tests of 6.4** (same file)
+  - [x] `/clear`: reports naming two conversations, words of both shown (Test Case). More reports than the cap since a `/clear`: the earlier conversation's words still shown (Test Case). A word recorded before the session's row exists, then the first tick, then a hook report of its conversation: shown (Test Case). A conversation named by an ended session's report and then by a new session's: its earlier words on the new session's page (Test Case)
+  - [x] Only tool reports: reports, `words: []` (Test Case). An expired word: not shown and not counted in `words_more` (Test Case)
+  - [x] Two sessions of one member in one checkout, each with its own conversation: each result holds only its own reports and words (Success Criterion)
+  - [x] Exactly 50 reports and words: each `more` false; 51: true (Test Case)
+  - [x] `notice` and `said_notice` set and unset as 6.4 says
 
 **Commit**: `feat: add the session operation's row, reports and words`
 

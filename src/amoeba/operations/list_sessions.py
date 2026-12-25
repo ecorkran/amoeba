@@ -19,7 +19,7 @@ from amoeba.store.memberships import programs_of
 from amoeba.store.programs import get_member
 from amoeba.store.session_reports import newest_reports
 from amoeba.store.sessions import live_sessions, session_machine_names
-from amoeba.store.store import Store
+from amoeba.store.store import Store, Transaction
 
 
 class SessionRow(SessionEntry):
@@ -57,29 +57,37 @@ def list_sessions(
     """
     now = clock()
     with store.read() as transaction:
-        sessions = live_sessions(transaction, now, config.session_stale_seconds)
-        machines = session_machine_names(transaction)
-        reports = newest_reports(transaction, (each.session_id for each in sessions))
-        rows: list[SessionRow] = []
-        for session in sessions:
-            member = get_member(transaction, session.member_id)
-            if member is None:
-                continue
-            entry = session_entry(
-                session,
-                machines[session.session_id],
-                hub_door_version,
-                reports.get(session.session_id),
-                now=now,
-                silent_seconds=config.session_silent_seconds,
+        rows = session_rows(transaction, config, now, hub_door_version)
+    return SessionsView(hub_door_version=hub_door_version, sessions=rows)
+
+
+def session_rows(
+    transaction: Transaction, config: UserConfig, now: datetime, hub_door_version: int
+) -> tuple[SessionRow, ...]:
+    """The rows of ``list sessions``; ``session`` finds its one among them (382)."""
+    sessions = live_sessions(transaction, now, config.session_stale_seconds)
+    machines = session_machine_names(transaction)
+    reports = newest_reports(transaction, (each.session_id for each in sessions))
+    rows: list[SessionRow] = []
+    for session in sessions:
+        member = get_member(transaction, session.member_id)
+        if member is None:
+            continue
+        entry = session_entry(
+            session,
+            machines[session.session_id],
+            hub_door_version,
+            reports.get(session.session_id),
+            now=now,
+            silent_seconds=config.session_silent_seconds,
+        )
+        rows.append(
+            SessionRow(
+                **entry.model_dump(),
+                session_id=session.session_id,
+                member_id=member.project_id,
+                member_name=member.name,
+                programs=programs_of(transaction, member.project_id),
             )
-            rows.append(
-                SessionRow(
-                    **entry.model_dump(),
-                    session_id=session.session_id,
-                    member_id=member.project_id,
-                    member_name=member.name,
-                    programs=programs_of(transaction, member.project_id),
-                )
-            )
-    return SessionsView(hub_door_version=hub_door_version, sessions=tuple(rows))
+        )
+    return tuple(rows)
