@@ -73,6 +73,7 @@ Code facts checked on 20261220 against `main` and the 380 and 381 task files. So
 
 - [x] **1.2 Migration `021_report_conversation.sql`** (`store/schema/`)
   - [x] `ls src/amoeba/store/schema`: the last file is `020_*`. If `021` is taken, use the next number everywhere the design names it, and update the design
+    - Verified: `ls` ends in `020_session_reports.sql`, `021_report_conversation.sql`; the number was free
   - [x] `ALTER TABLE session_reports ADD COLUMN conversation_id TEXT`, and nothing else. `EXPECTED_SCHEMA_VERSION` 21 (`store/migrations.py`)
   - [x] Pins: any column list of `session_reports` (`tests/store/test_schema_holds_no_mirrored_state.py`, `store/adoption.py` if it names columns) gains it
 - [x] **1.3 Tests**
@@ -80,6 +81,7 @@ Code facts checked on 20261220 against `main` and the 380 and 381 task files. So
   - [x] `tests/hub/test_schema_20_start.py`, modeled on 381's `test_schema_19_start.py`: a hub on a schema-20 store starts, with a backup for 20 under `pre-migration/`
   - [x] `docs/store-contract.md`: the column under "Why each column exists" (which Claude Code conversation a hook's report came from, D1), `021` in the migration list and 21 as the highest; `tests/test_contract_docs.py` passes
   - [x] Success: checks pass
+    - Verified: ruff, pyright (0 errors) and the schema, migration and contract-doc test files, 43 passed
 
 ## 2. The report names its conversation (D1, D8; effort 3)
 
@@ -92,12 +94,15 @@ Code facts checked on 20261220 against `main` and the 380 and 381 task files. So
   - [x] `cli/stand_in_command.py`: `report_turn_end` passes the `Stop` hook input's `session_id` to `start_report_child` the same way
     - Decided: 381 put it in `cli/stand_in_report.py` and it already passes the id, so no code changed; `tests/cli/test_stand_in_report_door.py` now asserts the stored conversation
   - [x] `mcp/session_tools.py` (`report_state`) sends no `conversation`; nothing changes there
+    - Verified: the file is not in the branch's diff
 - [x] **2.3 Tests**
   - [x] `tests/operations/test_report_step.py`: a report with a `conversation` stores it; one without is recorded as before, with none (Test Case); a `conversation` not of its shape is refused and the refusal's text does not hold the value (Test Case)
   - [x] `tests/cli/test_report_turn.py` and `tests/cli/test_stand_in_command.py`: the JSON the fake spawner is given holds the hook input's `session_id`, and the child's request carries it as `conversation` (Technical Requirement: 381's tests of the two hook commands); hook input with no `session_id`, and with one of the wrong shape: the report is sent with `conversation` `None` and the report log has one `no_conversation` line that does not hold the value
+    - Verified: the stand-in half is in `tests/cli/test_stand_in_report_door.py`, which runs the child from the JSON the spawner was given and finds the hook input's id stored
   - [x] Through the door (in-process hub): a hook report with a conversation is stored with it
   - [x] `docs/cli-contract.md` and `docs/mcp-server.md` where they describe `session_report`'s fields: `conversation`, optional
   - [x] Success: checks pass
+    - Verified: ruff, pyright (0 errors) and the report step, hook command and door test files, 90 passed
 
 **Commit**: `feat: record which conversation a hook's report came from`
 
@@ -114,6 +119,7 @@ Code facts checked on 20261220 against `main` and the 380 and 381 task files. So
   - [x] Questions: an older `waiting_on_pm` comes before newer `answered` and `closed` ones; another member's and another machine's are left out
   - [x] `session_machine_id` of a known and an unknown session
   - [x] Success: checks pass
+    - Verified: ruff, pyright (0 errors) and `test_session_page_reads.py` and `test_session_reports.py`, 15 passed
 
 ## 4. One checkout rule (D3; effort 2)
 
@@ -122,6 +128,7 @@ Code facts checked on 20261220 against `main` and the 380 and 381 task files. So
   - [x] `same_checkout(a, b, registered) -> bool`: `checkout_of` gives the same answer for both. The module docstring says 383 and 384 use it
 - [x] **4.2 Tests** (`tests/operations/test_same_checkout.py`, parametrized): a run in a folder below the checkout and a session started in another folder below it (Test Case); two registered checkouts one inside the other, each path belonging to the inner one when in it (Test Case); `/repos/amoeba` and `/repos/amoeba-two` (Test Case); no registered checkout: only the same directory matches (Test Case); a trailing slash and the root `/`
   - [x] Success: checks pass
+    - Verified: ruff, pyright (0 errors) and `test_same_checkout.py`, 20 passed
 
 ## 5. Reported runs, resolved (D3; effort 2)
 
@@ -130,6 +137,7 @@ Code facts checked on 20261220 against `main` and the 380 and 381 task files. So
   - Decided: a relative directory is sent as Squadron gave it, because nothing says what it is relative to; `tests/test_json_unchanged_269.py` has one and stays unchanged
 - [x] **5.3 Tests**: a run whose directory is a symbolic link to a checkout is sent with the target's path (`tests/operations/test_run_gather.py` or its neighbor); `reported_run_lines` on a good document and on one that does not parse; the existing `status` machine tests pass unchanged
   - [x] Success: checks pass
+    - Verified: ruff, pyright (0 errors) and the run-line, run-gather, `status` session and `test_json_unchanged_269.py` files, 32 passed; the last is not in the diff
 
 **Commit**: `feat: add the reads and the checkout rule for a session's page`
 
@@ -173,6 +181,7 @@ Until 6.6, a `shown` result has empty `questions` and `runs` and a null `runs_re
   - [x] 51 answered and closed questions, all newer than one open question: the open one is first in the list and `questions_more` is true (Test Case). Exactly 50 questions: `more` false; 51: true (Test Case)
   - [x] The stored runs report cannot be parsed: `runs_problem` set, the rest shown (Test Case)
   - [x] Success: checks pass
+    - Verified: ruff, pyright (0 errors) and `test_session_view.py` and `test_session_work.py`, 37 passed
 
 **Commit**: `feat: show a checkout's questions and runs in the session operation`
 
@@ -193,6 +202,7 @@ Until 6.6, a `shown` result has empty `questions` and `runs` and a null `runs_re
   - [x] `tests/hub/test_view_routes.py`: 380's walk of refused names refuses every name not in `PAGE_CALLS`, so `session` leaves its refused set and is no longer expected to be `not_served` (Technical Requirement); a signed-in `/view/call/session` answers with the same document as `amoeba session -j`; with an expired word in the store the row is still there afterwards (Technical Requirement); a malformed document is `rejected`, `malformed`
   - [x] `docs/cli-contract.md` (the command, outcomes, exit codes, the result's keys) and `docs/mcp-server.md` (the tool); a new test in `tests/test_contract_docs.py` asserts that every field of `SessionResult` is named in `docs/cli-contract.md`'s `session` section
   - [x] Success: checks pass
+    - Verified: ruff, pyright (0 errors) and the CLI, view-route, parser, tool, served and protocol test files, 266 passed. `tests/wire/test_protocol.py` checks a subset, so it needed no edit
   - Decided: the comparison of the page's reply with `amoeba session -j` is in `tests/hub/test_view_joined.py`, which already has a signed-in page beside the CLI; `test_view_routes.py` compares it with a machine's own call.
 
 **Commit**: `feat: add amoeba session, its tool and its page call`
@@ -207,6 +217,7 @@ Until 6.6, a `shown` result has empty `questions` and `runs` and a null `runs_re
   - [x] `tests/cli/test_list_cli.py`: the `Session` column; `tests/test_json_unchanged_269.py` and the `status` render tests pass unchanged (Technical Requirement)
   - [x] `docs/cli-contract.md`: the order of `list sessions` and its `Session` column
   - [x] Success: checks pass
+    - Verified: ruff, pyright (0 errors) and the `list sessions`, CLI render and `test_json_unchanged_269.py` files, 268 passed
 
 **Commit**: `feat: order list sessions as the board and show each short id`
 
@@ -222,6 +233,7 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
   - Decided: the "Board" link of a session's page leads to the arrangement last shown (`useLastBoard`), held in memory; after a reload of a session's page it leads to the board by program.
   - Decided: at a page-only commit the hub and root tests, which read `page/`, and `tests/browser` are run; the whole suite is run again at sections 12 and 14.
   - [x] Success: checks pass
+    - Verified: in `page/`, lint and typecheck clean, 148 tests passed, build done
 
 **Commit**: `feat: add the page's address and the board's layout`
 
@@ -235,8 +247,10 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
 - [x] **10.3 Fixtures**: `page/fixtures/full.json` gains sessions in all five states across two machines and two programs, one behind, a member in two programs, and a member with two sessions in one checkout
   - Decided: the session behind is `atlas`, with no report, as D7 says such a session usually is; `core` and `notes` are now on the hub's version.
 - [x] **10.4 Tests** (Vitest, `fetch` stubbed): both arrangements from the fixture; a session that turns `waiting` moves to the first column at the next read with no reload, and by program ahead of every card in its group that is not waiting (Success Criterion); working, silent, no report and behind each differ by a word and a mark (Success Criterion); a line and a member name holding markup shown as text
+  - Verified: the move of a session that turns `waiting` is in `page/src/App.test.tsx`; the rest is in `page/src/board/`
   - Changed: 381's `SessionReport` became `board/SessionState` (state words and marks only; the card and the session's page place the line and the age); "No sessions." became the design's "No session is running." in the App and loopback browser tests.
   - [x] Success: checks pass; `tests/test_page_fixtures.py` validates the new bodies
+    - Verified: the page checks of section 9, and `tests/test_page_fixtures.py`, 14 passed
 
 **Commit**: `feat: show the board of sessions`
 
@@ -255,6 +269,7 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
   - Decided: each set has `session: {byId, other}`, `other` being the reply for any id not in `byId`; the `not_served` set is `older-hub`.
   - Decided: a session's page shows its age from the hub's time as the board does; a report or word of another day has its date. A run's directory is not repeated, since the section is the checkout's.
   - [x] Success: checks pass
+    - Verified: the page checks of section 9, and `tests/test_page_fixtures.py`, 14 passed
 
 **Commit**: `feat: show a session's own page`
 
@@ -269,6 +284,7 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
 - [x] **12.2 Load** (`tests/load/test_door_load.py`): each of 380's ten page readers also reads `session` every five seconds, as the page does, for one session with 50 words at `SAID_TEXT_MAX_CHARS` and `SAID_QUESTION_MAX_CHARS`, tied through a report's conversation. Every tick within `MAX_TICK_SECONDS`, every gap within `MAX_GAP_SECONDS`, unchanged (Technical Requirement). CI gates it through the `Tests` step of `.github/workflows/ci.yml`, a bare `uv run pytest` that collects `tests/load`; `tests/test_ci_gates_load.py` pins that step
   - Decided: every five seconds, not every second as first written. The page reads every five, and 380's readers were moved to that in 0.5.3 because reading every second measured the CI runner and not the hub. The design's Technical Requirement says the same
 - [x] Success: `uv run pytest tests/browser` and `uv run pytest tests/load` pass
+  - Verified: `tests/browser` 21 passed; `tests/load` with `tests/test_ci_gates_load.py` 33 passed
 
 **Commit**: `test: drive the board in browsers and hold the tick bounds with session reads`
 
@@ -277,6 +293,7 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
 - [x] **13.1** `docs/hub-setup.md`: the upgrade order says the hub first because an older hub refuses `conversation`, and that a machine upgraded before it shows `failed` report warnings in `status` until the hub is upgraded (D8). "Go back a version" needs no new step: no config key was added
 - [x] **13.2** Confirm `docs/cli-contract.md`, `docs/mcp-server.md` and `docs/store-contract.md` hold what sections 1, 2, 7 and 8 added; `tests/test_contract_docs.py` passes
 - [x] Success: Python checks pass
+  - Verified: ruff and pyright clean; `tests/test_contract_docs.py` passed
 
 **Commit**: `docs: describe the board and the upgrade order for 382`
 
@@ -284,11 +301,16 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
 
 - [x] **14.1 The design's Verification Walkthrough**, steps 1 to 6
   - [x] Run them as written in a throwaway `AMOEBA_HOME`, never the live hub. Step 1's page is read with a short Playwright script against `pnpm dev:fixtures`; steps 2 to 5 read the page with Playwright after `amoeba view --no-open`. Step 4's Claude Code session runs under the pseudo-terminal harness of `tests/live/channels`. Write `not observed` for any step that could not be done. Put the real outputs in the design
+    - Verified: steps 1 to 6 were run on 20261225 and every step did what it says; the outputs are in the design
   - [x] When a step fails, still run those that do not depend on it, fix the cause and run it again
+    - Verified: no step failed; step 4 was run again with a longer prompt, as the line below says
   - [x] Step 6 runs whatever happened before it. Confirm that `cf project list` has no `board-fixture`, no process of the walkthrough is left (`ps`), the one Claude Code project directory of the step-4 session was removed as 381's cleanup rule finds it (by its session id; update step 6 in the design, which removes `~/.claude/projects/*-board-fixture` by a name pattern, to match), and `~/.config/amoeba`, `~/.local/state/amoeba` and `~/.claude/settings.json` were not changed. The walkthrough starts no `sq` run
+    - Verified: after the last run no `board-fixture` in `cf project list`, `~/.claude/projects` or `~/.claude.json`, no process left, and no file of the two Amoeba homes or `~/.claude/settings.json` changed
   - Decided: step 4's prompt is "run sleep 10, then list the files here", because the page's five-second read missed the working state of a shorter turn. Step 6 removes what Claude Code kept with `claude purge` on the fixture's exact path, after the transcript named by the session's id was seen to be in that one directory, and the empty `session-env` folder by the id
 - [x] **14.2 Final validation**
   - [x] `uv run ruff format --check`, `uv run ruff check`, `uv run pyright`, `uv run pytest` (which includes `tests/load`) and `uv run pytest tests/browser` pass; in `page/`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass
+    - Verified: all clean; the whole `pytest` in three parts, 2,630 + 2,179 + 2,990 = 7,799 passed (28 of them `tests/load`), run at the code of `d6f750a8`, after which only a review document was added; `tests/browser` 21 and the page's 148 passed
   - [x] `DOOR_VERSION` is 8 and the `status` document unchanged. Each Success Criterion and Test Case of the design is covered by a test recorded above; add the test in its file if one is missing
+    - Verified: `wire/times.py` holds 8 and is not in the diff; `tests/test_json_unchanged_269.py` passes unedited; each Test Case was matched to a test by name
 
 **Commit**: `docs: complete slice 382, the agents board`
