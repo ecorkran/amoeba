@@ -27,11 +27,12 @@ from amoeba.operations.runs_document import (
     build_runs_document,
 )
 from amoeba.operations.steps.models_session import SessionTickRequest
-from amoeba.store.answers import Settled, settle_answered
+from amoeba.store.answers import Settled, record_resume, settle_answered
 from amoeba.store.models import QuestionKey
 from amoeba.store.questions import insert_question
 from amoeba.store.row_values import encode_timestamp
 from amoeba.store.store import Store
+from amoeba.store.vocabulary import ResumeOutcome
 from amoeba.wire.protocol import SessionIdentity
 from amoeba.wire.times import TICK_TIMES, DoorTimes
 
@@ -80,6 +81,22 @@ def seed_answers(store: Store) -> int:
         assert isinstance(settled, Settled)
         last = settled.answer_seq
     return last
+
+
+def seed_resumed(store: Store, last_seq: int) -> None:
+    """Every seeded answer reached its run, so no resume waits: a claim hands out its
+    resumes first, and these would leave no room for the machine's report."""
+    with store.write() as transaction:
+        for seq in range(1, last_seq + 1):
+            assert record_resume(
+                transaction,
+                seq,
+                ResumeOutcome.RESUMED,
+                detail=None,
+                log=None,
+                at=datetime.now(UTC),
+                claim_id=None,
+            )
 
 
 def client_of(hub: FixtureHub, name: str) -> tuple[ClientFile, Path]:
@@ -248,6 +265,11 @@ SESSION_MEMBERS = 10
 #: tick measured the runner (1.7 to 4.2 s seen).
 TICK_PERIOD_SECONDS = 2.0
 SESSION_LOAD_SECONDS = 20.0
+#: How often each machine reports its runs in that time (slice 383). A real machine's
+#: interval is longer than the whole load, so the case makes each report due again.
+REPORT_PERIOD_SECONDS = 5.0
+#: The fewest reports each machine stores in the load.
+MIN_STORED_REPORTS = 3
 #: Every tick answered within this; no session goes longer than the gap between replies.
 MAX_TICK_SECONDS = 2.0
 MAX_GAP_SECONDS = TICK_PERIOD_SECONDS + MAX_TICK_SECONDS

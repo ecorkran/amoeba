@@ -1,4 +1,4 @@
-"""Page readers for the door load case (slice 380, 12.1; slice 382, 12.2).
+"""Page readers for the door load case (slice 380, 12.1; slice 382, 12.2; slice 383).
 
 A page reader is a browser's traffic without the browser: it signs in with its own
 one-time code over HTTPS, then makes the page's reads every five seconds with its
@@ -7,6 +7,9 @@ lists and one session's page, where a real page makes the lists or the session's
 Reading every second, five times what a page does, asked for more than a CI runner can
 serve beside the ticks: the calls queued, and the slowest one measured the runner's
 speed, not the hub (0.5.0 and 0.5.3's CI).
+
+Beside them, with the same cookie, it reads what needs the PM every second, five times
+as often as a page does (slice 383): one read that takes in both machines' reports.
 """
 
 from __future__ import annotations
@@ -14,8 +17,10 @@ from __future__ import annotations
 import http.client
 import json
 import ssl
+import threading
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, Final
@@ -41,6 +46,8 @@ READ_PERIOD_SECONDS: Final = 5.0
 REQUEST_TIMEOUT_SECONDS: Final = 10
 LIST_PATH: Final = f"{VIEW_CALL_PATH_PREFIX}list"
 SESSION_PATH: Final = f"{VIEW_CALL_PATH_PREFIX}session"
+NEEDS_YOU_PATH: Final = f"{VIEW_CALL_PATH_PREFIX}needs_you"
+NEEDS_YOU_PERIOD_SECONDS: Final = 1.0
 SUBJECTS: Final = ("machines", "sessions")
 #: The number, among the load's sessions, of the one whose page is read.
 READ_SESSION: Final = 0
@@ -113,6 +120,7 @@ class PageReader:
         self._origin = f"https://{hub.address}"
         self._code = code
         self._cookie = ""
+        self._signing_in = threading.Lock()
 
     def _post(
         self, path: str, body: object, headers: dict[str, str]
@@ -132,6 +140,12 @@ class PageReader:
         return connection.getresponse()
 
     def sign_in(self) -> None:
+        """Sign in with the reader's code, once however many of its reads ask."""
+        with self._signing_in:
+            if not self._cookie:
+                self._sign_in()
+
+    def _sign_in(self) -> None:
         reply = self._post(VIEW_SIGN_IN_PATH, {"code": self._code}, {})
         assert reply.status == 200, (reply.status, reply.read())
         cookie = reply.getheader("Set-Cookie")
@@ -170,34 +184,60 @@ class PageReader:
         seconds.append(took)
         return seconds
 
+    def read_needs_you(self) -> list[float]:
+        """What needs the PM, once; the seconds it took. Every report was readable."""
+        took, shown = self._read(NEEDS_YOU_PATH, {})
+        problems = [machine["runs_problem"] for machine in shown["machines"]]
+        assert problems == [None] * len(problems), problems
+        return [took]
 
-def fewest_reads(load_seconds: float, slowest_read_seconds: float) -> int:
+
+def fewest_reads(
+    load_seconds: float,
+    slowest_read_seconds: float,
+    period: float = READ_PERIOD_SECONDS,
+    reads_per_cycle: int = READS_PER_CYCLE,
+) -> int:
     """The fewest reads every reader together makes in ``load_seconds`` when no read is
     slower than ``slowest_read_seconds``. A cycle is every read, and lasts the read
     period or the reads themselves, whichever is longer, so the floor holds on a slow
     machine as long as each read keeps its bound."""
-    cycle = max(READ_PERIOD_SECONDS, READS_PER_CYCLE * slowest_read_seconds)
-    return PAGE_READERS * READS_PER_CYCLE * int(load_seconds // cycle)
+    cycle = max(period, reads_per_cycle * slowest_read_seconds)
+    return PAGE_READERS * reads_per_cycle * int(load_seconds // cycle)
 
 
-def reader_bodies(
-    hub: FixtureHub, codes: list[str], stop_at: float
-) -> list[Callable[[], list[float]]]:
-    """A body for each code: sign in, then make the page's reads every period until
-    ``stop_at``. The body returns the seconds each read took."""
+@dataclass(frozen=True)
+class ReaderBodies:
+    """What the readers' threads run. Each body returns the seconds each read took."""
 
-    def reader(code: str) -> Callable[[], list[float]]:
+    pages: list[Callable[[], list[float]]]
+    needs_you: list[Callable[[], list[float]]]
+
+
+def reader_bodies(hub: FixtureHub, codes: list[str], stop_at: float) -> ReaderBodies:
+    """Two bodies for each code, one browser between them: sign in, then make the reads
+    every period until ``stop_at``."""
+
+    def repeat(
+        page: PageReader, read: Callable[[], list[float]], period: float
+    ) -> Callable[[], list[float]]:
         def run() -> list[float]:
-            page = PageReader(hub, code)
             page.sign_in()
             seconds: list[float] = []
             due = time.monotonic()
             while time.monotonic() < stop_at:
-                seconds.extend(page.read_all())
-                due += READ_PERIOD_SECONDS
+                seconds.extend(read())
+                due += period
                 time.sleep(max(0.0, due - time.monotonic()))
             return seconds
 
         return run
 
-    return [reader(code) for code in codes]
+    readers = [PageReader(hub, code) for code in codes]
+    return ReaderBodies(
+        pages=[repeat(page, page.read_all, READ_PERIOD_SECONDS) for page in readers],
+        needs_you=[
+            repeat(page, page.read_needs_you, NEEDS_YOU_PERIOD_SECONDS)
+            for page in readers
+        ],
+    )

@@ -148,7 +148,9 @@ def test_fifty_ticking_sessions_beside_the_sixteen_clients(tmp_path: Path) -> No
     the sixteen clients run, and beside them the clients that record a user's words
     (slice 271), and ten page readers (slice 380) each signed in with its own code and
     reading, as often as a page does and over HTTPS, both lists and one session's page
-    with the most words of the greatest length it can hold (slice 382).
+    with the most words of the greatest length it can hold (slice 382), and what needs
+    the PM every second, while both machines report runs documents at their size limit
+    every ``REPORT_PERIOD_SECONDS`` (slice 383).
     Every tick is answered within ``MAX_TICK_SECONDS``, no session goes
     ``MAX_GAP_SECONDS`` between replies, every row stays live, and the sixteen clients
     and the recorders keep 260's bound."""

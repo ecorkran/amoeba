@@ -1,7 +1,8 @@
 """Fifty sessions beside the sixteen clients, the recorders and the page readers.
 
 One runner for the two cases of ``test_door_load.py``: the sessions tick (slice 263),
-and the sessions tick and report what they are doing (slice 381). The bounds are the
+and the sessions tick and report what they are doing (slice 381). In both the two
+machines report their runs (slice 383). The bounds are the
 same for both, because no call a session makes may starve its tick.
 """
 
@@ -14,8 +15,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Final
 
-from hub_fixture import FIRST, FixtureHub, two_machine_hub
+from hub_fixture import FIRST, SECOND, FixtureHub, two_machine_hub
 from hub_mcp import set_hub_timings
+from report_hold import let_reports_be_due_in
 
 from amoeba.client.call import call
 from amoeba.operations.steps.models_report import SessionReportRequest
@@ -26,6 +28,7 @@ from load.door_load_support import (
     MAX_CALL_SECONDS,
     MAX_GAP_SECONDS,
     MAX_TICK_SECONDS,
+    MIN_STORED_REPORTS,
     SESSION_LOAD_SECONDS,
     SESSIONS,
     STALE_TICKS,
@@ -38,12 +41,15 @@ from load.door_load_support import (
     load_timings,
     recorder_bodies,
     seed_answers,
+    seed_resumed,
     seed_session_members,
     session_body,
     sixteen_bodies,
     worker,
 )
+from load.machine_reports import machine_report_body
 from load.page_readers import (
+    NEEDS_YOU_PERIOD_SECONDS,
     fewest_reads,
     make_codes,
     reader_bodies,
@@ -80,7 +86,12 @@ class Measured:
     runs: list[SessionRun]
     calls: list[float] = field(default_factory=lambda: list[float]())
     pages: list[float] = field(default_factory=lambda: list[float]())
+    needs_you: list[float] = field(default_factory=lambda: list[float]())
     reports: list[float] = field(default_factory=lambda: list[float]())
+    #: Each machine's own reports of its runs.
+    machine_reports: dict[str, list[float]] = field(
+        default_factory=lambda: {FIRST: [], SECOND: []}
+    )
     live: list[int] = field(default_factory=lambda: list[int]())
     errors: list[BaseException] = field(default_factory=lambda: list[BaseException]())
 
@@ -129,7 +140,11 @@ def _threads(
     work = [
         (body, seen.calls) for body in sixteen_bodies(hub, seqs) + recorder_bodies(hub)
     ]
-    work += [(body, seen.pages) for body in reader_bodies(hub, codes, stop_at)]
+    readers = reader_bodies(hub, codes, stop_at)
+    work += [(body, seen.pages) for body in readers.pages]
+    work += [(body, seen.needs_you) for body in readers.needs_you]
+    for machine, stored in seen.machine_reports.items():
+        work.append((machine_report_body(hub, machine, stop_at), stored))
     for number, run in enumerate(seen.runs):
         ticks = session_body(hub, number, run, stop_at, load.tick_period)
         work.append((ticks, []))
@@ -151,6 +166,7 @@ def hold_the_bounds(tmp_path: Path, load: SessionLoad) -> None:
 
         def seed(store: Store) -> None:
             seqs.append(seed_answers(store))
+            seed_resumed(store, seqs[0])
             seed_session_members(store)
             seed_read_session(store)
 
@@ -159,6 +175,8 @@ def hold_the_bounds(tmp_path: Path, load: SessionLoad) -> None:
         set_hub_timings(hub, **load_timings(load.tick_period))
         seen = Measured(runs=[SessionRun() for _ in range(SESSIONS)])
         codes = make_codes(hub)
+        # The rig holds both off; from here each machine claims its own.
+        let_reports_be_due_in(hub.layout.store_path)
         stop_at = time.monotonic() + SESSION_LOAD_SECONDS
         threads = _threads(hub, load, seqs, codes, stop_at, seen)
         for thread in threads:
@@ -184,7 +202,10 @@ def _check(load: SessionLoad, seen: Measured) -> None:
         f"live rows {min(seen.live)}..{max(seen.live)}; sixteen clients slowest "
         f"{max(seen.calls):.3f}s; {len(seen.pages)} page reads, slowest "
         f"{max(seen.pages):.3f}s; {len(seen.reports)} reports, slowest "
-        f"{max(seen.reports, default=0.0):.3f}s"
+        f"{max(seen.reports, default=0.0):.3f}s; {len(seen.needs_you)} needs_you "
+        f"reads, slowest {max(seen.needs_you):.3f}s; machine reports "
+        f"{ {name: len(took) for name, took in seen.machine_reports.items()} }, "
+        f"slowest {max(max(took) for took in seen.machine_reports.values()):.3f}s"
     )
     assert slowest_tick < MAX_TICK_SECONDS
     assert longest_gap < load.max_gap
@@ -201,3 +222,12 @@ def _check(load: SessionLoad, seen: Measured) -> None:
     assert max(seen.pages) < MAX_CALL_SECONDS
     floor = fewest_reads(SESSION_LOAD_SECONDS - 5, MAX_CALL_SECONDS)
     assert len(seen.pages) >= floor
+    assert max(seen.needs_you) < MAX_CALL_SECONDS
+    floor = fewest_reads(
+        SESSION_LOAD_SECONDS - 5, MAX_CALL_SECONDS, NEEDS_YOU_PERIOD_SECONDS, 1
+    )
+    assert len(seen.needs_you) >= floor
+    # Every report counted here was answered ``stored``.
+    for machine, took in seen.machine_reports.items():
+        assert len(took) >= MIN_STORED_REPORTS, machine
+        assert max(took) < MAX_CALL_SECONDS
