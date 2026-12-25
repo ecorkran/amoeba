@@ -205,6 +205,18 @@ async def call_tool(
         return _error(f"internal error: {error}")
 
 
+def published_tools() -> list[types.Tool]:
+    """Every tool the server offers: one per ``TOOLS`` row, and ``report_state``."""
+    return [
+        types.Tool(
+            name=spec.name.value,
+            description=spec.description,
+            input_schema=input_schema(spec),
+        )
+        for spec in TOOLS
+    ] + [REPORT_STATE_TOOL]
+
+
 def build_server(presence: ToolPresence) -> Server[Any]:
     """The MCP server: one tool per ``TOOLS`` row and ``report_state``, no input
     validation by the SDK, and the ``amoeba://inbox`` resource over ``presence``
@@ -212,17 +224,7 @@ def build_server(presence: ToolPresence) -> Server[Any]:
 
     The published tools, with their schemas, are built once here, not per request.
     """
-    published = types.ListToolsResult(
-        tools=[
-            types.Tool(
-                name=spec.name.value,
-                description=spec.description,
-                input_schema=input_schema(spec),
-            )
-            for spec in TOOLS
-        ]
-        + [REPORT_STATE_TOOL]
-    )
+    published = types.ListToolsResult(tools=published_tools())
 
     async def on_list_tools(
         ctx: ServerRequestContext[Any], params: types.PaginatedRequestParams | None

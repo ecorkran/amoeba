@@ -21,8 +21,8 @@ from user_configs import example_config_text
 
 from amoeba.client.hub_version import HubVersionOutcome, NotJoined
 from amoeba.config.home import config_path, state_layout, store_path
+from amoeba.mcp.server import published_tools
 from amoeba.operations.local_store import open_state_store
-from amoeba.operations.names import OperationName
 from amoeba.operations.runs_document import RunsDocument
 from amoeba.operations.status import StatusResult
 from amoeba.operations.status_machine_models import MachineEntry
@@ -35,7 +35,7 @@ SCRIPT = Path(__file__).parents[1] / "scripts" / "update_live.py"
 NOW = datetime(2026, 11, 15, 12, 0, tzinfo=UTC)
 VERSION = "0.2.8"
 PREVIOUS = "0.2.7"
-ALL_TOOLS = {name.value for name in OperationName}
+ALL_TOOLS = {tool.name for tool in published_tools()}
 
 
 def _load() -> ModuleType:
