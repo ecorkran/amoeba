@@ -9,9 +9,9 @@ Only stdout is parsed: ``sq`` may print a warning on stderr (for example that so
 reference unavailable pipelines), and that is not an error.
 
 Each checkpoint is read through ``poll_run``'s checkpoint model, so ``paused_at`` is the
-text 223 stores, and only ``kind``, ``paused_at`` and ``question`` are kept. A status
-``sq`` newer than this code reports stays a raw string. An expected failure is a
-:class:`RunListProblem` quoting the output head, never an exception.
+text 223 stores, and only ``kind``, ``paused_at``, ``question`` and ``reason`` are kept.
+A status ``sq`` newer than this code reports stays a raw string. An expected failure is
+a :class:`RunListProblem` quoting the output head, never an exception.
 """
 
 from __future__ import annotations
@@ -45,6 +45,8 @@ class ListedCheckpoint:
     #: ``paused_at`` as ``sq runs wait --json`` prints it (the form 223 stores).
     paused_at: str | None
     question: str | None
+    #: Why Squadron says it stopped; ``None`` when the listing gives none.
+    reason: str | None = None
 
 
 @dataclass(frozen=True)
@@ -156,6 +158,7 @@ def _listed(entry: _Entry) -> ListedRun:
                 kind=checkpoint.kind,
                 paused_at=checkpoint.paused_at_text,
                 question=checkpoint.question,
+                reason=checkpoint.reason,
             )
         ),
     )

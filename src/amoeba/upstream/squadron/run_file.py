@@ -1,7 +1,7 @@
-"""The run file reader (slice 223, D2, 228 D10): ``params``, ``execution_mode`` and
-``working_directory``.
+"""The run file reader (slice 223, D2, 228 D10): ``params``, ``execution_mode``,
+``working_directory`` and why an ``awaits_human`` pause stopped (383 D2).
 
-Squadron prints neither field in ``sq runs wait --json``, so this is the one place
+Squadron prints none of these in ``sq runs wait --json``, so this is the one place
 that opens ``~/.config/squadron/runs/<run_id>.json``. It checks ``schema_version``
 first (a file of another version need not have the other fields) and never reads
 ``paused_at`` from the file (the file writes it ``...Z``, the ``wait`` document
@@ -17,7 +17,16 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Final
 
-from pydantic import BaseModel, ConfigDict, StrictInt, StrictStr, ValidationError
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    JsonValue,
+    StrictInt,
+    StrictStr,
+    ValidationError,
+)
+
+from amoeba.upstream.bounded_text import cut_to_bound
 
 #: The run file layout this reader understands.
 SUPPORTED_SCHEMA_VERSION: Final = 5
@@ -42,6 +51,9 @@ class RunFacts:
     #: Where the run was started: written by ``sq`` 0.24.24 on. ``None`` for a file
     #: from before that, which is no error (the ``wrong_checkout`` check is skipped).
     working_directory: Path | None
+    #: What the action that handed the paused run to a person said (a ``BLOCKED``
+    #: line's text), cut to the bound. ``None`` when the file does not say.
+    stopped_because: str | None = None
 
 
 @dataclass(frozen=True)
@@ -67,6 +79,9 @@ class _Body(BaseModel):
     params: dict[StrictStr, StrictStr]
     execution_mode: ExecutionMode
     working_directory: StrictStr | None = None
+    #: Read by ``_stopped_because`` alone, which takes any shape.
+    checkpoint: JsonValue = None
+    completed_steps: JsonValue = None
 
 
 def run_file_exists(runs_dir: Path, run_id: str) -> bool:
@@ -104,7 +119,35 @@ def read_run_facts(runs_dir: Path, run_id: str) -> RunFacts | RunFileProblem:
         working_directory=(
             None if body.working_directory is None else Path(body.working_directory)
         ),
+        stopped_because=_stopped_because(body),
     )
+
+
+def _stopped_because(body: _Body) -> str | None:
+    """The error of the last action that awaits a person, in the step the checkpoint
+    names. A part that is missing or of another shape is an unknown reason (``None``),
+    which the reader is shown as such; it never costs the file's other facts."""
+    stopped_at = _object(body.checkpoint).get("step")
+    if stopped_at is None:
+        return None
+    for step in reversed(_objects(body.completed_steps)):
+        if step.get("step_name") != stopped_at:
+            continue
+        for action in reversed(_objects(step.get("action_results"))):
+            if action.get("awaits_human") is True:
+                error = action.get("error")
+                return cut_to_bound(error) if isinstance(error, str) else None
+        return None
+    return None
+
+
+def _object(value: JsonValue) -> dict[str, JsonValue]:
+    return value if isinstance(value, dict) else {}
+
+
+def _objects(value: JsonValue) -> list[dict[str, JsonValue]]:
+    items = value if isinstance(value, list) else []
+    return [item for item in items if isinstance(item, dict)]
 
 
 def _problems(error: ValidationError) -> str:

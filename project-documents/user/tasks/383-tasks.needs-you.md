@@ -123,17 +123,21 @@ Code facts checked on 20261220 against `main` and the 380, 381 and 382 task file
 
 ## 4. Why a run stopped (D2; effort 3)
 
-- [ ] **4.1 Fixture** (`tests/fixtures/squadron/run_file_awaits_human.json`): one run file made for this test, never copied from an existing run of the PM's: a real `sq` run of a one-step pipeline in a throwaway checkout under a temporary directory, whose agent ends on a `BLOCKED:` line (`-p model=haiku`, as the walkthrough's step 2); copy its run file, then `sq runs prune <run> --yes`. Never write the file by hand
-  - [ ] Replace its paths with `/home/user/...`, the only edit, and check it holds no other path, project name or text from the PM's machine before committing. The folder's README, which says nothing there is edited, names this file as the one exception, with that edit and the Squadron version
-  - [ ] No other file is captured: the copy with the action's `error` removed is built in test code from this one, and `runs_list/list_mixed.json` already holds checkpoints with a `reason`, an `awaits_human` one with `checkpoint` included
+- [x] **4.1 Fixture** (`tests/fixtures/squadron/run_file_awaits_human.json`): one run file made for this test, never copied from an existing run of the PM's: a real `sq` run of a one-step pipeline in a throwaway checkout under a temporary directory, whose agent ends on a `BLOCKED:` line (`-p model=haiku`, as the walkthrough's step 2); copy its run file, then `sq runs prune <run> --yes`. Never write the file by hand
+  - [x] Replace its paths with `/home/user/...`, the only edit, and check it holds no other path, project name or text from the PM's machine before committing. The folder's README, which says nothing there is edited, names this file as the one exception, with that edit and the Squadron version
+  - [x] No other file is captured: the copy with the action's `error` removed is built in test code from this one, and `runs_list/list_mixed.json` already holds checkpoints with a `reason`, an `awaits_human` one with `checkpoint` included
 
   When the run does not end in an `awaits_human` pause, get `sq`'s own error or the run's state, fix the cause and run it again. If it still fails, leave this task and the cases that read the file unchecked, write the error here, and go on with the rest.
-- [ ] **4.2 Reading it**
-  - [ ] `upstream/squadron/run_file.py`: `RunFacts` gains `stopped_because: str | None`: in `completed_steps`, the step `checkpoint.step` names, the `error` of the last entry in its `action_results` with `awaits_human` true, cut by `cut_to_bound`; `None` when any part is missing. The field is optional in the parse, so a file without it still gives today's facts
-  - [ ] `run_list.py`: `ListedCheckpoint` gains `reason`, read from the listing's checkpoint when present
-  - [ ] `runs_document.py`: `OpenRun` gains `stopped_because: str | None = None` (absent in stored documents from before this slice). `run_gather.py` fills it: for `awaits_human` the run file's value, never the listing's `checkpoint`; for any other kind the listing's `reason`
-- [ ] **4.3 Tests**: the captured file gives the action's error; the same file with it taken out in the test gives `None`; a listed `reason` is read from `list_mixed.json`; an unreadable file gives the problem and no `stopped_because`; a stored document from before this slice (no field) validates (Test Cases). `tests/test_json_unchanged_269.py` changes only where `OpenRun` now dumps the field; note it
-  - [ ] Success: checks pass
+  - Note: Squadron pauses on `BLOCKED:` only in an `implement` step, which it refuses without a `branch: { op: enter }` before it, so the captured pipeline has two steps, not one.
+  - Note: The run file also named this machine in `owner.hostname`; that is replaced by `fixture-host`, a second edit the README names.
+- [x] **4.2 Reading it**
+  - [x] `upstream/squadron/run_file.py`: `RunFacts` gains `stopped_because: str | None`: in `completed_steps`, the step `checkpoint.step` names, the `error` of the last entry in its `action_results` with `awaits_human` true, cut by `cut_to_bound`; `None` when any part is missing. The field is optional in the parse, so a file without it still gives today's facts
+  - [x] `run_list.py`: `ListedCheckpoint` gains `reason`, read from the listing's checkpoint when present
+  - [x] `runs_document.py`: `OpenRun` gains `stopped_because: str | None = None` (absent in stored documents from before this slice). `run_gather.py` fills it: for `awaits_human` the run file's value, never the listing's `checkpoint`; for any other kind the listing's `reason`
+  - Note: The part of `run_gather.py` that builds the document is now `run_gather_document.py`, since the file passed 300 lines.
+- [x] **4.3 Tests**: the captured file gives the action's error; the same file with it taken out in the test gives `None`; a listed `reason` is read from `list_mixed.json`; an unreadable file gives the problem and no `stopped_because`; a stored document from before this slice (no field) validates (Test Cases). `tests/test_json_unchanged_269.py` changes only where `OpenRun` now dumps the field; note it
+  - [x] Success: checks pass
+  - Note: `tests/test_json_unchanged_269.py` did not change: no result it pins dumps an `OpenRun`. The gather tests' rig is now `tests/operations/run_gather_rig.py`.
 
 **Commit**: `feat: carry why a paused run stopped in the runs document`
 

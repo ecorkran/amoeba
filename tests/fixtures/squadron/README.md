@@ -9,7 +9,7 @@ dateUpdated: 20261110
 
 Every file is **byte-real `sq` output**, captured 20261110 with `sq --version` =
 `squadron 0.24.25` (a dated observation, not a pin). Nothing is hand-written or
-edited. The tests that read them are `tests/upstream/squadron/test_squadron_fixtures.py`,
+edited, with one exception: `run_file_awaits_human.json` (see "Run file"). The tests that read them are `tests/upstream/squadron/test_squadron_fixtures.py`,
 `tests/upstream/test_run_file.py` and the fake-`sq` tests that replay them.
 
 ## `sq runs wait <id> --timeout 0 --json`
@@ -37,6 +37,14 @@ directory. `run_file_schema5_no_working_directory.json` is the real run file of
 `run-20261105-effort-walkthrough-none-e65efbbe` (the `prompt-only` demo run in the
 listing recording below), copied unedited from before 0.24.24: schema 5 with no such
 key. The two pin both shapes.
+
+`run_file_awaits_human.json` (slice 383, D2) is the one edited file here. It is the run
+file of an `awaits_human` pause, captured 20261225 with `sq` 0.26.2: a pipeline of a
+`branch` step and an `implement` step, run with `-p model=haiku` in a throwaway checkout
+whose one task cannot be done without an API key, so the agent ended on a `BLOCKED:`
+line. The edit: the throwaway directory in `pipeline_path` and `working_directory` is
+`/home/user/needs-fixture`, and `owner.hostname` is `fixture-host`. Nothing else was
+changed.
 
 ## The run lock (slice 223, task 6.0a)
 
