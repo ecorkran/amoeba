@@ -7,19 +7,29 @@ from contextlib import contextmanager
 from datetime import timedelta
 from pathlib import Path
 
+from hub.call_support import machine_with_token
 from store.decision_support import CORE, seed_programs
 from store.question_support import NOW
+from store.seed import insert_question
 from store_open import open_local_store
 from user_configs import user_config
 
+from amoeba.operations.runs_document import (
+    LookupKind,
+    OpenRun,
+    RunLookup,
+    RunsDocument,
+)
 from amoeba.operations.session_models import SessionResult
 from amoeba.operations.session_view import session
-from amoeba.store.models import Session
+from amoeba.store.machine_runs import put_machine_runs
+from amoeba.store.machines import ActingMachine, machine_id_by_name, the_owner
+from amoeba.store.models import QuestionKey, Session
 from amoeba.store.said import NewSaid, record_said
 from amoeba.store.session_reports import add_report
 from amoeba.store.sessions import upsert_session
 from amoeba.store.store import Store
-from amoeba.store.vocabulary import ReportSource, SessionState
+from amoeba.store.vocabulary import QuestionState, ReportSource, SessionState
 from amoeba.wire.times import DOOR_VERSION
 
 CONFIG = user_config()
@@ -113,3 +123,70 @@ def words_on(result: SessionResult) -> list[str]:
 
 def lines_on(result: SessionResult) -> list[str | None]:
     return [line.line for line in result.reports]
+
+
+def ask(
+    store: Store,
+    run_id: str,
+    *,
+    state: QuestionState = QuestionState.WAITING_ON_PM,
+    checkout: str = f"/work/{CORE}",
+    minutes: int = 0,
+) -> QuestionKey:
+    """A question of ``CORE``'s, last changed ``minutes`` after ``NOW``."""
+    key = QuestionKey(run_id, "2026-11-10T11:00:00Z")
+    waits = state is QuestionState.WAITING_ON_PM
+    with store.write() as transaction:
+        insert_question(
+            transaction,
+            run_id=key.run_id,
+            paused_at=key.paused_at,
+            member_id=CORE,
+            question=f"{run_id}?",
+            checkout=checkout,
+            state=state,
+            answering_run_id=None,
+            waiting_reason="answer_limit_reached" if waits else None,
+            claimed_at=NOW,
+            updated_at=NOW + timedelta(minutes=minutes),
+        )
+    return key
+
+
+def open_run(run_id: str, directory: str | None) -> OpenRun:
+    return OpenRun(
+        run_id=run_id,
+        pipeline="p6-implement",
+        status="running",
+        working_directory=directory,
+        checkpoint=None,
+        lookup=RunLookup(kind=LookupKind.PROJECT, project_id=CORE),
+    )
+
+
+def report_runs(store: Store, *runs: OpenRun) -> None:
+    """The acting machine's stored report."""
+    put_runs_text(store, RunsDocument(open_runs=runs).model_dump_json())
+
+
+def put_runs_text(store: Store, document: str) -> None:
+    with store.write() as transaction:
+        put_machine_runs(transaction, document, NOW)
+
+
+def become_beta(store: Store) -> None:
+    """Act as a second machine from here on."""
+    with store.write() as transaction:
+        machine_with_token(transaction, "beta", "b" * 64, NOW)
+        machine_id = machine_id_by_name(transaction, "beta")
+        assert machine_id is not None
+        beta = ActingMachine(machine_id, the_owner(transaction))
+    store.act_as(beta)
+
+
+def runs_on(result: SessionResult) -> list[str]:
+    return [run.run_id for run in result.runs]
+
+
+def questions_on(result: SessionResult) -> list[str]:
+    return [question.run_id for question in result.questions]

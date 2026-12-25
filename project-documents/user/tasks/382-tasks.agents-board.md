@@ -162,16 +162,17 @@ Until 6.6, a `shown` result has empty `questions` and `runs` and a null `runs_re
 
 ## 6B. The questions and runs of its checkout (D3, D4; effort 3)
 
-- [ ] **6.6 Questions and runs** (`session_view.py`, a helper module if the file nears 300 lines), for `shown` only
-  - [ ] `session_machine_id`, the paths of `checkouts_on_machine`; questions from `member_questions_on_machine` filtered by `same_checkout` against the session's directory, then cut as in 6.4, each with its `latest_answer` or nulls
-  - [ ] Runs from `get_machine_runs` through `reported_run_lines`, keeping those whose `directory` is set and in the same checkout, with `runs_reported_at`, or `runs_problem` when the document cannot be read. For `ended` both lists are empty and `runs_reported_at` null
-- [ ] **6.7 Tests of 6.6** (same file)
-  - [ ] Two sessions of one member in one checkout: the same questions and runs
-  - [ ] Two checkouts of one member on one machine: each session has only its own checkout's questions and runs (Test Case). The same checkout path on two machines: each has its own machine's (Test Case)
-  - [ ] A run reported with no directory: on no page, the others still shown (Test Case). A run and a session started by a checkout's linked path (both resolved before they reach the hub, as 5.2 and the tick do): the run is shown (Test Case)
-  - [ ] 51 answered and closed questions, all newer than one open question: the open one is first in the list and `questions_more` is true (Test Case). Exactly 50 questions: `more` false; 51: true (Test Case)
-  - [ ] The stored runs report cannot be parsed: `runs_problem` set, the rest shown (Test Case)
-  - [ ] Success: checks pass
+- [x] **6.6 Questions and runs** (`session_view.py`, a helper module if the file nears 300 lines), for `shown` only
+  - [x] `session_machine_id`, the paths of `checkouts_on_machine`; questions from `member_questions_on_machine` filtered by `same_checkout` against the session's directory, then cut as in 6.4, each with its `latest_answer` or nulls
+  - [x] Runs from `get_machine_runs` through `reported_run_lines`, keeping those whose `directory` is set and in the same checkout, with `runs_reported_at`, or `runs_problem` when the document cannot be read. For `ended` both lists are empty and `runs_reported_at` null
+- [x] **6.7 Tests of 6.6** (same file)
+  - Decided: `tests/operations/test_session_work.py`, beside the helper module `session_work.py`; one file would pass 300 lines.
+  - [x] Two sessions of one member in one checkout: the same questions and runs
+  - [x] Two checkouts of one member on one machine: each session has only its own checkout's questions and runs (Test Case). The same checkout path on two machines: each has its own machine's (Test Case)
+  - [x] A run reported with no directory: on no page, the others still shown (Test Case). A run and a session started by a checkout's linked path (both resolved before they reach the hub, as 5.2 and the tick do): the run is shown (Test Case)
+  - [x] 51 answered and closed questions, all newer than one open question: the open one is first in the list and `questions_more` is true (Test Case). Exactly 50 questions: `more` false; 51: true (Test Case)
+  - [x] The stored runs report cannot be parsed: `runs_problem` set, the rest shown (Test Case)
+  - [x] Success: checks pass
 
 **Commit**: `feat: show a checkout's questions and runs in the session operation`
 

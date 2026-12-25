@@ -1,8 +1,9 @@
 """``session``: one session's own page (slice 382, D2, D4).
 
-The row ``list sessions`` gives, the reports the session made and the user's recorded
-words from its conversations. It only reads, in one transaction, and gives every
-caller the same document: any joined machine may read any session, as with ``said``.
+The row ``list sessions`` gives, the reports the session made, the user's recorded
+words from its conversations, and its checkout's questions and runs. It only reads, in
+one transaction, and gives every caller the same document: any joined machine may read
+any session, as with ``said``.
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from amoeba.operations.session_models import (
     SessionRequest,
     SessionResult,
 )
+from amoeba.operations.session_work import CheckoutWork, checkout_work
 from amoeba.store.programs import get_member_any
 from amoeba.store.said import said_of_reported_conversations
 from amoeba.store.session_reports import reports_of_session
@@ -106,7 +108,8 @@ def _page(
     lines = tuple(map(SessionReportLine.from_report, reports[:SESSION_LIST_LIMIT]))
     said = said_of_reported_conversations(transaction, session_id, now, _READ_LIMIT)
     words = tuple(map(SaidRecordView.from_record, said[:SESSION_LIST_LIMIT]))
-    agents_text = any(report.line is not None for report in lines)
+    work = CheckoutWork() if row is None else checkout_work(transaction, row)
+    has_line = any(report.line is not None for report in lines)
     return SessionResult(
         outcome=SessionOutcome.ENDED if row is None else SessionOutcome.SHOWN,
         hub_door_version=hub_door_version,
@@ -116,7 +119,12 @@ def _page(
         reports_more=len(reports) > SESSION_LIST_LIMIT,
         words=words,
         words_more=len(said) > SESSION_LIST_LIMIT,
-        notice=QUOTED_DATA_NOTICE if agents_text else None,
+        questions=work.questions,
+        questions_more=work.questions_more,
+        runs=work.runs,
+        runs_reported_at=work.runs_reported_at,
+        runs_problem=work.runs_problem,
+        notice=QUOTED_DATA_NOTICE if has_line or work.questions or work.runs else None,
         said_notice=SAID_NOTICE if words else None,
     )
 
