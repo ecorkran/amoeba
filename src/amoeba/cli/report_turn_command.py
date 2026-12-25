@@ -8,10 +8,11 @@ same child with ``start_report_child``.
 
 The report goes to the child in one environment variable, never on the command line,
 which other users of the machine can read. Neither half prints into the session. A
-report that was not recorded is one line in ``<logs>/report/<day>.jsonl``, and one sent
-without its conversation (382, D1) is another, whether or not it was recorded. No line
-holds the report's own, and the exit is 0; a state home that cannot be found or written
-is one stderr line and exit 1. CLI-only: no ``OperationName``, no tool, no ``-j``.
+report that failed or found no session is one line in ``<logs>/report/<day>.jsonl``, and
+one sent without its conversation (382, D1) is another, whether or not it was recorded.
+No line holds the report's own, and the exit is 0; a state home that cannot be found or
+written is one stderr line and exit 1. CLI-only: no ``OperationName``, no tool, no
+``-j``.
 """
 
 from __future__ import annotations

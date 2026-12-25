@@ -16,7 +16,7 @@ from amoeba.cli.render.commands import answer_command
 from amoeba.cli.render.session import QUESTION_WORDS
 from amoeba.operations.session_models import SessionOutcome, SessionRejection
 from amoeba.store.models import QuestionKey
-from amoeba.store.vocabulary import QuestionState
+from amoeba.store.vocabulary import QuestionState, ReportSource, SessionState
 
 PAGE_SOURCE = Path(__file__).parent.parent / "page" / "src"
 CONSTANTS = PAGE_SOURCE / "data" / "constants.ts"
@@ -38,7 +38,9 @@ def _page_enum(name: str) -> dict[str, str]:
     return dict(re.findall(r'(\w+)\s*:\s*"([^"]*)"', _object_body(CONSTANTS, name)))
 
 
-@pytest.mark.parametrize("enum", [SessionOutcome, QuestionState, AnsweredBy])
+@pytest.mark.parametrize(
+    "enum", [SessionState, ReportSource, SessionOutcome, QuestionState, AnsweredBy]
+)
 def test_the_page_has_every_value_the_hub_sends(enum: type[StrEnum]) -> None:
     assert set(_page_enum(enum.__name__).values()) == {member.value for member in enum}
 
