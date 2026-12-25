@@ -11,14 +11,15 @@ and reads files), so the hub never imports it.
 Time: the working directory's ``cf get`` and the listing run at the same time, each with
 its own timeout; then the other run directories' lookups run together
 (``operations.run_lookups``). Only those calls leave the calling thread: the
-``open_runs`` step runs on it, because it holds the store connection.
+``open_runs`` step runs on it, because it holds the store connection. A machine's own
+report (383 D6) looks no working directory up: :func:`gather_report_runs`.
 """
 
 from __future__ import annotations
 
 import time
-from collections.abc import Callable, Generator, Sequence
-from concurrent.futures import ThreadPoolExecutor
+from collections.abc import Callable, Generator, Mapping, Sequence
+from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -30,6 +31,7 @@ from amoeba.operations.here_document import HereCaller, HereNotAProject
 from amoeba.operations.run_gather_document import machine_document
 from amoeba.operations.run_lookups import look_up, lookup_of
 from amoeba.operations.runs_document import (
+    RunLookup,
     RunsDocument,
     listing_problem_document,
 )
@@ -87,23 +89,46 @@ def gather_runs(  # noqa: PLR0913 - the edges the gather reads, each a value
         outcome = own.result()
         here = caller_of(outcome)
         opened = open_runs()
-        listed = listing.result()
-        if isinstance(listed, RunListProblem):
-            problem = listing_problem_document(listed.reason)
-            return MachineGather(here, opened, problem)
-        open_items = [
-            item
-            for item in listed
-            if not item.is_completed and not _is_scratch(item, scratch_dirs)
-        ]
-        found = look_up(
-            _directories(open_items),
-            pool=pool,
+        runs = _runs_from(
+            listing,
+            opened,
+            pool,
             run=run,
+            runs_dir=runs_dir,
+            calls_dir=calls_dir,
+            scratch_dirs=scratch_dirs,
             clock=clock,
             known={directory: lookup_of(outcome)},
         )
-    runs = machine_document(
+    return MachineGather(here, opened, runs)
+
+
+def _runs_from(  # noqa: PLR0913 - the edges the gather reads, each a value
+    listing: Future[list[ListedRun] | RunListProblem],
+    opened: OpenRunsReply,
+    pool: ThreadPoolExecutor,
+    *,
+    run: CfRun,
+    runs_dir: Path,
+    calls_dir: Path,
+    scratch_dirs: Sequence[Path],
+    clock: Callable[[], float],
+    known: Mapping[Path, RunLookup],
+) -> RunsDocument:
+    """The runs document once ``listing`` is read. ``known`` holds the directories
+    already looked up."""
+    listed = listing.result()
+    if isinstance(listed, RunListProblem):
+        return listing_problem_document(listed.reason)
+    open_items = [
+        item
+        for item in listed
+        if not item.is_completed and not _is_scratch(item, scratch_dirs)
+    ]
+    found = look_up(
+        _directories(open_items), pool=pool, run=run, clock=clock, known=known
+    )
+    return machine_document(
         listed,
         open_items,
         found,
@@ -111,7 +136,6 @@ def gather_runs(  # noqa: PLR0913 - the edges the gather reads, each a value
         calls_dir=calls_dir,
         open_run_ids=opened.run_ids,
     )
-    return MachineGather(here, opened, runs)
 
 
 def gather_machine_runs(
@@ -129,6 +153,34 @@ def gather_machine_runs(
         open_runs=open_runs,
         workers=GATHER_WORKERS,
     )
+
+
+def gather_report_runs(
+    deps: Deps, open_runs: Callable[[], OpenRunsReply]
+) -> RunsDocument:
+    """The machine's runs for its own report (383 D6): no working directory's project.
+
+    ``open_runs`` is called on this thread while the listing runs, so the two waits
+    overlap, which the shortest report interval counts on
+    (``tests/operations/test_report_bound.py``).
+
+    Raises:
+        HubUnreachableError, HubRefusedError: ``open_runs`` got no reply or was refused.
+    """
+    with _gather_pool(GATHER_WORKERS) as pool:
+        listing = pool.submit(deps.list_runs)
+        opened = open_runs()
+        return _runs_from(
+            listing,
+            opened,
+            pool,
+            run=deps.cf_run,
+            runs_dir=deps.squadron_runs_dir,
+            calls_dir=deps.calls_log_dir,
+            scratch_dirs=(deps.answering_dir,),
+            clock=time.monotonic,
+            known={},
+        )
 
 
 @contextmanager

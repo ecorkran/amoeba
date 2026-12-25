@@ -1,12 +1,13 @@
 """``work_waiting`` and ``claim_work``: work that belongs to a machine (262 D10).
 
-``work_waiting`` is the flag every done reply carries: four existence checks on records
+``work_waiting`` is the flag every done reply carries: five existence checks on records
 that already exist, stopping at the first hit. ``claim_work`` claims up to
 ``MAX_WORK_PER_CLAIM`` items in one transaction, each behind a compare-and-set, and
 returns them: resumes first, then held questions never started, then the oldest
-starts, then wakes. A row that has had ``MAX_AUTOMATIC_STARTS`` is not handed out:
-a question moves to ``waiting_on_pm`` as ``starts_exhausted`` and an answer is recorded
-``refused``, so no row is started for ever.
+starts, then wakes, then the machine's own report (383 D6). A row that has had
+``MAX_AUTOMATIC_STARTS`` is not handed out: a question moves to ``waiting_on_pm`` as
+``starts_exhausted`` and an answer is recorded ``refused``, so no row is started for
+ever.
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ from amoeba.operations.steps.models_work import (
     ClaimWorkReply,
     ClaimWorkRequest,
     HandlePauseItem,
+    ReportMachineItem,
     ResumeItem,
     WakeItem,
     WorkItem,
@@ -37,6 +39,7 @@ from amoeba.operations.steps.resume import ResumeClaimed, claim_resume
 from amoeba.store import sql_local_work
 from amoeba.store.answers import record_resume
 from amoeba.store.held_questions import mark_start_attempted, settle_held_waiting
+from amoeba.store.machine_runs import claim_report, report_due
 from amoeba.store.machines import acting_machine_id, acting_machine_name
 from amoeba.store.models import QuestionRecord
 from amoeba.store.questions import settle_waiting
@@ -63,7 +66,8 @@ def work_waiting(
     now: datetime,
     door_version: int,
 ) -> bool:
-    """Whether the machine has work waiting: any of D10's four kinds."""
+    """Whether the machine has work waiting: any of D10's four kinds, or
+    a report that is due (383 D6)."""
     if resume_work(transaction, machine_id, now, resume_claim_seconds(config)):
         return True
     wait = float(config.answering_wait_seconds)
@@ -72,10 +76,12 @@ def work_waiting(
     if dead_claim_work(transaction, machine_id, now, pause_claim_seconds(config), wait):
         return True
     limits = wake_limits(config, door_version)
-    return any(
+    if any(
         wake_due(transaction, member, now, limits, WakeScope.ACTING_MACHINE)
         for member in wake_candidates(transaction, machine_id, now)
-    )
+    ):
+        return True
+    return report_due(transaction, machine_id, now, config.machine_report_seconds)
 
 
 def claim_work(context: StepContext, request: ClaimWorkRequest) -> ClaimWorkReply:
@@ -87,6 +93,7 @@ def claim_work(context: StepContext, request: ClaimWorkRequest) -> ClaimWorkRepl
     _claim_resumes(context, config, machine_id, items)
     _claim_pauses(context, config, machine_id, items)
     _claim_wakes(context, config, machine_id, Path(request.logs_dir), items)
+    _claim_report(context, config, machine_id, items)
     return ClaimWorkReply(items=tuple(items))
 
 
@@ -217,3 +224,20 @@ def _claim_wakes(
                 wake_id=wake.wake_id, directory=wake.directory, log_stem=wake.log_stem
             )
         )
+
+
+def _claim_report(
+    context: StepContext, config: UserConfig, machine_id: int, items: list[WorkItem]
+) -> None:
+    """The machine's report, last: with no room it is still due at the next claim."""
+    if not _room(items):
+        return
+    claim_id = uuid4().hex
+    if claim_report(
+        context.transaction,
+        machine_id,
+        claim_id,
+        context.now,
+        config.machine_report_seconds,
+    ):
+        items.append(ReportMachineItem(claim_id=claim_id))

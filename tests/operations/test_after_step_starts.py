@@ -10,6 +10,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
+from report_hold import hold_off_reports
 from store.question_support import (
     MEMBER_ID,
     OTHER_MEMBER_ID,
@@ -51,6 +52,7 @@ CHECKOUT = Path("/work/a")
 def store(tmp_path: Path) -> Iterator[Store]:
     with open_local_store(tmp_path / "amoeba.sqlite3") as opened:
         seed_members(opened)
+        hold_off_reports(opened)
         yield opened
 
 

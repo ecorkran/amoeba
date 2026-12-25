@@ -3,7 +3,7 @@
 The store holds 500 questions, half on each machine, and 500 open requests to members
 with a wakeable checkout on each machine, so every call's work flag reads a full store.
 Sixteen clients, two of them ``claim_work`` callers, hold 260's bound (every call inside
-``MAX_CALL_SECONDS``). On the idle hub each of the sixteen steps is timed once, each
+``MAX_CALL_SECONDS``). On the idle hub each step is timed once, each
 request built from a seeded row of the kind it needs, and the median holds 260's idle
 bound. A step that consumes its row is timed after the steps that read it.
 """
@@ -29,8 +29,10 @@ from store.seed import insert_checkout, mark_wake_wanted
 from amoeba.client.call import call
 from amoeba.client.client_file import ClientFile, load_client_file
 from amoeba.hub.store_open import open_hub_store
+from amoeba.operations.runs_document import runs_to_document
 from amoeba.store.models import QuestionKey
 from amoeba.store.questions import insert_question
+from amoeba.store.row_values import encode_timestamp
 from amoeba.store.store import Store
 from amoeba.store.wakes import WakeLimits, claim_wake
 from amoeba.wire.protocol import STEP_CALLS
@@ -41,6 +43,7 @@ from load.door_load_support import (
     MEDIAN_CALL_SECONDS,
     START_SPREAD_SECONDS,
     THINK_SECONDS,
+    full_runs_document,
 )
 
 SEEDED_QUESTIONS = 500
@@ -52,6 +55,7 @@ COMMAND = "wake-agent --max-seconds 60"
 CLAIMED = QuestionKey("load-claimed", "2026-11-10T08:00:00+00:00")
 SETTLE = QuestionKey("load-settle", "2026-11-10T08:01:00+00:00")
 HELD = QuestionKey("load-held", "2026-11-10T08:02:00+00:00")
+REPORT_CLAIM = "load-report-claim"
 ANSWERED = QuestionKey("load-answered", "2026-11-10T08:03:00+00:00")
 WAKE_ID = "load-wake"
 SEEDED_AT = at(0)
@@ -100,6 +104,12 @@ def _seed_step_rows(store: Store) -> None:
             transaction, claimed_question(SETTLE, member_id=CORE), now=SEEDED_AT
         )
         insert_held_row(transaction, HELD, member_id=CORE, now=SEEDED_AT)
+        # Claimed after every question was recorded, so the report judges them all.
+        transaction.execute(
+            "UPDATE machines SET report_claim_id = ?, report_claimed_at = ? "
+            "WHERE name = ?",
+            (REPORT_CLAIM, encode_timestamp(at(1)), FIRST),
+        )
         claimed = claim_wake(
             transaction,
             LINT,
@@ -189,6 +199,13 @@ def test_sixteen_clients_with_claim_work_callers_each_within_the_bound(
             f"median {statistics.median(seconds):.3f}s"
         )
         assert slowest < MAX_CALL_SECONDS
+
+
+def _finished_runs() -> dict[str, object]:
+    """A report at the document's size limit that closes every seeded question of the
+    first machine: each one's run is listed as finished."""
+    seeded = [_key(FIRST, number).run_id for number in range(SEEDED_QUESTIONS // 2)]
+    return runs_to_document(full_runs_document(seeded))
 
 
 def _step_documents() -> list[tuple[str, object]]:
@@ -324,6 +341,7 @@ def _step_documents() -> list[tuple[str, object]]:
                 },
             },
         ),
+        ("machine_report", {"claim_id": REPORT_CLAIM, "runs": _finished_runs()}),
         ("view_code", {}),
         ("view_sign_out_all", {}),
         (

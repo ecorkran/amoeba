@@ -3,7 +3,8 @@
 Each item is started in a session of its own with its own logs and never waited on: a
 resume as ``amoeba resume-run <answer seq> <claim id>``, a held question or a dead
 claim as ``amoeba handle-pause <run id>`` in its checkout, a wake as
-``amoeba wake-run <wake id>``. ``start_claimed`` never raises and never changes the
+``amoeba wake-run <wake id>``, the machine's report as ``amoeba report-machine
+<claim id>`` (383 D6). ``start_claimed`` never raises and never changes the
 result of the call it follows: a start that fails is logged and recorded where its kind
 records one (a refused resume, a ``start_failed`` wake, a calls-log line for a
 ``handle-pause``), and the claim runs out and is handed out again.
@@ -28,6 +29,7 @@ from amoeba.operations.steps.models import RESUME_RECORD
 from amoeba.operations.steps.models_resume import ResumeRecordRequest
 from amoeba.operations.steps.models_work import (
     HandlePauseItem,
+    ReportMachineItem,
     ResumeItem,
     WakeItem,
     WorkItem,
@@ -43,6 +45,12 @@ logger = logging.getLogger(__name__)
 #: Under ``logs/``: the output of each detached ``resume-run`` and ``handle-pause``.
 RESUME_RUN_LOG_DIRECTORY: Final = "resume-run"
 HANDLE_PAUSE_LOG_DIRECTORY: Final = "handle-pause"
+#: The machine's report: one fixed pair of files, replaced at each start, because it
+#: starts every few minutes (383 D6).
+REPORT_MACHINE_LOG_DIRECTORY: Final = "report-machine"
+REPORT_MACHINE_LOG_STEM: Final = "report-machine"
+#: The ``amoeba`` subcommand, defined once because the CLI imports from the operations.
+REPORT_MACHINE_COMMAND: Final = "report-machine"
 #: The calls-log outcome of a ``handle-pause`` that did not launch.
 START_FAILED_OUTCOME: Final = "start_failed"
 
@@ -80,6 +88,27 @@ def _start_one(steps: Steps, deps: Deps, script: Path, item: WorkItem) -> None:
                     log_stem=item.log_stem,
                 ),
             )
+        case ReportMachineItem():
+            _spawn_report(steps, deps, script, item)
+
+
+def _spawn_report(
+    steps: Steps, deps: Deps, script: Path, item: ReportMachineItem
+) -> None:
+    logs = _logs(deps, REPORT_MACHINE_LOG_DIRECTORY, REPORT_MACHINE_LOG_STEM)
+    try:
+        for log in (logs.stdout, logs.stderr):
+            log.unlink(missing_ok=True)
+    except OSError as error:
+        # Not re-raised: the call this follows has committed. The claim runs out and
+        # the report is due again.
+        _record_failed_start(steps, deps, item, str(error))
+        return
+    started = deps.spawn(
+        [str(script), REPORT_MACHINE_COMMAND, item.claim_id], deps.logs_dir.parent, logs
+    )
+    if isinstance(started, LaunchError):
+        _record_failed_start(steps, deps, item, started.detail)
 
 
 def _spawn_resume(steps: Steps, deps: Deps, script: Path, item: ResumeItem) -> None:
@@ -132,6 +161,8 @@ def _record_failed_start(steps: Steps, deps: Deps, item: WorkItem, detail: str) 
                 ),
                 failed_with=detail,
             )
+        case ReportMachineItem():
+            return  # the claim runs out and the report is due again (383 D6)
 
 
 def _record_refused_resume(steps: Steps, item: ResumeItem, detail: str) -> None:

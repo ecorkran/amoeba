@@ -35,8 +35,17 @@ class WakeItem(StepModel):
     log_stem: str
 
 
+class ReportMachineItem(StepModel):
+    """The machine's report of its Squadron runs, claimed (383 D6): ``amoeba
+    report-machine <claim id>``."""
+
+    kind: Literal["report_machine"] = "report_machine"
+    claim_id: str
+
+
 type WorkItem = Annotated[
-    ResumeItem | HandlePauseItem | WakeItem, Field(discriminator="kind")
+    ResumeItem | HandlePauseItem | WakeItem | ReportMachineItem,
+    Field(discriminator="kind"),
 ]
 
 

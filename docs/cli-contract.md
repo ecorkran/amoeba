@@ -61,8 +61,8 @@ stay snake_case (`handle_pause`, `mark_read`), and so does the `operation` in JS
 `amoeba <command> [options]` and the command's arguments, `<required>` or
 `[optional]`), the description, `Arguments:` when the command takes any, `Options:`
 with `-h, --help` last, and, for `amoeba` and `amoeba hub`, `Commands:`. The internal
-commands `wake-run`, `resume-run`, `stand-in`, `record-said` and `report-turn` are not
-listed there but answer `--help`. A usage error prints the `Usage:` line and exits 2.
+commands `wake-run`, `resume-run`, `report-machine`, `stand-in`, `record-said` and
+`report-turn` are not listed there but answer `--help`. A usage error prints the `Usage:` line and exits 2.
 
 `amoeba --version` (or `-v`) prints the installed `amoeba-ai` version, read from the
 package metadata, and exits 0. On a machine joined to a hub it then asks the hub, once,
@@ -521,6 +521,26 @@ no MCP tool, and it takes no `-j`. Exit codes: 0 when the outcome was `resumed` 
 `not_delivered`, or the claim was no longer the answer's; 1 when it was `refused`; 3 for
 an operational failure (the first poll could not be read, `sq` or the store could not be
 used) with one `error:` line on stderr.
+
+## `amoeba report-machine CLAIM_ID`
+
+Internal (slice 383): the after-step starts it, detached, when this machine's report of
+its Squadron runs is due, so the hub knows what is paused here though nobody runs
+`status`. It is due `machine_report_seconds` after the newer of the last report and the
+last claim, and at a machine's first call. It is not meant for people. It reads what
+`status` reads of the machine's runs (`sq runs list`, each run's directory's project,
+the paused runs' files and the calls log) and sends them in one step. The hub stores
+them, then closes the questions they show are over, as `status` does; a question recorded
+after `CLAIM_ID` was claimed is left alone. When `status` or a later claim came first,
+nothing is stored. When `sq` gives no listing, the hub keeps the last good report and
+records the problem.
+
+It runs no after-step of its own and prints nothing on stdout. Its output goes to one
+fixed pair of files, `<state home>/logs/report-machine/report-machine.{stdout,stderr}.log`,
+removed before each start. A CLI command only: no MCP tool, and it takes no `-j`. Exit
+codes: 0 when the report was stored or came too late; 3 for an operational failure (the
+store could not be used, the hub gave no reply) with one `error:` line on stderr, after
+which the report is due again one interval after its claim.
 
 ## `amoeba record-said`
 
@@ -1514,8 +1534,9 @@ never changes the call's result or exit code, and a failure in it is one log lin
 2. If this machine has work waiting, one claim of up to five items, started detached:
    an answer to resume (`amoeba resume-run <answer seq> <claim id>`), a held question
    whose request ended or a claim that went stale (`amoeba handle-pause <run id>` in the
-   question's checkout, logs under `logs/handle-pause/`), and a due wake
-   (`amoeba wake-run <wake id>`). The rest waits for the next call. A `handle-pause` it
+   question's checkout, logs under `logs/handle-pause/`), a due wake
+   (`amoeba wake-run <wake id>`) and, last, this machine's report when it is due
+   (`amoeba report-machine <claim id>`, slice 383). The rest waits for the next call. A `handle-pause` it
    starts runs the after-step too, so a batch over five drains.
 
 Through the door every done reply says whether the calling machine has work waiting;
@@ -1547,7 +1568,7 @@ check is made on every call, before anything local is read or written.
 | On a joined machine | Result |
 |---|---|
 | `decisions`, `mark-read`, `dismiss`, `retract`, `standing`, `withdraw`, (slice 261) `add`, `rm`, `list`, `status`, `send`, `inbox`, `reply`, `cancel`, `changes`, `report-release`, and (slice 262) `answer` | Run on the hub's store. The text, `-j` JSON and exit codes are the ones the local way gives. Members show by name |
-| `handle-pause`, `wake-run`, `resume-run` (slice 262) | Run on this machine, each store step a door call (below). No local `config.yaml` is read: the hub's settings come with the first step |
+| `handle-pause`, `wake-run`, `resume-run` (slice 262), `report-machine` (slice 383) | Run on this machine, each store step a door call (below). No local `config.yaml` is read: the hub's settings come with the first step |
 | `amoeba-mcp` start | Starts: reads the client file and saved certificate, nothing local, and calls no hub (a hub that is down skips ticks, `mcp-server.md`). A client file that does not load: `ClientFileError`, exit 3 |
 | `amoeba hub ...` | `LocalStoreClosedError` naming the hub, before `hub.yaml` is read or any file is written |
 | `amoeba join`, `amoeba leave` | Run (below) |
@@ -1559,8 +1580,8 @@ to the request and note views in the results of `send`, `reply`, `cancel` and `i
 Neither accepts a call or a reply of another version, so a hub and its machines are
 upgraded together.
 
-**Commands that run here (slice 262).** `handle-pause`, `wake-run` and `resume-run` read
-this machine's run files, repos and scratch, so they run here; each store transaction
+**Commands that run here (slice 262).** `handle-pause`, `wake-run`, `resume-run` and
+`report-machine` read this machine's run files, repos and scratch, so they run here; each store transaction
 they make is one door call (a step). A command decides once, when it starts, whether it
 uses the door (a client file exists) or the local store, and keeps that to its end. If
 the client file goes partway, the next step fails with `ClientFileError` and no local

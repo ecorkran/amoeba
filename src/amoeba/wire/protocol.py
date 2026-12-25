@@ -81,6 +81,7 @@ STEP_CALLS: Final[tuple[str, ...]] = (
     "session_tick",
     "session_end",
     "session_report",
+    "machine_report",
     "said_record",
     "view_code",
     "view_sign_out_all",

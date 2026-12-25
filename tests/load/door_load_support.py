@@ -5,10 +5,11 @@ from __future__ import annotations
 
 import sqlite3
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from itertools import count, islice
 from pathlib import Path
 
 from hub_fixture import FIRST, SECOND, FixtureHub
@@ -19,6 +20,12 @@ from amoeba.answering.values import AnsweringEvidence
 from amoeba.client.call import call
 from amoeba.client.client_file import ClientFile, load_client_file
 from amoeba.operations.here_document import HereCaller
+from amoeba.operations.runs_document import (
+    RUNS_DOCUMENT_MAX_BYTES,
+    CompletedRun,
+    RunsDocument,
+    build_runs_document,
+)
 from amoeba.operations.steps.models_session import SessionTickRequest
 from amoeba.store.answers import Settled, settle_answered
 from amoeba.store.models import QuestionKey
@@ -361,3 +368,18 @@ def live_session_rows(hub: FixtureHub, stale_seconds: float) -> int:
             "SELECT COUNT(*) FROM sessions WHERE heartbeat_at > ?", (oldest,)
         ).fetchone()
     return int(row[0])
+
+
+def full_runs_document(run_ids: Sequence[str]) -> RunsDocument:
+    """A runs document of finished runs at its size limit: ``run_ids`` first, then as
+    many made up ones as fit."""
+    made_up = (f"load-filler-{number:06d}" for number in count())
+    completed = [
+        CompletedRun(run_id=run_id, status="completed")
+        for run_id in (*run_ids, *islice(made_up, RUNS_DOCUMENT_MAX_BYTES // 40))
+    ]
+    document = build_runs_document(
+        paused=(), other_open=(), completed=completed, call_problems=()
+    )
+    assert document.left_out.completed > 0, "the document is not at its limit"
+    return document

@@ -19,6 +19,7 @@ from amoeba.operations.local_store import LAST_RELEASE_THAT_MOVES_STATE
 from amoeba.operations.names import OperationName
 from amoeba.operations.resume_run import RESUME_RUN_COMMAND
 from amoeba.operations.wake_run import WAKE_RUN_COMMAND
+from amoeba.operations.work_start import REPORT_MACHINE_COMMAND
 
 #: Stands for the request file in ``add``'s line; the test writes one.
 REQUEST_FILE = "<request file>"
@@ -49,6 +50,7 @@ OPERATION_ARGUMENTS: dict[OperationName, list[str]] = {
 INTERNAL_LINES = {
     WAKE_RUN_COMMAND: [WAKE_RUN_COMMAND, "wake-1"],
     RESUME_RUN_COMMAND: [RESUME_RUN_COMMAND, "1", "claim-1"],
+    REPORT_MACHINE_COMMAND: [REPORT_MACHINE_COMMAND, "claim-1"],
 }
 
 

@@ -3,7 +3,8 @@
 A step is written in two places only: its handle (name, request, reply, whether it
 writes and needs config) in a ``models_*`` module, listed here, and its function in
 ``dispatch``. No request model holds a field of a date or time type: the hub stamps
-every time with its own clock (D2), and a test walks this table to say so.
+every time with its own clock (D2), and a test walks this table to say so. The runs
+document alone carries times, the calls log's, which are shown and never compared.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from amoeba.operations.steps.models_pause import (
     QUESTION_WAIT,
 )
 from amoeba.operations.steps.models_report import SESSION_REPORT
+from amoeba.operations.steps.models_report_machine import MACHINE_REPORT
 from amoeba.operations.steps.models_resume import (
     RESUME_CLAIM,
     RESUME_READ,
@@ -44,6 +46,7 @@ from amoeba.operations.steps.models_work import CLAIM_WORK
 
 __all__ = [
     "CLAIM_WORK",
+    "MACHINE_REPORT",
     "OPEN_RUNS",
     "WAKE_FINISH",
     "WAKE_READ",
@@ -101,6 +104,7 @@ STEP_MODELS: Final[dict[str, Step[Any, Any]]] = {
         SESSION_TICK,
         SESSION_END,
         SESSION_REPORT,
+        MACHINE_REPORT,
         SAID_RECORD,
         VIEW_CODE,
         VIEW_SIGN_OUT_ALL,

@@ -143,54 +143,58 @@ Code facts checked on 20261220 against `main` and the 380, 381 and 382 task file
 
 ## 5. The gather without a caller (D6; effort 2)
 
-- [ ] **5.1 `gather_report_runs(deps, open_runs) -> RunsDocument`** (`operations/run_gather.py`): no lookup of a caller's project; only the listing is submitted to the pool, and `open_runs` is called on the calling thread at once, while the listing runs (it holds the store connection, as in `gather_runs`); the rest is `gather_runs`' own code (split a shared helper, do not copy it)
-- [ ] **5.2 Tests**
-  - [ ] With fake edges: `open_runs` is called while the listing is still running; a listing problem gives the document holding only it
-  - [ ] `tests/operations/test_report_bound.py`: the longest a report can take, worked out from the constants the child waits on: the longer of the listing's timeout (`RUN_POLL_TIMEOUT_SECONDS`) and the `open_runs` call, which overlap (`CALL_BOUND_SECONDS`); then `RUNS_GATHER_SECONDS` plus `CF_GET_TIMEOUT_SECONDS`, for a lookup started just before the cutoff; then the `machine_report` call (`CALL_BOUND_SECONDS`). Today that is 43 + 90 + 43 = 176, and it must be below `MACHINE_REPORT_SECONDS_MIN`. If a constant has changed so the figure is not 176, write the real figure in D6. If it is not below the minimum, raise the minimum and the starter value just above it (small conflict) and note it here
-  - [ ] Success: checks pass
+- [x] **5.1 `gather_report_runs(deps, open_runs) -> RunsDocument`** (`operations/run_gather.py`): no lookup of a caller's project; only the listing is submitted to the pool, and `open_runs` is called on the calling thread at once, while the listing runs (it holds the store connection, as in `gather_runs`); the rest is `gather_runs`' own code (split a shared helper, do not copy it)
+- [x] **5.2 Tests**
+  - [x] With fake edges: `open_runs` is called while the listing is still running; a listing problem gives the document holding only it
+  - [x] `tests/operations/test_report_bound.py`: the longest a report can take, worked out from the constants the child waits on: the longer of the listing's timeout (`RUN_POLL_TIMEOUT_SECONDS`) and the `open_runs` call, which overlap (`CALL_BOUND_SECONDS`); then `RUNS_GATHER_SECONDS` plus `CF_GET_TIMEOUT_SECONDS`, for a lookup started just before the cutoff; then the `machine_report` call (`CALL_BOUND_SECONDS`). Today that is 43 + 90 + 43 = 176, and it must be below `MACHINE_REPORT_SECONDS_MIN`. If a constant has changed so the figure is not 176, write the real figure in D6. If it is not below the minimum, raise the minimum and the starter value just above it (small conflict) and note it here
+  - [x] Success: checks pass
 
 ## 6. The report as claimed work (D6; effort 3)
 
-- [ ] **6.1 Store** (`store/machine_runs.py`, SQL in `sql_machine_runs.py`)
-  - [ ] `report_due(transaction, machine_id, now, seconds) -> bool`: one read by key; true when the newer of `machine_runs.reported_at` and `machines.report_claimed_at` is `seconds` old or older, or both are null
-  - [ ] `claim_report(transaction, machine_id, claim_id, now, seconds) -> bool`: sets both claim columns only while `report_due(..., seconds)` still holds (compare-and-set)
-  - [ ] `put_machine_runs` also clears `report_claim_id` and `report_problem` of the acting machine, so `status` storing runs supersedes a child (D6). `report_claim_of(transaction, machine_id)` and `record_report_problem(transaction, machine_id, text)` (clears the claim id, keeps the stored runs and their time)
-- [ ] **6.2 Work**: `work_waiting` ends with `report_due(..., config.machine_report_seconds)`. `ReportMachineItem` (`kind: "report_machine"`, `claim_id`) joins `WorkItem`; `claim_work` hands it out after every other kind, when there is room: it calls `claim_report` with a `uuid4().hex` claim id and `config.machine_report_seconds` in the step's one transaction, the one the other claims use, and adds the item only when that wrote
-- [ ] **6.3 Start** (`operations/work_start.py`): both matches over `WorkItem` gain `ReportMachineItem`, or the strict type check fails. `_start_one` spawns `amoeba report-machine <claim id>` detached (`REPORT_MACHINE_COMMAND`, defined here for section 8 to import) with one fixed pair of files under `<logs>/report-machine/` (`REPORT_MACHINE_LOG_DIRECTORY`), each removed before the start. `_record_failed_start` adds nothing to its log line for this kind; the claim runs out (D6)
-- [ ] **6.4 Rigs**: `tests/operations/work_support.py`, `tests/hub/test_session_calls.py` and any other rig whose machine calls and asserts the work flag or the claimed items store a fresh report for their machine and set `machine_report_seconds` to `MACHINE_REPORT_SECONDS_MAX`, so the present assertions hold while a test moves its clock. CLI tests on a machine with no hub that count spawns do the same through their home's config
-- [ ] **6.5 Tests** (`tests/operations/test_work_waiting.py`, `test_claim_work.py`)
-  - [ ] Never reported: due at the first call (Test Case). Reported or claimed less than an interval ago: not due; an interval after the claim with no report: due again (Test Case: the child is killed)
-  - [ ] A due report sets the flag when every other kind is held off; with more than five items waiting the report is handed out by a later claim (Test Case)
-  - [ ] Five sessions of one machine each claiming: one gets the item (Success Criterion)
-  - [ ] `status` storing runs clears the claim
-  - [ ] Success: checks pass
+- [x] **6.1 Store** (`store/machine_runs.py`, SQL in `sql_machine_runs.py`)
+  - [x] `report_due(transaction, machine_id, now, seconds) -> bool`: one read by key; true when the newer of `machine_runs.reported_at` and `machines.report_claimed_at` is `seconds` old or older, or both are null
+  - [x] `claim_report(transaction, machine_id, claim_id, now, seconds) -> bool`: sets both claim columns only while `report_due(..., seconds)` still holds (compare-and-set)
+  - [x] `put_machine_runs` also clears `report_claim_id` and `report_problem` of the acting machine, so `status` storing runs supersedes a child (D6). `report_claim_of(transaction, machine_id)` and `record_report_problem(transaction, machine_id, text)` (clears the claim id, keeps the stored runs and their time)
+- [x] **6.2 Work**: `work_waiting` ends with `report_due(..., config.machine_report_seconds)`. `ReportMachineItem` (`kind: "report_machine"`, `claim_id`) joins `WorkItem`; `claim_work` hands it out after every other kind, when there is room: it calls `claim_report` with a `uuid4().hex` claim id and `config.machine_report_seconds` in the step's one transaction, the one the other claims use, and adds the item only when that wrote
+- [x] **6.3 Start** (`operations/work_start.py`): both matches over `WorkItem` gain `ReportMachineItem`, or the strict type check fails. `_start_one` spawns `amoeba report-machine <claim id>` detached (`REPORT_MACHINE_COMMAND`, defined here for section 8 to import) with one fixed pair of files under `<logs>/report-machine/` (`REPORT_MACHINE_LOG_DIRECTORY`), each removed before the start. `_record_failed_start` adds nothing to its log line for this kind; the claim runs out (D6)
+- [x] **6.4 Rigs**: `tests/operations/work_support.py`, `tests/hub/test_session_calls.py` and any other rig whose machine calls and asserts the work flag or the claimed items store a fresh report for their machine and set `machine_report_seconds` to `MACHINE_REPORT_SECONDS_MAX`, so the present assertions hold while a test moves its clock. CLI tests on a machine with no hub that count spawns do the same through their home's config
+  - Note: The rigs hold the report off with a claim in the far future (`tests/report_hold.py`) instead of a fresh report and the highest interval: it holds for any clock a test uses, and it also ends a claim an earlier command of the test took.
+- [x] **6.5 Tests** (`tests/operations/test_work_waiting.py`, `test_claim_work.py`)
+  - [x] Never reported: due at the first call (Test Case). Reported or claimed less than an interval ago: not due; an interval after the claim with no report: due again (Test Case: the child is killed)
+  - [x] A due report sets the flag when every other kind is held off; with more than five items waiting the report is handed out by a later claim (Test Case)
+  - [x] Five sessions of one machine each claiming: one gets the item (Success Criterion)
+  - [x] `status` storing runs clears the claim
+  - [x] Success: checks pass
+  - Note: The cases are in a file of their own, `tests/operations/test_report_claim.py`.
 
 Sections 5 to 8 commit together at section 8's marker: the item 6.3 starts needs the command of section 8.
 
 ## 7. The step `machine_report` and what it closes (D6, D7; effort 4)
 
-- [ ] **7.1 Fates for both callers** (`operations/question_sweep_scope.py`): `run_fates(rows, runs) -> list[tuple[QuestionRecord, RunFate]]`, the part of `sweep_scope` that gives each row its run's fate. `sweep_scope` calls it; its tests pass unchanged
-- [ ] **7.2 `operations/steps/models_report_machine.py`**: `MachineReportRequest` (`claim_id`, `runs: RunsDocument`), `MachineReportReply` (`outcome`: `stored` or `superseded`), `MACHINE_REPORT = Step("machine_report", ..., writes=True, keeps_result=False, needs_config=True)`
-- [ ] **7.3 `operations/steps/report_machine.py`**, in the step's transaction
-  - [ ] The claim id is not the acting machine's current one: `superseded`, nothing written
-  - [ ] A document holding only `listing_problem`: `record_report_problem`, `stored`
-  - [ ] Otherwise read `report_claimed_at`, then `put_machine_runs`; then that machine's open questions of every member (`sweep_candidates_on_machine`), only those whose `updated_at` is before the claim, through `run_fates` and `judge_in`. `stored`
-- [ ] **7.4 Registration**: `steps/models.py`, `steps/dispatch.py`, `STEP_CALLS` (not `WRITING_STEPS`). Pins: `tests/wire/test_protocol.py` (the step count), `tests/operations/test_step_machinery.py`, and `tests/load/test_door_steps_load.py`, which times the step with a document at `RUNS_DOCUMENT_MAX_BYTES`
-- [ ] **7.5 Tests** (`tests/operations/test_report_machine_step.py`, in-process hub where it calls through the door)
-  - [ ] A question recorded while the runs were being read (after the claim): not closed (Test Case). A question whose run was resumed by hand: closed by the report, with no `status` (Test Case). A run absent from the listing whose run file is present: not closed
-  - [ ] A stale claim id: `superseded` and the stored runs unchanged (Test Case: `status` stores while a child reads). A repeat of a stored report: `superseded`
-  - [ ] A problem document: the last good report and its time stay, `report_problem` is set; the next good report clears it (Test Case)
-  - [ ] A run resumed by hand while its answer waits for a machine that is off: the next report leaves the answer to that machine's first call, which records it `not_delivered` (Test Case, with the existing `resume_work` path)
-  - [ ] Success: checks pass
+- [x] **7.1 Fates for both callers** (`operations/question_sweep_scope.py`): `run_fates(rows, runs) -> list[tuple[QuestionRecord, RunFate]]`, the part of `sweep_scope` that gives each row its run's fate. `sweep_scope` calls it; its tests pass unchanged
+- [x] **7.2 `operations/steps/models_report_machine.py`**: `MachineReportRequest` (`claim_id`, `runs: RunsDocument`), `MachineReportReply` (`outcome`: `stored` or `superseded`), `MACHINE_REPORT = Step("machine_report", ..., writes=True, keeps_result=False, needs_config=True)`
+  - Note: `test_step_machinery.py` lets the runs document alone hold times: they are the calls log's, shown and never compared.
+- [x] **7.3 `operations/steps/report_machine.py`**, in the step's transaction
+  - [x] The claim id is not the acting machine's current one: `superseded`, nothing written
+  - [x] A document holding only `listing_problem`: `record_report_problem`, `stored`
+  - [x] Otherwise read `report_claimed_at`, then `put_machine_runs`; then that machine's open questions of every member (`sweep_candidates_on_machine`), only those whose `updated_at` is before the claim, through `run_fates` and `judge_in`. `stored`
+  - Note: The machine's open questions come from `open_rows_of_machine`, which is every member's; `sweep_candidates_on_machine` needs a list of members.
+- [x] **7.4 Registration**: `steps/models.py`, `steps/dispatch.py`, `STEP_CALLS` (not `WRITING_STEPS`). Pins: `tests/wire/test_protocol.py` (the step count), `tests/operations/test_step_machinery.py`, and `tests/load/test_door_steps_load.py`, which times the step with a document at `RUNS_DOCUMENT_MAX_BYTES`
+- [x] **7.5 Tests** (`tests/operations/test_report_machine_step.py`, in-process hub where it calls through the door)
+  - [x] A question recorded while the runs were being read (after the claim): not closed (Test Case). A question whose run was resumed by hand: closed by the report, with no `status` (Test Case). A run absent from the listing whose run file is present: not closed
+  - [x] A stale claim id: `superseded` and the stored runs unchanged (Test Case: `status` stores while a child reads). A repeat of a stored report: `superseded`
+  - [x] A problem document: the last good report and its time stay, `report_problem` is set; the next good report clears it (Test Case)
+  - [x] A run resumed by hand while its answer waits for a machine that is off: the next report leaves the answer to that machine's first call, which records it `not_delivered` (Test Case, with the existing `resume_work` path)
+  - [x] Success: checks pass
 
 ## 8. `amoeba report-machine` (D6; effort 3)
 
-- [ ] **8.1 `cli/report_machine_command.py`**: `REPORT_MACHINE_COMMAND` (`report-machine`, from 6.3), registered as `record-said` is (`listed=False`, `cli_only=`), in `CLI_ONLY_COMMANDS`, dispatched in `cli/main.py`. Takes the claim id; through `steps_for` (hub or local), `gather_report_runs`, then `MACHINE_REPORT`. Exit 0 for `stored` and `superseded`; operational errors as other internal commands
-- [ ] **8.2 Tests** (`tests/cli/test_report_machine.py`, fake `sq` and fake spawner)
-  - [ ] The after-step on a machine with no report spawns the command once, with the two fixed log paths, an existing pair removed first; a second call within the interval spawns nothing
-  - [ ] On the two-machine fixture: `report-machine` on `beta` stores `beta`'s runs on the hub; `sq` missing: the hub keeps the last report and records the problem (Test Case)
-  - [ ] `docs/cli-contract.md`: `report-machine` as internal, its exit codes and its log files
-  - [ ] Success: checks pass
+- [x] **8.1 `cli/report_machine_command.py`**: `REPORT_MACHINE_COMMAND` (`report-machine`, from 6.3), registered as `record-said` is (`listed=False`, `cli_only=`), in `CLI_ONLY_COMMANDS`, dispatched in `cli/main.py`. Takes the claim id; through `steps_for` (hub or local), `gather_report_runs`, then `MACHINE_REPORT`. Exit 0 for `stored` and `superseded`; operational errors as other internal commands
+- [x] **8.2 Tests** (`tests/cli/test_report_machine.py`, fake `sq` and fake spawner)
+  - [x] The after-step on a machine with no report spawns the command once, with the two fixed log paths, an existing pair removed first; a second call within the interval spawns nothing
+  - [x] On the two-machine fixture: `report-machine` on `beta` stores `beta`'s runs on the hub; `sq` missing: the hub keeps the last report and records the problem (Test Case)
+  - [x] `docs/cli-contract.md`: `report-machine` as internal, its exit codes and its log files
+  - [x] Success: checks pass
 
 **Commit**: `feat: report each machine's runs as claimed work, and close what a report shows is over`
 

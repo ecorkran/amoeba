@@ -22,6 +22,7 @@ from mcp.shared.dispatcher import CallOptions
 from mcp_types.version import LATEST_HANDSHAKE_VERSION
 from operations.status_support import status_deps
 from ps_fakes import fake_ps
+from report_hold import hold_off_reports
 from store.message_support import send_request
 from store.seed import insert_checkout
 from store_open import open_local_store
@@ -126,6 +127,8 @@ def raise_when_called_from(
 
 
 def seed_member(path: Path, member_id: str = MEMBER_ID) -> None:
+    with open_local_store(path) as opened:
+        hold_off_reports(opened)
     with open_local_store(path) as store, store.write() as transaction:
         upsert_program(
             transaction,

@@ -35,6 +35,7 @@ from amoeba.cli.join_command import JOIN_COMMAND, LEAVE_COMMAND, run_join, run_l
 from amoeba.cli.parser import build_parser
 from amoeba.cli.record_said_command import RECORD_SAID_COMMAND, run_record_said
 from amoeba.cli.registration_arguments import check_usage
+from amoeba.cli.report_machine_command import run_report_machine
 from amoeba.cli.report_turn_command import REPORT_TURN_COMMAND, run_report_turn
 from amoeba.cli.resume_command import run_resume_run
 from amoeba.cli.stand_in_command import STAND_IN_COMMAND, run_stand_in
@@ -50,6 +51,7 @@ from amoeba.operations.errors import stderr_text
 from amoeba.operations.names import OperationName
 from amoeba.operations.resume_run import RESUME_RUN_COMMAND
 from amoeba.operations.wake_run import WAKE_RUN_COMMAND, WakeRunError
+from amoeba.operations.work_start import REPORT_MACHINE_COMMAND
 from amoeba.wiring import OPERATIONAL_ERRORS
 
 __all__ = [
@@ -123,6 +125,9 @@ def _run(parser: argparse.ArgumentParser, arguments: argparse.Namespace) -> int:
             return run_resume_run(
                 state_layout(), arguments.answer_seq, arguments.claim_id
             )
+        if getattr(arguments, "cli_only", None) == REPORT_MACHINE_COMMAND:
+            # Started by the after-step with a claim; runs no after-step of its own.
+            return run_report_machine(state_layout(), arguments.claim_id)
         if getattr(arguments, "cli_only", None) == HUB_COMMAND:
             return run_hub(arguments)
         if getattr(arguments, "cli_only", None) == JOIN_COMMAND:

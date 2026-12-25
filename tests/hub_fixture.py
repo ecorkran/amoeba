@@ -37,6 +37,7 @@ from hub_clients import (
 )
 from hub_mcp import McpRun, serve_mcp
 from process_containment import contained_popen
+from report_hold import hold_off_reports_in
 from user_configs import example_config_text
 
 from amoeba.client.client_file import load_client_file
@@ -349,6 +350,8 @@ class FixtureHub:
             home / CLIENT_FILE_NAME, home / PINNED_CERT_FILE_NAME
         ).token
         self.clients[client.name] = client
+        # Its own report is not due, so no test's command starts one behind its back.
+        hold_off_reports_in(self.layout.store_path)
         return client
 
     @contextmanager

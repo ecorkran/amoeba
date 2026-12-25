@@ -132,7 +132,7 @@ def test_a_machine_name_of_64_characters_is_valid() -> None:
 
 def test_the_step_calls_are_the_step_models_names_and_writing_rows() -> None:
     assert set(STEP_CALLS) == set(STEP_MODELS)
-    assert len(STEP_CALLS) == len(set(STEP_CALLS)) == 22
+    assert len(STEP_CALLS) == len(set(STEP_CALLS)) == 23
     assert {
         name for name, step in STEP_MODELS.items() if step.keeps_result
     } == WRITING_STEPS

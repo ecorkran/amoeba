@@ -6,6 +6,7 @@ import sqlite3
 from pathlib import Path
 
 import pytest
+from report_hold import hold_off_reports_in
 from store.question_support import NOW, claimed_question
 from store_open import open_local_store
 
@@ -106,6 +107,7 @@ def test_open_questions_refuse_and_print_the_commands_that_clear_them(
 ) -> None:
     _registered(tmp_path)
     member_id = _member_id()
+    hold_off_reports_in(store_path())
     with open_local_store(store_path()) as store, store.write() as transaction:
         insert_question(
             transaction, claimed_question(KEY, member_id=member_id), now=NOW
