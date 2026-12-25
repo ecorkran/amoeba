@@ -1,6 +1,7 @@
 """What each Claude Code hook event says a session is doing (slice 381, D5).
 
-The ``Stop`` event is not here: the stand-in judges the turn's end and reports it.
+The ``Stop`` event has a function of its own, ``turn_end``: the stand-in judges the
+turn's end and reports it.
 """
 
 from __future__ import annotations
@@ -8,6 +9,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any, Final
 
+from amoeba.operations.stand_in import Judgement, Verdict, handoff_line
 from amoeba.store.vocabulary import SessionState
 
 USER_PROMPT_SUBMIT: Final = "UserPromptSubmit"
@@ -81,3 +83,24 @@ def reported_by(hook_input: HookInput) -> tuple[SessionState, str | None] | None
         return None
     state, line_of = found
     return state, line_of(hook_input)
+
+
+def turn_end(
+    judgement: Judgement | None, message: str | None
+) -> tuple[SessionState, str | None]:
+    """The state and line a turn's end reports. Only a settled judgement counts, and it
+    gives the stand-in's own words without the user's it quotes. Anything else is read
+    from the closing ``message``, ``None`` when that could not be read."""
+    if judgement is not None and judgement.verdict is Verdict.SETTLED:
+        return SessionState.WORKING, _first_line(judgement.text)
+    if message is None:
+        return SessionState.IDLE, None
+    handed_over = handoff_line(message)
+    if handed_over is not None:
+        return SessionState.WAITING, handed_over
+    return SessionState.IDLE, _first_line(message)
+
+
+def _first_line(text: str) -> str | None:
+    """The first line of ``text`` that is not blank."""
+    return next((line.strip() for line in text.splitlines() if line.strip()), None)

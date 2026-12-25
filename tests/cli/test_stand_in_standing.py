@@ -110,10 +110,10 @@ def test_a_decision_resting_on_a_standing_answer_quotes_it_in_full(
 
     assert f"- #1 [all] given {NOW:%Y-%m-%d}: {ruling}" in prompts[0]
     assert judgement is not None
-    assert judgement.text.startswith("Fix F001 and commit.")
-    assert f"standing answer #1, given {NOW:%Y-%m-%d}" in judgement.text
-    assert f'"{ruling}"' in judgement.text
-    assert "`amoeba list standing`" in judgement.text
+    assert judgement.decision.startswith("Fix F001 and commit.")
+    assert f"standing answer #1, given {NOW:%Y-%m-%d}" in judgement.decision
+    assert f'"{ruling}"' in judgement.decision
+    assert "`amoeba list standing`" in judgement.decision
 
 
 def test_a_standing_number_that_matches_no_answer_adds_no_quote(
@@ -129,7 +129,7 @@ def test_a_standing_number_that_matches_no_answer_adds_no_quote(
     judgement = stand_in_command.judge(_hook_input(tmp_path))
 
     assert judgement is not None
-    assert judgement.text == "Run it."
+    assert judgement.decision == "Run it."
 
 
 def _hook_input(tmp_path: Path) -> dict[str, Any]:

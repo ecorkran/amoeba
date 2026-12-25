@@ -246,19 +246,21 @@ Code facts checked on 20261220 against `main` and the 380 task file. Source path
 
 ## 10. The stand-in reports the turn's end (D5; effort 3)
 
-- [ ] **10.1 `operations/stand_in.py`**: `handoff_line(message) -> str | None`, the last line `hands_off`'s pattern matches, beside it
-- [ ] **10.2 `cli/stand_in_command.py`**
-  - [ ] `run_stand_in(*, spawner=start_child, ps_runner=subprocess.run)`. `hook_order` is taken before `judge`; the client process is found before `judge`
-  - [ ] `report_turn_end`: after `judge` returns or raises, and before printing or exiting, it works out the report by D5 (the `Stop` rows and the paragraph on `run_stand_in`) and calls `start_report_child`. It is called outside the stand-in's `try` and its error mapping, and catches every exception itself, logging it to the report log as `report-turn` does, so a report failure never changes the stand-in's output, stderr line or exit code
-  - [ ] `tests/cli/test_stand_in_command.py` and `tests/cli/test_stand_in_said.py` (its `_stop` helper calls `run_stand_in()` bare) pass a fake spawner and a fake `ps` runner everywhere, so no test starts a report child (Technical Requirement). Any other caller the suite finds does the same
-- [ ] **10.3 Tests** (`tests/cli/test_stand_in_command.py`)
-  - [ ] PM asked for nothing, closing question: `waiting` with the question, and no model call (Test Case)
-  - [ ] Settled: `working` with the decision's first line; the stand-in sends back after the session reported `waiting`: the session shows `working` (Test Case)
-  - [ ] `stop_hook_active` with a closing question and no work since the stand-in's decision: `waiting` (Test Case). The model call fails on a closing question: `waiting`, the stderr line and exit code as before (Test Case)
-  - [ ] A closing message whose last line is 5,000 characters: the child starts and the line is 200 characters
-  - [ ] A spawner that raises `OSError`, with and without a writable report log: the stand-in's output, stderr and exit code are those of the same turn with a working spawner
-  - [ ] A prompt's report made while `judge` runs (its `hook_order` later): the stand-in's report is `superseded` and `working` stays (Test Case; in-process hub)
-  - [ ] Success: checks pass
+- [x] **10.1 `operations/stand_in.py`**: `handoff_line(message) -> str | None`, the last line `hands_off`'s pattern matches, beside it
+- [x] **10.2 `cli/stand_in_command.py`**
+  - [x] `run_stand_in(*, spawner=start_child, ps_runner=subprocess.run)`. `hook_order` is taken before `judge`; the client process is found before `judge`
+  - [x] `report_turn_end`: after `judge` returns or raises, and before printing or exiting, it works out the report by D5 (the `Stop` rows and the paragraph on `run_stand_in`) and calls `start_report_child`. It is called outside the stand-in's `try` and its error mapping, and catches every exception itself, logging it to the report log as `report-turn` does, so a report failure never changes the stand-in's output, stderr line or exit code
+  - [x] `tests/cli/test_stand_in_command.py` and `tests/cli/test_stand_in_said.py` (its `_stop` helper calls `run_stand_in()` bare) pass a fake spawner and a fake `ps` runner everywhere, so no test starts a report child (Technical Requirement). Any other caller the suite finds does the same
+  - Decided: reading the hook's input moved to `cli/stand_in_input.py` and `report_turn_end` is in `cli/stand_in_report.py`, so `stand_in_command.py` stays under 300 lines. D5's `Stop` rows are `turn_end` in `cli/turn_events.py`.
+  - Decided: `Judgement` keeps the user's words a decision quotes in a field of their own (`quotes`), so the report's line never holds them (D5: the user's prompt is never in a report). What the stand-in prints and logs is unchanged; `test_stand_in_standing.py` reads `decision` where it read `text`.
+- [x] **10.3 Tests** (`tests/cli/test_stand_in_report.py`, and `test_stand_in_report_door.py` on the in-process hub)
+  - [x] PM asked for nothing, closing question: `waiting` with the question, and no model call (Test Case)
+  - [x] Settled: `working` with the decision's first line; the stand-in sends back after the session reported `waiting`: the session shows `working` (Test Case)
+  - [x] `stop_hook_active` with a closing question and no work since the stand-in's decision: `waiting` (Test Case). The model call fails on a closing question: `waiting`, the stderr line and exit code as before (Test Case)
+  - [x] A closing message whose last line is 5,000 characters: the child starts and the line is 200 characters
+  - [x] A spawner that raises `OSError`, with and without a writable report log: the stand-in's output, stderr and exit code are those of the same turn with a working spawner
+  - [x] A prompt's report made while `judge` runs (its `hook_order` later): the stand-in's report is `superseded` and `working` stays (Test Case; in-process hub)
+  - [x] Success: checks pass
 
 **Commit**: `feat: report the turn's end from the stand-in`
 

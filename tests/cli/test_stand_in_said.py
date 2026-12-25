@@ -14,6 +14,7 @@ from typing import Any
 import pytest
 from cf_fixtures import OUTSIDE_ANY_PROJECT, fake_cf_run
 from hub_fixture import FIRST, two_machine_hub
+from ps_fakes import fake_ps
 from transcript_entries import (
     TEXT,
     dialog_answer,
@@ -26,10 +27,12 @@ from amoeba.cli import stand_in_command
 from amoeba.cli.claude_hooks import STAND_IN_TIMEOUT
 from amoeba.cli.day_log import recent_lines
 from amoeba.cli.record_said_command import run_record_said
+from amoeba.operations.client_process import PS_TIMEOUT_SECONDS
 from amoeba.operations.said_models import SAID_LIST_LIMIT
 from amoeba.operations.stand_in import Judgement, Verdict
 from amoeba.wire.times import TICK_BOUND_SECONDS
 from cli.record_said_support import MARKER, SESSION, FakeClock, records, write_config
+from cli.report_turn_support import SpawnedReports
 
 CHOICE = "Merge now or hold?"
 
@@ -94,7 +97,8 @@ def _stop(
         "last_assistant_message": "Want me to?",
     }
     monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(hook_input)))
-    assert stand_in_command.run_stand_in() == 0
+    code = stand_in_command.run_stand_in(spawner=SpawnedReports(), ps_runner=fake_ps())
+    assert code == 0
     reason = json.loads(capsys.readouterr().out)["reason"]
     (prompt,) = prompts
     return reason, prompt
@@ -255,7 +259,8 @@ def test_records_that_cannot_be_read_are_a_line_and_the_judgement_is_made(
     assert "This rests on" not in reason
 
 
-def test_the_judge_and_both_reads_fit_inside_the_hooks_own_timeout() -> None:
+def test_the_judge_both_reads_and_ps_fit_inside_the_hooks_own_timeout() -> None:
     reads = 2 * TICK_BOUND_SECONDS  # the standing answers and the records
 
-    assert stand_in_command.JUDGE_TIMEOUT_SECONDS + reads < STAND_IN_TIMEOUT
+    judging = stand_in_command.JUDGE_TIMEOUT_SECONDS + reads
+    assert judging + PS_TIMEOUT_SECONDS < STAND_IN_TIMEOUT

@@ -551,7 +551,13 @@ state and, for some events, a line:
 | `Notification`, `permission_prompt` | `waiting` | none |
 | `StopFailure` | `idle` | `The turn ended on an API error` |
 
-Any other event reports nothing. It then starts a detached child (the same command with
+Any other event reports nothing. The turn's end (`Stop`) is reported by `amoeba
+stand-in`, which starts the same child once it has judged the turn: `working` with the
+first line of its decision when it sends the agent back to work; otherwise `waiting`
+with the last line of the closing message that hands something over, or `idle` with the
+message's first line. That report never changes the stand-in's output or exit code.
+
+`report-turn` then starts a detached child (the same command with
 `--send`) and exits, because the hook must not wait for the hub. The child gets the
 report in the environment variable `AMOEBA_REPORT_TURN`, never on its command line. It
 sends the report once, and while the hub knows no such session it tries again after 1,

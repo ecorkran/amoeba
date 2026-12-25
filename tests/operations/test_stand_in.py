@@ -13,6 +13,7 @@ from amoeba.operations.stand_in import (
     Verdict,
     VerdictError,
     build_prompt,
+    handoff_line,
     hands_off,
     instructions,
     read_verdict,
@@ -49,6 +50,24 @@ def test_a_message_that_hands_something_off_is_spotted(message: str) -> None:
 )
 def test_a_report_of_finished_work_is_not_a_handoff(message: str) -> None:
     assert not hands_off(message)
+
+
+@pytest.mark.parametrize(
+    ("message", "line"),
+    [
+        ("Want me to run it?", "Want me to run it?"),
+        ("Which one?\n\n  Or shall I pick?  \nTests pass.", "Or shall I pick?"),
+        ("Done.\nTests pass.", None),
+        # The line alone would match; the message does not.
+        ("Committed.\nNeeds you:\nnothing.", None),
+        ("", None),
+    ],
+)
+def test_the_last_line_that_hands_something_over(
+    message: str, line: str | None
+) -> None:
+    assert handoff_line(message) == line
+    assert hands_off(message) == (line is not None)
 
 
 def test_the_prompt_holds_every_part_and_cuts_a_long_message() -> None:

@@ -127,6 +127,14 @@ class Judgement:
     standing: int | None = None
     #: The number of the record of the user's words it rests on, when one does.
     said: int | None = None
+    #: What the code adds after ``text``: the user's words the decision rests on, each
+    #: quoted with where to read it. Kept apart, so a session's report never holds them.
+    quotes: str = ""
+
+    @property
+    def decision(self) -> str:
+        """What the agent is told: the text and the quotes it rests on."""
+        return self.text + self.quotes
 
 
 class VerdictError(ValueError):
@@ -141,6 +149,17 @@ def reason_for(text: str) -> str:
 def hands_off(message: str) -> bool:
     """Whether a closing message hands anything to the user."""
     return HANDOFF_PATTERN.search(message) is not None
+
+
+def handoff_line(message: str) -> str | None:
+    """The last line of a closing message that hands something to the user, or ``None``
+    when none does. The whole message is matched, as ``hands_off`` does: what a phrase
+    means can depend on the line after it."""
+    matches = list(HANDOFF_PATTERN.finditer(message))
+    if not matches:
+        return None
+    start = message.rfind("\n", 0, matches[-1].start()) + 1
+    return message[start:].partition("\n")[0].strip()
 
 
 def _cut(text: str, bound: int) -> str:
