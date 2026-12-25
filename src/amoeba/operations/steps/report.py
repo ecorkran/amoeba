@@ -78,9 +78,9 @@ def _without_session(
 def _superseded(
     transaction: Transaction, session_id: str, request: SessionReportRequest
 ) -> bool:
-    """Whether a hook's report came after a later hook's (D4), or is a ``waiting``
-    with nothing to add to the one already shown (D5): the notification of a question
-    dialog, whose question must stay."""
+    """Whether a hook's report came after a later hook's (D4), or says less than the
+    ``waiting`` already shown (D5): the notification of a question dialog, whose
+    question must stay, or an ``idle`` after the agent itself said it is waiting."""
     highest = highest_hook_order(transaction, session_id)
     if (
         highest is not None
@@ -88,7 +88,9 @@ def _superseded(
         and request.hook_order <= highest
     ):
         return True
-    if request.state is not SessionState.WAITING or request.line is not None:
-        return False
     newest = newest_reports(transaction, (session_id,)).get(session_id)
-    return newest is not None and newest.state is SessionState.WAITING
+    if newest is None or newest.state is not SessionState.WAITING:
+        return False
+    if request.state is SessionState.IDLE:
+        return newest.source is ReportSource.AGENT
+    return request.state is SessionState.WAITING and request.line is None

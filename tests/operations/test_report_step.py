@@ -225,6 +225,30 @@ def test_a_waiting_with_a_line_replaces_a_waiting(store: Store) -> None:
     assert shown(store) == ("waiting", "Merge?")
 
 
+def test_a_turn_end_that_reads_as_idle_leaves_what_the_agent_waits_for(
+    store: Store,
+) -> None:
+    run_tick(store, client_process=CLIENT)
+    report(store, hook_report("working", order=100))
+    report(store, agent_report("waiting", "Paste the token into .env"))
+
+    assert report(store, hook_report("idle", "Paste it", order=200)) is SUPERSEDED
+
+    assert shown(store) == ("waiting", "Paste the token into .env")
+    assert report(store, hook_report("working", order=300)) is RECORDED
+    assert report(store, hook_report("idle", "Done", order=400)) is RECORDED
+    assert shown(store) == ("idle", "Done")
+
+
+def test_a_turn_end_that_reads_as_idle_ends_a_hooks_waiting(store: Store) -> None:
+    run_tick(store, client_process=CLIENT)
+    report(store, hook_report("waiting", order=100))
+
+    assert report(store, hook_report("idle", "Done", order=200)) is RECORDED
+
+    assert shown(store) == ("idle", "Done")
+
+
 # --- refused documents ------------------------------------------------------------
 
 

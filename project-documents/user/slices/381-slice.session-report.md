@@ -108,7 +108,7 @@ A report row is written once and never changed. A session's state is its newest 
 |---|---|---|
 | `working` | The newest report says so and is within the limit | The next report, or it turns silent |
 | `silent` | The newest report is `working` and older than `session_silent_seconds` | The next report |
-| `waiting` | The newest report says so | The next prompt, dialog answer, turn end or report |
+| `waiting` | The newest report says so | The next prompt, dialog answer, turn end or report; one the agent reported itself is not ended by a hook's `idle` (D5) |
 | `idle` | The newest report says so | The same |
 | no report | The session has never reported | Its first report |
 
@@ -204,6 +204,8 @@ This is accepted: a missed prompt stops the work until someone looks, while a wr
 At `Stop`, only a settled judgement gives `working`. For every other result `run_stand_in` does not use what `judge` returned: it reads the closing message itself, with `closing_message`, and applies `hands_off`, the stand-in's existing pattern. So no model call made, a verdict that it is the PM's, and a failed model call all report the same way, and `judge` does not change. For `waiting` and `idle` the line is the closing message's own, never the model's text; only a settled judgement's `working` carries the first line of the decision the stand-in prints, without the user's words the decision quotes, which are never in a report. A new function beside `hands_off`, `handoff_line`, gives the last line the pattern matches. While the model is being asked, up to 90 seconds, the state stays `working`. A `Stop` whose closing message cannot be read reports `idle` with no line.
 
 `run_stand_in` makes the report in one place, after `judge` has returned or raised and before it prints or exits, so every path reaches it: a decision, no judgement (the agent did no work since the stand-in last sent it back, or the turn reached its limit of decisions, nothing is handed over, or the PM asked for nothing), and an error. The stand-in's output, stderr line and exit code stay what they are today. A report child that does not start is a line in the report log. Hook input that is not JSON reports nothing. `run_stand_in` takes the spawner as a parameter, as `run_record_said` does, and its tests pass a fake.
+
+**The agent's own `waiting` stays.** The step replies `superseded` to a hook's `idle` when the newest report is a `waiting` from the agent. The agent said that it needs the user, and a closing message the pattern misses ("Paste the token into `.env` and tell me when that's done.") does not take that back. It ends at the next prompt or at any other report. A `waiting` a hook reported still ends at the turn's end. Added 20261224 from the code review.
 
 The pattern is broad, so a closing message that says "let me know" shows as waiting though it asks little. That is the safe side: a question is not missed.
 
@@ -502,6 +504,7 @@ Run on 20261224 on macOS with Claude Code 2.1.357, and every step did what it sa
 - A live session that has waited longer than `prune_after_days`: still `waiting`, with its question. Once its row is gone, the report is pruned.
 - A permission prompt left open: `waiting`, with no line. A question dialog left open past the same notification: its question stays.
 - The stand-in sends the agent back after it reported `waiting` itself: `working`.
+- The agent reports `waiting` and its closing message matches no hand-over pattern: `waiting`, with the agent's line, until the next prompt.
 - The hub's address takes connections and never answers: `report-turn` exits without waiting for it.
 - The hub is stopped: the prompt and the turn's end are not held up, and `status` warns of the failed reports once it is back.
 - A dialog answered at once, whose "waiting" child reaches the hub last: the state is `working`.
