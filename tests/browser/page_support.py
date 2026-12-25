@@ -14,6 +14,7 @@ from typing import Final
 
 from hub_fixture import FIRST, SECOND, FixtureHub, safe_path
 from process_containment import contained_popen
+from pydantic import BaseModel
 from store.decision_support import CORE, LINT, NAMES, TOOLS, TRADING, seed_programs
 from store.question_support import NOW
 from store.seed import insert_checkout
@@ -22,8 +23,10 @@ from user_configs import example_config_text
 from amoeba.client.call import call
 from amoeba.client.client_file import load_client_file
 from amoeba.operations.here_document import HereCaller
+from amoeba.operations.steps.models_report import SessionReportRequest
 from amoeba.operations.steps.models_session import SessionTickRequest
 from amoeba.store.store import Store
+from amoeba.store.vocabulary import SessionState
 from amoeba.wire.protocol import SessionIdentity
 from amoeba.wire.times import TICK_TIMES
 
@@ -68,10 +71,6 @@ def _second_machine_checkout(store: Store) -> None:
 def tick(hub: FixtureHub, machine: str) -> None:
     """One ``session_tick`` from ``machine`` for its session, through the door."""
     member, session_id, directory = SESSIONS[machine]
-    home = hub.clients[machine].home
-    cert = home / "pinned-hub-cert.pem"
-    client = load_client_file(home / "client.yaml", cert)
-    identity = SessionIdentity(session_id, member, SESSION_CLIENT, directory)
     request = SessionTickRequest(
         here=HereCaller(project_id=member),
         session_id=session_id,
@@ -82,13 +81,34 @@ def tick(hub: FixtureHub, machine: str) -> None:
         push_confirmed=False,
         client_process=None,
     )
+    _call_door(hub, machine, "session_tick", request)
+
+
+def report(hub: FixtureHub, machine: str, state: SessionState, line: str) -> None:
+    """One ``session_report`` from ``machine`` for its session, through the door."""
+    _, session_id, _ = SESSIONS[machine]
+    request = SessionReportRequest(
+        session_id=session_id,
+        client_process=None,
+        state=state,
+        line=line,
+        hook_order=None,
+        here=None,
+    )
+    _call_door(hub, machine, "session_report", request)
+
+
+def _call_door(hub: FixtureHub, machine: str, step: str, request: BaseModel) -> None:
+    member, session_id, directory = SESSIONS[machine]
+    home = hub.clients[machine].home
+    cert = home / "pinned-hub-cert.pem"
     call(
-        client,
+        load_client_file(home / "client.yaml", cert),
         cert,
-        "session_tick",
+        step,
         request.model_dump(mode="json"),
         TICK_TIMES,
-        identity=identity,
+        identity=SessionIdentity(session_id, member, SESSION_CLIENT, directory),
     )
 
 

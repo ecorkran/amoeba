@@ -268,10 +268,11 @@ Code facts checked on 20261220 against `main` and the 380 task file. Source path
 
 Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`. Commands run in `page/`.
 
-- [ ] **11.1** `page/src/data/`: the `list sessions` schema gains `report` (nullable). `page/src/`: each session row shows a `StateMarker` with its word, the line as text and the age from the hub's time; a silent session reads "silent since HH:MM" (the report's time); none reads "no report". Five states, five markers, none told by color alone. Row order unchanged
-- [ ] **11.2** `page/fixtures/full.json` gains a session in each of the five states; `tests/test_page_fixtures.py` still validates every body into `SessionsView`
-- [ ] **11.3 Tests**: Vitest, each state's marker and words, a line holding markup shown as text; `tests/browser/test_hub_page.py` shows a session's state after a `session_report` through the door (Success Criterion)
-  - [ ] Success: Python checks, `pnpm lint typecheck test build` and `uv run pytest tests/browser` pass
+- [x] **11.1** `page/src/data/`: the `list sessions` schema gains `report` (nullable). `page/src/`: each session row shows a `StateMarker` with its word, the line as text and the age from the hub's time; a silent session reads "silent since HH:MM" (the report's time); none reads "no report". Five states, five markers, none told by color alone. Row order unchanged
+- [x] **11.2** `page/fixtures/full.json` gains a session in each of the five states; `tests/test_page_fixtures.py` still validates every body into `SessionsView`
+- [x] **11.3 Tests**: Vitest, each state's marker and words, a line holding markup shown as text; `tests/browser/test_hub_page.py` shows a session's state after a `session_report` through the door (Success Criterion)
+  - [x] Success: Python checks, `pnpm lint typecheck test build` and `uv run pytest tests/browser` pass
+  - Decided: a silent row shows the report's age beside "since HH:MM", because a clock time alone does not say which day. The design's UI Specifications name the five marks
 
 **Commit**: `feat: show each session's report on the page`
 

@@ -56,3 +56,9 @@ test("full has two machines, one behind, a member in two programs and one in non
   expect(sessions.some((row) => row.programs.length === 2)).toBe(true);
   expect(sessions.some((row) => row.programs.length === 0)).toBe(true);
 });
+
+test("full has a session in each of the five states", () => {
+  const sessions = sessionsViewSchema.parse(resultOf(loadFixture("full").sessions)).sessions;
+  const states = sessions.map(({ report }) => (report?.silent ? "silent" : (report?.state ?? "none")));
+  expect(states.sort()).toEqual(["idle", "none", "silent", "waiting", "working"]);
+});

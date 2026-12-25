@@ -17,6 +17,20 @@ export const RefusalCode = {
 } as const;
 export type RefusalCode = (typeof RefusalCode)[keyof typeof RefusalCode];
 
+/** What a session says it is doing (store/vocabulary.py: SessionState). */
+export const SessionState = {
+  Working: "working",
+  Waiting: "waiting",
+  Idle: "idle",
+} as const;
+export type SessionState = (typeof SessionState)[keyof typeof SessionState];
+
+/** Who wrote a session's report (store/vocabulary.py: ReportSource). */
+export const ReportSource = {
+  Agent: "agent",
+  Hook: "hook",
+} as const;
+
 /** The one operation the page reads, and its two subjects (operations/page_calls.py). */
 export const LIST_OPERATION = "list";
 export const ListSubject = {

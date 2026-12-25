@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { ReportSource, SessionState } from "./constants";
+
 /** A time the hub wrote: ISO-8601 with an offset, kept as a `Date`. */
 const hubTimestamp = z.iso.datetime({ offset: true }).transform((text) => new Date(text));
 
@@ -20,6 +22,16 @@ export const machinesViewSchema = z.object({
   machines: z.array(machineLineSchema),
 });
 
+/** `operations/session_report_view.py: ReportView`. */
+export const reportViewSchema = z.object({
+  state: z.enum(SessionState),
+  line: z.string().nullable(),
+  reported_at: hubTimestamp,
+  source: z.enum(ReportSource),
+  /** A `working` report past the hub's limit; the hub works it out. */
+  silent: z.boolean(),
+});
+
 /** `operations/list_sessions.py: SessionRow`. */
 export const sessionRowSchema = z.object({
   client: z.string(),
@@ -31,6 +43,7 @@ export const sessionRowSchema = z.object({
   client_version: z.string(),
   door_version: z.number().int(),
   behind: z.boolean(),
+  report: reportViewSchema.nullable(),
   session_id: z.string(),
   member_id: z.string(),
   member_name: z.string(),
@@ -64,5 +77,6 @@ export const replyEnvelopeSchema = z.discriminatedUnion("outcome", [
 
 export type MachineLine = z.output<typeof machineLineSchema>;
 export type MachinesView = z.output<typeof machinesViewSchema>;
+export type ReportView = z.output<typeof reportViewSchema>;
 export type SessionRow = z.output<typeof sessionRowSchema>;
 export type SessionsView = z.output<typeof sessionsViewSchema>;

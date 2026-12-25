@@ -323,7 +323,7 @@ Indexes: (`session_id`, `report_id`) for the newest, and (`reported_at`) for the
 
 ### UI Specifications
 
-On 380's first page each session row gains its state, as a `StateMarker` with its word, then the line and the age. A silent session reads "silent since 08:12". One that never reported reads "no report". Five states, five markers, none told apart by color alone. The line is shown as text. Rows keep their order: sorting by state is 382's board.
+On 380's first page each session row gains its state, as a `StateMarker` with its word, then the line and the age. A silent session reads "silent since 08:12". One that never reported reads "no report". Five states, five markers, none told apart by color alone: working ●, waiting ◆ ("waiting on you"), idle ■, silent ◌, no report –. `behind` keeps its ▲. The report is the first line of the row's detail, above the client and the directory. The silent row's time is the browser's own clock, in 24 hours, and its age is shown too, because a clock time alone does not say which day. The line is shown as text. Rows keep their order: sorting by state is 382's board.
 
 The `full` fixture set gains a session in each of the five states.
 

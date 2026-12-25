@@ -35,10 +35,22 @@ export function sessionBody(overrides: Record<string, unknown> = {}): Record<str
     client_version: "0.5.0",
     door_version: 7,
     behind: false,
+    report: null,
     session_id: "session-1",
     member_id: "member-1",
     member_name: "amoeba",
     programs: ["manta"],
+    ...overrides,
+  };
+}
+
+export function reportBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    state: "working",
+    line: "Reading the plan",
+    reported_at: "2026-12-21T11:48:00+00:00",
+    source: "agent",
+    silent: false,
     ...overrides,
   };
 }

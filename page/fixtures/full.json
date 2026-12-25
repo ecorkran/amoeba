@@ -62,7 +62,13 @@
             "client_version": "0.5.0",
             "door_version": 7,
             "behind": false,
-            "report": null,
+            "report": {
+              "state": "waiting",
+              "line": "Merge now, or hold it for the release?",
+              "reported_at": "2026-12-21T11:56:00+00:00",
+              "source": "hook",
+              "silent": false
+            },
             "session_id": "session-1",
             "member_id": "member-amoeba",
             "member_name": "amoeba",
@@ -80,7 +86,13 @@
             "client_version": "0.5.0",
             "door_version": 7,
             "behind": false,
-            "report": null,
+            "report": {
+              "state": "working",
+              "line": "Reviewing the pipeline's retry limit",
+              "reported_at": "2026-12-21T11:48:00+00:00",
+              "source": "agent",
+              "silent": false
+            },
             "session_id": "session-2",
             "member_id": "member-squadron",
             "member_name": "squadron",
@@ -99,7 +111,13 @@
             "client_version": "0.4.0",
             "door_version": 6,
             "behind": true,
-            "report": null,
+            "report": {
+              "state": "working",
+              "line": "Rebuilding the index",
+              "reported_at": "2026-12-21T09:55:00+00:00",
+              "source": "agent",
+              "silent": true
+            },
             "session_id": "session-3",
             "member_id": "member-core",
             "member_name": "core",
@@ -117,11 +135,35 @@
             "client_version": "0.4.0",
             "door_version": 6,
             "behind": true,
-            "report": null,
+            "report": {
+              "state": "idle",
+              "line": "The notes are filed.",
+              "reported_at": "2026-12-21T11:58:00+00:00",
+              "source": "hook",
+              "silent": false
+            },
             "session_id": "session-4",
             "member_id": "member-notes",
             "member_name": "notes",
             "programs": []
+          },
+          {
+            "client": "codex",
+            "directory": "/home/manta/repos/atlas",
+            "started_at": "2026-12-21T11:59:30+00:00",
+            "heartbeat_at": "2026-12-21T11:59:56+00:00",
+            "push_confirmed_at": null,
+            "machine": "desktop",
+            "client_version": "0.5.0",
+            "door_version": 7,
+            "behind": false,
+            "report": null,
+            "session_id": "session-5",
+            "member_id": "member-atlas",
+            "member_name": "atlas",
+            "programs": [
+              "manta"
+            ]
           }
         ]
       }

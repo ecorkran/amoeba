@@ -12,12 +12,14 @@ from typing import Any, cast
 from hub_fixture import FIRST, SECOND, FixtureHub
 from playwright.sync_api import BrowserContext, Page, Playwright, Request, expect
 
+from amoeba.store.vocabulary import SessionState
 from browser.conftest import ContextMaker
 from browser.page_support import (
     MEMBER_NAME_OF,
     PROGRAM_OF,
     assert_no_secret,
     code_of,
+    report,
     view_link,
 )
 
@@ -86,6 +88,31 @@ def test_the_link_signs_in_and_both_lists_show(
     expect_both_lists(page)
     assert "#code=" not in page.url, "the code stays in the address bar"
     assert_no_secret(seeded_hub, code_of(link), cookie_value(context))
+
+
+def test_a_session_shows_what_it_last_reported(
+    seeded_hub: FixtureHub, make_context: ContextMaker
+) -> None:
+    line = "Merge <b>now</b>, or hold it?"
+    report(seeded_hub, FIRST, SessionState.WORKING, "Reading the plan")
+    link = view_link(seeded_hub, FIRST)
+    page = open_link(make_context(), link)
+    expect_signed_in(page)
+    first = page.get_by_role("region", name=PROGRAM_OF[FIRST], exact=True)
+    second = page.get_by_role("region", name=PROGRAM_OF[SECOND], exact=True)
+
+    expect(first.get_by_text("working", exact=True)).to_be_visible()
+    expect(first.get_by_text("Reading the plan", exact=True)).to_be_visible()
+    expect(second.get_by_text("no report", exact=True)).to_be_visible()
+
+    report(seeded_hub, FIRST, SessionState.WAITING, line)
+
+    # The page's next read shows it, with no reload.
+    expect(first.get_by_text("waiting on you", exact=True)).to_be_visible(
+        timeout=(POLL_SECONDS + 5) * 1000
+    )
+    expect(first.get_by_text(line, exact=True)).to_be_visible()
+    expect(first.get_by_text("Reading the plan")).to_have_count(0)
 
 
 def test_a_used_link_is_refused_in_a_new_context_and_harmless_in_the_signed_in_one(
