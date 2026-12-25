@@ -69,6 +69,7 @@ def test_the_operation_names_are_the_ones_the_contract_lists() -> None:
         "standing",
         "withdraw",
         "said",
+        "session",
     }
 
 
@@ -139,6 +140,7 @@ def test_every_command_takes_json_after_its_name() -> None:
         "standing": ["standing", "--text", "t"],
         "withdraw": ["withdraw", "1", "--reason", "x"],
         "said": ["said"],
+        "session": ["session", "an-id"],
     }
 
     assert set(minimal) == {name.cli_name for name in OperationName}

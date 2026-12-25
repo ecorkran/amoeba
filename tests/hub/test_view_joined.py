@@ -33,6 +33,8 @@ FINGERPRINT = re.compile(r"^certificate: +SHA-256 (\S+)$", re.MULTILINE)
 GOOD_UNTIL = re.compile(r"^good until: +\d\d:\d\d, for one browser$", re.MULTILINE)
 MACHINES = {"subject": "machines"}
 SESSIONS = {"subject": "sessions"}
+CORE_SESSION = "c" * 32
+LINT_SESSION = "d" * 32
 
 
 @pytest.fixture
@@ -45,7 +47,7 @@ def _seed_sessions(store: Store) -> None:
     seed_programs(store)
     now = datetime.now(UTC)
     with store.write() as transaction:
-        for session_id, member in (("s-core", CORE), ("s-lint", LINT)):
+        for session_id, member in ((CORE_SESSION, CORE), (LINT_SESSION, LINT)):
             upsert_session(
                 transaction,
                 Session(
@@ -83,9 +85,9 @@ def _post(
         connection.close()
 
 
-def _cli(client: ClientHome, subject: str) -> dict[str, Any]:
-    """``amoeba list <subject> -j`` as the result document."""
-    done = client.run("list", subject, "-j")
+def _cli(client: ClientHome, *words: str) -> dict[str, Any]:
+    """``amoeba <words> -j`` as the result document."""
+    done = client.run(*words, "-j")
     assert done.code == EXIT_OK, done.err
     return cast("dict[str, Any]", done.json)
 
@@ -101,10 +103,10 @@ def _sign_in(hub: FixtureHub, printed: str) -> tuple[str, str]:
 
 
 def _read(
-    hub: FixtureHub, address: str, cookie: str, document: object
+    hub: FixtureHub, address: str, cookie: str, document: object, name: str = "list"
 ) -> dict[str, Any]:
     status, _, reply = _post(
-        hub, address, "/view/call/list", {"document": document}, cookie
+        hub, address, f"/view/call/{name}", {"document": document}, cookie
     )
     assert status == 200, reply
     return dict(reply["result"])
@@ -127,14 +129,22 @@ def test_the_printed_link_signs_in_and_the_page_reads_what_the_cli_reads(
     assert shown is not None and shown.group(1) == fingerprint_pairs(pinned)
     address, cookie = _sign_in(hub, done.out)
 
-    cli_sessions = _cli(alpha, "sessions")
+    cli_sessions = _cli(alpha, "list", "sessions")
     sessions = _read(hub, address, cookie, SESSIONS)
     assert sessions == cli_sessions
-    assert {row["session_id"] for row in sessions["sessions"]} == {"s-core", "s-lint"}
+    assert {row["session_id"] for row in sessions["sessions"]} == {
+        CORE_SESSION,
+        LINT_SESSION,
+    }
+
+    cli_session = _cli(alpha, "session", CORE_SESSION)
+    assert cli_session["outcome"] == "shown"
+    asked = {"session": CORE_SESSION}
+    assert _read(hub, address, cookie, asked, "session") == cli_session
 
     # The CLI's own call stamps alpha's last call, so it goes first: the page's read
     # writes nothing and shows that same stamp.
-    cli = _cli(alpha, "machines")
+    cli = _cli(alpha, "list", "machines")
     machines = _read(hub, address, cookie, MACHINES)
     assert [row["calling"] for row in cli["machines"]].count(True) == 1
     assert not any(row["calling"] for row in machines["machines"])

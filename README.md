@@ -82,7 +82,7 @@ Joining machines, backups, going back a version, moving the hub and what to chec
 
 ## What each session is doing
 
-`amoeba status`, `amoeba list sessions` and the browser page show each live session's state, with one line and its age: `working`, `waiting on you`, `idle`, `silent` (it said `working` longer than `session_silent_seconds` ago, an hour in the starter config) or `no report`. In Claude Code the hooks report it at each turn's start and end, around a question dialog and at a permission prompt. An agent on any client reports with the MCP tool `report_state`, when it starts a piece of work and before it ends a turn that needs you.
+`amoeba status`, `amoeba list sessions` and the browser page show each live session's state, with one line and its age: `working`, `waiting on you`, `idle`, `silent` (it said `working` longer than `session_silent_seconds` ago, an hour in the starter config) or `no report`. In Claude Code the hooks report it at each turn's start and end, around a question dialog and at a permission prompt. An agent on any client reports with the MCP tool `report_state`, when it starts a piece of work and before it ends a turn that needs you. `amoeba session ID` shows one session: its reports, what you typed in it, and its checkout's questions and runs.
 
 ## The browser page
 

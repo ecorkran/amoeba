@@ -22,6 +22,7 @@ from amoeba.cli.render.registry import (
 )
 from amoeba.cli.render.releases import render_changes, render_report_release
 from amoeba.cli.render.said import render_said
+from amoeba.cli.render.session import render_session
 from amoeba.cli.render.sessions import render_sessions
 from amoeba.cli.render.simple import (
     render_answer,
@@ -56,6 +57,7 @@ from amoeba.operations.message_results import (
 from amoeba.operations.report_release_models import ReportReleaseResult
 from amoeba.operations.retract import RetractResult
 from amoeba.operations.said_models import SaidResult
+from amoeba.operations.session_models import SessionResult
 from amoeba.operations.set_up_models import SetUpResult
 from amoeba.operations.standing_models import StandingResult, WithdrawResult
 from amoeba.operations.status_models import StatusResult
@@ -132,3 +134,5 @@ def render_result(
             return render_withdraw(result)
         case SaidResult():
             return render_said(result, paint=paint)
+        case SessionResult():
+            return render_session(result, now=now, paint=paint)

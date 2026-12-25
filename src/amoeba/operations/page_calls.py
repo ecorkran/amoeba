@@ -1,9 +1,9 @@
 """What a browser sign-in can reach (slice 380, D6).
 
 ``PAGE_CALLS`` maps an operation's name to a test of its document. It is the one list:
-in this slice it holds ``list`` for the subjects ``machines`` and ``sessions``, and
-nothing else, so ``list members``, every step and every admin call is refused as
-``not_served`` before the store is read for it.
+it holds ``list`` for the subjects ``machines`` and ``sessions``, and ``session`` (382
+D2), and nothing else, so ``list members``, every step and every admin call is refused
+as ``not_served`` before the store is read for it.
 """
 
 from __future__ import annotations
@@ -44,6 +44,8 @@ def _is_page_list(document: object) -> bool:
 
 PAGE_CALLS: Final[dict[str, Callable[[object], bool]]] = {
     OperationName.LIST: _is_page_list,
+    # Its request model refuses a document that is not of its shape.
+    OperationName.SESSION: lambda _document: True,
 }
 
 

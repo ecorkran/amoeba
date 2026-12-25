@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Generator
 from contextlib import contextmanager
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from hub.call_support import machine_with_token
@@ -53,22 +53,30 @@ def tick(
     member_id: str = CORE,
     directory: str | None = None,
     beat_ago: float = 0,
+    now: datetime = NOW,
 ) -> None:
-    """The session's row, its last heartbeat ``beat_ago`` seconds before ``NOW``."""
-    row = _row(session_id, member_id, directory or f"/work/{member_id}", beat_ago)
+    """The session's row, its last heartbeat ``beat_ago`` seconds before ``now``."""
+    place = directory or f"/work/{member_id}"
+    row = _row(session_id, member_id, place, now, beat_ago)
     with store.write() as transaction:
         upsert_session(transaction, row)
 
 
-def _row(session_id: str, member_id: str, directory: str, beat_ago: float) -> Session:
+def _row(
+    session_id: str,
+    member_id: str,
+    directory: str,
+    now: datetime,
+    beat_ago: float = 0,
+) -> Session:
     return Session(
         session_id=session_id,
         member_id=member_id,
         client="claude-code",
         directory=directory,
-        started_at=NOW - timedelta(hours=1),
-        heartbeat_at=NOW - timedelta(seconds=beat_ago),
-        push_confirmed_at=NOW,
+        started_at=now - timedelta(hours=1),
+        heartbeat_at=now - timedelta(seconds=beat_ago),
+        push_confirmed_at=now,
         client_version="9.9.9",
         door_version=DOOR_VERSION,
     )
@@ -82,25 +90,31 @@ def report(
     member_id: str = CORE,
     conversation: str | None = None,
     times: int = 1,
+    state: SessionState = SessionState.WORKING,
+    now: datetime = NOW,
 ) -> None:
     """Reports of one session; with no ``conversation``, as the tool makes them."""
-    made_by = _row(session_id, member_id, "/work", 0)
+    made_by = _row(session_id, member_id, "/work", now)
     with store.write() as transaction:
         for _ in range(times):
             add_report(
                 transaction,
                 made_by,
-                state=SessionState.WORKING,
+                state=state,
                 line=line,
                 source=ReportSource.HOOK if conversation else ReportSource.AGENT,
                 hook_order=None,
                 conversation_id=conversation,
-                now=NOW,
+                now=now,
             )
 
 
 def say(
-    store: Store, conversation: str, *texts: str, expires_in_days: int = 30
+    store: Store,
+    conversation: str,
+    *texts: str,
+    expires_in_days: int = 30,
+    now: datetime = NOW,
 ) -> None:
     """Words of the user's, each written after the one before it."""
     with store.write() as transaction:
@@ -108,13 +122,13 @@ def say(
             record_said(
                 transaction,
                 NewSaid(conversation, text, None, "/work", text, False, None, False),
-                now=NOW,
-                expires_at=NOW + timedelta(days=expires_in_days),
+                now=now,
+                expires_at=now + timedelta(days=expires_in_days),
             )
 
 
-def page(store: Store, asked: str = ONE) -> SessionResult:
-    return session(store, {"session": asked}, CONFIG, lambda: NOW, DOOR_VERSION)
+def page(store: Store, asked: str = ONE, *, now: datetime = NOW) -> SessionResult:
+    return session(store, {"session": asked}, CONFIG, lambda: now, DOOR_VERSION)
 
 
 def words_on(result: SessionResult) -> list[str]:

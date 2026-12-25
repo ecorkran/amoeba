@@ -78,6 +78,7 @@ from amoeba.operations.served_runners import (
     run_rm,
     run_said,
     run_send,
+    run_session,
     run_standing,
     run_status,
     run_withdraw,
@@ -92,6 +93,7 @@ from amoeba.operations.served_types import (
     ServedEdges,
     ServedResult,
 )
+from amoeba.operations.session_models import SessionResult
 from amoeba.operations.set_up_models import SetUpResult
 from amoeba.operations.standing_models import StandingResult, WithdrawResult
 from amoeba.operations.status import StatusOutcome, StatusResult
@@ -167,6 +169,9 @@ SERVED: Final[dict[str, ServedOperation]] = {
         gathers=gather_caller_always,
     ),
     OperationName.SAID: ServedOperation(run_said, SaidResult, gathers=gather_said),
+    OperationName.SESSION: ServedOperation(
+        run_session, SessionResult, needs_config=True
+    ),
 }
 
 

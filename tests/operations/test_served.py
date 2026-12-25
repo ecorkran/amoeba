@@ -114,6 +114,7 @@ def test_the_operations_that_read_the_config_are_these() -> None:
         "cancel",
         "report_release",
         "answer",
+        "session",
     }
 
 
@@ -388,6 +389,7 @@ CHECKOUT_DOCUMENT = {
         ("said", {}, HereKind.CALLER, False),
         ("said", {"number": 1}, None, False),
         ("said", {"session": "s1"}, None, False),
+        ("session", {"session": "s1"}, None, False),
     ],
 )
 def test_what_each_call_needs_gathered(

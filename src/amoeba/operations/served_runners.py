@@ -47,6 +47,7 @@ from amoeba.operations.served_types import (
     ServedEdges,
     ServedResult,
 )
+from amoeba.operations.session_view import session
 from amoeba.operations.standing import standing
 from amoeba.operations.status import status
 from amoeba.operations.steps.limits import resume_claim_seconds
@@ -284,3 +285,11 @@ def run_said(
     if not isinstance(here, HereCaller | HereNotAProject):
         here = None  # only the bare form gathers the caller
     return said_module.said(store, document, here, edges.clock)
+
+
+def run_session(
+    store: Store, document: object, edges: ServedEdges, _values: ClientValues
+) -> ServedResult:
+    return session(
+        store, document, edges.load_config(), edges.clock, edges.door_version
+    )

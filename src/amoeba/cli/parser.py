@@ -32,6 +32,7 @@ from amoeba.cli.view_command import register_view
 from amoeba.cli.wake_command import register_wake_run
 from amoeba.config.home import PACKAGE_NAME
 from amoeba.operations.names import OperationName
+from amoeba.operations.session_models import SHORT_SESSION_ID_CHARS
 
 
 def _json_parent() -> argparse.ArgumentParser:
@@ -155,6 +156,7 @@ def build_parser() -> argparse.ArgumentParser:
     register_messages(commands, parent)
     _register_standing_commands(commands, parent)
     _register_said_command(commands, parent)
+    _register_session_command(commands, parent)
     register_wake_run(commands)
     register_resume_run(commands)
     register_join(commands, parent)
@@ -256,4 +258,22 @@ def _register_said_command(commands: Any, parent: argparse.ArgumentParser) -> No
         "--session",
         metavar="ID",
         help="that session's records (default: this repo's, on this machine)",
+    )
+
+
+def _register_session_command(commands: Any, parent: argparse.ArgumentParser) -> None:
+    """``session`` (slice 382)."""
+    session_parser = _command(
+        commands,
+        parent,
+        OperationName.SESSION,
+        "one session: its reports, your words in it, and its checkout's work",
+    )
+    session_parser.add_argument(
+        "session",
+        metavar="ID",
+        help=(
+            f"the session's id, or its first {SHORT_SESSION_ID_CHARS} or more "
+            "characters while it runs, from `list sessions`"
+        ),
     )

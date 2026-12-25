@@ -36,11 +36,12 @@ SERVED_OPERATIONS: Final[tuple[str, ...]] = (
     "send",
     "answer",
     "said",
+    "session",
 )
 #: Served operations that write, so their results are kept for a repeated call (D9).
-#: ``inbox``, ``changes`` and ``list`` read. ``status`` writes only the message
-#: expiry and the run report, and ``said`` only deletes expired records; those are safe
-#: to write twice, so neither keeps a result (261 D12, 271 D4).
+#: ``inbox``, ``changes``, ``list`` and ``session`` read. ``status`` writes only the
+#: message expiry and the run report, and ``said`` only deletes expired records; those
+#: are safe to write twice, so neither keeps a result (261 D12, 271 D4).
 WRITING_CALLS: Final[frozenset[str]] = frozenset(
     {
         "mark_read",

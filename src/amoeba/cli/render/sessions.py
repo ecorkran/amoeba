@@ -109,7 +109,7 @@ def session_cells(
     )
     mark = version_mark(entry.door_version, entry.behind, hub_door_version)
     return [
-        _state_cell(entry.report, now),
+        state_cell(entry.report, now),
         entry.client,
         entry.machine,
         how_long(entry.started_at, now),
@@ -120,7 +120,7 @@ def session_cells(
     ]
 
 
-def _state_cell(report: ReportView | None, now: datetime) -> Cell:
+def state_cell(report: ReportView | None, now: datetime) -> Cell:
     """The state's words and its age; a session waiting on the PM stands out."""
     if report is None:
         return Cell(NO_REPORT)
