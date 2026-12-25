@@ -43,6 +43,7 @@ from amoeba.operations.decisions import (
 from amoeba.operations.decisions_models import AnswererBasis, PmBasis
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
 from amoeba.operations.reject_codes import RejectCode
+from amoeba.operations.served import result_document
 from amoeba.store.answers import Settled, add_pm_answer, record_resume, settle_answered
 from amoeba.store.decisions import advance_marker
 from amoeba.store.held_questions import claim_held
@@ -221,10 +222,18 @@ def test_each_record_shows_the_door_that_carried_it_or_none(
         add_pm_answer(transaction, key, "by mcp", now=at(3), via=Door.MCP)
         # No door: how every answer from before migration 004 reads.
         add_pm_answer(transaction, key, "from before", now=at(4), via=None)
+        add_pm_answer(transaction, key, "by page", now=at(5), via=Door.PAGE)
 
     records = _run(store).records
 
-    assert [record.via for record in records] == [None, Door.CLI, Door.MCP, None]
+    assert [record.via for record in records] == [
+        None,
+        Door.CLI,
+        Door.MCP,
+        None,
+        Door.PAGE,
+    ]
+    assert result_document(_run(store))["records"][-1]["via"] == "page"  # type: ignore[index]
 
 
 def test_a_pm_override_shows_the_answer_it_replaced(

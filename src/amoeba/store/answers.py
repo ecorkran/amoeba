@@ -151,7 +151,7 @@ def add_pm_answer(
             None,
             recorded,
             None if via is None else via.value,
-            transaction.acting("answers").owner_id,
+            transaction.owner_for("answers"),
         ),
     )
     transaction.execute(

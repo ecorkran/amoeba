@@ -99,15 +99,16 @@ Code facts checked on 20261220 against `main` and the 380, 381 and 382 task file
 
 ## 2. The owner writes through the third door (D5; effort 2)
 
-- [ ] **2.1 `Transaction.owner_for(table) -> int`** (`store/store.py`): the owner of an `ActingMachine` or an `ActingOwner`; `NoActingMachineError` naming `table` for neither. `add_pm_answer` uses it. `Transaction.acting` is unchanged
-- [ ] **2.2 `record_answer`**: `_by_machine` asks `transaction.caller`. For an `ActingOwner` there is no machine to resume on, so the answer is `waiting_on_machine` (the run's machine and when it last called), or `not_delivered` when the machine was removed; it never claims. An `ActingMachine` is today's path
-- [ ] **2.3 Doors a machine may send**: `MACHINE_DOORS` (`frozenset({Door.CLI, Door.MCP})`) beside `Door`; `_parse_via` accepts only those and refuses any other, `page` included, as `malformed_call`. `decisions` returns `page` as any door
-- [ ] **2.4 Tests**
-  - [ ] `owner_for` for a machine, an owner and neither; `add_pm_answer` as the owner records the owner's id and `via` `page`
-  - [ ] `record_answer` as the owner for a run on another machine: `waiting_on_machine` with its name and last call, no claim; on a removed machine: `not_delivered` (Test Case: an answer for a machine that is asleep is recorded)
-  - [ ] A machine's call with `via: page`: `malformed_call`, nothing recorded (Test Case). `tests/operations/test_served.py` cases that sent a non-machine door change with D5; note them
-  - [ ] `decisions -j` of a `page` answer has `"via": "page"`
-  - [ ] Success: checks pass
+- [x] **2.1 `Transaction.owner_for(table) -> int`** (`store/store.py`): the owner of an `ActingMachine` or an `ActingOwner`; `NoActingMachineError` naming `table` for neither. `add_pm_answer` uses it. `Transaction.acting` is unchanged
+- [x] **2.2 `record_answer`**: `_by_machine` asks `transaction.caller`. For an `ActingOwner` there is no machine to resume on, so the answer is `waiting_on_machine` (the run's machine and when it last called), or `not_delivered` when the machine was removed; it never claims. An `ActingMachine` is today's path
+- [x] **2.3 Doors a machine may send**: `MACHINE_DOORS` (`frozenset({Door.CLI, Door.MCP})`) beside `Door`; `_parse_via` accepts only those and refuses any other, `page` included, as `malformed_call`. `decisions` returns `page` as any door
+- [x] **2.4 Tests**
+  - [x] `owner_for` for a machine, an owner and neither; `add_pm_answer` as the owner records the owner's id and `via` `page`
+  - [x] `record_answer` as the owner for a run on another machine: `waiting_on_machine` with its name and last call, no claim; on a removed machine: `not_delivered` (Test Case: an answer for a machine that is asleep is recorded)
+  - [x] A machine's call with `via: page`: `malformed_call`, nothing recorded (Test Case). `tests/operations/test_served.py` cases that sent a non-machine door change with D5; note them
+  - [x] `decisions -j` of a `page` answer has `"via": "page"`
+  - [x] Success: checks pass
+  - Note: no case of `test_served.py` sent a non-machine door, so none changed with D5; `_waiting_row` of `test_answer.py` is public now, shared with `test_answer_as_owner.py`.
 
 **Commit**: `feat: let the owner record an answer through the page door`
 

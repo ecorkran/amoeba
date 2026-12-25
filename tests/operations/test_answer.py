@@ -62,7 +62,7 @@ def _new(key: QuestionKey) -> NewQuestion:
     )
 
 
-def _waiting_row(w: World, key: QuestionKey = KEY, *, claimed_at: float = 0) -> None:
+def waiting_row(w: World, key: QuestionKey = KEY, *, claimed_at: float = 0) -> None:
     with w.store.write() as transaction:
         insert_question(
             transaction, _new(key), now=START - timedelta(seconds=claimed_at)
@@ -98,7 +98,7 @@ def test_an_answer_to_a_waiting_question_is_recorded_and_the_run_resumed(
     tmp_path: Path,
 ) -> None:
     with world(tmp_path, paused_polls=RESUME_POLLS) as w:
-        _waiting_row(w)
+        waiting_row(w)
 
         result = _ask(w, {"run_id": RUN, "text": PM_TEXT})
 
@@ -123,7 +123,7 @@ def test_the_door_that_carried_the_answer_is_recorded_with_it(
     tmp_path: Path, door: Door
 ) -> None:
     with world(tmp_path, paused_polls=RESUME_POLLS) as w:
-        _waiting_row(w)
+        waiting_row(w)
 
         result = _ask(w, {"run_id": RUN, "text": PM_TEXT}, door)
 
@@ -134,7 +134,7 @@ def test_the_door_that_carried_the_answer_is_recorded_with_it(
 
 def test_a_request_cannot_set_the_door(tmp_path: Path) -> None:
     with world(tmp_path) as w:
-        _waiting_row(w)
+        waiting_row(w)
 
         result = _ask(w, {"run_id": RUN, "text": PM_TEXT, "via": "mcp"})
 
@@ -173,7 +173,7 @@ def test_a_malformed_request_is_rejected_and_writes_nothing(
     tmp_path: Path, document: object
 ) -> None:
     with world(tmp_path) as w:
-        _waiting_row(w)
+        waiting_row(w)
 
         result = _ask(w, document)
 
@@ -186,7 +186,7 @@ def test_a_malformed_request_is_rejected_and_writes_nothing(
 
 def test_unknown_fields_are_rejected_by_name(tmp_path: Path) -> None:
     with world(tmp_path) as w:
-        _waiting_row(w)
+        waiting_row(w)
 
         result = _ask(w, {"run_id": RUN, "text": PM_TEXT, "urgent": True})
 
@@ -197,7 +197,7 @@ def test_unknown_fields_are_rejected_by_name(tmp_path: Path) -> None:
 
 def test_the_text_is_stored_stripped(tmp_path: Path) -> None:
     with world(tmp_path, paused_polls=RESUME_POLLS) as w:
-        _waiting_row(w)
+        waiting_row(w)
 
         _ask(w, {"run_id": RUN, "text": f"  {PM_TEXT}\n"})
 
@@ -207,8 +207,8 @@ def test_the_text_is_stored_stripped(tmp_path: Path) -> None:
 def test_an_omitted_paused_at_picks_the_runs_latest_question(tmp_path: Path) -> None:
     older = QuestionKey(RUN, "2026-11-10T08:00:00+00:00")
     with world(tmp_path, paused_polls=RESUME_POLLS) as w:
-        _waiting_row(w, older, claimed_at=3600)
-        _waiting_row(w, KEY)
+        waiting_row(w, older, claimed_at=3600)
+        waiting_row(w, KEY)
 
         result = _ask(w, {"run_id": RUN, "text": PM_TEXT})
 
@@ -220,8 +220,8 @@ def test_an_omitted_paused_at_picks_the_runs_latest_question(tmp_path: Path) -> 
 def test_a_paused_at_names_its_question(tmp_path: Path) -> None:
     older = QuestionKey(RUN, "2026-11-10T08:00:00+00:00")
     with world(tmp_path, paused_polls=RESUME_POLLS) as w:
-        _waiting_row(w, older, claimed_at=3600)
-        _waiting_row(w, KEY)
+        waiting_row(w, older, claimed_at=3600)
+        waiting_row(w, KEY)
 
         result = _ask(w, {"run_id": RUN, "paused_at": older.paused_at, "text": PM_TEXT})
 
@@ -263,7 +263,7 @@ def test_an_already_resumed_question_gives_not_delivered_and_the_override_stands
     # The first answer resumes the run; for the second the run is already running.
     polls = (PAUSE, RUNNING_DOC, RUNNING_DOC)
     with world(tmp_path, paused_polls=polls) as w:
-        _waiting_row(w)
+        waiting_row(w)
         first = _ask(w, {"run_id": RUN, "text": "first answer"})
         second = _ask(w, {"run_id": RUN, "text": "override"})
 
@@ -283,7 +283,7 @@ def test_an_already_resumed_question_gives_not_delivered_and_the_override_stands
 
 def test_a_pm_answer_skips_the_screen_and_the_limit(tmp_path: Path) -> None:
     with world(tmp_path, paused_polls=RESUME_POLLS) as w:
-        _waiting_row(w)
+        waiting_row(w)
         for number in range(w.config.answer_limit):
             earlier = QuestionKey(RUN, f"2026-11-09T0{number}:00:00+00:00")
             with w.store.write() as transaction:
@@ -316,7 +316,7 @@ def test_an_unreadable_sq_leaves_the_answer_recorded_and_the_resume_refused(
     tmp_path: Path,
 ) -> None:
     with world(tmp_path, paused_polls=(PollFailure("sq broke"),)) as w:
-        _waiting_row(w)
+        waiting_row(w)
 
         result = _ask(w, {"run_id": RUN, "text": PM_TEXT})
 
@@ -347,7 +347,7 @@ def test_a_question_on_another_machine_is_recorded_and_nothing_starts(
     tmp_path: Path,
 ) -> None:
     with world(tmp_path, paused_polls=RESUME_POLLS) as w:
-        _waiting_row(w)
+        waiting_row(w)
         _move_question_to_machine(w, "beta")
 
         result = _ask(w, {"run_id": RUN, "text": PM_TEXT})
@@ -366,7 +366,7 @@ def test_a_question_whose_machine_was_removed_is_recorded_and_not_delivered(
     tmp_path: Path,
 ) -> None:
     with world(tmp_path, paused_polls=RESUME_POLLS) as w:
-        _waiting_row(w)
+        waiting_row(w)
         _move_question_to_machine(w, None)
 
         result = _ask(w, {"run_id": RUN, "text": PM_TEXT})
@@ -385,7 +385,7 @@ def test_a_started_attempt_file_and_an_unreadable_poll_raise_and_record_no_refus
     tmp_path: Path,
 ) -> None:
     with world(tmp_path, paused_polls=(PollFailure("sq broke"),)) as w:
-        _waiting_row(w)
+        waiting_row(w)
         # The answer about to be recorded gets the next seq, which is 1.
         write_started(attempt_path(w.deps.logs_dir, RUN, 1))
 

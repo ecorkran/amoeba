@@ -39,6 +39,7 @@ from amoeba.operations.steps.models import ResumeClaimPayload
 from amoeba.operations.steps.resume import ResumeClaimed, claim_payload, claim_resume
 from amoeba.operations.store_steps import LocalSteps, Steps
 from amoeba.store.answers import add_pm_answer, mark_not_delivered
+from amoeba.store.callers import ActingOwner
 from amoeba.store.errors import StoreRowError
 from amoeba.store.machines import question_machine
 from amoeba.store.models import QuestionKey, QuestionRecord
@@ -191,7 +192,9 @@ def _by_machine(
             ResumeOutcome.NOT_DELIVERED, MACHINE_REMOVED_DETAIL, None
         )
         return AnswerRecorded(replace(base, resume=undelivered))
-    if where.machine_id != transaction.acting("answers").machine_id:
+    # The owner answering on the page has no machine to resume on (383 D5).
+    on_no_machine = isinstance(transaction.caller, ActingOwner)
+    if on_no_machine or where.machine_id != transaction.acting("answers").machine_id:
         if where.name is None:
             raise AssertionError("a question with a machine id has that machine's name")
         waiting = WaitingOnMachine(

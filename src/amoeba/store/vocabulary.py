@@ -74,6 +74,11 @@ class Door(StrEnum):
     PAGE = "page"
 
 
+#: The doors a machine may say its call came through. ``page`` is not one: a record that
+#: says it came from a sign-in (383 D5).
+MACHINE_DOORS: Final = frozenset({Door.CLI, Door.MCP})
+
+
 class ResumeOutcome(StrEnum):
     """What happened when an answer was handed back to the paused run."""
 

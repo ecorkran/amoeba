@@ -98,7 +98,7 @@ from amoeba.operations.set_up_models import SetUpResult
 from amoeba.operations.standing_models import StandingResult, WithdrawResult
 from amoeba.operations.status import StatusOutcome, StatusResult
 from amoeba.store.store import Store
-from amoeba.store.vocabulary import Door
+from amoeba.store.vocabulary import MACHINE_DOORS, Door
 from amoeba.wire.protocol import HUB_OLDER_MESSAGE
 
 
@@ -213,10 +213,13 @@ def client_values_from_body(
 
 
 def _parse_via(value: object) -> Door:
-    """``answer``'s door from the body, or ``malformed_call``."""
-    if isinstance(value, str) and value in {door.value for door in Door}:
+    """``answer``'s door from the body, or ``malformed_call``: only the hub's page
+    handler may say ``page`` (383 D5)."""
+    if isinstance(value, str) and value in MACHINE_DOORS:
         return Door(value)
-    raise CallRefused(MALFORMED_CALL, f"{VIA_KEY!r} must be one of the doors")
+    raise CallRefused(
+        MALFORMED_CALL, f"{VIA_KEY!r} must be one of the doors a machine may send"
+    )
 
 
 def _parse_logs_dir(value: object) -> Path:
