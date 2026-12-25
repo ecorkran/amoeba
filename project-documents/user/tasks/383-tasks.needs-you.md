@@ -80,18 +80,20 @@ Code facts checked on 20261220 against `main` and the 380, 381 and 382 task file
 
 **Commit**: `test: add the schema-21 fixture`
 
-- [ ] **1.2 `store/schema/022_page_answers_and_reports.sql`**
-  - [ ] `ls src/amoeba/store/schema`: the last file is `021_*`. If `022` is taken, use the next number everywhere the design names it, and update the design
-  - [ ] `answers` rebuilt by the procedure in `008`'s header, with a justification header of its own: `via`'s `CHECK` gains `page`; every column, index and trigger carried over (`grep -n "answers" src/amoeba/store/schema/*.sql` finds them), the owner trigger made last; the new table keeps `AUTOINCREMENT`; every row copied with its `seq`. `sqlite_sequence`'s value for `answers` is kept in a temporary table before the `DROP` (which deletes that row). After the `RENAME` (which renames the new table's `sqlite_sequence` row to `answers`), the row named `answers` is set with `UPDATE` to the larger of the kept value and the highest copied `seq`, or inserted when no row was copied; `sqlite_sequence` has no unique key, so never `INSERT OR REPLACE`
-  - [ ] `machines` gains `report_claim_id`, `report_claimed_at` and `report_problem`, text or null. `EXPECTED_SCHEMA_VERSION` 22
-  - [ ] `Door.PAGE` (`page`) added to `store/vocabulary.py` here, since the `CHECK` and the enum are pinned together; nothing writes it until section 2
-  - [ ] Pins: column lists of `machines` and `answers` (`tests/store/test_schema_holds_no_mirrored_state.py`, `store/adoption.py` if it names them), any test pinning `Door`'s values against the `CHECK`
-- [ ] **1.3 Tests**
-  - [ ] `tests/store/test_migration_022.py`: the schema-21 store opens at 22 with every answer, its `seq` and its references unchanged (compare a dump of every table but `answers`' new `CHECK`), `foreign_key_check` empty; the next answer's `seq` is above the deleted one (Technical Requirement); an insert with `via` `page` succeeds and one with `via` `other` fails
-  - [ ] The schema-21 store emptied with `empty_records` (`store/adoption.py`, as `hub empty` does), then migrated: the next answer's `seq` is still above every one given before (Test Case). In both cases `sqlite_sequence` holds exactly one row named `answers`
-  - [ ] `tests/hub/test_schema_21_start.py`, modeled on 382's `test_schema_20_start.py`: a hub on a schema-21 store starts, with a backup for 21 under `pre-migration/`
-  - [ ] `docs/store-contract.md`: `page` in `answers.via`'s row, the three `machines` columns under "Why each column exists", `022` in the migration list and 22 as the highest; `tests/test_contract_docs.py` passes
-  - [ ] Success: checks pass
+- [x] **1.2 `store/schema/022_page_answers_and_reports.sql`**
+  - [x] `ls src/amoeba/store/schema`: the last file is `021_*`. If `022` is taken, use the next number everywhere the design names it, and update the design
+  - [x] `answers` rebuilt by the procedure in `008`'s header, with a justification header of its own: `via`'s `CHECK` gains `page`; every column, index and trigger carried over (`grep -n "answers" src/amoeba/store/schema/*.sql` finds them), the owner trigger made last; the new table keeps `AUTOINCREMENT`; every row copied with its `seq`. `sqlite_sequence`'s value for `answers` is kept in a temporary table before the `DROP` (which deletes that row). After the `RENAME` (which renames the new table's `sqlite_sequence` row to `answers`), the row named `answers` is set with `UPDATE` to the larger of the kept value and the highest copied `seq`, or inserted when no row was copied; `sqlite_sequence` has no unique key, so never `INSERT OR REPLACE`
+  - [x] `machines` gains `report_claim_id`, `report_claimed_at` and `report_problem`, text or null. `EXPECTED_SCHEMA_VERSION` 22
+  - [x] `Door.PAGE` (`page`) added to `store/vocabulary.py` here, since the `CHECK` and the enum are pinned together; nothing writes it until section 2
+  - [x] Pins: column lists of `machines` and `answers` (`tests/store/test_schema_holds_no_mirrored_state.py`, `store/adoption.py` if it names them), any test pinning `Door`'s values against the `CHECK`
+  - Note: `adoption.py` also clears the uploaded machine's report claim, since its runs are not loaded.
+- [x] **1.3 Tests**
+  - [x] `tests/store/test_migration_022.py`: the schema-21 store opens at 22 with every answer, its `seq` and its references unchanged (compare a dump of every table but `answers`' new `CHECK`), `foreign_key_check` empty; the next answer's `seq` is above the deleted one (Technical Requirement); an insert with `via` `page` succeeds and one with `via` `other` fails
+  - [x] The schema-21 store emptied with `empty_records` (`store/adoption.py`, as `hub empty` does), then migrated: the next answer's `seq` is still above every one given before (Test Case). In both cases `sqlite_sequence` holds exactly one row named `answers`
+  - [x] `tests/hub/test_schema_21_start.py`, modeled on 382's `test_schema_20_start.py`: a hub on a schema-21 store starts, with a backup for 21 under `pre-migration/`
+  - [x] `docs/store-contract.md`: `page` in `answers.via`'s row, the three `machines` columns under "Why each column exists", `022` in the migration list and 22 as the highest; `tests/test_contract_docs.py` passes
+  - [x] Success: checks pass
+  - Note: the tests of migrations 018 to 021 migrate to the latest, so each now sets aside what 022 adds (`without_migration_022`).
 
 **Commit**: `feat: add migration 022 for page answers and machine report claims`
 

@@ -11,7 +11,7 @@ import pytest
 
 from amoeba.store.migrations import EXPECTED_SCHEMA_VERSION, migrate
 from store.schema_19 import OWNER, build_schema_19_store
-from store.table_dump import dump_tables
+from store.table_dump import dump_tables, without_migration_022
 
 
 @pytest.fixture
@@ -28,7 +28,7 @@ def test_it_only_adds(connection: sqlite3.Connection) -> None:
 
     assert migrate(connection) == EXPECTED_SCHEMA_VERSION
 
-    after = dump_tables(connection)
+    after = without_migration_022(dump_tables(connection))
     assert after.pop("session_reports") == []
     assert len(after["sessions"]) == 2
     assert [row.pop("client_process") for row in after["sessions"]] == [None, None]
