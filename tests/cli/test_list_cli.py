@@ -19,6 +19,7 @@ from amoeba.cli.render.registry import NO_PROGRAMS
 from amoeba.cli.render.sessions import NO_LIVE_SESSIONS, NO_REPORT
 from amoeba.config.home import store_path
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
+from amoeba.operations.session_models import SHORT_SESSION_ID_CHARS
 from amoeba.store.models import Session
 from amoeba.store.session_reports import add_report
 from amoeba.store.sessions import upsert_session
@@ -415,6 +416,8 @@ def test_list_sessions_and_status_show_the_same_report(tmp_path: Path) -> None:
     assert reports[1] is None
     _title, header, _rule, reported, quiet, *_ = text.splitlines()
     assert "State" in header and "Doing" in header
+    assert header.split()[0] == "Session"
+    assert reported.split()[0] == "reported"[:SHORT_SESSION_ID_CHARS]
     assert "waiting on you <1m" in reported and "Merge now, or hold it?" in reported
     assert NO_REPORT in quiet
 

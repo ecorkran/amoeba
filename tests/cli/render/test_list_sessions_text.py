@@ -15,6 +15,7 @@ from amoeba.cli.render.sessions import (
 )
 from amoeba.cli.render.style import PLAIN
 from amoeba.operations.list_sessions import SessionRow, SessionsView
+from amoeba.operations.session_models import SHORT_SESSION_ID_CHARS
 from amoeba.wire.protocol import UPGRADE_COMMAND
 
 NOW = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
@@ -53,8 +54,21 @@ def _text(*rows: SessionRow) -> str:
     return render_sessions(view, now=NOW, paint=PLAIN)
 
 
-def test_the_headers_are_the_member_and_programs_then_the_session_columns() -> None:
-    assert LIST_SESSIONS_HEADERS == ("Member", "Programs", *SESSION_HEADERS)
+def test_the_headers_are_the_id_member_and_programs_then_the_shared_columns() -> None:
+    assert LIST_SESSIONS_HEADERS == (
+        "Session",
+        "Member",
+        "Programs",
+        *SESSION_HEADERS,
+    )
+
+
+def test_the_first_column_is_the_short_id_the_session_command_takes() -> None:
+    session_id = "0123456789abcdef" * 2
+
+    row = _text(_row("core", session_id=session_id)).splitlines()[-1]
+
+    assert row.split()[0] == session_id[:SHORT_SESSION_ID_CHARS]
 
 
 def test_the_table_has_a_programs_column_and_whole_directories() -> None:
@@ -63,7 +77,7 @@ def test_the_table_has_a_programs_column_and_whole_directories() -> None:
     title, header, *rows = text.splitlines()
     row = rows[-1]
     assert title == LIST_SESSIONS_TITLE
-    assert header.split()[:2] == ["Member", "Programs"]
+    assert header.split()[:3] == ["Session", "Member", "Programs"]
     assert "tools, trading" in row
     assert row.endswith(LONG_DIRECTORY)
 

@@ -14,7 +14,14 @@ from store.seed import insert_membership
 from store_open import open_local_store
 from user_configs import user_config
 
-from amoeba.operations.list_sessions import SessionRow, SessionsView, list_sessions
+from amoeba.operations.list_sessions import (
+    BOARD_STATE_ORDER,
+    BoardState,
+    SessionRow,
+    SessionsView,
+    board_state,
+    list_sessions,
+)
 from amoeba.operations.list_view import ListRequest, ListSubject, list_view
 from amoeba.operations.reject_codes import RejectCode
 from amoeba.operations.served import result_document
@@ -73,7 +80,7 @@ def _list(store: Store) -> SessionsView:
     return list_sessions(store, CONFIG, lambda: NOW, DOOR_VERSION)
 
 
-def test_rows_are_oldest_first_with_every_field(store: Store) -> None:
+def test_rows_hold_every_field(store: Store) -> None:
     _put(
         store,
         _session("newer", LINT, started=5, confirmed=False),
@@ -211,3 +218,72 @@ def test_the_singular_names_the_subject() -> None:
     assert ListRequest.model_validate({"subject": "session"}).subject is (
         ListSubject.SESSIONS
     )
+
+
+def _report(
+    store: Store, session: Session, state: SessionState, minutes_ago: float
+) -> None:
+    with store.write() as transaction:
+        add_report(
+            transaction,
+            session,
+            state=state,
+            line=None,
+            source=ReportSource.AGENT,
+            hook_order=None,
+            conversation_id=None,
+            now=NOW - timedelta(minutes=minutes_ago),
+        )
+
+
+def _order(store: Store) -> list[str]:
+    return [row.session_id for row in _list(store).sessions]
+
+
+def test_the_states_come_in_the_boards_order(store: Store) -> None:
+    silent_minutes = CONFIG.session_silent_seconds / 60 + 1
+    reports = {
+        BoardState.NO_REPORT: None,
+        BoardState.IDLE: (SessionState.IDLE, 1),
+        BoardState.SILENT: (SessionState.WORKING, silent_minutes),
+        BoardState.WORKING: (SessionState.WORKING, 1),
+        BoardState.WAITING: (SessionState.WAITING, 1),
+    }
+    for started, (name, report) in enumerate(reports.items()):
+        # The last state is the last to start.
+        session = _session(name.value, CORE, started=200 - started)
+        _put(store, session)
+        if report is not None:
+            _report(store, session, *report)
+
+    view = _list(store)
+
+    assert [row.session_id for row in view.sessions] == list(BOARD_STATE_ORDER)
+    assert [board_state(row.report) for row in view.sessions] == list(BOARD_STATE_ORDER)
+    assert set(BOARD_STATE_ORDER) == set(BoardState)
+
+
+def test_the_session_waiting_longest_is_first_whichever_started_first(
+    store: Store,
+) -> None:
+    long_open = _session("started-first", CORE, started=300)
+    newer = _session("waits-longest", LINT, started=30)
+    _put(store, long_open, newer)
+    _report(store, newer, SessionState.WAITING, 20)
+    _report(store, long_open, SessionState.WAITING, 5)
+
+    assert _order(store) == ["waits-longest", "started-first"]
+
+
+def test_working_sessions_are_by_member_then_start_whatever_they_report(
+    store: Store,
+) -> None:
+    lint = _session("lint", LINT, started=300)
+    late = _session("core-late", CORE, started=10)
+    early = _session("core-early", CORE, started=20)
+    twin = _session("core-early-2", CORE, started=20)
+    _put(store, lint, late, twin, early)
+    for minutes, session in enumerate((late, twin, early, lint), start=1):
+        _report(store, session, SessionState.WORKING, minutes)
+
+    assert _order(store) == ["core-early", "core-early-2", "core-late", "lint"]

@@ -199,13 +199,14 @@ Until 6.6, a `shown` result has empty `questions` and `runs` and a null `runs_re
 
 ## 8. The order and the `Session` column of `list sessions` (D6; effort 2)
 
-- [ ] **8.1 `operations/list_sessions.py`**: `BOARD_STATE_ORDER`, one tuple of the five board states (waiting, working, silent, idle, no report), and a sort key: the state's place; waiting rows by their newest report's time, oldest first; every other state by member name, then `started_at`, then session id. Silent is `report.silent`, no report is `report` null
-- [ ] **8.2 `cli/render/sessions.py`**: the `list sessions` renderer's own header set (380's, beside the Programs column) gains a `Session` column first, the id's first `SHORT_SESSION_ID_CHARS` characters. `SESSION_HEADERS` and `session_cells`, which `status` and `render_waiting` use, are not edited
-- [ ] **8.3 Tests**
-  - [ ] `tests/operations/test_list_sessions.py`: one session in each state in the board's order; two waiting sessions, the one whose newest report is older first, whichever started first (Test Case); two working sessions by member name, then start, whatever their reports' times (Test Case). 380's oldest-first assertions change here (D6); note each under this task
-  - [ ] `tests/cli/test_list_cli.py`: the `Session` column; `tests/test_json_unchanged_269.py` and the `status` render tests pass unchanged (Technical Requirement)
-  - [ ] `docs/cli-contract.md`: the order of `list sessions` and its `Session` column
-  - [ ] Success: checks pass
+- [x] **8.1 `operations/list_sessions.py`**: `BOARD_STATE_ORDER`, one tuple of the five board states (waiting, working, silent, idle, no report), and a sort key: the state's place; waiting rows by their newest report's time, oldest first; every other state by member name, then `started_at`, then session id. Silent is `report.silent`, no report is `report` null
+- [x] **8.2 `cli/render/sessions.py`**: the `list sessions` renderer's own header set (380's, beside the Programs column) gains a `Session` column first, the id's first `SHORT_SESSION_ID_CHARS` characters. `SESSION_HEADERS` and `session_cells`, which `status` and `render_waiting` use, are not edited
+- [x] **8.3 Tests**
+  - [x] `tests/operations/test_list_sessions.py`: one session in each state in the board's order; two waiting sessions, the one whose newest report is older first, whichever started first (Test Case); two working sessions by member name, then start, whatever their reports' times (Test Case). 380's oldest-first assertions change here (D6); note each under this task
+    - Changed for D6: `test_rows_are_oldest_first_with_every_field` is now `test_rows_hold_every_field` (its two rows come by member name), and the headers test of `tests/cli/render/test_list_sessions_text.py` holds the `Session` column.
+  - [x] `tests/cli/test_list_cli.py`: the `Session` column; `tests/test_json_unchanged_269.py` and the `status` render tests pass unchanged (Technical Requirement)
+  - [x] `docs/cli-contract.md`: the order of `list sessions` and its `Session` column
+  - [x] Success: checks pass
 
 **Commit**: `feat: order list sessions as the board and show each short id`
 

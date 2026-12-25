@@ -408,13 +408,17 @@ on the hub has those. The table is `Machine` (the calling one ends `(this one)`)
 
 **`sessions`** (slice 380): `{hub_door_version, sessions: [{client, directory, started_at,
 heartbeat_at, push_confirmed_at, machine, client_version, door_version, behind, report,
-session_id, member_id, member_name, programs}]}`, oldest `started_at` first: every live
+session_id, member_id, member_name, programs}]}`: every live
 session (the stale rule `status` uses) of every active member, so a session of a removed
 member is not listed. The fields up to `report` are `status`'s session entry;
 `session_id`, `member_id`, `member_name` and `programs` (every program the member is in,
-sorted) are added. The document is the same for every caller. The text is the **Live
-sessions: every program** table of `status` with a `Programs` column after `Member`, and
-every directory whole (nothing says which machine is calling); with the `behind` or
+sorted) are added. The document is the same for every caller. The rows are in the
+board's order (slice 382): `waiting`, `working`, silent (`report.silent` true), `idle`,
+then no report. Waiting ones are by the time of their report, oldest first; every other
+state is by `member_name`, then `started_at`, then `session_id`. The text is the **Live
+sessions: every program** table of `status` with a `Session` column first (the first
+eight characters of the id, which `amoeba session` takes), a `Programs` column after
+`Member`, and every directory whole (nothing says which machine is calling); with the `behind` or
 `ahead` advice under it as in `status`, and `No live sessions.` when there are none.
 `--program` does not apply and is `rejected`, `malformed`. A hub older than this machine
 rejects the subject as `malformed`; the text then gives the hub's own problems and a last
