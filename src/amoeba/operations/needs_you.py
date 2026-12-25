@@ -29,7 +29,11 @@ from amoeba.operations.needs_you_models import (
     WaitingWork,
     WaitingWorkKind,
 )
-from amoeba.operations.needs_you_runs import MachineReport, read_reports
+from amoeba.operations.needs_you_runs import (
+    MachineReport,
+    paused_run_entries,
+    read_reports,
+)
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
 from amoeba.operations.reject_codes import RejectCode, validation_problems
 from amoeba.operations.shown_commands import (
@@ -88,12 +92,13 @@ def needs_you_in(
 ) -> tuple[tuple[NeedsYouEntry, ...], tuple[NeedsYouMachine, ...]]:
     """Every entry, in order, and every machine that can call, by name."""
     rows = list_machines(transaction)
+    reports = read_reports(transaction)
     members = ShownMembers(transaction)
     entries = [
         *_question_entries(transaction, rows, members),
         *_session_entries(transaction, config, now, members),
+        *paused_run_entries(transaction, reports.values(), members, config, now),
     ]
-    reports = read_reports(transaction)
     machines = tuple(
         _machine(transaction, row, reports.get(row.machine_id), config, now, members)
         for row in rows

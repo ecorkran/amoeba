@@ -237,20 +237,22 @@ Sections 5 to 8 commit together at section 8's marker: the item 6.3 starts needs
 
 ## 11B. Judging the placed runs (D2; effort 3)
 
-- [ ] **11.4 Judging** (`needs_you_runs.py`): each placed run by `pause_of` against what is on record now (latest rows, held request states, the claim limit), then D2's first table, first row that fits:
-  - [ ] `other_checkpoint` and `no_question_text`: listed with `resume_run_command` and `prune_run_command`
-  - [ ] `run_file_unreadable`: listed with its problem and the same two commands
-  - [ ] `unhandled`: listed with `handle_pause_command`
-  - [ ] `prompt_only`, and every class with a question on record (`claim_live`, `claim_stale`, `waiting_on_pm`, `answered_unresumed`, `settled`, `closed`, `waiting_on_request`): not listed
-- [ ] **11.5 The fields** (same module): `text` is the checkpoint's question for an agent question (`unhandled`, and `run_file_unreadable` of one), and `stopped_because` for every other kind, or null. `problem` is the run's `run_file_problem` whenever it is set, whatever its kind, so a `BLOCKED` run with an unreadable file shows the problem; `pause_of` itself and `status`'s output do not change. `checkpoint_kind` is Squadron's raw word
-- [ ] **11.6 Into the one read**: `needs_you_in` (10.2) calls the module for every machine's report and merges its `paused_run` entries into the order of D1, so `needs_you` and `status` list them
-- [ ] **11.7 Tests** (`tests/operations/test_needs_you_runs.py`, stored reports written as documents, each asserted on the result of `needs_you`)
-  - [ ] One test per row of D2's first table, with its commands; an unknown checkpoint kind listed with Squadron's word (Test Case); a prompt-only run not listed (Test Case); an unplaced run in the result with no member
-  - [ ] A pause whose question is recorded after the report: listed as a question only (Test Case). A dismissed question's run: not listed (Success Criterion)
-  - [ ] An unreadable run file beside other entries: listed with the problem, and the others too (Test Case). An unhandled agent question: its question as `text`. A `BLOCKED` run from the captured file: its text; with the error removed: null, which the renderers show as "stop reason not recorded"; unreadable: the problem (Test Cases)
-  - [ ] A stored report from before this slice: listed with no reason (Test Case). One that cannot be read: `runs_problem`, the other machines' entries still shown (Test Case)
-  - [ ] `amoeba hub rm` of a machine: its paused runs leave the list (Test Case)
-  - [ ] Success: checks pass
+- [x] **11.4 Judging** (`needs_you_runs.py`): each placed run by `pause_of` against what is on record now (latest rows, held request states, the claim limit), then D2's first table, first row that fits:
+  - [x] `other_checkpoint` and `no_question_text`: listed with `resume_run_command` and `prune_run_command`
+  - [x] `run_file_unreadable`: listed with its problem and the same two commands
+  - [x] `unhandled`: listed with `handle_pause_command`
+  - [x] `prompt_only`, and every class with a question on record (`claim_live`, `claim_stale`, `waiting_on_pm`, `answered_unresumed`, `settled`, `closed`, `waiting_on_request`): not listed
+  - Note: an unplaced run is judged by `pause_of` first too, so a question on record for it (open or dismissed) is not listed a second time; design D2 says so now.
+- [x] **11.5 The fields** (same module): `text` is the checkpoint's question for an agent question (`unhandled`, and `run_file_unreadable` of one), and `stopped_because` for every other kind, or null. `problem` is the run's `run_file_problem` whenever it is set, whatever its kind, so a `BLOCKED` run with an unreadable file shows the problem; `pause_of` itself and `status`'s output do not change. `checkpoint_kind` is Squadron's raw word
+  - Note: `problem` is `pause_of`'s detail when the run file was read but its execution mode is one this Amoeba does not know.
+- [x] **11.6 Into the one read**: `needs_you_in` (10.2) calls the module for every machine's report and merges its `paused_run` entries into the order of D1, so `needs_you` and `status` list them
+- [x] **11.7 Tests** (`tests/operations/test_needs_you_runs.py`, stored reports written as documents, each asserted on the result of `needs_you`)
+  - [x] One test per row of D2's first table, with its commands; an unknown checkpoint kind listed with Squadron's word (Test Case); a prompt-only run not listed (Test Case); an unplaced run in the result with no member
+  - [x] A pause whose question is recorded after the report: listed as a question only (Test Case). A dismissed question's run: not listed (Success Criterion)
+  - [x] An unreadable run file beside other entries: listed with the problem, and the others too (Test Case). An unhandled agent question: its question as `text`. A `BLOCKED` run from the captured file: its text; with the error removed: null, which the renderers show as "stop reason not recorded"; unreadable: the problem (Test Cases)
+  - [x] A stored report from before this slice: listed with no reason (Test Case). One that cannot be read: `runs_problem`, the other machines' entries still shown (Test Case)
+  - [x] `amoeba hub rm` of a machine: its paused runs leave the list (Test Case)
+  - [x] Success: checks pass
 
 **Commit**: `feat: list the paused runs that need the PM`
 

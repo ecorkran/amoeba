@@ -1,32 +1,47 @@
 """Each machine's paused runs as entries of ``needs_you`` (slice 383, D2).
 
-A machine's stored report is judged when it is read, never when it is stored. Whose run
-it is comes from that machine's own checkouts, by ``place_runs``' rules; a run in a
-project that is no member's is left out there. Nothing here asks a machine anything.
+A machine's stored report is judged when it is read, against the questions on record
+now: a run whose question was recorded after the report is not listed twice. The judging
+is ``status``'s own (``pause_of``). Whose run it is comes from that machine's own
+checkouts, by ``place_runs``' rules; a run in a project that is no member's is left out
+there. Nothing here asks a machine anything.
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 from typing import Final
 
 from pydantic import ValidationError
 
+from amoeba.config.user_config import UserConfig
+from amoeba.operations.needs_you_members import ShownMember, ShownMembers
 from amoeba.operations.needs_you_models import (
     NeedsYouEntry,
     NeedsYouKind,
     NeedsYouRun,
 )
+from amoeba.operations.pause_class import PauseClass
 from amoeba.operations.reject_codes import validation_problems
 from amoeba.operations.runs_document import OpenRun, RunsDocument
-from amoeba.operations.shown_commands import prune_run_command, status_command
-from amoeba.operations.status_models import UnplacedReason
+from amoeba.operations.shown_commands import (
+    handle_pause_command,
+    prune_run_command,
+    resume_run_command,
+    status_command,
+)
+from amoeba.operations.status_models import RunFileUnreadable, UnplacedReason
 from amoeba.operations.status_placement import PlacedRun, place_runs
+from amoeba.operations.status_runs import held_request_states, pause_of
+from amoeba.operations.steps.limits import pause_claim_seconds
 from amoeba.store.checkouts import checkouts_on_machine
 from amoeba.store.machine_runs import all_machine_runs
 from amoeba.store.models import Member
 from amoeba.store.programs import get_member
+from amoeba.store.questions import latest_rows_of_runs
 from amoeba.store.store import Transaction
 from amoeba.upstream.squadron.checkpoint_kind import (
     CheckpointKind,
@@ -39,6 +54,18 @@ UNPLACED_PROBLEM: Final = {
     UnplacedReason.DIRECTORY_MISSING: "its directory is gone",
     UnplacedReason.LOOKUP_FAILED: "`cf` could not look up its directory",
 }
+
+
+#: The pauses that need a person, by D2's table. In every other class a question is on
+#: record for the pause, or the agent driving the run handles it.
+NEEDS_A_PERSON: Final = frozenset(
+    {
+        PauseClass.OTHER_CHECKPOINT,
+        PauseClass.NO_QUESTION_TEXT,
+        PauseClass.UNHANDLED,
+        RunFileUnreadable.RUN_FILE_UNREADABLE,
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -69,6 +96,39 @@ class MachinePauses:
     machine: str
     placed: tuple[PlacedRun, ...]
     unplaced: tuple[UnplacedRun, ...]
+
+    @property
+    def runs(self) -> tuple[OpenRun, ...]:
+        return tuple(each.run for each in (*self.placed, *self.unplaced))
+
+
+def paused_run_entries(
+    transaction: Transaction,
+    reports: Iterable[MachineReport],
+    members: ShownMembers,
+    config: UserConfig,
+    now: datetime,
+) -> list[NeedsYouEntry]:
+    """Every paused run of the reports that needs a person, in no order."""
+    machines = [place_paused(transaction, report) for report in reports]
+    runs = [run for machine in machines for run in machine.runs]
+    rows = latest_rows_of_runs(transaction, [run.run_id for run in runs])
+    requests = held_request_states(transaction, rows, now)
+    limit = pause_claim_seconds(config)
+    entries: list[NeedsYouEntry] = []
+    for machine in machines:
+        for placed in machine.placed:
+            pause, detail = pause_of(placed.run, rows, requests, limit, now)
+            if pause is not None and pause in NEEDS_A_PERSON:
+                member = members.of(placed.member.project_id)
+                entries.append(
+                    _placed_entry(machine.machine, placed.run, pause, detail, member)
+                )
+        for unplaced in machine.unplaced:
+            pause, _ = pause_of(unplaced.run, rows, requests, limit, now)
+            if pause is not None and pause in NEEDS_A_PERSON:
+                entries.append(unplaced_entry(machine.machine, unplaced))
+    return entries
 
 
 def read_reports(transaction: Transaction) -> dict[int, MachineReport]:
@@ -116,6 +176,41 @@ def _members_by_checkout(
         if member is not None:
             found[checkout.cf_project_id] = member
     return found
+
+
+def _placed_entry(
+    machine: str,
+    run: OpenRun,
+    pause: PauseClass | RunFileUnreadable,
+    detail: str | None,
+    member: ShownMember,
+) -> NeedsYouEntry:
+    if run.working_directory is None:
+        raise ValueError(f"run {run.run_id} was placed without a directory")
+    directory = Path(run.working_directory)
+    if pause is PauseClass.UNHANDLED:
+        commands = (handle_pause_command(run.run_id, directory),)
+    else:
+        # ``handle-pause`` reads the run file, so it is not offered for an unreadable
+        # one; the other pauses it does not act on.
+        commands = (
+            resume_run_command(directory, run.run_id),
+            prune_run_command(run.run_id),
+        )
+    problem = run.run_file_problem
+    if problem is None and pause is RunFileUnreadable.RUN_FILE_UNREADABLE:
+        problem = detail
+    return NeedsYouEntry(
+        kind=NeedsYouKind.PAUSED_RUN,
+        since=_paused_since(run),
+        member=member.name,
+        programs=member.programs,
+        machine=machine,
+        text=_text_of(run),
+        commands=commands,
+        run_on=machine,
+        run=_run_fields(run, problem),
+    )
 
 
 def unplaced_entry(machine: str, unplaced: UnplacedRun) -> NeedsYouEntry:

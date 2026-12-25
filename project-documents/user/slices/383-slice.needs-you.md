@@ -178,7 +178,7 @@ A dismissed question's run stays paused in Squadron and is not listed, so dismis
 
 A claim that went stale and an answer not yet handed back are not entries. `status` shows both today under **Paused, not handled**; now they are in `waiting_work` (D1).
 
-**Whose run it is** comes from the checkout on that machine, by `place_runs`' rules. A run in a project that is no member's is left out, as today. A run that cannot be placed is listed with no member:
+**Whose run it is** comes from the checkout on that machine, by `place_runs`' rules. A run in a project that is no member's is left out, as today. A run that cannot be placed is judged by the table above too, so one whose question is on record is not listed twice and dismissing clears it. When it is listed it has no member and one of these commands:
 
 | Why | Command |
 |---|---|
