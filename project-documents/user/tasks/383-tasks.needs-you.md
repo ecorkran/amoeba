@@ -309,9 +309,11 @@ Sections 5 to 8 commit together at section 8's marker: the item 6.3 starts needs
 
 ## 15. `amoeba view` does its machine's work (D8; effort 2)
 
-- [ ] **15.1 `cli/view_local.py`**: while serving, one thread runs `run_after_step` every `notify_poll_seconds`, one at a time, on its own store and `LocalSteps`, logging what it cannot finish as the session's runner does. Ctrl-C stops the thread and the server; a started child keeps running. On a hub nothing changes
-- [ ] **15.2 Tests** (`tests/cli/test_view_cli.py`): with a fake spawner, an answer on the page leads to `resume-run` being spawned within two polls, and a due report to `report-machine` (Test Case); after SIGINT the process exits 0, no thread is left, and the spawned `resume-run` child (a `contained_popen` sleeper standing in for it) is still running and was sent no signal (Test Case); the test then ends it
-  - [ ] Success: checks pass
+- [x] **15.1 `cli/view_local.py`**: while serving, one thread runs `run_after_step` every `notify_poll_seconds`, one at a time, on its own store and `LocalSteps`, logging what it cannot finish as the session's runner does. Ctrl-C stops the thread and the server; a started child keeps running. On a hub nothing changes
+  - Note: the thread is `LocalWork` in `cli/view_work.py`, on a store it opens for each pass, as a session's worker thread does. `FailureLog` moved to `amoeba/failure_log.py`, so both log a run of one failure as one line. Ctrl-C waits for a pass that is running, which may hold a claim it has not started yet.
+- [x] **15.2 Tests** (`tests/cli/test_view_cli.py`): with a fake spawner, an answer on the page leads to `resume-run` being spawned within two polls, and a due report to `report-machine` (Test Case); after SIGINT the process exits 0, no thread is left, and the spawned `resume-run` child (a `contained_popen` sleeper standing in for it) is still running and was sent no signal (Test Case); the test then ends it
+  - [x] Success: checks pass
+  - Note: the tests are in `tests/cli/test_view_work.py`. In the SIGINT test the product itself starts the sleeper, detached, in place of the `amoeba` script, and the signal goes to the whole process group, as a terminal sends it.
 
 **Commit**: `feat: run the after-step while amoeba view serves a machine with no hub`
 

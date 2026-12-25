@@ -1853,8 +1853,11 @@ sessions. Which page depends on the machine:
   until Ctrl-C (exit 0), on `--port N` or any free port, over plain `http` and so with
   no certificate warning. It binds the port before it prints anything; a port in use
   is exit 3 naming it. It prints `open: http://127.0.0.1:<port>/view/#code=<code>`
-  and a line saying the page shows this machine's own store, and opens the link. A
-  hub's own home is `HubHomeError`, exit 3.
+  and a line saying the page shows this machine's own store, and opens the link. While
+  it serves it runs the after-step every `notify_poll_seconds`, as a session does: an
+  answer given on the page is handed back, and the machine's report is made when due.
+  What it starts is detached, so Ctrl-C leaves a resumed run going; a pass that fails is
+  one line on stderr and is tried again. A hub's own home is `HubHomeError`, exit 3.
 - **`--sign-out-all`** ends every browser's sign-in and every unused link, on either
   kind of machine, and prints how many sign-ins had not yet expired. It takes no other
   option (exit 2).

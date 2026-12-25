@@ -26,7 +26,8 @@ from typing import Any
 import anyio
 import anyio.to_thread
 
-from amoeba.mcp.presence import FailureLog, PresenceDeps
+from amoeba.failure_log import FailureLog
+from amoeba.mcp.presence import PresenceDeps
 from amoeba.wiring_presence import (
     AFTER_STEP_ERRORS,
     AmoebaHomeError,

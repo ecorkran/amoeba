@@ -25,6 +25,7 @@ import anyio
 import anyio.to_thread
 from mcp.server.connection import Connection
 
+from amoeba.failure_log import FailureLog
 from amoeba.mcp.after_runner import AfterRunner
 from amoeba.mcp.channel_event import (
     CHANNEL_METHOD,
@@ -35,7 +36,6 @@ from amoeba.mcp.channel_event import (
 )
 from amoeba.mcp.inbox_resource import INBOX_URI, RESOURCE_UPDATED_METHOD
 from amoeba.mcp.presence import (
-    FailureLog,
     PresenceDeps,
     PresenceState,
     note_event_attempted,
