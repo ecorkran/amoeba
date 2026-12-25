@@ -48,6 +48,7 @@ from amoeba.operations.message_results import (
     SendResult,
 )
 from amoeba.operations.names import OperationName
+from amoeba.operations.needs_you_models import NeedsYouResult
 from amoeba.operations.reject_codes import RejectCode
 from amoeba.operations.report_release_models import ReportReleaseResult
 from amoeba.operations.retract import RetractResult
@@ -72,6 +73,7 @@ from amoeba.operations.served_runners import (
     run_inbox,
     run_list,
     run_mark_read,
+    run_needs_you,
     run_reply,
     run_report_release,
     run_retract,
@@ -171,6 +173,9 @@ SERVED: Final[dict[str, ServedOperation]] = {
     OperationName.SAID: ServedOperation(run_said, SaidResult, gathers=gather_said),
     OperationName.SESSION: ServedOperation(
         run_session, SessionResult, needs_config=True
+    ),
+    OperationName.NEEDS_YOU: ServedOperation(
+        run_needs_you, NeedsYouResult, needs_config=True
     ),
 }
 

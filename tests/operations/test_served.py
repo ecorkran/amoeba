@@ -115,6 +115,7 @@ def test_the_operations_that_read_the_config_are_these() -> None:
         "report_release",
         "answer",
         "session",
+        "needs_you",
     }
 
 

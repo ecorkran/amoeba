@@ -327,7 +327,8 @@ amoeba list [SUBJECT] [--all] [--program ID] [-j]
 The members in scope, or what is registered. `SUBJECT` is `programs`, `members` or
 `dependencies` (the singular forms work too), `standing`, `machines` (or `machine`), or
 `sessions` (or `session`); with none it is the default view. The MCP `list` tool takes the same as `subject`, `all` and `program`, plus
-`directory`. What needs the PM, runs, sessions, requests and waking are in `status`.
+`directory`. What needs the PM is in `needs-you`; runs, sessions, requests and waking are in
+`status`.
 
 **The default view** (slice 269) is the members in scope. The scope is `status`'s:
 `--program ID` is that program; with no flag, run from a member's checkout it is every
@@ -686,6 +687,58 @@ question or run belongs to the checkout when its directory and the session's hav
 same registered checkout above them on that machine. An `ended` session has no questions
 or runs. `words` is empty when no hook reported for the session: its client has no
 Amoeba hooks, or they have not run.
+
+## `amoeba needs-you`
+
+Everything that waits on the PM, in every program and on every machine (slice 383). Also
+the MCP tool `needs_you`, and the browser page reads the same document. It takes no
+arguments, asks no machine anything and only reads: a machine's runs are the ones it last
+reported. Any joined machine may read all of it. `status` shows the same entries for one
+scope. Exit 0 for `listed`, 1 for `rejected`.
+
+The result (`-j`) holds:
+
+| Key | Value |
+|---|---|
+| `outcome`, `rejection`, `problems` | `listed`, or `rejected` with `malformed` and a line for each problem |
+| `notice` | the quoted-data notice, when there is an entry: its text was written by an agent |
+| `entries` | what waits on the PM, below: by kind, then oldest first |
+| `machines` | each machine that can call, by name: `name`, `last_called_at`, `runs_reported_at` (null when it never reported), `runs_problem` (why its last report gave no runs, or cannot be read) and `waiting_work` |
+
+`kind` of an entry is one of these, in this order:
+
+| `kind` | What waits | What clears it |
+|---|---|---|
+| `question` | a question Amoeba did not answer | `amoeba answer` or `amoeba dismiss` |
+| `session` | a live session whose newest report is `waiting` | a reply in its own window |
+| `refused_resume` | an answer that Squadron refused to resume the run with | `amoeba handle-pause` in the run's checkout; also `amoeba answer` or `amoeba dismiss` |
+| `paused_run` | a paused run with no question on record: another checkpoint such as a `BLOCKED:` line, a question the hook missed, a run file that cannot be read, or a run no member could be found for | `sq run --resume` or `sq runs prune`, `amoeba handle-pause` for a missed question, `amoeba status` when `cf` failed for it |
+
+A paused run of a prompt-only pipeline is not listed, as the agent driving it handles it,
+and neither is one whose question was dismissed or one in a project that is no member's.
+
+Each entry holds:
+
+| Key | Value |
+|---|---|
+| `kind`, `since` | above, and when it began to wait: a question's recording, a report's time, the refusal, or when Squadron says the run paused, on its machine's clock. Null when a listing gave no time |
+| `member`, `programs` | `{id, name}`, null for a run with none, and every program the member is in |
+| `machine` | the machine it is on; null for a question whose machine was removed |
+| `text` | the question, the session's line, or why the run stopped; null when there is none, shown as `stop reason not recorded` |
+| `commands` | what clears it, ready to copy; empty for a session |
+| `run_on` | the machine the commands must run on; null when any joined machine will do |
+| `run` | null for a session, otherwise `run_id`, `paused_at` (with `run_id` the key for `answer` and `dismiss`) and `directory`, and what applies: `slice_label`, `waiting_reason`, `waiting_detail`, `answer` and `resume_detail` (a refused resume), `pipeline` and `checkpoint_kind` (Squadron's own word, for a paused run) and `problem` (what could not be read or found of it) |
+| `session` | for a session `session_id`, `client` and `directory`, which with `machine` name the window to answer in; otherwise null |
+
+`waiting_work` is what a machine will do at its next call, with nothing for the PM to
+decide: `run_id`, `paused_at`, `member`, `kind` (`answer`: an answer not handed back yet;
+`question`: a question whose answering stopped part-way), `since` and `commands`, the
+`amoeba dismiss` that ends the wait from any joined machine. After three failed tries it
+becomes an entry.
+
+The text has the entries, then a line for each piece of waiting work, then each machine
+that never reported its runs or whose report gave none. `Nothing needs you.` stands in
+place of the entries when there are none.
 
 ## The wake command
 

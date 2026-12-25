@@ -158,6 +158,7 @@ def build_parser() -> argparse.ArgumentParser:
     _register_standing_commands(commands, parent)
     _register_said_command(commands, parent)
     _register_session_command(commands, parent)
+    _register_needs_you_command(commands, parent)
     register_wake_run(commands)
     register_resume_run(commands)
     register_report_machine(commands)
@@ -260,6 +261,16 @@ def _register_said_command(commands: Any, parent: argparse.ArgumentParser) -> No
         "--session",
         metavar="ID",
         help="that session's records (default: this repo's, on this machine)",
+    )
+
+
+def _register_needs_you_command(commands: Any, parent: argparse.ArgumentParser) -> None:
+    """``needs-you`` (slice 383)."""
+    _command(
+        commands,
+        parent,
+        OperationName.NEEDS_YOU,
+        "everything that waits on you, on every machine",
     )
 
 

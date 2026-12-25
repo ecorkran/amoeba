@@ -13,6 +13,7 @@ from amoeba.cli.render.messages import (
     render_reply,
     render_send,
 )
+from amoeba.cli.render.needs_you import render_needs_you
 from amoeba.cli.render.registration import render_registration
 from amoeba.cli.render.registry import (
     render_dependencies,
@@ -54,6 +55,7 @@ from amoeba.operations.message_results import (
     ReplyResult,
     SendResult,
 )
+from amoeba.operations.needs_you_models import NeedsYouResult
 from amoeba.operations.report_release_models import ReportReleaseResult
 from amoeba.operations.retract import RetractResult
 from amoeba.operations.said_models import SaidResult
@@ -136,3 +138,5 @@ def render_result(
             return render_said(result, paint=paint)
         case SessionResult():
             return render_session(result, now=now, paint=paint)
+        case NeedsYouResult():
+            return render_needs_you(result, now=now, paint=paint)

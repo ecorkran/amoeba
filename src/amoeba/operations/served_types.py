@@ -36,6 +36,7 @@ from amoeba.operations.message_results import (
     ReplyResult,
     SendResult,
 )
+from amoeba.operations.needs_you_models import NeedsYouResult
 from amoeba.operations.report_release_models import ReportReleaseResult
 from amoeba.operations.retract import RetractResult
 from amoeba.operations.runs_document import RunsDocument
@@ -72,6 +73,7 @@ type ServedResult = (
     | AnswerRecorded
     | SaidResult
     | SessionResult
+    | NeedsYouResult
 )
 
 

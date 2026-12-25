@@ -43,8 +43,12 @@ def test_instructions_name_every_release_note_outcome() -> None:
     assert "recorded, versioned, corrected or withdrew" in INSTRUCTIONS
 
 
-def test_instructions_send_what_needs_the_pm_to_status_and_registry_to_list() -> None:
-    assert "What needs the PM: `status`." in INSTRUCTIONS
+def test_instructions_send_what_needs_the_pm_to_needs_you() -> None:
+    assert (
+        "What needs the PM: `needs_you`. Its entries give the key for `answer` and "
+        "`dismiss` and the `run_id` and `directory` for `handle_pause`."
+    ) in INSTRUCTIONS
+    assert "The whole view of one scope" in INSTRUCTIONS
     assert "What is registered: `list`." in INSTRUCTIONS
 
 
