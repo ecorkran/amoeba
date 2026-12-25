@@ -217,6 +217,19 @@ def test_a_retired_start_gate_entry_is_stale_until_init_takes_it_out() -> None:
     assert stale_events(claude_settings_path()) == []
 
 
+def test_a_start_gate_beside_another_tools_entry_is_replaced_and_the_other_stays() -> (
+    None
+):
+    _write({"hooks": {"PreToolUse": [RETIRED_START_GATE, MONITOR_PRE]}})
+
+    apply_hooks(claude_settings_path(), install=True)
+
+    assert _read()["hooks"]["PreToolUse"] == [
+        MONITOR_PRE,
+        *WANTED_ENTRIES["PreToolUse"],
+    ]
+
+
 @pytest.mark.parametrize("event", ["UserPromptSubmit", "PostToolUse"])
 @pytest.mark.parametrize("missing", [0, 1])
 def test_an_event_missing_one_of_its_two_entries_is_stale(

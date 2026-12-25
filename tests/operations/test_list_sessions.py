@@ -134,6 +134,30 @@ def test_a_row_carries_its_newest_report_and_the_silent_limit(store: Store) -> N
     )
 
 
+def test_a_session_back_from_sleep_is_listed_with_its_last_report(store: Store) -> None:
+    slept = timedelta(seconds=CONFIG.session_stale_seconds + 1)
+    session = replace(_session("one", CORE, started=200), heartbeat_at=NOW - slept)
+    _put(store, session)
+    with store.write() as transaction:
+        add_report(
+            transaction,
+            session,
+            state=SessionState.WAITING,
+            line="Merge now?",
+            source=ReportSource.HOOK,
+            hook_order=1,
+            now=NOW - slept,
+        )
+    asleep = _list(store).sessions
+
+    _put(store, replace(session, heartbeat_at=NOW))
+
+    (row,) = _list(store).sessions
+    assert asleep == ()
+    assert row.report is not None
+    assert (row.report.state, row.report.line) == (SessionState.WAITING, "Merge now?")
+
+
 def test_a_member_in_two_programs_lists_both(store: Store) -> None:
     with store.write() as transaction:
         insert_membership(transaction, member_id=CORE, program_id=TOOLS, added_at=NOW)

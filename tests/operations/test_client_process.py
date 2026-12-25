@@ -39,7 +39,9 @@ def test_the_nearest_client_is_found_on_captured_output(
     assert nearest_client(table, start_pid) == client_pid
 
 
-@pytest.mark.parametrize("shell", ["-zsh", "/bin/zsh", "sh", "/opt/homebrew/bin/uv"])
+@pytest.mark.parametrize(
+    "shell", ["-zsh", "-bash", "/bin/zsh", "sh", "/opt/homebrew/bin/uv"]
+)
 def test_a_starter_program_is_skipped_however_ps_names_it(shell: str) -> None:
     table = parse_ps(f"  30    20 python\n  20    10 {shell}\n  10     1 claude\n")
 

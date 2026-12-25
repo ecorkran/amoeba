@@ -74,6 +74,7 @@ Code facts checked on 20261220 against `main` and the 380 task file. Source path
   - [x] `StopFailure` cannot be provoked on demand: build `stop_failure.json` from the shape in Claude Code's hooks documentation (context7 or the documentation page), and say so in the README
   - [x] If a capture differs from what D5 says (the question's path, the notification types), follow the capture and update D5
   - [x] Remove the throwaway home and checkout, and the one `~/.claude/projects/` folder of the captured session, found by its session id as the rule above says
+    - Verified: `cf project list` holds no fixture project, and `~/.claude/projects` no folder of a capture checkout
 - [x] **1.2 `ps` output** (`tests/fixtures/ps/`)
   - Note: the fixtures keep the chain and a few system processes; the rest of each machine's process list is left out, because the repo is public. Linux prints `bash` for a login shell, not `-bash`; the README says so and `-bash` is covered by a unit test.
   - [x] macOS: from a Bash tool call inside a Claude Code session, run `ps -axo pid=,ppid=,comm=` through `/bin/sh -c` under `uv run --no-project`, so the chain holds `sh`, `uv`, `-zsh` or `zsh`, and `claude`. Save the output and the pid the walk starts from (the `ps` process's parent)
@@ -105,6 +106,7 @@ Code facts checked on 20261220 against `main` and the 380 task file. Source path
   - [x] `amoeba hub rm` of a machine: its sessions go, its reports stay until pruned (Test Case)
   - [x] `docs/store-contract.md`: the table, each column under "Why each column exists", `sessions.client_process`, `020` in the migration list and 20 as the highest; `test_contract_docs.py` passes
   - [x] Success: checks pass
+    - Verified: on the finished branch the whole suite passes (7,652 tests), with `ruff` and `pyright` clean
 
 **Commit**: `feat: add the session_reports table`
 
@@ -116,6 +118,7 @@ Code facts checked on 20261220 against `main` and the 380 task file. Source path
   - [x] `nearest_client(table, start_pid) -> int | None`: from `start_pid`'s parent upward, the first process whose name is not in `STARTER_PROGRAMS`; `None` when the walk leaves the table or reaches pid 1
   - [x] `find_client_process(runner=subprocess.run) -> int | ClientProcessMissing`: one `ps -axo pid=,ppid=,comm=` with the timeout, starting from `os.getpid()`; a failure, a timeout or no client is a `ClientProcessMissing` with its reason
 - [x] **3.2 Tests** (`tests/operations/test_client_process.py`): each fixture of 1.2 finds the expected pid (Test Case); the nested-`claude` fixture finds the inner one; `-zsh` and `/bin/zsh` are skipped; a runner that times out, exits non-zero or prints nothing gives a reason, never an exception
+  - Close-out: `-bash` was named as covered and was not; added to the skipped starters
 
 - [x] **3.3 The tick carries it**
   - [x] `PresenceState` gains `client_process: int | None`. `serve` (`mcp/server.py`) calls `find_client_process` once before the first tick, with the `ps` runner from a new `PresenceDeps` field `ps_runner`, appended last with the default `subprocess.run` so existing constructions do not change, and a fake in tests; on a miss it logs one warning with the reason and keeps `None`
@@ -125,6 +128,7 @@ Code facts checked on 20261220 against `main` and the 380 task file. Source path
   - [x] `Session` gains `client_process: int | None = None` as its last field. `_SESSION_COLUMNS`, `UPSERT_SESSION` and `_session` carry it. `operations/steps/session.py` stores the request's value, and its `_due` gains a `client_process` parameter (the request's) and is also true when it differs from `row.client_process`, so a changed value is stored by the next tick, not the next heartbeat; `write_behind_session` stores none (D10)
 - [x] **3.4 Tests**: a tick stores the client process, and a later tick within `session_heartbeat_seconds` with another value replaces it; `write_behind_session` clears it; a server whose `ps` fails still ticks with `None` and logs one warning (`tests/mcp_server/`)
   - [x] Success: checks pass
+    - Verified: on the finished branch the whole suite passes (7,652 tests), with `ruff` and `pyright` clean
 
 **Commit**: `feat: send each session's client process with its tick`
 
@@ -149,6 +153,7 @@ Code facts checked on 20261220 against `main` and the 380 task file. Source path
   - [x] A hook `waiting` with no line after a `waiting` with a question: `superseded`, the question stays (Test Case); after a `working`: `recorded`
   - [x] Through the door: `session_report` refreshes the machine's row as a session call does (`SESSION_CALLS`)
   - [x] Success: checks pass
+    - Verified: on the finished branch the whole suite passes (7,652 tests), with `ruff` and `pyright` clean
 
 **Commit**: `feat: add the session_report step`
 
@@ -168,9 +173,11 @@ Code facts checked on 20261220 against `main` and the 380 task file. Source path
   - [x] Each of the five states in text and `-j` (`tests/cli/render/test_status_sessions.py`); a `working` report past the limit is `silent`, a `waiting` of the same age stays `waiting` (Test Case); a line holding markup is printed as text
   - [x] `list sessions` in text and `-j` (`tests/cli/test_list_cli.py`, `tests/operations/test_list_sessions.py`): each row carries `report` with the same value `status` gives, the State and Doing columns, and `report: null` for a session that never reported
   - [x] A session that sleeps past `session_stale_seconds` and ticks again is listed with its last report (Test Case)
+    - Close-out: only `status` was tested; `tests/operations/test_list_sessions.py` now covers `list sessions` too
   - [x] 59, 604801, `"3600"` and 1.5 are refused naming the key; `status` with the key missing names it; `amoeba init` on a machine with no hub and `amoeba hub init` add it, beside the `said_keep_days` tests; `scripts/update_live.py`'s `add_missing_keys` adds it (Test Case)
   - [x] `docs/cli-contract.md`: the `report` key and the two columns in `status` and `list sessions`; `test_contract_docs.py` names each field and the key
   - [x] Success: checks pass
+    - Verified: on the finished branch the whole suite passes (7,652 tests), with `ruff` and `pyright` clean
 
 **Commit**: `feat: show each session's report in status and list sessions`
 
@@ -188,6 +195,7 @@ Code facts checked on 20261220 against `main` and the 380 task file. Source path
   - [x] `test_stdio_smoke.py` and `test_mcp_walkthrough_live.py`: the published tools are `OperationName` and `report_state`, nothing else (D7)
   - [x] `docs/mcp-server.md`: the tool, its results and the instructions' paragraph
   - [x] Success: checks pass
+    - Verified: on the finished branch the whole suite passes (7,652 tests), with `ruff` and `pyright` clean
 
 **Commit**: `feat: add the report_state tool`
 
@@ -212,9 +220,11 @@ Code facts checked on 20261220 against `main` and the 380 task file. Source path
   - [x] The spawned argv holds no line; after a hub refusal and after a child whose send raises an unexpected error, no file under `<logs>` holds the line (Test Case)
   - [x] First prompt before the first tick: `no_session`, then `recorded` on a later try (Test Case). Non-member repo: one attempt, no log line (Test Case). A member's repo with no session: `no_session` logged
   - [x] A hub address that accepts connections and never answers: the hook process exits within a second; the child gives up within `TICK_TIMES` (Test Case)
+    - The child's test uses shorter times and checks that its default is `TICK_TIMES`, so no test waits them out
   - [x] Hub stopped: the hook exits 0 at once; the child logs `failed`
   - [x] `docs/cli-contract.md`: `report-turn` as internal, its exit codes and its log
   - [x] Success: checks pass
+    - Verified: on the finished branch the whole suite passes (7,652 tests), with `ruff` and `pyright` clean
 
 **Commit**: `feat: add the report-turn hook`
 
@@ -227,6 +237,7 @@ Code facts checked on 20261220 against `main` and the 380 task file. Source path
   - [x] `prune_child_logs`: day directories older than `LOG_KEEP_DAYS` are removed, newer ones kept
   - [x] Hub stopped: after the child logs `failed`, `status` warns once with the count (Test Case). A member's repo with no session: `no_session` logged, no `status` warning (Test Case)
   - [x] Success: checks pass
+    - Verified: on the finished branch the whole suite passes (7,652 tests), with `ruff` and `pyright` clean
 
 **Commit**: `feat: bound the report log and warn of failed reports`
 
@@ -238,9 +249,11 @@ Code facts checked on 20261220 against `main` and the 380 task file. Source path
 - [x] **9.2 Tests** (`tests/cli/test_claude_hooks.py`; its one-entry shapes change mechanically)
   - [x] Install writes each event's entries in order; install twice changes nothing; `--remove-hooks` removes every Amoeba entry and keeps another tool's entry on the same events (Success Criterion)
   - [x] A file holding the old start-gate entry on `PreToolUse` beside another tool's: the gate is replaced by `report-turn`, the other stays (Test Case)
+    - Close-out: the case with another tool's entry beside it had no test; added
   - [x] `stale_events` names an event missing one of its two entries
   - [x] The `Notification` entry's matcher matches `notification_permission_prompt.json`'s `notification_type` and not `notification_idle_prompt.json`'s (Test Case)
   - [x] Success: checks pass
+    - Verified: on the finished branch the whole suite passes (7,652 tests), with `ruff` and `pyright` clean
 
 **Commit**: `feat: install several Amoeba hook entries per event`
 
@@ -261,6 +274,7 @@ Code facts checked on 20261220 against `main` and the 380 task file. Source path
   - [x] A spawner that raises `OSError`, with and without a writable report log: the stand-in's output, stderr and exit code are those of the same turn with a working spawner
   - [x] A prompt's report made while `judge` runs (its `hook_order` later): the stand-in's report is `superseded` and `working` stays (Test Case; in-process hub)
   - [x] Success: checks pass
+    - Verified: on the finished branch the whole suite passes (7,652 tests), with `ruff` and `pyright` clean
 
 **Commit**: `feat: report the turn's end from the stand-in`
 
@@ -272,6 +286,7 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
 - [x] **11.2** `page/fixtures/full.json` gains a session in each of the five states; `tests/test_page_fixtures.py` still validates every body into `SessionsView`
 - [x] **11.3 Tests**: Vitest, each state's marker and words, a line holding markup shown as text; `tests/browser/test_hub_page.py` shows a session's state after a `session_report` through the door (Success Criterion)
   - [x] Success: Python checks, `pnpm lint typecheck test build` and `uv run pytest tests/browser` pass
+    - Verified: `pnpm lint`, `typecheck`, `test` (84 passed) and `build` pass; `uv run pytest tests/browser` 13 passed
   - Decided: a silent row shows the report's age beside "since HH:MM", because a clock time alone does not say which day. The design's UI Specifications name the five marks
 
 **Commit**: `feat: show each session's report on the page`
@@ -283,9 +298,12 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
   - Found: 263's case with no reports already fails about one CI run in four. Filed as issue #59
 - [x] **12.2 Headless** (`tests/live/said/`, extended): with the hooks installed in the throwaway settings and `amoeba-mcp` configured, a prompt gives `working`, a turn that ends with a question gives `waiting` with it, one that hands nothing over gives `idle`. A session with hooks but no `amoeba-mcp`: `no_session` in the report log
   - [x] It removes its sessions, homes, checkouts and Context Forge projects, and each session's Claude Code project directory as the cleanup rule says, pass or fail
+    - Verified: `~/.claude/projects` (1,326 entries) and `cf project list` (37 lines) were the same before and after the live runs
 - [x] **12.3 Interactive** (`tests/live/channels/`, extended): a question dialog shows `waiting` with its question and `working` once answered; a permission prompt left open shows `waiting` with no line; a dialog left open past its notification keeps its question (Test Cases). The agent is asked to run `claude -p` with the same settings and no `amoeba-mcp` from its Bash tool: the outer session's state is unchanged by it (Test Case)
   - [x] It removes its sessions, homes, checkouts and Context Forge projects, and each session's Claude Code project directory as the cleanup rule says, pass or fail
+    - Verified: `~/.claude/projects` (1,326 entries) and `cf project list` (37 lines) were the same before and after the live runs
 - [x] Success: `uv run pytest tests/load` and `uv run pytest tests/live/said tests/live/channels` pass
+  - Verified: `tests/load` and `tests/program` 35 passed; `tests/live/said tests/live/channels` 15 passed in 7:45, with `AMOEBA_LIVE_CHANNEL_MODEL=sonnet`
 
 **Commit**: `test: hold the tick bounds with reports and drive the hooks live`
 
@@ -299,10 +317,11 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
   - [x] Run them as written in a throwaway `AMOEBA_HOME`, never the live hub. Step 3's terminal session runs under the pseudo-terminal harness of `tests/live/channels`, with each table row sent as input and `status` read after it. Step 4's page is read with a short Playwright script. Write `not observed` for any step that could not be done. Put the real outputs in the design
   - [x] When a step fails, still run those that do not depend on it, fix the cause and run it again
   - [x] Step 5 runs whatever happened before it. Confirm that the settings file holds no Amoeba entry, `cf project list` has no `report-fixture`, no process of the walkthrough is left (`ps`), and `~/.config/amoeba`, `~/.local/state/amoeba` and `~/.claude/settings.json` were not changed. The walkthrough starts no `sq` run
+    - Verified: the settings file held `{}`, `cf project list` has no `report-fixture`, `ps` shows no process of the walkthrough, `~/.config/amoeba` and `~/.claude/settings.json` have the same checksums as before, and `~/.local/state/amoeba` the same listing
   - Note: every step worked as written but one: `cf project rm` applies nothing without a terminal, so step 5 has `--yes`. Steps 3 and 4 ran in one script, so the page was read while the dialog was open
 - [x] **14.2 Final validation**
   - [x] `uv run ruff format --check`, `uv run ruff check`, `uv run pyright`, `uv run pytest` (which includes `tests/load`) and `uv run pytest tests/browser` pass; in `page/`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass
   - [x] `DOOR_VERSION` is 8. Each Success Criterion and Test Case of the design is covered by a test recorded above; add the test in its file if one is missing
-  - Note: none was missing. The suite ran in parts by directory, each in the foreground, 7,659 tests in all
+  - Note: none was missing. The suite ran in parts by directory, each in the foreground, 7,652 tests in all. `ruff format --check`, `ruff check`, `pyright`, `pytest tests/browser` (13 passed) and the four `pnpm` commands (84 Vitest tests) pass
 
 **Commit**: `docs: complete slice 381, session reports`
