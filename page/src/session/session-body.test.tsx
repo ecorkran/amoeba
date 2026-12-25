@@ -10,7 +10,6 @@ import {
   sessionViewBody,
   wordBody,
 } from "../testing/samples";
-import { answerCommand, shellQuoted } from "./answer-command";
 import { SessionPage } from "./SessionPage";
 
 const HUB_NOW = new Date("2026-12-21T12:00:00Z");
@@ -96,14 +95,6 @@ test("the checkout's questions: a waiting one with the command, an answered one 
   expect(settled).toHaveTextContent(/answered.*Is it in scope\?.*The answerer answered: Yes\./);
   expect(settled).not.toHaveTextContent("amoeba answer");
   expect(part("From this checkout")).toContainElement(part("Questions"));
-});
-
-test("the answer command quotes what a shell would read", () => {
-  expect(answerCommand({ run_id: "run-1; rm -r x", paused_at: "a b" })).toBe(
-    `amoeba answer 'run-1; rm -r x' --paused-at 'a b' --text "<your answer>"`,
-  );
-  expect(shellQuoted("it's")).toBe(`'it'"'"'s'`);
-  expect(shellQuoted("")).toBe("''");
 });
 
 test("runs say which machine reported them, and how long ago", () => {

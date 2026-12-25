@@ -2,7 +2,7 @@
 const SHELL_SAFE = /^[\w@%+=:,./-]+$/;
 
 /** `text` as one word of a shell command, as Python's `shlex.quote` writes it. */
-export function shellQuoted(text: string): string {
+function shellQuoted(text: string): string {
   return SHELL_SAFE.test(text) ? text : `'${text.replaceAll("'", `'"'"'`)}'`;
 }
 
