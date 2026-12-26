@@ -12,6 +12,10 @@ dateUpdated: 20261225
 
 ## 20261225
 
+### Release 0.8.0
+
+Slice 383: everything that waits on the PM in one list (`amoeba needs-you`, the page, `status`), answered or dismissed from the page, and each machine reporting its runs by itself. Migration 022; door version 9.
+
 
 **p6: devlog-4**
 - branch-0:branch-0: PASS

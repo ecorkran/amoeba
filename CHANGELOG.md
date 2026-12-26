@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-25
+
 ### Added
 
 - "Needs you" on the page: everything that waits on you, on every machine, in one list. Questions, waiting sessions, answers a run did not take, and paused runs with the text of their `BLOCKED:` line, each with the command that clears it and the machine to run it on.
