@@ -201,7 +201,9 @@ def _report_lines(machines: Sequence[NeedsYouMachine]) -> list[str]:
     for machine in machines:
         if machine.runs_problem is not None:
             lines.append(
-                prose_line(f"{machine.name}: runs not read: ", machine.runs_problem)
+                prose_line(
+                    f"{machine.name}: runs may be missing: ", machine.runs_problem
+                )
             )
         elif machine.runs_reported_at is None:
             lines.append(f"{machine.name} has never reported its runs.")

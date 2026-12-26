@@ -18,6 +18,7 @@ from operations.needs_you_rig import (
     has_checkout,
     paused_run,
     reports,
+    reports_text,
     result_in,
     session_says,
     wait_on_pm,
@@ -43,7 +44,12 @@ from amoeba.operations.needs_you_models import (
 )
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
 from amoeba.operations.reject_codes import RejectCode
-from amoeba.operations.runs_document import LookupKind, RunLookup
+from amoeba.operations.runs_document import (
+    LeftOut,
+    LookupKind,
+    RunLookup,
+    RunsDocument,
+)
 from amoeba.operations.shown_commands import (
     answer_command,
     dismiss_command,
@@ -272,9 +278,23 @@ def test_nothing_needs_you_names_each_machine_whose_runs_are_not_known(
     assert _lines(rig) == [
         NOTHING_NEEDS_YOU,
         "",
-        "beta: runs not read: sq is not installed",
+        "beta: runs may be missing: sq is not installed",
         "local has never reported its runs.",
     ]
+
+
+def test_a_machine_whose_report_was_cut_says_so_under_its_listed_runs(
+    rig: Rig,
+) -> None:
+    document = RunsDocument(open_runs=(paused_run(),), left_out=LeftOut(paused=2))
+    reports_text(rig, rig.beta, document.model_dump_json())
+
+    lines = _lines(rig)
+
+    assert any("run-1" in line for line in lines)
+    (cut,) = [line for line in lines if line.startswith("beta: ")]
+    assert cut.startswith("beta: runs may be missing: the runs document was cut at ")
+    assert cut.endswith(": 2 paused runs are not shown")
 
 
 def test_nothing_needs_you_alone_when_every_report_is_read(rig: Rig) -> None:

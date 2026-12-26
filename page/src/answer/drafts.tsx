@@ -47,10 +47,10 @@ export function isSettled({ outcome }: Pick<Draft, "outcome">): boolean {
 }
 
 /**
- * Whether the run has refused the resume once more since the write was over. Just after it was
- * sent, the last read still holds the refusal it answers, which waited since `sentSince`.
+ * Whether the run has refused to resume since the write was over, for the first time or once more.
+ * Just after it was sent, the last read still holds what it answers, which waited since `sentSince`.
  */
-export function isRefusedAgain(draft: Draft, { kind, since }: AskedQuestion): boolean {
+export function isRefusedSince(draft: Draft, { kind, since }: AskedQuestion): boolean {
   return (
     isSettled(draft) &&
     kind === NeedsYouKind.RefusedResume &&

@@ -33,7 +33,7 @@ function Report({ machine, hubNow }: MachineProps): React.JSX.Element {
     <>
       {reportedAt === null ? null : <Age since={reportedAt} hubNow={hubNow} before="runs reported" after="ago" />}
       {problem === null ? null : (
-        <span className="text-warn-text wrap-anywhere">runs not read: {problem}</span>
+        <span className="text-warn-text wrap-anywhere">runs may be missing: {problem}</span>
       )}
     </>
   );

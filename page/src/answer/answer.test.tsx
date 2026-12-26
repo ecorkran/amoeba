@@ -287,7 +287,7 @@ test("a resume refused again while the last outcome is still open can be answere
   hub.needsYou = refusedAt("2026-12-21T11:59:00+00:00", "no such step");
   await nextRead();
   expect(form()).toHaveTextContent("Recorded as answer 41");
-  expect(form()).toHaveTextContent("The run has refused its resume again since.");
+  expect(form()).toHaveTextContent("The run has since refused to resume.");
   expect(button("Dismiss…")).toBeVisible();
   expect(box()).toHaveValue("");
   type("Three.");
@@ -299,6 +299,22 @@ test("a resume refused again while the last outcome is still open can be answere
   await press("Send answer");
   expect(countOf(hub, ANSWER_PATH)).toBe(2);
   expect(form().querySelector("textarea")).toBeNull();
+});
+
+test("a question whose resume is first refused while its outcome is still open can be answered beside it", async () => {
+  const hub = await openNeedsYou();
+  type("One.");
+  await press("Send answer");
+  // The next read may still hold the question that was answered.
+  await nextRead();
+  expect(form().querySelector("textarea")).toBeNull();
+  const run = entryRunBody({ answer: "One.", resume_detail: "the run is locked" });
+  const refusal = questionEntryBody({ kind: "refused_resume", since: "2026-12-21T11:59:00+00:00", run });
+  hub.needsYou = done(needsYouBody({ entries: [refusal] }));
+  await nextRead();
+  expect(form()).toHaveTextContent("Recorded as answer 41");
+  expect(form()).toHaveTextContent("The run has since refused to resume. You can answer it again.");
+  expect(box()).toHaveValue("");
 });
 
 test("a session or a paused run has no form", async () => {

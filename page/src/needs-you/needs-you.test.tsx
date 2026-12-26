@@ -110,7 +110,7 @@ test("each machine has its report's age, what it could not read, and the work th
   showFull();
   expect(machine("desktop")).toHaveTextContent("last call 12s ago");
   expect(machine("desktop")).toHaveTextContent("runs reported 2m ago");
-  expect(machine("laptop")).toHaveTextContent("runs not read: sq is not on the PATH");
+  expect(machine("laptop")).toHaveTextContent("runs may be missing: sq is not on the PATH");
   expect(machine("laptop")).toHaveTextContent(
     "Waits for its next call: your answer is not handed back yet · amoeba · run-20261220-p6-docs · 50m ago",
   );
@@ -126,7 +126,7 @@ test("no entries says so, and names a machine that never reported or whose repor
   show(needsYouBody({ machines }));
   expect(part("Needs you")).toHaveTextContent("Nothing needs you.");
   expect(machine("desktop")).toHaveTextContent("has never reported its runs");
-  expect(machine("laptop")).toHaveTextContent("runs not read: not JSON");
+  expect(machine("laptop")).toHaveTextContent("runs may be missing: not JSON");
   cleanup();
   show(needsYouBody({ machines: [] }));
   expect(part("Machines")).toHaveTextContent("No machines.");
