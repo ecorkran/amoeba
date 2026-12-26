@@ -76,6 +76,7 @@ Code facts checked on 20261220 against `main` and the 380, 381 and 382 task file
 
 - [x] **1.1 `tests/store/schema_21.py`**, modeled on 382's `schema_20.py`: migrate to 21 with the helper `schema_20.py` uses to stop at a version (`migrate` itself has no cut-off), then insert by plain SQL what `schema_20.py` inserts plus answers with `via` `cli`, `mcp` and null, an automatic answer, and one answer deleted afterwards so `sqlite_sequence` is above the highest kept `seq`
   - [x] Success: a short test asserts the stamp is 21 and `PRAGMA foreign_key_check` is empty
+    - Verified 20261225: the close-out runs under 19.2 passed (Python suite, ruff, pyright)
   - Note: `schema_20.py`'s inserts became the function `insert_schema_20_rows`, so this fixture reuses them.
 
 **Commit**: `test: add the schema-21 fixture`
@@ -93,6 +94,7 @@ Code facts checked on 20261220 against `main` and the 380, 381 and 382 task file
   - [x] `tests/hub/test_schema_21_start.py`, modeled on 382's `test_schema_20_start.py`: a hub on a schema-21 store starts, with a backup for 21 under `pre-migration/`
   - [x] `docs/store-contract.md`: `page` in `answers.via`'s row, the three `machines` columns under "Why each column exists", `022` in the migration list and 22 as the highest; `tests/test_contract_docs.py` passes
   - [x] Success: checks pass
+    - Verified 20261225: the close-out runs under 19.2 passed (Python suite, ruff, pyright)
   - Note: the tests of migrations 018 to 021 migrate to the latest, so each now sets aside what 022 adds (`without_migration_022`).
 
 **Commit**: `feat: add migration 022 for page answers and machine report claims`
@@ -108,6 +110,7 @@ Code facts checked on 20261220 against `main` and the 380, 381 and 382 task file
   - [x] A machine's call with `via: page`: `malformed_call`, nothing recorded (Test Case). `tests/operations/test_served.py` cases that sent a non-machine door change with D5; note them
   - [x] `decisions -j` of a `page` answer has `"via": "page"`
   - [x] Success: checks pass
+    - Verified 20261225: the close-out runs under 19.2 passed (Python suite, ruff, pyright)
   - Note: no case of `test_served.py` sent a non-machine door, so none changed with D5; `_waiting_row` of `test_answer.py` is public now, shared with `test_answer_as_owner.py`.
 
 **Commit**: `feat: let the owner record an answer through the page door`
@@ -117,6 +120,7 @@ Code facts checked on 20261220 against `main` and the 380, 381 and 382 task file
 - [x] **3.1** `config/user_config.py`: a required whole number from `MACHINE_REPORT_SECONDS_MIN` (180) to `MACHINE_REPORT_SECONDS_MAX` (86400), named constants. `config/starter_config.yaml`: 180. `docs/config-contract.md`: the Keys row (a hub's and a no-hub machine's; a joined machine needs none) and the Example. `tests/user_configs.py` and `TOP_LEVEL_KEYS` in `tests/config/test_user_config.py`
 - [x] **3.2 Tests**: 179, 86401, `"180"` and 180.5 are refused naming the key; `amoeba init`, `amoeba hub init` and `fill_missing_keys` (`config/starter.py`; `scripts/update_live.py`'s `add_missing_keys` wraps it) each add it to a config that lacks it and change nothing else, beside 380's `view_sign_in_hours` tests; a command that reads the config with the key missing names it (Test Case)
   - [x] Success: checks pass
+    - Verified 20261225: the close-out runs under 19.2 passed (Python suite, ruff, pyright)
   - Note: the tests of `session_silent_seconds` and of the missing key in `test_view_cli.py` now take the key as a parameter, instead of a copy for this key.
 
 **Commit**: `feat: add machine_report_seconds`
@@ -137,6 +141,7 @@ Code facts checked on 20261220 against `main` and the 380, 381 and 382 task file
   - Note: The part of `run_gather.py` that builds the document is now `run_gather_document.py`, since the file passed 300 lines.
 - [x] **4.3 Tests**: the captured file gives the action's error; the same file with it taken out in the test gives `None`; a listed `reason` is read from `list_mixed.json`; an unreadable file gives the problem and no `stopped_because`; a stored document from before this slice (no field) validates (Test Cases). `tests/test_json_unchanged_269.py` changes only where `OpenRun` now dumps the field; note it
   - [x] Success: checks pass
+    - Verified 20261225: the close-out runs under 19.2 passed (Python suite, ruff, pyright)
   - Note: `tests/test_json_unchanged_269.py` did not change: no result it pins dumps an `OpenRun`. The gather tests' rig is now `tests/operations/run_gather_rig.py`.
 
 **Commit**: `feat: carry why a paused run stopped in the runs document`
@@ -148,6 +153,7 @@ Code facts checked on 20261220 against `main` and the 380, 381 and 382 task file
   - [x] With fake edges: `open_runs` is called while the listing is still running; a listing problem gives the document holding only it
   - [x] `tests/operations/test_report_bound.py`: the longest a report can take, worked out from the constants the child waits on: the longer of the listing's timeout (`RUN_POLL_TIMEOUT_SECONDS`) and the `open_runs` call, which overlap (`CALL_BOUND_SECONDS`); then `RUNS_GATHER_SECONDS` plus `CF_GET_TIMEOUT_SECONDS`, for a lookup started just before the cutoff; then the `machine_report` call (`CALL_BOUND_SECONDS`). Today that is 43 + 90 + 43 = 176, and it must be below `MACHINE_REPORT_SECONDS_MIN`. If a constant has changed so the figure is not 176, write the real figure in D6. If it is not below the minimum, raise the minimum and the starter value just above it (small conflict) and note it here
   - [x] Success: checks pass
+    - Verified 20261225: the close-out runs under 19.2 passed (Python suite, ruff, pyright)
 
 ## 6. The report as claimed work (D6; effort 3)
 
@@ -165,6 +171,7 @@ Code facts checked on 20261220 against `main` and the 380, 381 and 382 task file
   - [x] Five sessions of one machine each claiming: one gets the item (Success Criterion)
   - [x] `status` storing runs clears the claim
   - [x] Success: checks pass
+    - Verified 20261225: the close-out runs under 19.2 passed (Python suite, ruff, pyright)
   - Note: The cases are in a file of their own, `tests/operations/test_report_claim.py`.
 
 Sections 5 to 8 commit together at section 8's marker: the item 6.3 starts needs the command of section 8.
@@ -186,6 +193,7 @@ Sections 5 to 8 commit together at section 8's marker: the item 6.3 starts needs
   - [x] A problem document: the last good report and its time stay, `report_problem` is set; the next good report clears it (Test Case)
   - [x] A run resumed by hand while its answer waits for a machine that is off: the next report leaves the answer to that machine's first call, which records it `not_delivered` (Test Case, with the existing `resume_work` path)
   - [x] Success: checks pass
+    - Verified 20261225: the close-out runs under 19.2 passed (Python suite, ruff, pyright)
 
 ## 8. `amoeba report-machine` (D6; effort 3)
 
@@ -195,6 +203,7 @@ Sections 5 to 8 commit together at section 8's marker: the item 6.3 starts needs
   - [x] On the two-machine fixture: `report-machine` on `beta` stores `beta`'s runs on the hub; `sq` missing: the hub keeps the last report and records the problem (Test Case)
   - [x] `docs/cli-contract.md`: `report-machine` as internal, its exit codes and its log files
   - [x] Success: checks pass
+    - Verified 20261225: the close-out runs under 19.2 passed (Python suite, ruff, pyright)
 
 **Commit**: `feat: report each machine's runs as claimed work, and close what a report shows is over`
 
@@ -204,9 +213,11 @@ Sections 5 to 8 commit together at section 8's marker: the item 6.3 starts needs
   - Note: a waiting session comes with its report, as pairs, since its entry needs both. A removed member's session is left out in the store read itself.
 - [x] **9.2 `operations/shown_commands.py`**: `answer_command`, `dismiss_command`, `handle_pause_command` and `status_command` move here from `cli/render/commands.py`, with the helper `_command`, made public as `amoeba_command`, and the constants they use (`ANSWER_PLACEHOLDER`, `REASON_PLACEHOLDER`, `JSON_FLAG`, `ALL_FLAG`); `commands.py` and its callers import them from here, so nothing in `operations/` imports `cli/`. New: `resume_run_command(directory, run_id)` (`cd <dir> && ` before `shlex.join(resume_argv(run_id, None))`, from `upstream/squadron/resume_argv.py`) and `prune_run_command(run_id)` (`sq runs prune <run>`), all quoted
   - [x] Checked 20261220 against Squadron 0.25.16: `sq runs prune [run_ids]...` previews and removes only with `--yes`, for any run but a live one, paused included; `sq run --resume <run>` resumes a paused run. Run both `--help`s again before writing the builders and note any change here
+    - Verified 20261225: both `--help`s read on Squadron 0.26.2; `prune` previews without `--yes` and takes any run but a live one, `--resume` takes a paused run
   - Note: checked again on Squadron 0.26.2: `sq runs prune` and `sq run --resume` are as on 0.25.16.
 - [x] **9.3 Tests**: each read with rows in and out of its condition; a removed member's waiting session is left out (Test Case); a directory with a space and a quote gives a command a shell splits back into the same words (Test Case)
   - [x] Success: checks pass
+    - Verified 20261225: the close-out runs under 19.2 passed (Python suite, ruff, pyright)
 
 **Commit**: `refactor: move the shown commands to operations and add the needs-you reads`
 
@@ -224,6 +235,7 @@ Sections 5 to 8 commit together at section 8's marker: the item 6.3 starts needs
   - [x] An answer and a stale claim each handed out `MAX_AUTOMATIC_STARTS` times with no outcome: the next `claim_work` makes them a `refused_resume` entry and a `question` entry with the reason `starts_exhausted`, and neither is in `waiting_work` any more (D1)
   - [x] A session in no program is listed (Test Case); `hub rm` of a machine removes its questions' entries (Test Case)
   - [x] Success: checks pass
+    - Verified 20261225: the close-out runs under 19.2 passed (Python suite, ruff, pyright)
 
 ## 11. Placing the paused runs (D2; effort 2)
 
@@ -232,6 +244,7 @@ Sections 5 to 8 commit together at section 8's marker: the item 6.3 starts needs
   - Note: an unplaced run's `problem` says why it has no member, with the lookup's error, so the list explains its command. A failed lookup of a run whose file could not be read shows both.
 - [x] **11.3 Tests of 11.2** (`tests/operations/test_needs_you_placing.py`, stored reports written as documents, asserted on the module's own functions): one test per row of D2's second table, a directory that is gone listed with no member among them (Test Case); a run in a project that is no member's: not listed (Test Case); the same directory on two machines: each run placed by its own machine (Test Case)
   - [x] Success: checks pass
+    - Verified 20261225: the close-out runs under 19.2 passed (Python suite, ruff, pyright)
 
 **Commit**: `feat: add the needs_you read and place each machine's paused runs`
 
@@ -253,6 +266,7 @@ Sections 5 to 8 commit together at section 8's marker: the item 6.3 starts needs
   - [x] A stored report from before this slice: listed with no reason (Test Case). One that cannot be read: `runs_problem`, the other machines' entries still shown (Test Case)
   - [x] `amoeba hub rm` of a machine: its paused runs leave the list (Test Case)
   - [x] Success: checks pass
+    - Verified 20261225: the close-out runs under 19.2 passed (Python suite, ruff, pyright)
 
 **Commit**: `feat: list the paused runs that need the PM`
 
@@ -264,6 +278,7 @@ Sections 5 to 8 commit together at section 8's marker: the item 6.3 starts needs
   - Note: the machines that never reported or whose report gave no runs are named by `render_needs_you`, with or without entries (the design's Test Case for a failing `sq`); `status` already shows both in **Runs on other machines**, so `needs_you_lines` leaves them out. It also takes what its heading covers and how many entries are elsewhere, for section 13.
 - [x] **12.4 Tests** (`tests/cli/test_needs_you_cli.py`, two-machine fixture): `amoeba needs-you -j` from `beta` equals the in-process result; the text of each kind; a question, line and blocker holding markup printed as text (Test Case); `docs/cli-contract.md` (command, result keys, exit codes) and `docs/mcp-server.md` (the tool); a test in `tests/test_contract_docs.py` that every field of `NeedsYouResult` and `NeedsYouEntry` is named in the `needs-you` section
   - [x] Success: checks pass
+    - Verified 20261225: the close-out runs under 19.2 passed (Python suite, ruff, pyright)
   - Note: the two-machine test compares all but `last_called_at`, which every call moves.
 
 **Commit**: `feat: add amoeba needs-you and its tool`
@@ -283,6 +298,7 @@ Sections 5 to 8 commit together at section 8's marker: the item 6.3 starts needs
   - [x] `status` from outside any member and `amoeba needs-you` give the same entries (Success Criterion; the page half is in 14.4)
   - [x] `status` in one program while another has entries: `Nothing needs you.` and the count (Test Case)
   - [x] Success: checks pass
+    - Verified 20261225: the close-out runs under 19.2 passed (Python suite, ruff, pyright)
   - Note: `readable_baseline.capture` writes `/captured` for its directory, which the entries' problems name. The scope tests are in `tests/operations/test_status_needs_you.py`.
 - [x] **13.5 `docs/cli-contract.md`**, the `status` section: the paragraph on the text and its **Unplaced runs** item describe **Needs you**, the line for entries left out and the `waiting_work` lines in place of the three replaced sections; the keys gain `needs_you`, `needs_you_elsewhere` and each machine's `waiting_work`; what sets `notice` gains an entry. `grep -rn "Waiting on you\|Paused, not handled\|Unplaced runs" docs/` then finds no mention of them as sections of `status`
 
@@ -303,6 +319,7 @@ Sections 5 to 8 commit together at section 8's marker: the item 6.3 starts needs
   - [x] A refused resume answered on the page: the entry goes, and returns with the new reason when refused again (Test Case). The run paused again since the page read it: the answer goes to the pause the page named and is `not_delivered` once the old question is judged (Test Case)
   - [x] Signed-in `/view/call/needs_you` equals `amoeba needs-you -j` (Success Criterion)
   - [x] Success: checks pass
+    - Verified 20261225: the close-out runs under 19.2 passed (Python suite, ruff, pyright)
   - Note: the writes' tests are in `tests/hub/test_view_writes.py` and `test_view_writes_refused.py` on `page_rig.py`, for size; the resume at the run's machine and the run paused again in `tests/hub/test_across_machines.py`; the comparison with `amoeba needs-you -j` in `tests/hub/test_view_joined.py`.
 
 **Commit**: `feat: serve needs_you and the page's answer and dismiss`
@@ -313,6 +330,7 @@ Sections 5 to 8 commit together at section 8's marker: the item 6.3 starts needs
   - Note: the thread is `LocalWork` in `cli/view_work.py`, on a store it opens for each pass, as a session's worker thread does. `FailureLog` moved to `amoeba/failure_log.py`, so both log a run of one failure as one line. Ctrl-C waits for a pass that is running, which may hold a claim it has not started yet.
 - [x] **15.2 Tests** (`tests/cli/test_view_cli.py`): with a fake spawner, an answer on the page leads to `resume-run` being spawned within two polls, and a due report to `report-machine` (Test Case); after SIGINT the process exits 0, no thread is left, and the spawned `resume-run` child (a `contained_popen` sleeper standing in for it) is still running and was sent no signal (Test Case); the test then ends it
   - [x] Success: checks pass
+    - Verified 20261225: the close-out runs under 19.2 passed (Python suite, ruff, pyright)
   - Note: the tests are in `tests/cli/test_view_work.py`. In the SIGINT test the product itself starts the sleeper, detached, in place of the `amoeba` script, and the signal goes to the whole process group, as a terminal sends it.
 
 **Commit**: `feat: run the after-step while amoeba view serves a machine with no hub`
@@ -327,6 +345,7 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
   - Note: context7 was not connected in this session: the page uses only what 380 and 382 already use of React and TanStack Query, checked against the installed types.
 - [x] **16.3 Tests** (Vitest, `fetch` stubbed): each kind from the fixture in order; no entries, naming a machine that never reported (Test Case); text with markup shown as text
   - [x] Success: checks pass
+    - Verified 20261225: the close-out runs under 19.2 passed (`pnpm lint typecheck test build`, 184 tests)
 
 **Commit**: `feat: show what needs the PM on the page`
 
@@ -339,6 +358,7 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
   - Note: 382's `answer-command.ts`, its cases and their Python test are removed with the command. An ended session has no checkout, so its page says that unsent text is on Needs you.
 - [x] **16.6 Tests** (Vitest, `fetch` stubbed): every remaining Test Case of the page (15 s timeout with fake timers, refused, signed out, entry gone while typing, outcome kept, removed machine); dismiss needs a reason; the posted body names `paused_at`; the session page shows the form
   - [x] Success: checks pass
+    - Verified 20261225: the close-out runs under 19.2 passed (`pnpm lint typecheck test build`, 184 tests)
 
 **Commit**: `feat: answer and dismiss on the page`
 
@@ -351,6 +371,8 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
 - [x] **17.3 Live** (`tests/live/pause/test_needs_you_live.py`, marked as the other live pause tests): a throwaway home with no hub and `machine_report_seconds` 180, `asks_unsettled_question.yaml` run with `--no-pause-hook`. Once it has paused the test starts `amoeba view --no-open` (`contained_popen`), whose after-step (15.1) is the only thing that claims the report; no other `amoeba` command runs while it waits. It reads the store file's `machine_runs` until the run is in it, for at most the interval plus the bound of 5.2 (356 seconds), then `amoeba needs-you -j` lists the run with its `handle-pause` command (Success Criterion); `handle-pause` moves it to a question; it ends by pruning its runs (`sq runs prune <id> --yes`, then `sq runs list --all` does not show them), stopping `amoeba view`, and removing its Context Forge project and its home, pass or fail
   - Note: a first report is claimed by the `amoeba add` that sets the home up, so the one that names the run is a full interval later: 183 seconds after the page opened on 20261225
 - [x] Success: `uv run pytest tests/browser`, `uv run pytest tests/load` and the live test pass
+  - Verified 20261225: `tests/browser` 28 passed, `tests/load` 28 passed, the live test 1 passed (the run listed 183 s after the page opened)
+  - Note: the live test first failed when run beside the whole suite, then passed on a second run. The first report, claimed by `amoeba add`, already named the run, so the test sent Ctrl-C right behind the printed link, and `amoeba view` did not stop. Cause: until uvicorn takes over the signal, a `KeyboardInterrupt` raised in an import callback is discarded by Python (reproduced once in 560 tries within 30 ms of the link). `serve_loopback` has printed the link before serving since slice 380, so this slice did not add it; no code was changed at close-out
 
 **Commit**: `test: drive needs-you in browsers, under load and live`
 
@@ -361,6 +383,7 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
 - [x] **18.3** Confirm `docs/cli-contract.md`, `docs/mcp-server.md`, `docs/store-contract.md` and `docs/config-contract.md` hold what sections 1 to 14 added; `tests/test_contract_docs.py` passes
   - Note: two gaps found and filled in `docs/store-contract.md`: who writes and closes through a machine's own report
 - [x] Success: Python checks pass
+  - Verified 20261225: the close-out runs under 19.2 passed (Python suite, ruff, pyright), `tests/test_contract_docs.py` included
 
 **Commit**: `docs: describe needs-you, the machine report and the upgrade order`
 
@@ -368,12 +391,17 @@ Read first: `ai-project-guide/project-guides/rules/react.md` and `typescript.md`
 
 - [x] **19.1 The design's Verification Walkthrough**, steps 1 to 8
   - [x] Run as written in a throwaway `AMOEBA_HOME`, never the live hub. The page is driven with a short Playwright script (`pnpm dev:fixtures` for step 1; `amoeba view --no-open` for steps 2 to 6). Put the real outputs in the design; write `not observed` for a step that could not be done
+    - Verified 20261225: read, not run again: the design holds the outputs of steps 1 to 8
   - [x] When a step fails, still run those that do not depend on it, fix the cause and run it again
+    - Verified 20261225: read: the design records no failed or `not observed` step
   - [x] Step 8 runs whatever happened before it, and prunes every run the walkthrough started (step 6's included, if it has its own id). Confirm `sq runs list --all` shows no run of the walkthrough, `cf project list` has no `needs-fixture`, no process of it is left (`ps`), and `~/.config/amoeba` and `~/.local/state/amoeba` were not changed
+    - Verified 20261225: no run of it in `sq runs list --all`, no `needs-fixture` in `cf project list`, no process of it in `ps`; that the live config and store were unchanged is the walkthrough's own record
   - Note: `cf project rm` needs `--yes` without a terminal, and the outcome of a write shows in the entry's place, not above the list; both steps corrected in the design
 - [x] **19.2 Final validation**
   - [x] `uv run ruff format --check`, `uv run ruff check`, `uv run pyright`, `uv run pytest` and `uv run pytest tests/browser` pass; in `page/`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass
+    - Verified 20261225 at `4724767e`: ruff and pyright clean; the Python suite in ten parts 8,042 passed and `tests/load` 28 passed; `tests/browser` 28 passed; the page's lint, typecheck, 184 tests and build passed
   - [x] `DOOR_VERSION` is 9 and `EXPECTED_SCHEMA_VERSION` 22. Confirm each Success Criterion and Test Case of the design has the test its section names, and that each passed
+    - Verified 20261225: both constants read in the code; `task-checker` found a named test for each Success Criterion and Test Case
   - Note: `uv run pytest` ran as 12 shards and `tests/load` (8,070 passed on 20261225); `tests/browser` 28 passed, the page's tests 184
 
 **Commit**: `docs: complete slice 383, needs you`
