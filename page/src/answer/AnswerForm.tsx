@@ -2,7 +2,7 @@ import type { ComponentProps, SyntheticEvent } from "react";
 
 import { sendAnswer, sendDismissal, type WriteOutcome } from "../data/writes";
 import { cn } from "../look/cn";
-import { blankDraft, isKept, isSettled, pauseKey, useDrafts, type AskedQuestion } from "./drafts";
+import { blankDraft, isKept, isRefusedAgain, isSettled, pauseKey, useDrafts, type AskedQuestion } from "./drafts";
 import { Outcome } from "./Outcome";
 
 function Button({ className, ...props }: ComponentProps<"button">): React.JSX.Element {
@@ -71,23 +71,29 @@ interface AnswerFormProps {
 /**
  * Answers or dismisses one question. What is typed, and what came of sending it, is the
  * draft of its run and pause, so a new read changes neither. Dismissing takes two presses:
- * the first asks for the reason.
+ * the first asks for the reason. A resume refused again has its form back beside the outcome of
+ * the last write, which stays until it is closed.
  */
 export function AnswerForm({ question, waits }: AnswerFormProps): React.JSX.Element | null {
   const { drafts, change, close } = useDrafts();
   const draft = drafts.get(pauseKey(question)) ?? blankDraft(question);
   const { answer, reason, dismissing, sending, outcome } = draft;
   const send = (written: Promise<WriteOutcome>): void => {
-    change(question, { sending: true, outcome: null });
+    change(question, { sending: true, sentSince: question.since, outcome: null });
     void written.then((came) => {
-      change(question, { sending: false, outcome: came });
+      const sent = isSettled({ outcome: came }) ? { answer: "", reason: "", dismissing: false } : {};
+      change(question, { ...sent, sending: false, outcome: came });
     });
   };
-  const settled = isSettled(draft);
-  const closable = !sending && (settled || (!waits && isKept(draft)));
+  const refusedAgain = isRefusedAgain(draft, question);
+  const settled = isSettled(draft) && !refusedAgain;
+  const closable = !sending && (settled || refusedAgain || (!waits && isKept(draft)));
   return (
     <div role="group" aria-label={`Answer ${question.runId}`} className="flex flex-col gap-3">
       {outcome === null ? null : <Outcome outcome={outcome} />}
+      {refusedAgain && waits ? (
+        <p className="text-warn-text m-0">The run has refused its resume again since. You can answer it again.</p>
+      ) : null}
       {waits || settled || sending ? null : (
         <p role="status" className="text-warn-text m-0">
           This question no longer waits on you. Your text stays here until you close it.
@@ -140,7 +146,9 @@ export function AnswerForm({ question, waits }: AnswerFormProps): React.JSX.Elem
         <Button
           className="self-start"
           onClick={() => {
-            close(question);
+            // What is typed for the new refusal outlives the outcome of the last write.
+            if (refusedAgain && waits) change(question, { outcome: null });
+            else close(question);
           }}
         >
           Close

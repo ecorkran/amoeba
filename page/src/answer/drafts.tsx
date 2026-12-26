@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 
-import type { NeedsYouKind } from "../data/constants";
+import { NeedsYouKind } from "../data/constants";
 import type { Pause, WriteOutcome } from "../data/writes";
 
 /** A question a form answers, with what is shown of it once no read holds it any more. */
@@ -18,6 +18,8 @@ export interface Draft {
   dismissing: boolean;
   reason: string;
   sending: boolean;
+  /** Since when the question had waited when it was last sent: which refusal, of a refused resume. */
+  sentSince: Date | null;
   outcome: WriteOutcome | null;
 }
 
@@ -36,12 +38,25 @@ export function pauseKey({ runId, pausedAt }: Pause): string {
 }
 
 export function blankDraft(question: AskedQuestion): Draft {
-  return { question, answer: "", dismissing: false, reason: "", sending: false, outcome: null };
+  return { question, answer: "", dismissing: false, reason: "", sending: false, sentSince: null, outcome: null };
 }
 
 /** Whether the write is over: there is nothing left to send. */
-export function isSettled({ outcome }: Draft): boolean {
+export function isSettled({ outcome }: Pick<Draft, "outcome">): boolean {
   return outcome?.kind === "recorded" || outcome?.kind === "dismissed";
+}
+
+/**
+ * Whether the run has refused the resume once more since the write was over. Just after it was
+ * sent, the last read still holds the refusal it answers, which waited since `sentSince`.
+ */
+export function isRefusedAgain(draft: Draft, { kind, since }: AskedQuestion): boolean {
+  return (
+    isSettled(draft) &&
+    kind === NeedsYouKind.RefusedResume &&
+    since !== null &&
+    since.getTime() !== draft.sentSince?.getTime()
+  );
 }
 
 /** Whether there is something to lose: text, or an outcome that has not been closed. */

@@ -703,7 +703,7 @@ The result (`-j`) holds:
 | `outcome`, `rejection`, `problems` | `listed`, or `rejected` with `malformed` and a line for each problem |
 | `notice` | the quoted-data notice, when there is an entry: its text was written by an agent |
 | `entries` | what waits on the PM, below: by kind, then oldest first |
-| `machines` | each machine that can call, by name: `name`, `last_called_at`, `runs_reported_at` (null when it never reported), `runs_problem` (why its last report gave no runs, or cannot be read) and `waiting_work` |
+| `machines` | each machine that can call, by name: `name`, `last_called_at`, `runs_reported_at` (null when it never reported), `runs_problem` (why its last report gave no runs, cannot be read, or was cut at its size limit with paused runs left out, and how many) and `waiting_work` |
 
 `kind` of an entry is one of these, in this order:
 

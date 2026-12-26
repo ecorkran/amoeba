@@ -26,7 +26,12 @@ from amoeba.operations.needs_you_models import (
 )
 from amoeba.operations.pause_class import PauseClass
 from amoeba.operations.reject_codes import validation_problems
-from amoeba.operations.runs_document import OpenRun, RunsDocument
+from amoeba.operations.runs_document import (
+    LeftOut,
+    OpenRun,
+    RunsDocument,
+    left_out_text,
+)
 from amoeba.operations.shown_commands import (
     handle_pause_command,
     prune_run_command,
@@ -70,7 +75,7 @@ NEEDS_A_PERSON: Final = frozenset(
 
 @dataclass(frozen=True)
 class MachineReport:
-    """One machine's stored report, read: its runs, or why there are none."""
+    """One machine's stored report, read: its runs, and why some or all are missing."""
 
     machine_id: int
     machine: str
@@ -133,12 +138,15 @@ def paused_run_entries(
 
 def read_reports(transaction: Transaction) -> dict[int, MachineReport]:
     """Every stored report by its machine's id. One that cannot be read holds no runs
-    and says why, so it hides no other machine's."""
+    and says why, so it hides no other machine's. One cut at its size limit says how
+    many paused runs it left out."""
     found: dict[int, MachineReport] = {}
     for stored in all_machine_runs(transaction):
         try:
             document = RunsDocument.model_validate_json(stored.document)
-            problem = document.listing_problem
+            problem = document.listing_problem or left_out_text(
+                LeftOut(paused=document.left_out.paused)
+            )
         except ValidationError as error:
             document = RunsDocument()
             problem = "; ".join(validation_problems(error))

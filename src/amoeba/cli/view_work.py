@@ -8,7 +8,8 @@ and closes. What it starts is detached and leads its own session, so Ctrl-C at t
 terminal stops the page and leaves a resumed run going.
 
 No failure stops the thread or the page, and none is retried here: the next pass is the
-retry. A run of the same failure is one line.
+retry. A run of the same expected failure is one line; an unexpected one is logged with
+its traceback at every pass.
 """
 
 from __future__ import annotations

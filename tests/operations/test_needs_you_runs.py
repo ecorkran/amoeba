@@ -16,7 +16,14 @@ from store.question_support import MEMBER_ID, insert_held_row
 
 from amoeba.operations.dismiss import DismissOutcome, dismiss
 from amoeba.operations.needs_you_models import NeedsYouEntry, NeedsYouKind
-from amoeba.operations.runs_document import LookupKind, RunLookup, RunsDocument
+from amoeba.operations.runs_document import (
+    RUNS_DOCUMENT_MAX_BYTES,
+    LeftOut,
+    LookupKind,
+    RunLookup,
+    RunsDocument,
+    build_runs_document,
+)
 from amoeba.operations.shown_commands import (
     handle_pause_command,
     prune_run_command,
@@ -310,6 +317,37 @@ def test_an_unreadable_report_hides_no_other_machines_runs(rig: Rig) -> None:
     problem = machine_in(rig, "local").runs_problem
     assert problem is not None
     assert "open_runs" in problem
+    assert machine_in(rig, "beta").runs_problem is None
+
+
+def test_a_report_cut_at_its_limit_says_how_many_paused_runs_it_left_out(
+    rig: Rig,
+) -> None:
+    too_long = paused_run("run-2", question="x" * RUNS_DOCUMENT_MAX_BYTES)
+    cut = build_runs_document(
+        paused=[paused_run(), too_long, paused_run("run-3")],
+        other_open=(),
+        completed=(),
+        call_problems=(),
+    )
+    assert cut.left_out == LeftOut(paused=2)
+    reports_text(rig, rig.beta, cut.model_dump_json())
+
+    entry = _only(rig)
+
+    assert entry.run is not None
+    assert entry.run.run_id == "run-1"
+    problem = machine_in(rig, "beta").runs_problem
+    assert problem is not None
+    assert "2 paused runs are not shown" in problem
+
+
+def test_a_report_that_left_out_only_other_runs_has_no_problem(rig: Rig) -> None:
+    left_out = LeftOut(open=4, completed=9)
+    document = RunsDocument(open_runs=(paused_run(),), left_out=left_out)
+    reports_text(rig, rig.beta, document.model_dump_json())
+
+    assert _only(rig).machine == "beta"
     assert machine_in(rig, "beta").runs_problem is None
 
 
