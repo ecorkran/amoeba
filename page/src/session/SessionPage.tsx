@@ -1,9 +1,11 @@
 import { useEffect } from "react";
 
-import { hrefOf, type BoardAddress } from "../address/addresses";
+import type { BoardAddress } from "../address/addresses";
+import { KeptElsewhere } from "../answer/KeptQuestions";
 import { NO_SUCH_SESSION, SessionOutcome } from "../data/constants";
 import type { ReadResult } from "../data/reads";
 import type { SessionView } from "../data/session-schemas";
+import { BackToBoard } from "../panels/BackToBoard";
 import { EndedHeader, RunningHeader } from "./SessionHeader";
 import { ThisCheckout } from "./ThisCheckout";
 import { ThisSession } from "./ThisSession";
@@ -17,6 +19,9 @@ interface SessionPageProps {
   /** The board the page goes back to. */
   board: BoardAddress;
 }
+
+/** An ended session has no checkout, so no form is on its page. */
+const NONE: ReadonlySet<string> = new Set();
 
 function Notice({ text }: { text: string | null }): React.JSX.Element | null {
   return text === null ? null : <p className="text-muted m-0 text-sm">{text}</p>;
@@ -38,6 +43,7 @@ function Body({ read }: { read: ReadResult<SessionView> }): React.JSX.Element {
         <>
           <EndedHeader view={view} hubNow={hubTime} />
           <Notice text={view.notice} />
+          <KeptElsewhere shown={NONE} />
           <ThisSession view={view} hubNow={hubTime} />
         </>
       );
@@ -61,11 +67,7 @@ export function SessionPage({ sessionId, read, failed, board }: SessionPageProps
   }, [sessionId]);
   return (
     <>
-      <nav aria-label="Back">
-        <a href={hrefOf(board)} className="text-accent-text">
-          ‹ Board
-        </a>
-      </nav>
+      <BackToBoard board={board} />
       {read !== undefined ? <Body read={read} /> : failed ? null : <p className="text-muted m-0">Reading…</p>}
     </>
   );

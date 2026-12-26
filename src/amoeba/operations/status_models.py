@@ -16,6 +16,7 @@ from amoeba.answering.values import DeclineReason
 from amoeba.operations.calls_log import CallEntry
 from amoeba.operations.decisions_models import MemberName
 from amoeba.operations.message_results import RequestDirection, WakeWaitingOn
+from amoeba.operations.needs_you_models import NeedsYouEntry
 from amoeba.operations.pause_class import PauseClass
 from amoeba.operations.reject_codes import RejectCode
 from amoeba.operations.session_report_view import ReportView
@@ -303,8 +304,13 @@ class StatusResult(_Model):
     here: HereEntry | None = None
     #: Says request subjects, rejected-call recipients and request reasons are other
     #: agents' text; set when any member shows a request, a rejected call, a held run
-    #: or a waiting entry from a request, else null (240 D11, 242 D9).
+    #: or a waiting entry from a request, or with any ``needs_you`` entry, else null
+    #: (240 D11, 242 D9, 383 D3).
     notice: str | None = None
+    #: What needs the PM, for the scope, as ``needs_you`` gives it; and how many of its
+    #: entries are about other programs (383 D3).
+    needs_you: tuple[NeedsYouEntry, ...] = ()
+    needs_you_elsewhere: int = 0
     programs: tuple[ProgramStatus, ...] = ()
     unplaced_runs: tuple[UnplacedRunEntry, ...] = ()
     #: What this call closed, so the PM sees each automatic closure once (D12).

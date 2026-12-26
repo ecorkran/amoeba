@@ -10,6 +10,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict
 
+from amoeba.operations.needs_you_models import WaitingWork
 from amoeba.operations.runs_document import RunCheckpoint
 
 
@@ -47,3 +48,5 @@ class MachineEntry(_Model):
     runs: tuple[MachineRunLine, ...] = ()
     #: Set when the stored document does not validate; then ``runs`` is empty.
     runs_problem: str | None = None
+    #: What it will do at its next call; the calling machine's too (383 D1).
+    waiting_work: tuple[WaitingWork, ...] = ()

@@ -15,6 +15,7 @@ from store_open import open_local_store
 from user_configs import user_config
 
 from amoeba.config.user_config import UserConfig
+from amoeba.operations.runs_document import RunsDocument
 from amoeba.operations.steps.dispatch import (
     STEP_FUNCTIONS,
     StepDocumentError,
@@ -46,6 +47,8 @@ def _types_in(annotation: object) -> Iterator[object]:
     yield annotation
     for argument in typing.get_args(annotation):
         yield from _types_in(argument)
+    if annotation is RunsDocument:
+        return  # its times are the calls log's: shown, never compared (383)
     if isinstance(annotation, type) and issubclass(annotation, BaseModel):
         for field in annotation.model_fields.values():
             yield from _types_in(field.annotation)

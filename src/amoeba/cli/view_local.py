@@ -3,8 +3,9 @@
 The store is opened once, the socket bound before anything is printed, and the code
 made in the local store like a hub's. The app is the browser door's four routes and
 nothing else, served over plain ``http`` on ``127.0.0.1`` until Ctrl-C. Reads open the
-store on a connection that cannot write; the sign-in opens it for writing, as the hub
-does.
+store on a connection that cannot write; the sign-in, an answer and a dismissal open it
+for writing, as the hub does. While it serves, ``LocalWork`` does the machine's work
+(383 D8).
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ import uvicorn
 from starlette.applications import Starlette
 
 from amoeba.cli.exit_codes import EXIT_OK
+from amoeba.cli.view_work import LocalWork
 from amoeba.config.home import StateLayout
 from amoeba.hub.view_routes import view_handlers, view_routes
 from amoeba.hub.view_sign_in import HTTP
@@ -35,7 +37,7 @@ from amoeba.operations.steps.models_view import (
 from amoeba.operations.store_steps import LocalSteps
 from amoeba.wire.protocol import VIEW_PATH
 from amoeba.wire.times import DOOR_VERSION
-from amoeba.wiring import load_config
+from amoeba.wiring import default_deps, load_config
 
 LOOPBACK: Final = "127.0.0.1"
 CODE_FRAGMENT: Final = "#code="
@@ -110,6 +112,7 @@ def serve_loopback(
     listener = _bind(port)
     with closing(listener):
         reply = _local_code(layout)
+        seconds = float(load_config().notify_poll_seconds)
         number = listener.getsockname()[1]
         link = f"http://{LOOPBACK}:{number}{VIEW_PATH}{CODE_FRAGMENT}{reply.code}"
         sys.stdout.write(f"open:         {link}\n{OWN_STORE_NOTE}\n")
@@ -119,10 +122,11 @@ def serve_loopback(
         server = uvicorn.Server(
             uvicorn.Config(_app(layout), access_log=False, log_config=None)
         )
-        try:
-            anyio.run(lambda: server.serve(sockets=[listener]))
-        except KeyboardInterrupt:
-            # Ctrl-C is how this server is stopped; uvicorn has drained its
-            # connections and re-raises the signal once it is done.
-            pass
+        with LocalWork(layout, partial(default_deps, layout), seconds):
+            try:
+                anyio.run(lambda: server.serve(sockets=[listener]))
+            except KeyboardInterrupt:
+                # Ctrl-C is how this server is stopped; uvicorn has drained its
+                # connections and re-raises the signal once it is done.
+                pass
     return EXIT_OK

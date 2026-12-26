@@ -25,6 +25,7 @@ from amoeba.cli.view_command import VIEW_COMMAND
 from amoeba.config.home import StateLayout
 from amoeba.operations.resume_run import RESUME_RUN_COMMAND
 from amoeba.operations.wake_run import WAKE_RUN_COMMAND, run_wake
+from amoeba.operations.work_start import REPORT_MACHINE_COMMAND
 from amoeba.store.vocabulary import WakeOutcome
 from amoeba.wiring import load_config
 from amoeba.wiring_door import steps_for
@@ -35,6 +36,7 @@ CLI_ONLY_COMMANDS: Final = frozenset(
     {
         WAKE_RUN_COMMAND,
         RESUME_RUN_COMMAND,
+        REPORT_MACHINE_COMMAND,
         STAND_IN_COMMAND,
         RECORD_SAID_COMMAND,
         REPORT_TURN_COMMAND,

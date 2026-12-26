@@ -48,6 +48,7 @@ from amoeba.operations.message_results import (
     SendResult,
 )
 from amoeba.operations.names import OperationName
+from amoeba.operations.needs_you_models import NeedsYouResult
 from amoeba.operations.reject_codes import RejectCode
 from amoeba.operations.report_release_models import ReportReleaseResult
 from amoeba.operations.retract import RetractResult
@@ -72,6 +73,7 @@ from amoeba.operations.served_runners import (
     run_inbox,
     run_list,
     run_mark_read,
+    run_needs_you,
     run_reply,
     run_report_release,
     run_retract,
@@ -98,7 +100,7 @@ from amoeba.operations.set_up_models import SetUpResult
 from amoeba.operations.standing_models import StandingResult, WithdrawResult
 from amoeba.operations.status import StatusOutcome, StatusResult
 from amoeba.store.store import Store
-from amoeba.store.vocabulary import Door
+from amoeba.store.vocabulary import MACHINE_DOORS, Door
 from amoeba.wire.protocol import HUB_OLDER_MESSAGE
 
 
@@ -172,6 +174,9 @@ SERVED: Final[dict[str, ServedOperation]] = {
     OperationName.SESSION: ServedOperation(
         run_session, SessionResult, needs_config=True
     ),
+    OperationName.NEEDS_YOU: ServedOperation(
+        run_needs_you, NeedsYouResult, needs_config=True
+    ),
 }
 
 
@@ -213,10 +218,13 @@ def client_values_from_body(
 
 
 def _parse_via(value: object) -> Door:
-    """``answer``'s door from the body, or ``malformed_call``."""
-    if isinstance(value, str) and value in {door.value for door in Door}:
+    """``answer``'s door from the body, or ``malformed_call``: only the hub's page
+    handler may say ``page`` (383 D5)."""
+    if isinstance(value, str) and value in MACHINE_DOORS:
         return Door(value)
-    raise CallRefused(MALFORMED_CALL, f"{VIA_KEY!r} must be one of the doors")
+    raise CallRefused(
+        MALFORMED_CALL, f"{VIA_KEY!r} must be one of the doors a machine may send"
+    )
 
 
 def _parse_logs_dir(value: object) -> Path:

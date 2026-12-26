@@ -30,6 +30,7 @@ from amoeba.operations.here_document import (
 from amoeba.operations.inbox import inbox
 from amoeba.operations.list_view import list_view
 from amoeba.operations.mark_read import mark_read
+from amoeba.operations.needs_you import needs_you
 from amoeba.operations.reply import reply
 from amoeba.operations.report_release import report_release_swept
 from amoeba.operations.retract import retract
@@ -293,3 +294,9 @@ def run_session(
     return session(
         store, document, edges.load_config(), edges.clock, edges.door_version
     )
+
+
+def run_needs_you(
+    store: Store, document: object, edges: ServedEdges, _values: ClientValues
+) -> ServedResult:
+    return needs_you(store, document, edges.load_config(), edges.clock)

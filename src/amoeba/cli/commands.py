@@ -192,6 +192,8 @@ def _document_for(name: OperationName, arguments: argparse.Namespace) -> object:
             )
         case OperationName.SESSION:
             return {"session": arguments.session}
+        case OperationName.NEEDS_YOU:
+            return {}
         case OperationName.HANDLE_PAUSE:
             raise ValueError(f"{name.value} has no request document")
 

@@ -59,6 +59,17 @@ from amoeba.operations.message_models import (
     MAX_SUBJECT_LENGTH,
 )
 from amoeba.operations.names import OperationName
+from amoeba.operations.needs_you_models import (
+    NeedsYouEntry,
+    NeedsYouKind,
+    NeedsYouMachine,
+    NeedsYouOutcome,
+    NeedsYouResult,
+    NeedsYouRun,
+    NeedsYouSession,
+    WaitingWork,
+    WaitingWorkKind,
+)
 from amoeba.operations.pause_class import PauseClass
 from amoeba.operations.pause_models import HandlePauseOutcome, SkipReason
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
@@ -383,6 +394,25 @@ def test_the_cli_contract_names_every_field_and_code_of_a_session() -> None:
 
     assert not missing, f"the session section does not name {missing}"
     assert _mentions_number(section, SESSION_LIST_LIMIT)
+
+
+def test_the_cli_contract_names_every_field_and_kind_of_needs_you() -> None:
+    section = _command_section(CLI_CONTRACT.read_text(encoding="utf-8"), "needs-you")
+    names = [
+        *NeedsYouResult.model_fields,
+        *NeedsYouEntry.model_fields,
+        *NeedsYouRun.model_fields,
+        *NeedsYouSession.model_fields,
+        *NeedsYouMachine.model_fields,
+        *WaitingWork.model_fields,
+        *NeedsYouKind,
+        *NeedsYouOutcome,
+        *WaitingWorkKind,
+    ]
+
+    missing = [name for name in names if f"`{name}`" not in section]
+
+    assert not missing, f"the needs-you section does not name {missing}"
 
 
 def test_the_cli_contract_names_each_request_and_settled_field_in_backticks() -> None:

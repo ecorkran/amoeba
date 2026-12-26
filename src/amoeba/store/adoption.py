@@ -117,11 +117,13 @@ DELETE_COPY_RUNTIME: Final = tuple(
 )
 # Parameters: the calling machine's name, token hash, created_at, last_called_at,
 # client_version, door_version, invite_key, invite_expires_at, invite_wrong_tries
-# (as the hub holds them), then the name `local`.
+# (as the hub holds them), then the name `local`. The copy's report claim goes: its
+# runs are not loaded, so this machine's report is due at its next call.
 RENAME_LOCAL_MACHINE: Final = (
     "UPDATE machines SET name = ?, token_hash = ?, created_at = ?, "
     "last_called_at = ?, client_version = ?, door_version = ?, invite_key = ?, "
-    "invite_expires_at = ?, invite_wrong_tries = ? WHERE name = ?"
+    "invite_expires_at = ?, invite_wrong_tries = ?, report_claim_id = NULL, "
+    "report_claimed_at = NULL, report_problem = NULL WHERE name = ?"
 )
 # Parameters: name, owner, then the eight values above that follow the name (token
 # hash to wrong tries).

@@ -1,11 +1,14 @@
-"""``POST /view/call/{name}``: one page read (slice 380, D3, D4, D5, D6).
+"""``POST /view/call/{name}``: one page read or write (slice 380, D3 to D6; 383 D4).
 
 A plain function the web app runs in a worker thread, as ``handle_call`` is. The gate,
 in order: the request's origin; the list of what a page may reach (refused before the
-store is read); one fresh read connection, used for the cookie and for the read and
-closed in every case; the cookie. A machine's token in ``Authorization`` is ignored:
-the cookie is the one credential here. Every reply, done or refused, carries the hub's
-clock in ``Amoeba-Hub-Time``, which the page works every age out from.
+store is read); one fresh connection, used for the cookie and for the call and closed
+in every case; the cookie. A read's connection cannot write. A write's is the hub's
+ordinary one, under ``CALL_ORDER`` as every call of a machine is. A machine's token in
+``Authorization`` is ignored: the cookie is the one credential here. Every reply, done
+or refused, carries the hub's clock in ``Amoeba-Hub-Time``, which the page works every
+age out from. No result is kept for a repeat: the page never sends a write again by
+itself.
 """
 
 from __future__ import annotations
@@ -18,12 +21,14 @@ from typing import Final
 
 from amoeba.config.user_config import UserConfig
 from amoeba.hub.call_refusals import CallReply, Refuser
+from amoeba.hub.calls import CALL_ORDER
 from amoeba.hub.view_sign_in import (
     ViewPost,
     cookie_value,
     refuse_wrong_origin,
 )
-from amoeba.operations.page_calls import is_page_call, run_page_call
+from amoeba.operations.errors import CallRefused
+from amoeba.operations.page_calls import page_call, run_page_call
 from amoeba.operations.served import result_document
 from amoeba.operations.served_types import ServedEdges
 from amoeba.store.machines import hash_token
@@ -47,19 +52,20 @@ SIGNED_OUT_MESSAGE: Final = (
 
 @dataclass(frozen=True)
 class PageEdges:
-    """What one page read needs from outside: the scheme the page was served on, how
-    to open a connection that cannot write, the clock, the config and the door
-    version."""
+    """What one page call needs from outside: the scheme the page was served on, how
+    to open a connection that cannot write and one that can, the clock, the config and
+    the door version."""
 
     scheme: str
     open_read_store: Callable[[], Store]
+    open_write_store: Callable[[], Store]
     clock: Callable[[], datetime]
     load_config: Callable[[], UserConfig]
     door_version: int
 
 
 def handle_page_call(name: str, post: ViewPost, edges: PageEdges) -> CallReply:
-    """Serve one page read; a failure is a reply that carries the hub's time."""
+    """Serve one page call; a failure is a reply that carries the hub's time."""
     reply = _serve(name, post, edges)
     stamp = encode_timestamp(edges.clock())
     return replace(reply, headers={**reply.headers, HEADER_HUB_TIME: stamp})
@@ -85,18 +91,19 @@ def _serve(name: str, post: ViewPost, edges: PageEdges) -> CallReply:
     if wrong_origin is not None:
         return wrong_origin
     document = _document_of(post.body)
-    if not is_page_call(name, document):
-        return refuser.refuse(
-            RefusalCode.NOT_SERVED, f"{name} is not served to the page"
-        )
     try:
+        if page_call(name, document).writes:
+            with CALL_ORDER, edges.open_write_store() as store:
+                return _run(name, document, post, store, refuser, edges)
         with edges.open_read_store() as store:
-            return _read(name, document, post, store, refuser, edges)
-    except Exception as error:  # noqa: BLE001 - the page's boundary for a read
+            return _run(name, document, post, store, refuser, edges)
+    except CallRefused as refusal:
+        return refuser.refuse(RefusalCode(refusal.code), refusal.message)
+    except Exception as error:  # noqa: BLE001 - the page's boundary for a call
         return refuser.for_exception(error, None)
 
 
-def _read(
+def _run(
     name: str,
     document: object,
     post: ViewPost,

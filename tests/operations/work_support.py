@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from hub.call_support import machine_with_token
+from report_hold import hold_off_reports
 from store.question_support import (
     ANSWERING_RUN,
     KEY,
@@ -99,6 +100,7 @@ def open_rig(path: Path) -> Rig:
                 "SELECT machine_id FROM machines WHERE name = 'local'"
             ).fetchone()[0]
         )
+    hold_off_reports(store)
     return Rig(
         store, NOW, ActingMachine(local_id, owner), ActingMachine(beta_id, owner)
     )

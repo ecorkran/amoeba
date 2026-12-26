@@ -114,22 +114,20 @@ def test_add_missing_keys_adds_view_sign_in_hours_and_nothing_else(live: Path) -
     assert yaml.safe_load(after)["view_sign_in_hours"] == examples["view_sign_in_hours"]
 
 
-def test_add_missing_keys_adds_session_silent_seconds_and_nothing_else(
-    live: Path,
+@pytest.mark.parametrize("key", ["session_silent_seconds", "machine_report_seconds"])
+def test_add_missing_keys_adds_a_newer_key_and_nothing_else(
+    live: Path, key: str
 ) -> None:
-    _drop_key("session_silent_seconds")
+    _drop_key(key)
     before = config_path().read_text(encoding="utf-8")
     examples = update_live.example_values()
 
     added = update_live.add_missing_keys(config_path(), examples)
 
-    assert added == ["session_silent_seconds"]
+    assert added == [key]
     after = config_path().read_text(encoding="utf-8")
     assert after.startswith(before)
-    assert (
-        yaml.safe_load(after)["session_silent_seconds"]
-        == examples["session_silent_seconds"]
-    )
+    assert yaml.safe_load(after)[key] == examples[key]
 
 
 def test_a_missing_key_with_no_example_stops_before_installing(live: Path) -> None:

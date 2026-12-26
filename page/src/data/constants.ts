@@ -66,3 +66,50 @@ export const AnsweredBy = {
   Pm: "pm",
 } as const;
 export type AnsweredBy = (typeof AnsweredBy)[keyof typeof AnsweredBy];
+
+/** The page's third read and its two writes (operations/page_calls.py). */
+export const NEEDS_YOU_OPERATION = "needs_you";
+export const ANSWER_OPERATION = "answer";
+export const DISMISS_OPERATION = "dismiss";
+
+/** What `needs_you` came to (operations/needs_you_models.py: NeedsYouOutcome). */
+export const NeedsYouOutcome = {
+  Listed: "listed",
+  Rejected: "rejected",
+} as const;
+
+/** Why an entry waits on the PM, in the order they are listed (operations/needs_you_models.py: NeedsYouKind). */
+export const NeedsYouKind = {
+  Question: "question",
+  Session: "session",
+  RefusedResume: "refused_resume",
+  PausedRun: "paused_run",
+} as const;
+export type NeedsYouKind = (typeof NeedsYouKind)[keyof typeof NeedsYouKind];
+
+/** What a machine will do at its next call (operations/needs_you_models.py: WaitingWorkKind). */
+export const WaitingWorkKind = {
+  Answer: "answer",
+  Question: "question",
+} as const;
+export type WaitingWorkKind = (typeof WaitingWorkKind)[keyof typeof WaitingWorkKind];
+
+/** What `answer` came to (operations/answer.py: AnswerOutcome). */
+export const AnswerOutcome = {
+  Recorded: "recorded",
+  Rejected: "rejected",
+} as const;
+
+/** What handing an answer over came to (store/vocabulary.py: ResumeOutcome). */
+export const ResumeOutcome = {
+  Resumed: "resumed",
+  Refused: "refused",
+  NotDelivered: "not_delivered",
+} as const;
+
+/** What `dismiss` came to (operations/dismiss.py: DismissOutcome). */
+export const DismissOutcome = {
+  Dismissed: "dismissed",
+  Unchanged: "unchanged",
+  Rejected: "rejected",
+} as const;

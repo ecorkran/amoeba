@@ -46,6 +46,8 @@ PAUSED_INTERACTIVE: Final = "wait_paused_interactive_checkpoint.json"
 RUNNING: Final = "wait_running.json"
 COMPLETED: Final = "wait_completed.json"
 RUN_FILE: Final = "run_file_schema5.json"
+#: The run file of a pause on a ``BLOCKED:`` line (slice 383).
+BLOCKED_RUN_FILE: Final = "run_file_awaits_human.json"
 #: The run-lock recording: paused, then running under the first resume.
 LOCK_BEFORE: Final = "resume_lock_before.json"
 LOCK_DURING: Final = "resume_lock_during.json"

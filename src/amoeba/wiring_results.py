@@ -30,6 +30,7 @@ from amoeba.operations.message_results import (
     ReplyResult,
     SendResult,
 )
+from amoeba.operations.needs_you_models import NeedsYouOutcome, NeedsYouResult
 from amoeba.operations.report_release_models import (
     ReportOutcome,
     ReportReleaseResult,
@@ -76,6 +77,7 @@ type OperationResult = (
     | WithdrawResult
     | SaidResult
     | SessionResult
+    | NeedsYouResult
 )
 
 
@@ -108,6 +110,7 @@ def is_rejected(result: OperationResult) -> bool:
             | WithdrawResult(outcome=WithdrawOutcome.REJECTED)
             | SaidResult(outcome=SaidOutcome.REJECTED | SaidOutcome.EXPIRED)
             | SessionResult(outcome=SessionOutcome.REJECTED)
+            | NeedsYouResult(outcome=NeedsYouOutcome.REJECTED)
         ):
             return True
         case _:

@@ -3,6 +3,7 @@ import { act, renderHook } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
+import type { Address } from "../address/addresses";
 import { bySubject, done, HUB_TIME, refused, stubHub } from "../testing/fake-hub";
 import { MACHINES_BODY, SESSIONS_BODY, sessionViewBody } from "../testing/samples";
 import {
@@ -139,13 +140,15 @@ function listCount(requests: { path: string }[]): number {
   return requests.filter((request) => request.path === LIST_PATH).length;
 }
 
-function renderReads(enabled = true, openSession: string | null = null) {
+const BOARD: Address = { kind: "board", layout: "program" };
+
+function renderReads(enabled = true, onScreen: Address = BOARD) {
   const client = createQueryClient();
   const wrapper = ({ children }: { children: ReactNode }): React.JSX.Element =>
     createElement(QueryClientProvider, { client }, children);
-  return renderHook(({ on, open }: { on: boolean; open: string | null }) => useReads(on, open), {
+  return renderHook(({ on, shown }: { on: boolean; shown: Address }) => useReads(on, shown), {
     wrapper,
-    initialProps: { on: enabled, open: openSession },
+    initialProps: { on: enabled, shown: onScreen },
   });
 }
 
@@ -202,12 +205,12 @@ test("an open session is read every five seconds, and the lists not; the way bac
     [SESSION_PATH]: done(sessionViewBody()),
   });
   const countOfSession = (): number => requests.filter(({ path }) => path === SESSION_PATH).length;
-  const { rerender } = renderReads(true, "session-1");
+  const { rerender } = renderReads(true, { kind: "session", sessionId: "session-1" });
   await act(() => vi.advanceTimersByTimeAsync(READ_INTERVAL_MS));
   expect(countOfSession()).toBe(2);
   expect(requests[0]?.body).toEqual({ document: { session: "session-1" } });
   expect(listCount(requests)).toBe(0);
-  rerender({ on: true, open: null });
+  rerender({ on: true, shown: BOARD });
   await act(() => vi.advanceTimersByTimeAsync(0));
   expect(listCount(requests)).toBe(2);
   await act(() => vi.advanceTimersByTimeAsync(READ_INTERVAL_MS));

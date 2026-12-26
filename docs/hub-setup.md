@@ -162,6 +162,14 @@ that can reach the hub. The page then stays signed in for `view_sign_in_hours` (
 hub's `config.yaml`, 72 to start with), reads every five seconds while its tab is
 showing, and says so when it cannot reach the hub.
 
+**Needs you**, at the top of the page, is everything that waits on you, on every machine:
+each question a run asked, each session that waits on you, each answer a run did not take, and
+each run that stopped where a command must start it again. Answer or dismiss a question
+there. The answer is recorded at once, and the machine that holds the run hands it over at
+its next call; the page says when that machine last called. For a stopped run the page
+shows the command and the machine to run it on. `amoeba needs-you` is the same list in a
+terminal.
+
 The page opens on the board: a card for each live session, by program and machine or by
 state, with the sessions waiting on you first. A card opens that session's own page: what
 it reported, what you typed or chose there, and the questions and runs of its checkout.
@@ -245,6 +253,21 @@ sessions show no new state, `amoeba session` is refused there, and `amoeba statu
 warns of reports that `failed`. Upgrading the hub ends it, with nothing to do on the
 machine; the warning goes 24 hours after the last one that failed.
 
+**The release that added "Needs you" changes the door version and adds a config key**,
+`machine_report_seconds`. Take the steps above in the same order: the hub first, where
+`amoeba hub init` adds the key and the start migrates the store, then each machine, then
+restart the open sessions on it. Between the hub's upgrade and a machine's:
+
+- Every call from that machine is refused, and the refusal says to upgrade it: its
+  commands, its sessions' reports and its runs' answers. Its sessions show as behind, and
+  its runs as it last reported them.
+- An answer you give on the page for a run there is recorded. The machine hands it to
+  the run at its first call after its own upgrade.
+- A machine upgraded before the hub is refused too, and is told to upgrade the hub.
+
+On a machine with no hub `amoeba init` adds the key; until then every command that reads
+the config fails and names it.
+
 Each rebuild leaves the previous image untagged. `docker image prune -f` removes it,
 **with every other untagged image on the machine**.
 
@@ -296,15 +319,19 @@ docker compose run --rm --service-ports hub --from-backup /backups/pre-migration
 docker compose up -d
 ```
 
-What the newer hub recorded after that backup is not in it. When the newer release also
+What the newer hub recorded after that backup is not in it, **the answers you gave since
+then included**: a run that was already resumed with one goes on, and one that was not waits
+for its answer again. When the newer release also
 added a config key, the older hub does not start and names the key: delete that line.
-The release that added the page added `view_sign_in_hours`, and the one that added
-session reports added `session_silent_seconds`: delete each that `<old>` does not know
+The release that added the page added `view_sign_in_hours`, the one that added
+session reports added `session_silent_seconds`, and the one that added "Needs you" added
+`machine_report_seconds`: delete each that `<old>` does not know
 from the hub's `config.yaml` (`~/amoeba-hub/config/config.yaml`). A joined machine's own config is not
 touched.
 
 **A machine with no hub** has one way back: `scripts/update_live.py restore` puts back
-the config and the store from the backup its `update` took. Take the hooks out first
+the config and the store from the backup its `update` took, without the key a newer
+release added and without the answers given since. Take the hooks out first
 there too, as above. A machine upgraded another
 way has no such backup and stays on the newer release, as after any release that
 migrates the store.

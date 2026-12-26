@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
+import type { Address } from "../address/addresses";
 import { RefusalCode } from "../data/constants";
 import { postSignIn, type SignInOutcome } from "../data/sign-in";
 import { useReads, type Read } from "../data/use-reads";
@@ -25,21 +26,20 @@ function stopReasonOf(outcome: Exclude<SignInOutcome, { kind: "signed_in" }>): S
  * The page's life: read first; post the code only when a read is refused as `signed_out`,
  * and only once, so a link that fails never signs out a browser that is signed in. A read
  * refused as `signed_out` with no code, or after the code was used, stops the reads.
- * `sessionId` is the open session's, or `null` for the board.
+ * Only what `shown`, the page's address, puts on screen is read.
  */
 export function usePage(
   code: string | null,
-  sessionId: string | null,
+  shown: Address,
 ): { state: PageState; lastReadAt: number | null } {
   const [phase, setPhase] = useState<Phase>({ kind: "reading" });
   const codeSpent = useRef(false);
-  const sessionIsOpen = sessionId !== null;
-  const reads = useReads(phase.kind === "reading", sessionId);
-  const { machines, sessions, session } = reads;
-  const signedOut = readsOnScreen<Read<unknown>>(reads, sessionIsOpen).some(({ error }) =>
+  const reads = useReads(phase.kind === "reading", shown);
+  const { machines, sessions, session, needsYou } = reads;
+  const signedOut = readsOnScreen<Read<unknown>>(reads, shown.kind).some(({ error }) =>
     isSignedOut(error?.failure),
   );
-  const signedInBefore = [machines, sessions, session].some(({ data }) => data !== undefined);
+  const signedInBefore = [machines, sessions, session, needsYou].some(({ data }) => data !== undefined);
 
   useEffect(() => {
     if (phase.kind !== "reading" || !signedOut) return;
@@ -57,19 +57,23 @@ export function usePage(
         return;
       }
       // The reads were off while the code was posted; `refetch` runs a disabled query too.
-      const refused = readsOnScreen<Read<unknown>>({ machines, sessions, session }, sessionIsOpen);
+      const refused = readsOnScreen<Read<unknown>>(
+        { machines, sessions, session, needsYou },
+        shown.kind,
+      );
       await Promise.all(refused.map((read) => read.refetch()));
       setPhase({ kind: "reading" });
     });
-  }, [phase.kind, signedOut, signedInBefore, code, machines, sessions, session, sessionIsOpen]);
+  }, [phase.kind, signedOut, signedInBefore, code, machines, sessions, session, needsYou, shown.kind]);
 
   const states = {
     machines: { result: machines.data, error: machines.error },
     sessions: { result: sessions.data, error: sessions.error },
     session: { result: session.data, error: session.error },
+    needsYou: { result: needsYou.data, error: needsYou.error },
   };
   return {
-    state: pageStateOf(phase, states, sessionIsOpen),
-    lastReadAt: lastReadAtOf(readsOnScreen<ReadState<unknown>>(states, sessionIsOpen)),
+    state: pageStateOf(phase, states, shown.kind),
+    lastReadAt: lastReadAtOf(readsOnScreen<ReadState<unknown>>(states, shown.kind)),
   };
 }

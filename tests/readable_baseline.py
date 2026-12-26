@@ -60,6 +60,8 @@ from amoeba.wire.times import DOOR_VERSION
 from amoeba.wiring_gather import place_served
 from amoeba.wiring_results import result_document
 
+#: Stands in a document for the directory it was captured in, a new one each time.
+SHOWN_ROOT: Final = "/captured"
 BASELINE_DIR: Final = Path(__file__).parent / "fixtures" / "before_269"
 #: Each captured call: the fixture's file name, the operation and its request.
 BASELINE_CALLS: Final[Mapping[str, tuple[OperationName, dict[str, object]]]] = {
@@ -295,7 +297,8 @@ def capture(root: Path) -> dict[str, str]:
             result = place_served(
                 operation, store, request, _CALLER_DIR, Door.CLI, deps, user_config
             )
-            printed[name] = render_document(result_document(result))
+            document = render_document(result_document(result))
+            printed[name] = document.replace(str(root), SHOWN_ROOT)
     return printed
 
 

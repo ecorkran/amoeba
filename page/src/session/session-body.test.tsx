@@ -1,6 +1,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 
+import { DraftsProvider } from "../answer/drafts";
 import { sessionViewSchema } from "../data/session-schemas";
 import {
   endedViewBody,
@@ -20,7 +21,9 @@ const RUNS_AT = "2026-12-21T11:54:00+00:00";
 function show(body: Record<string, unknown>): void {
   const read = { data: sessionViewSchema.parse(body), hubTime: HUB_NOW, receivedAt: 0 };
   render(
-    <SessionPage sessionId="session-1" read={read} failed={false} board={{ kind: "board", layout: "program" }} />,
+    <DraftsProvider>
+      <SessionPage sessionId="session-1" read={read} failed={false} board={{ kind: "board", layout: "program" }} />
+    </DraftsProvider>,
   );
 }
 
@@ -79,7 +82,7 @@ test("no words, and no hook reports: also that no hook has run", () => {
   expect(part("Your words")).toHaveTextContent(NO_HOOKS);
 });
 
-test("the checkout's questions: a waiting one with the command, an answered one with who answered", () => {
+test("the checkout's questions: a waiting one with the form, an answered one with who answered", () => {
   const answered = questionBody({
     run_id: "run-0",
     state: "answered",
@@ -91,9 +94,11 @@ test("the checkout's questions: a waiting one with the command, an answered one 
   show(sessionViewBody({ questions: [questionBody(), answered] }));
   const [waiting, settled] = within(part("Questions")).getAllByRole("listitem");
   expect(waiting).toHaveTextContent(/waiting on you.*30m ago.*run-1.*Which of the two names\?/);
-  expect(waiting).toHaveTextContent('amoeba answer run-1 --paused-at review-code --text "<your answer>"');
+  expect(within(part("Questions")).getByRole("group", { name: "Answer run-1" })).toBe(
+    waiting?.querySelector("[role=group]"),
+  );
   expect(settled).toHaveTextContent(/answered.*Is it in scope\?.*The answerer answered: Yes\./);
-  expect(settled).not.toHaveTextContent("amoeba answer");
+  expect(settled?.querySelector("form")).toBeNull();
   expect(part("From this checkout")).toContainElement(part("Questions"));
 });
 

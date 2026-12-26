@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from report_hold import hold_off_reports
 from store.decision_support import seed_programs
 from user_configs import user_config
 
@@ -157,6 +158,7 @@ def build_rig(root: Path, *, seeded: bool = True) -> HubRig:
             alpha = machine_for_token(transaction, hash_token(ALPHA_TOKEN))
         assert alpha is not None
         store.act_as(alpha)
+        hold_off_reports(store)
         if seeded:
             seed_programs(store)
     return rig

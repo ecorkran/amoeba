@@ -18,6 +18,7 @@ from amoeba.operations import status as status_module
 from amoeba.operations.here_document import HereCaller, HereNotAProject
 from amoeba.operations.runs_document import (
     LeftOut,
+    LookupKind,
     OpenRun,
     RunsDocument,
     left_out_text,
@@ -130,9 +131,13 @@ def test_a_paused_run_whose_lookup_ran_out_of_time_is_unplaced(
     ran_out = open_run(
         in_directory(recorded_run(PAUSED), Path("/work/anywhere")),
         project(CORE).model_copy(
-            update={"kind": "failed", "project_id": None, "detail": "time ran out"}
+            update={
+                "kind": LookupKind.FAILED,
+                "project_id": None,
+                "detail": "time ran out",
+            }
         ),
-    )
+    ).model_copy(update={"run_file_problem": "its run file was not read"})
 
     result = _status(store, tmp_path, RunsDocument(open_runs=(ran_out,)))
 

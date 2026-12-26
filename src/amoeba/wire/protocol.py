@@ -37,11 +37,12 @@ SERVED_OPERATIONS: Final[tuple[str, ...]] = (
     "answer",
     "said",
     "session",
+    "needs_you",
 )
 #: Served operations that write, so their results are kept for a repeated call (D9).
-#: ``inbox``, ``changes``, ``list`` and ``session`` read. ``status`` writes only the
-#: message expiry and the run report, and ``said`` only deletes expired records; those
-#: are safe to write twice, so neither keeps a result (261 D12, 271 D4).
+#: ``inbox``, ``changes``, ``list``, ``session`` and ``needs_you`` read. ``status``
+#: writes only the message expiry and the run report, and ``said`` only deletes expired
+#: records; those are safe to write twice, so neither keeps a result (261 D12, 271 D4).
 WRITING_CALLS: Final[frozenset[str]] = frozenset(
     {
         "mark_read",
@@ -81,6 +82,7 @@ STEP_CALLS: Final[tuple[str, ...]] = (
     "session_tick",
     "session_end",
     "session_report",
+    "machine_report",
     "said_record",
     "view_code",
     "view_sign_out_all",
@@ -209,6 +211,9 @@ class RefusalCode(StrEnum):
     SIGNED_OUT = "signed_out"
     SIGN_IN_REFUSED = "sign_in_refused"
     WRONG_ORIGIN = "wrong_origin"
+    #: The page's ``answer`` or ``dismiss`` names a question that does not wait on the
+    #: PM (383 D4).
+    NOT_WAITING = "not_waiting"
 
 
 #: The HTTP status each refusal travels with. The client goes by the body, not this.
@@ -220,6 +225,7 @@ REFUSAL_STATUS: Final[dict[RefusalCode, int]] = {
     RefusalCode.SIGNED_OUT: 401,
     RefusalCode.SIGN_IN_REFUSED: 403,
     RefusalCode.WRONG_ORIGIN: 403,
+    RefusalCode.NOT_WAITING: 409,
     RefusalCode.BAD_TOKEN: 401,
     RefusalCode.DOOR_VERSION: 426,
     RefusalCode.MALFORMED_CALL: 400,

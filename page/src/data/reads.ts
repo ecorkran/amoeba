@@ -4,9 +4,11 @@ import {
   CALL_PATH_PREFIX,
   LIST_OPERATION,
   ListSubject,
+  NEEDS_YOU_OPERATION,
   RefusalCode,
   SESSION_OPERATION,
 } from "./constants";
+import { needsYouViewSchema, type NeedsYouView } from "./needs-you-schemas";
 import { post, type PostOutcome } from "./post";
 import { machinesViewSchema, sessionsViewSchema } from "./schemas";
 import { sessionViewSchema, type SessionView } from "./session-schemas";
@@ -82,6 +84,11 @@ export function readMachines(): Promise<ReadResult<z.output<typeof machinesViewS
 /** `list sessions`. @throws {ReadError} */
 export function readSessions(): Promise<ReadResult<z.output<typeof sessionsViewSchema>>> {
   return readList(ListSubject.Sessions, sessionsViewSchema);
+}
+
+/** `needs_you`: everything that waits on the PM. @throws {ReadError} */
+export function readNeedsYou(): Promise<ReadResult<NeedsYouView>> {
+  return read(NEEDS_YOU_OPERATION, {}, { what: "list of what needs you", schema: needsYouViewSchema });
 }
 
 /** `session`: one session's own page. @throws {ReadError} */

@@ -13,6 +13,7 @@ from amoeba.cli.render.machines import (
     UPGRADE_HUB_NOTE,
     VersionMark,
 )
+from amoeba.cli.render.needs_you import NOTHING_NEEDS_YOU
 from amoeba.cli.render.sessions import (
     DOING_COLUMNS,
     LIVE_SESSIONS,
@@ -22,7 +23,7 @@ from amoeba.cli.render.sessions import (
 )
 from amoeba.cli.render.style import Painter, Tone
 from amoeba.cli.render.table import EMPTY_MARK
-from amoeba.cli.render.waiting import NOTHING_NEEDS_YOU, render_waiting
+from amoeba.cli.render.waiting import render_waiting
 from amoeba.operations.decisions_models import MemberName
 from amoeba.operations.session_report_view import ReportView
 from amoeba.operations.status_machine_models import MachineEntry

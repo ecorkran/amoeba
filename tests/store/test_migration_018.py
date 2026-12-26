@@ -56,6 +56,9 @@ def test_it_only_adds(connection: sqlite3.Connection) -> None:
         if table == "messages":
             assert all(row[-2:] == (None, None) for row in after)
             after = [row[:-2] for row in after]
+        if table == "machines":  # migration 022 adds three columns
+            assert all(row[-3:] == (None, None, None) for row in after)
+            after = [row[:-3] for row in after]
         if table == "sqlite_sequence":
             continue
         assert after == before[table], table

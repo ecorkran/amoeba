@@ -95,7 +95,7 @@ Slice numbers are execution order. The first slice takes the plan's index (380).
    **Risk Level:** Low
    **Relative Effort:** 3
 
-4. [ ] **(383) Needs You** — Everything waiting on the PM in one list, cleared from the page where it can be.
+4. [x] **(383) Needs You** — Everything waiting on the PM in one list, cleared from the page where it can be.
    - **The read.** One new operation, `needs_you`, which the CLI and MCP have too, and which `status` uses for its scope: questions waiting for his answer, refused resumes, paused runs with no record, and sessions waiting on a person. Each entry names its machine and member and how it is cleared.
    - **Answer and dismiss.** The first writes from the page. The owner can make them with no machine, an answer records the page as the way it came, and a writing request must come from the hub's own page.
    - **Runs without a command.** Each machine reports its runs while a session there is ticking, and when an `amoeba` command is run there. One session at a time claims the report, at a set interval. A report also closes the questions whose run has moved on, as `status` does.

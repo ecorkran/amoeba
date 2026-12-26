@@ -120,7 +120,7 @@ def _entry(
     if run.working_directory is None:
         raise ValueError(f"run {run.run_id} was placed without a directory")
     directory = Path(run.working_directory)
-    pause, detail = _pause_of(run, rows, requests, claim_age_limit, now)
+    pause, detail = pause_of(run, rows, requests, claim_age_limit, now)
     next_action = None
     if isinstance(pause, PauseClass) and pause in HANDLED_BY_HANDLE_PAUSE:
         checkpoint = run.checkpoint
@@ -152,14 +152,15 @@ def _checkpoint_entry(checkpoint: RunCheckpoint | None) -> CheckpointEntry | Non
     )
 
 
-def _pause_of(
+def pause_of(
     run: OpenRun,
     rows: LatestRows,
     requests: RequestStates,
     claim_age_limit: float,
     now: datetime,
 ) -> tuple[PauseClass | RunFileUnreadable | None, str | None]:
-    """The run's pause class and its detail; ``(None, None)`` if not paused."""
+    """The run's pause class and its detail; ``(None, None)`` if not paused. The one
+    judging of a stored run: ``needs_you`` lists by it too (383 D2)."""
     if not run.is_paused:
         return None, None
     checkpoint = run.checkpoint

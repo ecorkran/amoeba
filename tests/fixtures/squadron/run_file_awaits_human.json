@@ -1,0 +1,235 @@
+{
+  "schema_version": 5,
+  "run_id": "amoeba-383-blocked",
+  "pipeline": "blocked",
+  "params": {
+    "slice": "101",
+    "model": "haiku",
+    "run_first_head": "4517ba2f6ce478ecba8067cbc4de81bda9baa5da"
+  },
+  "execution_mode": "sdk",
+  "started_at": "2026-12-25T18:53:44.668520Z",
+  "updated_at": "2026-12-25T18:53:58.986965Z",
+  "status": "paused",
+  "current_step": "implement-1",
+  "completed_steps": [
+    {
+      "step_name": "branch-0",
+      "step_type": "branch",
+      "status": "completed",
+      "verdict": null,
+      "score": null,
+      "outputs": {
+        "branch": "101-slice.publish-note",
+        "target": "main",
+        "created": true
+      },
+      "action_results": [
+        {
+          "success": true,
+          "action_type": "branch",
+          "outputs": {
+            "branch": "101-slice.publish-note",
+            "target": "main",
+            "created": true
+          },
+          "error": null,
+          "awaits_human": false,
+          "metadata": {},
+          "verdict": null,
+          "findings": [],
+          "score": null,
+          "criteria": null,
+          "provenance": null
+        }
+      ],
+      "prior_round_results": [],
+      "loop_commits": null,
+      "accepted": false,
+      "exhausted": false,
+      "iteration": 0,
+      "completed_at": "2026-12-25T18:53:45.582750Z"
+    },
+    {
+      "step_name": "implement-1",
+      "step_type": "implement",
+      "status": "paused",
+      "verdict": null,
+      "score": null,
+      "outputs": {
+        "response": "**BLOCKED: the note service API key is missing, so `101-tasks.publish-note` is not done.**\n\n- **Checked:** the key is not in the checkout (`project-documents/`, `note.txt`, `.squadron.toml`), and no note-service key is set in the environment. I checked variable names only, not values.\n- **Done:** I wrote a `BLOCKED:` line under the task in `project-documents/user/tasks/101-tasks.publish-note.md`. The task stays unchecked, and nothing was published.\n- **Not committed:** the only change is that note line, and the process rules forbid a commit that only adds notes. It is left as an uncommitted edit in the working tree, so the Project Manager can see it.\n- **Needed:** the Project Manager needs to supply the note-service API key. Then the task can be re-run to publish `note.txt`."
+      },
+      "action_results": [
+        {
+          "success": true,
+          "action_type": "cf-op",
+          "outputs": {
+            "stdout": "",
+            "operation": "set_slice"
+          },
+          "error": null,
+          "awaits_human": false,
+          "metadata": {},
+          "verdict": null,
+          "findings": [],
+          "score": null,
+          "criteria": null,
+          "provenance": null
+        },
+        {
+          "success": true,
+          "action_type": "cf-op",
+          "outputs": {
+            "stdout": "",
+            "operation": "check_decisions"
+          },
+          "error": null,
+          "awaits_human": false,
+          "metadata": {},
+          "verdict": null,
+          "findings": [],
+          "score": null,
+          "criteria": null,
+          "provenance": null
+        },
+        {
+          "success": true,
+          "action_type": "cf-op",
+          "outputs": {
+            "stdout": "",
+            "operation": "set_phase"
+          },
+          "error": null,
+          "awaits_human": false,
+          "metadata": {},
+          "verdict": null,
+          "findings": [],
+          "score": null,
+          "criteria": null,
+          "provenance": null
+        },
+        {
+          "success": true,
+          "action_type": "cf-op",
+          "outputs": {
+            "stdout": "Working on needs-fixture. Project information, environment context, instructions, and notes follow:\n\n### Project Context\nProject: needs-fixture\nPhase: Phase 6: Implementation\nDate: 20261225\nSlice: 101-slice.publish-note\nTasks: 101-tasks.publish-note\n\nThe following provides context on our current work in project needs-fixture.\n\nRefer to `ai-project-guide/project-guides/guide.ai-project.process` for resource structure and locations.\n\nConcentrate on the most granular input available (i.e. tasks if present), and use the higher-level files as reference only if needed.\n\nIf you were previously assigned a role, continue in that role. If not, assume role of Senior AI as defined in the Process Guide.\n\nIf given an instruction similar to \"process and stand by\", make sure you understand all instructions, what files or architecture components are involved, and alert Project Manager to any missing, incomplete, or vague information preventing you from accurately carrying out your instructions.  Wait for confirmation from Project Manager before proceeding further.\n\n### Instruction Prompt\nCurrent development phase and instructions:\n\nWe are working on 101-slice.publish-note in project needs-fixture, phase 6 of `ai-project-guide/project-guides/guide.ai-project.process`. \n\nYour job is to complete the tasks in these file(s), in order: user/tasks/101-tasks.publish-note.md. Please work through the tasks, following the guidelines in our project guides, and using the relevant provided rules (`rules/`, `CLAUDE.md`, etc).  Your role is \"Senior AI\". \n\nUse the following as overview input when needed.  Primary input is the task file referenced above.\n- The slice design at `user/slices/101-slice.publish-note.md`.\n\nCommit at each checkpoint marked in the task file (look for lines starting with `**Commit**:`). Use the commit message provided. If the task file has no markers, commit at the end of each top-level task before moving to the next. Commit only at those points, never per sub-item.\n\nOrder at each commit point: implement, then check off the tasks, then commit, so the check-offs and any notes are in the commit. Never make a commit that only checks boxes or only adds notes.\n\nDuring this phase do not merge the slice branch into the target, and do not push the slice branch or the target, even if a task item says to. That merge happens in Phase 7 after code review passes. Any other push the task needs (a scratch or test branch, a fork, a repository the test itself creates) is ordinary work: do it. If the task file contains a step that merges the slice branch or pushes the slice branch or the target, do not run it, write one line under it saying it belongs to Phase 7, finish every other task, and name it in your report.\n\nBranch target for this checkout: `main`. Slice branches fork from it and merge into it, in a worktree as in the primary tree. If it is `main`, no integration branch is configured.\n\nWork carefully and sequentially through the tasks, ensuring that each task is verified complete before proceeding to the next.  You should write unit tests for code as you work through the task. Ensure that tests pass and task is complete before moving to the next.\n\nIf you encounter a failing test, an ambiguous requirement, or a design decision not covered by the slice design, diagnose or decide it, write one line under the task saying what you decided, and continue. Stop only for a reason in the general rules' BLOCKED section. Do not make more than three attempts at a failing approach before changing the approach.\n\nAfter completing each task, check it off in the task file. Check off only items you have verified as done. Leave unfinished items unchecked, including when work stops to wait for the Project Manager.\n\n###### Completion\nAfter completing all tasks, perform the following steps:\n1. Run through the Verification Walkthrough section of the slice design as a final confirmation. If any step doesn't work as described, fix the code, or the step if the step itself is wrong, before marking the slice complete. Update the Verification Walkthrough with actual commands, expected command output, corrections, and any caveats discovered during implementation.  The goal is for the walkthrough to be aditionally verifiable by an external agent (human or AI, as applicable).\n\n2. Run workflow_check (preferred) or cf check, if either are available to you, to auto-fix any issues. Pass `fix: true, noCommit: true` to workflow_check, or `--fix --no-commit` to `cf check`, so the fixes stay uncommitted in every checkout and go into the closing commit in step 5. This requires cf 0.19.24 or later.\n\n3. Maintain the YAML frontmatter including:\n- status: not_started, in_progress, complete, deferred, deprecated\n- dateUpdated: today's date\n\n4. Update CHANGELOG.md in project root\n- if file does not exist, create it as described in project-guides/templates/changelog-format.md\n\n5. Make one closing commit for steps 1-4 (walkthrough, check fixes, frontmatter status, CHANGELOG), after the check-offs. The check in step 2 runs before this commit, never after it.\n\n###### Notes: \n- Check off completed tasks in the task file; never leave completed tasks unchecked.\n- Ignore case sensitivity in all file and directory names.\n- Use the directory-structure and file-naming-conventions guides.\n- If the task file or the slice design named above does not exist, report that and end. For anything else that is missing, find it or decide it as the paragraph above says.\n\n### 3rd-Party Tools & MCP\nThe following tools and MCP servers are available for this project:\n\nAvailable MCP servers: context7\n\nYou will need to consult specific knowledge for 3rd party tools, libraries, or packages, which should be available to you in the `ai-project-guide/tool-guides/[tool]/` directory for our curated knowledge.  Follow these steps when working with these tools, libraries, or packages.  Use proactively.\n\n1. Consult Overview: Start with the specific `AI Tool Overview [toolname].md` in the `ai-project-guide/tool-guides/[tool]` directory.\n2. Locate Docs: Scan the Overview for references to more detailed documentation (like local API files under `/documentation`, reference notes, or official web links).\n3. Search Docs: Search within those specific documentation sources first using `grep_search` or `codebase_search`.\n4. Additional documentation.  If you have a documentation tool available (ex: context7 MCP) use it for additional information.  Always use it if available and no specific tool guide is provided.\n5. Web Search Fallback: If the targeted search doesn't yield results, then search the web.",
+            "operation": "build_context",
+            "cf_version": "0.19.36",
+            "guide_version": "v0.22.34"
+          },
+          "error": null,
+          "awaits_human": false,
+          "metadata": {},
+          "verdict": null,
+          "findings": [],
+          "score": null,
+          "criteria": null,
+          "provenance": null
+        },
+        {
+          "success": false,
+          "action_type": "dispatch",
+          "outputs": {
+            "response": "**BLOCKED: the note service API key is missing, so `101-tasks.publish-note` is not done.**\n\n- **Checked:** the key is not in the checkout (`project-documents/`, `note.txt`, `.squadron.toml`), and no note-service key is set in the environment. I checked variable names only, not values.\n- **Done:** I wrote a `BLOCKED:` line under the task in `project-documents/user/tasks/101-tasks.publish-note.md`. The task stays unchecked, and nothing was published.\n- **Not committed:** the only change is that note line, and the process rules forbid a commit that only adds notes. It is left as an uncommitted edit in the working tree, so the Project Manager can see it.\n- **Needed:** the Project Manager needs to supply the note-service API key. Then the task can be re-run to publish `note.txt`."
+          },
+          "error": "1 blocked task(s) need the Project Manager: The note service API key is missing. It is not in this checkout (`project-documents/`, `note.txt`, `.squadron.toml`) and no note-service key is set in the environment. Only the Project Manager can provide it. Task left unchecked; nothing published. Resolve them, remove the BLOCKED lines, then resume: sq run --resume amoeba-383-blocked",
+          "awaits_human": true,
+          "metadata": {
+            "prompt": {
+              "sha256": "4d80d5111f7efa09d86616b847a35e8665268f6cdd494046fced4a3e31b9dabf",
+              "source": "build_context",
+              "squadron_version": "0.26.2",
+              "cf_version": "0.19.36",
+              "guide_version": "v0.22.34"
+            },
+            "model": "claude-haiku-5-5",
+            "profile": "sdk-session",
+            "background_tasks_waited": 0,
+            "background_tasks_stopped": 0,
+            "background_shells_running": 0,
+            "system_prompt_mode": "preset",
+            "setting_sources": "project",
+            "auto_memory": true,
+            "project_rules": {
+              "conventions": "sdk-native"
+            },
+            "usage": {
+              "model": "claude-haiku-5-5",
+              "alias": "haiku",
+              "profile": "sdk",
+              "effort": null,
+              "turns": 7,
+              "duration_seconds": 11.68764979200023,
+              "tokens": {
+                "prompt": 186793,
+                "cached": 168854,
+                "cache_write": 17925,
+                "completion": 2022,
+                "reasoning": null
+              },
+              "cost_usd": 0.006667040000000002,
+              "cost_basis": "provider"
+            },
+            "effort_sent": null,
+            "context": {
+              "window_tokens": 1000000,
+              "rotate_tokens": 200000,
+              "ceiling_tokens": 500000,
+              "warn_tokens": 800000,
+              "requests": 7,
+              "peak_tokens": 28349,
+              "mean_tokens": 26684,
+              "last_tokens": 28349,
+              "rotations": 0,
+              "ceiling_rotations": 0
+            },
+            "head_before": "4517ba2f6ce478ecba8067cbc4de81bda9baa5da",
+            "head_after": "4517ba2f6ce478ecba8067cbc4de81bda9baa5da"
+          },
+          "verdict": null,
+          "findings": [],
+          "score": null,
+          "criteria": null,
+          "provenance": null
+        }
+      ],
+      "prior_round_results": [],
+      "loop_commits": null,
+      "accepted": false,
+      "exhausted": false,
+      "iteration": 0,
+      "completed_at": "2026-12-25T18:53:58.986087Z"
+    }
+  ],
+  "checkpoint": {
+    "reason": "checkpoint",
+    "step": "implement-1",
+    "verdict": null,
+    "paused_at": "2026-12-25T18:53:58.986087Z",
+    "question": null,
+    "review_file": null,
+    "resume_round": null,
+    "compared_reviews": null,
+    "document_path": null,
+    "document_lines": null,
+    "max_lines": null
+  },
+  "compact_summaries": {},
+  "pool_selections": [],
+  "owner": {
+    "pid": 96401,
+    "hostname": "fixture-host",
+    "claimed_at": "2026-12-25T18:53:44.656278Z",
+    "heartbeat_interval_s": 30
+  },
+  "heartbeat_at": "2026-12-25T18:53:44.668520Z",
+  "active_step": null,
+  "progress_at": "2026-12-25T18:53:58.986087Z",
+  "active_item": null,
+  "pipeline_path": "/home/user/needs-fixture/blocked.yaml",
+  "replay": false,
+  "producer_only": null,
+  "working_directory": "/home/user/needs-fixture/member",
+  "halt_step": null,
+  "halt_message": null
+}

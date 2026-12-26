@@ -61,7 +61,8 @@ class ClosedMarkReason(StrEnum):
 
 
 class Door(StrEnum):
-    """Which interface carried a call: the command line or the MCP server (226 D11).
+    """Which interface carried a call: the command line, the MCP server (226 D11) or
+    the page (383 D5).
 
     Recorded beside each PM answer. Defined here, where ``answers.via`` is pinned,
     and re-exported by ``operations.names`` for the doors.
@@ -69,6 +70,13 @@ class Door(StrEnum):
 
     CLI = "cli"
     MCP = "mcp"
+    #: A signed-in browser: set by the hub's page handler, never sent by a machine.
+    PAGE = "page"
+
+
+#: The doors a machine may say its call came through. ``page`` is not one: a record that
+#: says it came from a sign-in (383 D5).
+MACHINE_DOORS: Final = frozenset({Door.CLI, Door.MCP})
 
 
 class ResumeOutcome(StrEnum):

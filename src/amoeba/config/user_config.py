@@ -50,6 +50,11 @@ MAX_VIEW_SIGN_IN_HOURS: Final = 24 * 365
 #: to a week, in seconds (slice 381, D8).
 MIN_SESSION_SILENT_SECONDS: Final = 60
 MAX_SESSION_SILENT_SECONDS: Final = 60 * 60 * 24 * 7
+#: How often a machine's Squadron runs are reported to the hub (slice 383, D6): three
+#: minutes to a day, in seconds. The lowest is above the longest one report can take,
+#: which ``tests/operations/test_report_bound.py`` works out.
+MACHINE_REPORT_SECONDS_MIN: Final = 180
+MACHINE_REPORT_SECONDS_MAX: Final = 60 * 60 * 24
 
 #: A stripped, non-empty string.
 NonBlank = Annotated[StrictStr, StringConstraints(strip_whitespace=True, min_length=1)]
@@ -127,6 +132,11 @@ class UserConfig(BaseModel):
     #: it is shown (slice 381, D8).
     session_silent_seconds: Annotated[
         StrictInt, Field(ge=MIN_SESSION_SILENT_SECONDS, le=MAX_SESSION_SILENT_SECONDS)
+    ]
+    #: Seconds after a machine's last report or claim until its runs are reported again
+    #: (slice 383, D6). Read on the hub for a joined machine.
+    machine_report_seconds: Annotated[
+        StrictInt, Field(ge=MACHINE_REPORT_SECONDS_MIN, le=MACHINE_REPORT_SECONDS_MAX)
     ]
     #: Longest a woken agent's command may run before its wrapper stops it, in
     #: seconds; fixed into each wake at the claim (slice 244, D7, D8).

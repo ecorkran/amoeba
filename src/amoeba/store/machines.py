@@ -18,6 +18,7 @@ from amoeba.store.checkouts import delete_checkouts_on_machine
 from amoeba.store.errors import StoreError
 from amoeba.store.row_values import (
     encode_timestamp,
+    integer,
     optional_integer,
     optional_text,
     optional_timestamp,
@@ -244,7 +245,7 @@ def machine_name(transaction: Transaction, machine_id: int) -> str:
 
 @dataclass(frozen=True)
 class MachineRow:
-    """What `amoeba hub list` shows of one machine."""
+    """One machine, as `amoeba hub list`, ``status`` and ``needs_you`` read it."""
 
     name: str
     has_token: bool
@@ -254,6 +255,9 @@ class MachineRow:
     #: When the waiting join code ends, as stored; ``None`` when none waits. The
     #: store does not know the hub's clock, so a caller nulls one that has ended.
     code_expires_at: datetime | None
+    machine_id: int
+    #: Why its last report gave no runs (383 D6); the next good one clears it.
+    report_problem: str | None
 
 
 def list_machines(transaction: Transaction) -> list[MachineRow]:
@@ -266,6 +270,8 @@ def list_machines(transaction: Transaction) -> list[MachineRow]:
             client_version=optional_text(row[3], "machines.client_version"),
             door_version=optional_integer(row[4], "machines.door_version"),
             code_expires_at=optional_timestamp(row[5], "machines.invite_expires_at"),
+            machine_id=integer(row[6], "machines.machine_id"),
+            report_problem=optional_text(row[7], "machines.report_problem"),
         )
         for row in transaction.execute(sql_machines.SELECT_MACHINES)
     ]

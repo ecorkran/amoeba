@@ -141,7 +141,7 @@ def test_the_walkthrough(
     }
     # The text a person reads names the question and the command that answers it.
     text = run_amoeba(world, "status", as_json=False).stdout
-    assert "Waiting on you" in text, text
+    assert "Needs you: " in text, text
     assert f"amoeba answer {waiting_run} --paused-at {waiting_pause}" in text, text
     answered = _amoeba(world, "answer", waiting_run, "--text", "Use teal.")
     assert answered["outcome"] == "recorded", answered

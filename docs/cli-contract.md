@@ -61,8 +61,8 @@ stay snake_case (`handle_pause`, `mark_read`), and so does the `operation` in JS
 `amoeba <command> [options]` and the command's arguments, `<required>` or
 `[optional]`), the description, `Arguments:` when the command takes any, `Options:`
 with `-h, --help` last, and, for `amoeba` and `amoeba hub`, `Commands:`. The internal
-commands `wake-run`, `resume-run`, `stand-in`, `record-said` and `report-turn` are not
-listed there but answer `--help`. A usage error prints the `Usage:` line and exits 2.
+commands `wake-run`, `resume-run`, `report-machine`, `stand-in`, `record-said` and
+`report-turn` are not listed there but answer `--help`. A usage error prints the `Usage:` line and exits 2.
 
 `amoeba --version` (or `-v`) prints the installed `amoeba-ai` version, read from the
 package metadata, and exits 0. On a machine joined to a hub it then asks the hub, once,
@@ -327,7 +327,8 @@ amoeba list [SUBJECT] [--all] [--program ID] [-j]
 The members in scope, or what is registered. `SUBJECT` is `programs`, `members` or
 `dependencies` (the singular forms work too), `standing`, `machines` (or `machine`), or
 `sessions` (or `session`); with none it is the default view. The MCP `list` tool takes the same as `subject`, `all` and `program`, plus
-`directory`. What needs the PM, runs, sessions, requests and waking are in `status`.
+`directory`. What needs the PM is in `needs-you`; runs, sessions, requests and waking are in
+`status`.
 
 **The default view** (slice 269) is the members in scope. The scope is `status`'s:
 `--program ID` is that program; with no flag, run from a member's checkout it is every
@@ -522,6 +523,26 @@ no MCP tool, and it takes no `-j`. Exit codes: 0 when the outcome was `resumed` 
 an operational failure (the first poll could not be read, `sq` or the store could not be
 used) with one `error:` line on stderr.
 
+## `amoeba report-machine CLAIM_ID`
+
+Internal (slice 383): the after-step starts it, detached, when this machine's report of
+its Squadron runs is due, so the hub knows what is paused here though nobody runs
+`status`. It is due `machine_report_seconds` after the newer of the last report and the
+last claim, and at a machine's first call. It is not meant for people. It reads what
+`status` reads of the machine's runs (`sq runs list`, each run's directory's project,
+the paused runs' files and the calls log) and sends them in one step. The hub stores
+them, then closes the questions they show are over, as `status` does; a question recorded
+after `CLAIM_ID` was claimed is left alone. When `status` or a later claim came first,
+nothing is stored. When `sq` gives no listing, the hub keeps the last good report and
+records the problem.
+
+It runs no after-step of its own and prints nothing on stdout. Its output goes to one
+fixed pair of files, `<state home>/logs/report-machine/report-machine.{stdout,stderr}.log`,
+removed before each start. A CLI command only: no MCP tool, and it takes no `-j`. Exit
+codes: 0 when the report was stored or came too late; 3 for an operational failure (the
+store could not be used, the hub gave no reply) with one `error:` line on stderr, after
+which the report is due again one interval after its claim.
+
 ## `amoeba record-said`
 
 Internal (slice 271): Claude Code runs it from the hooks `amoeba init` writes, on
@@ -666,6 +687,58 @@ question or run belongs to the checkout when its directory and the session's hav
 same registered checkout above them on that machine. An `ended` session has no questions
 or runs. `words` is empty when no hook reported for the session: its client has no
 Amoeba hooks, or they have not run.
+
+## `amoeba needs-you`
+
+Everything that waits on the PM, in every program and on every machine (slice 383). Also
+the MCP tool `needs_you`, and the browser page reads the same document. It takes no
+arguments, asks no machine anything and only reads: a machine's runs are the ones it last
+reported. Any joined machine may read all of it. `status` shows the same entries for one
+scope. Exit 0 for `listed`, 1 for `rejected`.
+
+The result (`-j`) holds:
+
+| Key | Value |
+|---|---|
+| `outcome`, `rejection`, `problems` | `listed`, or `rejected` with `malformed` and a line for each problem |
+| `notice` | the quoted-data notice, when there is an entry: its text was written by an agent |
+| `entries` | what waits on the PM, below: by kind, then oldest first |
+| `machines` | each machine that can call, by name: `name`, `last_called_at`, `runs_reported_at` (null when it never reported), `runs_problem` (why its last report gave no runs, cannot be read, or was cut at its size limit with paused runs left out, and how many) and `waiting_work` |
+
+`kind` of an entry is one of these, in this order:
+
+| `kind` | What waits | What clears it |
+|---|---|---|
+| `question` | a question Amoeba did not answer | `amoeba answer` or `amoeba dismiss` |
+| `session` | a live session whose newest report is `waiting` | a reply in its own window |
+| `refused_resume` | an answer that Squadron refused to resume the run with | `amoeba handle-pause` in the run's checkout; also `amoeba answer` or `amoeba dismiss` |
+| `paused_run` | a paused run with no question on record: another checkpoint such as a `BLOCKED:` line, a question the hook missed, a run file that cannot be read, or a run no member could be found for | `sq run --resume` or `sq runs prune`, `amoeba handle-pause` for a missed question, `amoeba status` when `cf` failed for it |
+
+A paused run of a prompt-only pipeline is not listed, as the agent driving it handles it,
+and neither is one whose question was dismissed or one in a project that is no member's.
+
+Each entry holds:
+
+| Key | Value |
+|---|---|
+| `kind`, `since` | above, and when it began to wait: a question's recording, a report's time, the refusal, or when Squadron says the run paused, on its machine's clock. Null when a listing gave no time |
+| `member`, `programs` | `{id, name}`, null for a run with none, and every program the member is in |
+| `machine` | the machine it is on; null for a question whose machine was removed |
+| `text` | the question, the session's line, or why the run stopped; null when there is none, shown as `stop reason not recorded` |
+| `commands` | what clears it, ready to copy; empty for a session |
+| `run_on` | the machine the commands must run on; null when any joined machine will do |
+| `run` | null for a session, otherwise `run_id`, `paused_at` (with `run_id` the key for `answer` and `dismiss`) and `directory`, and what applies: `slice_label`, `waiting_reason`, `waiting_detail`, `answer` and `resume_detail` (a refused resume), `pipeline` and `checkpoint_kind` (Squadron's own word, for a paused run) and `problem` (what could not be read or found of it) |
+| `session` | for a session `session_id`, `client` and `directory`, which with `machine` name the window to answer in; otherwise null |
+
+`waiting_work` is what a machine will do at its next call, with nothing for the PM to
+decide: `run_id`, `paused_at`, `member`, `kind` (`answer`: an answer not handed back yet;
+`question`: a question whose answering stopped part-way), `since` and `commands`, the
+`amoeba dismiss` that ends the wait from any joined machine. After three failed tries it
+becomes an entry.
+
+The text has the entries, then a line for each piece of waiting work, then each machine
+that never reported its runs or whose report gave none. `Nothing needs you.` stands in
+place of the entries when there are none.
 
 ## The wake command
 
@@ -958,7 +1031,9 @@ Result (`StatusResult`):
 | `outcome` | `listed` or `rejected` |
 | `rejection` | with `rejected`: `unknown_program` (`problems` lists the known ids) or `malformed` |
 | `here` | what the calling directory is, null when `rejected`: `{kind, member, programs}`, `kind` one of `member` (with the member's name and every program it is in, sorted; `programs` is empty for the other kinds), `not_in_program` or `not_a_project`. The text opens with one **Here** line: `Here: <member>, a member of program <program>` (`a member of programs <program>, <program>` for a member in several), `Here: not in any program; amoeba add registers this repo` (with `amoeba add` in backticks), or `Here: not a Context Forge project` |
-| `notice` | the quoted-data notice (`QUOTED_DATA_NOTICE`), set when any member shows a request, a rejected call, a `waiting_on_request` run or a waiting question with a `request_id`, and null otherwise: those subjects, recipients and request reasons are other agents' text |
+| `notice` | the quoted-data notice (`QUOTED_DATA_NOTICE`), set when any member shows a request, a rejected call, a `waiting_on_request` run or a waiting question with a `request_id`, or when `needs_you` has any entry, and null otherwise: those subjects, recipients, request reasons and entries are other agents' text |
+| `needs_you` | what needs the PM, for the scope: the entries of `amoeba needs-you` (their fields are in its section) about the members in scope, and every entry with no member. With no `--program` and from outside any member it is every entry. This machine's runs are stored first, so what is paused here now is among them |
+| `needs_you_elsewhere` | how many entries `needs_you` leaves out: those about members outside the scope |
 | `programs` | per program, `members`: each `{id, name}` with `runs`, `waiting_on_pm`, `requests`, `rejected_calls`, `sessions` and `wake`. A member in two programs in scope is listed under each, with the same entries under each, so adding up counts across programs counts a shared member's items once for each |
 | `unplaced_runs` | paused runs no member could be found for: `run_id`, `status`, `reason`, `checkpoint_kind`, `detail` |
 | `closed_now` | what this call closed (closures made by `handle-pause` are in that call's calls-log `detail`, not here), so each automatic closure is seen once: `{programs, member, run_id, paused_at, question, closed_reason, closed_detail}` for a question, and for an answer marked `not_delivered` the same with `answer_seq` and `resume_outcome` |
@@ -976,30 +1051,28 @@ longer knows the run) or `machine_removed` (`amoeba hub rm` removed the machine 
 run paused on; `closed_detail` names it).
 
 **The text** opens with the **Here** line, then these sections, in order, each left out
-when empty: **Waiting on you** (member, run, how long, reason, the question on one
-line, and the `amoeba answer` and `amoeba dismiss` commands), **Paused, not handled**
-(runs the hook missed, each with `amoeba handle-pause RUN_ID` to run in the run's
-checkout and, for a missed hook or a dead claim, the newest calls-log line),
-**Unplaced runs: this machine**, **Problems** (`Nothing needs you.` when none of these
-four has anything), **Closed by this check**, **Requests**, **Rejected calls**, **Live
-sessions**, **Runs on other machines: every program**, **Waking** and, with `--all`,
-**Other runs**. A section about members ends its title with what the result covers,
-`program <id>` or `every program`, and its table has a `Program` column after `Member`
-when it covers several programs, with one row for each program a member is listed under.
-The blocks of **Waiting on you**, **Paused, not handled** and **Waking** repeat under
-each program too; those of a member listed under several name the program after the
-member.
+when empty but the first: **Needs you** (`Nothing needs you.` when `needs_you` is
+empty), **Problems**, **Closed by this check**, **Requests**, **Rejected calls**,
+**Live sessions**, **Runs on other machines: every program**, **Waking** and, with
+`--all`, **Other runs**. A section about members ends its title with what the result
+covers, `program <id>` or `every program`, and its table has a `Program` column after
+`Member` when it covers several programs, with one row for each program a member is
+listed under. The blocks of **Waking** repeat under each program too; those of a member
+listed under several name the program after the member.
 
-- **Unplaced runs** by default: each run whose lookup failed on its own lines, with
-  `amoeba status` to run again, and the runs Amoeba has no record of as one count with
-  `amoeba status --all`. With `--all`: a table `Run`, `Status`, `Reason`, `Detail`,
-  and under it how each kind of run leaves.
+- **Needs you**: each entry as `amoeba needs-you` prints it: its kind, member, machine,
+  age and run, its text, and the commands that clear it with the machine to run them
+  on. Then, when entries were left out, `<n> more in other programs: amoeba needs-you`,
+  and for each item of a machine's `waiting_work`, in any program, a line naming the
+  run, the machine and when it last called, with the `amoeba dismiss` command that ends
+  the wait.
 - **Requests**: `Member`, `Id`, `With` (`to <name>` or `from <name>`), `State`, `Age`,
   `Waiting on` (the live requests it waits for) and `Subject`.
 - **Rejected calls**: `Member`, `When`, `Operation`, `Code` and `Detail`, the newest
   five of each member; a line counts the rest, which are in `amoeba status -j`.
 - **Other runs** (`--all`): `Member`, `Run`, `Pipeline`, `Status` and `Pause`, every
-  run not under **Paused, not handled**.
+  run with no entry in `needs_you`. A paused run no member was found for has `—` for its
+  member and its pipeline, and the reason under `Pause`.
 
 A member's `requests` are its open and accepted requests, sent and received, each
 `{id, direction, other_member, other_name, subject, state, created_at, state_changed_at,
@@ -1038,7 +1111,8 @@ for another machine's).
 `status` also returns (slice 263) `hub_door_version`, the door version the hub serves,
 and `machines`: each machine with a token and the calling machine, by name, each
 `{name, last_called_at, client_version, door_version, behind, calling, runs_reported_at,
-runs, runs_problem}`. `behind` is true when `door_version` differs from the hub's, false
+runs, runs_problem, waiting_work}`. `waiting_work` is what that machine will do at its
+next call, as in `amoeba needs-you`. `behind` is true when `door_version` differs from the hub's, false
 when equal, null when none is recorded (the `local` machine); `calling` is true for the
 machine that made the call. For every other machine `runs_reported_at` is when it last
 reported its runs (null when it never did), `runs` its runs not completed, each
@@ -1514,8 +1588,9 @@ never changes the call's result or exit code, and a failure in it is one log lin
 2. If this machine has work waiting, one claim of up to five items, started detached:
    an answer to resume (`amoeba resume-run <answer seq> <claim id>`), a held question
    whose request ended or a claim that went stale (`amoeba handle-pause <run id>` in the
-   question's checkout, logs under `logs/handle-pause/`), and a due wake
-   (`amoeba wake-run <wake id>`). The rest waits for the next call. A `handle-pause` it
+   question's checkout, logs under `logs/handle-pause/`), a due wake
+   (`amoeba wake-run <wake id>`) and, last, this machine's report when it is due
+   (`amoeba report-machine <claim id>`, slice 383). The rest waits for the next call. A `handle-pause` it
    starts runs the after-step too, so a batch over five drains.
 
 Through the door every done reply says whether the calling machine has work waiting;
@@ -1547,7 +1622,7 @@ check is made on every call, before anything local is read or written.
 | On a joined machine | Result |
 |---|---|
 | `decisions`, `mark-read`, `dismiss`, `retract`, `standing`, `withdraw`, (slice 261) `add`, `rm`, `list`, `status`, `send`, `inbox`, `reply`, `cancel`, `changes`, `report-release`, and (slice 262) `answer` | Run on the hub's store. The text, `-j` JSON and exit codes are the ones the local way gives. Members show by name |
-| `handle-pause`, `wake-run`, `resume-run` (slice 262) | Run on this machine, each store step a door call (below). No local `config.yaml` is read: the hub's settings come with the first step |
+| `handle-pause`, `wake-run`, `resume-run` (slice 262), `report-machine` (slice 383) | Run on this machine, each store step a door call (below). No local `config.yaml` is read: the hub's settings come with the first step |
 | `amoeba-mcp` start | Starts: reads the client file and saved certificate, nothing local, and calls no hub (a hub that is down skips ticks, `mcp-server.md`). A client file that does not load: `ClientFileError`, exit 3 |
 | `amoeba hub ...` | `LocalStoreClosedError` naming the hub, before `hub.yaml` is read or any file is written |
 | `amoeba join`, `amoeba leave` | Run (below) |
@@ -1559,8 +1634,8 @@ to the request and note views in the results of `send`, `reply`, `cancel` and `i
 Neither accepts a call or a reply of another version, so a hub and its machines are
 upgraded together.
 
-**Commands that run here (slice 262).** `handle-pause`, `wake-run` and `resume-run` read
-this machine's run files, repos and scratch, so they run here; each store transaction
+**Commands that run here (slice 262).** `handle-pause`, `wake-run`, `resume-run` and
+`report-machine` read this machine's run files, repos and scratch, so they run here; each store transaction
 they make is one door call (a step). A command decides once, when it starts, whether it
 uses the door (a client file exists) or the local store, and keeps that to its end. If
 the client file goes partway, the next step fails with `ClientFileError` and no local
@@ -1778,8 +1853,11 @@ sessions. Which page depends on the machine:
   until Ctrl-C (exit 0), on `--port N` or any free port, over plain `http` and so with
   no certificate warning. It binds the port before it prints anything; a port in use
   is exit 3 naming it. It prints `open: http://127.0.0.1:<port>/view/#code=<code>`
-  and a line saying the page shows this machine's own store, and opens the link. A
-  hub's own home is `HubHomeError`, exit 3.
+  and a line saying the page shows this machine's own store, and opens the link. While
+  it serves it runs the after-step every `notify_poll_seconds`, as a session does: an
+  answer given on the page is handed back, and the machine's report is made when due.
+  What it starts is detached, so Ctrl-C leaves a resumed run going; a pass that fails is
+  one line on stderr and is tried again. A hub's own home is `HubHomeError`, exit 3.
 - **`--sign-out-all`** ends every browser's sign-in and every unused link, on either
   kind of machine, and prints how many sign-ins had not yet expired. It takes no other
   option (exit 2).
@@ -1787,10 +1865,10 @@ sessions. Which page depends on the machine:
 A config with no `view_sign_in_hours` is exit 3 naming the key, on a joined machine
 (the hub's config) and with no hub (this machine's), and prints no link.
 
-### The page's refusal codes (slice 380)
+### The page's refusal codes (slices 380 and 383)
 
 `/view/` is the browser page's route, apart from `/call/`; each takes one kind of
-credential. Only `/view/` sends these three codes, so no client sees one. A reply to a
+credential. Only `/view/` sends these four codes, so no client sees one. A reply to a
 `POST` under `/view/` is the door's done or refused shape, with `Cache-Control:
 no-store`.
 
@@ -1798,16 +1876,21 @@ no-store`.
 |---|---|---|
 | `signed_out` | 401 | `POST /view/call/{name}` with no cookie, or one that is unknown, expired or ended; a machine's token in `Authorization` is ignored and the cookie still needed |
 | `sign_in_refused` | 403 | `POST /view/sign-in` with a code that is wrong, used or expired: one message for all three, so a caller without the code learns nothing. The cause (`expired`, `no_such_code`) is only in the hub's log |
+| `not_waiting` | 409 | `answer` or `dismiss` from the page for a question that does not wait on the PM and whose last answer was not refused, or that is not on record: nothing is written. A terminal's `answer` still takes a question in any state |
 | `wrong_origin` | 403 | A `POST` under `/view/` whose `Origin` is missing or is not `<scheme>://<Host>` of the request: refused before anything else is read |
 
 A `Content-Length` that is missing, invalid or over `MAX_CALL_BYTES` is `malformed_call`
-before the body is read, as on `/call/`. A page read that gets no thread within five
+before the body is read, as on `/call/`. A page call that gets no thread within five
 seconds is `hub_error` saying the hub is busy. The cookie is `amoeba_view_<port>`,
 `HttpOnly`, `SameSite=Strict`, `Path=/view`, `Max-Age` the sign-in's length
 (`view_sign_in_hours`), and `Secure` on a hub (not on the loopback server, which is
 plain HTTP). Done and refused replies to `/view/call/` carry `Amoeba-Hub-Time`, the
-hub's clock. `/view/call/` serves `list` of `machines` and of `sessions`, and `session`;
-any other call is `not_served`.
+hub's clock. `/view/call/` serves the reads `list` of `machines` and of
+`sessions`, `session` and `needs_you`, and the writes `answer` and `dismiss`; any other
+call is `not_served`. A write must hold the `paused_at` of its question, and one without
+it is `malformed_call`. It returns the operation's own result: `answer`'s is `result` and
+a `claim` that is always null, because its run resumes at its own machine's next call. An
+answer from the page is recorded with `via` `page`. No result is kept for a repeat.
 
 ### `hello`'s `hub_version`
 

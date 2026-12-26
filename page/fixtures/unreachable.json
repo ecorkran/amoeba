@@ -14,5 +14,20 @@
     "other": {
       "drop": true
     }
+  },
+  "needsYou": {
+    "drop": true
+  },
+  "answer": {
+    "byRun": {},
+    "other": {
+      "drop": true
+    }
+  },
+  "dismiss": {
+    "byRun": {},
+    "other": {
+      "drop": true
+    }
   }
 }

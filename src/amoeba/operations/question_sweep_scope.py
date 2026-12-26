@@ -1,4 +1,5 @@
-"""``sweep_scope``: the close sweep for ``status`` (slice 228, D4).
+"""``sweep_scope``: the close sweep for ``status`` (slice 228, D4), and ``run_fates``,
+which a machine's own report uses in its step's transaction (383 D7).
 
 ``status`` already holds the ``runs`` document (one ``sq runs list --json --all`` call,
 261 D11), so every open row of the calling machine in scope is judged from it and no
@@ -38,6 +39,14 @@ def sweep_scope(
     Raises:
         StoreError: Anything but a busy lock (which is reported as ``problem``).
     """
+    return apply_sweep(store, config, run_fates(rows, runs), now)
+
+
+def run_fates(
+    rows: Sequence[QuestionRecord], runs: RunsDocument
+) -> list[tuple[QuestionRecord, RunFate]]:
+    """Each of ``rows`` whose run, per ``runs``, is not at its pause, with where the
+    run is now."""
     standing = standings(runs)
     absent = frozenset(runs.absent_runs)
     judged: list[tuple[QuestionRecord, RunFate]] = []
@@ -45,7 +54,7 @@ def sweep_scope(
         fate = _fate(row, standing.get(row.key.run_id), row.key.run_id in absent)
         if fate is not None:
             judged.append((row, fate))
-    return apply_sweep(store, config, judged, now)
+    return judged
 
 
 def _fate(row: QuestionRecord, run: RunStanding | None, absent: bool) -> RunFate | None:

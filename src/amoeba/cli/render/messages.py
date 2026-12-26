@@ -17,7 +17,7 @@ from datetime import datetime
 from typing import Final
 
 from amoeba.cli.render.attached_said import said_lines
-from amoeba.cli.render.commands import CUT_TEXT_NOTE, status_command
+from amoeba.cli.render.commands import CUT_TEXT_NOTE
 from amoeba.cli.render.scope import StatusScope
 from amoeba.cli.render.style import Painter
 from amoeba.cli.render.table import table
@@ -41,6 +41,7 @@ from amoeba.operations.message_results import (
 )
 from amoeba.operations.names import OperationName
 from amoeba.operations.reject_codes import RejectCode
+from amoeba.operations.shown_commands import status_command
 from amoeba.operations.status_models import (
     RejectedCall,
     RequestDirection,

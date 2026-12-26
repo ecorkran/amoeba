@@ -16,6 +16,7 @@ from typing import Any, cast
 import pytest
 from hub_fixture import FIRST, ClientHome, FixtureHub, two_machine_hub
 from store.decision_support import CORE, LINT, seed_programs
+from store.question_support import waiting_question
 
 from amoeba.cli.exit_codes import EXIT_ERROR, EXIT_OK, EXIT_REJECTED
 from amoeba.cli.parser import build_parser
@@ -24,6 +25,7 @@ from amoeba.client.trust import pinned_context
 from amoeba.config.home import PINNED_CERT_FILE_NAME
 from amoeba.hub.view_sign_in import cookie_name
 from amoeba.store.models import Session
+from amoeba.store.questions import insert_question
 from amoeba.store.sessions import upsert_session
 from amoeba.store.store import Store
 from amoeba.wire.fingerprint import fingerprint_pairs
@@ -62,6 +64,7 @@ def _seed_sessions(store: Store) -> None:
                     door_version=7,
                 ),
             )
+        assert insert_question(transaction, waiting_question(member_id=CORE), now=now)
 
 
 def _post(
@@ -141,6 +144,11 @@ def test_the_printed_link_signs_in_and_the_page_reads_what_the_cli_reads(
     assert cli_session["outcome"] == "shown"
     asked = {"session": CORE_SESSION}
     assert _read(hub, address, cookie, asked, "session") == cli_session
+
+    # Its machines hold their last call too, which the page's read does not move.
+    cli_needs = _cli(alpha, "needs-you")
+    assert [entry["kind"] for entry in cli_needs["entries"]] == ["question"]
+    assert _read(hub, address, cookie, {}, "needs_you") == cli_needs
 
     # The CLI's own call stamps alpha's last call, so it goes first: the page's read
     # writes nothing and shows that same stamp.

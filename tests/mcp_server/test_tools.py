@@ -57,6 +57,7 @@ READ_TOOLS = {
     OperationName.INBOX,
     OperationName.SAID,
     OperationName.SESSION,
+    OperationName.NEEDS_YOU,
 }
 #: The message tools that write: their advice points at ``inbox``.
 MESSAGE_WRITE_TOOLS = {OperationName.SEND, OperationName.REPLY, OperationName.CANCEL}
@@ -281,7 +282,7 @@ def test_the_list_description_says_no_subject_lists_the_members_in_scope() -> No
     description = _spec(OperationName.LIST).description
 
     assert description.startswith("With no `subject`, the members in scope")
-    assert "What needs the PM is `status`." in description
+    assert "What needs the PM is `needs_you`." in description
     assert "same result as `status`" not in description
 
 

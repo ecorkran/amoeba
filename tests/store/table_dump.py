@@ -3,6 +3,14 @@
 from __future__ import annotations
 
 import sqlite3
+from typing import Final
+
+#: What migration 022 adds to ``machines``, null in every row it finds.
+REPORT_CLAIM_COLUMNS: Final = (
+    "report_claim_id",
+    "report_claimed_at",
+    "report_problem",
+)
 
 
 def dump_tables(connection: sqlite3.Connection) -> dict[str, list[dict[str, object]]]:
@@ -19,3 +27,20 @@ def dump_tables(connection: sqlite3.Connection) -> dict[str, list[dict[str, obje
         columns = [column[0] for column in cursor.description]
         dump[table] = [dict(zip(columns, row, strict=True)) for row in cursor]
     return dump
+
+
+def without_migration_022(
+    dump: dict[str, list[dict[str, object]]],
+) -> dict[str, list[dict[str, object]]]:
+    """``dump`` as it was before migration 022 rebuilt ``answers`` and added the report
+    columns: for the test of an earlier migration, which migrates to the latest."""
+    earlier = {table: [dict(row) for row in rows] for table, rows in dump.items()}
+    for machine in earlier["machines"]:
+        assert [machine.pop(column) for column in REPORT_CLAIM_COLUMNS] == [None] * 3
+    # The rebuild gives ``answers`` its row in sqlite_sequence, at 0 with no answer.
+    earlier["sqlite_sequence"] = [
+        row
+        for row in earlier["sqlite_sequence"]
+        if row != {"name": "answers", "seq": 0}
+    ]
+    return earlier

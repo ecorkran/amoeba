@@ -25,6 +25,7 @@ from mcp_server.presence_rig import eventually, idle_presence
 from operations.pause_support import FakeChild, SpawnRecorder
 from operations.status_support import CfAnswer, FakeCf
 from ps_fakes import fake_ps
+from report_hold import hold_off_reports
 from store.message_support import send_request
 from store.question_support import (
     MEMBER_ID,
@@ -91,6 +92,7 @@ def spawned(monkeypatch: pytest.MonkeyPatch) -> Iterator[SpawnRecorder]:
     recorder = SpawnRecorder([FakeChild(0)])
     with wiring.open_store(state_layout()) as store:
         seed_members(store)
+        hold_off_reports(store)
         with store.write() as transaction:
             send_request(
                 transaction,

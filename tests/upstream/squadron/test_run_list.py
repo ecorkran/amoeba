@@ -123,7 +123,12 @@ def test_extra_checkpoint_fields_are_ignored(
 
     assert interactive.checkpoint is not None
     assert interactive.checkpoint.kind == "interactive_checkpoint"
-    assert set(vars(interactive.checkpoint)) == {"kind", "paused_at", "question"}
+    assert set(vars(interactive.checkpoint)) == {
+        "kind",
+        "paused_at",
+        "question",
+        "reason",
+    }
 
 
 def test_paused_at_is_what_the_checkpoint_parser_gives_for_the_same_checkpoint(
@@ -141,6 +146,23 @@ def test_paused_at_is_what_the_checkpoint_parser_gives_for_the_same_checkpoint(
         assert run.checkpoint.paused_at == expected
         checked += 1
     assert checked >= 5
+
+
+def test_each_checkpoints_reason_is_the_listings(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    runs = _listed(monkeypatch, tmp_path, recorded_listing())
+
+    raw = {entry["run_id"]: entry["checkpoint"] for entry in _raw_entries()}
+    given = {
+        run.run_id: run.checkpoint.reason for run in runs if run.checkpoint is not None
+    }
+    assert given == {
+        run_id: checkpoint["reason"]
+        for run_id, checkpoint in raw.items()
+        if isinstance(checkpoint, dict)
+    }
+    assert given["run-20261105-p6-7dc230a3"] == "checkpoint"
 
 
 def test_an_unknown_status_stays_a_raw_string(

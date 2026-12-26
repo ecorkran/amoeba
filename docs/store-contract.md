@@ -63,7 +63,7 @@ waits.
 ## Migrations
 
 - Numbered files in `src/amoeba/store/schema/` (`001_baseline.sql`, `002_pause_handling.sql`,
-  `003_question_lifecycle.sql`, `004_answer_via.sql`, `005_member_rules_from.sql`, `006_messages.sql`, `007_sessions.sql`, `008_waiting_on_request.sql`, `009_wakes.sql`, `010_standing_answers.sql`, `011_hub_and_door.sql`, `012_members_by_name.sql`, `013_local_work.sql`, `014_sessions_across_machines.sql`, `015_adoption.sql`, `016_join_by_code.sql`, `017_memberships.sql`, `018_said_records.sql`, `019_view_sign_ins.sql`, `020_session_reports.sql`, `021_report_conversation.sql`), shipped in the wheel. `EXPECTED_SCHEMA_VERSION` equals the highest number (21).
+  `003_question_lifecycle.sql`, `004_answer_via.sql`, `005_member_rules_from.sql`, `006_messages.sql`, `007_sessions.sql`, `008_waiting_on_request.sql`, `009_wakes.sql`, `010_standing_answers.sql`, `011_hub_and_door.sql`, `012_members_by_name.sql`, `013_local_work.sql`, `014_sessions_across_machines.sql`, `015_adoption.sql`, `016_join_by_code.sql`, `017_memberships.sql`, `018_said_records.sql`, `019_view_sign_ins.sql`, `020_session_reports.sql`, `021_report_conversation.sql`, `022_page_answers_and_reports.sql`), shipped in the wheel. `EXPECTED_SCHEMA_VERSION` equals the highest number (22).
 - Opening applies the missing files in order inside one write transaction and stamps
   `schema_meta.version`. A store stamped higher than the code expects is refused
   (`StoreSchemaError`) and left untouched.
@@ -88,6 +88,11 @@ waits.
   SQLite cannot change in place. `013` rebuilds `questions` and `wakes` by the same procedure,
   carrying every column, index and trigger, and creates the two machine triggers last because a
   trigger fires on `INSERT ... SELECT`.
+- **`022` is the fifth rebuild, with that justification (slice 383, D5).** The page's door
+  widens `answers.via`'s `CHECK` list, and a second column for one value would split one
+  fact in two. `022` rebuilds `answers` by the same procedure, its owner trigger last. It
+  also carries the table's `sqlite_sequence` value over, so an answer's number is never
+  given twice, even after `amoeba hub empty`.
 - Times are UTC ISO-8601 text. A member's id is an opaque key, never parsed (a member made before slice 261 keeps the Context Forge project id it was registered under; a later one gets `uuid4().hex`). Every closed
   vocabulary is a `StrEnum` (`store/vocabulary.py`, `answering/values.py`), and a test
   pins each `CHECK` list to its enum.
@@ -242,7 +247,7 @@ Append-only, so an automatic answer and a later PM answer are both kept.
 | `resume_started_at` | Migration `003`. UTC time just before a resume was spawned, retries included, so the sweep never marks an answer `not_delivered` under a resume in flight. Written by the shared resume. |
 | `resume_claim_id` | Migration `013`. The id of the attempt that holds the resume claim; null when free. Set with `resume_started_at` by the one claim statement; cleared by `record_resume` only when it is the caller's. |
 | `resume_start_count` | Migration `013`. How many resumes `claim_work` has handed out for the answer; at the cap the outcome is recorded `refused`. |
-| `via` | Migration `004`. `cli` or `mcp` (`Door`, a `CHECK`): the door that carried a PM answer. Null for an answer from before `004` and for the answerer's automatic answers, which no door carries; read as "no door", never a guessed one. Written with the `pm` row by `answer`. |
+| `via` | Migration `004`; `022` adds `page`. `cli`, `mcp` or `page` (`Door`, a `CHECK`): the door that carried a PM answer. `page` is a signed-in browser: only the hub's page handler sets it, and a machine that sends it is refused. Null for an answer from before `004` and for the answerer's automatic answers, which no door carries; read as "no door", never a guessed one. Written with the `pm` row by `answer`. |
 
 ### `messages` (migration `006`, slice 240)
 
@@ -457,10 +462,13 @@ one per machine invited with `amoeba hub invite` on a hub. The migration makes n
 | `invite_key` | Migration `016`. BLOB, nullable: the 32-byte key of the waiting join code; null when none waits. Set by `invite`; cleared by the exchange that uses the code, by the wrong try that is the fifth, by a try made after the end time, and by the next call of any machine after the end time (the call's scope clears every ended code). |
 | `invite_expires_at` | Migration `016`. Text, nullable: when the waiting code ends, on the hub's clock. Set and cleared with `invite_key`; `hub list` also reads one at or before now as no code, and writes nothing. |
 | `invite_wrong_tries` | Migration `016`. Integer, not null, default 0: wrong proofs since the `invite`; the fifth clears the code. Set to 0 by `invite` and by the exchange that uses or ends the code. |
+| `report_claim_id` | Migration `022`. The claim of the process that is reading this machine's Squadron runs, given by `claim_work`. The step `machine_report` stores a report only under this id. Cleared when a report is stored, by that step or by `status`. |
+| `report_claimed_at` | Migration `022`. When the claim was given, UTC, on the hub's clock. The next report is due `machine_report_seconds` after the newer of this and `machine_runs.reported_at`, so a claim whose process died runs out by itself. |
+| `report_problem` | Migration `022`. Why this machine's last report gave no runs (`sq` failed or is missing); the runs of the last good report stay. Cleared by the next good report. |
 
 ### `machine_runs` (migration `014`, slice 263)
 
-One row per machine: the `runs` document that machine last sent with `status`, so other machines can show its runs. The hub replaces it, with the hub's own time, in the call's transaction. A machine's removal deletes it (`remove_machine`).
+One row per machine: the `runs` document that machine last sent, with `status` or in its own report (`machine_report`, slice 383), so other machines can show its runs. The hub replaces it, with the hub's own time, in the call's transaction. A machine's removal deletes it (`remove_machine`).
 
 | Column | Meaning |
 |---|---|
@@ -607,7 +615,7 @@ are never read as Context Forge's or git's current state.
 
 - **marker**: how far the PM has read the decisions. Columns: `pm_marker.id`, `pm_marker.last_seen_seq`.
 
-- **ownership**: who owns each record and which machine wrote it, the machines that may call the hub, and the kept results and closed mark of the door (slice 260). Amoeba is the only place this exists. Columns: `answers.owner_id`, `call_results.call_id`, `call_results.machine_id`, `call_results.operation`, `call_results.recorded_at`, `call_results.reply`, `call_results.request_hash`, `checkouts.owner_id`, `closed_mark.closed_at`, `closed_mark.hub_address`, `closed_mark.mark_key`, `closed_mark.reason`, `adoption.adoption_key`, `adoption.counts`, `adoption.loaded_at`, `adoption.loaded_sha256`, `deliveries.owner_id`, `dependency_pairs.owner_id`, `machines.client_version`, `machines.door_version`, `machines.invite_expires_at`, `machines.invite_key`, `machines.invite_wrong_tries`, `machines.created_at`, `machines.last_called_at`, `machines.machine_id`, `machines.name`, `machines.owner_id`, `machines.token_hash`, `members.owner_id`, `memberships.owner_id`, `message_rejections.owner_id`, `messages.owner_id`, `owners.created_at`, `owners.name`, `owners.owner_id`, `programs.owner_id`, `questions.owner_id`, `releases.owner_id`, `said_records.owner_id`, `session_reports.owner_id`, `view_codes.code_hash`, `view_codes.created_at`, `view_codes.expires_at`, `view_codes.owner_id`, `view_sign_ins.created_at`, `view_sign_ins.expires_at`, `view_sign_ins.owner_id`, `view_sign_ins.sign_in_hash`, `sessions.machine_id`, `sessions.owner_id`, `standing_answers.owner_id`, `wakes.owner_id`.
+- **ownership**: who owns each record and which machine wrote it, the machines that may call the hub, and the kept results and closed mark of the door (slice 260). Amoeba is the only place this exists. Columns: `answers.owner_id`, `call_results.call_id`, `call_results.machine_id`, `call_results.operation`, `call_results.recorded_at`, `call_results.reply`, `call_results.request_hash`, `checkouts.owner_id`, `closed_mark.closed_at`, `closed_mark.hub_address`, `closed_mark.mark_key`, `closed_mark.reason`, `adoption.adoption_key`, `adoption.counts`, `adoption.loaded_at`, `adoption.loaded_sha256`, `deliveries.owner_id`, `dependency_pairs.owner_id`, `machines.client_version`, `machines.door_version`, `machines.invite_expires_at`, `machines.invite_key`, `machines.invite_wrong_tries`, `machines.created_at`, `machines.last_called_at`, `machines.machine_id`, `machines.name`, `machines.owner_id`, `machines.report_claim_id`, `machines.report_claimed_at`, `machines.report_problem`, `machines.token_hash`, `members.owner_id`, `memberships.owner_id`, `message_rejections.owner_id`, `messages.owner_id`, `owners.created_at`, `owners.name`, `owners.owner_id`, `programs.owner_id`, `questions.owner_id`, `releases.owner_id`, `said_records.owner_id`, `session_reports.owner_id`, `view_codes.code_hash`, `view_codes.created_at`, `view_codes.expires_at`, `view_codes.owner_id`, `view_sign_ins.created_at`, `view_sign_ins.expires_at`, `view_sign_ins.owner_id`, `view_sign_ins.sign_in_hash`, `sessions.machine_id`, `sessions.owner_id`, `standing_answers.owner_id`, `wakes.owner_id`.
 
 - **presence**: which `amoeba-mcp` processes are serving now, as their own heartbeats say, and what each machine last said its runs were (`machine_runs`, replaced by each `status` call of that machine, shown with when it was reported). Nothing else knows this, and a row that stops beating stops counting. Columns: `machine_runs.document`, `machine_runs.machine_id`, `machine_runs.owner_id`, `machine_runs.reported_at`, `sessions.client`, `sessions.client_process`, `sessions.client_version`, `sessions.directory`, `sessions.door_version`, `sessions.heartbeat_at`, `sessions.member_id`, `sessions.push_confirmed_at`, `sessions.session_id`, `sessions.started_at`.
 
@@ -634,7 +642,7 @@ one short write transaction, so a PM answer made meanwhile wins.
 | the shared resume (both) | `answers.resume_started_at` just before every spawn, then `resume_outcome`, `resume_detail`, `resume_log`, `resume_at` |
 | `dismiss` | `closed` with `closed_reason` `dismissed`, `closed_detail` (the PM's reason) and `closed_at`, from `claimed`, `waiting_on_pm`, `waiting_on_request` or `answered` with an unresumed answer; that answer becomes `not_delivered` (`dismissed`) in the same transaction |
 | `retract` | `answers.retracted_at` and `retract_reason` on a PM answer, once |
-| the close sweep: `handle_pause` (that run's rows at other pauses), `status` (open rows of the members in scope) | `closed` with `closed_reason` `run_moved_on` or `run_gone` and the run's state as `closed_detail`; a claim only once its `updated_at` is `pause_claim_seconds` old; a `refused` answer whose newest sign of life is `resume_claim_seconds` old becomes `not_delivered`, and an answer with no outcome is left to its resume attempt (slice 262) |
+| the close sweep: `handle_pause` (that run's rows at other pauses), `status` (open rows of the members in scope), `machine_report` (every member's open rows on the reporting machine whose `updated_at` is before the report was claimed, slice 383) | `closed` with `closed_reason` `run_moved_on` or `run_gone` and the run's state as `closed_detail`; a claim only once its `updated_at` is `pause_claim_seconds` old; a `refused` answer whose newest sign of life is `resume_claim_seconds` old becomes `not_delivered`, and an answer with no outcome is left to its resume attempt (slice 262) |
 | `set_up` removal | `members.removed_at`; the member's `dependency_pairs` rows are deleted |
 
 How each state ends with nobody editing a file: `claimed` settles, or is replaced or
@@ -777,6 +785,7 @@ machine, and `handle_call` sets the calling machine for the one call.
 | `amoeba hub invite` | a `machines` row, or the code columns (`invite_key`, `invite_expires_at`, `invite_wrong_tries`) of an existing one, with its `token_hash` nulled in either case |
 | the join exchange (`POST /join`, slice 270) | in one write transaction: a right proof writes the machine's `token_hash` and clears the code columns; a wrong one counts `invite_wrong_tries` and clears the columns at the fifth; a try after the end time clears them |
 | every hub call | `machines.last_called_at` and `client_version` (the touch, committed even when the call is refused); for a writing call, a `call_results` row in the same transaction as the operation |
+| a machine's report (slice 383) | `claim_work` sets `machines.report_claim_id` and `report_claimed_at`; `machine_report`, while that claim is still the machine's, replaces the `machine_runs` row and clears `report_claim_id` and `report_problem`, or keeps the row and sets `report_problem` when the listing failed; `status` storing its runs clears both too |
 | the next call scope | deletes `call_results` rows older than `CALL_RESULT_LIFETIME_SECONDS`, and clears the code columns of every machine whose `invite_expires_at` is at or before the hub's now (slice 270) |
 | `amoeba hub rm` | in one transaction: closes the machine's open questions as `machine_removed` (detail naming the machine), marks each such answered question's latest answer `not_delivered` and clears its resume claim, ends its unended wakes as `machine_removed`, sets `machine_id` to null on its question and wake rows and `log_stem` to null on its wakes, then deletes its `sessions`, `call_results` and `machine_runs` rows and the machine (slices 262, 263) |
 | `amoeba join --set-aside-local` | the `closed_mark` row, on a plain connection, then the store is copied aside and the original deleted |

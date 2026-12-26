@@ -78,6 +78,7 @@ def user_config(
         session_heartbeat_seconds=_example_number("session_heartbeat_seconds"),
         session_stale_seconds=_example_number("session_stale_seconds"),
         session_silent_seconds=_example_integer("session_silent_seconds"),
+        machine_report_seconds=_example_integer("machine_report_seconds"),
         wake_timeout_seconds=_example_number("wake_timeout_seconds"),
         max_wakes_per_day=_example_integer("max_wakes_per_day"),
         default_rules_paths=("CLAUDE.md", "AGENTS.md"),

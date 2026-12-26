@@ -19,9 +19,10 @@ class ActingMachine:
 
 @dataclass(frozen=True)
 class ActingOwner:
-    """The owner as the caller, with no machine: a signed-in browser reading.
+    """The owner as the caller, with no machine: a signed-in browser.
 
-    It reads and never inserts a record: ``Transaction.acting`` refuses it.
+    ``Transaction.acting`` refuses it, so it inserts nothing that needs a machine. An
+    insert that needs only an owner asks ``Transaction.owner_for`` (383 D5).
     """
 
     owner_id: int

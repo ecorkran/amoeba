@@ -19,6 +19,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from operations.pause_support import FakeChild, build_deps
+from report_hold import hold_off_reports
 from store.message_support import send_request
 from store.question_support import (
     MEMBER_ID,
@@ -63,6 +64,7 @@ def _seed(path: Path) -> list[QuestionKey]:
     ]
     with open_local_store(path) as store:
         seed_members(store)
+        hold_off_reports(store)
         with store.write() as transaction:
             for number, key in enumerate(keys):
                 request_id = f"request-{number}"

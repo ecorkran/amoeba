@@ -33,6 +33,7 @@ from fake_sq import (
     poll_result,
 )
 from hub.call_support import HubRig
+from report_hold import hold_off_reports
 from user_configs import user_config
 
 from amoeba.answering.settings import AnswererSettings
@@ -220,6 +221,7 @@ def world(  # noqa: PLR0913 - the knobs a handle_pause test turns
     cf = plan_cf_run(integration_branch="", broken=False)
     with store_for(way, tmp_path) as (store, hub_rig):
         member = register_member(store, PROJECT_ID)
+        hold_off_reports(store)
         rig = build_deps(tmp_path, polls={}, spawns=[], spawner=spawner)
         deps = replace(
             rig.deps,

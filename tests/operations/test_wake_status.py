@@ -15,7 +15,8 @@ from store.wake_support import COMMAND, claim, give_checkout_command
 from store_open import open_local_store
 from user_configs import user_config
 
-from amoeba.cli.render.waiting import NOTHING_NEEDS_YOU, render_waiting
+from amoeba.cli.render.needs_you import NOTHING_NEEDS_YOU
+from amoeba.cli.render.waiting import render_waiting
 from amoeba.operations.deps import Deps
 from amoeba.operations.status import StatusResult
 from amoeba.operations.status_models import MemberStatus, WakeStatus

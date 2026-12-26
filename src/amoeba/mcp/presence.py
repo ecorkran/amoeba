@@ -90,27 +90,6 @@ class PresenceState:
     resolved: anyio.Event = field(default_factory=anyio.Event)
 
 
-class FailureLog:
-    """One WARNING when a run of failures starts or its error type changes, one INFO
-    when the next attempt succeeds (263 D4): a refused call repeated every poll
-    interval is one line, not one per tick."""
-
-    def __init__(self, what: str) -> None:
-        self._what = what
-        self._failing: str | None = None
-
-    def failed(self, error: Exception) -> None:
-        kind = type(error).__name__
-        if kind != self._failing:
-            logger.warning("%s failed: %s: %s", self._what, kind, error)
-        self._failing = kind
-
-    def recovered(self) -> None:
-        if self._failing is not None:
-            logger.info("%s recovered", self._what)
-        self._failing = None
-
-
 def client_name(name: str | None) -> str:
     """``name`` when ``status`` may show it, else the placeholder with one WARNING."""
     if name is not None and CLIENT_NAME_PATTERN.fullmatch(name):

@@ -1,7 +1,9 @@
 import { QueryClient, skipToken, useQuery, type UseQueryResult } from "@tanstack/react-query";
 
+import type { Address } from "../address/addresses";
 import { READ_INTERVAL_MS } from "./constants";
-import { readMachines, readSession, readSessions, type ReadError, type ReadResult } from "./reads";
+import type { NeedsYouView } from "./needs-you-schemas";
+import { readMachines, readNeedsYou, readSession, readSessions, type ReadError, type ReadResult } from "./reads";
 import type { MachinesView, SessionsView } from "./schemas";
 import type { SessionView } from "./session-schemas";
 
@@ -18,15 +20,17 @@ export function createQueryClient(): QueryClient {
 const MACHINES_KEY = ["view", "machines"] as const;
 const SESSIONS_KEY = ["view", "sessions"] as const;
 const SESSION_KEY = ["view", "session"] as const;
+const NEEDS_YOU_KEY = ["view", "needs_you"] as const;
 
 /** One read of the page's: its newest good result, and the error of a read after it. */
 export type Read<T> = UseQueryResult<ReadResult<T>, ReadError>;
 
-/** What the page works from: the board's two lists, and the open session. */
+/** What the page works from: the board's two lists, the open session, and what needs the PM. */
 export interface Reads {
   machines: Read<MachinesView>;
   sessions: Read<SessionsView>;
   session: Read<SessionView>;
+  needsYou: Read<NeedsYouView>;
 }
 
 /**
@@ -46,11 +50,12 @@ function polling(enabled: boolean) {
 }
 
 /**
- * Read what is on screen: the open session, or, with `sessionId` null, both lists. `enabled`
- * is false while signing in and after the hub says the browser is signed out.
+ * Read what is on screen: the board's two lists, the open session, or what needs the PM.
+ * `enabled` is false while signing in and after the hub says the browser is signed out.
  */
-export function useReads(enabled: boolean, sessionId: string | null): Reads {
-  const lists = polling(enabled && sessionId === null);
+export function useReads(enabled: boolean, shown: Address): Reads {
+  const sessionId = shown.kind === "session" ? shown.sessionId : null;
+  const lists = polling(enabled && shown.kind === "board");
   const machines = useQuery<ReadResult<MachinesView>, ReadError>({
     queryKey: MACHINES_KEY,
     queryFn: readMachines,
@@ -66,5 +71,10 @@ export function useReads(enabled: boolean, sessionId: string | null): Reads {
     queryFn: sessionId === null ? skipToken : () => readSession(sessionId),
     ...polling(enabled && sessionId !== null),
   });
-  return { machines, sessions, session };
+  const needsYou = useQuery<ReadResult<NeedsYouView>, ReadError>({
+    queryKey: NEEDS_YOU_KEY,
+    queryFn: readNeedsYou,
+    ...polling(enabled && shown.kind === "needs_you"),
+  });
+  return { machines, sessions, session, needsYou };
 }

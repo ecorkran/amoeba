@@ -24,6 +24,7 @@ from amoeba.cli.registration_arguments import (
     register_rm,
 )
 from amoeba.cli.registration_messages import register_messages
+from amoeba.cli.report_machine_command import register_report_machine
 from amoeba.cli.report_turn_command import register_report_turn
 from amoeba.cli.resume_command import register_resume_run
 from amoeba.cli.stand_in_command import register_stand_in
@@ -106,7 +107,7 @@ def build_parser() -> argparse.ArgumentParser:
     status_parser.add_argument(
         "--all",
         action="store_true",
-        help="also show each unplaced run and the other runs",
+        help="also show the runs that do not need you",
     )
     decisions_parser = _command(
         commands,
@@ -157,8 +158,10 @@ def build_parser() -> argparse.ArgumentParser:
     _register_standing_commands(commands, parent)
     _register_said_command(commands, parent)
     _register_session_command(commands, parent)
+    _register_needs_you_command(commands, parent)
     register_wake_run(commands)
     register_resume_run(commands)
+    register_report_machine(commands)
     register_join(commands, parent)
     register_leave(commands, parent)
     register_adopt(commands, parent)
@@ -258,6 +261,16 @@ def _register_said_command(commands: Any, parent: argparse.ArgumentParser) -> No
         "--session",
         metavar="ID",
         help="that session's records (default: this repo's, on this machine)",
+    )
+
+
+def _register_needs_you_command(commands: Any, parent: argparse.ArgumentParser) -> None:
+    """``needs-you`` (slice 383)."""
+    _command(
+        commands,
+        parent,
+        OperationName.NEEDS_YOU,
+        "everything that waits on you, on every machine",
     )
 
 

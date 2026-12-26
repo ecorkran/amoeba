@@ -20,6 +20,7 @@ from operations.release_support import (
     release_rows,
     seed_pairs,
 )
+from report_hold import hold_off_reports
 from store.release_support import FULL_HASH, PROVIDER, START, seed_members
 from user_configs import example_config_text
 
@@ -59,6 +60,7 @@ def seeded(
     with wiring.open_store(state_layout()) as store:
         seed_members(store)
         seed_pairs(store)
+        hold_off_reports(store)
         yield store
 
 

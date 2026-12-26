@@ -6,6 +6,7 @@ import { useAddress, useLastBoard } from "./use-address";
 
 const BY_PROGRAM: Address = { kind: "board", layout: "program" };
 const BY_STATE: Address = { kind: "board", layout: "state" };
+const NEEDS_YOU: Address = { kind: "needs_you" };
 const SESSION: Address = { kind: "session", sessionId: "a1".repeat(16) };
 
 afterEach(() => {
@@ -27,19 +28,21 @@ test.each([
   ["#/states", BY_STATE],
   ["#/states/", BY_STATE],
   [`#/session/${"a1".repeat(16)}`, SESSION],
+  ["#/needs-you", NEEDS_YOU],
+  ["#/needs-you/", NEEDS_YOU],
   ["#/session/a1a1a1a1", { kind: "session", sessionId: "a1a1a1a1" }],
 ])("the address %j shows what it names", (hash, shown) => {
   expect(parseAddress(hash)).toEqual(shown);
 });
 
-test.each(["#/nowhere", "#/session/", "#/session/a/b", "#/session/<b>", "#/session/%", "#states", "#other=1"])(
+test.each(["#/nowhere", "#/needs-you/x", "#/session/", "#/session/a/b", "#/session/<b>", "#/session/%", "#states", "#other=1"])(
   "the unknown address %j shows the board",
   (hash) => {
     expect(parseAddress(hash)).toEqual(BY_PROGRAM);
   },
 );
 
-test.each([BY_PROGRAM, BY_STATE, SESSION])("the link to %j leads back to it", (address) => {
+test.each([BY_PROGRAM, BY_STATE, SESSION, NEEDS_YOU])("the link to %j leads back to it", (address) => {
   expect(parseAddress(hrefOf(address))).toEqual(address);
 });
 

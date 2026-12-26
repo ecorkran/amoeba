@@ -34,5 +34,35 @@
         "message": "sign in with amoeba view"
       }
     }
+  },
+  "needsYou": {
+    "status": 401,
+    "body": {
+      "outcome": "refused",
+      "code": "signed_out",
+      "message": "sign in with amoeba view"
+    }
+  },
+  "answer": {
+    "byRun": {},
+    "other": {
+      "status": 401,
+      "body": {
+        "outcome": "refused",
+        "code": "signed_out",
+        "message": "sign in with amoeba view"
+      }
+    }
+  },
+  "dismiss": {
+    "byRun": {},
+    "other": {
+      "status": 401,
+      "body": {
+        "outcome": "refused",
+        "code": "signed_out",
+        "message": "sign in with amoeba view"
+      }
+    }
   }
 }

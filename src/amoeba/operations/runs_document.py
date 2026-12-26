@@ -101,6 +101,9 @@ class OpenRun(_Frozen):
     #: Paused runs only: the run file's facts, or why they could not be read.
     run_file: RunFileFacts | None = None
     run_file_problem: str | None = None
+    #: Why the run stopped (383 D2). ``None`` for a run with no checkpoint, when no
+    #: reason was found, and in a document stored before this field.
+    stopped_because: str | None = None
     #: Paused runs only: the newest calls-log line, if the log has one.
     last_call: CallLine | None = None
 

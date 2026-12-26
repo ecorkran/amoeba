@@ -95,7 +95,7 @@ class Transaction:
         """
         if isinstance(self._caller, ActingOwner):
             raise NoActingMachineError(
-                f"the store at {self._path} is read as the owner, who has no "
+                f"the store at {self._path} is used as the owner, who has no "
                 f"machine, so the insert into {table} cannot say whose it is"
             )
         if self._caller is None:
@@ -104,6 +104,19 @@ class Transaction:
                 f"insert into {table} cannot say whose it is"
             )
         return self._caller
+
+    def owner_for(self, table: str) -> int:
+        """The owner of an insert into ``table`` that needs no machine (383 D5).
+
+        Raises:
+            NoActingMachineError: No caller is set; there is no default.
+        """
+        if self._caller is None:
+            raise NoActingMachineError(
+                f"the store at {self._path} has no acting machine or owner set, so "
+                f"the insert into {table} cannot say whose it is"
+            )
+        return self._caller.owner_id
 
     def execute(
         self, statement: str, parameters: Sequence[object] = ()
@@ -141,7 +154,8 @@ class Store:
         self._caller = machine
 
     def act_as_owner(self, owner_id: int) -> None:
-        """Make the owner, with no machine, the caller: for reads only (380 D5)."""
+        """Make the owner, with no machine, the caller (380 D5): for reads, and for
+        the page's writes, whose inserts need only an owner (383 D5)."""
         self._caller = ActingOwner(owner_id=owner_id)
 
     @classmethod

@@ -41,12 +41,17 @@ def build_schema_20_store(path: Path) -> None:
         connection.execute("PRAGMA foreign_keys=ON")
         migrate_to_twenty(connection)
         connection.execute("BEGIN")
-        insert_rows(connection)
-        for session_id in REPORTED_SESSIONS:
-            connection.execute(
-                "INSERT INTO session_reports (session_id, member_id, machine, state, "
-                "line, source, reported_at, hook_order, owner_id) VALUES "
-                f"(?, ?, ?, 'working', 'Reading the plan', 'hook', ?, 7, {OWNER})",
-                (session_id, MEMBER, MACHINE_NAME, STAMP),
-            )
+        insert_schema_20_rows(connection)
         connection.execute("COMMIT")
+
+
+def insert_schema_20_rows(connection: sqlite3.Connection) -> None:
+    """The rows described above, for a store at schema 20 or later."""
+    insert_rows(connection)
+    for session_id in REPORTED_SESSIONS:
+        connection.execute(
+            "INSERT INTO session_reports (session_id, member_id, machine, state, "
+            "line, source, reported_at, hook_order, owner_id) VALUES "
+            f"(?, ?, ?, 'working', 'Reading the plan', 'hook', ?, 7, {OWNER})",
+            (session_id, MEMBER, MACHINE_NAME, STAMP),
+        )

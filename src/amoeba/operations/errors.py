@@ -25,19 +25,21 @@ class DeadlineError(Exception):
     """The config lets an ``answer`` run past the MCP call deadline."""
 
 
-#: The two refusals a hub part makes itself (slice 261, D12). Plain strings, so
+#: The refusals a hub part makes itself (slice 261, D12). Plain strings, so
 #: ``operations`` imports nothing from ``wire``; a test pins each to a
 #: ``RefusalCode`` value.
 MALFORMED_CALL: Final = "malformed_call"
 NOT_SERVED: Final = "not_served"
+#: A page write for a question that does not wait on the PM (383 D4).
+NOT_WAITING: Final = "not_waiting"
 
 
 class CallRefused(Exception):  # noqa: N818 - named for the refusal, as designed
     """A hub part refuses the call: a missing or bad gathered value, or an
     operation the door does not serve yet.
 
-    Not in ``OPERATION_ERRORS``: only ``hub.calls.handle_call`` catches it, and with
-    no client file it is a bug that nothing catches (D12).
+    Not in ``OPERATION_ERRORS``: only the hub's handlers catch it, and with no client
+    file it is a bug that nothing catches (D12).
     """
 
     def __init__(self, code: str, message: str) -> None:

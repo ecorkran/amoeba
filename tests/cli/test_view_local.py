@@ -52,7 +52,7 @@ def _start(tmp_path: Path) -> subprocess.Popen[str]:
     )
 
 
-def _first_lines(child: subprocess.Popen[str]) -> list[str]:
+def first_lines(child: subprocess.Popen[str]) -> list[str]:
     """The lines the command prints before it serves: the link and the note."""
     lines: list[str] = []
     done = threading.Event()
@@ -70,7 +70,7 @@ def _first_lines(child: subprocess.Popen[str]) -> list[str]:
     return lines
 
 
-def _post(
+def post(
     port: int, path: str, body: object, cookie: str | None
 ) -> tuple[int, dict[str, str], dict[str, Any]]:
     connection = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
@@ -99,7 +99,7 @@ def _view_rows(store: Path) -> str:
 
 
 def _read(port: int, cookie: str, document: object) -> tuple[int, dict[str, Any]]:
-    status, _, reply = _post(port, "/view/call/list", {"document": document}, cookie)
+    status, _, reply = post(port, "/view/call/list", {"document": document}, cookie)
     return status, reply
 
 
@@ -118,13 +118,13 @@ def test_the_link_signs_in_both_reads_answer_sign_out_ends_it_and_ctrl_c_stops(
     write_config()
     child = _start(tmp_path)
     try:
-        lines = _first_lines(child)
+        lines = first_lines(child)
         link = LINK.match(lines[0])
         assert link is not None, lines
         port, code = int(link.group(1)), link.group(2)
         assert "this machine's own store" in lines[1]
 
-        status, headers, _ = _post(port, "/view/sign-in", {"code": code}, None)
+        status, headers, _ = post(port, "/view/sign-in", {"code": code}, None)
         assert status == 200
         assert "secure" not in headers["set-cookie"].lower()
         cookie = headers["set-cookie"].split(";")[0].split("=", 1)[1]

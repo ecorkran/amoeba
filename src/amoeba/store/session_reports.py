@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 from amoeba.store import sql_session_reports
 from amoeba.store.machines import acting_machine_name
 from amoeba.store.models import SessionReport
+from amoeba.store.programs import get_member
 from amoeba.store.row_values import (
     decode_timestamp,
     encode_timestamp,
@@ -22,6 +23,7 @@ from amoeba.store.row_values import (
     optional_text,
     text,
 )
+from amoeba.store.sessions import live_sessions
 from amoeba.store.vocabulary import ReportSource, SessionState
 
 if TYPE_CHECKING:
@@ -72,6 +74,23 @@ def newest_reports(
         if row is not None:
             found[session_id] = _report(row)
     return found
+
+
+def waiting_live_sessions(
+    transaction: Transaction, now: datetime, stale_seconds: float
+) -> tuple[tuple[Session, SessionReport], ...]:
+    """The live sessions whose newest report is ``waiting``, each with that report
+    (383 D1). A removed member's session keeps beating and is left out, as
+    ``list sessions`` leaves it out."""
+    sessions = live_sessions(transaction, now, stale_seconds)
+    newest = newest_reports(transaction, (each.session_id for each in sessions))
+    return tuple(
+        (session, newest[session.session_id])
+        for session in sessions
+        if session.session_id in newest
+        and newest[session.session_id].state is SessionState.WAITING
+        and get_member(transaction, session.member_id) is not None
+    )
 
 
 def reports_of_session(

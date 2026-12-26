@@ -18,12 +18,14 @@ from amoeba.cli.report_turn_command import REPORT_TURN_COMMAND
 from amoeba.cli.stand_in_command import STAND_IN_COMMAND
 from amoeba.operations.resume_run import RESUME_RUN_COMMAND
 from amoeba.operations.wake_run import WAKE_RUN_COMMAND
+from amoeba.operations.work_start import REPORT_MACHINE_COMMAND
 
 #: The terminal width the design's mock is drawn at.
 COLUMNS: Final = "80"
 INTERNAL: Final = (
     WAKE_RUN_COMMAND,
     RESUME_RUN_COMMAND,
+    REPORT_MACHINE_COMMAND,
     STAND_IN_COMMAND,
     RECORD_SAID_COMMAND,
     REPORT_TURN_COMMAND,

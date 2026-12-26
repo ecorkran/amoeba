@@ -287,6 +287,7 @@ def _dispatch(  # noqa: PLR0913 - invoke's arguments and the store it opened
             | OperationName.CANCEL
             | OperationName.SAID
             | OperationName.SESSION
+            | OperationName.NEEDS_YOU
         ):
             # The client part (a ``cf`` failure raises before any store work), then
             # the hub part in process, as ``run_served`` runs it on the hub too.
