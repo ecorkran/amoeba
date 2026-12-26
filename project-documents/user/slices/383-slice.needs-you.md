@@ -278,7 +278,7 @@ Status: decided
 | `outcome`, `rejection`, `problems` | `listed`, or `rejected` with `malformed` |
 | `notice` | The quoted-data notice, when there is an entry |
 | `entries` | Below |
-| `machines` | Each machine that can call, by name: `name`, `last_called_at`, `runs_reported_at` (null when never), `runs_problem` (a stored report that cannot be read, or why the last one gave no runs), `waiting_work` (each with `run_id`, `paused_at`, `member`, `kind`, which is `answer` or `question`, `since`, and `commands`: `amoeba dismiss`, from any joined machine) |
+| `machines` | Each machine that can call, by name: `name`, `last_called_at`, `runs_reported_at` (null when never), `runs_problem` (why paused runs may be missing from the list: a stored report that cannot be read, why the last one gave no runs, or how many paused runs a report cut at its size limit left out), `waiting_work` (each with `run_id`, `paused_at`, `member`, `kind`, which is `answer` or `question`, `since`, and `commands`: `amoeba dismiss`, from any joined machine) |
 
 Each entry:
 
