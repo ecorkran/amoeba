@@ -8,8 +8,8 @@ component: hub-view
 audience: [human, ai]
 description: Slice plan for Amoeba initiative 380. The browser door and the React page first; then what a session reports about itself; then the agents board; then the list of what needs the PM, with answering from the page; then the activity list; then the page of what Amoeba knows; then writing to a session.
 dateCreated: 20261217
-dateUpdated: 20261226
-status: in_progress
+dateUpdated: 20261227
+status: complete
 ---
 
 # Slice Plan: Hub View
@@ -148,7 +148,7 @@ Slice numbers are execution order. The first slice takes the plan's index (380).
    **Risk Level:** Low
    **Relative Effort:** 3
 
-7. [ ] **(386) Writing to a Session** — The PM writes to one agent from its page and reads the reply there.
+7. [x] **(386) Writing to a Session** — The PM writes to one agent from its page and reads the reply there.
    - **The message.** A new kind, from the owner to one session, recorded as his words with a `said` number that names the page as its source. Only that session's `inbox` and push show it.
    - **Before he sends.** The page says whether the session will be told at once or will see the message when it next checks.
    - **The reply.** The agent answers with `reply` and the new action `answer`, shown under the message and in the activity list.

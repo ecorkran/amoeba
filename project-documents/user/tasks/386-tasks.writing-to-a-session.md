@@ -19,7 +19,7 @@ projectState: Slices 260 to 271 merged to main. Slices 380 (browser door), 381 (
   exist.
 dateCreated: 20261221
 dateUpdated: 20261227
-status: in_progress
+status: complete
 turns: 72
 promptTokens: 3863080
 cachedTokens: 3261713
@@ -404,14 +404,17 @@ For sections 12 to 14, read first: `project-documents/ai-project-guide/project-g
 
 ## 17. Walkthrough and final validation (effort 3)
 
-- [ ] **17.1 `docs/hub-setup.md`**: the hub is upgraded first, then each machine, then its sessions are restarted; an open message to a session not yet restarted comes to "Needs you"; no config key and no hook changes; what "Go back a version" loses
-- [ ] **17.2 The design's Verification Walkthrough**, steps 1 to 7
-  - [ ] Run in a throwaway `AMOEBA_HOME`, never the live hub. The pages of steps 1 to 5 are read and pressed with a short Playwright script (`amoeba view --no-open` in steps 2 and 5). Put the real outputs in the design; write `not observed` for a step that could not be done
-  - [ ] When a step fails, still run those that do not depend on it, fix the cause and run it again
-  - [ ] Step 7 runs whatever happened before it. Confirm `cf project list` has no `write-fixture`, and no process of the walkthrough is left (`ps`). The walkthrough starts no `sq` run
-- [ ] **17.3 Final validation**
-  - [ ] `uv run ruff format --check`, `uv run ruff check`, `uv run pyright`, `uv run pytest` (which includes `tests/load`) and `uv run pytest tests/browser` pass; in `page/`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass
-  - [ ] `tests/live/channels` and `tests/live/waking` pass, run once, and nothing they made is left
-  - [ ] `DOOR_VERSION` is 10 and `EXPECTED_SCHEMA_VERSION` 25. Confirm each Success Criterion and Test Case of the design has the test its section names, and that each passed
+- [x] **17.1 `docs/hub-setup.md`**: the hub is upgraded first, then each machine, then its sessions are restarted; an open message to a session not yet restarted comes to "Needs you"; no config key and no hook changes; what "Go back a version" loses
+  - Decided: the runbook also says how to write to a session, after the paragraph on the session's page, so that its "Needs you" sentence has something to refer to
+- [x] **17.2 The design's Verification Walkthrough**, steps 1 to 7
+  - [x] Run in a throwaway `AMOEBA_HOME`, never the live hub. The pages of steps 1 to 5 are read and pressed with a short Playwright script (`amoeba view --no-open` in steps 2 and 5). Put the real outputs in the design; write `not observed` for a step that could not be done
+  - [x] When a step fails, still run those that do not depend on it, fix the cause and run it again
+  - [x] Step 7 runs whatever happened before it. Confirm `cf project list` has no `write-fixture`, and no process of the walkthrough is left (`ps`). The walkthrough starts no `sq` run
+  - Result: steps 1 to 5 and 7 ran from a script that kept the PID of each process; every step gave what the design says. Step 5's text now says that the waiting session `one` stays under "Needs you". A `hub serve` (PID 40950, started 2026-12-25 from this checkout) was running before the walkthrough and was left alone
+- [x] **17.3 Final validation**
+  - [x] `uv run ruff format --check`, `uv run ruff check`, `uv run pyright`, `uv run pytest` (which includes `tests/load`) and `uv run pytest tests/browser` pass; in `page/`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass
+  - [x] `tests/live/channels` and `tests/live/waking` pass, run once, and nothing they made is left
+  - [x] `DOOR_VERSION` is 10 and `EXPECTED_SCHEMA_VERSION` 25. Confirm each Success Criterion and Test Case of the design has the test its section names, and that each passed
+  - Result: every group of the suite passed (load 28); page 355 tests; `tests/browser` 44; `tests/live/channels` 10 and `tests/live/waking` 12, with the counts of Claude Code projects, Context Forge projects and Squadron runs the same before and after. Each Success Criterion and Test Case was matched to a test by name
 
 **Commit**: `docs: complete slice 386, writing to a session`

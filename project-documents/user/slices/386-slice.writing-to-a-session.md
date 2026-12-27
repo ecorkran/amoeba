@@ -13,7 +13,7 @@ dependencies:
 interfaces: []
 dateCreated: 20261217
 dateUpdated: 20261227
-status: in_progress
+status: complete
 turns: 44
 promptTokens: 1999768
 cachedTokens: 1697440
@@ -394,7 +394,7 @@ This shows what is on the page, not how it looks.
 
 ### Verification Walkthrough
 
-A draft, to be refined in Phase 6. Nothing here exists yet. It uses a throwaway home on one computer, never the live hub, and makes no model call before step 6.
+Run on 2026-12-27 on macOS with the build of this branch. It uses a throwaway home on one computer, never the live hub, and makes no model call before step 6. A short Python script ran the commands of steps 1 to 5 and 7, stopped each process by its own PID, and read and pressed the page in Chromium with Playwright, with `amoeba view --no-open` in steps 2 and 5. A person types the commands as they stand and uses the browser that `amoeba view` opens. Times, ports and paths differ on each run.
 
 1. **On fixtures.**
 
@@ -402,9 +402,16 @@ A draft, to be refined in Phase 6. Nothing here exists yet. It uses a throwaway 
    cd page && pnpm install && pnpm dev:fixtures
    ```
 
-   Open a waiting session: its line stands above the box. Send a message. Look at the undelivered entry under "Needs you". Narrow the window to a phone's width.
+   Open the address it prints (`http://localhost:5173/view/`) and the card "Merge now, or hold it for the release?". Observed:
 
-2. **Two live sessions in one checkout.** From the repo root, with the development server stopped. This slice's `session_client.py` stands in for an agent:
+   - Above the box: "Answering: Merge now, or hold it for the release?". Type a message and press Send: "Sent, as said 414."
+   - "Needs you" has the message with "Use the second name.": "This session ended before it answered. It may have read this.", with "Send it again…" and "Drop it". "Send it again…" offers two sessions, none picked.
+   - The message with "Quote both sides" has nowhere to go: "trading has no running session that this can be sent to. Start one there to send it, or drop it."
+   - At 390 pixels wide nothing scrolls sideways, on "Needs you" or on the session's page (`scrollWidth` and `clientWidth` are both 390).
+
+   Stop the server with Ctrl-C.
+
+2. **Two live sessions in one checkout.** From the repo root, with the development server stopped. `session_client.py` stands in for an agent:
 
    ```bash
    (cd page && pnpm build)
@@ -418,35 +425,90 @@ A draft, to be refined in Phase 6. Nothing here exists yet. It uses a throwaway 
    "$REPO/.venv/bin/amoeba" view
    ```
 
-3. **Write to one.** Open the card that says `one: now or Friday?`, type `Friday`, and press Send. The terminal prints `one got user:1 Friday`, and nothing for `two`. The page shows `Will do.` under the message. The other session's page has no message.
+   With `AMOEBA_HOME` set, `init` writes its hooks to `$AMOEBA_HOME/claude-settings.json`; `~/.claude/settings.json` was the same before and after. `add` creates the program `write-fixture`. The board has two cards, `one: now or Friday?` and `two: now or Friday?`. The terminal also shows the log lines of the two servers.
+
+3. **Write to one.** Open the card that says `one: now or Friday?`, type `Friday`, and press Send. Observed: "Sent, as said 1.", in the terminal
+
+   ```
+   one got user:1 Friday
+   ```
+
+   and nothing for `two`. Only one of the two servers logged a `channel event attempted`. Under "Your messages": "said 1 · 10:49 · answered 10:49", "write-fixture asked: one: now or Friday?", "You wrote: Friday", "write-fixture answered: Will do." The other session's page says "You have written nothing to this session."
 
 4. **The record, and what an agent cannot do.** In a second terminal with the same three variables:
 
    ```bash
-   cd "$REPO" && .venv/bin/amoeba said 1        # Friday, the question, from the page
-   cd "$FIXTURE"
-   "$REPO/.venv/bin/amoeba" inbox               # no message of the user's
-   "$REPO/.venv/bin/amoeba" reply user:1 answer --text "mine"; echo $?    # not_addressee, 1
+   cd "$REPO" && .venv/bin/amoeba said 1
    ```
 
-5. **A session that ends first.** Write `Use the second name` to `two`. The client `two`, whose output is in the first terminal, prints `two got user:2 Use the second name`, and it does not answer. In the first terminal press Ctrl-C to end the page, then run `kill $TWO` and `"$REPO/.venv/bin/amoeba" view` again. The `kill` stops the client script, not `amoeba-mcp`: the server sees its input close and makes its exit call, as when a window is closed. "Needs you" has the message with its text. Send it to `one`: the entry goes, and `one` answers it as `user:3`. `"$REPO/.venv/bin/amoeba" activity --kind message` lists all three and how each ended.
+   ```
+   said 1   2026-12-27 17:49 UTC   typed on Amoeba's page
 
-6. **A real Claude Code session, and two machines.**
+   The agent had said or asked:
+     one: now or Friday?
+
+   The user said:
+     Friday
+   ```
 
    ```bash
-   cd "$REPO" && uv run pytest tests/live/channels -k user_message
+   cd "$FIXTURE"
+   "$REPO/.venv/bin/amoeba" inbox
+   "$REPO/.venv/bin/amoeba" reply user:1 answer --text "mine"; echo $?
+   ```
+
+   ```
+   No requests.
+   as_of_seq: 1 (pass it as --since next time)
+   rejected: not_addressee: 'user:1' was written by the user to one session, which answers it with its…
+   1
+   ```
+
+5. **A session that ends first.** Write `Use the second name` to `two`. The client `two`, whose output is in the first terminal, prints `two got user:2 Use the second name`, and it does not answer. In the first terminal press Ctrl-C to end the page, then run `kill $TWO` and `"$REPO/.venv/bin/amoeba" view` again. The `kill` stops the client script, not `amoeba-mcp`: the server sees its input close and makes its exit call, as when a window is closed.
+
+   "Needs you" has the message: "your message was not answered", "This session ended before it answered. It may have read this.", "said 2", the line of `two`'s it answered, and its text. "Send it again…" offers one session, `one`. Pick it and press Send: "Sent, as said 3.", and the terminal prints `one got user:3 Use the second name`. The row keeps that line until you press Close; then the message is gone from "Needs you". `one` is still listed there as a waiting session, because it still reports that it waits. So are paused Squadron runs of this computer, if it has any: the page of a machine with no hub reports them.
+
+   `"$REPO/.venv/bin/amoeba" activity --kind message` lists all three, each as sent and as ended:
+
+   ```
+   2026-12-27 17:49 · message ended · write-fixture · on local · answered
+       PM: Use the second name
+       agent: Will do.
+       message:user:3
+   2026-12-27 17:49 · message sent · write-fixture · on local · answered
+       agent: two: now or Friday?
+       PM: Use the second name
+       message:user:3
+   2026-12-27 17:49 · message ended · write-fixture · on local · cancelled (sent again as user:3)
+       PM: Use the second name
+       message:user:2
+   ```
+
+   and the same two lines for `user:1`, which `one` answered, after the `message sent` line of `user:2`.
+
+6. **A real Claude Code session, and two machines.** The live tier needs its four `AMOEBA_LIVE_*` variables; the run named the one that was not set:
+
+   ```bash
+   cd "$REPO" && AMOEBA_LIVE_CHANNEL_MODEL=sonnet uv run pytest tests/live/channels -k user_message
    uv run pytest tests/browser -k write_to_session
    ```
 
-   The first makes a few cheap model calls: a real session with push confirmed is told of a message and answers it. The second writes from a browser to a session on the other fixture machine, removes that machine, and drops the undelivered message.
+   ```
+   1 passed, 9 deselected in 25.32s
+   5 passed, 39 deselected in 97.63s (0:01:37)
+   ```
+
+   The first makes a few cheap model calls: a real session with push confirmed and no prompt is told of a message, reads it and answers it. The second writes from a browser to a session on the other fixture machine, removes that machine, and drops the undelivered message.
 
 7. **Clean up.** Press Ctrl-C in the first terminal, then there:
 
    ```bash
    kill $(jobs -p)
-   cd "$REPO" && cf project rm write-fixture
+   cd "$REPO" && cf project rm write-fixture --yes
    rm -r "$AMOEBA_HOME" "$(dirname "$FIXTURE")"
    ```
+
+   `cf` answers `Project 'write-fixture' removed.` Afterwards `cf project list` had no `write-fixture`, and no process of the walkthrough was left. It starts no Squadron run.
 
 ### Test Cases
 

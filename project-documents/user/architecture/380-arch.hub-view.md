@@ -12,8 +12,8 @@ riskLevel: medium
 audience: [human, ai]
 description: Architecture for the hub view, a web page served by the hub where the PM sees everything Amoeba knows and can reach any running agent. It adds a third kind of caller (the PM's browser, acting as the owner), a report each session makes about what it is doing and whether it waits on a person, one definition of "needs you", an activity list read from records that already exist, and a message from the PM to one session. It works with today's sessions and assumes no provider. Revised 20261215 from its architecture review.
 dateCreated: 20261215
-dateUpdated: 20261217
-status: in_progress
+dateUpdated: 20261227
+status: complete
 ---
 
 # Architecture: Hub View
