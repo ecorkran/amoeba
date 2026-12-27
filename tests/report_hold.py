@@ -16,11 +16,12 @@ from typing import Final
 from amoeba.store.store import Store
 
 _HOLD_OFF: Final = (
-    "UPDATE machines SET report_claim_id = NULL, "
+    "UPDATE machines SET report_claim_id = NULL, rules_claim_id = NULL, "
     "report_claimed_at = '9999-01-01T00:00:00+00:00'"
 )
 _LET_BE_DUE: Final = (
-    "UPDATE machines SET report_claim_id = NULL, report_claimed_at = NULL"
+    "UPDATE machines SET report_claim_id = NULL, rules_claim_id = NULL, "
+    "report_claimed_at = NULL"
 )
 
 

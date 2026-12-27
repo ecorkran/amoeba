@@ -67,11 +67,12 @@ def claim_report(
     now: datetime,
     seconds: float,
 ) -> bool:
-    """Claim the machine's next report while it is still due; whether that wrote."""
+    """Claim the machine's next report, its runs and its rules, while it is still due;
+    whether that wrote."""
     cutoff = encode_timestamp(now - timedelta(seconds=seconds))
     cursor = transaction.execute(
         sql_machine_runs.CLAIM_REPORT,
-        (claim_id, encode_timestamp(now), machine_id, cutoff, cutoff),
+        (claim_id, claim_id, encode_timestamp(now), machine_id, cutoff, cutoff),
     )
     return cursor.rowcount == 1
 

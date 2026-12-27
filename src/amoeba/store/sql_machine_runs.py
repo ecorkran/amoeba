@@ -34,9 +34,11 @@ _REPORT_DUE: Final = (
 SELECT_REPORT_DUE: Final = (
     f"SELECT 1 FROM machines WHERE machines.machine_id = ? AND {_REPORT_DUE}"
 )
-# Parameters: claim id, time, machine id, the cutoff twice.
+# Parameters: claim id twice, time, machine id, the cutoff twice. One claim covers the
+# runs and the rules (385 D3); each part ends its own.
 CLAIM_REPORT: Final = (
-    "UPDATE machines SET report_claim_id = ?, report_claimed_at = ? "
+    "UPDATE machines SET report_claim_id = ?, rules_claim_id = ?, "
+    "report_claimed_at = ? "
     f"WHERE machines.machine_id = ? AND {_REPORT_DUE}"
 )
 SELECT_REPORT_CLAIM: Final = (

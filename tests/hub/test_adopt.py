@@ -52,6 +52,7 @@ LAPTOP_TABLES = (
     "sessions",
     "session_reports",
     "machine_runs",
+    "machine_rules",
     "call_results",
     "view_codes",
     "view_sign_ins",
@@ -109,7 +110,7 @@ def test_a_fixture_laptop_store_is_adopted(
     assert document["counts"] == laptop
     assert hub_counts(hub) == laptop
     assert tuple(laptop) == RECORD_TABLES
-    # The laptop's own sessions, runs and kept results describe its programs, not the
+    # The laptop's own sessions, reports and kept results describe its programs, not the
     # hub's: they are not carried.
     for table in LAPTOP_TABLES:
         assert _hub_rows(hub, f"SELECT COUNT(*) FROM {table}") == [(0,)]  # noqa: S608

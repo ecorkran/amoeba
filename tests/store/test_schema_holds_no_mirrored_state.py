@@ -249,6 +249,7 @@ COLUMN_REASONS: Final[dict[str, frozenset[str]]] = {
             "machines.report_claim_id",
             "machines.report_claimed_at",
             "machines.report_problem",
+            "machines.rules_claim_id",
             "machines.token_hash",
             "members.owner_id",
             "memberships.owner_id",
@@ -277,9 +278,14 @@ COLUMN_REASONS: Final[dict[str, frozenset[str]]] = {
         }
     ),
     # Which amoeba-mcp processes are serving now, as their own heartbeats say, and
-    # each machine's own last report of its runs (slice 263).
+    # each machine's own last report of its runs (slice 263)
+    # and of the rules files it reads (slice 385).
     "presence": frozenset(
         {
+            "machine_rules.document",
+            "machine_rules.machine_id",
+            "machine_rules.owner_id",
+            "machine_rules.reported_at",
             "machine_runs.document",
             "machine_runs.machine_id",
             "machine_runs.owner_id",

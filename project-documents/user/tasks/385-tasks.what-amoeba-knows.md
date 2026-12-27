@@ -86,26 +86,26 @@ Code facts checked on 20261221 against `main` and the 380 to 384 task files. Sou
 
 **Commit**: `test: add the schema-23 fixture`
 
-- [ ] **2.2 `store/schema/024_machine_rules.sql`**
-  - [ ] `ls src/amoeba/store/schema`: the last file is `023_*`. If `024` is taken, use the next number everywhere the design names it, and update the design
-  - [ ] The column `machines.rules_claim_id` and the table `machine_rules` as the design gives them, with the trigger `machine_rules_owner_required` written as `machine_runs`' is. `EXPECTED_SCHEMA_VERSION` 24
-- [ ] **2.3 Tests of the migration**
-  - [ ] `tests/store/test_migration_024.py`: the schema-23 store opens at 24 with every row of every table unchanged, `rules_claim_id` null everywhere, `foreign_key_check` empty (Technical Requirement); an insert with no owner aborts
-  - [ ] `tests/hub/test_schema_23_start.py`, modeled on 384's `test_schema_22_start.py`: a hub on a schema-23 store starts, with a backup for 23 under `pre-migration/`
-- [ ] **2.4 `store/machine_rules.py` and `store/sql_machine_rules.py`**, on the pattern of `machine_runs.py`
-  - [ ] `MachineRules` (frozen: `machine_id`, `machine`, `reported_at`, `document`); `put_machine_rules(transaction, document, now)` upserts the acting machine's row and clears its `rules_claim_id`; `all_machine_rules(transaction)`; `rules_claim_of(transaction, machine_id) -> str | None`
-  - [ ] `claim_report` (383, `store/machine_runs.py`) sets `rules_claim_id` to the same claim id in the same statement
-  - [ ] `remove_machine` deletes the machine's `machine_rules` row too, before the machine (it is referenced)
-- [ ] **2.5 Tests of the store**
-  - [ ] `tests/store/test_machine_rules.py`: `claim_report` sets both claim ids; one row a machine, replaced by each put; the put clears only the acting machine's `rules_claim_id` and leaves `report_claim_id`; `put_machine_runs` leaves `rules_claim_id`
-  - [ ] `amoeba hub rm`: the machine's checkouts and its report are gone (Test Case; `tests/hub/test_rm_machine_work.py`)
-- [ ] **2.6 Table lists** (`store/adoption.py`): `machine_rules` is `HUB_EMPTIED` in `STORE_TABLES` and is in `COPY_RUNTIME_TABLES` (D5). The module's comments that name the tables of each kind follow
-- [ ] **2.7 Tests of the table lists**: `hub empty` empties `machine_rules` and keeps `machine_runs` (`tests/hub/test_hub_empty.py`); an adoption does not carry the laptop's row (`tests/hub/test_adopt.py`)
-- [ ] **2.8 Pins**: the table and columns in the tests the design's Technical Requirements name, with the reasons given there (`presence`; `machines.rules_claim_id` is `ownership`), a row in `tests/store/seed_all.py`, and `COPY_RUNTIME_TABLES`' copies in `tests/laptop_home.py`, `tests/hub/test_adopt.py` and `tests/hub/test_adoption_load.py`
-- [ ] **2.9 The contracts**
-  - [ ] `docs/store-contract.md`: the table's section, the column, both under their reasons, `024` in the migration list and 24 as the highest, and the writers' table (`hub rm`, the adoption's load, `hub empty`)
-  - [ ] `docs/cli-contract.md`, `amoeba adopt`: `machine_rules` joins the laptop's tables that are not carried
-  - [ ] Success: checks pass
+- [x] **2.2 `store/schema/024_machine_rules.sql`**
+  - [x] `ls src/amoeba/store/schema`: the last file is `023_*`. If `024` is taken, use the next number everywhere the design names it, and update the design
+  - [x] The column `machines.rules_claim_id` and the table `machine_rules` as the design gives them, with the trigger `machine_rules_owner_required` written as `machine_runs`' is. `EXPECTED_SCHEMA_VERSION` 24
+- [x] **2.3 Tests of the migration**
+  - [x] `tests/store/test_migration_024.py`: the schema-23 store opens at 24 with every row of every table unchanged, `rules_claim_id` null everywhere, `foreign_key_check` empty (Technical Requirement); an insert with no owner aborts
+  - [x] `tests/hub/test_schema_23_start.py`, modeled on 384's `test_schema_22_start.py`: a hub on a schema-23 store starts, with a backup for 23 under `pre-migration/`
+- [x] **2.4 `store/machine_rules.py` and `store/sql_machine_rules.py`**, on the pattern of `machine_runs.py`
+  - [x] `MachineRules` (frozen: `machine_id`, `machine`, `reported_at`, `document`); `put_machine_rules(transaction, document, now)` upserts the acting machine's row and clears its `rules_claim_id`; `all_machine_rules(transaction)`; `rules_claim_of(transaction, machine_id) -> str | None`
+  - [x] `claim_report` (383, `store/machine_runs.py`) sets `rules_claim_id` to the same claim id in the same statement
+  - [x] `remove_machine` deletes the machine's `machine_rules` row too, before the machine (it is referenced)
+- [x] **2.5 Tests of the store**
+  - [x] `tests/store/test_machine_rules.py`: `claim_report` sets both claim ids; one row a machine, replaced by each put; the put clears only the acting machine's `rules_claim_id` and leaves `report_claim_id`; `put_machine_runs` leaves `rules_claim_id`
+  - [x] `amoeba hub rm`: the machine's checkouts and its report are gone (Test Case; `tests/hub/test_rm_machine_work.py`)
+- [x] **2.6 Table lists** (`store/adoption.py`): `machine_rules` is `HUB_EMPTIED` in `STORE_TABLES` and is in `COPY_RUNTIME_TABLES` (D5). The module's comments that name the tables of each kind follow
+- [x] **2.7 Tests of the table lists**: `hub empty` empties `machine_rules` and keeps `machine_runs` (`tests/hub/test_hub_empty.py`); an adoption does not carry the laptop's row (`tests/hub/test_adopt.py`)
+- [x] **2.8 Pins**: the table and columns in the tests the design's Technical Requirements name, with the reasons given there (`presence`; `machines.rules_claim_id` is `ownership`), a row in `tests/store/seed_all.py`, and `COPY_RUNTIME_TABLES`' copies in `tests/laptop_home.py`, `tests/hub/test_adopt.py` and `tests/hub/test_adoption_load.py`
+- [x] **2.9 The contracts**
+  - [x] `docs/store-contract.md`: the table's section, the column, both under their reasons, `024` in the migration list and 24 as the highest, and the writers' table (`hub rm`, the adoption's load, `hub empty`)
+  - [x] `docs/cli-contract.md`, `amoeba adopt`: `machine_rules` joins the laptop's tables that are not carried
+  - [x] Success: checks pass
 
 **Commit**: `feat: add migration 024 for each machine's rules report`
 

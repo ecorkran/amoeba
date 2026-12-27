@@ -1878,8 +1878,8 @@ the attempt, and 153 s with the retry and connect times. A command that needs th
 store meanwhile waits the store's busy time (5 s) and then fails with `StoreBusyError`,
 exit 3; one that gets the lock after the mark fails with `LocalStoreClosedError`.
 Only the `local` machine's records are carried: a store that holds any other machine is
-`AdoptStoreError`. The laptop's own `sessions`, `machine_runs` and `call_results` are
-not carried, and the machine on the hub is the name given with `--id`.
+`AdoptStoreError`. The laptop's own `sessions`, `machine_runs`, `machine_rules` and
+`call_results` are not carried, and the machine on the hub is the name given with `--id`.
 
 The handed-over store stays at the store path with the mark; `amoeba leave` puts the
 machine back on it. Text: `adopted: ...`, the table counts, `the hub's config.yaml:

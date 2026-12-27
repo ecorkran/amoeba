@@ -1,11 +1,11 @@
 """One row in every table of the store, through the store's own SQL (slice 264).
 
 ``seed_every_table`` writes a row in each record table and in `sessions`,
-`session_reports`, `machine_runs`, `call_results` and `adoption`, for the tests of the
-table list, the
-emptying and the load. `view_codes` and `view_sign_ins` are the two tables it leaves
-empty: the tests of the emptying and the load add their rows with `insert_code` and
-`insert_sign_in`. The store is opened acting as a machine (``open_local_store``).
+`session_reports`, `machine_runs`, `machine_rules`, `call_results` and `adoption`, for
+the tests of the table list, the emptying and the load. `view_codes` and `view_sign_ins`
+are the two tables it leaves empty: the tests of the emptying and the load add their
+rows with `insert_code` and `insert_sign_in`. The store is opened acting as a machine
+(``open_local_store``).
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from amoeba.answering.values import AnsweredBy
 from amoeba.store import sql_messages, sql_wakes
 from amoeba.store.adoption import INSERT_ADOPTION
 from amoeba.store.call_results import keep
+from amoeba.store.machine_rules import put_machine_rules
 from amoeba.store.machine_runs import put_machine_runs
 from amoeba.store.message_rejections import record_rejection
 from amoeba.store.messages import insert_request
@@ -222,6 +223,7 @@ def _hub_side(transaction: Transaction) -> None:
         now=NOW,
     )
     put_machine_runs(transaction, "{}", NOW)
+    put_machine_rules(transaction, "{}", NOW)
     machine_id = transaction.acting("call_results").machine_id
     keep(transaction, machine_id, "call-1", "list", "hash", "{}", NOW)
     transaction.execute(INSERT_ADOPTION, (SHA256, encode_timestamp(NOW), "{}"))

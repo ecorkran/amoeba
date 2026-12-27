@@ -24,6 +24,7 @@ from amoeba.client.errors import HubRefusedError
 from amoeba.hub.admin import rm_machine
 from amoeba.operations.steps.dispatch import StepEdges
 from amoeba.operations.wake_run import run_wake
+from amoeba.store.machine_rules import put_machine_rules
 from amoeba.store.machine_runs import put_machine_runs
 from amoeba.store.models import QuestionKey, Session
 from amoeba.store.questions import insert_question
@@ -172,17 +173,22 @@ def _session(session_id: str) -> Session:
     )
 
 
-def test_removing_a_machine_deletes_its_sessions_and_stored_runs_only(
+def test_removing_a_machine_deletes_its_sessions_and_reports_only(
     rig: HubRig,
 ) -> None:
     for token, session_id in ((ALPHA_TOKEN, "on-alpha"), (BETA_TOKEN, "on-beta")):
         with _acting(rig, token) as store, store.write() as transaction:
             upsert_session(transaction, _session(session_id))
             put_machine_runs(transaction, "{}", NOW)
+            put_machine_rules(transaction, "{}", NOW)
 
     rm_machine(rig.layout, "alpha", NOW)
 
     assert [row[0] for row in rig.rows("SELECT session_id FROM sessions")] == [
         "on-beta"
     ]
-    assert len(rig.rows("SELECT machine_id FROM machine_runs")) == 1
+    for query in (
+        "SELECT name FROM machines JOIN machine_runs USING (machine_id)",
+        "SELECT name FROM machines JOIN machine_rules USING (machine_id)",
+    ):
+        assert rig.rows(query) == [("beta",)]

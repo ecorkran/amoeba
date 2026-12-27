@@ -14,7 +14,7 @@ import pytest
 from amoeba.store import sql_messages
 from amoeba.store.migrations import EXPECTED_SCHEMA_VERSION, migrate
 from store.schema_22 import build_schema_22_store
-from store.table_dump import dump_tables
+from store.table_dump import dump_tables, without_migration_024
 
 #: Each index: its table, its columns, and the rows it holds when not every one.
 INDEXES: Final = {
@@ -74,7 +74,7 @@ def test_no_row_changes_and_the_references_hold(old: sqlite3.Connection) -> None
 
     assert migrate(old) == EXPECTED_SCHEMA_VERSION
 
-    assert dump_tables(old) == before
+    assert without_migration_024(dump_tables(old)) == before
     assert old.execute("PRAGMA foreign_key_check").fetchall() == []
 
 

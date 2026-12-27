@@ -30,7 +30,8 @@ class TableKind(StrEnum):
     RECORD = "record"
     #: The hub's own and kept by `hub empty`: machines, their runs, the closed mark.
     HUB_KEPT = "hub_kept"
-    #: The hub's own and emptied with the records: a session refers to a member.
+    #: The hub's own and emptied with the records: a session refers to a member, and a
+    #: machine's rules describe its checkouts.
     HUB_EMPTIED = "hub_emptied"
     #: One fixed row, never counted and never emptied.
     FIXED_ROW = "fixed_row"
@@ -56,6 +57,7 @@ STORE_TABLES: Final[tuple[tuple[str, TableKind], ...]] = (
     ("closed_mark", TableKind.HUB_KEPT),
     ("sessions", TableKind.HUB_EMPTIED),
     ("session_reports", TableKind.HUB_EMPTIED),
+    ("machine_rules", TableKind.HUB_EMPTIED),
     ("call_results", TableKind.HUB_EMPTIED),
     ("adoption", TableKind.HUB_EMPTIED),
     ("view_codes", TableKind.HUB_EMPTIED),
@@ -103,11 +105,13 @@ SELECT_HUB_MACHINES: Final = (
     "door_version, invite_key, invite_expires_at, invite_wrong_tries "
     "FROM machines ORDER BY machine_id"
 )
-#: The copy's tables that describe programs on the laptop, not on the hub.
+#: The copy's tables that describe the laptop as it was before it joined: its programs,
+#: and its checkouts' rules, which its next report brings.
 COPY_RUNTIME_TABLES: Final = (
     "sessions",
     "session_reports",
     "machine_runs",
+    "machine_rules",
     "call_results",
     "view_codes",
     "view_sign_ins",
@@ -117,13 +121,14 @@ DELETE_COPY_RUNTIME: Final = tuple(
 )
 # Parameters: the calling machine's name, token hash, created_at, last_called_at,
 # client_version, door_version, invite_key, invite_expires_at, invite_wrong_tries
-# (as the hub holds them), then the name `local`. The copy's report claim goes: its
-# runs are not loaded, so this machine's report is due at its next call.
+# (as the hub holds them), then the name `local`. The copy's report claims go: its
+# runs and rules are not loaded, so this machine's report is due at its next call.
 RENAME_LOCAL_MACHINE: Final = (
     "UPDATE machines SET name = ?, token_hash = ?, created_at = ?, "
     "last_called_at = ?, client_version = ?, door_version = ?, invite_key = ?, "
     "invite_expires_at = ?, invite_wrong_tries = ?, report_claim_id = NULL, "
-    "report_claimed_at = NULL, report_problem = NULL WHERE name = ?"
+    "rules_claim_id = NULL, report_claimed_at = NULL, report_problem = NULL "
+    "WHERE name = ?"
 )
 # Parameters: name, owner, then the eight values above that follow the name (token
 # hash to wrong tries).
