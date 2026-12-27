@@ -195,6 +195,7 @@ export function questionEntryBody(overrides: Record<string, unknown> = {}): Reco
     run_on: null,
     run: entryRunBody(),
     session: null,
+    message: null,
     ...overrides,
   };
 }

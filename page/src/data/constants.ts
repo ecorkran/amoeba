@@ -115,10 +115,21 @@ export const NeedsYouOutcome = {
 export const NeedsYouKind = {
   Question: "question",
   Session: "session",
+  UndeliveredMessage: "undelivered_message",
   RefusedResume: "refused_resume",
   PausedRun: "paused_run",
 } as const;
 export type NeedsYouKind = (typeof NeedsYouKind)[keyof typeof NeedsYouKind];
+
+/** What became of a message of the user's (store/vocabulary.py: UserMessageState). */
+export const UserMessageState = {
+  Open: "open",
+  Answered: "answered",
+  Cancelled: "cancelled",
+  Expired: "expired",
+  Undelivered: "undelivered",
+} as const;
+export type UserMessageState = (typeof UserMessageState)[keyof typeof UserMessageState];
 
 /** What a machine will do at its next call (operations/needs_you_models.py: WaitingWorkKind). */
 export const WaitingWorkKind = {

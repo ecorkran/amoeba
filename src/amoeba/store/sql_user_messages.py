@@ -40,6 +40,13 @@ SELECT_USER_MESSAGES_OF_SESSION: Final = (
     f"{_SELECT} AND message.to_session = ? "
     "ORDER BY message.created_at DESC, message.said_id DESC LIMIT ?"
 )
+#: Those that are undelivered, or open and so may read as that, in the order they were
+#: sent. Parameter: oldest heartbeat.
+SELECT_PERHAPS_UNDELIVERED: Final = (
+    f"{_SELECT} AND message.state IN "
+    f"({quoted({UserMessageState.OPEN, UserMessageState.UNDELIVERED})}) "
+    "ORDER BY message.said_id"
+)
 
 INSERT_USER_MESSAGE: Final = (
     "INSERT INTO messages (kind, message_id, to_member, to_session, to_machine, "

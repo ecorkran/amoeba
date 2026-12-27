@@ -43,6 +43,7 @@ function RunFacts({ run }: { run: NeedsYouRun }): React.JSX.Element | null {
 /** What stands for the text of an entry that has none; `null` when its problem says why. */
 function noTextOf(entry: NeedsYouEntry): string | null {
   if (entry.kind === NeedsYouKind.Session) return NO_SESSION_LINE;
+  if (entry.kind === NeedsYouKind.UndeliveredMessage) return null;
   return entry.run.problem === null ? NO_STOP_REASON : null;
 }
 
@@ -67,9 +68,22 @@ function Where({ children }: { children: ReactNode }): React.JSX.Element {
   return <p className="text-muted m-0 text-sm wrap-anywhere">{children}</p>;
 }
 
+function EntryDetail({ entry }: { entry: NeedsYouEntry }): React.JSX.Element | null {
+  switch (entry.kind) {
+    case NeedsYouKind.Session:
+      return <AnswerThere entry={entry} />;
+    case NeedsYouKind.UndeliveredMessage:
+      return <p className="m-0 whitespace-pre-wrap wrap-anywhere">{entry.message.text}</p>;
+    case NeedsYouKind.Question:
+    case NeedsYouKind.RefusedResume:
+    case NeedsYouKind.PausedRun:
+      return <RunFacts run={entry.run} />;
+  }
+}
+
 /** Who and what waits, since when and where, and in what words: everything but what clears it. */
 export function EntryHead({ entry, hubNow }: EntryHeadProps): React.JSX.Element {
-  const run = entry.kind === NeedsYouKind.Session ? null : entry.run;
+  const run = "run" in entry ? entry.run : null;
   return (
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-baseline gap-x-3 text-sm">
@@ -81,7 +95,7 @@ export function EntryHead({ entry, hubNow }: EntryHeadProps): React.JSX.Element 
         </span>
       </div>
       <EntryText entry={entry} />
-      {entry.kind === NeedsYouKind.Session ? <AnswerThere entry={entry} /> : <RunFacts run={entry.run} />}
+      <EntryDetail entry={entry} />
       <Where>
         {run === null ? null : (
           <>

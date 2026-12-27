@@ -210,6 +210,21 @@ def user_messages_of_session(
     return tuple(message_from_row(row) for row in rows)
 
 
+def undelivered_messages(
+    transaction: Transaction, now: datetime, stale_seconds: float
+) -> tuple[UserMessage, ...]:
+    """Every message that is undelivered at ``now``, whether or not that is recorded,
+    in the order they were sent."""
+    rows = transaction.execute(
+        sql_user_messages.SELECT_PERHAPS_UNDELIVERED,
+        (oldest_live_heartbeat(now, stale_seconds),),
+    ).fetchall()
+    found = (message_from_row(row) for row in rows)
+    return tuple(
+        each for each in found if user_state(each, now) is UserMessageState.UNDELIVERED
+    )
+
+
 def change_user_message(
     transaction: Transaction,
     message: UserMessage,

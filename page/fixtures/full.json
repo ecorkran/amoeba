@@ -799,7 +799,8 @@
               "checkpoint_kind": null,
               "problem": null
             },
-            "session": null
+            "session": null,
+            "message": null
           },
           {
             "kind": "question",
@@ -831,7 +832,8 @@
               "checkpoint_kind": null,
               "problem": null
             },
-            "session": null
+            "session": null,
+            "message": null
           },
           {
             "kind": "question",
@@ -863,7 +865,8 @@
               "checkpoint_kind": null,
               "problem": null
             },
-            "session": null
+            "session": null,
+            "message": null
           },
           {
             "kind": "session",
@@ -884,6 +887,44 @@
               "session_id": "session-1",
               "client": "claude-code",
               "directory": "/home/manta/repos/amoeba"
+            },
+            "message": null
+          },
+          {
+            "kind": "undelivered_message",
+            "since": "2026-12-20T17:50:00Z",
+            "member": {
+              "id": "member-amoeba",
+              "name": "amoeba"
+            },
+            "programs": [
+              "manta"
+            ],
+            "machine": "desktop",
+            "text": null,
+            "commands": [
+              "amoeba view"
+            ],
+            "run_on": null,
+            "run": null,
+            "session": null,
+            "message": {
+              "id": "user:396",
+              "said": 396,
+              "member": {
+                "id": "member-amoeba",
+                "name": "amoeba"
+              },
+              "session_id": "session-9",
+              "machine": "desktop",
+              "text": "Use the second name.\nThe first one is taken.",
+              "question": "Which name should the flag have?",
+              "state": "undelivered",
+              "reason": null,
+              "created_at": "2026-12-20T17:40:00Z",
+              "state_changed_at": "2026-12-20T17:50:00Z",
+              "expires_at": "2026-12-21T17:40:00Z",
+              "reply": null
             }
           },
           {
@@ -916,7 +957,8 @@
               "checkpoint_kind": null,
               "problem": null
             },
-            "session": null
+            "session": null,
+            "message": null
           },
           {
             "kind": "paused_run",
@@ -948,7 +990,8 @@
               "checkpoint_kind": "awaits_human",
               "problem": null
             },
-            "session": null
+            "session": null,
+            "message": null
           },
           {
             "kind": "paused_run",
@@ -974,7 +1017,8 @@
               "checkpoint_kind": "always",
               "problem": "its directory is gone"
             },
-            "session": null
+            "session": null,
+            "message": null
           }
         ],
         "machines": [

@@ -292,14 +292,16 @@ Code facts checked on 20261221 against `main` and the 380 to 385 task files. Sou
 
 ## 9. "Needs you" and `status` (D6; effort 2)
 
-- [ ] **9.1 `operations/needs_you.py`, `needs_you_models.py`**: the kind `undelivered_message` after `session`, for each effectively undelivered message, `since` from `undelivered_since` (3.2), the command `amoeba view`. Every entry gains `message`, a `UserMessageView` or null. `needs_you_in` reads them in its one transaction
-- [ ] **9.2 `cli/render/needs_you.py`**: the entry's text, with 7.4's block; `status` prints it as it prints the others
-- [ ] **9.3 Tests**
-  - [ ] `tests/operations/test_needs_you.py`: the order; recorded, and only read as undelivered (the last heartbeat); an answered, an expired, a cancelled and an open message are not there (Test Cases); after sending again or dropping, the entry goes; after a late answer, it goes
-  - [ ] The row goes stale while nothing ticks: the entry is in the next read, and nothing is written (Test Case)
-  - [ ] `tests/test_json_unchanged_269.py`: `_expected` adds `message: null` to each entry; the captured files are not edited
-  - [ ] The page's fixtures and schema for `needs_you` and `status`; `docs/cli-contract.md`, both sections
-  - [ ] Success: checks pass
+- [x] **9.1 `operations/needs_you.py`, `needs_you_models.py`**: the kind `undelivered_message` after `session`, for each effectively undelivered message, `since` from `undelivered_since` (3.2), the command `amoeba view`. Every entry gains `message`, a `UserMessageView` or null. `needs_you_in` reads them in its one transaction
+  - Decided: the entry's `text` is null, since the words are the user's own and stand in `message`; the entries are made in a module of their own, `operations/needs_you_messages.py`, which keeps `needs_you.py` at 300 lines
+- [x] **9.2 `cli/render/needs_you.py`**: the entry's text, with 7.4's block; `status` prints it as it prints the others
+- [x] **9.3 Tests**
+  - [x] `tests/operations/test_needs_you.py`: the order; recorded, and only read as undelivered (the last heartbeat); an answered, an expired, a cancelled and an open message are not there (Test Cases); after sending again or dropping, the entry goes; after a late answer, it goes
+  - [x] The row goes stale while nothing ticks: the entry is in the next read, and nothing is written (Test Case)
+  - [x] `tests/test_json_unchanged_269.py`: `_expected` adds `message: null` to each entry; the captured files are not edited
+  - [x] The page's fixtures and schema for `needs_you` and `status`; `docs/cli-contract.md`, both sections
+  - [x] Success: checks pass
+  - Decided: the tests are in `tests/operations/test_needs_you_messages.py`, beside the full `test_needs_you.py`, and the text's in `tests/cli/render/test_needs_you_message.py`
 
 **Commit**: `feat: show undelivered messages under Needs you`
 

@@ -21,6 +21,10 @@ REASON_PLACEHOLDER: Final = '"<why it is closed>"'
 JSON_FLAG: Final = "-j"
 ALL_FLAG: Final = "--all"
 
+VIEW_COMMAND: Final = "view"
+#: Opens the page. It is no operation: it has no tool, and its result is the page.
+VIEW_SHOWN: Final = f"{PROGRAM_NAME} {VIEW_COMMAND}"
+
 #: Squadron's command that removes a run's record; it previews without ``--yes``.
 SQ_RUNS_PRUNE_WORDS: Final = ("runs", "prune")
 

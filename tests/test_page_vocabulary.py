@@ -35,6 +35,7 @@ from amoeba.store.vocabulary import (
     ResumeOutcome,
     SaidSource,
     SessionState,
+    UserMessageState,
 )
 
 PAGE_SOURCE = Path(__file__).parent.parent / "page" / "src"
@@ -76,6 +77,7 @@ def _page_enum(name: str) -> dict[str, str]:
         ActivityKind,
         ActivityEvent,
         MarkReadOutcome,
+        UserMessageState,
     ],
 )
 def test_the_page_has_every_value_the_hub_sends(enum: type[StrEnum]) -> None:

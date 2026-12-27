@@ -13,6 +13,7 @@ from amoeba.answering.values import DeclineReason
 from amoeba.operations.decisions_models import MemberName
 from amoeba.operations.reject_codes import RejectCode
 from amoeba.operations.set_up_models import FrozenModel
+from amoeba.operations.user_message_models import UserMessageView
 
 
 class NeedsYouKind(StrEnum):
@@ -21,6 +22,8 @@ class NeedsYouKind(StrEnum):
 
     QUESTION = "question"
     SESSION = "session"
+    #: The user's own message, whose session ended before it answered (386, D6).
+    UNDELIVERED_MESSAGE = "undelivered_message"
     REFUSED_RESUME = "refused_resume"
     PAUSED_RUN = "paused_run"
 
@@ -73,17 +76,19 @@ class NeedsYouEntry(FrozenModel):
     #: Null for a question whose machine was removed.
     machine: str | None
     #: The question, the session's line, or why the run stopped: another agent's text.
-    #: Null when there is none.
+    #: Null when there is none, and for a message, whose words are the user's own.
     text: str | None
     #: What clears it from a terminal, ready to copy. Empty for a session, which is
     #: answered in its own window.
     commands: tuple[str, ...]
     #: The machine the commands must run on; null when any joined one will do.
     run_on: str | None
-    #: Null for a session.
+    #: Null for a session and a message.
     run: NeedsYouRun | None = None
     #: Null for anything else.
     session: NeedsYouSession | None = None
+    #: The user's undelivered message, whole; null for anything else.
+    message: UserMessageView | None = None
 
 
 class WaitingWorkKind(StrEnum):

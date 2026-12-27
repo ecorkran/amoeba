@@ -22,6 +22,7 @@ from amoeba.cli.view_local import CODE_FRAGMENT, serve_loopback
 from amoeba.client.client_file import ClientFile
 from amoeba.client.errors import HubRefusedError
 from amoeba.config.home import pinned_cert_path, state_layout
+from amoeba.operations.shown_commands import VIEW_COMMAND
 from amoeba.operations.steps.models_view import (
     VIEW_CODE,
     VIEW_SIGN_OUT_ALL,
@@ -35,7 +36,6 @@ from amoeba.wiring import load_config
 from amoeba.wiring_door import joined, steps_for
 from amoeba.wiring_steps import LastReply
 
-VIEW_COMMAND: Final = "view"
 #: Opens a link; returns whether a browser took it. Tests pass their own.
 type LinkOpener = Callable[[str], object]
 

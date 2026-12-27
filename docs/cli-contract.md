@@ -763,6 +763,7 @@ The result (`-j`) holds:
 |---|---|---|
 | `question` | a question Amoeba did not answer | `amoeba answer` or `amoeba dismiss` |
 | `session` | a live session whose newest report is `waiting` | a reply in its own window |
+| `undelivered_message` | a message the user wrote to a session on the page, whose session ended before it answered (slice 386). It may have been read | on the page, which `amoeba view` opens: send it again to another session, or drop it. It also goes when the same session comes back and answers |
 | `refused_resume` | an answer that Squadron refused to resume the run with | `amoeba handle-pause` in the run's checkout; also `amoeba answer` or `amoeba dismiss` |
 | `paused_run` | a paused run with no question on record: another checkpoint such as a `BLOCKED:` line, a question the hook missed, a run file that cannot be read, or a run no member could be found for | `sq run --resume` or `sq runs prune`, `amoeba handle-pause` for a missed question, `amoeba status` when `cf` failed for it |
 
@@ -773,14 +774,15 @@ Each entry holds:
 
 | Key | Value |
 |---|---|
-| `kind`, `since` | above, and when it began to wait: a question's recording, a report's time, the refusal, or when Squadron says the run paused, on its machine's clock. Null when a listing gave no time |
+| `kind`, `since` | above, and when it began to wait: a question's recording, a report's time, the refusal, when the message was recorded as undelivered (until then its session's last heartbeat), or when Squadron says the run paused, on its machine's clock. Null when a listing gave no time |
 | `member`, `programs` | `{id, name}`, null for a run with none, and every program the member is in |
-| `machine` | the machine it is on; null for a question whose machine was removed |
-| `text` | the question, the session's line, or why the run stopped; null when there is none, shown as `stop reason not recorded` |
+| `machine` | the machine it is on, for a message its session's; null for a question whose machine was removed |
+| `text` | the question, the session's line, or why the run stopped; null when there is none, shown as `stop reason not recorded`, and for a message, whose words are the user's own and stand in `message` |
 | `commands` | what clears it, ready to copy; empty for a session |
 | `run_on` | the machine the commands must run on; null when any joined machine will do |
-| `run` | null for a session, otherwise `run_id`, `paused_at` (with `run_id` the key for `answer` and `dismiss`) and `directory`, and what applies: `slice_label`, `waiting_reason`, `waiting_detail`, `answer` and `resume_detail` (a refused resume), `pipeline` and `checkpoint_kind` (Squadron's own word, for a paused run) and `problem` (what could not be read or found of it) |
+| `run` | null for a session and a message, otherwise `run_id`, `paused_at` (with `run_id` the key for `answer` and `dismiss`) and `directory`, and what applies: `slice_label`, `waiting_reason`, `waiting_detail`, `answer` and `resume_detail` (a refused resume), `pipeline` and `checkpoint_kind` (Squadron's own word, for a paused run) and `problem` (what could not be read or found of it) |
 | `session` | for a session `session_id`, `client` and `directory`, which with `machine` name the window to answer in; otherwise null |
+| `message` | for an undelivered message, the message as `inbox` shows it to its session ("The user's messages", below); otherwise null |
 
 `waiting_work` is what a machine will do at its next call, with nothing for the PM to
 decide: `run_id`, `paused_at`, `member`, `kind` (`answer`: an answer not handed back yet;
@@ -1217,7 +1219,7 @@ listed under. The blocks of **Waking** repeat under each program too; those of a
 listed under several name the program after the member.
 
 - **Needs you**: each entry as `amoeba needs-you` prints it: its kind, member, machine,
-  age and run, its text, and the commands that clear it with the machine to run them
+  age and run, its text (a message of the user's is whole, with the line it answers), and the commands that clear it with the machine to run them
   on. Then, when entries were left out, `<n> more in other programs: amoeba needs-you`,
   and for each item of a machine's `waiting_work`, in any program, a line naming the
   run, the machine and when it last called, with the `amoeba dismiss` command that ends

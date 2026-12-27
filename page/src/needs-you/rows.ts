@@ -16,19 +16,22 @@ function askedOf(entry: NeedsYouEntry): AskedQuestion | null {
       return { runId: run.run_id, pausedAt: run.paused_at, kind, since, text };
     }
     case NeedsYouKind.Session:
+    case NeedsYouKind.UndeliveredMessage:
     case NeedsYouKind.PausedRun:
       return null;
   }
 }
 
+/** What names an entry that no sentence clears, from one read to the next. */
+function keyOf(entry: NeedsYouEntry): string {
+  if (entry.kind === NeedsYouKind.Session) return entry.session.session_id;
+  if (entry.kind === NeedsYouKind.UndeliveredMessage) return entry.message.id;
+  return JSON.stringify([entry.kind, entry.run.run_id, entry.run.paused_at]);
+}
+
 function rowOf(entry: NeedsYouEntry): Row {
   const asked = askedOf(entry);
-  if (asked !== null) return { key: pauseKey(asked), entry, asked };
-  const key =
-    entry.kind === NeedsYouKind.Session
-      ? entry.session.session_id
-      : JSON.stringify([entry.kind, entry.run.run_id, entry.run.paused_at]);
-  return { key, entry, asked };
+  return { key: asked === null ? keyOf(entry) : pauseKey(asked), entry, asked };
 }
 
 const KIND_ORDER: readonly NeedsYouKind[] = Object.values(NeedsYouKind);

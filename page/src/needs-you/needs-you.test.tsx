@@ -54,7 +54,8 @@ function machine(name: string): HTMLElement {
 
 test("each kind is shown, in the hub's order", () => {
   showFull();
-  const kinds = ["question", "question", "question", "session waiting", "answer refused", "paused run", "paused run"];
+  const questions = ["question", "question", "question"];
+  const kinds = [...questions, "session waiting", "your message", "answer refused", "paused run", "paused run"];
   expect(entries()).toHaveLength(kinds.length);
   entries().forEach((entry, place) => {
     expect(entry).toHaveTextContent(new RegExp(`^${kinds[place] ?? ""}`));
@@ -79,9 +80,14 @@ test("a waiting session names the window to answer in, links to its page, and ha
   expect(session?.querySelector("code")).toBeNull();
 });
 
+test("an undelivered message has the user's words", () => {
+  showFull();
+  expect(entries()[4]).toHaveTextContent(/amoeba.*on desktop.*Use the second name\. The first one is taken\./);
+});
+
 test("a refused resume has the answer, why it was refused, and its command with the machine to run it on", () => {
   showFull();
-  const refusedResume = entries()[4];
+  const refusedResume = entries()[5];
   expect(refusedResume).toHaveTextContent("your answer: Yes, up to two ticks.");
   expect(refusedResume).toHaveTextContent("refused: sq run --resume exited 1");
   expect(refusedResume).toHaveTextContent(
@@ -91,7 +97,7 @@ test("a refused resume has the answer, why it was refused, and its command with 
 
 test("a paused run has why it stopped and its resume command; one with no member says what is wrong", () => {
   showFull();
-  const [blocked, lost] = entries().slice(5);
+  const [blocked, lost] = entries().slice(6);
   expect(blocked).toHaveTextContent("BLOCKED: publishing the package needs a credential");
   expect(blocked).toHaveTextContent("stopped at: awaits_human");
   expect(blocked).toHaveTextContent(/Run on laptop:cd .* && sq run --resume run-20261221-p6-377/);
