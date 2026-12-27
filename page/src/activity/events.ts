@@ -42,3 +42,22 @@ export function speakerOf(line: Pick<ActivityLineView, "event" | "detail">): Spe
   if (line.event === ActivityEvent.QuestionClosed && line.detail === DISMISSED) return Speaker.Pm;
   return EVENTS[line.event].text;
 }
+
+/** What a kind is called, in the menu and over a record. */
+export const KIND_NAMES: Record<ActivityKind, string> = {
+  [ActivityKind.Request]: "Request",
+  [ActivityKind.Note]: "Note",
+  [ActivityKind.Question]: "Question",
+  [ActivityKind.AmoebaAnswer]: "Amoeba's answer",
+  [ActivityKind.PmAnswer]: "PM's answer",
+  [ActivityKind.Standing]: "Standing answer",
+  [ActivityKind.Release]: "Release",
+  [ActivityKind.Wake]: "Wake",
+  [ActivityKind.Report]: "Session report",
+  [ActivityKind.Said]: "PM's words",
+};
+
+/** One of the hub's values as words: `waiting_on_pm` is "waiting on pm". */
+export function plainWords(value: string): string {
+  return value.replaceAll("_", " ");
+}

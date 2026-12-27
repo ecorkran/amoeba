@@ -1,6 +1,7 @@
 import type { Address } from "../address/addresses";
+import type { PageRead } from "../data/page-read";
 import type { ReadFailure, ReadState } from "../data/reads";
-import type { PageRead, Reads } from "../data/use-reads";
+import type { Reads } from "../data/use-reads";
 
 /** Why the page has stopped reading and asks for a sign-in. */
 export type StopReason =
@@ -43,9 +44,9 @@ export function readsOnScreen(reads: Reads, shown: Address["kind"]): readonly Pa
     case "needs_you":
       return [reads.needsYou];
     case "activity":
-      return [reads.activity];
+      return [reads.activity, reads.unread];
     case "activity_record":
-      return [];
+      return [reads.record];
   }
 }
 

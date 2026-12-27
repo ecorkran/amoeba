@@ -1,3 +1,4 @@
+import type { ActivityFilters } from "../address/filters";
 import type { ActivityLineView } from "../data/activity-schemas";
 import { formatDay } from "../look/format-day";
 import { Section } from "../look/Section";
@@ -27,16 +28,18 @@ interface ActivityLinesProps {
   lines: readonly ActivityLineView[];
   /** The hub's time, which says which day is today. */
   hubNow: Date;
+  /** The filters that are set, which a press on a line adds to. */
+  filters: ActivityFilters;
 }
 
 /** Lines under a heading for each day. */
-export function ActivityLines({ lines, hubNow }: ActivityLinesProps): React.JSX.Element {
+export function ActivityLines({ lines, hubNow, filters }: ActivityLinesProps): React.JSX.Element {
   return (
     <>
       {daysOf(lines).map((day) => (
         <Section key={day.key} title={formatDay(day.at, hubNow)} level={3} list>
           {day.lines.map((line) => (
-            <ActivityLine key={`${line.event} ${line.id}`} line={line} />
+            <ActivityLine key={`${line.event} ${line.id}`} line={line} filters={filters} />
           ))}
         </Section>
       ))}

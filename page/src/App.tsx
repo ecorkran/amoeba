@@ -1,6 +1,7 @@
 import { ActivityPage } from "./activity/ActivityPage";
-import type { Address, BoardAddress } from "./address/addresses";
-import { useAddress, useLastBoard } from "./address/use-address";
+import { RecordPage } from "./activity/RecordPage";
+import type { ActivityAddress, Address, BoardAddress } from "./address/addresses";
+import { useAddress, useLastActivity, useLastBoard } from "./address/use-address";
 import { DraftsProvider } from "./answer/drafts";
 import { KeptQuestions } from "./answer/KeptQuestions";
 import { Board } from "./board/Board";
@@ -28,11 +29,13 @@ interface ShownProps {
   shown: Address;
   /** The board to go back to, or the one that is shown. */
   board: BoardAddress;
+  /** The activity to go back to from one of its records. */
+  activity: ActivityAddress;
   state: Extract<PageState, { kind: "live" }>;
 }
 
 /** What the address names: the board and the machines, one session, what needs the PM, or what happened. */
-function Shown({ shown, board, state }: ShownProps): React.JSX.Element {
+function Shown({ shown, board, activity, state }: ShownProps): React.JSX.Element {
   const failed = state.trouble !== null;
   const { reads } = state;
   switch (shown.kind) {
@@ -48,9 +51,17 @@ function Shown({ shown, board, state }: ShownProps): React.JSX.Element {
     case "needs_you":
       return <NeedsYouPage read={reads.needsYou.result} failed={failed} board={board} />;
     case "activity":
-      return <ActivityPage read={reads.activity} filters={shown.filters} failed={failed} board={board} />;
+      return <ActivityPage reads={reads} filters={shown.filters} failed={failed} board={board} />;
     case "activity_record":
-      return <p className="m-0 wrap-anywhere">{shown.record}</p>;
+      return (
+        <RecordPage
+          record={shown.record}
+          read={reads.record.result}
+          menus={reads.menus.result?.data}
+          failed={failed}
+          activity={activity}
+        />
+      );
   }
 }
 
@@ -58,6 +69,7 @@ function Shown({ shown, board, state }: ShownProps): React.JSX.Element {
 export function App({ code, address = window.location.host }: AppProps): React.JSX.Element {
   const shown = useAddress();
   const board = useLastBoard(shown);
+  const activity = useLastActivity(shown);
   const { state, lastReadAt } = usePage(code, shown);
   const now = useNow(CLOCK_TICK_MS);
   const dimmed = state.kind === "live" && state.trouble?.kind === "unreachable";
@@ -76,7 +88,7 @@ export function App({ code, address = window.location.host }: AppProps): React.J
           <>
             {state.trouble === null ? null : <TroubleNotice trouble={state.trouble} />}
             <div className={cn("flex flex-col gap-6", dimmed && "opacity-(--dimmed)")}>
-              <Shown shown={shown} board={board} state={state} />
+              <Shown shown={shown} board={board} activity={activity} state={state} />
             </div>
           </>
         ) : null}

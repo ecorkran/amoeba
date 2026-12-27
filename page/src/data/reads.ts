@@ -1,6 +1,11 @@
 import type { z } from "zod";
 
-import { activityPageSchema, type ActivityPage } from "./activity-schemas";
+import {
+  activityPageSchema,
+  activityRecordSchema,
+  type ActivityPage,
+  type ActivityRecordView,
+} from "./activity-schemas";
 import {
   ACTIVITY_OPERATION,
   ActivityOutcome,
@@ -11,9 +16,10 @@ import {
   RefusalCode,
   SESSION_OPERATION,
 } from "./constants";
+import { menusOf, type Menus } from "./menus";
 import { needsYouViewSchema, type NeedsYouView } from "./needs-you-schemas";
 import { post, type PostOutcome } from "./post";
-import { machinesViewSchema, sessionsViewSchema } from "./schemas";
+import { machinesViewSchema, programsViewSchema, sessionsViewSchema } from "./schemas";
 import { sessionViewSchema, type SessionView } from "./session-schemas";
 
 /** Why a read gave no data: the hub refused it, or did not answer. */
@@ -99,6 +105,15 @@ export function readSessions(): Promise<ReadResult<z.output<typeof sessionsViewS
   return readList(ListSubject.Sessions, sessionsViewSchema);
 }
 
+/** `list programs` and `list machines` as the activity's menus. @throws {ReadError} */
+export async function readMenus(): Promise<ReadResult<Menus>> {
+  const [programs, machines] = await Promise.all([
+    readList(ListSubject.Programs, programsViewSchema),
+    readMachines(),
+  ]);
+  return { ...programs, data: menusOf(programs.data, machines.data) };
+}
+
 /** `needs_you`: everything that waits on the PM. @throws {ReadError} */
 export function readNeedsYou(): Promise<ReadResult<NeedsYouView>> {
   return read(NEEDS_YOU_OPERATION, {}, { what: "list of what needs you", schema: needsYouViewSchema });
@@ -119,6 +134,11 @@ export async function readActivity(
     throw hubError(page.data.problems.join(" "));
   }
   return page;
+}
+
+/** `activity` with `record`: one record in full, by its `<kind>:<id>`. @throws {ReadError} */
+export function readActivityRecord(record: string): Promise<ReadResult<ActivityRecordView>> {
+  return read(ACTIVITY_OPERATION, { record }, { what: "record", schema: activityRecordSchema });
 }
 
 /** `session`: one session's own page. @throws {ReadError} */

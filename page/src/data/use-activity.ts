@@ -16,7 +16,7 @@ export interface OlderLines {
   /** Read the next page and add it below. */
   show: () => void;
   /** Go back to the first page and read it at once. */
-  newest: () => void;
+  newest: () => Promise<unknown>;
 }
 
 export interface ActivityRead extends ReadState<ActivityList> {
@@ -66,7 +66,7 @@ export function useActivity(key: QueryKey, document: Record<string, unknown>, en
             ? undefined
             : { pages: pages.pages.slice(0, 1), pageParams: pages.pageParams.slice(0, 1) },
         );
-        void refetch();
+        return refetch();
       },
     },
   };

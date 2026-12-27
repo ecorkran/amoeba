@@ -16,7 +16,8 @@ function WordHead({ word, hubNow }: { word: SaidRecord; hubNow: Date }): React.J
   );
 }
 
-function WholeText({ text, cut }: { text: string; cut: boolean }): React.JSX.Element {
+/** A recorded text, and that the record was cut when it was. */
+export function WholeText({ text, cut }: { text: string; cut: boolean }): React.JSX.Element {
   return (
     <p className="m-0 whitespace-pre-wrap wrap-anywhere">
       {text}

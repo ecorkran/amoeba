@@ -21,7 +21,7 @@ interface AddressForm {
   shows: (found: string) => Address | null;
 }
 
-const BOARD_BY_PROGRAM: BoardAddress = { kind: "board", layout: "program" };
+export const BOARD_BY_PROGRAM: BoardAddress = { kind: "board", layout: "program" };
 const BOARD_BY_STATE: BoardAddress = { kind: "board", layout: "state" };
 
 export const NEEDS_YOU: Address = { kind: "needs_you" };

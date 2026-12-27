@@ -4,27 +4,13 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 import { READ_INTERVAL_MS, RefusalCode } from "../data/constants";
 import { fullActivity, lineBody, listedBody, onlyList, rejectedActivityBody } from "../testing/activity";
 import { done, refused } from "../testing/fake-hub";
+import { everything, HREF, listReads, openActivity } from "../testing/open-activity";
 import { elapse, follow, open, resetPage, settle, signedInHub, startClock } from "../testing/open-page";
-import { documentsOf, type PageHub } from "../testing/page-hub";
+import { documentsOf } from "../testing/page-hub";
 import { EVENTS } from "./events";
-
-const HREF = "#/activity";
 
 beforeEach(startClock);
 afterEach(resetPage);
-
-/** Open the page at the activity. */
-async function openActivity(activity: PageHub["activity"], href = HREF): Promise<PageHub> {
-  const hub = signedInHub({ activity });
-  window.history.replaceState(null, "", href);
-  open();
-  await settle();
-  return hub;
-}
-
-function everything(): HTMLElement {
-  return screen.getByRole("region", { name: "Everything" });
-}
 
 function button(name: string): HTMLElement {
   return within(everything()).getByRole("button", { name });
@@ -33,11 +19,6 @@ function button(name: string): HTMLElement {
 async function press(name: string): Promise<void> {
   button(name).click();
   await settle();
-}
-
-/** The reads of the whole list, the unread part's left out. */
-function listReads(hub: PageHub): Record<string, unknown>[] {
-  return documentsOf(hub, "activity").filter(({ unread }) => unread === undefined);
 }
 
 function names(): (string | null)[] {

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import type { ActivityFilters } from "../address/filters";
 import type { ActivityListed } from "../data/activity-list";
 import type { OlderLines } from "../data/use-activity";
 import { Button } from "../look/Button";
@@ -14,7 +15,7 @@ function ReadAt({ receivedAt, older }: { receivedAt: number; older: OlderLines }
       <span className="text-muted">
         Read at {formatClock(new Date(receivedAt))}.{older.open ? " It is not read again while older lines are open." : null}
       </span>
-      {older.open ? <Button onClick={older.newest}>Newest</Button> : null}
+      {older.open ? <Button onClick={() => void older.newest()}>Newest</Button> : null}
     </div>
   );
 }
@@ -48,12 +49,14 @@ interface ActivityPartProps {
   /** The hub's time at that page. */
   hubNow: Date;
   older: OlderLines;
+  /** The filters that are set, which a press on a line adds to. */
+  filters: ActivityFilters;
   /** What stands for a list with no line and nothing older. */
   empty: ReactNode;
 }
 
 /** One list of what happened: when it was read, its lines, and the way to older ones. */
-export function ActivityPart({ list, receivedAt, hubNow, older, empty }: ActivityPartProps): React.JSX.Element {
+export function ActivityPart({ list, receivedAt, hubNow, older, filters, empty }: ActivityPartProps): React.JSX.Element {
   return (
     <div className="flex flex-col gap-3">
       <ReadAt receivedAt={receivedAt} older={older} />
@@ -62,7 +65,7 @@ export function ActivityPart({ list, receivedAt, hubNow, older, empty }: Activit
           {notice}
         </p>
       ))}
-      <ActivityLines lines={list.lines} hubNow={hubNow} />
+      <ActivityLines lines={list.lines} hubNow={hubNow} filters={filters} />
       {list.lines.length === 0 && !list.more ? empty : null}
       <Older list={list} older={older} hubNow={hubNow} />
     </div>
