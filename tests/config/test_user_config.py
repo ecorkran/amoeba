@@ -417,3 +417,26 @@ def test_the_machine_report_limits_are_accepted_and_stated_in_the_contract(
 
     assert config.machine_report_seconds == value
     assert str(value) in CONTRACT.read_text(encoding="utf-8")
+
+
+def test_an_unchanged_file_is_parsed_once_and_a_changed_one_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The hub reads its config on every call: a tick must not pay for the parse."""
+    document = _example()
+    path = _write(tmp_path, document)
+    parsed: list[str] = []
+    real = yaml.safe_load
+
+    def counted(text: str) -> object:
+        parsed.append(text)
+        return real(text)
+
+    monkeypatch.setattr(yaml, "safe_load", counted)
+    assert load_user_config(path) == load_user_config(path)
+    assert len(parsed) == 1
+
+    document["answer_limit"] += 1
+    changed = load_user_config(_write(tmp_path, document))
+    assert changed.answer_limit == document["answer_limit"]
+    assert len(parsed) == 2

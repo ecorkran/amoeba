@@ -63,7 +63,7 @@ waits.
 ## Migrations
 
 - Numbered files in `src/amoeba/store/schema/` (`001_baseline.sql`, `002_pause_handling.sql`,
-  `003_question_lifecycle.sql`, `004_answer_via.sql`, `005_member_rules_from.sql`, `006_messages.sql`, `007_sessions.sql`, `008_waiting_on_request.sql`, `009_wakes.sql`, `010_standing_answers.sql`, `011_hub_and_door.sql`, `012_members_by_name.sql`, `013_local_work.sql`, `014_sessions_across_machines.sql`, `015_adoption.sql`, `016_join_by_code.sql`, `017_memberships.sql`, `018_said_records.sql`, `019_view_sign_ins.sql`, `020_session_reports.sql`, `021_report_conversation.sql`, `022_page_answers_and_reports.sql`, `023_activity_indexes.sql`, `024_machine_rules.sql`, `025_user_messages.sql`), shipped in the wheel. `EXPECTED_SCHEMA_VERSION` equals the highest number (25).
+  `003_question_lifecycle.sql`, `004_answer_via.sql`, `005_member_rules_from.sql`, `006_messages.sql`, `007_sessions.sql`, `008_waiting_on_request.sql`, `009_wakes.sql`, `010_standing_answers.sql`, `011_hub_and_door.sql`, `012_members_by_name.sql`, `013_local_work.sql`, `014_sessions_across_machines.sql`, `015_adoption.sql`, `016_join_by_code.sql`, `017_memberships.sql`, `018_said_records.sql`, `019_view_sign_ins.sql`, `020_session_reports.sql`, `021_report_conversation.sql`, `022_page_answers_and_reports.sql`, `023_activity_indexes.sql`, `024_machine_rules.sql`, `025_user_messages.sql`, `026_answers_without_outcome.sql`), shipped in the wheel. `EXPECTED_SCHEMA_VERSION` equals the highest number (26).
 - Opening applies the missing files in order inside one write transaction and stamps
   `schema_meta.version`. A store stamped higher than the code expects is refused
   (`StoreSchemaError`) and left untouched.
