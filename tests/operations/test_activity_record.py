@@ -16,6 +16,7 @@ from store.activity_rows import (
     dismiss,
     key_of,
     say,
+    say_on_the_page,
 )
 from store.activity_support import seed_every_event
 from store.activity_world import (
@@ -54,6 +55,7 @@ from operations.activity_rig import (
     ask_activity,
     assert_rejected,
     empty_store,
+    ids,
     listed,
     the_line,
     world_store,
@@ -221,6 +223,20 @@ def test_a_message_that_names_expired_words_says_so(world: Store) -> None:
     )
     assert note.said == request.said
     assert ask_activity(world, record="request:ask-1").notice == QUOTED_DATA_NOTICE
+
+
+def test_words_of_the_page_are_no_line_and_still_open_as_a_record(world: Store) -> None:
+    with world.write() as transaction:
+        mine = say(transaction, "entry-1", at(0))
+        number = say_on_the_page(transaction, "key-1", at(1))
+
+    record = _shown(world, f"said:{number}")
+
+    assert ids(listed(world)) == [str(mine)]
+    assert record.said is not None
+    assert (record.said.text, record.said.question) == ("Friday", "now or Friday?")
+    assert (record.machine, record.session, record.member) == (None, None, None)
+    assert record.said.machine is None
 
 
 def test_words_past_their_time_are_no_longer_kept(seeded: Store) -> None:

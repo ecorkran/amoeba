@@ -107,19 +107,19 @@ Code facts checked on 20261221 against `main` and the 380 to 385 task files. Sou
 
 ## 2. Recorded words with a source (D5; effort 3)
 
-- [ ] **2.1 `store/said.py` and `sql_said.py`**: `SaidRecord` gains `source`; `session_id`, `machine` and `directory` become optional, and `_record` reads them so. `record_page_words(transaction, text, question, key, now, expires_at)` inserts a `page` record and returns its number. `record_said` and `record_page_words` take the owner from `owner_for`
-- [ ] **2.2 Tests** (`tests/store/test_said.py`): a page record is written under an owner with no acting machine and read back with its three nulls; `record_said` still needs a machine and writes `session`
-- [ ] **2.3 Where a record is shown**
-  - [ ] `SaidRecordView` and `AttachedRecord` (`operations/said_models.py`) gain `source` and the optional fields; `operations/stand_in_said.py` and `attached_said` follow. `SAID_NOTICE`'s first sentence says "in a session or on Amoeba's page"
-  - [ ] `cli/render/said.py` and `attached_said.py`: a page record says it was typed on Amoeba's page, in place of the machine, session and directory
-  - [ ] `user_said` (`store/sql_activity.py`) reads `source = 'session'` only (D7)
-- [ ] **2.4 Tests of it**
-  - [ ] `tests/operations/test_said.py`: a page record is found by its number from any repo, and is not in the list of the session's project (Test Case)
-  - [ ] `tests/operations/test_send_said.py`: `send` with `said` naming a page record; the receiver's `inbox` has the words, the question and the source, with no machine (Test Case)
-  - [ ] `tests/cli/render/test_said.py` and `test_attached_said.py`: the text of a page record, one with no question, one holding control characters
-  - [ ] `activity`: a page record is no `said` line; opened as a record by its id it still opens, with no machine, session or member
-  - [ ] `docs/cli-contract.md` (`said`, and `said` on requests and notes)
-  - [ ] Success: checks pass
+- [x] **2.1 `store/said.py` and `sql_said.py`**: `SaidRecord` gains `source`; `session_id`, `machine` and `directory` become optional, and `_record` reads them so. `record_page_words(transaction, text, question, key, now, expires_at)` inserts a `page` record and returns its number. `record_said` and `record_page_words` take the owner from `owner_for`
+- [x] **2.2 Tests** (`tests/store/test_said.py`): a page record is written under an owner with no acting machine and read back with its three nulls; `record_said` still needs a machine and writes `session`
+- [x] **2.3 Where a record is shown**
+  - [x] `SaidRecordView` and `AttachedRecord` (`operations/said_models.py`) gain `source` and the optional fields; `operations/stand_in_said.py` and `attached_said` follow. `SAID_NOTICE`'s first sentence says "in a session or on Amoeba's page"
+  - [x] `cli/render/said.py` and `attached_said.py`: a page record says it was typed on Amoeba's page, in place of the machine, session and directory
+  - [x] `user_said` (`store/sql_activity.py`) reads `source = 'session'` only (D7)
+- [x] **2.4 Tests of it**
+  - [x] `tests/operations/test_said.py`: a page record is found by its number from any repo, and is not in the list of the session's project (Test Case)
+  - [x] `tests/operations/test_send_said.py`: `send` with `said` naming a page record; the receiver's `inbox` has the words, the question and the source, with no machine (Test Case)
+  - [x] `tests/cli/render/test_said.py` and `test_attached_said.py`: the text of a page record, one with no question, one holding control characters
+  - [x] `activity`: a page record is no `said` line; opened as a record by its id it still opens, with no machine, session or member
+  - [x] `docs/cli-contract.md` (`said`, and `said` on requests and notes)
+  - [x] Success: checks pass
 
 **Commit**: `feat: record words typed on the page, with their source`
 

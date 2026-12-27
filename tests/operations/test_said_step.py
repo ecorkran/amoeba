@@ -26,6 +26,7 @@ from amoeba.store.machines import (
 )
 from amoeba.store.said import SaidRecord, get_said, highest_said_number
 from amoeba.store.store import Store
+from amoeba.store.vocabulary import SaidSource
 from operations.message_support import RECIPIENT, open_message_store
 
 CONFIG = user_config()
@@ -96,6 +97,7 @@ def test_a_record_holds_the_entry_the_steps_clock_and_the_machine(
         question_cut=True,
         written_at=NOW,
         expires_at=NOW + KEEP,
+        source=SaidSource.SESSION,
     )
 
 

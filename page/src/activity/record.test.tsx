@@ -202,3 +202,16 @@ test("a member no program names shows by its id", async () => {
   expect(fact("From")).toHaveTextContent("amoeba");
   expect(fact("To")).toHaveTextContent("member-squadron");
 });
+
+test("words typed on the page say so in place of a directory", async () => {
+  await openActivity(() => {
+    const route = fullActivity({ record: "said:412" });
+    if (route.kind !== "reply") return route;
+    const { result } = route.body as { result: { record: { said: object } } }; // the fixture's own reply
+    const said = { ...result.record.said, source: "page", machine: null, directory: null, session_id: null };
+    return done({ ...result, record: { ...result.record, said, machine: null, session: null } });
+  }, hrefTo("said:412"));
+  expect(fact("Typed")).toHaveTextContent("on Amoeba's page");
+  expect(screen.queryByText("Directory", { selector: "dt" })).toBeNull();
+  expect(text("The words")).toHaveTextContent("(PM)yes, merge once the checks are green");
+});

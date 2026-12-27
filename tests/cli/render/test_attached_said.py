@@ -21,7 +21,7 @@ from amoeba.operations.said_models import (
     AttachedState,
 )
 from amoeba.store.models import Message
-from amoeba.store.vocabulary import MessageKind, RequestState
+from amoeba.store.vocabulary import MessageKind, RequestState, SaidSource
 
 NOW = datetime(2026, 12, 14, 12, 0, tzinfo=UTC)
 
@@ -32,6 +32,7 @@ def _said(question: str | None, *, question_cut: bool = False) -> AttachedSaid:
         text_cut=False,
         question=question,
         question_cut=question_cut,
+        source=SaidSource.SESSION,
         machine="alpha",
         project_id="p",
         directory="/repo",
@@ -131,3 +132,37 @@ def test_an_expired_record_is_one_line_naming_its_number(kind: MessageKind) -> N
 @pytest.mark.parametrize("kind", KINDS)
 def test_a_message_that_names_no_record_has_no_block(kind: MessageKind) -> None:
     assert "the user's" not in _inbox(kind, None)
+
+
+def _typed_on_the_page(text: str, question: str | None) -> AttachedSaid:
+    record = AttachedRecord(
+        text=text,
+        text_cut=False,
+        question=question,
+        question_cut=False,
+        source=SaidSource.PAGE,
+        machine=None,
+        project_id=None,
+        directory=None,
+        written_at=NOW,
+    )
+    return AttachedSaid(number=412, state=AttachedState.SHOWN, record=record)
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_words_of_the_page_say_where_they_were_typed(kind: MessageKind) -> None:
+    text = _inbox(kind, _typed_on_the_page("Friday", None))
+
+    assert (
+        "    the user's own words, typed on Amoeba's page, from record 412 (the hub's "
+        "record, not the sender's text;\n"
+    ) in text
+    assert '      "Friday"\n' in text
+    assert "the agent had asked" not in text
+
+
+def test_control_characters_of_the_words_and_the_question_are_written_out() -> None:
+    text = _inbox(MessageKind.NOTE, _typed_on_the_page("Fri\x1b[2Jday", "now\x07?"))
+
+    assert '"Fri\\x1b[2Jday"' in text and '"now\\x07?"' in text
+    assert "\x1b" not in text and "\x07" not in text

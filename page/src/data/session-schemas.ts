@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { AnsweredBy, QuestionState, ReportSource, SessionOutcome, SessionState } from "./constants";
+import { AnsweredBy, QuestionState, ReportSource, SaidSource, SessionOutcome, SessionState } from "./constants";
 import { hubTimestamp, sessionRowSchema } from "./schemas";
 
 /** `operations/session_models.py: EndedSession`. */
@@ -23,6 +23,7 @@ export const sessionReportLineSchema = z.object({
 /** `operations/said_models.py: SaidRecordView`, the keys the page shows. */
 export const saidRecordSchema = z.object({
   id: z.number().int(),
+  source: z.enum(SaidSource),
   text: z.string(),
   text_cut: z.boolean(),
   /** The agent's text before the words. */

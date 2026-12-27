@@ -33,6 +33,7 @@ from amoeba.store.vocabulary import (
     QuestionState,
     ReportSource,
     ResumeOutcome,
+    SaidSource,
     SessionState,
 )
 
@@ -61,6 +62,7 @@ def _page_enum(name: str) -> dict[str, str]:
     [
         SessionState,
         ReportSource,
+        SaidSource,
         SessionOutcome,
         QuestionState,
         AnsweredBy,

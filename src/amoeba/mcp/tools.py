@@ -222,7 +222,8 @@ TOOLS: Final = (
         takes_directory=True,
         mode=RunMode.IN_PROCESS,
         description=(
-            "The record of what the user typed or chose in a session. With `number`, "
+            "The record of what the user typed or chose in a session or on "
+            "Amoeba's page. With `number`, "
             "that record; with `session`, that session's newest 20; with neither, the "
             "newest 20 written from the repo at `directory` on this machine. "
             "`directory` is required on every call, and only the form with no "

@@ -158,8 +158,9 @@ const wakeSchema = z.object({
 });
 
 const wordsSchema = saidRecordSchema.extend({
-  machine: z.string(),
-  directory: z.string(),
+  /** Null, as the directory is, for words typed on the page. */
+  machine: z.string().nullable(),
+  directory: z.string().nullable(),
   expires_at: hubTimestamp,
 });
 

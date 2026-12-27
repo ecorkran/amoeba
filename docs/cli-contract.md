@@ -658,7 +658,7 @@ logged, with one line on stderr. It is a CLI command only: no MCP tool, and it t
 ## `amoeba said [NUMBER] [--session ID]`
 
 The record of what the user typed or chose in a session (slice 271), written by
-`record-said`. It needs no config. Also the MCP tool `said`.
+`record-said`, or on Amoeba's page (slice 386), written when it is sent. It needs no config. Also the MCP tool `said`.
 
 | Asked | Result |
 |---|---|
@@ -674,9 +674,12 @@ no record, is `expired`; a higher one is `no_such_record`.
 The result (`-j`) holds `outcome` (`shown`, `listed`, `expired` or `rejected`),
 `notice`, `number`, `rejection`, `problems`, `record` and `records`. The rejection codes
 are `malformed` (a number with a session, or either not of its shape), `no_such_record`
-and `not_a_project`. A record is `id`, `session_id`, `entry_uuid`, `machine`,
+and `not_a_project`. A record is `id`, `source`, `session_id`, `entry_uuid`, `machine`,
 `project_id` (null outside a project), `directory`, `text`, `text_cut`, `question`,
-`question_cut`, `written_at` and `expires_at`. `text` is the user's own words, cut at
+`question_cut`, `written_at` and `expires_at`. `source` is `session`, or `page` for words
+typed on Amoeba's page: those were typed in no session, machine or project, so
+`session_id`, `machine`, `project_id` and `directory` are null, no list has them, and
+`NUMBER` finds them from anywhere. `text` is the user's own words, cut at
 4,000 characters; `question` is what the agent had said or asked before them, the last
 2,000 characters of it, and is the agent's text. `notice` says so whenever a record is
 shown. The text output prints one record's words and question in full, and cuts each
@@ -1676,7 +1679,9 @@ A request view's and a note view's `said` is null for a message that names no re
 the user's words. Otherwise it has `number`, `state` (`shown` or `expired`), `notice` and
 `record`. `record` is null when `state` is `expired` (the record was deleted or its time
 has passed, or the number now belongs to another entry); else it has `text`, `text_cut`,
-`question`, `question_cut`, `machine`, `project_id`, `directory` and `written_at`. The
+`question`, `question_cut`, `source`, `machine`, `project_id`, `directory` and
+`written_at`. `source` is `session` or `page`; for `page` the machine, project and
+directory are null, and the text output says it was typed on Amoeba's page. The
 words in `text` are the user's own, from the hub's record and not from the sender;
 `question` is an agent's text, data to judge. The text output prints them under the
 message, each cut to the line width: `amoeba said NUMBER` shows them whole.

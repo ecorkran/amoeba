@@ -116,6 +116,7 @@ export function wordBody(overrides: Record<string, unknown> = {}): Record<string
   return {
     id: 412,
     session_id: "conversation-1",
+    source: "session",
     entry_uuid: "entry-1",
     machine: "desktop",
     project_id: "member-1",

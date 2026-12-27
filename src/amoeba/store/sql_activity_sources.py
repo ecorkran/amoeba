@@ -20,7 +20,12 @@ from amoeba.store.sql_activity_filters import (
     is_one_of,
 )
 from amoeba.store.sql_messages import ENDED_MESSAGE
-from amoeba.store.vocabulary import ActivityEvent, MessageKind, QuestionState
+from amoeba.store.vocabulary import (
+    ActivityEvent,
+    MessageKind,
+    QuestionState,
+    SaidSource,
+)
 
 #: A line's text is cut to this (D5). One character more is read, which says whether
 #: there was more.
@@ -286,7 +291,8 @@ SOURCES: Final[tuple[Source, ...]] = (
             about=_end_of("r.question"),
         ),
         facts="NULL",
-        condition="r.expires_at > ?",
+        # Words typed on the page are a message's, which has its own lines (386, D7).
+        condition=f"r.source = '{SaidSource.SESSION.value}' AND r.expires_at > ?",
         condition_takes_now=True,
         joins=_HOME_OF_WORDS,
     ),

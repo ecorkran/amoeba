@@ -31,6 +31,12 @@ export const ReportSource = {
   Hook: "hook",
 } as const;
 
+/** Where recorded words were typed (store/vocabulary.py: SaidSource). */
+export const SaidSource = {
+  Session: "session",
+  Page: "page",
+} as const;
+
 /** The operations the page reads (operations/page_calls.py), and the subjects of `list`. */
 export const LIST_OPERATION = "list";
 export const SESSION_OPERATION = "session";

@@ -18,12 +18,14 @@ from amoeba.operations.said_models import (
     SaidRejection,
     SaidResult,
 )
-from amoeba.store.said import NewSaid, record_said
+from amoeba.store.said import NewSaid, record_page_words, record_said
 from amoeba.store.store import Store
+from amoeba.store.vocabulary import SaidSource
 
 NOW = datetime(2026, 12, 14, 12, 0, tzinfo=UTC)
 PROJECT = "amoeba-project"
 HERE = HereCaller(project_id=PROJECT)
+KEPT = timedelta(days=30)
 
 
 @pytest.fixture
@@ -75,6 +77,23 @@ def test_a_number_shows_its_record_with_the_notice(store: Store) -> None:
     assert result.record is not None
     assert (result.record.id, result.record.text) == (number, "words of e1")
     assert result.record.machine == "local"
+
+
+def test_words_of_the_page_are_found_by_number_and_in_no_list(store: Store) -> None:
+    mine = _write(store, "e1")
+    with store.write() as transaction:
+        number = record_page_words(
+            transaction, "Friday", "now?", "k1", now=NOW, expires_at=NOW + KEPT
+        )
+
+    nowhere = HereNotAProject(not_a_project="/tmp is no project")
+    for here in (HERE, HereCaller(project_id="another-project"), nowhere, None):
+        shown = _said(store, {"number": number}, here).record
+        assert shown is not None
+        assert (shown.text, shown.question) == ("Friday", "now?")
+        assert (shown.source, shown.machine) == (SaidSource.PAGE, None)
+    for listed in (_said(store, {}, HERE), _said(store, {"session": "s1"})):
+        assert [record.id for record in listed.records] == [mine]
 
 
 def test_a_session_lists_its_records_newest_first(store: Store) -> None:

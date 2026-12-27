@@ -16,6 +16,7 @@ from typing import Final
 from amoeba.operations.names import OperationName
 from amoeba.operations.pm_requests import PmMessage
 from amoeba.operations.said_models import SAID_TEXT_MAX_CHARS, SaidRecordView
+from amoeba.store.vocabulary import SaidSource
 
 #: The most the prompt's list of dialog answers holds.
 DIALOGS_MAX_CHARS: Final = 20_000
@@ -77,9 +78,14 @@ def said_quote(record: SaidRecordView) -> str:
     )
     when = f"{record.written_at.astimezone(UTC):%Y-%m-%d %H:%M} UTC"
     check = f"amoeba {OperationName.SAID.cli_name} {record.id}"
+    where = (
+        "on Amoeba's page"
+        if record.source is SaidSource.PAGE
+        else f"in `{record.directory}` on `{record.machine}`"
+    )
     return (
-        f" This rests on the user's words, record {record.id}, given {when} in "
-        f"`{record.directory}` on `{record.machine}`, {how}: "
+        f" This rests on the user's words, record {record.id}, given {when} {where}, "
+        f"{how}: "
         f'"{record.text}" It is the hub\'s record of their words; check it with '
         f"`{check}`."
     )
