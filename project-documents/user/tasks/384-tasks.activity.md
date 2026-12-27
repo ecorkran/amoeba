@@ -304,6 +304,7 @@ Read first: `project-documents/ai-project-guide/project-guides/rules/react.md` a
 
   When a bound does not hold, time each source's statements on this store and lower the cost there. D2's 5,000 rows and the two bounds do not change. When a bound still does not hold after that, only a change of behavior is left, which is not this task's to make: write the timings and a `BLOCKED:` line here, leave 12.2 unchecked and stop.
 - [x] Success: `uv run pytest tests/browser` and `uv run pytest tests/load` pass
+  - Verified at close-out (`f3665c06`): `uv run pytest tests/browser` 34 passed; `uv run pytest tests/load` 28 passed, slowest tick 0.50 s, longest gap 2.28 s with ticks every 2 s and 5.05 s with ticks every 5 s (bound 7.0).
 
 **Commit**: `test: drive the activity in browsers and under load`
 
@@ -316,10 +317,12 @@ Read first: `project-documents/ai-project-guide/project-guides/rules/react.md` a
   - [x] When a step fails, still run those that do not depend on it, fix the cause and run it again
   - [x] Step 6 runs whatever happened before it. Confirm `cf project list` has no `activity-one` or `activity-two`, and no process of the walkthrough is left (`ps`). The walkthrough starts no `sq` run
   - Decided: every step worked, and it showed two small faults, both fixed with a test: `amoeba activity` cut its rejection at 100 columns, before what to give instead (now whole, `cli/render/activity.py`), and on the page a line's time and words had no space between them in the text a screen reader gets. Step 6 needs `cf project rm --yes`; the design has it.
+  - Verified at close-out: the design holds the output of each of the six steps; `cf project list` has no `activity-one` or `activity-two`, and `ps` shows no `amoeba view` or fixture server.
 - [x] **13.3 Final validation**
   - [x] `uv run ruff format --check`, `uv run ruff check`, `uv run pyright`, `uv run pytest` (which includes `tests/load`) and `uv run pytest tests/browser` pass; in `page/`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass
   - [x] `DOOR_VERSION` is 9 and `EXPECTED_SCHEMA_VERSION` 23. Confirm each Success Criterion and Test Case of the design has the test its section names, and that each passed
   - Decided: `uv run pytest` was run in two parts, without `tests/load` in parallel (8532 passed) and `tests/load` alone (28 passed), as a serial run takes over 20 minutes; `tests/browser` 34 passed, the page 265.
   - Decided: `main` has moved on since this branch was forked: `c2d25544` (#59) lowered the load case's `needs_you` reads to one every five seconds, in the files 12.2 changes (`page_readers.py`, `session_load.py`, `test_door_load.py`), and split CI by test group. The merge in Phase 7 meets this. The activity reads cost 8 and 11 ms against 19 ms for `needs_you`.
+  - Verified at close-out (`f3665c06`): `ruff format --check`, `ruff check` and `pyright` clean; Python 8532 passed without `tests/load`, whose 28 and the 34 of `tests/browser` passed too; `pnpm lint`, `typecheck` and `build` clean, `pnpm test` 265 passed; `DOOR_VERSION` 9, `EXPECTED_SCHEMA_VERSION` 23. The `task-checker` agent compared all 150 items with the diff and found none ticked that is not done.
 
 **Commit**: `docs: complete slice 384, activity`
