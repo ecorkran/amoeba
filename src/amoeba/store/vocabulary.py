@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from enum import StrEnum
 from typing import Final
 
@@ -164,6 +165,62 @@ class ReportSource(StrEnum):
     AGENT = "agent"
     #: A hook of the session's client.
     HOOK = "hook"
+
+
+class ActivityKind(StrEnum):
+    """What the activity list is filtered by (384 D1)."""
+
+    REQUEST = "request"
+    NOTE = "note"
+    QUESTION = "question"
+    AMOEBA_ANSWER = "amoeba_answer"
+    PM_ANSWER = "pm_answer"
+    STANDING = "standing"
+    RELEASE = "release"
+    WAKE = "wake"
+    REPORT = "report"
+    SAID = "said"
+
+
+class ActivityEvent(StrEnum):
+    """What a line of the activity list says happened (384 D1).
+
+    The order here is the order of lines with the same time (384 D2), and a position
+    held by a caller depends on it: a new event goes last.
+    """
+
+    REQUEST_SENT = "request_sent"
+    REQUEST_ENDED = "request_ended"
+    NOTE_SENT = "note_sent"
+    QUESTION_ASKED = "question_asked"
+    QUESTION_CLOSED = "question_closed"
+    AMOEBA_ANSWERED = "amoeba_answered"
+    PM_ANSWERED = "pm_answered"
+    STANDING_GIVEN = "standing_given"
+    RELEASE_REPORTED = "release_reported"
+    #: Given a version after it was reported.
+    RELEASE_VERSIONED = "release_versioned"
+    WAKE_STARTED = "wake_started"
+    SESSION_REPORTED = "session_reported"
+    USER_SAID = "user_said"
+
+
+#: The kind each event is listed under.
+KIND_OF_EVENT: Final[Mapping[ActivityEvent, ActivityKind]] = {
+    ActivityEvent.REQUEST_SENT: ActivityKind.REQUEST,
+    ActivityEvent.REQUEST_ENDED: ActivityKind.REQUEST,
+    ActivityEvent.NOTE_SENT: ActivityKind.NOTE,
+    ActivityEvent.QUESTION_ASKED: ActivityKind.QUESTION,
+    ActivityEvent.QUESTION_CLOSED: ActivityKind.QUESTION,
+    ActivityEvent.AMOEBA_ANSWERED: ActivityKind.AMOEBA_ANSWER,
+    ActivityEvent.PM_ANSWERED: ActivityKind.PM_ANSWER,
+    ActivityEvent.STANDING_GIVEN: ActivityKind.STANDING,
+    ActivityEvent.RELEASE_REPORTED: ActivityKind.RELEASE,
+    ActivityEvent.RELEASE_VERSIONED: ActivityKind.RELEASE,
+    ActivityEvent.WAKE_STARTED: ActivityKind.WAKE,
+    ActivityEvent.SESSION_REPORTED: ActivityKind.REPORT,
+    ActivityEvent.USER_SAID: ActivityKind.SAID,
+}
 
 
 #: The reason ``rm`` writes on what a removed member leaves: its cancelled requests

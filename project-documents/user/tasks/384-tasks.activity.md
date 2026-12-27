@@ -93,15 +93,15 @@ Code facts checked on 20261220 against `main` and the 380 to 383 task files. Sou
 
 ## 2. The vocabulary, the ids and the position (D1, D2; effort 2)
 
-- [ ] **2.1 `store/vocabulary.py`**: `ActivityEvent` (the thirteen events, in D1's order, which is the order of the enum) and `ActivityKind` (ten kinds). Each event's kind is one constant mapping beside them. No column holds either, so neither goes in `ENUM_FOR_COLUMN` of `tests/store/test_vocabulary_pinning.py`
-- [ ] **2.2 `store/activity_position.py`**
-  - [ ] A record's key by kind: a text (`request`, `note`, `wake`), a number (`amoeba_answer`, `pm_answer`, `standing`, `release`, `report`, `said`) or the pair (`run_id`, `paused_at`) for `question`. `key_text(kind, key)` and `key_from_text(kind, text)`: a question's text is split at the last `@`; a number is decimal digits, 1 to 2^63 - 1, so SQLite can always bind it. Anything else is a `ValueError`
-  - [ ] `ActivityPosition` (`at`: stored text, `event`, `key`) and its text form `<time>,<event>,<id>`; parsing splits at the first two commas. `sort_key` orders lines as D2 does: time newest first, then event in the enum's order, then key highest first. Two questions compare as the pair and not as the joined text, because the SQL compares the two columns
-- [ ] **2.3 Tests** (`tests/store/test_activity_position.py`)
-  - [ ] Every kind's key goes to text and back; a note's `release:4f0c` keeps its colon; a `run_id` holding `@`; `0`, `-1`, `1.0`, `2^63` and `x` are refused for a number kind
-  - [ ] The order: same time and three kinds; same event and time, numbers 9 and 10; a time with microseconds and one without in the same second
-  - [ ] The mapping covers every event and every kind has an event
-  - [ ] Success: checks pass
+- [x] **2.1 `store/vocabulary.py`**: `ActivityEvent` (the thirteen events, in D1's order, which is the order of the enum) and `ActivityKind` (ten kinds). Each event's kind is one constant mapping beside them. No column holds either, so neither goes in `ENUM_FOR_COLUMN` of `tests/store/test_vocabulary_pinning.py`
+- [x] **2.2 `store/activity_position.py`**
+  - [x] A record's key by kind: a text (`request`, `note`, `wake`), a number (`amoeba_answer`, `pm_answer`, `standing`, `release`, `report`, `said`) or the pair (`run_id`, `paused_at`) for `question`. `key_text(kind, key)` and `key_from_text(kind, text)`: a question's text is split at the last `@`; a number is decimal digits, 1 to 2^63 - 1, so SQLite can always bind it. Anything else is a `ValueError`
+  - [x] `ActivityPosition` (`at`: stored text, `event`, `key`) and its text form `<time>,<event>,<id>`; parsing splits at the first two commas. `sort_key` orders lines as D2 does: time newest first, then event in the enum's order, then key highest first. Two questions compare as the pair and not as the joined text, because the SQL compares the two columns
+- [x] **2.3 Tests** (`tests/store/test_activity_position.py`)
+  - [x] Every kind's key goes to text and back; a note's `release:4f0c` keeps its colon; a `run_id` holding `@`; `0`, `-1`, `1.0`, `2^63` and `x` are refused for a number kind
+  - [x] The order: same time and three kinds; same event and time, numbers 9 and 10; a time with microseconds and one without in the same second
+  - [x] The mapping covers every event and every kind has an event
+  - [x] Success: checks pass
 
 **Commit**: `feat: add the activity vocabulary and position`
 
