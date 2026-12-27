@@ -375,16 +375,19 @@ For sections 12 to 14, read first: `project-documents/ai-project-guide/project-g
 
 ## 15. The test client, the browser and the load (Component Structure, Technical Requirements; effort 4)
 
-- [ ] **15.1 `tests/browser/session_client.py`**, a script on the MCP SDK as the design describes it (`SERVER NAME MODE`), modeled on `tests/hub_mcp.py`. It ends cleanly on `SIGTERM` and closes the server's input, so `amoeba-mcp` makes its exit call. A usage error says what the arguments are
-- [ ] **15.2 `tests/browser/test_write_to_session.py`** (selected by `-k write_to_session`)
-  - [ ] No hub, two clients in one checkout: a message to one is printed by that one only, its answer shows under the message, and the other session's page has none (Success Criterion)
-  - [ ] `two_machine_hub`: from a browser, write to a session on the other machine; `hub rm` that machine; the entry is under "Needs you"; drop it (walkthrough, step 6)
-  - [ ] A client that ends without answering: sent again to the other one, which answers it (Success Criterion)
-  - [ ] At 390 pixels wide in Chromium and WebKit, the session's page and the entry are not wider than the viewport (walkthrough, step 1)
-- [ ] **15.3 Load** (`tests/load/test_door_load.py`): 385's case, with each ticking session also holding an open message, and one page writing a message every second to one of them. Every tick within `MAX_TICK_SECONDS`, every gap within `MAX_GAP_SECONDS`, both unchanged; every page call answers (Technical Requirement). CI gates it through the `Tests` step of `.github/workflows/ci.yml`, which `tests/test_ci_gates_load.py` pins
+- [x] **15.1 `tests/browser/session_client.py`**, a script on the MCP SDK as the design describes it (`SERVER NAME MODE`), modeled on `tests/hub_mcp.py`. It ends cleanly on `SIGTERM` and closes the server's input, so `amoeba-mcp` makes its exit call. A usage error says what the arguments are
+- [x] **15.2 `tests/browser/test_write_to_session.py`** (selected by `-k write_to_session`)
+  - [x] No hub, two clients in one checkout: a message to one is printed by that one only, its answer shows under the message, and the other session's page has none (Success Criterion)
+  - [x] `two_machine_hub`: from a browser, write to a session on the other machine; `hub rm` that machine; the entry is under "Needs you"; drop it (walkthrough, step 6)
+  - [x] A client that ends without answering: sent again to the other one, which answers it (Success Criterion)
+  - [x] At 390 pixels wide in Chromium and WebKit, the session's page and the entry are not wider than the viewport (walkthrough, step 1)
+  - Found and fixed: "Send it again" offered a session that had just ended, from what the board read before. The form now uses only what was read since it opened (`message/ResendForm.tsx`).
+- [x] **15.3 Load** (`tests/load/test_door_load.py`): 385's case, with each ticking session also holding an open message, and one page writing a message every second to one of them. Every tick within `MAX_TICK_SECONDS`, every gap within `MAX_GAP_SECONDS`, both unchanged; every page call answers (Technical Requirement). CI gates it through the `Tests` step of `.github/workflows/ci.yml`, which `tests/test_ci_gates_load.py` pins
 
   When a bound does not hold, time the statements of the tick and of the write on this store and lower the cost there. The two bounds do not change. When a bound still does not hold after that, only a change of behavior is left, which is not this task's to make: write the timings and a `BLOCKED:` line here, leave 15.3 unchecked and stop.
-- [ ] Success: `uv run pytest tests/browser` and `uv run pytest tests/load` pass
+  - Decided: the page gives each session its message once that session has ticked, and each tick asks for what is new since the last one, as a real session's does.
+  - Measured 20261227: slowest tick 0.45 to 1.09 s, longest gap 2.4 to 2.9 s (5.0 to 5.2 s of 7.0 in the reporting case). Three runs beside another repo's test suite, which used every core, failed: ticks took up to 2.4 s and page calls up to 5.2 s. The same code held every bound before that suite started and after it ended, so nothing in the tick or the write was changed.
+- [x] Success: `uv run pytest tests/browser` and `uv run pytest tests/load` pass
 
 **Commit**: `test: write to a session in browsers and under load`
 

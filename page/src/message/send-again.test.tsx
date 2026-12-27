@@ -108,6 +108,19 @@ test("only a running session of the same member that is not behind is offered", 
   expect(group).toHaveTextContent("codex on desktop, /home/manta/repos/amoeba");
 });
 
+test("a session that was on the board before the form opened is not offered until it is read again", async () => {
+  const hub = signedInHub({ needsYou: waiting() });
+  open();
+  await settle();
+  expect(screen.getByRole("region", { name: "Sessions" })).toHaveTextContent("amoeba");
+  follow("#/needs-you");
+  await settle();
+  hub.sessions = { kind: "hang" };
+  await press("Send it again…");
+  expect(screen.getByText("Reading the sessions…")).toBeVisible();
+  expect(sessionsOffered()).toHaveLength(0);
+});
+
 test("in the full set one message has two sessions to go to, and the other has none", async () => {
   await openNeedsYou({ needsYou: fullReply("needs_you"), sessions: fullList("sessions") });
   const [none, two] = screen.getAllByRole("button", { name: "Send it again…" });

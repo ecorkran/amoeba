@@ -117,10 +117,10 @@ def seed_read_session(store: Store) -> None:
             )
 
 
-def make_codes(hub: FixtureHub) -> list[str]:
-    """One code per reader, from ``amoeba view`` on the first machine."""
+def make_codes(hub: FixtureHub, pages: int) -> list[str]:
+    """One code for each of ``pages``, from ``amoeba view`` on the first machine."""
     codes: list[str] = []
-    for _ in range(PAGE_READERS):
+    for _ in range(pages):
         done = hub.clients[FIRST].run("view", "--no-open")
         assert done.code == 0, done.err
         codes.append(code_of(link_in(done.out)))
@@ -169,10 +169,10 @@ class PageReader:
         self._cookie = cookie.split(";", 1)[0]
         reply.read()
 
-    def _read(
+    def call(
         self, path: str, document: Mapping[str, object]
     ) -> tuple[float, dict[str, Any]]:
-        """One read: the seconds it took, and its result. It must be ``done``."""
+        """One call: the seconds it took, and its result. It must be ``done``."""
         began = time.monotonic()
         reply = self._post(path, {"document": document}, {"Cookie": self._cookie})
         body = reply.read()
@@ -186,9 +186,9 @@ class PageReader:
         """Each list and the session's page once; the seconds each took."""
         seconds: list[float] = []
         for subject in SUBJECTS:
-            took, _ = self._read(LIST_PATH, {"subject": subject})
+            took, _ = self.call(LIST_PATH, {"subject": subject})
             seconds.append(took)
-        took, shown = self._read(
+        took, shown = self.call(
             SESSION_PATH, {"session": load_session_id(READ_SESSION)}
         )
         # Every word came whole, so the read was the heaviest one there is.
@@ -202,16 +202,16 @@ class PageReader:
 
     def read_needs_you(self) -> list[float]:
         """What needs the PM, once; the seconds it took. Every report was readable."""
-        took, shown = self._read(NEEDS_YOU_PATH, {})
+        took, shown = self.call(NEEDS_YOU_PATH, {})
         problems = [machine["runs_problem"] for machine in shown["machines"]]
         assert problems == [None] * len(problems), problems
         return [took]
 
     def read_activity(self) -> list[float]:
         """The unread answers and a quiet member's lines; the seconds each took."""
-        unread_took, unread = self._read(ACTIVITY_PATH, UNREAD_DOCUMENT)
+        unread_took, unread = self.call(ACTIVITY_PATH, UNREAD_DOCUMENT)
         check_unread(unread)
-        quiet_took, quiet = self._read(ACTIVITY_PATH, QUIET_DOCUMENT)
+        quiet_took, quiet = self.call(ACTIVITY_PATH, QUIET_DOCUMENT)
         check_quiet(quiet)
         return [unread_took, quiet_took]
 
@@ -220,7 +220,7 @@ class PageReader:
         of the five reads took."""
         seconds: list[float] = []
         for document in KNOWN_DOCUMENTS:
-            took, shown = self._read(LIST_PATH, document)
+            took, shown = self.call(LIST_PATH, document)
             check_known(document, shown, rules_files)
             seconds.append(took)
         return seconds

@@ -4,8 +4,9 @@ One runner for the two cases of ``test_door_load.py``: the sessions tick (slice 
 and the sessions tick and report what they are doing (slice 381). In both the two
 machines report their runs (slice 383) and the store holds 20,000 answers, which the
 page readers and one machine read as activity (slice 384). The page readers also read
-how Amoeba is set up, with both rules reports at their limit (slice 385). The bounds are
-the same for both, because no call a session makes may starve its tick.
+how Amoeba is set up, with both rules reports at their limit (slice 385). Each session
+holds an open message of the user's, who writes another every second (slice 386). The
+bounds are the same for both, because no call a session makes may starve its tick.
 """
 
 from __future__ import annotations
@@ -55,8 +56,10 @@ from load.door_load_support import (
 )
 from load.known_load import KNOWN_READS_PER_CYCLE, seed_rules_reports
 from load.machine_reports import machine_report_body
+from load.message_load import sessions_with_an_open_message, writer_body
 from load.page_readers import (
     ACTIVITY_READS_PER_CYCLE,
+    PAGE_READERS,
     fewest_reads,
     make_codes,
     reader_bodies,
@@ -99,12 +102,16 @@ class Measured:
     door_activity: list[float] = field(default_factory=lambda: list[float]())
     #: The page readers' reads of how Amoeba is set up.
     known: list[float] = field(default_factory=lambda: list[float]())
+    #: The messages the user writes on the page.
+    writes: list[float] = field(default_factory=lambda: list[float]())
     reports: list[float] = field(default_factory=lambda: list[float]())
     #: Each machine's own reports of its runs.
     machine_reports: dict[str, list[float]] = field(
         default_factory=lambda: {FIRST: [], SECOND: []}
     )
     live: list[int] = field(default_factory=lambda: list[int]())
+    #: The sessions that hold an open message when the load ends.
+    holding: int = 0
     errors: list[BaseException] = field(default_factory=lambda: list[BaseException]())
 
 
@@ -146,6 +153,7 @@ def _threads(
     load: SessionLoad,
     seqs: list[int],
     codes: list[str],
+    writer_code: str,
     stop_at: float,
     rules_files: int,
     seen: Measured,
@@ -159,6 +167,7 @@ def _threads(
     work += [(body, seen.activity) for body in readers.activity]
     work += [(body, seen.known) for body in readers.known]
     work.append((quiet_reader_body(hub, stop_at), seen.door_activity))
+    work.append((writer_body(hub, writer_code, seen.runs, stop_at), seen.writes))
     for machine, stored in seen.machine_reports.items():
         work.append((machine_report_body(hub, machine, stop_at), stored))
     for number, run in enumerate(seen.runs):
@@ -192,11 +201,13 @@ def hold_the_bounds(tmp_path: Path, load: SessionLoad) -> None:
         hub.start()
         set_hub_timings(hub, **load_timings(load.tick_period))
         seen = Measured(runs=[SessionRun() for _ in range(SESSIONS)])
-        codes = make_codes(hub)
+        writer_code, *codes = make_codes(hub, PAGE_READERS + 1)
         # The rig holds both off; from here each machine claims its own.
         let_reports_be_due_in(hub.layout.store_path)
         stop_at = time.monotonic() + SESSION_LOAD_SECONDS
-        threads = _threads(hub, load, seqs, codes, stop_at, rules_files, seen)
+        threads = _threads(
+            hub, load, seqs, codes, writer_code, stop_at, rules_files, seen
+        )
         for thread in threads:
             thread.start()
             time.sleep(START_SPREAD_SECONDS)
@@ -208,6 +219,7 @@ def hold_the_bounds(tmp_path: Path, load: SessionLoad) -> None:
             thread.join(120)
         assert not seen.errors, seen.errors
         assert all(not thread.is_alive() for thread in threads)
+        seen.holding = sessions_with_an_open_message(hub)
     _check(load, seen)
 
 
@@ -224,7 +236,8 @@ def _check(load: SessionLoad, seen: Measured) -> None:
         f"reads, slowest {max(seen.needs_you):.3f}s; {len(seen.activity)} activity "
         f"reads, slowest {max(seen.activity):.3f}s, {len(seen.door_activity)} through "
         f"the door, slowest {max(seen.door_activity):.3f}s; {len(seen.known)} setup "
-        f"reads, slowest {max(seen.known):.3f}s; machine reports "
+        f"reads, slowest {max(seen.known):.3f}s; {len(seen.writes)} messages, "
+        f"slowest {max(seen.writes):.3f}s; machine reports "
         f"{ {name: len(took) for name, took in seen.machine_reports.items()} }, "
         f"slowest {max(max(took) for took in seen.machine_reports.values()):.3f}s"
     )
@@ -260,6 +273,12 @@ def _check(load: SessionLoad, seen: Measured) -> None:
     assert len(seen.known) >= floor
     assert seen.door_activity
     assert max(seen.door_activity) < MAX_CALL_SECONDS
+    # Every session held an open message and was told of it by its tick, and after the
+    # first round the page kept writing. Every message counted here was ``sent``.
+    assert seen.holding == SESSIONS
+    assert min(run.told for run in seen.runs) >= 1
+    assert len(seen.writes) > SESSIONS
+    assert max(seen.writes) < MAX_CALL_SECONDS
     # Every report counted here was answered ``stored``.
     for machine, took in seen.machine_reports.items():
         assert len(took) >= MIN_STORED_REPORTS, machine

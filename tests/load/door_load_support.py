@@ -26,14 +26,14 @@ from amoeba.operations.runs_document import (
     RunsDocument,
     build_runs_document,
 )
-from amoeba.operations.steps.models_session import SessionTickRequest
+from amoeba.operations.steps.models_session import SessionTickReply, SessionTickRequest
 from amoeba.store.answers import Settled, record_resume, settle_answered
 from amoeba.store.models import QuestionKey
 from amoeba.store.questions import insert_question
 from amoeba.store.row_values import encode_timestamp
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import ResumeOutcome
-from amoeba.wire.protocol import SessionIdentity
+from amoeba.wire.protocol import WORK_REPLY_KEY, SessionIdentity
 from amoeba.wire.times import TICK_TIMES, DoorTimes
 
 SEEDED_ANSWERS = 500
@@ -331,6 +331,8 @@ class SessionRun:
 
     took: list[float] = field(default_factory=lambda: list[float]())
     replied_at: list[float] = field(default_factory=lambda: list[float]())
+    #: How many deliveries its ticks told it of.
+    told: int = 0
 
     def longest_gap(self) -> float:
         return max(
@@ -349,7 +351,8 @@ def session_body(
     stop_at: float,
     period: float = TICK_PERIOD_SECONDS,
 ) -> Callable[[], list[float]]:
-    """Session ``number``: a tick every ``period`` seconds until ``stop_at``."""
+    """Session ``number``: a tick every ``period`` seconds until ``stop_at``, each
+    asking for what is new since the last, as a real session's does."""
 
     def ticking() -> list[float]:
         client, cert = client_of(hub, FIRST)
@@ -367,12 +370,19 @@ def session_body(
             push_confirmed=False,
             client_process=None,
         )
-        document = request.model_dump(mode="json")
         due = time.monotonic()
         while time.monotonic() < stop_at:
+            document = request.model_dump(mode="json")
             began = time.monotonic()
-            call(client, cert, "session_tick", document, TICK_TIMES, identity=identity)
+            answer = call(
+                client, cert, "session_tick", document, TICK_TIMES, identity=identity
+            )
             ended = time.monotonic()
+            # The hub says beside the step's own keys that it has work to hand out.
+            answer.pop(WORK_REPLY_KEY, None)
+            reply = SessionTickReply.model_validate(answer)
+            request = request.model_copy(update={"last_seen": reply.high_seq})
+            run.told += reply.count
             run.took.append(ended - began)
             run.replied_at.append(ended)
             due += period
