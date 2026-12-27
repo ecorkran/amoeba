@@ -1,6 +1,7 @@
 import {
   CANCEL_MESSAGE_OPERATION,
   CancelMessageOutcome,
+  MALFORMED,
   WRITE_TO_SESSION_OPERATION,
   WriteToSessionOutcome,
 } from "./constants";
@@ -20,13 +21,21 @@ export interface NewMessage {
   replaces: string | null;
 }
 
+/** What sending a message came to. */
+export type SendOutcome =
+  | { kind: "sent"; message: UserMessage }
+  /** The hub looked for the key and found no message, and stored none: no press with this key was stored. */
+  | { kind: "not_stored"; message: string }
+  | WriteFailure;
+
 /** `write_to_session`: send a message to a session. Never rejects, and never sends twice by itself. */
-export async function sendMessage(message: NewMessage): Promise<{ kind: "sent"; message: UserMessage } | WriteFailure> {
+export async function sendMessage(message: NewMessage): Promise<SendOutcome> {
   const reply = await write(WRITE_TO_SESSION_OPERATION, { ...message }, writeToSessionResultSchema);
   if ("kind" in reply) return reply;
   const { result } = reply;
   if (result.outcome === WriteToSessionOutcome.Rejected) {
-    return { kind: "not_taken", message: result.problems.join(" ") };
+    const kind = result.rejection === MALFORMED ? "not_taken" : "not_stored";
+    return { kind, message: result.problems.join(" ") };
   }
   return { kind: "sent", message: result.message };
 }

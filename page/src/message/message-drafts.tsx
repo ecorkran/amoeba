@@ -1,8 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 
-import type { UserMessage } from "../data/message-schemas";
+import type { SendOutcome } from "../data/message-writes";
 import { newKey } from "../data/new-key";
-import type { WriteFailure } from "../data/writes";
 
 /** What a box writes: a message to a session, or an undelivered message sent again. */
 export const Purpose = {
@@ -46,7 +45,7 @@ export interface MessageDraft {
   /** The key of the last press that got no reply, whose message the hub may hold; null for none. */
   unanswered: string | null;
   sending: boolean;
-  outcome: { kind: "sent"; message: UserMessage } | WriteFailure | null;
+  outcome: SendOutcome | null;
 }
 
 type DraftChanges = Partial<Omit<MessageDraft, "place" | "key" | "picked">>;
@@ -93,6 +92,21 @@ export function isKept({ text, sending, outcome }: MessageDraft): boolean {
  */
 export function mayBeStored({ key, unanswered }: MessageDraft): boolean {
   return unanswered !== null && unanswered === key;
+}
+
+/** The key that is still without an answer once the press with `key` came to `came`. */
+export function unansweredAfter(came: SendOutcome, { key, unanswered }: MessageDraft): string | null {
+  switch (came.kind) {
+    case "unknown":
+      return key;
+    case "sent":
+      return null;
+    case "not_stored":
+      return unanswered === key ? null : unanswered;
+    case "not_taken":
+    case "signed_out":
+      return unanswered;
+  }
 }
 
 /** The undelivered messages whose form is open, or that were sent again and not closed. */

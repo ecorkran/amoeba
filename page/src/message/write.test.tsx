@@ -238,9 +238,47 @@ test.each([
   hub.writeToSession = refused("busy", "the store is busy", 503);
   await press("Send");
   expect(sendButton()).toBeEnabled();
+  expect(screen.getByRole("alert")).toHaveTextContent(/An earlier press .* may have been sent\..*press Send again/);
   type("Hold it until Friday.");
   expect(sendButton()).toBeDisabled();
+  expect(screen.getByRole("alert")).toHaveTextContent(/An earlier press .* may have been sent\.$/);
   expect(new Set(sentKeys(hub)).size).toBe(1);
+});
+
+test("the reply is lost, the session ends and the hub says it holds no such message: Send is off", async () => {
+  const problem = "no running session has the id session-1: it has ended";
+  const hub = await openSession({ writeToSession: { kind: "drop" } });
+  type("Hold it.");
+  await press("Send");
+  hub.session = done(endedViewBody());
+  await nextRead();
+  hub.writeToSession = done(messageRejectedBody("malformed", "key: not a UUID"));
+  await press("Send");
+  expect(screen.getByRole("alert")).toHaveTextContent("An earlier press");
+  expect(sendButton()).toBeEnabled();
+  hub.writeToSession = done(messageRejectedBody("no_such_session", problem));
+  await press("Send");
+  expect(screen.getByRole("alert")).toHaveTextContent(`nothing was written: ${problem}`);
+  expect(screen.getByRole("alert")).not.toHaveTextContent("may have been sent");
+  expect(screen.getByText(/^This session has ended, so this cannot be sent to it\./)).toBeVisible();
+  expect(sendButton()).toBeDisabled();
+  expect(box()).toHaveValue("Hold it.");
+});
+
+test("the reply is lost and the changed text is rejected: the first may still have been sent, until one is", async () => {
+  const hub = await openSession({ writeToSession: { kind: "drop" } });
+  type("Hold it.");
+  await press("Send");
+  type("Hold it until Friday.");
+  hub.writeToSession = done(messageRejectedBody("session_behind", "upgrade that machine"));
+  await press("Send");
+  expect(screen.getByRole("alert")).toHaveTextContent(/An earlier press .* may have been sent\.$/);
+  hub.writeToSession = done(sentBody());
+  await press("Send");
+  type("Another.");
+  hub.writeToSession = refused("busy", "the store is busy", 503);
+  await press("Send");
+  expect(screen.getByRole("alert")).not.toHaveTextContent("may have been sent");
 });
 
 test("the reply is lost, the session ends and the text is changed: the box no longer says to press Send", async () => {

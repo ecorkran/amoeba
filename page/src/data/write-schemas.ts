@@ -49,7 +49,11 @@ export const markReadResultSchema = z.discriminatedUnion("outcome", [
 /** `operations/user_message_models.py: WriteToSessionResult`. */
 export const writeToSessionResultSchema = z.discriminatedUnion("outcome", [
   z.object({ outcome: z.literal(WriteToSessionOutcome.Sent), message: userMessageSchema }),
-  z.object({ outcome: z.literal(WriteToSessionOutcome.Rejected), problems: z.array(z.string()) }),
+  z.object({
+    outcome: z.literal(WriteToSessionOutcome.Rejected),
+    rejection: z.string(),
+    problems: z.array(z.string()),
+  }),
 ]);
 
 /** `operations/user_message_models.py: CancelMessageResult`. */

@@ -3,13 +3,14 @@ import type { KeyboardEvent, ReactNode, SyntheticEvent } from "react";
 import { MESSAGE_MAX_CHARS } from "../data/constants";
 import { sendMessage } from "../data/message-writes";
 import { Button } from "../look/Button";
-import { blankDraft, mayBeStored, Purpose, shownQuestion, useMessageDrafts, type DraftPlace, type MessageDraft } from "./message-drafts";
+import { blankDraft, mayBeStored, Purpose, shownQuestion, unansweredAfter, useMessageDrafts, type DraftPlace, type MessageDraft } from "./message-drafts";
 import { failureWords } from "./words";
 
 /** The box says how many characters are left once there are no more than this. */
 const COUNT_SHOWN_FROM = 200;
 const MAY_BE_SENT = "It may have been sent.";
-const PRESS_AGAIN = `${MAY_BE_SENT} If you are not sure, press Send again: the same text is stored only once.`;
+const EARLIER_MAY_BE_SENT = "An earlier press of Send got no answer, and that message may have been sent.";
+const PRESS_AGAIN = "If you are not sure, press Send again: the same text is stored only once.";
 
 /** The characters as the hub counts them, which is not how a string's `length` does. */
 function charactersLeft(text: string): number {
@@ -38,10 +39,14 @@ function Outcome({ draft }: { draft: MessageDraft }): React.JSX.Element | null {
       </p>
     );
   }
+  const again = mayBeStored(draft) ? ` ${PRESS_AGAIN}` : "";
+  // What was refused is this press only: an earlier one may be stored all the same.
+  const earlier = outcome.kind !== "unknown" && draft.unanswered !== null;
   return (
-    <p role="alert" className="m-0 wrap-anywhere">
-      {failureWords(outcome, mayBeStored(draft) ? PRESS_AGAIN : MAY_BE_SENT)}
-    </p>
+    <div role="alert" className="wrap-anywhere">
+      <p className="m-0">{failureWords(outcome, MAY_BE_SENT + again)}</p>
+      {earlier ? <p className="m-0">{EARLIER_MAY_BE_SENT + again}</p> : null}
+    </div>
   );
 }
 
@@ -92,8 +97,8 @@ export function MessageForm({ place, label, asks, held, children }: MessageFormP
     change(place, { sending: true, outcome: null });
     const replaces = place.purpose === Purpose.Resend ? place.id : null;
     void sendMessage({ session, text, question, key, replaces }).then((came) => {
-      const changes = came.kind === "sent" ? { text: "" } : came.kind === "unknown" ? { unanswered: key } : {};
-      change(place, { ...changes, sending: false, outcome: came });
+      const emptied = came.kind === "sent" ? { text: "" } : {};
+      change(place, { ...emptied, unanswered: unansweredAfter(came, draft), sending: false, outcome: came });
     });
   };
   const submit = (event: SyntheticEvent): void => {

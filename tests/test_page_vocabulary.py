@@ -33,6 +33,7 @@ from amoeba.operations.session_models import (
 from amoeba.operations.user_message_models import (
     CancelMessageOutcome,
     WriteToSessionOutcome,
+    WriteToSessionRejection,
 )
 from amoeba.store.vocabulary import (
     KIND_OF_EVENT,
@@ -102,6 +103,7 @@ def test_the_page_has_every_value_the_hub_sends(enum: type[StrEnum]) -> None:
         ("NO_SUCH_SESSION", SessionRejection.NO_SUCH_SESSION),
         ("NO_SUCH_RECORD", ActivityRejection.NO_SUCH_RECORD),
         ("DISMISSED", ClosedReason.DISMISSED),
+        ("MALFORMED", WriteToSessionRejection.MALFORMED),
     ],
 )
 def test_the_page_has_the_values_it_tells_apart(name: str, value: StrEnum) -> None:

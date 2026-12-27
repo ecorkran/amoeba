@@ -152,6 +152,9 @@ export const WriteToSessionOutcome = {
   Rejected: "rejected",
 } as const;
 
+/** The one rejection made before the hub looks for the message's key (WriteToSessionRejection). */
+export const MALFORMED = "malformed";
+
 /** What `cancel_message` came to (operations/user_message_models.py: CancelMessageOutcome). */
 export const CancelMessageOutcome = {
   Cancelled: "cancelled",
