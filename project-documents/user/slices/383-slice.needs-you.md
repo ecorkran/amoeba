@@ -357,7 +357,7 @@ The fixture set `full` gains an entry of every kind and both writes' replies, an
 - A write with another site's `Origin`, or with none, is refused, and the store is unchanged. So is one with no cookie.
 - 380's walk of everything a sign-in is refused passes with `needs_you`, `answer` and `dismiss` added to what it reaches.
 - Migrating a store at schema 21 keeps every answer, its number and its references, and the next answer's number is above every number given before.
-- 382's load case, with each page also reading `needs_you` every second, two machines' reports at the document's size limit, and a report arriving from each every five seconds, far more often than the interval allows, keeps every tick within `MAX_TICK_SECONDS` and every gap within `MAX_GAP_SECONDS`.
+- 382's load case, with each page also reading `needs_you` as often as a page does (every five seconds; every second overran CI's machines, #59), two machines' reports at the document's size limit, and a report arriving from each every five seconds, far more often than the interval allows, keeps every tick within `MAX_TICK_SECONDS` and every gap within `MAX_GAP_SECONDS`.
 - The tests that pin what changes are updated with it:
   - `tests/wire/test_protocol.py` and `tests/wire/test_times.py`: the operation, the step, the refusal code, the door version.
   - `tests/cli/test_parser_names.py`, `tests/mcp_server/test_tools.py` and `tests/operations/test_served.py`: the operation in their lists.

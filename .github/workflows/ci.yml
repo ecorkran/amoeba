@@ -1,19 +1,18 @@
-# Gates every push and pull request.
-#
-# One job, one Python version — what the project targets today. A matrix would
-# be speculative; nothing in this project requires one yet.
+# Gates pull requests, `main` and version tags, on one Python version: what the
+# project targets today.
 
 name: CI
 
 on:
   push:
+    branches: [main]
+    tags: ["v*"]
   pull_request:
 
 jobs:
   check:
     runs-on: ubuntu-latest
-    # A hung test ends the job here instead of at GitHub's six hours.
-    timeout-minutes: 60
+    timeout-minutes: 15
 
     steps:
       - uses: actions/checkout@v4
@@ -38,8 +37,33 @@ jobs:
       - name: Type check
         run: uv run pyright
 
+  # The whole suite, one machine for each group of `scripts/run_tests.py`. `load`
+  # measures time, so nothing else runs beside it.
+  tests:
+    runs-on: ubuntu-latest
+    # A hung test ends the job here instead of at GitHub's six hours.
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [hub-a-h, hub-s, hub-rest, cli-r, cli-rest, load, rest]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.13
+
+      - name: Install dependencies
+        run: uv sync --all-extras --dev
+
       - name: Tests
-        run: uv run pytest
+        run: uv run python scripts/run_tests.py ${{ matrix.group }}
 
   # The page (slice 380): lint, type-check, test and build the React app in `page/`.
   # `check` has no Node and no built page; the wheel is built from a stand-in page there.
@@ -103,11 +127,11 @@ jobs:
       - name: Browser tests
         run: uv run pytest tests/browser
 
-  # Publishes to PyPI on a version tag (vX.Y.Z), only after `check` and `page` pass.
+  # Publishes to PyPI on a version tag (vX.Y.Z), only after `check`, `tests` and `page` pass.
   # Trusted publishing (OIDC): no token is stored; PyPI trusts this workflow
   # for the `amoeba` project.
   publish:
-    needs: [check, page]
+    needs: [check, tests, page]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:

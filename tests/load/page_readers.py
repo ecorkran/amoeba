@@ -8,8 +8,9 @@ Reading every second, five times what a page does, asked for more than a CI runn
 serve beside the ticks: the calls queued, and the slowest one measured the runner's
 speed, not the hub (0.5.0 and 0.5.3's CI).
 
-Beside them, with the same cookie, it reads what needs the PM every second, five times
-as often as a page does (slice 383): one read that takes in both machines' reports.
+Beside them, with the same cookie, it reads what needs the PM, also as often as a page
+does (slice 383): one read that takes in both machines' reports. Every second, ten of
+these were half of the hub's steady work, and the case failed again (#59).
 """
 
 from __future__ import annotations
@@ -47,7 +48,6 @@ REQUEST_TIMEOUT_SECONDS: Final = 10
 LIST_PATH: Final = f"{VIEW_CALL_PATH_PREFIX}list"
 SESSION_PATH: Final = f"{VIEW_CALL_PATH_PREFIX}session"
 NEEDS_YOU_PATH: Final = f"{VIEW_CALL_PATH_PREFIX}needs_you"
-NEEDS_YOU_PERIOD_SECONDS: Final = 1.0
 SUBJECTS: Final = ("machines", "sessions")
 #: The number, among the load's sessions, of the one whose page is read.
 READ_SESSION: Final = 0
@@ -195,14 +195,13 @@ class PageReader:
 def fewest_reads(
     load_seconds: float,
     slowest_read_seconds: float,
-    period: float = READ_PERIOD_SECONDS,
     reads_per_cycle: int = READS_PER_CYCLE,
 ) -> int:
     """The fewest reads every reader together makes in ``load_seconds`` when no read is
     slower than ``slowest_read_seconds``. A cycle is every read, and lasts the read
     period or the reads themselves, whichever is longer, so the floor holds on a slow
     machine as long as each read keeps its bound."""
-    cycle = max(period, reads_per_cycle * slowest_read_seconds)
+    cycle = max(READ_PERIOD_SECONDS, reads_per_cycle * slowest_read_seconds)
     return PAGE_READERS * reads_per_cycle * int(load_seconds // cycle)
 
 
@@ -237,7 +236,6 @@ def reader_bodies(hub: FixtureHub, codes: list[str], stop_at: float) -> ReaderBo
     return ReaderBodies(
         pages=[repeat(page, page.read_all, READ_PERIOD_SECONDS) for page in readers],
         needs_you=[
-            repeat(page, page.read_needs_you, NEEDS_YOU_PERIOD_SECONDS)
-            for page in readers
+            repeat(page, page.read_needs_you, READ_PERIOD_SECONDS) for page in readers
         ],
     )
