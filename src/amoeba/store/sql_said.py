@@ -8,10 +8,12 @@ from __future__ import annotations
 
 from typing import Final
 
+from amoeba.store.vocabulary import SaidSource
+
 #: Select order: ``store.said._record`` reads these positionally.
 _COLUMNS: Final = (
     "id, session_id, entry_uuid, machine, project_id, directory, text, text_cut, "
-    "question, question_cut, written_at, expires_at"
+    "question, question_cut, written_at, expires_at, source"
 )
 _LIVE: Final = "expires_at > ?"
 _NEWEST_FIRST: Final = "ORDER BY id DESC LIMIT ?"
@@ -21,9 +23,18 @@ SELECT_NUMBER_OF_ENTRY: Final = (
     "SELECT id FROM said_records WHERE session_id = ? AND entry_uuid = ?"
 )
 INSERT_SAID: Final = (
-    "INSERT INTO said_records (session_id, entry_uuid, machine, project_id, "
+    "INSERT INTO said_records (source, session_id, entry_uuid, machine, project_id, "
     "directory, text, text_cut, question, question_cut, written_at, expires_at, "
-    "owner_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    f"owner_id) VALUES ('{SaidSource.SESSION.value}', "
+    "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+)
+#: Words typed on the page (386, D5): in no session, on no machine, in no project.
+#: Never cut, since the page's call refuses a longer text.
+#: Parameters: key, text, question, written at, expires at, owner.
+INSERT_PAGE_WORDS: Final = (
+    "INSERT INTO said_records (source, entry_uuid, text, text_cut, question, "
+    f"question_cut, written_at, expires_at, owner_id) VALUES ('{SaidSource.PAGE.value}'"
+    ", ?, ?, 0, ?, 0, ?, ?, ?)"
 )
 #: Parameter: the time.
 DELETE_EXPIRED_SAID: Final = "DELETE FROM said_records WHERE expires_at <= ?"

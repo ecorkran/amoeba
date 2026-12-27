@@ -9,6 +9,7 @@ from typing import Final
 
 from amoeba.answering.values import AnsweredBy
 from amoeba.store.sql_activity import Source
+from amoeba.store.sql_activity_columns import columns, end_of, start_of
 from amoeba.store.sql_activity_filters import (
     NOTE_MEMBER,
     NOTE_PROGRAM,
@@ -19,37 +20,14 @@ from amoeba.store.sql_activity_filters import (
     in_program,
     is_one_of,
 )
-from amoeba.store.sql_messages import TERMINAL
-from amoeba.store.vocabulary import ActivityEvent, MessageKind, QuestionState
-
-#: A line's text is cut to this (D5). One character more is read, which says whether
-#: there was more.
-LINE_TEXT_MAX_CHARS: Final = 300
-_READ_CHARS: Final = LINE_TEXT_MAX_CHARS + 1
-
-
-def _columns(  # noqa: PLR0913 - one for each column every source selects
-    *,
-    member: str = "NULL",
-    to_member: str = "NULL",
-    program: str = "NULL",
-    machine: str = "NULL",
-    session: str = "NULL",
-    text: str = "NULL",
-    about: str = "NULL",
-) -> str:
-    """The columns every source selects after its time and key."""
-    return ", ".join((member, to_member, program, machine, session, text, about))
-
-
-def _start_of(column: str) -> str:
-    return f"substr({column}, 1, {_READ_CHARS})"
-
-
-def _end_of(column: str) -> str:
-    """The agent's text before recorded words, whose question comes last."""
-    return f"substr({column}, -{_READ_CHARS})"
-
+from amoeba.store.sql_activity_messages import MESSAGE_ENDED, MESSAGE_SENT
+from amoeba.store.sql_messages import ENDED_MESSAGE
+from amoeba.store.vocabulary import (
+    ActivityEvent,
+    MessageKind,
+    QuestionState,
+    SaidSource,
+)
 
 _REQUEST_ROW: Final = f"r.kind = '{MessageKind.REQUEST.value}'"
 _NOTE_ROW: Final = f"r.kind = '{MessageKind.NOTE.value}'"
@@ -66,16 +44,16 @@ _QUESTION_OF_ANSWER: Final = (
     "CROSS JOIN questions AS asked "
     "ON asked.run_id = r.run_id AND asked.paused_at = r.paused_at"
 )
-_ANSWER_COLUMNS: Final = _columns(
+_ANSWER_COLUMNS: Final = columns(
     member="asked.member_id",
-    text=_start_of("r.answer"),
-    about=_start_of("asked.question"),
+    text=start_of("r.answer"),
+    about=start_of("asked.question"),
 )
 _ANSWER_FACTS: Final = (
-    f"r.retracted_at IS NOT NULL, {_start_of('r.retract_reason')}, r.resume_outcome, "
-    f"{_start_of('r.resume_detail')}"
+    f"r.retracted_at IS NOT NULL, {start_of('r.retract_reason')}, r.resume_outcome, "
+    f"{start_of('r.resume_detail')}"
 )
-_RELEASE_COLUMNS: Final = _columns(member="r.member_id", text=_start_of("r.changed"))
+_RELEASE_COLUMNS: Final = columns(member="r.member_id", text=start_of("r.changed"))
 
 #: The session whose newest kept report names the words' conversation. The record's own
 #: ``session_id`` is the client's conversation and never a session of Amoeba's.
@@ -102,10 +80,10 @@ SOURCES: Final[tuple[Source, ...]] = (
         keys=("r.message_id",),
         member_clause=is_one_of("r.from_member", "r.to_member"),
         program_clause=in_program("r.from_member", "r.to_member"),
-        columns=_columns(
+        columns=columns(
             member="r.from_member",
             to_member="r.to_member",
-            text=_start_of("r.subject"),
+            text=start_of("r.subject"),
         ),
         facts=_REQUEST_FACTS,
         condition=_REQUEST_ROW,
@@ -118,15 +96,16 @@ SOURCES: Final[tuple[Source, ...]] = (
         keys=("r.message_id",),
         member_clause=is_one_of("r.from_member", "r.to_member"),
         program_clause=in_program("r.from_member", "r.to_member"),
-        columns=_columns(
+        columns=columns(
             member="r.from_member",
             to_member="r.to_member",
-            text=_start_of("COALESCE(r.result, r.reason)"),
-            about=_start_of("r.subject"),
+            text=start_of("COALESCE(r.result, r.reason)"),
+            about=start_of("r.subject"),
         ),
         facts=_REQUEST_FACTS,
         # As the index spells it: SQLite uses a partial index for the same list only.
-        index_condition=f"r.state IN ({TERMINAL})",
+        index_condition=f"r.{ENDED_MESSAGE}",
+        condition=_REQUEST_ROW,
     ),
     Source(
         event=ActivityEvent.NOTE_SENT,
@@ -136,11 +115,11 @@ SOURCES: Final[tuple[Source, ...]] = (
         keys=("r.message_id",),
         member_clause=NOTE_MEMBER,
         program_clause=NOTE_PROGRAM,
-        columns=_columns(
+        columns=columns(
             member="r.from_member",
             to_member="r.to_member",
             program="r.to_program",
-            text=_start_of("r.subject"),
+            text=start_of("r.subject"),
         ),
         facts="NULL",
         condition=_NOTE_ROW,
@@ -153,7 +132,7 @@ SOURCES: Final[tuple[Source, ...]] = (
         keys=("r.run_id", "r.paused_at"),
         member_clause=is_one_of("r.member_id"),
         program_clause=in_program("r.member_id"),
-        columns=_columns(member="r.member_id", text=_start_of("r.question")),
+        columns=columns(member="r.member_id", text=start_of("r.question")),
         facts="r.state, r.waiting_reason",
         condition=f"NOT {_AMOEBA_ANSWERED}",
     ),
@@ -165,10 +144,10 @@ SOURCES: Final[tuple[Source, ...]] = (
         keys=("r.run_id", "r.paused_at"),
         member_clause=is_one_of("r.member_id"),
         program_clause=in_program("r.member_id"),
-        columns=_columns(
+        columns=columns(
             member="r.member_id",
-            text=_start_of("r.closed_detail"),
-            about=_start_of("r.question"),
+            text=start_of("r.closed_detail"),
+            about=start_of("r.question"),
         ),
         facts="r.state, r.closed_reason",
         index_condition=f"r.state = '{QuestionState.CLOSED.value}'",
@@ -209,10 +188,10 @@ SOURCES: Final[tuple[Source, ...]] = (
         keys=("r.id",),
         member_clause=STANDING_MEMBER,
         program_clause=STANDING_PROGRAM,
-        columns=_columns(
-            to_member="r.member_id", program="r.program_id", text=_start_of("r.text")
+        columns=columns(
+            to_member="r.member_id", program="r.program_id", text=start_of("r.text")
         ),
-        facts=f"r.withdrawn_at IS NOT NULL, {_start_of('r.withdraw_reason')}",
+        facts=f"r.withdrawn_at IS NOT NULL, {start_of('r.withdraw_reason')}",
     ),
     Source(
         event=ActivityEvent.RELEASE_REPORTED,
@@ -247,8 +226,8 @@ SOURCES: Final[tuple[Source, ...]] = (
         member_clause=is_one_of("r.member_id"),
         program_clause=in_program("r.member_id"),
         machine_clause=WAKE_MACHINE,
-        columns=_columns(member="r.member_id", machine="place.name"),
-        facts=f"r.outcome, r.deadline_at, r.exit_code, {_start_of('r.detail')}",
+        columns=columns(member="r.member_id", machine="place.name"),
+        facts=f"r.outcome, r.deadline_at, r.exit_code, {start_of('r.detail')}",
         joins="LEFT JOIN machines AS place ON place.machine_id = r.machine_id",
     ),
     Source(
@@ -260,11 +239,11 @@ SOURCES: Final[tuple[Source, ...]] = (
         member_clause=is_one_of("r.member_id"),
         program_clause=in_program("r.member_id"),
         machine_clause=is_one_of("r.machine"),
-        columns=_columns(
+        columns=columns(
             member="r.member_id",
             machine="r.machine",
             session="r.session_id",
-            text=_start_of("r.line"),
+            text=start_of("r.line"),
         ),
         facts="r.state",
     ),
@@ -277,16 +256,19 @@ SOURCES: Final[tuple[Source, ...]] = (
         member_clause=is_one_of("home.member_id"),
         program_clause=in_program("home.member_id"),
         machine_clause=is_one_of("r.machine"),
-        columns=_columns(
+        columns=columns(
             member="home.member_id",
             machine="r.machine",
             session=_SESSION_OF_WORDS,
-            text=_start_of("r.text"),
-            about=_end_of("r.question"),
+            text=start_of("r.text"),
+            about=end_of("r.question"),
         ),
         facts="NULL",
-        condition="r.expires_at > ?",
+        # Words typed on the page are a message's, which has its own lines (386, D7).
+        condition=f"r.source = '{SaidSource.SESSION.value}' AND r.expires_at > ?",
         condition_takes_now=True,
         joins=_HOME_OF_WORDS,
     ),
+    MESSAGE_SENT,
+    MESSAGE_ENDED,
 )

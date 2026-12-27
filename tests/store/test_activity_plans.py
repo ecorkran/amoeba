@@ -115,5 +115,17 @@ def test_a_missing_index_fails_the_read(
                 _plan(connection, statement)
 
 
+def test_a_messages_session_is_found_by_its_id(connection: sqlite3.Connection) -> None:
+    """Whether it is live is looked up for each line, never by reading the table."""
+    of_messages = [source for source in SOURCES if source.facts_take_heartbeat]
+    assert [source.event for source in of_messages] == [
+        ActivityEvent.MESSAGE_SENT,
+        ActivityEvent.MESSAGE_ENDED,
+    ]
+    for source in of_messages:
+        plan = _plan(connection, rows_statement(source, PositionForm.AFTER))
+        assert any(step.startswith("SEARCH sessions ") for step in plan), plan
+
+
 def test_every_event_has_one_source_in_the_events_order() -> None:
     assert [source.event for source in SOURCES] == list(ActivityEvent)

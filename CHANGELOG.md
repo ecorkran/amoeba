@@ -22,11 +22,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - "What Amoeba knows" on the page: every program with its members, what each depends on, and its checkouts on every machine, with the rules files Amoeba reads there, the branch and commit, and when the machine reported them. The standing answers and the machines stand below.
 - A member with no checkout, a rules file that cannot be found and a machine that is behind are each marked, with the reason.
 - `amoeba list rules`: the same rules files in a terminal. Each machine reports them beside its runs, by name, size and date, never their text.
+- Write to one agent from its session's page and read its answer there. Only that session is told and has the message in its `inbox`, and it answers with `reply`, action `answer`. The words are on record with a `said` number and the source `page`. No command and no tool writes to a session this way.
+- A message whose session ended before it answered is under "Needs you", with its text, until you send it to another session of that repo or drop it. Nothing is sent again by itself. An open message can be cancelled, and expires after `request_open_ttl_hours`.
+- `amoeba activity --kind message` lists these messages too, with how each ended, and `amoeba session` prints them.
 
 ### Changed
 
-- Migration 024 adds a table and a column for the rules reports and changes no record. The door version stays 9. Upgrade the hub first: an older hub refuses a newer machine's rules report and still takes its runs.
-- Migration 023 adds indexes to the store and changes no record. The door version stays 9. Upgrade the hub first: an older hub does not serve `activity`.
+- The door version is 10: upgrade the hub first, then each machine, and restart open agent sessions. No config key and no hook changes. Migration 025 rebuilds the tables of messages and recorded words, adds a column to deliveries, and keeps every row. An open message to a session that was not restarted comes to "Needs you".
+- Migration 024 adds a table and a column for the rules reports and changes no record. Upgrade the hub first: an older hub refuses a newer machine's rules report and still takes its runs.
+- Migration 023 adds indexes to the store and changes no record. Upgrade the hub first: an older hub does not serve `activity`.
 - The turn-end stand-in treats a standing answer as your word ahead of time: it can start the push, cleanup or next slice that answer covers, once its conditions are met. A release, a hold and anything the answer does not cover still come to you.
 
 ### Fixed

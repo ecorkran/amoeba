@@ -21,9 +21,9 @@ from amoeba.cli.join_command import JOIN_COMMAND, LEAVE_COMMAND
 from amoeba.cli.record_said_command import RECORD_SAID_COMMAND
 from amoeba.cli.report_turn_command import REPORT_TURN_COMMAND
 from amoeba.cli.stand_in_command import STAND_IN_COMMAND
-from amoeba.cli.view_command import VIEW_COMMAND
 from amoeba.config.home import StateLayout
 from amoeba.operations.resume_run import RESUME_RUN_COMMAND
+from amoeba.operations.shown_commands import VIEW_COMMAND
 from amoeba.operations.wake_run import WAKE_RUN_COMMAND, run_wake
 from amoeba.operations.work_start import REPORT_MACHINE_COMMAND
 from amoeba.store.vocabulary import WakeOutcome

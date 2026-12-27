@@ -21,11 +21,12 @@ from amoeba.mcp.detached import (
     StartedCall,
 )
 from amoeba.mcp.in_process import CallTimedOut
-from amoeba.mcp.tools import ToolSpec
+from amoeba.mcp.tools import TOOLS, RunMode, ToolSpec
 from amoeba.operations.errors import ContextForgeError
 from amoeba.operations.names import OperationName
 from amoeba.store.errors import StoreBusyError
 from amoeba.upstream.squadron.errors import SquadronError
+from amoeba.wire.protocol import is_session_id
 from amoeba.wiring import DeadlineError
 from mcp_server.presence_rig import idle_presence
 
@@ -61,13 +62,20 @@ class _InProcess:
         self, *, result: dict[str, object] | None = None, error: Exception | None = None
     ) -> None:
         self.calls: list[tuple[OperationName, object, Path | None]] = []
+        self.sessions: list[str | None] = []
         self._result = result
         self._error = error
 
     async def __call__(
-        self, spec: ToolSpec, document: object, directory: Path | None
+        self,
+        spec: ToolSpec,
+        document: object,
+        directory: Path | None,
+        *,
+        session_id: str | None = None,
     ) -> dict[str, object]:
         self.calls.append((spec.name, document, directory))
+        self.sessions.append(session_id)
         if self._error is not None:
             raise self._error
         assert self._result is not None
@@ -236,3 +244,37 @@ def test_an_in_process_tool_reaches_only_the_in_process_runner(
         (OperationName.ANSWER, {"run_id": "r", "text": "yes"}, None)
     ]
     assert detached.calls == []
+
+
+@pytest.mark.parametrize(
+    "name",
+    [tool.name for tool in TOOLS if tool.mode is RunMode.IN_PROCESS],
+    ids=lambda name: name.value,
+)
+def test_only_inbox_and_reply_are_told_which_session_is_calling(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, name: OperationName
+) -> None:
+    in_process = _InProcess(result=REJECTED_STYLE_RESULT)
+    monkeypatch.setattr(server, "run_in_process", in_process)
+    (spec,) = (tool for tool in TOOLS if tool.name is name)
+    arguments = {"directory": str(tmp_path)} if spec.takes_directory else {}
+
+    async def run() -> str:
+        presence = idle_presence()
+        result = await server.call_tool(name.value, arguments, presence)
+        assert result.is_error is False, result
+        return presence.state.session_id
+
+    session_id = anyio.run(run)
+
+    told = name in {OperationName.INBOX, OperationName.REPLY}
+    assert in_process.sessions == [session_id if told else None]
+    assert is_session_id(session_id)
+
+
+@pytest.mark.parametrize("name", ["inbox", "reply"])
+def test_no_argument_of_the_two_tools_names_a_session(name: str) -> None:
+    """386 D3: the server says which session it is, and an agent cannot."""
+    (tool,) = (tool for tool in server.published_tools() if tool.name == name)
+
+    assert not [key for key in tool.input_schema["properties"] if "session" in key]

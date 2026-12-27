@@ -25,6 +25,7 @@ from amoeba.store.adoption import (
     INSERT_ADOPTION,
     INSERT_HUB_MACHINE,
     RENAME_LOCAL_MACHINE,
+    RENAME_MESSAGE_MACHINE,
     RENAME_SAID_MACHINE,
     HubMachine,
     non_empty,
@@ -38,6 +39,7 @@ from amoeba.store.relocate import open_read_only
 from amoeba.store.row_values import encode_timestamp
 from amoeba.store.set_aside import clear_loading_mark
 from amoeba.store.store import BUSY_TIMEOUT_SECONDS, Store, Transaction
+from amoeba.store.user_message_ends import close_undelivered
 from amoeba.store.vocabulary import ClosedMarkReason
 from amoeba.wire.protocol import (
     ADOPT_COUNTS_KEY,
@@ -111,7 +113,7 @@ def _prepare(
     machines: list[HubMachine],
     *,
     sha256: str,
-    loaded_at: str,
+    now: datetime,
     counts: dict[str, int],
 ) -> None:
     """Step 4, in the caller's transaction on the upload file."""
@@ -123,6 +125,8 @@ def _prepare(
         )
     for statement in DELETE_COPY_RUNTIME:
         upload.execute(statement)
+    # The laptop's sessions are not carried, so none of them will read a message.
+    close_undelivered(upload, now)
     renamed = upload.execute(
         RENAME_LOCAL_MACHINE,
         (calling.name, *calling.values, LOCAL_MACHINE_NAME),
@@ -132,14 +136,15 @@ def _prepare(
             RefusalCode.COPY_DAMAGED,
             f"the copy holds no machine named {LOCAL_MACHINE_NAME}",
         )
-    # A record holds the machine's name, so the rename reaches it too.
-    upload.execute(RENAME_SAID_MACHINE, (calling.name, LOCAL_MACHINE_NAME))
+    # These hold the machine's name, so the rename reaches them too.
+    for rename in (RENAME_SAID_MACHINE, RENAME_MESSAGE_MACHINE):
+        upload.execute(rename, (calling.name, LOCAL_MACHINE_NAME))
     for other in machines:
         if other.name != calling.name:
             upload.execute(
                 INSERT_HUB_MACHINE, (other.name, int(owners[0][0]), *other.values)
             )
-    upload.execute(INSERT_ADOPTION, (sha256, loaded_at, json.dumps(counts)))
+    upload.execute(INSERT_ADOPTION, (sha256, encode_timestamp(now), json.dumps(counts)))
 
 
 def _differences(held: dict[str, int], given: dict[str, int]) -> str:
@@ -156,7 +161,7 @@ def _prepare_upload(
     machines: list[HubMachine],
     *,
     sha256: str,
-    loaded_at: str,
+    now: datetime,
     counts: dict[str, int],
 ) -> None:
     """Steps 4 and 5 on the upload file; a copy that is not a store, or whose counts
@@ -172,7 +177,7 @@ def _prepare_upload(
                 calling,
                 machines,
                 sha256=sha256,
-                loaded_at=loaded_at,
+                now=now,
                 counts=counts,
             )
             held = record_counts(upload)
@@ -242,7 +247,7 @@ def load(
             calling,
             machines,
             sha256=sha256,
-            loaded_at=encode_timestamp(clock()),
+            now=clock(),
             counts=counts,
         )
         if hooks.before_copy is not None:

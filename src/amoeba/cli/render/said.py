@@ -1,7 +1,7 @@
 """The text of ``said`` (slice 271, D4): one record in full, or a list of records.
 
 The question is always labeled as the agent's: only the words under "The user said"
-are the user's.
+are the user's. Control characters are written out.
 """
 
 from __future__ import annotations
@@ -9,6 +9,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Final
 
+from amoeba.cli.render.printable import printable_model
 from amoeba.cli.render.simple import rejected_text
 from amoeba.cli.render.style import PLAIN, Painter
 from amoeba.cli.render.table import EMPTY_MARK, table
@@ -20,18 +21,23 @@ from amoeba.operations.said_models import (
     SaidRecordView,
     SaidResult,
 )
+from amoeba.store.vocabulary import SaidSource
 
 #: How much of a session id a list row shows.
 SESSION_SHOWN_CHARS: Final = 8
 NOTHING_SAID_BEFORE: Final = (
     "The agent had said: (nothing; this was the first message of the session)"
 )
+#: Where the words of a page's record were typed, and one that answers nothing (386).
+TYPED_ON_THE_PAGE: Final = "typed on Amoeba's page"
+NO_QUESTION: Final = "It answers no question of an agent's."
 EXPIRED_REASON: Final = "records are deleted when their keep time ends"
 NO_RECORDS: Final = "no records"
 _GAP: Final = "   "
 
 
 def render_said(result: SaidResult, *, paint: Painter = PLAIN) -> str:
+    result = printable_model(result)
     match result.outcome:
         case SaidOutcome.SHOWN:
             if result.record is None:
@@ -56,18 +62,8 @@ def _when(written_at: datetime) -> str:
 
 def record_text_lines(record: SaidRecordView) -> list[str]:
     """One record in full; ``activity`` shows it so too."""
-    head = _GAP.join(
-        (
-            f"said {record.id}",
-            f"{_when(record.written_at)} UTC",
-            record.machine,
-            record.project_id or EMPTY_MARK,
-            record.directory,
-        )
-    )
     return [
-        head,
-        f"session  {record.session_id}",
+        *_origin(record),
         "",
         *_question(record),
         "",
@@ -76,9 +72,22 @@ def record_text_lines(record: SaidRecordView) -> list[str]:
     ]
 
 
+def _origin(record: SaidRecordView) -> list[str]:
+    """The record's number, when, and where the words were given."""
+    head = (f"said {record.id}", f"{_when(record.written_at)} UTC")
+    if record.source is SaidSource.PAGE:
+        return [_GAP.join((*head, TYPED_ON_THE_PAGE))]
+    place = (record.machine, record.project_id, record.directory)
+    return [
+        _GAP.join((*head, *(part or EMPTY_MARK for part in place))),
+        f"session  {record.session_id}",
+    ]
+
+
 def _question(record: SaidRecordView) -> list[str]:
     if record.question is None:
-        return [NOTHING_SAID_BEFORE]
+        on_page = record.source is SaidSource.PAGE
+        return [NO_QUESTION if on_page else NOTHING_SAID_BEFORE]
     if not record.question_cut:
         return ["The agent had said or asked:", *wrapped(record.question)]
     label = (
@@ -101,7 +110,7 @@ def _list(records: tuple[SaidRecordView, ...], paint: Painter) -> list[str]:
         (
             str(record.id),
             _when(record.written_at),
-            record.session_id[:SESSION_SHOWN_CHARS],
+            (record.session_id or EMPTY_MARK)[:SESSION_SHOWN_CHARS],
             record.text,
         )
         for record in records

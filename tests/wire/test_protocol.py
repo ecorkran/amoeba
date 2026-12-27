@@ -7,16 +7,20 @@ import pytest
 from amoeba.operations.here_document import HERE_KEY
 from amoeba.operations.names import OperationName
 from amoeba.operations.runs_document import RUNS_KEY
+from amoeba.operations.served_types import LOGS_DIR_KEY, SESSION_KEY, VIA_KEY
 from amoeba.operations.steps.models import STEP_MODELS
 from amoeba.wire.protocol import (
     HELLO_CALL,
     HERE_BODY_KEY,
+    LOGS_DIR_BODY_KEY,
     REFUSAL_STATUS,
     RUNS_BODY_KEY,
     SERVED_OPERATIONS,
+    SESSION_BODY_KEY,
     STEP_ADVICE,
     STEP_CALLS,
     UNKNOWN_ADVICE,
+    VIA_BODY_KEY,
     WRITING_CALLS,
     WRITING_STEPS,
     DoneReply,
@@ -74,6 +78,9 @@ def test_the_body_keys_are_the_ones_the_hub_part_reads() -> None:
     """``wire`` imports nothing from ``operations``, so each key is defined twice."""
     assert HERE_BODY_KEY == HERE_KEY
     assert RUNS_BODY_KEY == RUNS_KEY
+    assert VIA_BODY_KEY == VIA_KEY
+    assert LOGS_DIR_BODY_KEY == LOGS_DIR_KEY
+    assert SESSION_BODY_KEY == SESSION_KEY
 
 
 def test_every_refusal_code_has_a_status() -> None:

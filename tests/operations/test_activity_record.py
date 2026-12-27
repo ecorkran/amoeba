@@ -16,6 +16,7 @@ from store.activity_rows import (
     dismiss,
     key_of,
     say,
+    say_on_the_page,
 )
 from store.activity_support import seed_every_event
 from store.activity_world import (
@@ -27,6 +28,7 @@ from store.activity_world import (
     TWO,
     at,
 )
+from store.user_message_support import STALE_SECONDS
 
 from amoeba.operations.activity_models import (
     VIEW_OF_KIND,
@@ -38,22 +40,26 @@ from amoeba.operations.activity_models import (
 from amoeba.operations.decisions import decisions
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
 from amoeba.operations.said_models import SAID_NOTICE, AttachedState
+from amoeba.operations.user_message_models import user_message_view
 from amoeba.store.message_sweep import sweep
 from amoeba.store.messages import insert_request
 from amoeba.store.notes import NewNote, insert_note
 from amoeba.store.releases import delete_release
 from amoeba.store.store import Store
+from amoeba.store.user_messages import user_message
 from amoeba.store.vocabulary import (
     ActivityEvent,
     ActivityKind,
     QuestionState,
     RequestState,
+    UserMessageState,
     WakeOutcome,
 )
 from operations.activity_rig import (
     ask_activity,
     assert_rejected,
     empty_store,
+    ids,
     listed,
     the_line,
     world_store,
@@ -223,6 +229,55 @@ def test_a_message_that_names_expired_words_says_so(world: Store) -> None:
     assert ask_activity(world, record="request:ask-1").notice == QUOTED_DATA_NOTICE
 
 
+def test_words_of_the_page_are_no_line_and_still_open_as_a_record(world: Store) -> None:
+    with world.write() as transaction:
+        mine = say(transaction, "entry-1", at(0))
+        number = say_on_the_page(transaction, "key-1", at(1))
+
+    record = _shown(world, f"said:{number}")
+
+    assert ids(listed(world)) == [str(mine)]
+    assert record.said is not None
+    assert (record.said.text, record.said.question) == ("Friday", "now or Friday?")
+    assert (record.machine, record.session, record.member) == (None, None, None)
+    assert record.said.machine is None
+
+
+def test_a_message_in_every_state_is_shown_as_every_reader_shows_it(
+    seeded: Store,
+) -> None:
+    messages = {
+        each.id: each
+        for each in listed(seeded, kind="message").lines
+        if each.event is ActivityEvent.MESSAGE_SENT
+    }
+    states: set[UserMessageState] = set()
+    for record_id, line in messages.items():
+        result = ask_activity(seeded, record=f"message:{record_id}")
+        assert result.record is not None and result.record.message is not None
+        view = result.record.message
+        with seeded.read() as transaction:
+            stored = user_message(transaction, record_id, READ_AT, STALE_SECONDS)
+            assert stored is not None
+            assert view == user_message_view(transaction, stored, READ_AT)
+        assert (view.state.value, view.text, view.question) == (
+            line.state,
+            line.text,
+            line.about,
+        )
+        assert result.notice == f"{QUOTED_DATA_NOTICE}\n\n{SAID_NOTICE}"
+        states.add(view.state)
+    assert states == set(UserMessageState)
+
+
+def test_the_words_of_a_message_are_not_listed_as_said_too(seeded: Store) -> None:
+    said = {f"user:{line.id}" for line in listed(seeded, kind="said").lines}
+    messages = set(ids(listed(seeded, kind="message")))
+
+    assert said and messages
+    assert not said & messages
+
+
 def test_words_past_their_time_are_no_longer_kept(seeded: Store) -> None:
     late = SAID_EXPIRES + timedelta(seconds=1)
 
@@ -235,7 +290,7 @@ def test_words_past_their_time_are_no_longer_kept(seeded: Store) -> None:
 def test_what_was_withdrawn_or_pruned_is_no_longer_kept(seeded: Store) -> None:
     with seeded.write() as transaction:
         assert delete_release(transaction, GONE, commit_of(1))
-        sweep(transaction, READ_AT + timedelta(days=60), 30)
+        sweep(transaction, READ_AT + timedelta(days=60), 30, STALE_SECONDS)
 
     for record in ("release:1", "request:ask-1", "note:note-1", "wake:wake-1"):
         assert_rejected(
@@ -252,6 +307,10 @@ def test_what_was_withdrawn_or_pruned_is_no_longer_kept(seeded: Store) -> None:
         "request:note-1",
         "pm_answer:1",
         "amoeba_answer:2",
+        "message:ask-1",
+        "message:user:999",
+        "request:user:5",
+        "note:user:5",
         "request:never",
         "question:run-9@2026-12-20T10:00:00+00:00",
         "wake:never",
@@ -272,7 +331,7 @@ def test_a_record_of_another_kind_or_never_given(seeded: Store, record: str) -> 
     ("document", "said"),
     [
         ({"record": "ask-1"}, "<kind>:<id>"),
-        ({"record": "message:ask-1"}, "not a kind"),
+        ({"record": "mail:ask-1"}, "not a kind"),
         ({"record": "said:one"}, "a number"),
         ({"record": 1}, "record"),
         ({"record": "request:ask-1", "kind": "request"}, "with kind"),

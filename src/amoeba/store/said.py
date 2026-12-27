@@ -1,4 +1,5 @@
-"""The record of the user's words: what a user typed or chose in a session (271, D5).
+"""The record of the user's words: what a user typed or chose in a session (271, D5) or
+on Amoeba's page (386, D5).
 
 A record is written once and never changed. It ends by expiry: ``delete_expired_said``
 removes it, and every read here treats a row past its time as not there.
@@ -19,6 +20,7 @@ from amoeba.store.row_values import (
     optional_text,
     text,
 )
+from amoeba.store.vocabulary import SaidSource
 
 if TYPE_CHECKING:
     from amoeba.store.store import Transaction
@@ -45,18 +47,22 @@ class SaidRecord:
     """A stored record: every column but the owner."""
 
     id: int
-    session_id: str
+    #: The conversation, the machine and the directory: ``None`` for words typed on
+    #: the page, which were typed in none.
+    session_id: str | None
+    #: The transcript entry's, or the page's key for the words typed there.
     entry_uuid: str
     #: The machine's name when written; not a reference.
-    machine: str
+    machine: str | None
     project_id: str | None
-    directory: str
+    directory: str | None
     text: str
     text_cut: bool
     question: str | None
     question_cut: bool
     written_at: datetime
     expires_at: datetime
+    source: SaidSource
 
 
 def record_said(
@@ -69,8 +75,8 @@ def record_said(
     ).fetchone()
     if found is not None:
         return integer(found[0], "said_records.id")
-    # Asked for first, so a store with no acting machine names this table.
-    owner_id = transaction.acting("said_records").owner_id
+    # Asked for first, so a store with no caller names this table.
+    owner_id = transaction.owner_for("said_records")
     cursor = transaction.execute(
         sql_said.INSERT_SAID,
         (
@@ -86,6 +92,31 @@ def record_said(
             encode_timestamp(now),
             encode_timestamp(expires_at),
             owner_id,
+        ),
+    )
+    return integer(cursor.lastrowid, "said_records.id")
+
+
+def record_page_words(  # noqa: PLR0913 - one for each column the page's words have
+    transaction: Transaction,
+    text: str,
+    question: str | None,
+    key: str,
+    *,
+    now: datetime,
+    expires_at: datetime,
+) -> int:
+    """The number of a new record of words typed on the page (386, D5). ``key`` is the
+    page's, and proves which record a message names, as an entry's ``uuid`` does."""
+    cursor = transaction.execute(
+        sql_said.INSERT_PAGE_WORDS,
+        (
+            key,
+            text,
+            question,
+            encode_timestamp(now),
+            encode_timestamp(expires_at),
+            transaction.owner_for("said_records"),
         ),
     )
     return integer(cursor.lastrowid, "said_records.id")
@@ -152,15 +183,16 @@ def highest_said_number(transaction: Transaction) -> int:
 def _record(row: tuple[object, ...]) -> SaidRecord:
     return SaidRecord(
         id=integer(row[0], "said_records.id"),
-        session_id=text(row[1], "said_records.session_id"),
+        session_id=optional_text(row[1], "said_records.session_id"),
         entry_uuid=text(row[2], "said_records.entry_uuid"),
-        machine=text(row[3], "said_records.machine"),
+        machine=optional_text(row[3], "said_records.machine"),
         project_id=optional_text(row[4], "said_records.project_id"),
-        directory=text(row[5], "said_records.directory"),
+        directory=optional_text(row[5], "said_records.directory"),
         text=text(row[6], "said_records.text"),
         text_cut=bool(integer(row[7], "said_records.text_cut")),
         question=optional_text(row[8], "said_records.question"),
         question_cut=bool(integer(row[9], "said_records.question_cut")),
         written_at=decode_timestamp(row[10], "said_records.written_at"),
         expires_at=decode_timestamp(row[11], "said_records.expires_at"),
+        source=SaidSource(text(row[12], "said_records.source")),
     )

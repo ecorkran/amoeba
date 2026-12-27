@@ -136,7 +136,7 @@ def _replaced(monkeypatch: pytest.MonkeyPatch, name: OperationName) -> object:
 def _reply_result() -> ReplyResult:
     return ReplyResult(
         outcome=ReplyOutcome.APPLIED, notice="n", rejection=None, request=None,
-        problems=(),
+        user_message=None, problems=(),
     )  # fmt: skip
 
 

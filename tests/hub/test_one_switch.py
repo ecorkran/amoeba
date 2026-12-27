@@ -74,9 +74,9 @@ def test_invoke_goes_the_way_the_machine_is_on_each_call(
         went.append(Way.DOOR)
         return real_call(*args, **kwargs)
 
-    def on_the_local_store(*args: Any) -> Any:
+    def on_the_local_store(*args: Any, **kwargs: Any) -> Any:
         went.append(Way.LOCAL)
-        return real_place(*args)
+        return real_place(*args, **kwargs)
 
     monkeypatch.setattr(wiring_door, "call", through_the_door)
     monkeypatch.setattr(wiring, "place_served", on_the_local_store)

@@ -19,12 +19,22 @@ from amoeba.operations.activity_models import ActivityOutcome, ActivityRejection
 from amoeba.operations.answer import AnswerOutcome
 from amoeba.operations.dismiss import DismissOutcome
 from amoeba.operations.mark_read import MarkReadOutcome
+from amoeba.operations.message_models import MAX_BODY_LENGTH
 from amoeba.operations.needs_you_models import (
     NeedsYouKind,
     NeedsYouOutcome,
     WaitingWorkKind,
 )
-from amoeba.operations.session_models import SessionOutcome, SessionRejection
+from amoeba.operations.session_models import (
+    SessionOutcome,
+    SessionRejection,
+    Writing,
+)
+from amoeba.operations.user_message_models import (
+    CancelMessageOutcome,
+    WriteToSessionOutcome,
+    WriteToSessionRejection,
+)
 from amoeba.store.vocabulary import (
     KIND_OF_EVENT,
     ActivityEvent,
@@ -33,7 +43,9 @@ from amoeba.store.vocabulary import (
     QuestionState,
     ReportSource,
     ResumeOutcome,
+    SaidSource,
     SessionState,
+    UserMessageState,
 )
 
 PAGE_SOURCE = Path(__file__).parent.parent / "page" / "src"
@@ -61,6 +73,7 @@ def _page_enum(name: str) -> dict[str, str]:
     [
         SessionState,
         ReportSource,
+        SaidSource,
         SessionOutcome,
         QuestionState,
         AnsweredBy,
@@ -74,6 +87,10 @@ def _page_enum(name: str) -> dict[str, str]:
         ActivityKind,
         ActivityEvent,
         MarkReadOutcome,
+        UserMessageState,
+        Writing,
+        WriteToSessionOutcome,
+        CancelMessageOutcome,
     ],
 )
 def test_the_page_has_every_value_the_hub_sends(enum: type[StrEnum]) -> None:
@@ -86,6 +103,7 @@ def test_the_page_has_every_value_the_hub_sends(enum: type[StrEnum]) -> None:
         ("NO_SUCH_SESSION", SessionRejection.NO_SUCH_SESSION),
         ("NO_SUCH_RECORD", ActivityRejection.NO_SUCH_RECORD),
         ("DISMISSED", ClosedReason.DISMISSED),
+        ("MALFORMED", WriteToSessionRejection.MALFORMED),
     ],
 )
 def test_the_page_has_the_values_it_tells_apart(name: str, value: StrEnum) -> None:
@@ -93,6 +111,13 @@ def test_the_page_has_the_values_it_tells_apart(name: str, value: StrEnum) -> No
     found = re.search(rf'\bconst {name}\s*=\s*"([^"]*)"', source)
     assert found is not None
     assert found.group(1) == value.value
+
+
+def test_the_page_counts_to_the_hubs_limit_of_a_text() -> None:
+    source = CONSTANTS.read_text(encoding="utf-8")
+    found = re.search(r"\bconst MESSAGE_MAX_CHARS\s*=\s*(\d+);", source)
+    assert found is not None
+    assert int(found.group(1)) == MAX_BODY_LENGTH
 
 
 def test_the_page_says_each_event_and_whose_its_texts_are_as_the_cli_does() -> None:

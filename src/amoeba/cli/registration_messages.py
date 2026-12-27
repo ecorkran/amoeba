@@ -103,9 +103,16 @@ def register_messages(commands: Any, json_parent: argparse.ArgumentParser) -> No
         "action",
         choices=actions,
         metavar="action",
-        help=f"what to do with it: one of {', '.join(actions)}",
+        help=(
+            f"what to do with it: one of {', '.join(actions)}; answer is for a "
+            "message of the user's (user:<number>), which only the session it was "
+            "written to can answer, with its MCP reply tool"
+        ),
     )
-    reply.add_argument("--text", help="the reason (decline) or the result (done)")
+    reply.add_argument(
+        "--text",
+        help="the reason (decline), the result (done) or the answer (answer)",
+    )
     reply.add_argument("--commit", help="done: the full hash of the commit")
     reply.add_argument("--version", help="done: the release tag")
     _add_member(reply)

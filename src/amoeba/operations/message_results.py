@@ -21,6 +21,7 @@ from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
 from amoeba.operations.reject_codes import RejectCode
 from amoeba.operations.said_models import AttachedSaid
 from amoeba.operations.set_up_models import FrozenModel
+from amoeba.operations.user_message_models import UserMessageView
 from amoeba.store.messages import effective_state
 from amoeba.store.models import Delivery, Message
 from amoeba.store.vocabulary import DeliveryEvent, MessageKind, RequestState
@@ -224,6 +225,11 @@ class InboxResult(FrozenModel):
     requests: tuple[RequestView, ...]
     #: The notes the member has a delivery for (243 D4); empty when none.
     notes: tuple[NoteView, ...]
+    #: What the user wrote to the calling session on Amoeba's page (386 D5), oldest
+    #: first; empty for a command, which has no session.
+    user_messages: tuple[UserMessageView, ...]
+    #: What ``user_messages`` are, which ``notice`` is not about; null with none.
+    user_notice: str | None
     deliveries: tuple[DeliveryView, ...]
     problems: tuple[str, ...]
 
@@ -240,6 +246,8 @@ class InboxResult(FrozenModel):
             as_of_seq=None,
             requests=(),
             notes=(),
+            user_messages=(),
+            user_notice=None,
             deliveries=(),
             problems=problems,
         )
@@ -251,8 +259,10 @@ class ReplyResult(FrozenModel):
     outcome: ReplyOutcome
     notice: str
     rejection: RejectCode | None
-    #: The request after the call; null on rejection.
+    #: The request after the call; null on rejection and for a message of the user's.
     request: RequestView | None
+    #: The message of the user's after its answer; null on rejection and for a request.
+    user_message: UserMessageView | None
     problems: tuple[str, ...]
 
     @classmethod
@@ -262,6 +272,7 @@ class ReplyResult(FrozenModel):
             notice=QUOTED_DATA_NOTICE,
             rejection=code,
             request=None,
+            user_message=None,
             problems=problems,
         )
 

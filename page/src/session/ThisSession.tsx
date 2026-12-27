@@ -5,6 +5,8 @@ import { ListRow } from "../look/ListRow";
 import { Moment } from "../look/Moment";
 import { Section } from "../look/Section";
 import { StateMarker } from "../look/StateMarker";
+import { MessageRow } from "../message/MessageRow";
+import { WriteToSession } from "../message/WriteToSession";
 import { OlderNotShown } from "./OlderNotShown";
 import { WordRow } from "./WordRow";
 
@@ -59,7 +61,7 @@ function NoWords({ view }: { view: PartProps["view"] }): React.JSX.Element {
 function Words({ view, hubNow }: PartProps): React.JSX.Element {
   return (
     <Section title="Your words" level={3}>
-      {view.said_notice === null ? null : <p className="text-muted m-0 text-sm">{view.said_notice}</p>}
+      {view.said_notice === null || view.words.length === 0 ? null : <p className="text-muted m-0 text-sm">{view.said_notice}</p>}
       {view.words.length === 0 ? (
         <NoWords view={view} />
       ) : (
@@ -74,10 +76,30 @@ function Words({ view, hubNow }: PartProps): React.JSX.Element {
   );
 }
 
-/** What is the session's own: its reports, and the user's words from it. */
+/** What the user wrote to the session on this page, with the answers. */
+function Messages({ view, hubNow }: PartProps): React.JSX.Element {
+  return (
+    <Section title="Your messages" level={3}>
+      {view.messages.length === 0 ? (
+        <p className="text-muted m-0">You have written nothing to this session.</p>
+      ) : (
+        <ul className="m-0 flex list-none flex-col p-0">
+          {view.messages.map((message) => (
+            <MessageRow key={message.id} message={message} hubNow={hubNow} />
+          ))}
+        </ul>
+      )}
+      <OlderNotShown more={view.messages_more} />
+    </Section>
+  );
+}
+
+/** What is the session's own: what the user writes to it, its reports, and their words from it. */
 export function ThisSession(props: PartProps): React.JSX.Element {
   return (
     <Section title="This session">
+      <WriteToSession view={props.view} />
+      <Messages {...props} />
       <Reports {...props} />
       <Words {...props} />
     </Section>

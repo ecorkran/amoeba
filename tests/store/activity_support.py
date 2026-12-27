@@ -8,8 +8,6 @@ code under test.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
-from datetime import datetime
 from functools import partial
 from typing import Final
 
@@ -21,10 +19,9 @@ from amoeba.store.activity import (
     read_activity,
 )
 from amoeba.store.activity_lines import ActivityLine
-from amoeba.store.activity_position import ActivityKey, ActivityPosition
+from amoeba.store.activity_position import ActivityPosition
 from amoeba.store.answers import record_resume
 from amoeba.store.releases import add_version
-from amoeba.store.row_values import encode_timestamp
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import (
     KIND_OF_EVENT,
@@ -34,6 +31,8 @@ from amoeba.store.vocabulary import (
     WakeOutcome,
 )
 from amoeba.store.wakes import finish_wake
+from store.activity_expected import ExpectedLine, Identity, line
+from store.activity_messages import seed_messages
 from store.activity_rows import (
     WakeTimes,
     amoeba_answers,
@@ -70,49 +69,11 @@ from store.activity_world import (
     remove_old_machine,
     write_on,
 )
+from store.user_message_support import STALE_SECONDS
 
 EVERYONE: Final = frozenset(PROGRAMS_OF)
 BOTH_PROGRAMS: Final = frozenset({ALPHA, BETA})
 NOBODY: Final[frozenset[str]] = frozenset()
-
-
-#: What tells two lines apart: the event, its record and its time.
-type Identity = tuple[ActivityEvent, ActivityKey, str]
-
-
-@dataclass(frozen=True)
-class ExpectedLine:
-    """One line the list should give, and every filter value that should keep it."""
-
-    event: ActivityEvent
-    key: ActivityKey
-    #: The time as the store writes it.
-    at: str
-    members: frozenset[str]
-    programs: frozenset[str]
-    machine: str | None = None
-
-    @property
-    def identity(self) -> Identity:
-        return (self.event, self.key, self.at)
-
-
-def line(
-    event: ActivityEvent,
-    key: ActivityKey,
-    moment: datetime,
-    members: Iterable[str],
-    programs: Iterable[str],
-    machine: str | None = None,
-) -> ExpectedLine:
-    return ExpectedLine(
-        event,
-        key,
-        encode_timestamp(moment),
-        frozenset(members),
-        frozenset(programs),
-        machine,
-    )
 
 
 def in_order(lines: Iterable[ExpectedLine]) -> list[ExpectedLine]:
@@ -191,9 +152,11 @@ def seed_every_event(store: Store) -> list[ExpectedLine]:
         old_report = report_session(transaction, "s-2", HEIR, at(19))
         said_on_old = say(transaction, "entry-4", at(24))
     remove_old_machine(store, at(25))
+    of_messages = seed_messages(store)
 
     event = ActivityEvent
     return [
+        *of_messages,
         line(event.USER_SAID, said_on_old, at(24), NOBODY, NOBODY, OLD),
         line(event.USER_SAID, said_there, at(23), [TWO], [BETA], DESKTOP),
         line(event.USER_SAID, said_nowhere, at(22), NOBODY, NOBODY, LOCAL),
@@ -241,6 +204,7 @@ def read_page(
         return read_activity(
             transaction,
             now=READ_AT,
+            stale_seconds=STALE_SECONDS,
             narrowed=narrowed,
             before=before,
             page_size=page_size,

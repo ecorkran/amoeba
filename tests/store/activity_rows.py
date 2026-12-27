@@ -24,7 +24,7 @@ from amoeba.store.question_closing import dismiss_question
 from amoeba.store.questions import get_question, insert_question
 from amoeba.store.releases import insert_release, release_for_commit
 from amoeba.store.row_values import encode_timestamp
-from amoeba.store.said import NewSaid, record_said
+from amoeba.store.said import NewSaid, record_page_words, record_said
 from amoeba.store.session_reports import add_report
 from amoeba.store.standing import give_standing
 from amoeba.store.store import Transaction
@@ -278,4 +278,18 @@ def say(
         ),
         now=now,
         expires_at=expires_at,
+    )
+
+
+def say_on_the_page(
+    transaction: Transaction,
+    key: str,
+    now: datetime,
+    *,
+    words: str = "Friday",
+    question: str | None = "now or Friday?",
+) -> int:
+    """The PM's words, typed on Amoeba's page; the record's number."""
+    return record_page_words(
+        transaction, words, question, key, now=now, expires_at=SAID_EXPIRES
     )

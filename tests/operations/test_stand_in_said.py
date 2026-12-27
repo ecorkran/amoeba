@@ -20,6 +20,7 @@ from amoeba.operations.stand_in_said import (
     numbers_beside,
     said_quote,
 )
+from amoeba.store.vocabulary import SaidSource
 
 WRITTEN = datetime(2026, 12, 14, 13, 55, tzinfo=UTC)
 
@@ -34,6 +35,7 @@ def _record(
 ) -> SaidRecordView:
     return SaidRecordView(
         id=number,
+        source=SaidSource.SESSION,
         session_id="s1",
         entry_uuid=entry,
         machine="alpha",
@@ -125,3 +127,15 @@ def test_a_cut_record_says_so() -> None:
 
     assert 'quoted as recorded, cut at 4,000 characters: "merge it now"' in quote
     assert "in full" not in quote
+
+
+def test_the_quote_of_words_typed_on_the_page_names_no_machine() -> None:
+    nowhere = {"session_id": None, "machine": None, "directory": None}
+    record = _record(412, "u1").model_copy(
+        update={"source": SaidSource.PAGE, "project_id": None, **nowhere}
+    )
+
+    quote = said_quote(record)
+
+    assert " UTC on Amoeba's page, quoted in full: " in quote
+    assert "None" not in quote

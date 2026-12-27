@@ -75,8 +75,8 @@ class TickEntry(StepModel):
     seq: int
     event: DeliveryEvent
     kind: MessageKind
-    #: A member id.
-    counterparty: str
+    #: A member id; null for a message of the user's, which no member sent (386 D2).
+    counterparty: str | None
 
 
 class SessionTickReply(StepModel):

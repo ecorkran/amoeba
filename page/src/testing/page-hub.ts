@@ -1,7 +1,16 @@
 import { CALL_PATH_PREFIX, RefusalCode, SIGN_IN_PATH } from "../data/constants";
 import { bySubject, done, refused, stubHub, type RecordedRequest, type Route } from "./fake-hub";
 import { listedBody } from "./activity";
-import { answerRecordedBody, dismissResultBody, MACHINES_BODY, needsYouBody, SESSIONS_BODY, sessionViewBody } from "./samples";
+import {
+  answerRecordedBody,
+  cancelledBody,
+  dismissResultBody,
+  MACHINES_BODY,
+  needsYouBody,
+  sentBody,
+  SESSIONS_BODY,
+  sessionViewBody,
+} from "./samples";
 
 /** A hub whose answers a test can change as it goes. */
 export interface PageHub {
@@ -27,6 +36,8 @@ export interface PageHub {
   answer: Route;
   dismiss: Route;
   markRead: Route;
+  writeToSession: Route;
+  cancelMessage: Route;
   requests: RecordedRequest[];
 }
 
@@ -49,6 +60,8 @@ export function stubPageHub(initial: Partial<Omit<PageHub, "requests">> = {}): P
     answer: done(answerRecordedBody()),
     dismiss: done(dismissResultBody()),
     markRead: done({ outcome: "moved", rejection: null, previous: 0, current: 1, problems: [] }),
+    writeToSession: done(sentBody()),
+    cancelMessage: done(cancelledBody()),
     requests: [],
     ...initial,
   };
@@ -69,6 +82,8 @@ export function stubPageHub(initial: Partial<Omit<PageHub, "requests">> = {}): P
     },
     [CALL_PATH_PREFIX + "mark_read"]: () => (hub.signedIn ? hub.markRead : SIGNED_OUT),
     [CALL_PATH_PREFIX + "answer"]: () => (hub.signedIn ? hub.answer : SIGNED_OUT),
+    [CALL_PATH_PREFIX + "write_to_session"]: () => (hub.signedIn ? hub.writeToSession : SIGNED_OUT),
+    [CALL_PATH_PREFIX + "cancel_message"]: () => (hub.signedIn ? hub.cancelMessage : SIGNED_OUT),
     [CALL_PATH_PREFIX + "dismiss"]: () => (hub.signedIn ? hub.dismiss : SIGNED_OUT),
   });
   return hub;

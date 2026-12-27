@@ -3,8 +3,10 @@ import { expect, test } from "vitest";
 
 import { DraftsProvider } from "../answer/drafts";
 import { sessionViewSchema } from "../data/session-schemas";
+import { MessageDraftsProvider } from "../message/message-drafts";
 import {
   endedViewBody,
+  messageBody,
   questionBody,
   reportLineBody,
   runBody,
@@ -22,7 +24,9 @@ function show(body: Record<string, unknown>): void {
   const read = { data: sessionViewSchema.parse(body), hubTime: HUB_NOW, receivedAt: 0 };
   render(
     <DraftsProvider>
-      <SessionPage sessionId="session-1" read={read} failed={false} board={{ kind: "board", layout: "program" }} />
+      <MessageDraftsProvider>
+        <SessionPage sessionId="session-1" read={read} failed={false} board={{ kind: "board", layout: "program" }} />
+      </MessageDraftsProvider>
     </DraftsProvider>,
   );
 }
@@ -132,6 +136,43 @@ test("each cut list says that older ones are not shown, and one that is whole do
   cleanup();
   show(sessionViewBody(lists));
   expect(screen.queryByText(OLDER)).toBeNull();
+});
+
+test("a session's box and messages come first under it, newest message first", () => {
+  const messages = [messageBody(), messageBody({ id: "user:405", said: 405, state: "answered", reply: "Done." })];
+  show(sessionViewBody({ messages, messages_more: true }));
+  const headings = within(part("This session")).getAllByRole("heading", { level: 3 });
+  expect(headings.map(({ textContent }) => textContent)).toEqual([
+    "Write to it",
+    "Your messages",
+    "Reports",
+    "Your words",
+  ]);
+  const rows = within(part("Your messages")).getAllByRole("listitem");
+  expect(rows.map((row) => /said \d+/.exec(row.textContent)?.[0])).toEqual(["said 413", "said 405"]);
+  expect(part("Your messages")).toHaveTextContent(OLDER);
+});
+
+test("an ended session has its messages and no box", () => {
+  show(endedViewBody({ messages: [messageBody({ state: "undelivered" })], said_notice: "The user's own." }));
+  expect(part("Your messages")).toHaveTextContent(/said 413.*undelivered.*Hold it until Friday\./);
+  expect(screen.queryByRole("region", { name: "Write to it" })).toBeNull();
+  expect(screen.queryByRole("textbox")).toBeNull();
+  // The notice is about words, of which it has none.
+  expect(part("Your words")).not.toHaveTextContent("The user's own.");
+});
+
+test("a session that is behind has no box, and says what to do", () => {
+  show(sessionViewBody({ writing: "behind" }));
+  expect(part("Write to it")).toHaveTextContent("Upgrade that machine and restart this session to write to it.");
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(part("Your messages")).toHaveTextContent("You have written nothing to this session.");
+});
+
+test("an ended session of which only messages are kept says that it never reported", () => {
+  const ended = { session_id: "session-1", member_id: "member-1", member_name: "amoeba", machine: "desktop" };
+  show(endedViewBody({ ended: { ...ended, last_reported_at: null } }));
+  expect(screen.getByText(/^desktop ·/)).toHaveTextContent("desktop · never reported");
 });
 
 test("an ended session keeps its reports and words, and has no checkout", () => {

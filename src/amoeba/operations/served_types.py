@@ -111,6 +111,8 @@ class ClientValues:
     via: Door | None = None
     #: The calling machine's logs directory, for a wake ``send`` claims (262 D8).
     logs_dir: Path | None = None
+    #: The session whose ``amoeba-mcp`` made the call; ``None`` for a command (386 D3).
+    session_id: str | None = None
 
 
 class HereKind(StrEnum):
@@ -130,14 +132,19 @@ class Gather:
     via: bool = False
     #: The calling machine's logs directory (``send``).
     logs_dir: bool = False
+    #: The calling session's id, when a session called (``inbox``, ``reply``).
+    session: bool = False
 
 
 NOTHING_GATHERED: Final = Gather()
 CALLER_GATHER: Final = Gather(here=HereKind.CALLER)
-#: The body keys of ``via`` and ``logs_dir``; ``wire.protocol`` holds them again, and a
-#: test asserts they agree.
+#: The body keys of ``via``, ``logs_dir`` and the session id; ``wire.protocol`` holds
+#: them again, and a test asserts they agree.
 VIA_KEY: Final = "via"
 LOGS_DIR_KEY: Final = "logs_dir"
+SESSION_KEY: Final = "session"
+#: ``inbox`` and ``reply``: the caller, and the session it is (386 D3).
+SESSION_GATHER: Final = Gather(here=HereKind.CALLER, session=True)
 #: ``send``: the caller, and the logs directory a claimed wake's logs go under.
 SEND_GATHER: Final = Gather(here=HereKind.CALLER, logs_dir=True)
 #: ``answer``: the door it came through.

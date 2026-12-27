@@ -5,6 +5,8 @@ The caller is resolved and the document validated before any store lock. One wri
 transaction then sweeps, loads the request and applies the D4 table; every state change
 goes through ``change_state``, which writes the deliveries. A refusal is recorded under
 the caller, in the transaction that found it.
+
+An id of a message of the user's goes to ``reply_user_message`` instead (slice 386).
 """
 
 from __future__ import annotations
@@ -41,6 +43,7 @@ from amoeba.operations.reject_codes import (
     as_request,
     validation_problems,
 )
+from amoeba.operations.reply_user_message import reply_to_user_message
 from amoeba.operations.said import attached_said
 from amoeba.store.message_sweep import sweep
 from amoeba.store.message_transitions import StateFields, change_state
@@ -48,6 +51,7 @@ from amoeba.store.messages import effective_state, get_message
 from amoeba.store.models import Message
 from amoeba.store.row_values import encode_timestamp
 from amoeba.store.store import Store
+from amoeba.store.user_messages import is_user_message_id
 from amoeba.store.vocabulary import DeliveryEvent, RequestState
 
 __all__ = ["ReplyResult", "reply"]
@@ -73,8 +77,10 @@ def reply(
     *,
     here: HereCaller | HereNotAProject,
     clock: Callable[[], datetime],
+    session_id: str | None = None,
 ) -> ReplyResult:
-    """Apply the reply in ``document`` for the member whose checkout ``here`` is.
+    """Apply the reply in ``document`` for the member whose checkout ``here`` is, made
+    by the session ``session_id`` when one is calling.
 
     Raises:
         StoreError: The store cannot be used.
@@ -91,6 +97,15 @@ def reply(
         malformed = Refusal(RejectCode.MALFORMED, "; ".join(problems), caller.member_id)
         record_declared(store, malformed, OperationName.REPLY.value, document, now)
         return ReplyResult.rejected(RejectCode.MALFORMED, problems)
+    if is_user_message_id(request.id):
+        return reply_to_user_message(
+            store,
+            config,
+            request,
+            caller=caller.member_id,
+            session_id=session_id,
+            now=now,
+        )
     return _apply(store, config, request, caller.member_id, now)
 
 
@@ -102,7 +117,7 @@ def _apply(
     now: datetime,
 ) -> ReplyResult:
     with store.write() as transaction:
-        sweep(transaction, now, config.prune_after_days)
+        sweep(transaction, now, config.prune_after_days, config.session_stale_seconds)
         message = get_message(transaction, request.id)
         problem = _problem(message, request, caller, now)
         if problem is not None:
@@ -134,6 +149,7 @@ def _apply(
                 RequestDirection.RECEIVED,
                 attached_said(transaction, changed, now),
             ),
+            user_message=None,
             problems=(),
         )
 
@@ -151,6 +167,8 @@ def _fields(request: ReplyRequest, now: datetime) -> StateFields:
                 result_commit=request.commit,
                 result_version=request.version,
             )
+        case ReplyAction.ANSWER:
+            raise AssertionError("no request takes an answer; _problem refuses it")
 
 
 def _problem(
@@ -165,6 +183,14 @@ def _problem(
         return Refusal(
             RejectCode.NOT_ADDRESSEE,
             f"request {request.id!r} was not sent to this member",
+            record_under=caller,
+        )
+    if request.action is ReplyAction.ANSWER:
+        others = [action.value for action in ReplyAction if action in _ALLOWED_FROM]
+        return Refusal(
+            RejectCode.NOT_APPLICABLE,
+            f"request {request.id!r} is another repo's: `answer` is for a message of "
+            f"the user's; reply with one of {', '.join(others)}",
             record_under=caller,
         )
     state = effective_state(message, now)

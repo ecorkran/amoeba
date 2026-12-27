@@ -111,6 +111,25 @@ def test_the_words_of_amoeba_the_pm_and_an_agent_are_told_apart(seeded: Store) -
     ]
 
 
+def test_a_message_says_whose_each_text_is(seeded: Store) -> None:
+    text = _text(seeded, kind="message")
+
+    assert _block(text, "message sent · two · on desktop · open") == [
+        "2026-12-20 10:30 · message sent · two · on desktop · open",
+        "agent: now or Friday?",
+        "PM: open",
+        "message:user:5",
+    ]
+    assert _block(text, "message ended · two · on desktop · answered") == [
+        "2026-12-20 10:40 · message ended · two · on desktop · answered",
+        "PM: answered",
+        "agent: Will do.",
+        "message:user:7",
+    ]
+    cancelled = " · message ended · both · on local · cancelled (no longer needed)"
+    assert cancelled in text
+
+
 def test_every_event_has_words_of_its_own() -> None:
     words = [event_text(event).words for event in ActivityEvent]
     assert len(set(words)) == len(words)

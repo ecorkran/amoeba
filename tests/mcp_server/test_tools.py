@@ -8,6 +8,7 @@ SDK when pytest puts ``tests/`` on the import path.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -270,6 +271,26 @@ def test_the_send_tool_takes_kind_and_to_program_and_still_needs_neither() -> No
     assert "to" not in schema["required"]
 
 
+def test_the_send_tool_offers_an_agents_two_kinds_and_not_the_users() -> None:
+    schema = input_schema(_spec(OperationName.SEND))
+
+    assert schema["properties"]["kind"]["enum"] == ["request", "note"]
+
+
+def test_the_reply_tool_offers_answer_and_takes_the_id_of_a_users_message() -> None:
+    schema = input_schema(_spec(OperationName.REPLY))
+    properties = schema["properties"]
+
+    actions = schema["$defs"]["ReplyAction"]["enum"]
+    assert actions == ["accept", "decline", "done", "answer"]
+    assert set(schema["required"]) == {"directory", "id", "action"}
+    for reply_id in ("ask-1", "user:412"):
+        assert re.search(properties["id"]["pattern"], reply_id), reply_id
+    for bad_id in ("user:", "user:x", "a b"):
+        assert not re.search(properties["id"]["pattern"], bad_id), bad_id
+    assert not [name for name in properties if "session" in name]
+
+
 def test_the_send_and_inbox_descriptions_say_a_note_needs_no_reply() -> None:
     send = _spec(OperationName.SEND).description
     inbox = _spec(OperationName.INBOX).description
@@ -277,6 +298,14 @@ def test_the_send_and_inbox_descriptions_say_a_note_needs_no_reply() -> None:
     assert "`kind` `note`" in send and "needs no reply" in send
     assert "`to_program`" in send
     assert "`notes`" in inbox and "needs no reply" in inbox
+
+
+def test_the_inbox_and_reply_descriptions_say_whose_the_users_messages_are() -> None:
+    inbox = _spec(OperationName.INBOX).description
+    reply = _spec(OperationName.REPLY).description
+
+    assert "`user_messages`" in inbox and "`user_notice`" in inbox
+    assert "`answer`" in reply and "`user:<number>`" in reply
 
 
 def test_the_list_description_says_no_subject_lists_the_members_in_scope() -> None:
@@ -292,9 +321,10 @@ def test_the_activity_tool_says_whose_its_texts_are() -> None:
     spec = _spec(OperationName.ACTIVITY)
 
     assert QUOTED_DATA_NOTICE in spec.description
-    assert "Only the `text` of a `user_said` line is the user's own." in (
-        spec.description
-    )
+    assert (
+        "Only the `text` of a `user_said` or `message_sent` line and the `about` of a "
+        "`message_ended` line are the user's own."
+    ) in spec.description
     assert set(input_schema(spec)["properties"]) == set(ActivityRequest.model_fields)
 
 

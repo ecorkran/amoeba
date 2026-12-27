@@ -88,6 +88,11 @@ DEFER_FOREIGN_KEYS: Final = "PRAGMA defer_foreign_keys = ON"
 #: The load's rename of the copy's `local` machine in the records of the user's words,
 #: which hold the machine's name. Parameters: the calling machine's name, `local`.
 RENAME_SAID_MACHINE: Final = "UPDATE said_records SET machine = ? WHERE machine = ?"
+#: The same for the user's messages, which hold the name of the machine they were sent
+#: to (386). Parameters: the calling machine's name, `local`.
+RENAME_MESSAGE_MACHINE: Final = (
+    "UPDATE messages SET to_machine = ? WHERE to_machine = ?"
+)
 
 SELECT_ADOPTION: Final = (
     "SELECT loaded_sha256, loaded_at, counts FROM adoption WHERE adoption_key = 1"

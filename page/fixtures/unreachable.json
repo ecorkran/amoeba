@@ -30,6 +30,18 @@
       "drop": true
     }
   },
+  "writeToSession": {
+    "byId": {},
+    "other": {
+      "drop": true
+    }
+  },
+  "cancelMessage": {
+    "byId": {},
+    "other": {
+      "drop": true
+    }
+  },
   "programs": {
     "drop": true
   },

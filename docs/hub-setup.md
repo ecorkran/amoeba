@@ -5,7 +5,7 @@ project: amoeba
 audience: [human, ai]
 description: Runbook for hosting the Amoeba hub with `amoeba hub init` and Docker. Covers starting a hub, joining machines, updating, opening the page with `amoeba view`, going back a version, backups and restore, moving the hub, taking over a hub the old set-up script made, and what to check when the hub does not start.
 dateCreated: 20261130
-dateUpdated: 20261225
+dateUpdated: 20261227
 status: complete
 ---
 
@@ -168,7 +168,8 @@ each run that stopped where a command must start it again. Answer or dismiss a q
 there. The answer is recorded at once, and the machine that holds the run hands it over at
 its next call; the page says when that machine last called. For a stopped run the page
 shows the command and the machine to run it on. `amoeba needs-you` is the same list in a
-terminal.
+terminal. A message of yours whose session ended before it answered is there too, until
+you send it to another session of that repo or drop it.
 
 **Activity**, at the top of the page, is what happened in every repo and on every machine,
 newest first: messages, answers, releases, sessions' reports, wakes and what you typed.
@@ -191,6 +192,17 @@ state, with the sessions waiting on you first. A card opens that session's own p
 it reported, what you typed or chose there, and the questions and runs of its checkout.
 Each has its own address, so a reload, the back button and a bookmark lead to it, from a
 browser that is signed in.
+
+**Write to a session** in the box on its page. The message goes to that session and to no
+other, and your words are kept as what you type in its window is: `amoeba said <number>`
+gives them, with the source `page`. The agent is told, reads the message when its turn
+ends, and its answer shows under the message. The page says before you send when that
+session cannot be told, so that it reads the message only when it next looks. Cancel a
+message while it is open. One that is not answered ends after `request_open_ttl_hours`, or
+when its session ends: then it is under "Needs you", and nothing sends it again but you.
+A session that is behind has no box. No command and no tool writes to a session this way.
+That is no guard against a program that runs `amoeba view` and signs in with its link: what
+it writes is recorded as your words.
 
 **The first time, the browser warns** that the connection is not private: the hub's
 certificate is its own, not one a browser trusts. Open the browser's certificate
@@ -298,6 +310,16 @@ rules files: the older hub refuses that part, and the refusal is in `<logs>/repo
 on that machine (`<logs>` is `~/.local/state/amoeba/logs`). Upgrading the hub ends it. Until
 a machine is upgraded itself, the page says "Not reported yet" for its checkouts.
 
+**The release that added writing to a session** changes the door version, and neither the
+config nor the hooks. The hub goes first, and its first start migrates the store. Then
+upgrade each machine, and restart the open sessions on it. Between the hub's upgrade and a
+machine's, every call from that machine is refused, as above. An open message to a session that
+has not been restarted ends when that session next calls the hub: it comes to "Needs you",
+since that session would never read it. Restart the session, then send the message again
+from there. A machine upgraded before the hub is refused, and is told to upgrade the hub.
+When one release brings this together with "Activity" or "What Amoeba knows", go by this
+paragraph.
+
 Each rebuild leaves the previous image untagged. `docker image prune -f` removes it,
 **with every other untagged image on the machine**.
 
@@ -351,7 +373,8 @@ docker compose up -d
 
 What the newer hub recorded after that backup is not in it, **the answers you gave since
 then included**: a run that was already resumed with one goes on, and one that was not waits
-for its answer again. When the newer release also
+for its answer again. The messages you wrote to sessions since then are lost with their
+answers and the record of your words. An agent that has read one keeps what it read. When the newer release also
 added a config key, the older hub does not start and names the key: delete that line.
 The release that added the page added `view_sign_in_hours`, the one that added
 session reports added `session_silent_seconds`, and the one that added "Needs you" added

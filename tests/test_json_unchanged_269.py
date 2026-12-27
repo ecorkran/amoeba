@@ -8,7 +8,8 @@ not a difference.
 The documents were captured before slice 269's first source change, and captured again
 in slice 267, which changes what they hold: a member's ``program`` became ``programs``,
 and a dependency names its ``program``. Nothing else differed. Slice 383 adds to
-``status`` what needs the PM; those keys are written out here.
+``status`` what needs the PM, and slice 386 a ``message`` to each entry; those keys are
+written out here.
 """
 
 from __future__ import annotations
@@ -93,6 +94,7 @@ def _needs_you(  # noqa: PLR0913 - the fields in which the entries differ
             "problem": problem,
         },
         "session": None,
+        "message": None,
     }
 
 

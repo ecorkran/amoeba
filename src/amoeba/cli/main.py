@@ -41,7 +41,7 @@ from amoeba.cli.resume_command import run_resume_run
 from amoeba.cli.stand_in_command import STAND_IN_COMMAND, run_stand_in
 from amoeba.cli.terminal_log import terminal_log
 from amoeba.cli.version_command import VERSION_FLAGS, print_version
-from amoeba.cli.view_command import VIEW_COMMAND, run_view
+from amoeba.cli.view_command import run_view
 from amoeba.cli.view_local import ViewServeError
 from amoeba.cli.wake_command import run_wake_run
 from amoeba.config.home import StateLayout, state_layout
@@ -50,6 +50,7 @@ from amoeba.hub.errors import HubStartError
 from amoeba.operations.errors import stderr_text
 from amoeba.operations.names import OperationName
 from amoeba.operations.resume_run import RESUME_RUN_COMMAND
+from amoeba.operations.shown_commands import VIEW_COMMAND
 from amoeba.operations.wake_run import WAKE_RUN_COMMAND, WakeRunError
 from amoeba.operations.work_start import REPORT_MACHINE_COMMAND
 from amoeba.wiring import OPERATIONAL_ERRORS

@@ -9,6 +9,7 @@ from typing import Any
 import anyio
 import pytest
 from store.message_support import send_request
+from store.user_message_support import write_message
 from store_open import open_local_store
 
 from amoeba.mcp.after_runner import AfterRunner
@@ -81,6 +82,41 @@ def test_two_deliveries_in_one_tick_are_one_event_announced_once(
 
     (event,) = events_of(outbound)
     assert event["meta"] == {"first_seq": "1", "last_seq": "2", "count": "2"}
+
+
+def test_a_users_message_to_this_session_is_an_event_with_no_text(
+    store_path: Path, tmp_path: Path
+) -> None:
+    state, deps, _ = setup(store_path, tmp_path)
+    outbound = RecordingOutbound()
+
+    async def scenario() -> None:
+        await eventually(replied(state), "the baseline")
+        with open_local_store(store_path) as store, store.write() as transaction:
+            for session_id in ("another-session", state.session_id):
+                message_id = write_message(
+                    transaction,
+                    f"{MARKER} {session_id}",
+                    session_id=session_id,
+                    member_id=MEMBER_ID,
+                    now=START,
+                )
+                write_delivery(
+                    transaction,
+                    MEMBER_ID,
+                    message_id,
+                    DeliveryEvent.SENT,
+                    START,
+                    session_id=session_id,
+                )
+        await eventually(lambda: bool(events_of(outbound)), "one event")
+
+    anyio.run(run_tick, deps, state, outbound, scenario)
+
+    (event,) = events_of(outbound)
+    assert event["meta"] == {"first_seq": "2", "last_seq": "2", "count": "1"}
+    assert "user message, sent by the user." in event["content"]
+    assert MARKER not in event["content"]
 
 
 def test_no_delivery_sends_nothing(store_path: Path, tmp_path: Path) -> None:

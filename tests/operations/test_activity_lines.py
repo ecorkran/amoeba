@@ -26,13 +26,14 @@ from store.activity_world import (
     at,
 )
 from store.question_support import ANSWERING_RUN
+from store.user_message_support import STALE_SECONDS
 
 from amoeba.answering.values import DeclineReason
 from amoeba.operations.activity_lines import CUT_MARK
 from amoeba.store.answers import record_resume, retract_answer
 from amoeba.store.message_sweep import sweep
 from amoeba.store.questions import settle_waiting
-from amoeba.store.sql_activity_sources import LINE_TEXT_MAX_CHARS
+from amoeba.store.sql_activity_columns import LINE_TEXT_MAX_CHARS
 from amoeba.store.standing import withdraw_standing
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import (
@@ -76,7 +77,7 @@ def test_an_open_request_past_its_time_is_expired_before_the_sweep(
     assert [line.state for line in unswept.lines] == ["expired"]
 
     with world.write() as transaction:
-        sweep(transaction, ends, KEEP_DAYS)
+        sweep(transaction, ends, KEEP_DAYS, STALE_SECONDS)
     swept = listed(world, ends)
     assert [line.event for line in swept.lines] == [
         EVENT.REQUEST_ENDED,

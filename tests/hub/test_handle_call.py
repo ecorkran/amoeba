@@ -282,7 +282,7 @@ def test_a_token_removed_between_the_read_and_the_scope_is_bad_token(
     def read_then_remove(transaction: object, token_hash: str) -> object:
         found = real(transaction, token_hash)  # type: ignore[arg-type]
         with open_hub_store(rig.layout) as other, other.write() as tx:
-            remove_machine(tx, "alpha")
+            remove_machine(tx, "alpha", rig.clock_now)
         return found
 
     monkeypatch.setattr(calls, "machine_for_token", read_then_remove)

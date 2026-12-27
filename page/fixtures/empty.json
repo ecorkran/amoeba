@@ -46,6 +46,9 @@
           "reports_more": false,
           "words": [],
           "words_more": false,
+          "messages": [],
+          "messages_more": false,
+          "writing": null,
           "questions": [],
           "questions_more": false,
           "runs": [],
@@ -98,6 +101,40 @@
         "outcome": "refused",
         "code": "not_waiting",
         "message": "the question does not wait on you: it was answered or closed, or Amoeba is working on it"
+      }
+    }
+  },
+  "writeToSession": {
+    "byId": {},
+    "other": {
+      "status": 200,
+      "body": {
+        "outcome": "done",
+        "result": {
+          "outcome": "rejected",
+          "rejection": "no_such_session",
+          "problems": [
+            "no running session has that id: it has ended"
+          ],
+          "message": null
+        }
+      }
+    }
+  },
+  "cancelMessage": {
+    "byId": {},
+    "other": {
+      "status": 200,
+      "body": {
+        "outcome": "done",
+        "result": {
+          "outcome": "rejected",
+          "rejection": "no_such_message",
+          "problems": [
+            "no message has that id"
+          ],
+          "message": null
+        }
       }
     }
   },

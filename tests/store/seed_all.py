@@ -13,9 +13,10 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 from amoeba.answering.values import AnsweredBy
-from amoeba.store import sql_messages, sql_wakes
+from amoeba.store import sql_wakes
 from amoeba.store.adoption import INSERT_ADOPTION
 from amoeba.store.call_results import keep
+from amoeba.store.deliveries import write_delivery
 from amoeba.store.machine_rules import put_machine_rules
 from amoeba.store.machine_runs import put_machine_runs
 from amoeba.store.message_rejections import record_rejection
@@ -146,16 +147,7 @@ def _work(transaction: Transaction) -> None:
         ttl=timedelta(days=30),
         now=NOW,
     )
-    transaction.execute(
-        sql_messages.INSERT_DELIVERY,
-        (
-            PROVIDER,
-            message.message_id,
-            DeliveryEvent.SENT.value,
-            encode_timestamp(NOW),
-            transaction.acting("deliveries").owner_id,
-        ),
-    )
+    write_delivery(transaction, PROVIDER, message.message_id, DeliveryEvent.SENT, NOW)
     record_rejection(
         transaction, CONSUMER, "send", "nobody", None, None, "malformed", "no one", NOW
     )

@@ -128,6 +128,9 @@ RUNS_BODY_KEY: Final = "runs"
 #: logs directory, under which a claimed wake's logs go (262 D8).
 VIA_BODY_KEY: Final = "via"
 LOGS_DIR_BODY_KEY: Final = "logs_dir"
+#: The id of the session whose ``amoeba-mcp`` calls ``inbox`` or ``reply``, as the
+#: server gives it (386 D3): never a field of the request, and absent for a command.
+SESSION_BODY_KEY: Final = "session"
 #: A body over this, or with no valid length, is refused before it is read.
 MAX_CALL_BYTES: Final = 1024 * 1024
 

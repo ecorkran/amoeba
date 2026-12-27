@@ -4,7 +4,8 @@
 Each entry is a heading, its text and what clears it, naming the machine the commands
 must run on. After the entries comes a line for each piece of work that waits for a
 machine to call: the PM has nothing to decide there, and is given the command that ends
-the wait. Prose is cut to the width, as everywhere; ``-j`` has it whole.
+the wait. Prose is cut to the width, as everywhere; ``-j`` has it whole. A message of
+the user's is whole here too, because the user may need to copy it (386, D6).
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ from amoeba.cli.render.text import (
     section_title,
     was_cut,
 )
+from amoeba.cli.render.user_message import user_message_lines
 from amoeba.operations.names import OperationName
 from amoeba.operations.needs_you_models import (
     NeedsYouEntry,
@@ -44,6 +46,7 @@ NOTHING_NEEDS_YOU: Final = "Nothing needs you."
 KIND_WORDS: Final = {
     NeedsYouKind.QUESTION: "question",
     NeedsYouKind.SESSION: "session waiting",
+    NeedsYouKind.UNDELIVERED_MESSAGE: "your message was not answered",
     NeedsYouKind.REFUSED_RESUME: "answer refused",
     NeedsYouKind.PAUSED_RUN: "paused run",
 }
@@ -129,6 +132,8 @@ def _entry_lines(entry: NeedsYouEntry, now: datetime) -> list[str]:
     lines += [prose_line(prefix, text) for prefix, text in _prose(entry)]
     if entry.session is not None:
         lines.append(indented(_answer_there(entry.machine, entry.session), 2))
+    if entry.message is not None:
+        lines += user_message_lines(entry.message, 2)
     if entry.commands:
         where = RUN_ANYWHERE if entry.run_on is None else f"run on {entry.run_on}:"
         lines.append(indented(where, 2))
@@ -156,9 +161,11 @@ def _prose(entry: NeedsYouEntry) -> list[tuple[str, str]]:
 
 def _own_text(entry: NeedsYouEntry) -> str | None:
     """What the entry says; what stands for it when it says nothing; or ``None`` when
-    its problem says why there is nothing."""
+    its problem says why there is nothing, or a message is shown as its own block."""
     if entry.text is not None:
         return entry.text
+    if entry.message is not None:
+        return None
     if entry.kind is NeedsYouKind.SESSION:
         return NO_SESSION_LINE
     if entry.run is not None and entry.run.problem is not None:

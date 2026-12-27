@@ -70,7 +70,7 @@ def test_an_empty_store_has_no_line_and_no_next(store: Store) -> None:
     assert page.next is None
 
 
-@pytest.mark.parametrize("page_size", range(1, 28))
+@pytest.mark.parametrize("page_size", range(1, 38))
 def test_reading_page_by_page_gives_every_line_once(
     store: Store, page_size: int
 ) -> None:

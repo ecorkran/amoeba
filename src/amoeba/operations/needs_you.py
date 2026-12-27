@@ -17,6 +17,7 @@ from pydantic import ValidationError
 
 from amoeba.config.user_config import UserConfig
 from amoeba.operations.needs_you_members import ShownMembers
+from amoeba.operations.needs_you_messages import message_entries
 from amoeba.operations.needs_you_models import (
     NeedsYouEntry,
     NeedsYouKind,
@@ -97,6 +98,7 @@ def needs_you_in(
     entries = [
         *_question_entries(transaction, rows, members),
         *_session_entries(transaction, config, now, members),
+        *message_entries(transaction, config, now, members),
         *paused_run_entries(transaction, reports.values(), members, config, now),
     ]
     machines = tuple(
@@ -108,13 +110,13 @@ def needs_you_in(
 
 
 def _entry_order(entry: NeedsYouEntry) -> tuple[int, datetime, str, str]:
-    """By kind, then oldest first, then by run and pause or by session."""
+    """By kind, then oldest first, then by run and pause or by session; messages of one
+    time stay in the order they were sent, which is the order they are read in."""
     since = _NO_TIME if entry.since is None else entry.since
     place = _KIND_ORDER.index(entry.kind)
     if entry.run is not None:
         return place, since, entry.run.run_id, entry.run.paused_at or ""
-    assert entry.session is not None
-    return place, since, entry.session.session_id, ""
+    return place, since, entry.session.session_id if entry.session else "", ""
 
 
 def _can_call(row: MachineRow) -> bool:

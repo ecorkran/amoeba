@@ -22,6 +22,7 @@ from store.decision_support import (
     waiting_then_pm,
 )
 from store.question_support import NOW, claimed_question
+from store.table_rows import all_rows
 from store_open import open_local_store
 from user_configs import user_config
 
@@ -101,8 +102,9 @@ def test_the_registry_is_exactly_the_served_operations() -> None:
 
 
 def test_the_operations_that_read_the_config_are_these() -> None:
-    """``inbox`` and ``changes`` read none; the rest of the nine and ``standing`` do,
-    so a hub without ``config.yaml`` refuses them as ``hub_error`` (260 D6)."""
+    """``changes`` reads none; the rest of the nine and ``standing`` do (``inbox``
+    and ``activity`` since 386, to know a live session), so a hub without
+    ``config.yaml`` refuses them as ``hub_error`` (260 D6)."""
     assert {name for name, entry in SERVED.items() if entry.needs_config} == {
         "standing",
         "add",
@@ -110,12 +112,14 @@ def test_the_operations_that_read_the_config_are_these() -> None:
         "list",
         "status",
         "send",
+        "inbox",
         "reply",
         "cancel",
         "report_release",
         "answer",
         "session",
         "needs_you",
+        "activity",
     }
 
 
@@ -217,22 +221,6 @@ def test_a_standing_answer_for_a_program_reaches_it(store: Store) -> None:
 # --- the call scope with the five writing operations ---------------------------
 
 
-def _all_rows(store: Store, skip: str) -> dict[str, list[tuple[object, ...]]]:
-    with store.read() as transaction:
-        tables = [
-            row[0]
-            for row in transaction.execute(
-                "SELECT name FROM sqlite_master WHERE type = 'table' "
-                "AND name NOT LIKE 'sqlite_%' ORDER BY name"
-            )
-        ]
-        return {
-            table: [tuple(row) for row in transaction.execute(f"SELECT * FROM {table}")]
-            for table in tables
-            if table != skip
-        }
-
-
 def _seed_for(store: Store, name: str) -> dict[str, object]:
     """Seed what ``name`` needs and return its document."""
     first = automatic_answer(store, FIRST, CORE, 1)
@@ -289,7 +277,7 @@ def test_a_writing_operation_that_fails_inside_a_call_scope_leaves_only_the_oute
     with open_local_store(tmp_path / "amoeba.sqlite3") as store:
         seed_programs(store)
         document = _seed_for(store, name)
-        before = _all_rows(store, skip="programs")
+        before = all_rows(store, skip="programs")
         real = Transaction.execute
 
         def failing(
@@ -314,7 +302,7 @@ def test_a_writing_operation_that_fails_inside_a_call_scope_leaves_only_the_oute
                 pass  # as handle_call will: roll the operation back, keep the scope
             monkeypatch.setattr(Transaction, "execute", real)
 
-        after = _all_rows(store, skip="programs")
+        after = all_rows(store, skip="programs")
         with store.read() as transaction:
             programs = [
                 r[0] for r in transaction.execute("SELECT program_id FROM programs")
@@ -328,7 +316,7 @@ def test_standings_overflow_path_stores_nothing_and_keeps_the_outer_write(
     store: Store,
 ) -> None:
     edges = _edges(store, max_chars=5)
-    before = _all_rows(store, skip="programs")
+    before = all_rows(store, skip="programs")
 
     with store.call_scope():
         with store.write() as outer:
@@ -343,7 +331,7 @@ def test_standings_overflow_path_stores_nothing_and_keeps_the_outer_write(
             )
 
     assert _is(result, StandingResult).rejection is StandingRejection.TOO_LONG
-    assert _all_rows(store, skip="programs") == before
+    assert all_rows(store, skip="programs") == before
     with store.read() as transaction:
         assert (
             transaction.execute(
@@ -535,3 +523,39 @@ def test_a_rejected_list_document_reads_as_a_rejected_status_result(
 
     assert _is(rebuilt, StatusResult).outcome is StatusOutcome.REJECTED
     assert rebuilt == shown
+
+
+SESSION_ID = "0f" * 16
+
+
+@pytest.mark.parametrize("name", ["inbox", "reply"])
+def test_the_session_id_is_read_for_the_two_calls_and_may_be_absent(name: str) -> None:
+    body: dict[str, object] = {"here": CALLER_DOCUMENT}
+
+    assert client_values_from_body(name, {}, body).session_id is None
+    told = client_values_from_body(name, {}, {**body, "session": SESSION_ID})
+    assert told.session_id == SESSION_ID
+
+
+@pytest.mark.parametrize("name", ["send", "cancel", "changes"])
+def test_no_other_call_reads_a_session_id(name: str) -> None:
+    body: dict[str, object] = {
+        "here": CALLER_DOCUMENT,
+        "logs_dir": "/logs",
+        "session": "junk",
+    }
+
+    assert client_values_from_body(name, {}, body).session_id is None
+
+
+@pytest.mark.parametrize(
+    "value", ["", "junk", SESSION_ID.upper(), SESSION_ID + "0", None, 7, [SESSION_ID]]
+)
+def test_a_session_that_is_not_a_session_id_is_a_malformed_call(value: object) -> None:
+    body: dict[str, object] = {"here": CALLER_DOCUMENT, "session": value}
+
+    with pytest.raises(CallRefused) as raised:
+        client_values_from_body("inbox", {}, body)
+
+    assert raised.value.code == MALFORMED_CALL
+    assert "session" in raised.value.message

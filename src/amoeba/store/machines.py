@@ -24,6 +24,7 @@ from amoeba.store.row_values import (
     optional_timestamp,
     text,
 )
+from amoeba.store.user_message_ends import close_undelivered
 from amoeba.store.vocabulary import ClosedMarkReason
 
 if TYPE_CHECKING:
@@ -283,20 +284,21 @@ def machine_id_by_name(transaction: Transaction, name: str) -> int | None:
     return None if found is None else int(found[0])
 
 
-def remove_machine(transaction: Transaction, name: str) -> bool:
+def remove_machine(transaction: Transaction, name: str, now: datetime) -> bool:
     """Delete the machine, its session rows, stored runs and rules, checkouts and kept
     results, in the caller's one transaction. Returns ``False`` when there is no such
     machine.
 
     Members stay; one left with no checkout is shown that way (261 D14). What else
     the machine owns is closed first by ``machine_removal.close_machine_work``
-    (262 D13).
+    (262 D13). The user's open messages to its sessions become undelivered (386 D4).
     """
     found = transaction.execute(sql_machines.SELECT_MACHINE_BY_NAME, (name,)).fetchone()
     if found is None:
         return False
     delete_checkouts_on_machine(transaction, int(found[0]))
     transaction.execute(sql_machines.DELETE_MACHINE_SESSIONS, (name,))
+    close_undelivered(transaction, now)
     transaction.execute(sql_machines.DELETE_MACHINE_RUNS, (name,))
     transaction.execute(sql_machines.DELETE_MACHINE_RULES, (name,))
     transaction.execute(sql_machines.DELETE_MACHINE_RESULTS, (name,))

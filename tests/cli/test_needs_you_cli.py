@@ -24,7 +24,8 @@ from operations.needs_you_rig import (
     wait_on_pm,
 )
 from operations.work_support import CONFIG, Rig, key_n, open_rig
-from store.question_support import seed_members
+from store.question_support import MEMBER_ID, seed_members
+from store.user_message_support import write_message
 
 from amoeba.cli.exit_codes import EXIT_OK, EXIT_REJECTED
 from amoeba.cli.main import main
@@ -100,6 +101,9 @@ def _seed_every_kind(rig: Rig) -> None:
     has_checkout(rig, rig.beta)
     wait_on_pm(rig, key_n(1), at=rig.now)
     session_says(rig, SESSION, SessionState.WAITING, "Merge now?")
+    with rig.store.write() as transaction:
+        # To a session with no row, so it reads as undelivered.
+        write_message(transaction, member_id=MEMBER_ID, now=rig.now)
     wait_on_pm(rig, key_n(2), at=rig.now)
     answer_it(rig, key_n(2), ResumeOutcome.REFUSED)
     reports(rig, rig.beta, paused_run("run-9"))

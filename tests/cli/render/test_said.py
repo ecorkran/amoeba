@@ -20,6 +20,7 @@ SESSION = "fbb89feb-49f2-425a-b401-78ecbe453ae9"
 def _record(number: int = 412, **changes: object) -> SaidRecordView:
     values: dict[str, object] = {
         "id": number,
+        "source": "session",
         "session_id": SESSION,
         "entry_uuid": "entry-1",
         "machine": "laptop",
@@ -81,6 +82,37 @@ def test_a_first_message_says_the_agent_had_said_nothing() -> None:
         in said
     )
     assert "laptop   —   /repos/amoeba" in said
+
+
+def _page_record(**changes: object) -> SaidRecordView:
+    nowhere = dict.fromkeys(("session_id", "machine", "project_id", "directory"))
+    return _record(412, **({"source": "page"} | nowhere | changes))
+
+
+def test_a_record_of_the_page_says_so_in_place_of_a_session() -> None:
+    assert _shown(_page_record(question="now or Friday?", text="Friday")) == (
+        "said 412   2026-12-14 13:55 UTC   typed on Amoeba's page\n"
+        "\n"
+        "The agent had said or asked:\n"
+        "  now or Friday?\n"
+        "\n"
+        "The user said:\n"
+        "  Friday\n"
+    )
+
+
+def test_a_record_of_the_page_with_no_question_is_no_first_message() -> None:
+    said = _shown(_page_record(question=None))
+
+    assert "\n\nIt answers no question of an agent's.\n\n" in said
+    assert "first message" not in said
+
+
+def test_control_characters_are_written_out() -> None:
+    said = _shown(_page_record(text="Fri\x1b[2Jday", question="now\x07?"))
+
+    assert "  Fri\\x1b[2Jday\n" in said and "  now\\x07?\n" in said
+    assert "\x1b" not in said and "\x07" not in said
 
 
 def test_a_list_cuts_each_row_to_the_line() -> None:

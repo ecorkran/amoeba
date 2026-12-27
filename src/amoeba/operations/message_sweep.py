@@ -31,11 +31,15 @@ def sweep_messages(store: Store, config: UserConfig, now: datetime) -> str | Non
     """
     try:
         with store.read() as transaction:
-            due = sweep_due(transaction, now, config.prune_after_days)
+            due = sweep_due(
+                transaction, now, config.prune_after_days, config.session_stale_seconds
+            )
         if not due:
             return None
         with store.write() as transaction:
-            sweep(transaction, now, config.prune_after_days)
+            sweep(
+                transaction, now, config.prune_after_days, config.session_stale_seconds
+            )
     except StoreBusyError as error:
         # The store is busy, not broken: the caller still returns its read, which
         # applies effective_state, and a later call sweeps what was due.

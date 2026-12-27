@@ -12,6 +12,7 @@ from store_open import open_local_store
 from amoeba.store.activity import ActivityFilter, machine_is_known
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import KIND_OF_EVENT, ActivityKind
+from store.activity_messages import message_to
 from store.activity_random import RandomRows
 from store.activity_rows import give, note, report_session, say
 from store.activity_support import (
@@ -154,15 +155,17 @@ def test_a_source_the_filter_rules_out_never_stops_the_read(world: Store) -> Non
 # --- which machines are known -----------------------------------------------------
 
 
-@pytest.mark.parametrize("left", ["report", "words"])
+@pytest.mark.parametrize("left", ["report", "words", "message"])
 def test_a_machine_is_known_while_it_is_registered_or_something_names_it(
     world: Store, left: str
 ) -> None:
     with write_on(world, OLD) as transaction:
         if left == "report":
             report_session(transaction, "s-1", ONE, START)
-        else:
+        elif left == "words":
             say(transaction, "entry-1", START)
+        else:
+            message_to(transaction, "Friday", START, machine=OLD)
     remove_old_machine(world, at(1))
 
     with world.read() as transaction:

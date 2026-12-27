@@ -4,6 +4,7 @@ import { plainWords, Speaker } from "./events";
 import { Fact, Facts, MemberById, Program, RecordLink, Text, When } from "./record-parts";
 
 type Request = Extract<ActivityRecord, { kind: typeof ActivityKind.Request }>["request"];
+type Message = Extract<ActivityRecord, { kind: typeof ActivityKind.Message }>["message"];
 type Note = Extract<ActivityRecord, { kind: typeof ActivityKind.Note }>["note"];
 
 /** The user's words a message names, after the text before them, or that they are gone. */
@@ -61,6 +62,30 @@ export function RequestRecord({ request }: { request: Request }): React.JSX.Elem
       </Text>
       <Text label="Reason" speaker={Speaker.Agent}>
         {request.reason}
+      </Text>
+    </>
+  );
+}
+
+/** What the user wrote to a session on the page: the words, what they answer and the reply. */
+export function MessageRecord({ message }: { message: Message }): React.JSX.Element {
+  return (
+    <>
+      <Facts>
+        <Fact label="State">{plainWords(message.state)}</Fact>
+        <When label="In that state since" at={message.state_changed_at} />
+        <Fact label="Reason">{message.reason}</Fact>
+        <When label="Sent" at={message.created_at} />
+        <When label="Expires" at={message.expires_at} />
+      </Facts>
+      <Text label="It answers" speaker={Speaker.Agent}>
+        {message.question}
+      </Text>
+      <Text label="Words" speaker={Speaker.Pm}>
+        {message.text}
+      </Text>
+      <Text label="Answer" speaker={Speaker.Agent}>
+        {message.reply}
       </Text>
     </>
   );

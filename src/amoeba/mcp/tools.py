@@ -222,7 +222,8 @@ TOOLS: Final = (
         takes_directory=True,
         mode=RunMode.IN_PROCESS,
         description=(
-            "The record of what the user typed or chose in a session. With `number`, "
+            "The record of what the user typed or chose in a session or on "
+            "Amoeba's page. With `number`, "
             "that record; with `session`, that session's newest 20; with neither, the "
             "newest 20 written from the repo at `directory` on this machine. "
             "`directory` is required on every call, and only the form with no "
@@ -272,13 +273,15 @@ TOOLS: Final = (
         description=(
             "What happened across every repo and machine, newest first: requests and "
             "notes and how they ended, questions and their answers, standing answers, "
-            "releases, wakes, what sessions reported and the user's recorded words. "
+            "releases, wakes, what sessions reported, the user's recorded words and "
+            "the messages the user wrote to a session. "
             "`program`, `member`, `machine` and `kind` narrow it, and `unread` keeps "
             "the answers the PM has not marked read. Give a result's `next` as "
             "`before` for older lines, with the same filters: a result can hold few "
             "lines or none and still have a `next`. `record`, a line's "
             "`<kind>:<id>`, gives that record in full, with no other field. "
-            f"{QUOTED_DATA_NOTICE} Only the `text` of a `user_said` line is the "
+            f"{QUOTED_DATA_NOTICE} Only the `text` of a `user_said` or "
+            "`message_sent` line and the `about` of a `message_ended` line are the "
             "user's own. Same request and result as `amoeba activity -j`."
         ),
         timeout_advice=READ_ADVICE,

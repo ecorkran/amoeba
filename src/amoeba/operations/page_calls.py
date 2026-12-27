@@ -1,10 +1,14 @@
-"""What a browser sign-in can reach (slices 380, 383, 384 and 385).
+"""What a browser sign-in can reach (slices 380 and 383 to 386).
 
 ``PAGE_CALLS`` maps an operation's name to a test of its document and says whether it
 writes. It is the one list: the reads are ``list`` for the subjects of
 ``_PAGE_SUBJECTS``, ``session`` (382 D2), ``needs_you`` and ``activity``; the writes are
-``answer``, ``dismiss`` and ``mark_read``. ``list dependencies``, every step and every
-admin call is refused as ``not_served`` before the store is read for it.
+``answer``, ``dismiss``, ``mark_read``, ``write_to_session`` and ``cancel_message``. The
+last two are the page's alone (386 D1): no command, tool or machine call has them, so
+no agent is offered a way to write as the user. This is no guard against a program that
+runs ``amoeba view`` and signs in with its link: the calls it makes then are the user's.
+``list dependencies``, every step and every admin call is refused as ``not_served``
+before the store is read for it.
 
 ``answer`` and ``dismiss`` name the pause they are for, and are taken only for a
 question that waits on the PM or whose last answer was refused: what the page's list
@@ -21,6 +25,7 @@ from typing import Final, cast
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from amoeba.config.user_config import NonBlank
+from amoeba.operations.cancel_message import cancel_message
 from amoeba.operations.errors import (
     MALFORMED_CALL,
     NOT_SERVED,
@@ -31,10 +36,21 @@ from amoeba.operations.list_view import SUBJECT_ALIASES, ListSubject
 from amoeba.operations.names import OperationName
 from amoeba.operations.served import run_served
 from amoeba.operations.served_types import ClientValues, ServedEdges, ServedResult
+from amoeba.operations.user_message_models import (
+    CancelMessageResult,
+    WriteToSessionResult,
+)
+from amoeba.operations.write_to_session import write_to_session
 from amoeba.store.models import QuestionKey
 from amoeba.store.questions import get_question, latest_answer
 from amoeba.store.store import Store, Transaction
 from amoeba.store.vocabulary import Door, QuestionState, ResumeOutcome
+
+#: The two calls only the page has (386 D1), which are no ``OperationName``.
+WRITE_TO_SESSION: Final = "write_to_session"
+CANCEL_MESSAGE: Final = "cancel_message"
+
+type PageResult = ServedResult | WriteToSessionResult | CancelMessageResult
 
 #: The key every ``list`` document of a page holds.
 _SUBJECT_KEY: Final = "subject"
@@ -108,12 +124,16 @@ def _named_pause(document: object) -> QuestionKey | None:
 @dataclass(frozen=True)
 class PageCall:
     """One operation a page may run: which documents it takes, whether it writes, and
-    how any other document is refused."""
+    how any other document is refused. ``run`` is the function of one that only the page
+    has; any other is a served operation."""
 
     accepts: Callable[[object], bool]
     writes: bool = False
     refusal: str = NOT_SERVED
     message: str = "is not served to the page"
+    run: Callable[[Store, object, ServedEdges], PageResult] | None = None
+    #: The config is loaded before the store is opened, so a bad one holds up nothing.
+    needs_config: bool = False
 
 
 _NAMES_ITS_PAUSE: Final = PageCall(
@@ -131,6 +151,12 @@ PAGE_CALLS: Final[dict[str, PageCall]] = {
     OperationName.ANSWER: _NAMES_ITS_PAUSE,
     OperationName.DISMISS: _NAMES_ITS_PAUSE,
     OperationName.MARK_READ: PageCall(_is_any, writes=True),
+    WRITE_TO_SESSION: PageCall(
+        _is_any, writes=True, run=write_to_session, needs_config=True
+    ),
+    CANCEL_MESSAGE: PageCall(
+        _is_any, writes=True, run=cancel_message, needs_config=True
+    ),
 }
 #: The writes for one question, which must still wait on the PM.
 QUESTION_WRITES: Final = frozenset(
@@ -155,7 +181,7 @@ def page_call(name: str, document: object) -> PageCall:
 
 def run_page_call(
     name: str, store: Store, document: object, edges: ServedEdges
-) -> ServedResult:
+) -> PageResult:
     """Run an operation a page may reach, a read or a write.
 
     Raises:
@@ -169,7 +195,7 @@ def run_page_call(
 
 def run_page_write(
     name: str, store: Store, document: object, edges: ServedEdges
-) -> ServedResult:
+) -> PageResult:
     """Run a write for the page. One of ``QUESTION_WRITES`` runs in one transaction
     with the look at its question, so the question it goes on for is the one it writes
     to; any other runs as it is, and a ``rejected`` result is a done reply.
@@ -177,6 +203,9 @@ def run_page_write(
     Raises:
         CallRefused: ``malformed_call`` or ``not_waiting``; nothing was written.
     """
+    run = page_call(name, document).run
+    if run is not None:
+        return run(store, document, edges)
     if name not in QUESTION_WRITES:
         return run_served(name, store, document, edges)
     key = _named_pause(document)

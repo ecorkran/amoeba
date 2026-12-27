@@ -43,6 +43,7 @@ from amoeba.operations.served_types import (
     CALLER_GATHER,
     NOTHING_GATHERED,
     SEND_GATHER,
+    SESSION_GATHER,
     ClientValues,
     Gather,
     HereKind,
@@ -61,6 +62,10 @@ from amoeba.wire.times import MCP_CALL_DEADLINE_SECONDS
 
 def gather_caller_always(document: object) -> Gather:
     return CALLER_GATHER
+
+
+def gather_caller_and_session(document: object) -> Gather:
+    return SESSION_GATHER
 
 
 def gather_status(document: object) -> Gather:
@@ -196,7 +201,14 @@ def run_status(
 def run_inbox(
     store: Store, document: object, edges: ServedEdges, values: ClientValues
 ) -> ServedResult:
-    return inbox(store, document, here=_caller(values), clock=edges.clock)
+    return inbox(
+        store,
+        document,
+        here=_caller(values),
+        clock=edges.clock,
+        stale_seconds=edges.load_config().session_stale_seconds,
+        session_id=values.session_id,
+    )
 
 
 def run_send(
@@ -254,7 +266,12 @@ def run_reply(
     store: Store, document: object, edges: ServedEdges, values: ClientValues
 ) -> ServedResult:
     return reply(
-        store, edges.load_config(), document, here=_caller(values), clock=edges.clock
+        store,
+        edges.load_config(),
+        document,
+        here=_caller(values),
+        clock=edges.clock,
+        session_id=values.session_id,
     )
 
 
@@ -306,4 +323,9 @@ def run_needs_you(
 def run_activity(
     store: Store, document: object, edges: ServedEdges, _values: ClientValues
 ) -> ServedResult:
-    return activity(store, document, edges.clock)
+    return activity(
+        store,
+        document,
+        edges.clock,
+        stale_seconds=edges.load_config().session_stale_seconds,
+    )

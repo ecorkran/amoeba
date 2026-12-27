@@ -38,8 +38,11 @@ from amoeba.store.vocabulary import ActivityKind
 
 #: How many lines a result holds.
 ACTIVITY_PAGE_SIZE: Final = 50
-#: The kinds that show no text another agent wrote: the PM's rulings and a wake's
-#: outcome. Recorded words have a notice of their own.
+#: The kinds that show the user's words, which have a notice of their own.
+_SAID_KINDS: Final = frozenset({ActivityKind.SAID, ActivityKind.MESSAGE})
+#: The kinds that show no text another agent wrote: the PM's rulings, a wake's outcome,
+#: and recorded words, whose own notice covers the question. A message has the agent's
+#: answer too, so it is not one.
 _NOT_QUOTED: Final = frozenset(
     {ActivityKind.STANDING, ActivityKind.WAKE, ActivityKind.SAID}
 )
@@ -54,9 +57,14 @@ class _Unknown:
 
 
 def activity(
-    store: Store, document: object, clock: Callable[[], datetime]
+    store: Store,
+    document: object,
+    clock: Callable[[], datetime],
+    *,
+    stale_seconds: float,
 ) -> ActivityResult:
-    """The lines, or the one record, ``document`` asks for.
+    """The lines, or the one record, ``document`` asks for. ``stale_seconds`` says
+    which sessions are live, which the state of a message to one depends on.
 
     Raises:
         StoreError: The store cannot be used.
@@ -68,11 +76,11 @@ def activity(
     now = clock()
     with store.read() as transaction:
         if request.record_key is not None:
-            return _show(transaction, *request.record_key, now)
+            return _show(transaction, *request.record_key, now, stale_seconds)
         narrowed = _filter(transaction, request)
         if isinstance(narrowed, _Unknown):
             return _rejected(narrowed.rejection, narrowed.problem)
-        return _list(transaction, request, narrowed, now)
+        return _list(transaction, request, narrowed, now, stale_seconds)
 
 
 def notice_for(kinds: Iterable[ActivityKind]) -> str | None:
@@ -81,7 +89,7 @@ def notice_for(kinds: Iterable[ActivityKind]) -> str | None:
     shown = set(kinds)
     notices = [
         *([QUOTED_DATA_NOTICE] if shown - _NOT_QUOTED else []),
-        *([SAID_NOTICE] if ActivityKind.SAID in shown else []),
+        *([SAID_NOTICE] if shown & _SAID_KINDS else []),
     ]
     return "\n\n".join(notices) or None
 
@@ -93,9 +101,13 @@ def _rejected(rejection: ActivityRejection, *problems: str) -> ActivityResult:
 
 
 def _show(
-    transaction: Transaction, kind: ActivityKind, key: ActivityKey, now: datetime
+    transaction: Transaction,
+    kind: ActivityKind,
+    key: ActivityKey,
+    now: datetime,
+    stale_seconds: float,
 ) -> ActivityResult:
-    record = record_of(transaction, kind, key, now)
+    record = record_of(transaction, kind, key, now, stale_seconds)
     if record is None:
         return _rejected(
             ActivityRejection.NO_SUCH_RECORD,
@@ -116,10 +128,12 @@ def _list(
     request: ActivityRequest,
     narrowed: ActivityFilter,
     now: datetime,
+    stale_seconds: float,
 ) -> ActivityResult:
     page = read_activity(
         transaction,
         now=now,
+        stale_seconds=stale_seconds,
         narrowed=narrowed,
         before=request.position,
         page_size=ACTIVITY_PAGE_SIZE,

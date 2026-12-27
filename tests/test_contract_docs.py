@@ -104,6 +104,7 @@ from amoeba.operations.session_models import (
     SessionRejection,
     SessionReportLine,
     SessionResult,
+    Writing,
 )
 from amoeba.operations.session_report_view import ReportView
 from amoeba.operations.set_up_models import RemoveRequest, SetUpProblemCode
@@ -115,13 +116,26 @@ from amoeba.operations.status_models import (
     UnplacedReason,
     WaitingRunState,
 )
+from amoeba.operations.steps.models_report import REPORT_LINE_MAX_CHARS
+from amoeba.operations.user_message_models import (
+    USER_NOTICE,
+    CancelMessageOutcome,
+    CancelMessageRejection,
+    CancelMessageRequest,
+    UserMessageView,
+    WriteToSessionOutcome,
+    WriteToSessionRejection,
+    WriteToSessionRequest,
+    WriteToSessionResult,
+)
 from amoeba.store.activity import ACTIVITY_SCAN_LIMIT
-from amoeba.store.sql_activity_sources import LINE_TEXT_MAX_CHARS
+from amoeba.store.sql_activity_columns import LINE_TEXT_MAX_CHARS
 from amoeba.store.vocabulary import (
     ActivityEvent,
     ActivityKind,
     ClosedReason,
     QuestionState,
+    UserMessageState,
 )
 from amoeba.wire.protocol import (
     HELLO_VERSION_KEY,
@@ -129,6 +143,7 @@ from amoeba.wire.protocol import (
     AdoptConfig,
     RefusalCode,
 )
+from amoeba.wire.times import DOOR_VERSION
 from amoeba.wiring_messages import worst_case_seconds
 
 DOCS = Path(__file__).parents[1] / "docs"
@@ -425,6 +440,7 @@ def test_the_cli_contract_names_every_field_and_code_of_a_session() -> None:
         *SessionQuestion.model_fields,
         *SessionOutcome,
         *SessionRejection,
+        *Writing,
     ]
 
     missing = [name for name in names if f"`{name}`" not in section]
@@ -577,6 +593,49 @@ def test_the_docs_state_each_retention_cap(doc: Path, start: str) -> None:
         MAX_RECORDED_LENGTH,
     ):
         assert _mentions_number(paragraph, cap), (doc.name, cap)
+
+
+def test_the_docs_name_every_field_and_state_of_a_message_of_the_users() -> None:
+    text = CLI_CONTRACT.read_text(encoding="utf-8")
+    section = text.split("**The user's messages (slice 386).**")[1]
+    section = section.split("**Release notes.**")[0]
+    names = [*UserMessageView.model_fields, *UserMessageState]
+
+    missing = [name for name in names if f"`{name}`" not in section]
+
+    assert not missing, f"the section on the user's messages does not name {missing}"
+    assert USER_NOTICE in section
+    for doc in (text, MCP_DOC.read_text(encoding="utf-8")):
+        assert "`user_messages`" in doc and "`user_notice`" in doc
+
+
+def test_the_cli_contract_names_the_fields_codes_and_limits_of_the_pages_calls() -> (
+    None
+):
+    text = CLI_CONTRACT.read_text(encoding="utf-8")
+    section = text.split("**The two calls only the page has (slice 386).**")[1]
+    section = section.split("\n### ")[0]
+    names = [
+        *WriteToSessionRequest.model_fields,
+        *WriteToSessionResult.model_fields,
+        *WriteToSessionOutcome,
+        *WriteToSessionRejection,
+        *CancelMessageRequest.model_fields,
+        *CancelMessageOutcome,
+        *CancelMessageRejection,
+    ]
+
+    missing = [name for name in names if f"`{name}`" not in section]
+
+    assert not missing, f"the section on the page's calls does not name {missing}"
+    for limit in (MAX_BODY_LENGTH, REPORT_LINE_MAX_CHARS):
+        assert f"{limit} characters" in section
+
+
+def test_the_cli_contract_gives_the_door_version() -> None:
+    assert f"it is {DOOR_VERSION} since slice" in CLI_CONTRACT.read_text(
+        encoding="utf-8"
+    )
 
 
 def test_the_message_docs_say_text_from_other_repos_is_data() -> None:

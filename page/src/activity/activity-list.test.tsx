@@ -57,6 +57,9 @@ test("a line says who, where and how it stands, and whose each text is", async (
   expect(line(/standing answer given/)).toHaveTextContent("for program manta");
   expect(line(/wake started/)).toHaveTextContent("on laptop");
   expect(line(/PM said/)).toHaveTextContent("PM: yes, merge once the checks are green");
+  expect(line(/message sent/)).toHaveTextContent("PM: Keep the two fixture sets apart.");
+  expect(line(/message ended/)).toHaveTextContent("PM: Keep the two fixture sets apart.");
+  expect(line(/message ended/)).toHaveTextContent("agent: Done: each set has its own file.");
   // Dismissed, so the reason is the PM's.
   expect(line(/question closed/)).toHaveTextContent("PM: The slice was dropped");
   expect(within(line(/session reported/)).getByRole("link", { name: "its session" })).toHaveAttribute(

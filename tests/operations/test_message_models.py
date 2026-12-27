@@ -278,7 +278,7 @@ def test_a_delivery_view_carries_the_delivery(store: Store) -> None:
     with store.write() as transaction:
         send_request(transaction, "ask")
         write_delivery(transaction, ADDRESSEE, "ask", DeliveryEvent.SENT, NOW)
-        (delivery,) = deliveries_since(transaction, ADDRESSEE, 0)
+        (delivery,) = deliveries_since(transaction, ADDRESSEE, None, 0)
 
     view = DeliveryView.from_delivery(delivery)
 

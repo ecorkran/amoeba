@@ -21,6 +21,11 @@ from amoeba.hub.view_page import (
 )
 from amoeba.operations.list_view import ListSubject
 from amoeba.operations.names import OperationName
+from amoeba.operations.page_calls import (
+    CANCEL_MESSAGE,
+    PAGE_CALLS,
+    WRITE_TO_SESSION,
+)
 from amoeba.store.adoption import record_counts
 from amoeba.store.machines import hash_token
 from amoeba.store.relocate import backup_store
@@ -126,6 +131,31 @@ PAGE_NAMES = {
     OperationName.ACTIVITY,
     OperationName.MARK_READ,
 }
+
+
+def test_the_walk_below_leaves_out_only_the_pages_own_calls() -> None:
+    assert set(PAGE_CALLS) == {
+        OperationName.LIST,
+        *PAGE_NAMES,
+        WRITE_TO_SESSION,
+        CANCEL_MESSAGE,
+    }
+
+
+@pytest.mark.parametrize("name", [WRITE_TO_SESSION, CANCEL_MESSAGE])
+def test_the_calls_only_the_page_has_are_reached_with_a_sign_in_and_not_without(
+    hub: InProcessHub, browser: ViewClient, name: str
+) -> None:
+    cookie = make_sign_in(hub.rig)
+    foreign = {**browser.own(cookie), "Origin": "https://elsewhere.example"}
+
+    reached = browser.read(name, {}, cookie).done().result
+    signed_out = browser.read(name, {}, None).refusal()
+    elsewhere = browser.read(name, {}, cookie, foreign).refusal()
+
+    assert (reached["outcome"], reached["rejection"]) == ("rejected", "malformed")
+    assert signed_out.code is RefusalCode.SIGNED_OUT
+    assert elsewhere.code is RefusalCode.WRONG_ORIGIN
 
 
 def _unreachable_documents() -> list[tuple[str, object]]:

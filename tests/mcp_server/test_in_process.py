@@ -148,7 +148,7 @@ def test_both_doors_reach_invoke_with_the_same_call(
         assert by_cli[2] == by_mcp[2] == Path.cwd()
     assert (by_cli[3], by_mcp[3]) == (Door.CLI, Door.MCP)
     # The CLI runs the after-step; the MCP door leaves it to the session's tick.
-    assert keywords_seen == [{}, {"after_step": False}]
+    assert keywords_seen == [{}, {"after_step": False, "session_id": None}]
     assert returned == printed
 
 

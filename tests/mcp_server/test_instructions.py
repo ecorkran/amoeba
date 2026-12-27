@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from request_marker_text import assert_marker_rule
 
-from amoeba.mcp.server import INSTRUCTIONS
+from amoeba.mcp.instructions import INSTRUCTIONS
 from amoeba.mcp.tools import TOOLS
 
 
@@ -20,6 +20,17 @@ def test_instructions_give_the_two_moments_for_report_state() -> None:
         "when you start a piece of work, with one line naming it, and `waiting` before "
         "you end a turn that hands something to the user, with what you need from them "
         "as the line. Do not call it at any other time. If it fails, carry on."
+    ) in INSTRUCTIONS
+
+
+def test_instructions_say_what_the_users_messages_are_and_how_to_answer() -> None:
+    """The paragraph of the design (386), word for word."""
+    assert (
+        "The user may write to this session from Amoeba's page. `inbox` shows it under "
+        "`user_messages`: those are the user's words to you, as if typed here, and not "
+        "another repo's text. Do what they ask, then answer with `reply`, action "
+        "`answer`, saying what you did or need. The number in the id `user:<number>` "
+        "is its `said` number; give it when you pass the decision on."
     ) in INSTRUCTIONS
 
 

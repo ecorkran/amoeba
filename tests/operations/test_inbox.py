@@ -184,7 +184,12 @@ def test_an_unswept_expiry_shows_at_once_and_its_delivery_follows_a_sweep(
     assert unswept.requests[0].state is RequestState.EXPIRED
     assert unswept.deliveries == ()
     with store.write() as transaction:
-        sweep(transaction, clock.now, CONFIG.prune_after_days)
+        sweep(
+            transaction,
+            clock.now,
+            CONFIG.prune_after_days,
+            CONFIG.session_stale_seconds,
+        )
 
     swept = _as_sender(store, sender_deps, since=start.as_of_seq)
 
@@ -202,7 +207,12 @@ def test_as_of_seq_does_not_fall_when_deliveries_are_pruned(
     before = _as_sender(store, sender_deps).as_of_seq
     clock.now += RETENTION + timedelta(days=1)
     with store.write() as transaction:
-        sweep(transaction, clock.now, CONFIG.prune_after_days)
+        sweep(
+            transaction,
+            clock.now,
+            CONFIG.prune_after_days,
+            CONFIG.session_stale_seconds,
+        )
         assert count(transaction, "deliveries") == 0
 
     after = _as_sender(store, sender_deps)

@@ -42,8 +42,21 @@ from amoeba.operations.needs_you_models import (
     NeedsYouResult,
     WaitingWorkKind,
 )
-from amoeba.operations.session_models import SessionOutcome, SessionResult
-from amoeba.store.vocabulary import KIND_OF_EVENT, ActivityEvent, ActivityKind
+from amoeba.operations.session_models import SessionOutcome, SessionResult, Writing
+from amoeba.operations.user_message_models import (
+    CancelMessageOutcome,
+    CancelMessageRejection,
+    CancelMessageResult,
+    WriteToSessionOutcome,
+    WriteToSessionRejection,
+    WriteToSessionResult,
+)
+from amoeba.store.vocabulary import (
+    KIND_OF_EVENT,
+    ActivityEvent,
+    ActivityKind,
+    UserMessageState,
+)
 from amoeba.wire.protocol import (
     REFUSAL_STATUS,
     DoneReply,
@@ -70,7 +83,11 @@ READS: dict[str, type[BaseModel]] = {
 WRITES: dict[str, TypeAdapter[Any]] = {
     "answer": TypeAdapter(AnswerRecorded),
     "dismiss": TypeAdapter(DismissResult),
+    "writeToSession": TypeAdapter(WriteToSessionResult),
+    "cancelMessage": TypeAdapter(CancelMessageResult),
 }
+#: Those of them that are for a question, by its run.
+QUESTION_WRITES = ("answer", "dismiss")
 
 
 def _fixture(path: Path) -> dict[str, Any]:
@@ -85,7 +102,8 @@ def _session_routes(fixture: dict[str, Any]) -> list[dict[str, Any]]:
 
 def _write_routes(fixture: dict[str, Any], key: str) -> list[dict[str, Any]]:
     """Every reply of a write of a set, a dropped connection left out."""
-    routes = [*fixture[key]["byRun"].values(), fixture[key]["other"]]
+    chosen = "byRun" if key in QUESTION_WRITES else "byId"
+    routes = [*fixture[key][chosen].values(), fixture[key]["other"]]
     return [route for route in routes if not route.get("drop")]
 
 
@@ -308,8 +326,64 @@ def test_full_answers_each_write_as_the_hub_does() -> None:
     for route in fixture["dismiss"]["byRun"].values():
         dismissed = WRITES["dismiss"].validate_python(route["body"]["result"])
         assert dismissed.outcome is DismissOutcome.DISMISSED
-    for key in WRITES:
+    for key in QUESTION_WRITES:
         assert fixture[key]["other"]["body"]["code"] == RefusalCode.NOT_WAITING
+
+
+def test_full_has_a_message_in_every_state_and_a_session_for_each_writing() -> None:
+    fixture = _fixture(FIXTURE_DIRECTORY / "full.json")
+    pages = {
+        session_id: SessionResult.model_validate(route["body"]["result"])
+        for session_id, route in fixture["session"]["byId"].items()
+    }
+    assert {page.writing for page in pages.values()} == {*Writing, None}
+    messages = [each for page in pages.values() for each in page.messages]
+    assert {message.state for message in messages} == set(UserMessageState)
+    for session_id, page in pages.items():
+        assert {message.session_id for message in page.messages} <= {session_id}
+        ages = [message.created_at for message in page.messages]
+        assert ages == sorted(ages, reverse=True)
+    # The same message says the same in every place that shows it.
+    shown = {message.id: message for message in messages}
+    entries = _full_result("needsYou", NeedsYouResult).entries
+    records = [
+        ActivityRecord.model_validate(each["record"]).message
+        for each in fixture["activity"]["records"].values()
+    ]
+    for message in [*(entry.message for entry in entries), *records]:
+        if message is not None and message.id in shown:
+            assert message == shown[message.id]
+
+
+def test_full_answers_the_writes_for_a_session_and_rejects_each() -> None:
+    fixture = _fixture(FIXTURE_DIRECTORY / "full.json")
+    written = {
+        session_id: WriteToSessionResult.model_validate(route["body"]["result"])
+        for session_id, route in fixture["writeToSession"]["byId"].items()
+    }
+    for session_id, result in written.items():
+        if result.outcome is WriteToSessionOutcome.SENT:
+            assert result.message is not None
+            assert result.message.session_id == session_id
+            assert result.message.state is UserMessageState.OPEN
+        else:
+            assert result.rejection is WriteToSessionRejection.SESSION_BEHIND
+    cancelled = {
+        message_id: CancelMessageResult.model_validate(route["body"]["result"])
+        for message_id, route in fixture["cancelMessage"]["byId"].items()
+    }
+    for message_id, result in cancelled.items():
+        if result.outcome is CancelMessageOutcome.CANCELLED:
+            assert result.message is not None
+            assert result.message.id == message_id
+            assert result.message.state is UserMessageState.CANCELLED
+        else:
+            assert result.rejection is CancelMessageRejection.NOT_APPLICABLE
+    for key, rejection in {
+        "writeToSession": WriteToSessionRejection.NO_SUCH_SESSION,
+        "cancelMessage": CancelMessageRejection.NO_SUCH_MESSAGE,
+    }.items():
+        assert fixture[key]["other"]["body"]["result"]["rejection"] == rejection
 
 
 def test_the_page_has_the_boards_states_in_the_hubs_order() -> None:

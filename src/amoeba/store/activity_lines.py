@@ -30,6 +30,7 @@ from amoeba.store.vocabulary import (
     RequestState,
     ResumeOutcome,
     SessionState,
+    UserMessageState,
     WakeOutcome,
 )
 
@@ -79,6 +80,16 @@ class ReportFacts:
     state: SessionState
 
 
+@dataclass(frozen=True)
+class MessageFacts:
+    """What the state of a message of the user's is worked out from (386 D4)."""
+
+    state: UserMessageState
+    reason: str | None
+    expires_at: datetime
+    session_live: bool
+
+
 type LineFacts = (
     RequestFacts
     | QuestionFacts
@@ -87,6 +98,7 @@ type LineFacts = (
     | ReleaseFacts
     | WakeFacts
     | ReportFacts
+    | MessageFacts
     | None
 )
 
@@ -227,6 +239,13 @@ def _facts(event: ActivityEvent, row: tuple[object, ...]) -> LineFacts:
         case ActivityKind.REPORT:
             return ReportFacts(
                 state=vocabulary(row[0], SessionState, "session_reports.state")
+            )
+        case ActivityKind.MESSAGE:
+            return MessageFacts(
+                state=vocabulary(row[0], UserMessageState, "messages.state"),
+                reason=optional_text(row[1], "messages.reason"),
+                expires_at=decode_timestamp(row[2], "messages.expires_at"),
+                session_live=_flag(row[3], "whether the session is live"),
             )
         case ActivityKind.NOTE | ActivityKind.SAID:
             return None

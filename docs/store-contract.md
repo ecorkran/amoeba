@@ -63,7 +63,7 @@ waits.
 ## Migrations
 
 - Numbered files in `src/amoeba/store/schema/` (`001_baseline.sql`, `002_pause_handling.sql`,
-  `003_question_lifecycle.sql`, `004_answer_via.sql`, `005_member_rules_from.sql`, `006_messages.sql`, `007_sessions.sql`, `008_waiting_on_request.sql`, `009_wakes.sql`, `010_standing_answers.sql`, `011_hub_and_door.sql`, `012_members_by_name.sql`, `013_local_work.sql`, `014_sessions_across_machines.sql`, `015_adoption.sql`, `016_join_by_code.sql`, `017_memberships.sql`, `018_said_records.sql`, `019_view_sign_ins.sql`, `020_session_reports.sql`, `021_report_conversation.sql`, `022_page_answers_and_reports.sql`, `023_activity_indexes.sql`, `024_machine_rules.sql`), shipped in the wheel. `EXPECTED_SCHEMA_VERSION` equals the highest number (24).
+  `003_question_lifecycle.sql`, `004_answer_via.sql`, `005_member_rules_from.sql`, `006_messages.sql`, `007_sessions.sql`, `008_waiting_on_request.sql`, `009_wakes.sql`, `010_standing_answers.sql`, `011_hub_and_door.sql`, `012_members_by_name.sql`, `013_local_work.sql`, `014_sessions_across_machines.sql`, `015_adoption.sql`, `016_join_by_code.sql`, `017_memberships.sql`, `018_said_records.sql`, `019_view_sign_ins.sql`, `020_session_reports.sql`, `021_report_conversation.sql`, `022_page_answers_and_reports.sql`, `023_activity_indexes.sql`, `024_machine_rules.sql`, `025_user_messages.sql`), shipped in the wheel. `EXPECTED_SCHEMA_VERSION` equals the highest number (25).
 - Opening applies the missing files in order inside one write transaction and stamps
   `schema_meta.version`. A store stamped higher than the code expects is refused
   (`StoreSchemaError`) and left untouched.
@@ -100,6 +100,14 @@ waits.
 - **`024` adds the table `machine_rules` and the column `machines.rules_claim_id`, and
   changes no row (slice 385, D3, D5).** The table starts empty and the column null: each
   machine's next report fills them.
+- **`025` is the sixth and seventh rebuild, with that justification (slice 386, D2, D4,
+  D5).** A message of the user's is a third kind with states of its own, no sender and no
+  subject, and words typed on the page have no session, machine or directory. SQLite cannot
+  widen a `CHECK` or drop a `NOT NULL` in place. `025` rebuilds `messages` and
+  `said_records` by the same procedure, carrying every column, index and trigger, the owner
+  triggers last, and `said_records`' `sqlite_sequence` value, so a record's number is never
+  given twice. Every existing record gets the source `session` and every new column is null.
+  It also adds `deliveries.session_id`.
 - Times are UTC ISO-8601 text. A member's id is an opaque key, never parsed (a member made before slice 261 keeps the Context Forge project id it was registered under; a later one gets `uuid4().hex`). Every closed
   vocabulary is a `StrEnum` (`store/vocabulary.py`, `answering/values.py`), and a test
   pins each `CHECK` list to its enum.
@@ -267,39 +275,50 @@ Amoeba answered a question.
 
 ### `messages` (migration `006`, slice 240)
 
-One row per request or note. 240 wrote only requests; `note` rows and `to_program` were
+One row per request, note or message of the user's. 240 wrote only requests; `note` rows and `to_program` were
 in the table already (SQLite cannot widen a `CHECK` in place), so 243 has no migration.
-Notes are written by `send` and, for a release report, by `report_release`.
+Notes are written by `send` and, for a release report, by `report_release`. A message of
+the user's (`user`, migration `025`, slice 386) is typed on Amoeba's page to one session;
+no command and no tool writes one.
 
 | Column | Meaning |
 |---|---|
-| `message_id` | Key; the id the sender chose (1 to 64 characters, `[A-Za-z0-9][A-Za-z0-9._-]*`). |
-| `kind` | `request` or `note` (`MessageKind`, a `CHECK`). |
-| `from_member` | The sender's project id; references `members`. |
-| `to_member` | The addressee's project id; references `members`. Set for a request and a direct note; null for a program note. |
+| `message_id` | Key; the id the sender chose (1 to 64 characters, `[A-Za-z0-9][A-Za-z0-9._-]*`). A message of the user's has `user:` and its `said` number, which no sender can choose: an id holds no colon. |
+| `kind` | `request`, `note` or `user` (`MessageKind`, a `CHECK`). |
+| `from_member` | The sender's project id; references `members`. Null for a message of the user's. |
+| `to_member` | The addressee's project id; references `members`. Set for a request, a direct note and a message of the user's (its session's member); null for a program note. |
 | `to_program` | References `programs`; set for a program note, null otherwise. |
 | `parent_id` | The request this one serves, as given; not a foreign key, because a terminal parent can be pruned while a child is open. |
-| `depth` | At least 1: the parent's depth plus one, or 1 for a root; always 1 for a note. Stored at send so pruning never changes it. |
-| `subject`, `body` | The sender's text. |
-| `state` | `open`, `accepted`, `done`, `declined`, `cancelled` or `expired` (`RequestState`, a `CHECK`); null for a note. Read through `effective_state`, which shows an `open` request past `expires_at` as `expired` before the sweep records it. |
-| `result`, `result_commit`, `result_version` | The `done` reply's text, commit and version. |
-| `reason` | The decline text, or the cancel reason (`member_removed` when a member's removal cancelled it). |
+| `depth` | At least 1: the parent's depth plus one, or 1 for a root; always 1 for a note and a message of the user's. Stored at send so pruning never changes it. |
+| `subject`, `body` | The sender's text. A message of the user's has his text in `body` and no `subject`. |
+| `state` | `open`, `accepted`, `done`, `declined`, `cancelled` or `expired` (`RequestState`); for a message of the user's `open`, `answered`, `cancelled`, `expired` or `undelivered` (`UserMessageState`); one `CHECK` holds both. Null for a note. Read through `effective_state`, which shows an `open` request past `expires_at` as `expired` before the sweep records it. |
+| `result`, `result_commit`, `result_version` | The `done` reply's text, commit and version. For a message of the user's `result` is the agent's answer, and the other two are null. |
+| `reason` | The decline text, or the cancel reason (`member_removed` when a member's removal cancelled it; `sent again as user:<n>` when the user sent his message to another session). |
 | `accepted_at` | UTC time of the accept. |
 | `created_at`, `state_changed_at` | UTC times; `state_changed_at` moves with every state change (an expiry records the sweep's own time); a note's equals `created_at`. |
 | `expires_at` | `created_at` plus `request_open_ttl_hours`, fixed at send, so a config change never moves it; null for a note. |
 | `wake_wanted_at` | Migration `013`. UTC time `send` wanted a wake for this open request, on the store's own clock; null when it did not. A mark gets one wake. |
 | `said_id` | Migration `018`. The number of the record of the user's words the message was sent with (`send --said`); null when it named none. Not a foreign key: a message outlives the record. |
-| `said_entry_uuid` | Migration `018`. That record's entry id, kept beside the number: a view shows a record only when both match. Null with `said_id`. |
+| `said_entry_uuid` | Migration `018`. That record's entry id, kept beside the number: a view shows a record only when both match. Null with `said_id`. For a message of the user's it is the key the page made for that press of Send, unique among his messages, so a second press sends nothing twice. |
+| `to_session` | Migration `025`. The session a message of the user's was sent to; null for the other kinds. Not a foreign key: the message outlives the session. |
+| `to_machine` | Migration `025`. The name of that session's machine, as text; not a reference. Null for the other kinds. |
+| `question` | Migration `025`. The line of the session the user answered, as he saw it; null when he answered none, and for the other kinds. |
 
 Table `CHECK`s: a request has `to_member`, a state and `expires_at` and no `to_program`;
 a note has exactly one of `to_member` and `to_program`, and no state or `expires_at`.
+Both have a sender and a subject, none of the three columns of `025`, and are never
+`answered` or `undelivered`. A message of the user's has a member, a session, a machine, an
+`expires_at`, a `said` number with its entry id and a state, and no sender, subject,
+program or parent.
 A note's id is the sender's, or `release:` and a random hex string for a release note
 (a sender's id cannot hold a colon, so it cannot start with `release:`).
 `depth` is at least 1. Indexes: `(to_member, state)`, `(from_member, state)`,
 `(parent_id)` and `(state, expires_at)`. Migration `023` adds two that `activity` reads
 by, which a later rebuild of the table must make again: `(created_at, message_id)`, and
-`(state_changed_at, message_id)` for the rows whose `state` is `cancelled`, `declined`,
-`done` or `expired`, listed in that order as the query lists them.
+`(state_changed_at, message_id)` for the rows that have ended. Migration `025` makes all
+six again, the last one for `answered`, `cancelled`, `declined`, `done`, `expired` and
+`undelivered`, listed in that order as the queries list them. It adds two that hold only the
+user's messages: `(to_session, created_at)`, and a unique one on `(said_entry_uuid)`.
 
 ### `deliveries` (migration `006`)
 
@@ -310,6 +329,7 @@ by, which a later rebuild of the table must make again: `(created_at, message_id
 | `message_id` | The request it concerns; references `messages`. |
 | `event` | `sent`, `accepted`, `declined`, `done`, `cancelled` or `expired` (`DeliveryEvent`, a `CHECK`). |
 | `created_at` | UTC time. |
+| `session_id` | Migration `025`. The one session the delivery is for, when it concerns a message of the user's; null for a delivery to every session of the member. A read for a session takes the member's deliveries that name none or name it; a read for no session takes those that name none. |
 
 Indexes: `(member_id, seq)`, and `(message_id)` for the prune's delete of a request's
 deliveries and the foreign-key check.
@@ -334,19 +354,21 @@ Index: `(created_at)`.
 
 ### `said_records` (migration `018`, slice 271)
 
-What a user typed in a session, or answered in a question dialog. A row is written once by
-the `said_record` step and never changed. It ends when `expires_at` passes: `said_record`
+What a user typed in a session, or answered in a question dialog, or typed on Amoeba's page
+to a session (slice 386). A row is written once, by the `said_record` step or by the page's
+`write_to_session`, and never changed. It ends when `expires_at` passes: `said_record`
 and `said` delete expired rows first, and a hub deletes them at every call it serves. Every
 read treats a row whose `expires_at` is not after the read's time as not there.
 
 | Column | Meaning |
 |---|---|
 | `id` | The record's number. Key; `AUTOINCREMENT`, so a number is never given twice within one store, and `sqlite_sequence` holds the highest ever given. |
-| `session_id` | The session the words were given in. `UNIQUE (session_id, entry_uuid)`: the same entry recorded again writes nothing. |
-| `entry_uuid` | The transcript entry's `uuid`. |
-| `machine` | The name of the machine that wrote it, as text; not a reference. |
-| `project_id` | The Context Forge project id of the directory, as text; not a reference. Null for a directory in no project. |
-| `directory` | The session's working directory. |
+| `source` | Migration `025`. `session` or `page` (`SaidSource`, a `CHECK`). A second `CHECK` requires `session_id`, `machine` and `directory` for `session`, and that they and `project_id` are null for `page`: the page is in no conversation, project or directory. |
+| `session_id` | The session the words were given in; null for the page. `UNIQUE (session_id, entry_uuid)`: the same entry recorded again writes nothing. |
+| `entry_uuid` | The transcript entry's `uuid`; for the page, the key it made for that press of Send. |
+| `machine` | The name of the machine that wrote it, as text; not a reference. Null for the page. |
+| `project_id` | The Context Forge project id of the directory, as text; not a reference. Null for a directory in no project, and for the page. |
+| `directory` | The session's working directory. Null for the page. |
 | `text` | The user's words, at most 4,000 characters, the start kept. |
 | `text_cut` | 1 when `text` was cut. |
 | `question` | The agent's text before the words, at most 2,000 characters, the end kept; null when there was none. |
@@ -357,7 +379,7 @@ read treats a row whose `expires_at` is not after the read's time as not there.
 
 Indexes: `(expires_at)` and `(machine, project_id, id)`. Migration `023` adds
 `(written_at)`, by which `activity` reads; a later rebuild of the table must make it
-again.
+again, as `025` does.
 
 ### `sessions` (migration `007`, slice 241)
 
@@ -639,13 +661,13 @@ A checkout's Context Forge id and path, and a member's `origin`, are the keys Am
 recognises a caller and a repo by. They are taken when `add` runs in that checkout and
 are never read as Context Forge's or git's current state.
 
-- **record**: what happened, written once when it did and never updated to follow anything else. A column here is never read as current state: `questions.checkout` is where a pause ran and `questions.slice_label` the slice its passages were gathered for, not where the member is or what slice it is on. Columns: `answers.answer`, `answers.answered_by`, `answers.cited`, `answers.paused_at`, `answers.recorded_at`, `answers.resume_at`, `answers.resume_detail`, `answers.resume_log`, `answers.resume_outcome`, `answers.resume_claim_id`, `answers.resume_start_count`, `answers.resume_started_at`, `answers.retract_reason`, `answers.retracted_at`, `answers.run_id`, `answers.seq`, `answers.via`, `questions.answering_run_id`, `questions.checkout`, `questions.claimed_at`, `questions.closed_at`, `questions.closed_detail`, `questions.closed_reason`, `questions.evidence`, `questions.member_id`, `questions.passages`, `questions.paused_at`, `questions.question`, `questions.request_id`, `questions.run_id`, `questions.slice_label`, `questions.source_commit`, `questions.machine_id`, `questions.start_attempted_at`, `questions.start_count`, `questions.state`, `questions.updated_at`, `questions.waiting_detail`, `questions.waiting_reason`, `releases.changed`, `releases.commit_sha`, `releases.member_id`, `releases.reported_at`, `releases.seq`, `releases.touched`, `releases.version`, `releases.versioned_at`, `said_records.directory`, `said_records.entry_uuid`, `said_records.expires_at`, `said_records.id`, `said_records.machine`, `said_records.project_id`, `said_records.question`, `said_records.question_cut`, `said_records.session_id`, `said_records.text`, `said_records.text_cut`, `said_records.written_at`, `session_reports.conversation_id`, `session_reports.hook_order`, `session_reports.line`, `session_reports.machine`, `session_reports.member_id`, `session_reports.report_id`, `session_reports.reported_at`, `session_reports.session_id`, `session_reports.source`, `session_reports.state`.
+- **record**: what happened, written once when it did and never updated to follow anything else. A column here is never read as current state: `questions.checkout` is where a pause ran and `questions.slice_label` the slice its passages were gathered for, not where the member is or what slice it is on. Columns: `answers.answer`, `answers.answered_by`, `answers.cited`, `answers.paused_at`, `answers.recorded_at`, `answers.resume_at`, `answers.resume_detail`, `answers.resume_log`, `answers.resume_outcome`, `answers.resume_claim_id`, `answers.resume_start_count`, `answers.resume_started_at`, `answers.retract_reason`, `answers.retracted_at`, `answers.run_id`, `answers.seq`, `answers.via`, `questions.answering_run_id`, `questions.checkout`, `questions.claimed_at`, `questions.closed_at`, `questions.closed_detail`, `questions.closed_reason`, `questions.evidence`, `questions.member_id`, `questions.passages`, `questions.paused_at`, `questions.question`, `questions.request_id`, `questions.run_id`, `questions.slice_label`, `questions.source_commit`, `questions.machine_id`, `questions.start_attempted_at`, `questions.start_count`, `questions.state`, `questions.updated_at`, `questions.waiting_detail`, `questions.waiting_reason`, `releases.changed`, `releases.commit_sha`, `releases.member_id`, `releases.reported_at`, `releases.seq`, `releases.touched`, `releases.version`, `releases.versioned_at`, `said_records.directory`, `said_records.entry_uuid`, `said_records.expires_at`, `said_records.id`, `said_records.machine`, `said_records.project_id`, `said_records.question`, `said_records.question_cut`, `said_records.session_id`, `said_records.source`, `said_records.text`, `said_records.text_cut`, `said_records.written_at`, `session_reports.conversation_id`, `session_reports.hook_order`, `session_reports.line`, `session_reports.machine`, `session_reports.member_id`, `session_reports.report_id`, `session_reports.reported_at`, `session_reports.session_id`, `session_reports.source`, `session_reports.state`.
 
 - **membership**: who is in a program, the PM's registration and the one thing only Amoeba knows; a checkout is the registration of one copy of a repo on one machine. Columns: `checkouts.added_at`, `checkouts.cf_project_id`, `checkouts.checkout_id`, `checkouts.machine_id`, `checkouts.member_id`, `checkouts.path`, `checkouts.updated_at`, `dependency_pairs.consumer_id`, `dependency_pairs.program_id`, `dependency_pairs.provider_id`, `dependency_pairs.registered_at`, `dependency_pairs.updated_at`, `members.name`, `members.origin`, `members.project_id`, `members.registered_at`, `members.removed_at`, `members.updated_at`, `memberships.added_at`, `memberships.member_id`, `memberships.program_id`, `programs.program_id`, `programs.registered_at`, `programs.updated_at`.
 
 - **settings**: what the PM chose for a program or member, and the store's own schema version. Columns: `checkouts.wake_command`, `dependency_pairs.consumed`, `members.authorize_allow`, `members.authorize_deny`, `members.rules_from`, `members.rules_paths`, `members.wake_command`, `programs.concept_member`, `programs.concept_path`, `schema_meta.id`, `schema_meta.version`.
 
-- **messages**: what agents said to each other and where each request stands. Amoeba is the only place this exists, and a request's state is Amoeba's own, never read from Context Forge or Squadron. Columns: `deliveries.created_at`, `deliveries.event`, `deliveries.member_id`, `deliveries.message_id`, `deliveries.seq`, `message_rejections.code`, `message_rejections.created_at`, `message_rejections.detail`, `message_rejections.id`, `message_rejections.member_id`, `message_rejections.message_id`, `message_rejections.operation`, `message_rejections.parent_id`, `message_rejections.to_ref`, `messages.accepted_at`, `messages.body`, `messages.created_at`, `messages.depth`, `messages.expires_at`, `messages.from_member`, `messages.kind`, `messages.message_id`, `messages.parent_id`, `messages.reason`, `messages.result`, `messages.result_commit`, `messages.result_version`, `messages.said_entry_uuid`, `messages.said_id`, `messages.state`, `messages.state_changed_at`, `messages.subject`, `messages.to_member`, `messages.to_program`, `messages.wake_wanted_at`.
+- **messages**: what agents said to each other and the user to them, and where each request and message stands. Amoeba is the only place this exists, and a request's state is Amoeba's own, never read from Context Forge or Squadron. Columns: `deliveries.created_at`, `deliveries.event`, `deliveries.member_id`, `deliveries.message_id`, `deliveries.seq`, `deliveries.session_id`, `message_rejections.code`, `message_rejections.created_at`, `message_rejections.detail`, `message_rejections.id`, `message_rejections.member_id`, `message_rejections.message_id`, `message_rejections.operation`, `message_rejections.parent_id`, `message_rejections.to_ref`, `messages.accepted_at`, `messages.body`, `messages.created_at`, `messages.depth`, `messages.expires_at`, `messages.from_member`, `messages.kind`, `messages.message_id`, `messages.parent_id`, `messages.question`, `messages.reason`, `messages.result`, `messages.result_commit`, `messages.result_version`, `messages.said_entry_uuid`, `messages.said_id`, `messages.state`, `messages.state_changed_at`, `messages.subject`, `messages.to_machine`, `messages.to_member`, `messages.to_program`, `messages.to_session`, `messages.wake_wanted_at`.
 
 - **waking**: what Amoeba started with nobody present and how each start ended. Amoeba is the only place this exists, and a wake's end is what its own wrapper recorded. Columns: `wakes.command`, `wakes.command_pid`, `wakes.deadline_at`, `wakes.detail`, `wakes.directory`, `wakes.ended_at`, `wakes.exit_code`, `wakes.log_stem`, `wakes.machine_id`, `wakes.member_id`, `wakes.outcome`, `wakes.started_at`, `wakes.wake_id`.
 
@@ -744,7 +766,7 @@ writes the deliveries, in the same transaction.
 | `reply done` | `done` with `result`, `result_commit` and `result_version`, from `accepted` only; a `done` delivery for the sender |
 | `cancel` | `cancelled` and `reason`, from `open` or `accepted`; a `cancelled` delivery for the other party, or for both when the caller is neither or unknown |
 | the sweep | `expired` for every `open` request at or past `expires_at`, with an `expired` delivery for each party; then the prune |
-| `rm`, and `add`'s remove path | `cancelled` with `reason` `member_removed` for every `open` or `accepted` request the member sent or received, with a delivery for the party that is still a member |
+| `rm`, and `add`'s remove path | `cancelled` with `reason` `member_removed` for every `open` or `accepted` request the member sent or received, with a delivery for the party that is still a member; the same for every `open` or `undelivered` message of the user's to the member, with no delivery |
 
 A rejected `send`, `reply` or `cancel` writes one `message_rejections` row for its
 caller, in the transaction that found the problem; two cases write none, because there
@@ -793,6 +815,22 @@ never pruned: each has an exit. A pruned request's id sent again is a new reques
 member that is registered again keeps its retained history and starts with no live
 request.
 
+**The user's messages (slice 386).** A message of the user's is a `messages` row of kind
+`user`, stored `open` with one `sent` delivery that names its session. It is `open` only
+while its session is live: every read shows it `undelivered` once no live session has its
+session id and its member, and `expired` past `expires_at` while one has.
+
+| Who records it | What |
+|---|---|
+| the exit call, a tick that finds no member, a tick's refresh, `amoeba hub rm` and an adoption's load | `undelivered` for every `open` message whose session has no row for its member, after the row is gone and in the same transaction; no delivery |
+| a tick refused for its door version | `undelivered` for every `open` message to that session; no delivery |
+| the sweep | first `undelivered` for every `open` message whose session is not live, with no delivery; then `expired` for every `open` one at or past `expires_at`, with an `expired` delivery that names the session; then the prune |
+
+A recorded `undelivered` stays when the session comes back. The prune deletes the
+`answered`, `cancelled` and `expired` ones whose `state_changed_at` is older than
+`prune_after_days`, their deliveries first. An `undelivered` message is the user's own
+text waiting for the user: it does not expire and is never pruned.
+
 **Notes (slice 243).** A note is a `messages` row of kind `note` with no state and no
 expiry and one `sent` delivery per recipient; nothing changes it afterwards. Its only
 exit is the prune: the sweep deletes notes whose `created_at` is older than
@@ -825,11 +863,11 @@ machine, and `handle_call` sets the calling machine for the one call.
 | every hub call | `machines.last_called_at` and `client_version` (the touch, committed even when the call is refused); for a writing call, a `call_results` row in the same transaction as the operation |
 | a machine's report (slice 383) | `claim_work` sets `machines.report_claim_id`, `rules_claim_id` and `report_claimed_at`; `machine_report`, while that claim is still the machine's, replaces the `machine_runs` row and clears `report_claim_id` and `report_problem`, or keeps the row and sets `report_problem` when the listing failed; `status` storing its runs clears both too; `machine_rules`, while `rules_claim_id` is still its claim, replaces the `machine_rules` row and clears `rules_claim_id` (slice 385) |
 | the next call scope | deletes `call_results` rows older than `CALL_RESULT_LIFETIME_SECONDS`, and clears the code columns of every machine whose `invite_expires_at` is at or before the hub's now (slice 270) |
-| `amoeba hub rm` | in one transaction: closes the machine's open questions as `machine_removed` (detail naming the machine), marks each such answered question's latest answer `not_delivered` and clears its resume claim, ends its unended wakes as `machine_removed`, sets `machine_id` to null on its question and wake rows and `log_stem` to null on its wakes, then deletes its `sessions`, `call_results`, `machine_runs` and `machine_rules` rows and the machine (slices 262, 263, 385) |
+| `amoeba hub rm` | in one transaction: closes the machine's open questions as `machine_removed` (detail naming the machine), marks each such answered question's latest answer `not_delivered` and clears its resume claim, ends its unended wakes as `machine_removed`, sets `machine_id` to null on its question and wake rows and `log_stem` to null on its wakes, then deletes its `sessions` (and makes the user's open messages to them `undelivered`, slice 386), `call_results`, `machine_runs` and `machine_rules` rows and the machine (slices 262, 263, 385) |
 | `amoeba join --set-aside-local` | the `closed_mark` row, on a plain connection, then the store is copied aside and the original deleted |
 | `amoeba leave` | deletes the `closed_mark` row of the set-aside store, which is renamed back |
 | `amoeba adopt` (slice 264) | on the laptop, in one write transaction that holds the lock through the upload: the `closed_mark` row with `reason` `handed_over` naming the hub; it carries the `local` machine's records only |
-| the adoption's load, on the hub (slice 264) | the `closed_mark` row with `reason` `loading` (cleared when the load ends or at the next start), then every record table from the uploaded copy and the one `adoption` row, in one transaction; `sessions`, `session_reports`, `machine_runs`, `machine_rules` and `call_results` are not carried |
+| the adoption's load, on the hub (slice 264) | the `closed_mark` row with `reason` `loading` (cleared when the load ends or at the next start), then every record table from the uploaded copy and the one `adoption` row, in one transaction; `sessions`, `session_reports`, `machine_runs`, `machine_rules` and `call_results` are not carried; the copy's `local` in `said_records.machine` and `messages.to_machine` becomes the calling machine's name |
 | `amoeba hub empty --yes` (slice 264) | after a timed backup, in one write transaction deletes every row of every record table and of `sessions`, `session_reports`, `machine_rules`, `call_results` and `adoption`; keeps `machines`, `owners`, `schema_meta` and each machine's `machine_runs` |
 
 How each ends with nobody editing a file: a kept result is deleted by the next call

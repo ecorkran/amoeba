@@ -4,6 +4,7 @@ import { NeedsYouKind, WaitingWorkKind } from "../data/constants";
 export const KIND_WORDS: Record<NeedsYouKind, string> = {
   [NeedsYouKind.Question]: "question",
   [NeedsYouKind.Session]: "session waiting",
+  [NeedsYouKind.UndeliveredMessage]: "your message was not answered",
   [NeedsYouKind.RefusedResume]: "answer refused",
   [NeedsYouKind.PausedRun]: "paused run",
 };

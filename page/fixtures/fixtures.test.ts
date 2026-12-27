@@ -3,17 +3,31 @@ import { expect, test } from "vitest";
 import { boardStateOf } from "../src/board/layout";
 import type { Fixture, FixtureRoute } from "../dev/fixture-schema.ts";
 import { fixtureNames, loadFixture, callRouteOf } from "../dev/fixture-server.ts";
-import { ActivityEvent, ActivityKind, NeedsYouKind, RulesState, StandingReach } from "../src/data/constants";
+import {
+  ActivityEvent,
+  ActivityKind,
+  NeedsYouKind,
+  RulesState,
+  StandingReach,
+  UserMessageState,
+  Writing,
+} from "../src/data/constants";
 import { machinesViewSchema, programsViewSchema, replyEnvelopeSchema, sessionsViewSchema } from "../src/data/schemas";
 import { membersViewSchema, rulesViewSchema, standingViewSchema } from "../src/data/known-schemas";
 import { needsYouViewSchema } from "../src/data/needs-you-schemas";
 import { sessionViewSchema } from "../src/data/session-schemas";
 import { EVENTS } from "../src/activity/events";
 import { activityPageSchema, activityRecordSchema } from "../src/data/activity-schemas";
-import { answerRecordedSchema, dismissResultSchema, markReadResultSchema } from "../src/data/write-schemas";
+import {
+  answerRecordedSchema,
+  cancelMessageResultSchema,
+  dismissResultSchema,
+  markReadResultSchema,
+  writeToSessionResultSchema,
+} from "../src/data/write-schemas";
 
-function sessionRoutes({ session }: Fixture): FixtureRoute[] {
-  return [...Object.values(session.byId), session.other];
+function byIdRoutes(routes: Fixture["session"]): FixtureRoute[] {
+  return [...Object.values(routes.byId), routes.other];
 }
 
 function writeRoutes(write: Fixture["answer"]): FixtureRoute[] {
@@ -32,10 +46,12 @@ test("the five sets are there", () => {
 
 test.each(fixtureNames())("every route of %s is a hub reply or a dropped connection", (name) => {
   const fixture = loadFixture(name);
-  const reads = [fixture.machines, fixture.sessions, ...sessionRoutes(fixture), fixture.needsYou];
+  const reads = [fixture.machines, fixture.sessions, ...byIdRoutes(fixture.session), fixture.needsYou];
   reads.push(fixture.programs, fixture.allPrograms, fixture.members, fixture.standing, fixture.rules);
   reads.push(activityOf(name, {}), fixture.markRead);
-  for (const route of [fixture.signIn, ...reads, ...writeRoutes(fixture.answer), ...writeRoutes(fixture.dismiss)]) {
+  const writes = [...writeRoutes(fixture.answer), ...writeRoutes(fixture.dismiss)];
+  writes.push(...byIdRoutes(fixture.writeToSession), ...byIdRoutes(fixture.cancelMessage));
+  for (const route of [fixture.signIn, ...reads, ...writes]) {
     if ("drop" in route) continue;
     expect(replyEnvelopeSchema.safeParse(route.body).success).toBe(true);
   }
@@ -46,7 +62,7 @@ test.each(fixtureNames())("a done body of %s parses with the app's schemas", (na
   const routes = [
     [fixture.machines, machinesViewSchema],
     [fixture.sessions, sessionsViewSchema],
-    ...sessionRoutes(fixture).map((route) => [route, sessionViewSchema] as const),
+    ...byIdRoutes(fixture.session).map((route) => [route, sessionViewSchema] as const),
     [fixture.needsYou, needsYouViewSchema],
     [fixture.programs, programsViewSchema],
     [fixture.allPrograms, programsViewSchema],
@@ -59,6 +75,8 @@ test.each(fixtureNames())("a done body of %s parses with the app's schemas", (na
     [fixture.markRead, markReadResultSchema],
     ...writeRoutes(fixture.answer).map((route) => [route, answerRecordedSchema] as const),
     ...writeRoutes(fixture.dismiss).map((route) => [route, dismissResultSchema] as const),
+    ...byIdRoutes(fixture.writeToSession).map((route) => [route, writeToSessionResultSchema] as const),
+    ...byIdRoutes(fixture.cancelMessage).map((route) => [route, cancelMessageResultSchema] as const),
   ] as const;
   for (const [route, schema] of routes) {
     if ("drop" in route) continue;
@@ -176,6 +194,32 @@ test("full answers a write by its run: recorded, for a removed machine, dismisse
   for (const operation of ["answer", "dismiss"]) {
     expect(write(operation, "another")).toMatchObject({ status: 409, body: { code: "not_waiting" } });
   }
+});
+
+test("full has a message in every state, and a session for each time it is told", () => {
+  const views = byIdRoutes(loadFixture("full").session).map((route) => sessionViewSchema.parse(resultOf(route)));
+  const states = views.flatMap((view) => ("messages" in view ? view.messages.map(({ state }) => state) : []));
+  expect(new Set(states)).toEqual(new Set(Object.values(UserMessageState)));
+  const writing = views.flatMap((view) => (view.outcome === "shown" ? [view.writing] : []));
+  expect(new Set(writing)).toEqual(new Set(Object.values(Writing)));
+});
+
+test("full answers the writes for a session by the session and by the message", () => {
+  const fixture = loadFixture("full");
+  const resultFor = (operation: string, document: Record<string, unknown>): unknown => {
+    const route = callRouteOf(fixture, `/view/call/${operation}`, { document });
+    if (route === undefined) throw new Error("the set has no such write");
+    return resultOf(route);
+  };
+  expect(resultFor("write_to_session", { session: "session-1" })).toMatchObject({
+    outcome: "sent",
+    message: { session_id: "session-1", state: "open" },
+  });
+  expect(resultFor("write_to_session", { session: "session-5" })).toMatchObject({ rejection: "session_behind" });
+  expect(resultFor("write_to_session", { session: "session-9" })).toMatchObject({ rejection: "no_such_session" });
+  expect(resultFor("cancel_message", { id: "user:413" })).toMatchObject({ message: { state: "cancelled" } });
+  expect(resultFor("cancel_message", { id: "user:405" })).toMatchObject({ rejection: "not_applicable" });
+  expect(resultFor("cancel_message", { id: "user:1" })).toMatchObject({ rejection: "no_such_message" });
 });
 
 /** The lines `full` gives for a document, page after page to the end. */

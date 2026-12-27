@@ -146,7 +146,7 @@ def remove_the_machine(rig: Rig, name: str) -> None:
         machine_id = machine_id_by_name(transaction, name)
         assert machine_id is not None
         close_machine_work(transaction, machine_id, name, rig.now)
-        assert remove_machine(transaction, name)
+        assert remove_machine(transaction, name, rig.now)
 
 
 # --- a machine's stored report ----------------------------------------------------

@@ -71,6 +71,9 @@ const NOTHING_ON_RECORD = {
   reports_more: false,
   words: [],
   words_more: false,
+  messages: [],
+  messages_more: false,
+  writing: null,
   questions: [],
   questions_more: false,
   runs: [],
@@ -82,7 +85,7 @@ const NOTHING_ON_RECORD = {
 
 /** `session` for a running one, with nothing on record unless `overrides` has it. */
 export function sessionViewBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
-  return { ...NOTHING_ON_RECORD, outcome: "shown", session: sessionBody(), ...overrides };
+  return { ...NOTHING_ON_RECORD, outcome: "shown", session: sessionBody(), writing: "when_it_checks", ...overrides };
 }
 
 /** `session` for one that is not running and last reported an hour ago. */
@@ -116,6 +119,7 @@ export function wordBody(overrides: Record<string, unknown> = {}): Record<string
   return {
     id: 412,
     session_id: "conversation-1",
+    source: "session",
     entry_uuid: "entry-1",
     machine: "desktop",
     project_id: "member-1",
@@ -194,6 +198,7 @@ export function questionEntryBody(overrides: Record<string, unknown> = {}): Reco
     run_on: null,
     run: entryRunBody(),
     session: null,
+    message: null,
     ...overrides,
   };
 }
@@ -242,4 +247,53 @@ export function dismissResultBody(overrides: Record<string, unknown> = {}): Reco
     problems: [],
     ...overrides,
   };
+}
+
+/** One of the user's messages: open, two minutes old, to session-1, answering no line. */
+export function messageBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: "user:413",
+    said: 413,
+    member: { id: "member-1", name: "amoeba" },
+    session_id: "session-1",
+    machine: "desktop",
+    text: "Hold it until Friday.",
+    question: null,
+    state: "open",
+    reason: null,
+    created_at: "2026-12-21T11:58:00+00:00",
+    state_changed_at: "2026-12-21T11:58:00+00:00",
+    expires_at: "2026-12-22T11:58:00+00:00",
+    reply: null,
+    ...overrides,
+  };
+}
+
+/** The message of `messageBody`, undelivered since a minute ago, as an entry of `needs_you`. */
+export function undeliveredEntryBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  const since = "2026-12-21T11:59:00+00:00";
+  return questionEntryBody({
+    kind: "undelivered_message",
+    since,
+    text: null,
+    commands: ["amoeba view"],
+    run: null,
+    message: messageBody({ session_id: "session-gone", state: "undelivered", state_changed_at: since, ...overrides }),
+  });
+}
+
+/** `write_to_session`: sent, as this message. */
+export function sentBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return { outcome: "sent", rejection: null, problems: [], message: messageBody(overrides) };
+}
+
+/** `cancel_message`: the message, cancelled now. */
+export function cancelledBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  const now = { state: "cancelled", state_changed_at: "2026-12-21T12:00:00+00:00" };
+  return { outcome: "cancelled", rejection: null, problems: [], message: messageBody({ ...now, ...overrides }) };
+}
+
+/** Either of the two, rejected. */
+export function messageRejectedBody(rejection: string, ...problems: string[]): Record<string, unknown> {
+  return { outcome: "rejected", rejection, problems, message: null };
 }

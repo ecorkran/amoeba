@@ -9,17 +9,20 @@ from pathlib import Path
 import pytest
 from store_open import open_local_store
 
-from amoeba.store.machines import LOCAL_MACHINE_NAME
+from amoeba.store.errors import NoActingMachineError
+from amoeba.store.machines import LOCAL_MACHINE_NAME, the_owner
 from amoeba.store.said import (
     NewSaid,
     delete_expired_said,
     get_said,
     highest_said_number,
+    record_page_words,
     record_said,
     said_at_place,
     said_of_session,
 )
 from amoeba.store.store import Store
+from amoeba.store.vocabulary import SaidSource
 
 NOW = datetime(2026, 12, 14, 13, 55, tzinfo=UTC)
 LATER = NOW + timedelta(days=30)
@@ -76,6 +79,7 @@ def test_a_record_reads_back_as_written(store: Store) -> None:
     assert (record.text_cut, record.question_cut) == (False, True)
     assert record.question == "Merge it now?"
     assert (record.written_at, record.expires_at) == (NOW, LATER)
+    assert record.source is SaidSource.SESSION
 
 
 def test_the_same_entry_twice_is_one_record_and_uses_no_number(store: Store) -> None:
@@ -142,3 +146,39 @@ def test_the_lists_are_newest_first_limited_and_of_one_place(store: Store) -> No
     assert [record.id for record in at_place] == [other_session, *reversed(numbers)]
     assert elsewhere == []
     assert [record.id for record in second] == [other_project]
+
+
+def _act_as_the_owner(store: Store) -> None:
+    with store.read() as transaction:
+        owner_id = the_owner(transaction)
+    store.act_as_owner(owner_id)
+
+
+def test_words_of_the_page_need_an_owner_and_no_machine(store: Store) -> None:
+    before = _write(store, _new("u1"))
+    _act_as_the_owner(store)
+
+    with store.write() as transaction:
+        number = record_page_words(
+            transaction, " Friday\n", "now?", "key-1", now=NOW, expires_at=LATER
+        )
+
+    with store.read() as transaction:
+        record = get_said(transaction, number, NOW)
+    assert number == before + 1
+    assert record is not None
+    assert record.source is SaidSource.PAGE
+    assert (record.session_id, record.machine, record.directory) == (None, None, None)
+    assert (record.project_id, record.entry_uuid) == (None, "key-1")
+    assert (record.text, record.question) == (" Friday\n", "now?")
+    assert (record.text_cut, record.question_cut) == (False, False)
+    assert (record.written_at, record.expires_at) == (NOW, LATER)
+
+
+def test_words_of_a_session_still_need_a_machine(store: Store) -> None:
+    _act_as_the_owner(store)
+
+    with pytest.raises(NoActingMachineError):
+        _write(store, _new("u1"))
+
+    assert _number_of_rows(store) == 0

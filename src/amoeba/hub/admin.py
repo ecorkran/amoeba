@@ -131,7 +131,7 @@ def rm_machine(layout: StateLayout, name: str, now: datetime) -> None:
         if machine_id is None:
             raise AdminRejection(f"no machine named {name!r}")
         close_machine_work(transaction, machine_id, name, now)
-        if not remove_machine(transaction, name):
+        if not remove_machine(transaction, name, now):
             raise AdminRejection(f"no machine named {name!r}")
 
 

@@ -28,6 +28,7 @@ from amoeba.store.activity_position import (
 )
 from amoeba.store.decisions import UnreadAnswers
 from amoeba.store.row_values import encode_timestamp
+from amoeba.store.sessions import oldest_live_heartbeat
 from amoeba.store.sql_activity import (
     AFTER_EVERY_TIME,
     BEFORE_EVERY_TIME,
@@ -117,6 +118,7 @@ def read_activity(
     transaction: Transaction,
     *,
     now: datetime,
+    stale_seconds: float,
     narrowed: ActivityFilter = NO_FILTER,
     before: ActivityPosition | None,
     page_size: int,
@@ -144,6 +146,7 @@ def read_activity(
         transaction,
         narrowed=narrowed,
         now=now,
+        heartbeat=oldest_live_heartbeat(now, stale_seconds),
         oldest=narrowed.oldest if floor is None else floor.at,
         limit=page_size + 1,
     )
@@ -205,16 +208,18 @@ def _lines(
     *,
     narrowed: ActivityFilter,
     now: datetime,
+    heartbeat: str,
     oldest: str,
     limit: int,
 ) -> list[ActivityLine]:
+    facts = (heartbeat,) if source.facts_take_heartbeat else ()
     condition = (encode_timestamp(now),) if source.condition_takes_now else ()
     filters = narrowed.clauses(source)
     # A clause takes its one value at each of its marks.
     values = [value for clause, value in filters for _ in range(clause.count("?"))]
     rows = transaction.execute(
         rows_statement(source, start.form, [clause for clause, _ in filters]),
-        (*start.parameters, oldest, *condition, *values, limit),
+        (*facts, *start.parameters, oldest, *condition, *values, limit),
     ).fetchall()
     return [line_from_row(source, row) for row in rows]
 

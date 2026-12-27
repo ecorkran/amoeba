@@ -157,7 +157,7 @@ def test_the_listing_shows_the_end_time_only_while_the_key_is_set(
 def test_removing_a_machine_deletes_a_waiting_code_with_it(store: Store) -> None:
     with store.write() as tx:
         set_invite(tx, "alpha", FIRST_KEY, ENDS, NOW)
-        assert remove_machine(tx, "alpha") is True
+        assert remove_machine(tx, "alpha", NOW) is True
         assert read_invite(tx, "alpha") is None
         left = tx.execute("SELECT COUNT(*) FROM machines").fetchone()[0]
 

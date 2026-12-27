@@ -14,7 +14,9 @@ from amoeba.operations.deps import Deps
 from amoeba.operations.message_results import InboxResult
 from amoeba.operations.said_models import SAID_NOTICE, AttachedSaid, AttachedState
 from amoeba.store.row_values import encode_timestamp
+from amoeba.store.said import record_page_words
 from amoeba.store.store import Store
+from amoeba.store.vocabulary import SaidSource
 from operations.message_placed import cancel, inbox, reply
 from operations.message_support import (
     CONFIG,
@@ -146,3 +148,27 @@ def test_a_record_that_is_gone_shows_expired_and_no_other_words(
         None,
     )
     assert "other words" not in received.model_dump_json()
+
+
+@pytest.mark.parametrize("kind", SENDERS)
+def test_words_typed_on_the_page_reach_the_receiver_with_no_machine(
+    store: Store, deps: Deps, clock: SettableClock, tmp_path: Path, kind: str
+) -> None:
+    with store.write() as transaction:
+        number = record_page_words(
+            transaction,
+            "Friday",
+            "now or Friday?",
+            "key-1",
+            now=clock.now,
+            expires_at=clock.now + KEPT,
+        )
+
+    SENDERS[kind](store, deps, "m1", said=number)
+    said = _attached(_received(store, _from_outside(tmp_path, clock)), kind)
+
+    assert said is not None and said.record is not None
+    assert (said.number, said.notice) == (number, SAID_NOTICE)
+    assert (said.record.text, said.record.question) == ("Friday", "now or Friday?")
+    assert said.record.source is SaidSource.PAGE
+    assert (said.record.machine, said.record.directory) == (None, None)

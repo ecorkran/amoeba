@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { NeedsYouKind, NeedsYouOutcome, WaitingWorkKind } from "./constants";
+import { userMessageSchema } from "./message-schemas";
 import { hubTimestamp, memberNameSchema } from "./schemas";
 
 /** `operations/needs_you_models.py: NeedsYouRun`. What does not apply to the entry's kind is null. */
@@ -44,6 +45,7 @@ const askingRunSchema = needsYouRunSchema.extend({ paused_at: z.string() });
 const needsYouEntrySchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal(NeedsYouKind.Question), run: askingRunSchema, ...everyKind }),
   z.object({ kind: z.literal(NeedsYouKind.Session), session: needsYouSessionSchema, ...everyKind }),
+  z.object({ kind: z.literal(NeedsYouKind.UndeliveredMessage), message: userMessageSchema, ...everyKind }),
   z.object({ kind: z.literal(NeedsYouKind.RefusedResume), run: askingRunSchema, ...everyKind }),
   z.object({ kind: z.literal(NeedsYouKind.PausedRun), run: needsYouRunSchema, ...everyKind }),
 ]);

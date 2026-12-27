@@ -137,4 +137,4 @@ def remove_old_machine(store: Store, now: datetime) -> None:
         machine_id = machine_id_by_name(transaction, OLD)
         assert machine_id is not None
         close_machine_work(transaction, machine_id, OLD, now)
-        assert remove_machine(transaction, OLD)
+        assert remove_machine(transaction, OLD, now)

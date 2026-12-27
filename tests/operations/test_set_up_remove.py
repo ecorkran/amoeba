@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 from store.question_support import NOW, claimed_question, waiting_question
 from store.seed import insert_member
+from store.user_message_support import end_message, write_message
 from store_open import open_local_store
 
 from amoeba.operations.dismiss import dismiss
@@ -22,6 +23,7 @@ from amoeba.store.models import QuestionKey
 from amoeba.store.programs import get_member_any, get_pair, get_program
 from amoeba.store.questions import insert_question
 from amoeba.store.store import Store
+from amoeba.store.vocabulary import MEMBER_REMOVED_REASON, UserMessageState
 from operations.set_up_support import run_set_up
 
 PROJECTS = [
@@ -284,3 +286,30 @@ def test_one_blocked_removal_rejects_the_whole_request(store: Store) -> None:
     assert _removed_at(store, "consumer-id") is None
     with store.read() as transaction:
         assert get_pair(transaction, "demo", "provider-id", "consumer-id") is not None
+
+
+def test_a_removed_members_waiting_messages_of_the_users_are_cancelled(
+    store: Store,
+) -> None:
+    with store.write() as transaction:
+        for text in ("open", "undelivered", "answered"):
+            message_id = write_message(transaction, text, member_id="consumer-id")
+            if text != "open":
+                end_message(transaction, message_id, UserMessageState(text))
+        write_message(transaction, "to another", member_id="provider-id")
+
+    result = _set_up(store, REMOVE_CONSUMER)
+
+    assert result.changes == ("removed member consumer",)
+    with store.read() as transaction:
+        rows = transaction.execute(
+            "SELECT body, state, reason FROM messages ORDER BY said_id"
+        ).fetchall()
+        deliveries = transaction.execute("SELECT * FROM deliveries").fetchall()
+    assert rows == [
+        ("open", "cancelled", MEMBER_REMOVED_REASON),
+        ("undelivered", "cancelled", MEMBER_REMOVED_REASON),
+        ("answered", "answered", None),
+        ("to another", "open", None),
+    ]
+    assert deliveries == []

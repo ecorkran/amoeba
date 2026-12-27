@@ -31,6 +31,12 @@ export const ReportSource = {
   Hook: "hook",
 } as const;
 
+/** Where recorded words were typed (store/vocabulary.py: SaidSource). */
+export const SaidSource = {
+  Session: "session",
+  Page: "page",
+} as const;
+
 /** The operations the page reads (operations/page_calls.py), and the subjects of `list`. */
 export const LIST_OPERATION = "list";
 export const SESSION_OPERATION = "session";
@@ -109,10 +115,51 @@ export const NeedsYouOutcome = {
 export const NeedsYouKind = {
   Question: "question",
   Session: "session",
+  UndeliveredMessage: "undelivered_message",
   RefusedResume: "refused_resume",
   PausedRun: "paused_run",
 } as const;
 export type NeedsYouKind = (typeof NeedsYouKind)[keyof typeof NeedsYouKind];
+
+/** What became of a message of the user's (store/vocabulary.py: UserMessageState). */
+export const UserMessageState = {
+  Open: "open",
+  Answered: "answered",
+  Cancelled: "cancelled",
+  Expired: "expired",
+  Undelivered: "undelivered",
+} as const;
+export type UserMessageState = (typeof UserMessageState)[keyof typeof UserMessageState];
+
+/** When a session sees what is written to it now (operations/session_models.py: Writing). */
+export const Writing = {
+  ToldAtOnce: "told_at_once",
+  WhenItChecks: "when_it_checks",
+  Behind: "behind",
+} as const;
+export type Writing = (typeof Writing)[keyof typeof Writing];
+
+/** The two writes for a session, which only the page has (operations/page_calls.py). */
+export const WRITE_TO_SESSION_OPERATION = "write_to_session";
+export const CANCEL_MESSAGE_OPERATION = "cancel_message";
+
+/** The longest text of a message, in Unicode characters (operations/message_models.py: MAX_BODY_LENGTH). */
+export const MESSAGE_MAX_CHARS = 4000;
+
+/** What `write_to_session` came to (operations/user_message_models.py: WriteToSessionOutcome). */
+export const WriteToSessionOutcome = {
+  Sent: "sent",
+  Rejected: "rejected",
+} as const;
+
+/** The one rejection made before the hub looks for the message's key (WriteToSessionRejection). */
+export const MALFORMED = "malformed";
+
+/** What `cancel_message` came to (operations/user_message_models.py: CancelMessageOutcome). */
+export const CancelMessageOutcome = {
+  Cancelled: "cancelled",
+  Rejected: "rejected",
+} as const;
 
 /** What a machine will do at its next call (operations/needs_you_models.py: WaitingWorkKind). */
 export const WaitingWorkKind = {
@@ -167,6 +214,7 @@ export const ActivityKind = {
   Wake: "wake",
   Report: "report",
   Said: "said",
+  Message: "message",
 } as const;
 export type ActivityKind = (typeof ActivityKind)[keyof typeof ActivityKind];
 
@@ -185,6 +233,8 @@ export const ActivityEvent = {
   WakeStarted: "wake_started",
   SessionReported: "session_reported",
   UserSaid: "user_said",
+  MessageSent: "message_sent",
+  MessageEnded: "message_ended",
 } as const;
 export type ActivityEvent = (typeof ActivityEvent)[keyof typeof ActivityEvent];
 

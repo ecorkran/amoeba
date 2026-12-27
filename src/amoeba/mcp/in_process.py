@@ -28,7 +28,11 @@ class CallTimedOut(Exception):
 
 
 def _invoke_logged(
-    name: OperationName, document: object, directory: Path | None
+    name: OperationName,
+    document: object,
+    directory: Path | None,
+    *,
+    session_id: str | None = None,
 ) -> dict[str, object]:
     """``wiring.invoke`` on the MCP door, as the JSON document the CLI prints.
 
@@ -47,7 +51,14 @@ def _invoke_logged(
         wiring.check_deadline(wiring.load_config(), MCP_CALL_DEADLINE_SECONDS)
     try:
         return wiring.result_document(
-            wiring.invoke(name, document, directory, Door.MCP, after_step=False)
+            wiring.invoke(
+                name,
+                document,
+                directory,
+                Door.MCP,
+                after_step=False,
+                session_id=session_id,
+            )
         )
     except Exception:
         logger.exception("%s failed in its worker thread", name.value)
@@ -55,9 +66,14 @@ def _invoke_logged(
 
 
 async def run_in_process(
-    spec: ToolSpec, document: object, directory: Path | None
+    spec: ToolSpec,
+    document: object,
+    directory: Path | None,
+    *,
+    session_id: str | None = None,
 ) -> dict[str, object]:
     """Run ``spec``'s operation and return its result as the JSON the CLI prints.
+    ``session_id`` is this server's session, for a tool that is told whose call it is.
 
     Raises:
         CallTimedOut: The call outlived ``MCP_CALL_DEADLINE_SECONDS``.
@@ -70,7 +86,9 @@ async def run_in_process(
     deadline = MCP_CALL_DEADLINE_SECONDS
     with anyio.move_on_after(deadline):
         return await anyio.to_thread.run_sync(
-            partial(_invoke_logged, spec.name, document, directory),
+            partial(
+                _invoke_logged, spec.name, document, directory, session_id=session_id
+            ),
             abandon_on_cancel=True,
         )
     # Reached only when the deadline cancelled the wait: a ``return`` or an error

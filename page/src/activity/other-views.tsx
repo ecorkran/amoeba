@@ -1,5 +1,5 @@
 import type { ActivityRecord } from "../data/activity-schemas";
-import { type ActivityKind, StandingReach } from "../data/constants";
+import { type ActivityKind, SaidSource, StandingReach } from "../data/constants";
 import { plainWords, Speaker } from "./events";
 import { Fact, Facts, Member, Program, Text, useRecordContext, When } from "./record-parts";
 
@@ -101,7 +101,11 @@ export function SaidRecordPart({ said }: { said: Extract<ActivityRecord, { kind:
     <>
       <Facts>
         <When label="Said" at={said.written_at} />
-        <Fact label="Directory">{said.directory}</Fact>
+        {said.source === SaidSource.Page ? (
+          <Fact label="Typed">on Amoeba's page</Fact>
+        ) : (
+          <Fact label="Directory">{said.directory}</Fact>
+        )}
         <When label="Kept until" at={said.expires_at} />
       </Facts>
       <Text label="Before the words" speaker={Speaker.Agent} cut={said.question_cut}>

@@ -17,6 +17,7 @@ from amoeba.store.messages import get_message, message_from_row
 from amoeba.store.models import Message
 from amoeba.store.row_values import encode_timestamp
 from amoeba.store.store import Transaction
+from amoeba.store.user_message_ends import cancel_messages_to_member
 from amoeba.store.vocabulary import (
     MEMBER_REMOVED_REASON,
     DeliveryEvent,
@@ -82,10 +83,11 @@ def change_state(
 def cancel_member_requests(
     transaction: Transaction, member_id: str, now: datetime
 ) -> None:
-    """Cancel every live request the member sent or received (240 D10).
+    """Cancel every live request the member sent or received (240 D10), and the user's
+    messages to it that are open or undelivered (386 D4).
 
-    Reason ``member_removed``, told to whichever party is still an active member, so
-    call it after the member is removed.
+    Reason ``member_removed``. A request's is told to whichever party is still an
+    active member, so call it after the member is removed.
     """
     rows = transaction.execute(
         sql_messages.SELECT_LIVE_REQUESTS_OF, (member_id, member_id)
@@ -100,3 +102,4 @@ def cancel_member_requests(
             now,
             StateFields(reason=MEMBER_REMOVED_REASON),
         )
+    cancel_messages_to_member(transaction, member_id, now)

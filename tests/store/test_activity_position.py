@@ -28,6 +28,7 @@ KEYS: dict[ActivityKind, tuple[ActivityKey, str]] = {
     ActivityKind.REQUEST: ("ask-1", "ask-1"),
     ActivityKind.NOTE: ("release:4f0c", "release:4f0c"),
     ActivityKind.WAKE: ("wake-1", "wake-1"),
+    ActivityKind.MESSAGE: ("user:412", "user:412"),
     ActivityKind.QUESTION: (("run-1", PAUSED_AT), f"run-1@{PAUSED_AT}"),
     **{kind: (12, "12") for kind in NUMBER_KINDS},
 }

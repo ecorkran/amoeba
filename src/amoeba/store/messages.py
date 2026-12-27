@@ -56,7 +56,8 @@ def message_from_row(row: tuple[object, ...]) -> Message:
 
 
 def get_message(transaction: Transaction, message_id: str) -> Message | None:
-    """The message with this id, or ``None``. The one by-id read of a request."""
+    """The request or note with this id, or ``None``. The one by-id read of a request;
+    a message of the user's is never one (386, D3)."""
     row = transaction.execute(sql_messages.SELECT_MESSAGE, (message_id,)).fetchone()
     return None if row is None else message_from_row(row)
 

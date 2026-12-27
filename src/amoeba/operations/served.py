@@ -61,6 +61,7 @@ from amoeba.operations.served_runners import (
     gather_add,
     gather_answer,
     gather_caller_always,
+    gather_caller_and_session,
     gather_list,
     gather_rm,
     gather_said,
@@ -91,6 +92,7 @@ from amoeba.operations.served_runners import (
 from amoeba.operations.served_types import (
     LOGS_DIR_KEY,
     NOTHING_GATHERED,
+    SESSION_KEY,
     VIA_KEY,
     ClientValues,
     Gather,
@@ -104,7 +106,7 @@ from amoeba.operations.standing_models import StandingResult, WithdrawResult
 from amoeba.operations.status import StatusOutcome, StatusResult
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import MACHINE_DOORS, Door
-from amoeba.wire.protocol import HUB_OLDER_MESSAGE
+from amoeba.wire.protocol import HUB_OLDER_MESSAGE, is_session_id
 
 
 @dataclass(frozen=True)
@@ -150,7 +152,7 @@ SERVED: Final[dict[str, ServedOperation]] = {
         run_status, StatusResult, needs_config=True, gathers=gather_status
     ),
     OperationName.INBOX: ServedOperation(
-        run_inbox, InboxResult, gathers=gather_caller_always
+        run_inbox, InboxResult, needs_config=True, gathers=gather_caller_and_session
     ),
     OperationName.SEND: ServedOperation(
         run_send, SendResult, needs_config=True, gathers=gather_send
@@ -159,7 +161,7 @@ SERVED: Final[dict[str, ServedOperation]] = {
         run_answer, AnswerRecorded, needs_config=True, gathers=gather_answer
     ),
     OperationName.REPLY: ServedOperation(
-        run_reply, ReplyResult, needs_config=True, gathers=gather_caller_always
+        run_reply, ReplyResult, needs_config=True, gathers=gather_caller_and_session
     ),
     OperationName.CANCEL: ServedOperation(
         run_cancel, CancelResult, needs_config=True, gathers=gather_caller_always
@@ -180,7 +182,9 @@ SERVED: Final[dict[str, ServedOperation]] = {
     OperationName.NEEDS_YOU: ServedOperation(
         run_needs_you, NeedsYouResult, needs_config=True
     ),
-    OperationName.ACTIVITY: ServedOperation(run_activity, ActivityResult),
+    OperationName.ACTIVITY: ServedOperation(
+        run_activity, ActivityResult, needs_config=True
+    ),
 }
 
 
@@ -203,11 +207,13 @@ def client_values_from_body(
     """The gathered values the call's body carries, parsed, for what ``name`` needs.
 
     A key the call does not need is ignored. A needed one that is missing or does not
-    parse is a refusal, and nothing has run.
+    parse is a refusal, and nothing has run. The session id alone may be missing: a
+    command has none.
 
     Raises:
         CallRefused: ``malformed_call``: ``here`` or ``runs`` is missing, is not
-            usable, or (for ``here``) holds an ``origin`` that is not in reduced form.
+            usable, or (for ``here``) holds an ``origin`` that is not in reduced form;
+            or ``session`` is not a session id.
     """
     needed = gather_needed(name, document)
     here = (
@@ -218,7 +224,8 @@ def client_values_from_body(
     runs = parse_runs(body.get(RUNS_KEY)) if needed.runs else None
     via = _parse_via(body.get(VIA_KEY)) if needed.via else None
     logs_dir = _parse_logs_dir(body.get(LOGS_DIR_KEY)) if needed.logs_dir else None
-    return ClientValues(here, runs, via=via, logs_dir=logs_dir)
+    session_id = _parse_session(body) if needed.session else None
+    return ClientValues(here, runs, via=via, logs_dir=logs_dir, session_id=session_id)
 
 
 def _parse_via(value: object) -> Door:
@@ -237,6 +244,17 @@ def _parse_logs_dir(value: object) -> Path:
     if isinstance(value, str) and Path(value).is_absolute():
         return Path(value)
     raise CallRefused(MALFORMED_CALL, f"{LOGS_DIR_KEY!r} must be an absolute path")
+
+
+def _parse_session(body: Mapping[str, object]) -> str | None:
+    """The calling session's id, ``None`` when the body names none, or
+    ``malformed_call``."""
+    if SESSION_KEY not in body:
+        return None
+    value = body[SESSION_KEY]
+    if isinstance(value, str) and is_session_id(value):
+        return value
+    raise CallRefused(MALFORMED_CALL, f"{SESSION_KEY!r} must be a session id")
 
 
 def run_served(

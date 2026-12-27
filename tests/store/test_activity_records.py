@@ -100,6 +100,7 @@ def test_a_key_nothing_has_gives_no_place(seeded: Store) -> None:
     [
         ("request:ask-1", ActivityKind.REQUEST, "ask-1"),
         ("note:release:4f0c", ActivityKind.NOTE, "release:4f0c"),
+        ("message:user:412", ActivityKind.MESSAGE, "user:412"),
         ("pm_answer:7", ActivityKind.PM_ANSWER, 7),
         (
             "question:run@1@2026-12-20T10:00:00+00:00",
@@ -117,7 +118,7 @@ def test_a_records_name_ends_its_kind_at_the_first_colon(
 
 @pytest.mark.parametrize(
     "text",
-    ["", "ask-1", "message:ask-1", "request:", "said:one", "said:0", "question:run-1"],
+    ["", "ask-1", "mail:ask-1", "request:", "said:one", "said:0", "question:run-1"],
 )
 def test_what_names_no_record_is_refused(text: str) -> None:
     with pytest.raises(ValueError, match="not a|the id of"):

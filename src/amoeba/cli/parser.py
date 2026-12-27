@@ -254,7 +254,7 @@ def _register_said_command(commands: Any, parent: argparse.ArgumentParser) -> No
         commands,
         parent,
         OperationName.SAID,
-        "what the user typed or chose in a session, as recorded",
+        "what the user typed or chose in a session or on Amoeba's page",
     )
     said_parser.add_argument(
         "number", nargs="?", type=int, help="the record with this number"

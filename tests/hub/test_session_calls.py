@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from store.decision_support import CORE
 from store.seed import mark_wake_wanted
+from store.user_message_support import write_message
 from store.wake_support import COMMAND, give_checkout_command
 
 from amoeba.operations.here_document import HereCaller, HereNotAProject
@@ -27,7 +28,7 @@ from amoeba.wire.protocol import (
     RefusedReply,
 )
 from amoeba.wire.times import DOOR_VERSION
-from hub.call_support import NOW, HubRig, build_rig, result_of
+from hub.call_support import ALPHA_TOKEN, NOW, HubRig, build_rig, result_of
 
 SESSION = "ab" * 16
 OLD_VERSION = DOOR_VERSION - 1
@@ -298,3 +299,53 @@ def test_a_tick_body_is_held_to_its_headers_checks(field: str, value: str) -> No
 
     with pytest.raises(ValueError, match=field):
         SessionTickRequest.model_validate(document)
+
+
+def _open_message(rig: HubRig) -> None:
+    """The session served on ``alpha``, and an open message of the user's to it."""
+    rig.call("session_tick", _tick(), headers=_session_headers())
+    with rig.open_store() as store:
+        alpha = rig.machine(ALPHA_TOKEN)
+        assert alpha is not None
+        store.act_as(alpha)
+        with store.write() as transaction:
+            write_message(
+                transaction,
+                session_id=SESSION,
+                member_id=CORE,
+                machine="alpha",
+                now=rig.clock(),
+            )
+
+
+def test_an_upgraded_hubs_first_refused_tick_makes_an_open_message_undelivered(
+    rig: HubRig,
+) -> None:
+    _open_message(rig)
+    rig.advance(seconds=5)
+
+    _refused(rig, _old())
+
+    assert rig.rows("SELECT state, state_changed_at FROM messages") == [
+        ("undelivered", rig.clock().isoformat())
+    ]
+
+
+def test_a_refused_tick_of_another_machine_leaves_the_message_and_the_row(
+    rig: HubRig,
+) -> None:
+    _open_message(rig)
+    rig.call("hello", {}, token="beta-token-for-the-call-tests")
+    before = rig.rows("SELECT * FROM sessions")
+    rig.advance(seconds=5)
+
+    reply = rig.call(
+        "session_tick",
+        _tick(),
+        token="beta-token-for-the-call-tests",
+        headers=_old(),
+    )
+
+    assert isinstance(result_of(reply), RefusedReply)
+    assert rig.rows("SELECT * FROM sessions") == before
+    assert rig.rows("SELECT state FROM messages") == [("open",)]

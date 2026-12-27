@@ -8,7 +8,7 @@ import type { ReadResult } from "../data/reads";
 import { Section } from "../look/Section";
 import { KIND_NAMES } from "./events";
 import { FilterLink, NO_FILTERS } from "./FilterLink";
-import { NoteRecord, RequestRecord } from "./message-views";
+import { MessageRecord, NoteRecord, RequestRecord } from "./message-views";
 import { ReleaseRecord, ReportRecord, SaidRecordPart, StandingRecord, WakeRecord } from "./other-views";
 import { AnswerRecord, QuestionRecord } from "./question-views";
 import { Fact, Facts, Member, RecordContextProvider } from "./record-parts";
@@ -35,6 +35,8 @@ function View({ record }: { record: ActivityRecord }): React.JSX.Element {
       return <ReportRecord report={record.report} />;
     case ActivityKind.Said:
       return <SaidRecordPart said={record.said} />;
+    case ActivityKind.Message:
+      return <MessageRecord message={record.message} />;
   }
 }
 

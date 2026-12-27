@@ -30,6 +30,7 @@ from amoeba.cli.render.text import (
     prose_line,
     was_cut,
 )
+from amoeba.cli.render.user_message import inbox_lines, user_message_lines
 from amoeba.operations.message_results import (
     CancelResult,
     DeliveryView,
@@ -165,7 +166,12 @@ def render_send(result: SendResult, *, now: datetime) -> str:
 
 
 def render_reply(result: ReplyResult, *, now: datetime) -> str:
-    """``<state>: <id>``, then the request."""
+    """``<state>: <id>``, then the request or the user's message, which is no other
+    repo's text and has no notice."""
+    if result.user_message is not None:
+        answered = result.user_message
+        head = f"{answered.state.value}: {answered.id}"
+        return _with_notice(None, [head, *user_message_lines(answered, 1)])
     if result.request is None:
         return _rejection(result.rejection, result.problems)
     head = f"{result.request.state.value}: {result.request.id}"
@@ -181,8 +187,8 @@ def render_cancel(result: CancelResult, *, now: datetime) -> str:
 
 
 def render_inbox(result: InboxResult, *, now: datetime) -> str:
-    """The requests, the notes, the deliveries, then the number to pass as the next
-    ``since``."""
+    """The requests, the notes, what the user wrote, the deliveries, then the
+    number to pass as the next ``since``."""
     if result.as_of_seq is None:
         return _rejection(result.rejection, result.problems)
     lines: list[str] = []
@@ -197,6 +203,7 @@ def render_inbox(result: InboxResult, *, now: datetime) -> str:
         if any(_note_was_cut(note, now, INBOX_NOTE_DEPTH) for note in result.notes):
             lines.append(indented("A note cut with … is whole in:"))
             lines.append(command_line(INBOX_JSON_COMMAND))
+    lines.extend(inbox_lines(result.user_messages, result.user_notice))
     if result.deliveries:
         lines.append("Deliveries")
         lines.extend(_delivery_line(item) for item in result.deliveries)

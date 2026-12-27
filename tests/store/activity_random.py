@@ -13,7 +13,10 @@ from amoeba.store.store import Store
 from amoeba.store.vocabulary import (
     ActivityEvent,
     RequestState,
+    UserMessageState,
 )
+from store.activity_expected import ExpectedLine, line
+from store.activity_messages import message_to
 from store.activity_rows import (
     WakeTimes,
     amoeba_answers,
@@ -32,7 +35,7 @@ from store.activity_rows import (
     send,
     start_wake,
 )
-from store.activity_support import BOTH_PROGRAMS, EVERYONE, ExpectedLine, line
+from store.activity_support import BOTH_PROGRAMS, EVERYONE
 from store.activity_world import (
     ALPHA,
     BETA,
@@ -42,6 +45,7 @@ from store.activity_world import (
     PROGRAMS_OF,
     write_on,
 )
+from store.user_message_support import end_message
 
 HOUR: Final = timedelta(hours=1)
 
@@ -84,6 +88,7 @@ class RandomRows:
             self._wake,
             self._report,
             self._said,
+            self._message,
         )
         lines: list[ExpectedLine] = []
         for index in range(number):
@@ -288,6 +293,22 @@ class RandomRows:
                 machine,
             )
         ]
+
+    def _message(
+        self, number: int, first: datetime, second: datetime
+    ) -> list[ExpectedLine]:
+        member, machine = self._member(), self._random.choice([LOCAL, DESKTOP])
+        programs = PROGRAMS_OF[member]
+        sent, ended = ActivityEvent.MESSAGE_SENT, ActivityEvent.MESSAGE_ENDED
+        with self._store.write() as transaction:
+            words = f"{self._prefix} words {number}"
+            key = message_to(transaction, words, first, member=member, machine=machine)
+            lines = [line(sent, key, first, [member], programs, machine)]
+            if self._random.random() < 0.7:
+                state = self._random.choice(sorted(UserMessageState.ended()))
+                end_message(transaction, key, state, second)
+                lines.append(line(ended, key, second, [member], programs, machine))
+        return lines
 
 
 def _programs_of(members: Iterable[str]) -> set[str]:
