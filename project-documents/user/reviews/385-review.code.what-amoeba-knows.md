@@ -14,9 +14,10 @@ recipeComplete: true
 status: complete
 dateCreated: 20261226
 dateUpdated: 20261226
-reviewedSha: a37f95a3e526fa0a8ae630784104ee94ea0a92ba
+reviewedSha: 1d91a6c101a4dafa6c9198c1312073cc028f5b4d
 reviewedBlob: a5d525c7bcfb0294cec71638c897d7c0731830a0
 reviewedBlobCurrent: true
+revision_number: 1
 injected:
   - key: conventions
     path: "AGENTS.md"
@@ -24,44 +25,32 @@ injected:
     sha256: d5ab259fac3abca19c4612d1116b19423dd5a38fcde2014daf19c79549f4a878
     whole: true
 filesRead:
-  - "src/amoeba/operations/rules_gather.py"
-  - "src/amoeba/cli/report_machine_command.py"
   - "src/amoeba/answering/source_reads.py"
-  - "src/amoeba/upstream/context_forge/target_read.py"
-  - "src/amoeba/operations/rules_document.py"
-  - "src/amoeba/operations/list_rules.py"
   - "src/amoeba/upstream/git_read.py"
   - "src/amoeba/upstream/context_forge/cli_call.py"
-  - "src/amoeba/answering/import_follow.py"
-  - "src/amoeba/answering/rule_entries.py"
-  - "src/amoeba/operations/steps/rules.py"
   - "src/amoeba/operations/list_registry.py"
-  - "src/amoeba/cli/render/standing.py"
-  - "page/src/activity/other-views.tsx"
-  - "src/amoeba/operations/errors.py"
-  - "src/amoeba/wiring.py"
+  - "src/amoeba/upstream/context_forge/target_read.py"
+  - "page/src/known/group.ts"
+  - "page/src/known/known.test.tsx"
 searches:
-  - "grep def read_committed_sources|def read_target|def run_cf|class ReadFailure|class SourcesProblem|def cut_to_bound|def rules_choice in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep stderr_head|output_head in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep OPERATIONAL_ERRORS in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep json\\.dumps|model_dump_json|ensure_ascii|MAX_BODY|BODY_LIMIT|BODY_MAX in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep checkout_id\\s+INTEGER|CREATE TABLE checkouts|AUTOINCREMENT in /Users/manta/source/repos/manta/amoeba/src/amoeba/store/schema"
-  - "grep json\\.dumps|ensure_ascii in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep PAGE_LIST_SUBJECTS|SUBJECT_KEY|PROGRAM_NOT_ACCEPTED|OPERATION_ERRORS: Final in /Users/manta/source/repos/manta/amoeba"
-  - "grep program \\?\\? |member_name|def _reach|reach_text|StandingReach\\.(PROGRAM|MEMBER) in /Users/manta/source/repos/manta/amoeba"
-  - "grep reach in /Users/manta/source/repos/manta/amoeba/src/amoeba/store/schema/010_standing_answers.sql"
-  - "grep names\\[ in /Users/manta/source/repos/manta/amoeba/page/src"
-  - "grep UnicodeDecodeError|UnicodeError in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep sessions.*rules|not_served|list members|ListSubject|`rules` in /Users/manta/source/repos/manta/amoeba"
-  - "grep 1024 \\* 1024|BODY.*(MAX|LIMIT|BYTES)|(MAX|LIMIT).*BODY|RUNS_DOCUMENT_MAX_BYTES in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep REPORT_MACHINE_COMMAND in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations"
-turns: 31
-promptTokens: 1912375
-cachedTokens: 1676778
-cacheWriteTokens: 235579
-completionTokens: 17593
-durationSeconds: 119.5
-costUsd: 1.356874
+  - "grep StandingRow|standingRowSchema|\\.reach\\b|StandingReach in ."
+  - "grep run_cf\\(|git_read\\(|read_target\\(|UnicodeDecodeError|\\.read\\(show_object_args|CfCallFailed|GitReadFailure in /Users/manta/source/repos/manta/amoeba/src"
+  - "grep def member_name|def name_of|def member_names|MEMBER_REMOVED_REASON|DELETE FROM (members|memberships|standing) in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+  - "grep standing_row\\(|not UTF-8|standing= in ."
+  - "grep standing in /Users/manta/source/repos/manta/amoeba/page/src"
+  - "grep read_config\\(|integration_branch|CF_KEY_INTEGRATION_BRANCH in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+  - "grep \\.concept\\b|concept\\.member in /Users/manta/source/repos/manta/amoeba/page/src"
+  - "grep UnicodeDecodeError|UTF-8|binary|\\\\xff in /Users/manta/source/repos/manta/amoeba/tests/answering"
+  - "grep UTF-8|not text|binary|UnicodeDecodeError in /Users/manta/source/repos/manta/amoeba/project-documents/user"
+  - "grep Prefer the smaller change in /Users/manta/source/repos/manta/amoeba"
+  - "grep standing_answers in /Users/manta/source/repos/manta/amoeba/src/amoeba/store"
+turns: 19
+promptTokens: 356762
+cachedTokens: 290226
+cacheWriteTokens: 66526
+completionTokens: 7225
+durationSeconds: 50.3
+costUsd: 0.3693
 runId: run-20261227-p6-37f75b59
 squadronVersion: 0.26.6
 findings:
@@ -71,36 +60,32 @@ findings:
     summary: "An undecodable name or bad value in one checkout stops the whole machine's rules report"
     location: "src/amoeba/operations/rules_gather.py:98-121"
   - id: F002
-    severity: concern
-    category: type-contract-debt
-    summary: "The new page code falls back silently to empty strings and ids"
-    location: "page/src/known/StandingAnswers.tsx:8-17"
+    severity: pass
+    category: error-handling-observability
+    summary: "Non-UTF-8 output is now handled in one place"
+    location: "src/amoeba/upstream/context_forge/cli_call.py:60-63"
   - id: F003
-    severity: note
+    severity: pass
     category: correctness
-    summary: "The rules size limit is measured in a different encoding from the one sent"
-    location: "src/amoeba/operations/rules_document.py:27-28"
+    summary: "An option-like integration branch is refused before it reaches git"
+    location: "src/amoeba/upstream/context_forge/target_read.py:124-127"
   - id: F004
-    severity: note
-    category: architectural-decay
-    summary: "`_list_rejection` restates which subjects take `program`"
-    location: "src/amoeba/operations/served.py:310-312"
+    severity: pass
+    category: type-contract-debt
+    summary: "The page's standing schema matches what the hub sends"
+    location: "page/src/data/schemas.ts:50-59"
   - id: F005
-    severity: pass
-    category: security-hygiene
-    summary: "The browser's new reads stay narrow and read-only"
-    location: "src/amoeba/operations/page_calls.py:66-78"
-  - id: F006
-    severity: pass
-    category: security-hygiene
-    summary: "No file text travels, and reports stay tied to their own machine"
-    location: "src/amoeba/operations/rules_document.py:42-82"
+    severity: note
+    category: documentation-drift
+    summary: "The slice 143 design still describes the removed catch"
+    location: "project-documents/user/slices/143-slice.source-passages.md:234"
 ---
 
 # Review: code — slice 385
 
 **Verdict:** CONCERNS
 **Model:** sonnet-high-behavior
+**Earlier findings:** carried 1, new 4, closed 1
 
 ## Recipe
 
@@ -108,11 +93,21 @@ Recipe `sonnet-high-behavior`; complete: yes.
 
 | Stage | Kind | Alias | Answering model | Outcome | Findings | Cost |
 |---|---|---|---|---|---|---|
-| review sonnet-high | review | sonnet-high | claude-sonnet-5-6 | ok | 6 findings | $1.3569 |
+| review sonnet-high | review | sonnet-high | claude-sonnet-5-6 | ok | 4 findings | $0.3693 |
+
+## Earlier findings
+
+Round diff: a37f95a3e526fa0a8ae630784104ee94ea0a92ba..1d91a6c101a4dafa6c9198c1312073cc028f5b4d.
+
+| Id | Severity | Location | Title | Result | Decided by | Note |
+|---|---|---|---|---|---|---|
+| F001 | CONCERN | src/amoeba/operations/rules_gather.py:98-121 | An undecodable name or bad value in one checkout stops the whole machine's rules report | open | judge | claimed addressed over untouched src/amoeba/operations/rules_gather.py:98-121 |
+| F002 | CONCERN | page/src/known/StandingAnswers.tsx:8-17 | The new page code falls back silently to empty strings and ids | closed | judge | — |
 
 ## Findings
 
 ### [CONCERN] An undecodable name or bad value in one checkout stops the whole machine's rules report
+carried-from: 0
 
 `gather_rules` says a checkout that cannot be read holds its reason, but `_read` only handles failures returned as values (`ReadFailure`, `SourcesProblem`). Some failures are raised instead:
 
@@ -127,45 +122,35 @@ Turn a decode failure into `unreadable(...)` in `GitReads.read`, which also cove
 
 Reviewer: sonnet-high
 
-### [CONCERN] The new page code falls back silently to empty strings and ids
+### [PASS] Non-UTF-8 output is now handled in one place
 
-The project rules forbid silent fallback values, and these are new ones:
+`run_cf` now turns `UnicodeDecodeError` into `CfCallFailed`, without quoting the output. `git_read` and `read_config` already convert that into their own failure results (`src/amoeba/upstream/git_read.py:144-145`, `src/amoeba/upstream/context_forge/target_read.py:93-94`).
 
-- `page/src/known/StandingAnswers.tsx:13` renders `program ${program ?? ""}`, a bare "program ".
-- `page/src/known/StandingAnswers.tsx:15` renders `name ?? member ?? ""`, a blank or a raw id.
-- `page/src/known/group.ts:87` renders `names[concept.member] ?? concept.member`, although `ProgramRow.names` is documented to include the concept's member.
-
-The store's `CHECK` constraints (`010_standing_answers.sql:19-21`) guarantee which fields are set for each reach. The hub also raises if a referenced member's name is missing. So `standingRowSchema` can be a discriminated union on `reach`, which removes the first two fallbacks and rejects a bad reply at the boundary. For the concept name, fail explicitly or show an obvious placeholder.
+The narrower `try` removed from `read_file` is no longer needed. The failure detail still names the file through `in_context` (`src/amoeba/answering/source_reads.py:315-317`), so the existing binary-file assertion at `tests/answering/test_source_reads.py:287` still has the path to match.
 
 Reviewer: sonnet-high
 
-### [NOTE] The rules size limit is measured in a different encoding from the one sent
+### [PASS] An option-like integration branch is refused before it reaches git
 
-`RULES_DOCUMENT_MAX_BYTES` counts compact UTF-8 from `model_dump_json()`. The client sends `json.dumps(...)` with the default ASCII escaping and spaced separators (`src/amoeba/client/call.py:266`). A two-byte character becomes six bytes, so a document within 512 KiB could exceed the 1 MiB `MAX_CALL_BYTES` and be refused every time. This needs thousands of rules files with non-ASCII paths, so it is unlikely in practice.
-
-Reviewer: sonnet-high
-
-### [NOTE] `_list_rejection` restates which subjects take `program`
-
-`takes_program = asked.subject is ListSubject.RULES` repeats what `PROGRAM_NOT_ACCEPTED` in `list_view.py:89` already defines. `asked.subject not in PROGRAM_NOT_ACCEPTED` would keep that rule in one place.
+`read_target` now returns a `ReadFailure` for a value starting with `-`, so it no longer reaches the `ValueError` in `_refuse_option`. Both checks use `reads_as_option`, so the rule is defined once. There is a unit test, and a gather test in which the other checkouts are still reported.
 
 Reviewer: sonnet-high
 
-### [PASS] The browser's new reads stay narrow and read-only
+### [PASS] The page's standing schema matches what the hub sends
 
-A page may send only the listed subjects, plus `all: true` for `programs` alone. Non-string subjects are refused before the lookup. `members_view` leaves wake commands out for the owner, both on the member and on each checkout (`list_registry.py:237-273`).
+The three variants agree with `standing_row` in `src/amoeba/operations/list_registry.py:299-313`. For a member answer, `_name_in` returns a name even for a removed member, or raises, so requiring `member_name` does not reject valid replies. Both consumers, `reachOf` and `Reach`, now switch over all three variants without fallbacks. The new refusal test checks for text that exists in the fixture, so its negative assertion means something.
 
 Reviewer: sonnet-high
 
-### [PASS] No file text travels, and reports stay tied to their own machine
+### [NOTE] The slice 143 design still describes the removed catch
 
-The document has no field for file text and forbids extra fields. A failed `git` read now quotes stderr only (`upstream/git_read.py:151`). `rules_view` looks up each checkout only in its own machine's report. `checkout_id` is `AUTOINCREMENT`, so a removed checkout's id is not reused.
+It says `source_reads` catches `UnicodeDecodeError` around the file read. That catch now lives in `run_cf`. The outcome the design promises, `sources_unreadable` naming the path, is unchanged.
 
 Reviewer: sonnet-high
 
 ### Run Digest
 
-- Response length: 4189 chars
+- Response length: 2134 chars
 - Response is newline-free: no
 - Tool calls made: not offered
 - Tool calls failed: not computed
@@ -175,10 +160,10 @@ Reviewer: sonnet-high
 - Settings sources: not computed
 - Reasoning characters: not computed
 - Effort: backend default
-- Turns: 31
-- Tokens — prompt / cached / cache write / completion / reasoning: 1912375 / 1676778 / 235579 / 17593 / not computed
-- Duration: 119.5 s
-- Cost: $1.36
+- Turns: 19
+- Tokens — prompt / cached / cache write / completion / reasoning: 356762 / 290226 / 66526 / 7225 / not computed
+- Duration: 50.3 s
+- Cost: $0.37
 - `## Summary` located: not computed
 - `## Findings` located: not computed
 - Finding-shaped matches — whole response: not computed
