@@ -1,4 +1,4 @@
-"""How the user's messages end without the user or the agent (386, D4).
+"""How the user's messages end, but for an answer (386, D4).
 
 A message still open when its session ends becomes ``undelivered`` and comes back to
 the user. Where a session's row is removed, ``close_undelivered`` runs after it in the
@@ -16,7 +16,11 @@ from amoeba.store import sql_user_messages
 from amoeba.store.deliveries import write_delivery
 from amoeba.store.row_values import encode_timestamp, integer
 from amoeba.store.sessions import oldest_live_heartbeat
-from amoeba.store.user_messages import change_user_message, message_from_row
+from amoeba.store.user_messages import (
+    UserMessage,
+    change_user_message,
+    message_from_row,
+)
 from amoeba.store.vocabulary import (
     MEMBER_REMOVED_REASON,
     DeliveryEvent,
@@ -40,6 +44,28 @@ def close_undelivered_of(
     transaction.execute(
         sql_user_messages.CLOSE_OF_SESSION, (encode_timestamp(now), session_id)
     )
+
+
+def cancel_for_user(
+    transaction: Transaction,
+    message: UserMessage,
+    now: datetime,
+    reason: str | None = None,
+) -> UserMessage:
+    """Cancel ``message`` as the user asked; returns it changed. Its session is told,
+    an ended one too: it may come back, and must not act on it then."""
+    cancelled = change_user_message(
+        transaction, message, UserMessageState.CANCELLED, now, reason=reason
+    )
+    write_delivery(
+        transaction,
+        message.member_id,
+        message.message_id,
+        DeliveryEvent.CANCELLED,
+        now,
+        session_id=message.session_id,
+    )
+    return cancelled
 
 
 def cancel_messages_to_member(

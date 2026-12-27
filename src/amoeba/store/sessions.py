@@ -103,6 +103,17 @@ def live_sessions(
     return tuple(_session(row) for row in rows)
 
 
+def live_session(
+    transaction: Transaction, now: datetime, stale_seconds: float, session_id: str
+) -> Session | None:
+    """The fresh session with this id, on whichever machine it is (386 D6)."""
+    row = transaction.execute(
+        sql_sessions.SELECT_LIVE_SESSION,
+        (oldest_live_heartbeat(now, stale_seconds), session_id),
+    ).fetchone()
+    return None if row is None else _session(row)
+
+
 def live_own_session(
     transaction: Transaction, now: datetime, stale_seconds: float, session_id: str
 ) -> Session | None:

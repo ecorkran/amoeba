@@ -13,17 +13,22 @@ import sqlite3
 import subprocess
 import threading
 from contextlib import closing
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 import pytest
 from live_environment import process_environment
 from process_containment import contained_popen
+from store.question_support import MEMBER_ID, seed_members
+from store.user_message_support import beat
 
 from amoeba.cli.exit_codes import EXIT_OK
 from amoeba.cli.view_local import _bind  # pyright: ignore[reportPrivateUsage]
 from amoeba.config.home import state_layout
 from amoeba.hub.view_sign_in import cookie_name
+from amoeba.operations.local_store import open_state_store
 from cli.cli_support import AMOEBA, SYSTEM_PATH, run_amoeba, write_config
 
 LINK = re.compile(r"^open: +http://127\.0\.0\.1:(\d+)/view/#code=(\S+)$", re.MULTILINE)
@@ -110,6 +115,52 @@ def test_the_socket_accepts_connections_before_the_server_starts() -> None:
         port = listener.getsockname()[1]
         with socket.create_connection(("127.0.0.1", port), timeout=2):
             pass
+
+
+def _session_and_member() -> tuple[str, str]:
+    """A live session of a member in the local store."""
+    session_id = "1" * 32
+    with open_state_store(state_layout()) as store:
+        seed_members(store)
+        with store.write() as transaction:
+            beat(transaction, session_id, member_id=MEMBER_ID, now=datetime.now(UTC))
+    return session_id, MEMBER_ID
+
+
+def test_with_no_hub_the_page_writes_to_a_session_and_cancels(tmp_path: Path) -> None:
+    write_config()
+    session_id, member_id = _session_and_member()
+    child = _start(tmp_path)
+    try:
+        link = LINK.match(first_lines(child)[0])
+        assert link is not None
+        port, code = int(link.group(1)), link.group(2)
+        _, headers, _ = post(port, "/view/sign-in", {"code": code}, None)
+        cookie = headers["set-cookie"].split(";")[0].split("=", 1)[1]
+        document = {
+            "session": session_id,
+            "text": "Friday",
+            "question": "now or Friday?",
+            "key": str(uuid4()),
+        }
+
+        path = "/view/call/write_to_session"
+        status, _, sent = post(port, path, {"document": document}, cookie)
+        assert (status, sent["result"]["outcome"]) == (200, "sent"), sent
+        message = sent["result"]["message"]
+        assert (message["id"], message["member"]["id"]) == ("user:1", member_id)
+
+        said = run_amoeba(tmp_path, "said", "1", as_json=True)
+        record = json.loads(said.stdout)["record"]
+        assert (record["text"], record["question"]) == ("Friday", "now or Friday?")
+        assert (record["source"], record["machine"]) == ("page", None)
+
+        path = "/view/call/cancel_message"
+        _, _, ended = post(port, path, {"document": {"id": "user:1"}}, cookie)
+        assert ended["result"]["message"]["state"] == "cancelled"
+    finally:
+        child.send_signal(signal.SIGINT)
+        child.communicate(timeout=WAIT_SECONDS)
 
 
 def test_the_link_signs_in_both_reads_answer_sign_out_ends_it_and_ctrl_c_stops(

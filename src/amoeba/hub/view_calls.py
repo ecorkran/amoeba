@@ -2,7 +2,8 @@
 
 A plain function the web app runs in a worker thread, as ``handle_call`` is. The gate,
 in order: the request's origin; the list of what a page may reach (refused before the
-store is read); one fresh connection, used for the cookie and for the call and closed
+store is read); the config, for a call that says it needs it before the store; one
+fresh connection, used for the cookie and for the call and closed
 in every case; the cookie. A read's connection cannot write. A write's is the hub's
 ordinary one, under ``CALL_ORDER`` as every call of a machine is. A machine's token in
 ``Authorization`` is ignored: the cookie is the one credential here. Every reply, done
@@ -92,7 +93,11 @@ def _serve(name: str, post: ViewPost, edges: PageEdges) -> CallReply:
         return wrong_origin
     document = _document_of(post.body)
     try:
-        if page_call(name, document).writes:
+        call = page_call(name, document)
+        if call.needs_config:
+            config = edges.load_config()
+            edges = replace(edges, load_config=lambda: config)
+        if call.writes:
             with CALL_ORDER, edges.open_write_store() as store:
                 return _run(name, document, post, store, refuser, edges)
         with edges.open_read_store() as store:

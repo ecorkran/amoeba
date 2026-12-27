@@ -22,6 +22,7 @@ from store.decision_support import (
     waiting_then_pm,
 )
 from store.question_support import NOW, claimed_question
+from store.table_rows import all_rows
 from store_open import open_local_store
 from user_configs import user_config
 
@@ -219,22 +220,6 @@ def test_a_standing_answer_for_a_program_reaches_it(store: Store) -> None:
 # --- the call scope with the five writing operations ---------------------------
 
 
-def _all_rows(store: Store, skip: str) -> dict[str, list[tuple[object, ...]]]:
-    with store.read() as transaction:
-        tables = [
-            row[0]
-            for row in transaction.execute(
-                "SELECT name FROM sqlite_master WHERE type = 'table' "
-                "AND name NOT LIKE 'sqlite_%' ORDER BY name"
-            )
-        ]
-        return {
-            table: [tuple(row) for row in transaction.execute(f"SELECT * FROM {table}")]
-            for table in tables
-            if table != skip
-        }
-
-
 def _seed_for(store: Store, name: str) -> dict[str, object]:
     """Seed what ``name`` needs and return its document."""
     first = automatic_answer(store, FIRST, CORE, 1)
@@ -291,7 +276,7 @@ def test_a_writing_operation_that_fails_inside_a_call_scope_leaves_only_the_oute
     with open_local_store(tmp_path / "amoeba.sqlite3") as store:
         seed_programs(store)
         document = _seed_for(store, name)
-        before = _all_rows(store, skip="programs")
+        before = all_rows(store, skip="programs")
         real = Transaction.execute
 
         def failing(
@@ -316,7 +301,7 @@ def test_a_writing_operation_that_fails_inside_a_call_scope_leaves_only_the_oute
                 pass  # as handle_call will: roll the operation back, keep the scope
             monkeypatch.setattr(Transaction, "execute", real)
 
-        after = _all_rows(store, skip="programs")
+        after = all_rows(store, skip="programs")
         with store.read() as transaction:
             programs = [
                 r[0] for r in transaction.execute("SELECT program_id FROM programs")
@@ -330,7 +315,7 @@ def test_standings_overflow_path_stores_nothing_and_keeps_the_outer_write(
     store: Store,
 ) -> None:
     edges = _edges(store, max_chars=5)
-    before = _all_rows(store, skip="programs")
+    before = all_rows(store, skip="programs")
 
     with store.call_scope():
         with store.write() as outer:
@@ -345,7 +330,7 @@ def test_standings_overflow_path_stores_nothing_and_keeps_the_outer_write(
             )
 
     assert _is(result, StandingResult).rejection is StandingRejection.TOO_LONG
-    assert _all_rows(store, skip="programs") == before
+    assert all_rows(store, skip="programs") == before
     with store.read() as transaction:
         assert (
             transaction.execute(

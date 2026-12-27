@@ -8,6 +8,7 @@ read ``user_state``, not ``UserMessage.state``.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Final
@@ -32,6 +33,8 @@ if TYPE_CHECKING:
 #: The start of a user message's id, and of no other: an id an agent chooses cannot
 #: hold a colon (D5).
 USER_ID_PREFIX: Final = "user:"
+#: A whole user message id, as a pattern with no anchors.
+USER_ID_FORM: Final = rf"{re.escape(USER_ID_PREFIX)}[1-9][0-9]*"
 #: SQLite's "no limit".
 _NO_LIMIT: Final = -1
 

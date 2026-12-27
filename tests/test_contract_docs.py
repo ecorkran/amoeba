@@ -115,7 +115,18 @@ from amoeba.operations.status_models import (
     UnplacedReason,
     WaitingRunState,
 )
-from amoeba.operations.user_message_models import USER_NOTICE, UserMessageView
+from amoeba.operations.steps.models_report import REPORT_LINE_MAX_CHARS
+from amoeba.operations.user_message_models import (
+    USER_NOTICE,
+    CancelMessageOutcome,
+    CancelMessageRejection,
+    CancelMessageRequest,
+    UserMessageView,
+    WriteToSessionOutcome,
+    WriteToSessionRejection,
+    WriteToSessionRequest,
+    WriteToSessionResult,
+)
 from amoeba.store.activity import ACTIVITY_SCAN_LIMIT
 from amoeba.store.sql_activity_sources import LINE_TEXT_MAX_CHARS
 from amoeba.store.vocabulary import (
@@ -594,6 +605,29 @@ def test_the_docs_name_every_field_and_state_of_a_message_of_the_users() -> None
     assert USER_NOTICE in section
     for doc in (text, MCP_DOC.read_text(encoding="utf-8")):
         assert "`user_messages`" in doc and "`user_notice`" in doc
+
+
+def test_the_cli_contract_names_the_fields_codes_and_limits_of_the_pages_calls() -> (
+    None
+):
+    text = CLI_CONTRACT.read_text(encoding="utf-8")
+    section = text.split("**The two calls only the page has (slice 386).**")[1]
+    section = section.split("\n### ")[0]
+    names = [
+        *WriteToSessionRequest.model_fields,
+        *WriteToSessionResult.model_fields,
+        *WriteToSessionOutcome,
+        *WriteToSessionRejection,
+        *CancelMessageRequest.model_fields,
+        *CancelMessageOutcome,
+        *CancelMessageRejection,
+    ]
+
+    missing = [name for name in names if f"`{name}`" not in section]
+
+    assert not missing, f"the section on the page's calls does not name {missing}"
+    for limit in (MAX_BODY_LENGTH, REPORT_LINE_MAX_CHARS):
+        assert f"{limit} characters" in section
 
 
 def test_the_cli_contract_gives_the_door_version() -> None:

@@ -9,7 +9,6 @@ and results are in ``message_results``.
 
 from __future__ import annotations
 
-import re
 from enum import StrEnum
 from typing import Annotated, Final, Literal, Self
 
@@ -24,7 +23,7 @@ from amoeba.operations.release_fields import (
 )
 from amoeba.operations.said_models import SaidNumber
 from amoeba.operations.set_up_models import FrozenModel, NonBlankText
-from amoeba.store.user_messages import USER_ID_PREFIX
+from amoeba.store.user_messages import USER_ID_FORM
 from amoeba.store.vocabulary import MessageKind
 
 #: Text limits (D12). Stated in ``docs/cli-contract.md``; each is the most a field may
@@ -65,7 +64,7 @@ RequestId = Annotated[
 ]
 #: What ``reply`` takes: a request's id, or that of a message of the user's (386 D3).
 #: One pattern, so that a bad id is one problem.
-_REPLY_ID_PATTERN: Final = rf"^(?:{_ID_FORM}|{re.escape(USER_ID_PREFIX)}[1-9][0-9]*)$"
+_REPLY_ID_PATTERN: Final = f"^(?:{_ID_FORM}|{USER_ID_FORM})$"
 _ReplyId = Annotated[
     StrictStr, Field(min_length=1, max_length=MAX_ID_LENGTH, pattern=_REPLY_ID_PATTERN)
 ]

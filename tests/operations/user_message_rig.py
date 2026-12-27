@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 from cf_fixtures import OUTSIDE_ANY_PROJECT
 from hub.call_support import machine_with_token
@@ -15,6 +16,18 @@ from store.user_message_support import beat, end_message, read_message, write_me
 
 from amoeba.operations.deps import Deps
 from amoeba.operations.message_results import InboxResult, ReplyResult
+from amoeba.operations.page_calls import (
+    CANCEL_MESSAGE,
+    WRITE_TO_SESSION,
+    run_page_call,
+)
+from amoeba.operations.served_types import ServedEdges
+from amoeba.operations.user_message_models import (
+    CancelMessageResult,
+    UserMessageView,
+    WriteToSessionOutcome,
+    WriteToSessionResult,
+)
 from amoeba.store.deliveries import write_delivery
 from amoeba.store.machines import (
     ActingMachine,
@@ -24,6 +37,7 @@ from amoeba.store.machines import (
 from amoeba.store.store import Store
 from amoeba.store.user_messages import UserMessage
 from amoeba.store.vocabulary import DeliveryEvent, UserMessageState
+from amoeba.wire.times import DOOR_VERSION
 from operations.message_placed import inbox, reply
 from operations.message_support import (
     CONFIG,
@@ -114,6 +128,49 @@ class UserMessageRig:
             deps=self.deps,
             session_id=session_id,
         )
+
+    def _on_page(self, name: str, document: object) -> Any:
+        """The page's call ``name``, as a sign-in makes it."""
+        edges = ServedEdges(self.clock, lambda: CONFIG, DOOR_VERSION)
+        return run_page_call(name, self.store, document, edges)
+
+    def send(
+        self, text: str = "Friday", session_id: str = ONE, **fields: Any
+    ) -> WriteToSessionResult:
+        """``write_to_session``, with a key of its own unless ``fields`` has one."""
+        document = {
+            "session": session_id,
+            "text": text,
+            "key": str(uuid4()),
+            **fields,
+        }
+        result = self._on_page(WRITE_TO_SESSION, document)
+        assert isinstance(result, WriteToSessionResult)
+        return result
+
+    def sent(self, *args: Any, **fields: Any) -> UserMessageView:
+        """``send``, which must succeed."""
+        result = self.send(*args, **fields)
+        assert result.outcome is WriteToSessionOutcome.SENT, result
+        assert result.message is not None
+        return result.message
+
+    def drop(self, message_id: str) -> CancelMessageResult:
+        """``cancel_message``."""
+        result = self._on_page(CANCEL_MESSAGE, {"id": message_id})
+        assert isinstance(result, CancelMessageResult)
+        return result
+
+    def deliveries(self) -> list[tuple[object, ...]]:
+        """Each delivery's member, session, message and event, in order."""
+        with self.store.read() as transaction:
+            return [
+                tuple(row)
+                for row in transaction.execute(
+                    "SELECT member_id, session_id, message_id, event FROM deliveries "
+                    "ORDER BY seq"
+                )
+            ]
 
     def reply(
         self,

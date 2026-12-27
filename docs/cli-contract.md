@@ -2095,13 +2095,49 @@ seconds is `hub_error` saying the hub is busy. The cookie is `amoeba_view_<port>
 plain HTTP). Done and refused replies to `/view/call/` carry `Amoeba-Hub-Time`, the
 hub's clock. `/view/call/` serves the reads `list` of `machines`, `sessions`, `programs`,
 `members`, `standing` and `rules` (with no other key, but for `programs` `all` true),
-`session`, `needs_you` and `activity`, and the writes `answer`, `dismiss` and
-`mark_read`; any other call is `not_served`. An `answer` or a
+`session`, `needs_you` and `activity`, and the writes `answer`, `dismiss`,
+`mark_read`, `write_to_session` and `cancel_message` (below); any other call is
+`not_served`. An `answer` or a
 `dismiss` must hold the `paused_at` of its question, and one without it is
 `malformed_call`. A `mark_read` is what it is from a terminal: `beyond_last_record` is a
 done reply whose result is `rejected`. A call returns the operation's own result: `answer`'s is `result` and
 a `claim` that is always null, because its run resumes at its own machine's next call. An
 answer from the page is recorded with `via` `page`. No result is kept for a repeat.
+
+**The two calls only the page has (slice 386).** `write_to_session` sends what the user
+typed to one session, and `cancel_message` ends such a message. They have no command and
+no MCP tool, and `/call/` refuses both as `not_served`: any agent with a shell could run
+a command, and its text would be recorded as the user's words. `inbox` and `reply` are
+the session's side (above, "The user's messages").
+
+`write_to_session` takes:
+
+| Field | Value |
+|---|---|
+| `session` | A session's whole id |
+| `text` | 1 to 4000 characters, not blank, kept as typed. Longer is refused, never cut |
+| `question` | The agent's line the words answer, at most 200 characters, or null. Longer is refused, never cut. Not with `replaces` |
+| `key` | A UUID the page makes for this text. A second call with it gives the message the first stored and writes nothing, whatever has happened to that message since |
+| `replaces` | The id of an undelivered message this one is sent instead of, or null. The new message takes its question, and it becomes `cancelled` with the reason `sent again as user:<number>` |
+
+Both results have `outcome`, `rejection` (a code, or null), `problems` and `message`, the
+user message view after the call, null on rejection. A rejection is a done reply and
+writes nothing. `write_to_session` is `sent` or `rejected`:
+
+| Code | Meaning |
+|---|---|
+| `malformed` | Not of that shape |
+| `no_such_session` | No running session of an active member has the id |
+| `session_behind` | The session is on another door version, so it would never read the message |
+| `not_undelivered` | `replaces` names a message that is not undelivered now, or none |
+| `other_member` | `replaces` was sent to another member's session |
+
+A message sent is one record of the user's words with the source `page`, one message that
+expires after `request_open_ttl_hours`, and one `sent` delivery to that session alone.
+
+`cancel_message` takes `id`, a message's. It is `cancelled` for one that is `open` or
+`undelivered`, and its session gets a `cancelled` delivery; or `rejected`: `malformed`,
+`no_such_message`, or `not_applicable` for one that has ended, naming its state.
 
 ### `hello`'s `hub_version`
 

@@ -48,6 +48,10 @@ SELECT_LIVE_SESSIONS: Final = (
     f"SELECT {_SESSION_COLUMNS} FROM sessions WHERE {LIVE_SESSION} "
     "ORDER BY started_at, session_id"
 )
+#: One live session of any machine. Parameters: the oldest heartbeat, the session's id.
+SELECT_LIVE_SESSION: Final = (
+    f"SELECT {_SESSION_COLUMNS} FROM sessions WHERE {LIVE_SESSION} AND session_id = ?"
+)
 #: One live session of one machine. Parameters: the oldest heartbeat, the machine, then
 #: the session's id.
 SELECT_LIVE_OWN_SESSION: Final = (

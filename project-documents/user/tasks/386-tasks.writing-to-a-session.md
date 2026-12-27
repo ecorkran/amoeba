@@ -261,29 +261,32 @@ Code facts checked on 20261221 against `main` and the 380 to 385 task files. Sou
 
 ## 8. The two page calls (D1, D5, D6, API Contracts; effort 4)
 
-- [ ] **8.1 `PAGE_CALLS`** (`operations/page_calls.py`): an entry can also hold a function and whether it needs the config. `run_page_write` runs that function; an entry with none goes the way it does today. `hub/view_calls.py` and `cli/view_local.py` load the config before they open the store when the entry says so. The entries of `write_to_session` and `cancel_message` both say so: each reads the effective state, which needs `session_stale_seconds`. Neither name joins the set whose question is checked (383, 384)
-- [ ] **8.2 `operations/write_to_session.py`**, its request and results in `user_message_models.py`: one write transaction, which first looks for the key
-  - [ ] A message with that `key` is there: `sent` with it, nothing written, before any other check. `key` is a UUID in text form; `question` with `replaces`, or over 381's 200 characters (its constant), is `malformed`, never cut. `text` is kept as typed: it does not use `bounded_text`, which strips. Blank means whitespace only, and the limit counts every character
-  - [ ] Otherwise the design's checks: a live session of an active member (`no_such_session`), on the hub's version (`session_behind`), and for `replaces` an effectively undelivered message (`not_undelivered`) of the same member (`other_member`). A rejection writes nothing
-  - [ ] Then `record_page_words`, `insert_user_message` (its id from the number, its expiry from `request_open_ttl_hours`) and one `sent` delivery that names member and session. With `replaces`, the old question is used for both, and the old message becomes `cancelled`, `sent again as user:<n>`, with a `cancelled` delivery naming its session
-- [ ] **8.3 Tests** (`tests/operations/test_write_to_session.py`)
-  - [ ] The three rows and what they hold; a message with no question has none in either row (Test Case); 4,000 characters stored whole, 4,001 and blank `malformed` (Test Case); leading spaces and a last new line stored as typed, in both rows; whitespace only is blank; a question of 200 characters stored whole, of 201 `malformed`; each other rule of the request
-  - [ ] Each rejection, with every table unchanged after it. A session on an older version: `session_behind` (Test Case)
-  - [ ] The same key twice: one message, one delivery, `sent` both times, also when the session has ended in between; another key: a second message (Test Case, hub half). A key held by a request that names the record gives the user's message (section 3)
-- [ ] **8.4 Tests of sending again** (`tests/operations/test_send_again.py`)
-  - [ ] To a live session of the member: the new number, the old question, the old one `cancelled` with its reason (Test Case). Twice with two keys: the second is `not_undelivered` (Test Case). To a session that has ended: `no_such_session`, and the old one stays undelivered (Test Case)
-  - [ ] The old message is stored as open but its session went stale: accepted, with no sweep before it
-  - [ ] After its `said` record has expired: the new message has the question (Test Case, second half of 5.3's). After `hub rm`: to a session on another machine (Test Case, second half of 5.7's)
-  - [ ] An agent whose laptop slept answers first: `answered`, and sending again is `not_undelivered`. Sent on first: the answer is `not_applicable` (Test Case)
-- [ ] **8.5 `operations/cancel_message.py`**: `open` or `undelivered` as read becomes `cancelled`, with the delivery API Contracts gives; otherwise the design's rejections
-- [ ] **8.6 Tests** (`tests/operations/test_cancel_message.py`): each state; an id of no message, and a request's id; a message the agent has not read is `cancelled` in its next `inbox`, with and without `since` (Test Case)
-- [ ] **8.7 Tests of who can call** (`tests/hub/test_view_calls.py`, `test_view_routes.py`, `tests/test_page_only_calls.py`)
-  - [ ] Neither name is in `SERVED_OPERATIONS`, `STEP_CALLS`, `OperationName`, the parser or the published tools, and the machine door refuses both as `not_served` (Success Criterion, Technical Requirement)
-  - [ ] 380's walk of everything a sign-in is refused reaches the two calls (Technical Requirement). With another site's `Origin`: refused, and the store unchanged (Technical Requirement). With no sign-in: refused
-  - [ ] Through the hub and through `amoeba view` with no hub: a message is sent and cancelled
-  - [ ] `amoeba said <number>` in another repo gives the words, the question and the source `page` (Success Criterion)
-  - [ ] `docs/cli-contract.md`: the two calls, that only the page has them and why, their results
-  - [ ] Success: checks pass
+- [x] **8.1 `PAGE_CALLS`** (`operations/page_calls.py`): an entry can also hold a function and whether it needs the config. `run_page_write` runs that function; an entry with none goes the way it does today. `hub/view_calls.py` and `cli/view_local.py` load the config before they open the store when the entry says so. The entries of `write_to_session` and `cancel_message` both say so: each reads the effective state, which needs `session_stale_seconds`. Neither name joins the set whose question is checked (383, 384)
+  - Decided: `cli/view_local.py` needs no change: it serves the page through `hub/view_calls.py`, which loads the config first for both.
+- [x] **8.2 `operations/write_to_session.py`**, its request and results in `user_message_models.py`: one write transaction, which first looks for the key
+  - [x] A message with that `key` is there: `sent` with it, nothing written, before any other check. `key` is a UUID in text form; `question` with `replaces`, or over 381's 200 characters (its constant), is `malformed`, never cut. `text` is kept as typed: it does not use `bounded_text`, which strips. Blank means whitespace only, and the limit counts every character
+  - [x] Otherwise the design's checks: a live session of an active member (`no_such_session`), on the hub's version (`session_behind`), and for `replaces` an effectively undelivered message (`not_undelivered`) of the same member (`other_member`). A rejection writes nothing
+  - [x] Then `record_page_words`, `insert_user_message` (its id from the number, its expiry from `request_open_ttl_hours`) and one `sent` delivery that names member and session. With `replaces`, the old question is used for both, and the old message becomes `cancelled`, `sent again as user:<n>`, with a `cancelled` delivery naming its session
+  - Decided: the old message is ended by `cancel_for_user` in `store/user_message_ends.py`, which 8.5 uses too, so its delivery is written in one place. A `key` is stored in the UUID's one lower-case form.
+- [x] **8.3 Tests** (`tests/operations/test_write_to_session.py`)
+  - [x] The three rows and what they hold; a message with no question has none in either row (Test Case); 4,000 characters stored whole, 4,001 and blank `malformed` (Test Case); leading spaces and a last new line stored as typed, in both rows; whitespace only is blank; a question of 200 characters stored whole, of 201 `malformed`; each other rule of the request
+  - [x] Each rejection, with every table unchanged after it. A session on an older version: `session_behind` (Test Case)
+  - [x] The same key twice: one message, one delivery, `sent` both times, also when the session has ended in between; another key: a second message (Test Case, hub half). A key held by a request that names the record gives the user's message (section 3)
+- [x] **8.4 Tests of sending again** (`tests/operations/test_send_again.py`)
+  - [x] To a live session of the member: the new number, the old question, the old one `cancelled` with its reason (Test Case). Twice with two keys: the second is `not_undelivered` (Test Case). To a session that has ended: `no_such_session`, and the old one stays undelivered (Test Case)
+  - [x] The old message is stored as open but its session went stale: accepted, with no sweep before it
+  - [x] After its `said` record has expired: the new message has the question (Test Case, second half of 5.3's). After `hub rm`: to a session on another machine (Test Case, second half of 5.7's)
+  - [x] An agent whose laptop slept answers first: `answered`, and sending again is `not_undelivered`. Sent on first: the answer is `not_applicable` (Test Case)
+- [x] **8.5 `operations/cancel_message.py`**: `open` or `undelivered` as read becomes `cancelled`, with the delivery API Contracts gives; otherwise the design's rejections
+- [x] **8.6 Tests** (`tests/operations/test_cancel_message.py`): each state; an id of no message, and a request's id; a message the agent has not read is `cancelled` in its next `inbox`, with and without `since` (Test Case)
+- [x] **8.7 Tests of who can call** (`tests/hub/test_view_calls.py`, `test_view_routes.py`, `tests/test_page_only_calls.py`)
+  - [x] Neither name is in `SERVED_OPERATIONS`, `STEP_CALLS`, `OperationName`, the parser or the published tools, and the machine door refuses both as `not_served` (Success Criterion, Technical Requirement)
+  - [x] 380's walk of everything a sign-in is refused reaches the two calls (Technical Requirement). With another site's `Origin`: refused, and the store unchanged (Technical Requirement). With no sign-in: refused
+  - [x] Through the hub and through `amoeba view` with no hub: a message is sent and cancelled
+  - [x] `amoeba said <number>` in another repo gives the words, the question and the source `page` (Success Criterion)
+  - [x] `docs/cli-contract.md`: the two calls, that only the page has them and why, their results
+  - [x] Success: checks pass
+  - Decided: the tests through the hub are in `tests/hub/test_view_user_messages.py`, and those with no hub in `tests/cli/test_view_local.py`.
 
 **Commit**: `feat: add the page's calls to write to a session`
 
