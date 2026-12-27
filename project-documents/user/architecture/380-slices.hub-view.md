@@ -8,7 +8,7 @@ component: hub-view
 audience: [human, ai]
 description: Slice plan for Amoeba initiative 380. The browser door and the React page first; then what a session reports about itself; then the agents board; then the list of what needs the PM, with answering from the page; then the activity list; then the page of what Amoeba knows; then writing to a session.
 dateCreated: 20261217
-dateUpdated: 20261224
+dateUpdated: 20261226
 status: in_progress
 ---
 
@@ -132,7 +132,7 @@ Slice numbers are execution order. The first slice takes the plan's index (380).
    **Risk Level:** Medium. It merges tables that share no common shape.
    **Relative Effort:** 3
 
-6. [ ] **(385) What Amoeba Knows** — How Amoeba is set up, readable in one place.
+6. [x] **(385) What Amoeba Knows** — How Amoeba is set up, readable in one place.
    - **The panel.** Programs and their members, checkouts by machine, which members depend on which, standing answers, and machines with their versions.
    - **Rules files.** The machine report gains, for each checkout, the rules files Amoeba reads there: path, size and when each last changed. Their text is not sent.
 

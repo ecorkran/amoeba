@@ -16,7 +16,7 @@ projectState: Slices 260 to 271 merged to main. Slices 380 (browser door), 381 (
   with its claim, and `page/` with its address list exist.
 dateCreated: 20261221
 dateUpdated: 20261226
-status: in_progress
+status: complete
 turns: 49
 promptTokens: 3062208
 cachedTokens: 2745614
@@ -266,19 +266,23 @@ Read first: `project-documents/ai-project-guide/project-guides/rules/react.md` a
 - [x] **12.2 Load** (`tests/load/test_door_load.py`): 384's case, with each page reader also making this part's five reads as often as a page does (every five seconds; more overran CI's machines, #59), and two machines' rules reports stored at `RULES_DOCUMENT_MAX_BYTES`. Every tick within `MAX_TICK_SECONDS`, every gap within `MAX_GAP_SECONDS`, both unchanged; every page read answers (Technical Requirement). CI gates it through the `Tests` step of `.github/workflows/ci.yml`, which `tests/test_ci_gates_load.py` pins
 
   When a bound does not hold, time the parts of `list rules` on this store (the read, the parse, the rows) and lower the cost there. The size limit and the two bounds do not change. When a bound still does not hold after that, only a change of behavior is left, which is not this task's to make: write the timings and a `BLOCKED:` line here, leave 12.2 unchecked and stop.
+
+  Every bound held: slowest tick 0.50 s, longest gap 2.49 s, slowest of the five reads 0.13 s. `list rules` was not changed.
 - [x] Success: `uv run pytest tests/browser` and `uv run pytest tests/load` pass
 
 **Commit**: `test: drive what Amoeba knows in browsers and under load`
 
 ## 13. Walkthrough and final validation (effort 3)
 
-- [ ] **13.1 `docs/hub-setup.md`**: the hub is upgraded first; a machine upgraded before it reports its runs but no rules, with the refusal in `<logs>/report-machine/`; no config key and no hook changes
-- [ ] **13.2 The design's Verification Walkthrough**, steps 1 to 7
-  - [ ] Run in a throwaway `AMOEBA_HOME`, never the live hub. The pages of steps 1 to 4 are read with a short Playwright script (`amoeba view --no-open` in step 2, kept running through step 5). Put the real outputs in the design; write `not observed` for a step that could not be done
-  - [ ] When a step fails, still run those that do not depend on it, fix the cause and run it again
-  - [ ] Step 7 runs whatever happened before it. Confirm `cf project list` has no `known-lib` or `known-app`, and no process of the walkthrough is left (`ps`). The walkthrough starts no `sq` run
-- [ ] **13.3 Final validation**
-  - [ ] `uv run ruff format --check`, `uv run ruff check`, `uv run pyright`, `uv run pytest` (which includes `tests/load`) and `uv run pytest tests/browser` pass; in `page/`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass
-  - [ ] `DOOR_VERSION` is 9 and `EXPECTED_SCHEMA_VERSION` 24, and the documents of `list`'s other subjects are unchanged for a machine (Technical Requirement). Confirm each Success Criterion and Test Case of the design has the test its section names, and that each passed
+- [x] **13.1 `docs/hub-setup.md`**: the hub is upgraded first; a machine upgraded before it reports its runs but no rules, with the refusal in `<logs>/report-machine/`; no config key and no hook changes
+- [x] **13.2 The design's Verification Walkthrough**, steps 1 to 7
+  - [x] Run in a throwaway `AMOEBA_HOME`, never the live hub. The pages of steps 1 to 4 are read with a short Playwright script (`amoeba view --no-open` in step 2, kept running through step 5). Put the real outputs in the design; write `not observed` for a step that could not be done
+  - [x] When a step fails, still run those that do not depend on it, fix the cause and run it again
+  - [x] Step 7 runs whatever happened before it. Confirm `cf project list` has no `known-lib` or `known-app`, and no process of the walkthrough is left (`ps`). The walkthrough starts no `sq` run
+  - Every step was observed; the outputs are in the design. The first run ended early on a fault of the reading script, was cleaned up, and steps 2 to 5 and 7 were run again from the start
+- [x] **13.3 Final validation**
+  - [x] `uv run ruff format --check`, `uv run ruff check`, `uv run pyright`, `uv run pytest` (which includes `tests/load`) and `uv run pytest tests/browser` pass; in `page/`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass
+  - [x] `DOOR_VERSION` is 9 and `EXPECTED_SCHEMA_VERSION` 24, and the documents of `list`'s other subjects are unchanged for a machine (Technical Requirement). Confirm each Success Criterion and Test Case of the design has the test its section names, and that each passed
+  - `uv run pytest` was run as its parts, twelve processes side by side and then `tests/load`: all passed
 
 **Commit**: `docs: complete slice 385, what Amoeba knows`

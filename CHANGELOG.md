@@ -19,15 +19,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - "Activity" on the page: what happened in every repo and on every machine in one list, newest first. Messages, questions, answers, standing answers, releases, wakes, session reports and your own words, narrowed by program, member, machine or kind. Each line opens its record in full.
 - The answers recorded since you last marked them read stand above that list, and "Mark N read" moves the marker `amoeba decisions` starts from.
 - `amoeba activity`, also the MCP tool `activity`: the same list and records in a terminal.
+- "What Amoeba knows" on the page: every program with its members, what each depends on, and its checkouts on every machine, with the rules files Amoeba reads there, the branch and commit, and when the machine reported them. The standing answers and the machines stand below.
+- A member with no checkout, a rules file that cannot be found and a machine that is behind are each marked, with the reason.
+- `amoeba list rules`: the same rules files in a terminal. Each machine reports them beside its runs, by name, size and date, never their text.
 
 ### Changed
 
+- Migration 024 adds a table and a column for the rules reports and changes no record. The door version stays 9. Upgrade the hub first: an older hub refuses a newer machine's rules report and still takes its runs.
 - Migration 023 adds indexes to the store and changes no record. The door version stays 9. Upgrade the hub first: an older hub does not serve `activity`.
 - The turn-end stand-in treats a standing answer as your word ahead of time: it can start the push, cleanup or next slice that answer covers, once its conditions are met. A release, a hold and anything the answer does not cover still come to you.
 
 ### Fixed
 
 - The turn-end stand-in uses a standing answer given for one program or member only there. It used every one in every repo.
+- The reason for a failed `git` read quotes only what `git` wrote as its error, never the part of a file it had already printed.
 
 ## [0.8.0] - 2026-12-25
 
