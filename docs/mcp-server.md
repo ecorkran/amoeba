@@ -198,9 +198,9 @@ A failure is an error result whose text starts with its kind:
   (`SquadronError`, `ContextForgeError`, `ConfigError`, `StoreError` and its kinds).
 - `TimedOut: <tool> did not finish within 300 s; ...`: the call outlived the server's
   deadline, `MCP_CALL_DEADLINE_SECONDS` (300 s). What to do depends on the tool:
-  - `status`, `decisions`, `list`, `changes`, `inbox`: it may still finish. Run `amoeba status`,
-    `amoeba decisions`, `amoeba list`, `amoeba changes` or `amoeba inbox` in a shell, which has no
-    deadline. Do not call the tool again.
+  - `status`, `decisions`, `list`, `changes`, `inbox`, `activity`: it may still finish. Run the
+    `amoeba` command of the same name in a shell, which has no deadline. Do not call the tool
+    again.
   - `add`, `rm`, `answer`, `mark_read`, `dismiss`, `retract`, `report_release`: the work may still
     complete. Check `status` or `decisions` before repeating it.
   - `send`: the work may still complete. Call `inbox` to see the request's state before

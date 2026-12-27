@@ -842,7 +842,7 @@ the view of its kind; the others are null:
 
 The text has a line for each event, then its texts, each after whose words it is
 (`agent`, `Amoeba` or `PM`), then `<kind>:<id>` to give as `RECORD`. A record's text is
-whole. A control character in a text is written out (`\x1b`), so it does nothing to a
+whole, and so is why a request was rejected. A control character in a text is written out (`\x1b`), so it does nothing to a
 terminal.
 
 ## The wake command

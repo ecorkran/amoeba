@@ -16,7 +16,6 @@ from typing import Final
 from amoeba.cli.render.activity_record import record_lines
 from amoeba.cli.render.commands import mark_read_command
 from amoeba.cli.render.printable import printable_model
-from amoeba.cli.render.simple import rejected_text
 from amoeba.cli.render.standing import EVERYTHING
 from amoeba.cli.render.style import PLAIN, Painter, Tone
 from amoeba.cli.render.text import (
@@ -100,14 +99,20 @@ def render_activity(result: ActivityResult, *, paint: Painter = PLAIN) -> str:
     """The list or the record, after the notice on its texts."""
     result = printable_model(result)
     if result.outcome is ActivityOutcome.REJECTED:
-        code = None if result.rejection is None else result.rejection.value
-        return rejected_text(code, result.problems)
+        return _rejected(result)
     blocks = [] if result.notice is None else [[result.notice]]
     if result.record is not None:
         blocks.append(record_lines(result.record, paint))
     else:
         blocks += [_unread(result, paint), _list(result, paint), _older(result)]
     return "\n\n".join("\n".join(block) for block in blocks if block) + "\n"
+
+
+def _rejected(result: ActivityResult) -> str:
+    """Why it was refused, whole: the end of a problem says what to give instead."""
+    code = result.outcome if result.rejection is None else result.rejection
+    heads = (f"rejected: {code.value}: {one_line(each)}" for each in result.problems)
+    return "\n".join(heads) + "\n"
 
 
 def _unread(result: ActivityResult, paint: Painter) -> list[str]:

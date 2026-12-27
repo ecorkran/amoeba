@@ -16,7 +16,7 @@ projectState: Slices 260 to 271 merged to main. Slices 380 (browser door), 381 (
   `Door.PAGE` and `page/` with its address list exist.
 dateCreated: 20261220
 dateUpdated: 20261226
-status: in_progress
+status: complete
 turns: 45
 promptTokens: 3794566
 cachedTokens: 3441265
@@ -309,13 +309,17 @@ Read first: `project-documents/ai-project-guide/project-guides/rules/react.md` a
 
 ## 13. Walkthrough and final validation (effort 3)
 
-- [ ] **13.1 `docs/hub-setup.md`**: the hub is upgraded first, and a machine upgraded before it is told that the hub does not serve `activity`; no config key and no hook changes.
-- [ ] **13.2 The design's Verification Walkthrough**, steps 1 to 6
-  - [ ] Run as written in a throwaway `AMOEBA_HOME`, never the live hub. The pages of steps 1 and 4 are driven with a short Playwright script (`amoeba view --no-open` in step 4). Put the real outputs in the design; write `not observed` for a step that could not be done
-  - [ ] When a step fails, still run those that do not depend on it, fix the cause and run it again
-  - [ ] Step 6 runs whatever happened before it. Confirm `cf project list` has no `activity-one` or `activity-two`, and no process of the walkthrough is left (`ps`). The walkthrough starts no `sq` run
-- [ ] **13.3 Final validation**
-  - [ ] `uv run ruff format --check`, `uv run ruff check`, `uv run pyright`, `uv run pytest` (which includes `tests/load`) and `uv run pytest tests/browser` pass; in `page/`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass
-  - [ ] `DOOR_VERSION` is 9 and `EXPECTED_SCHEMA_VERSION` 23. Confirm each Success Criterion and Test Case of the design has the test its section names, and that each passed
+- [x] **13.1 `docs/hub-setup.md`**: the hub is upgraded first, and a machine upgraded before it is told that the hub does not serve `activity`; no config key and no hook changes.
+  - Decided: the guide also says what "Activity" is, beside "Needs you", and `docs/mcp-server.md` names the tool among the reads that may be run again from a shell after a timeout.
+- [x] **13.2 The design's Verification Walkthrough**, steps 1 to 6
+  - [x] Run as written in a throwaway `AMOEBA_HOME`, never the live hub. The pages of steps 1 and 4 are driven with a short Playwright script (`amoeba view --no-open` in step 4). Put the real outputs in the design; write `not observed` for a step that could not be done
+  - [x] When a step fails, still run those that do not depend on it, fix the cause and run it again
+  - [x] Step 6 runs whatever happened before it. Confirm `cf project list` has no `activity-one` or `activity-two`, and no process of the walkthrough is left (`ps`). The walkthrough starts no `sq` run
+  - Decided: every step worked, and it showed two small faults, both fixed with a test: `amoeba activity` cut its rejection at 100 columns, before what to give instead (now whole, `cli/render/activity.py`), and on the page a line's time and words had no space between them in the text a screen reader gets. Step 6 needs `cf project rm --yes`; the design has it.
+- [x] **13.3 Final validation**
+  - [x] `uv run ruff format --check`, `uv run ruff check`, `uv run pyright`, `uv run pytest` (which includes `tests/load`) and `uv run pytest tests/browser` pass; in `page/`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass
+  - [x] `DOOR_VERSION` is 9 and `EXPECTED_SCHEMA_VERSION` 23. Confirm each Success Criterion and Test Case of the design has the test its section names, and that each passed
+  - Decided: `uv run pytest` was run in two parts, without `tests/load` in parallel (8532 passed) and `tests/load` alone (28 passed), as a serial run takes over 20 minutes; `tests/browser` 34 passed, the page 265.
+  - Decided: `main` has moved on since this branch was forked: `c2d25544` (#59) lowered the load case's `needs_you` reads to one every five seconds, in the files 12.2 changes (`page_readers.py`, `session_load.py`, `test_door_load.py`), and split CI by test group. The merge in Phase 7 meets this. The activity reads cost 8 and 11 ms against 19 ms for `needs_you`.
 
 **Commit**: `docs: complete slice 384, activity`

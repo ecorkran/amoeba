@@ -170,6 +170,13 @@ its next call; the page says when that machine last called. For a stopped run th
 shows the command and the machine to run it on. `amoeba needs-you` is the same list in a
 terminal.
 
+**Activity**, at the top of the page, is what happened in every repo and on every machine,
+newest first: messages, answers, releases, sessions' reports, wakes and what you typed.
+Narrow it by program, member, machine or kind, and open a line for its whole record. The
+answers recorded since you last marked them read are apart, above the list, until you mark
+them; that moves the marker `amoeba decisions` starts from. `amoeba activity` is the same
+list in a terminal.
+
 The page opens on the board: a card for each live session, by program and machine or by
 state, with the sessions waiting on you first. A card opens that session's own page: what
 it reported, what you typed or chose there, and the questions and runs of its checkout.
@@ -267,6 +274,12 @@ restart the open sessions on it. Between the hub's upgrade and a machine's:
 
 On a machine with no hub `amoeba init` adds the key; until then every command that reads
 the config fails and names it.
+
+**The release that added "Activity"** changes neither the door version, the config nor the
+hooks. Its first start on the hub adds indexes to the store and changes no record. The
+hub still goes first: a machine upgraded before it is told, by `amoeba activity`, that
+the hub does not serve `activity`, and everything else there works as before. Upgrading the hub
+ends it.
 
 Each rebuild leaves the previous image untagged. `docker image prune -f` removes it,
 **with every other untagged image on the machine**.

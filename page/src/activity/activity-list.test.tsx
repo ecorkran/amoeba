@@ -34,7 +34,7 @@ test("every event of the fixture shows in the page's words, each line once", asy
   await press("Show older");
   expect(new Set(names()).size).toBeGreaterThan(50);
   for (const { words } of Object.values(EVENTS)) {
-    expect(within(everything()).getAllByRole("link", { name: new RegExp(`^\\d\\d:\\d\\d${words}$`) }).length).toBeGreaterThan(0);
+    expect(within(everything()).getAllByRole("link", { name: new RegExp(`^\\d\\d:\\d\\d ${words}$`) }).length).toBeGreaterThan(0);
   }
   expect(within(everything()).queryByRole("button", { name: "Show older" })).toBeNull();
 });

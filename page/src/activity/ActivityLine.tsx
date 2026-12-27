@@ -91,7 +91,7 @@ export function ActivityLine({ line, filters }: ActivityLineProps): React.JSX.El
         <a href={hrefOf({ kind: "activity_record", record: `${line.kind}:${line.id}` })} className="text-accent-text shrink-0 font-medium">
           <time dateTime={line.at.toISOString()} className="mr-3">
             {formatClock(line.at)}
-          </time>
+          </time>{" "}
           {words}
         </a>
         <div className="flex flex-wrap items-baseline gap-x-4">

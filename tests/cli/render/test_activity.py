@@ -256,6 +256,17 @@ def test_a_rejection_is_its_code_and_problem() -> None:
     )
 
 
+def test_a_rejection_says_the_whole_problem() -> None:
+    problem = "no member has that name; " * 6 + "give its id"
+    result = ActivityResult(
+        outcome=ActivityOutcome.REJECTED,
+        rejection=ActivityRejection.UNKNOWN_MEMBER,
+        problems=(problem,),
+    )
+
+    assert render_activity(result) == f"rejected: unknown_member: {problem}\n"
+
+
 def test_color_is_only_the_painters(seeded: Store) -> None:
     result = ask_activity(seeded)
     painted = render_activity(result, paint=Painter(enabled=True))
