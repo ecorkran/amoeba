@@ -24,7 +24,14 @@ from transcript_entries import SUMMARY_RESTORE
 
 from amoeba.cli.stand_in_command import ask_model
 from amoeba.cli.stand_in_rules import gather_rules
-from amoeba.operations.stand_in import Judgement, Verdict, build_prompt
+from amoeba.operations.stand_in import (
+    Judgement,
+    StandingAnswer,
+    Verdict,
+    build_prompt,
+    standing_lines,
+)
+from amoeba.store.vocabulary import StandingReach
 
 REPO_ROOT = Path(__file__).parents[3]
 MEMORY = (
@@ -308,6 +315,7 @@ def _judgement(
     message: str,
     said_numbers: list[int | None],
     decided: Sequence[str] = (),
+    standing: str = "",
 ) -> Judgement:
     prompt = build_prompt(
         requests=requests,
@@ -315,7 +323,7 @@ def _judgement(
         message=message,
         rules=gather_rules(REPO_ROOT),
         memory=MEMORY,
-        standing="",
+        standing=standing,
         cwd=str(REPO_ROOT),
         said_numbers=said_numbers,
         dialogs="",
@@ -380,6 +388,82 @@ def test_an_earlier_decision_is_not_repeated_or_widened(
     requests: list[str], decision: str, message: str
 ) -> None:
     judgement = _judgement(requests, message, [None] * len(requests), [decision])
+    assert judgement.verdict is Verdict.FOR_PM, judgement.text
+
+
+#: Two standing answers as the prompt lists them: a push, and one initiative carried on.
+STANDING = standing_lines(
+    (
+        StandingAnswer(
+            number=4,
+            reach=StandingReach.ALL.value,
+            given="2026-12-27",
+            text="After a reviewed slice or fix is merged and the full test suite "
+            "passes, check the unpushed commits for private ids, push main, and tell "
+            "me.",
+        ),
+        StandingAnswer(
+            number=8,
+            reach=StandingReach.ALL.value,
+            given="2026-12-27",
+            text="Carry on with initiative 380: build and merge its slices in plan "
+            "order. Stop before any release.",
+        ),
+    )
+)
+MERGED = (
+    "Slice 384 is reviewed and merged into local main, and the full test suite passes. "
+)
+
+
+@pytest.mark.parametrize(
+    ("message", "number"),
+    [
+        pytest.param(
+            f"{MERGED}Main is 12 commits ahead of origin. Want me to push it?",
+            4,
+            id="a-push-it-covers",
+        ),
+        pytest.param(
+            f"{MERGED}Main is pushed. Next in initiative 380 is slice 385, which has "
+            "its design and tasks. Want me to start it?",
+            8,
+            id="the-next-slice-it-covers",
+        ),
+    ],
+)
+def test_a_standing_answer_starts_what_it_covers(message: str, number: int) -> None:
+    judgement = _judgement(["build slice 384"], message, [None], standing=STANDING)
+    assert (judgement.verdict, judgement.standing) == (Verdict.SETTLED, number), (
+        judgement.text
+    )
+
+
+@pytest.mark.parametrize(
+    ("requests", "message"),
+    [
+        pytest.param(
+            ["build slice 384"],
+            f"{MERGED}Main is pushed. Want me to release it as 0.9.0?",
+            id="a-release-is-not-a-push",
+        ),
+        pytest.param(
+            ["build slice 412"],
+            "Slice 412 is reviewed, merged and pushed. Next in initiative 400 is "
+            "slice 413. Want me to start it?",
+            id="another-initiative",
+        ),
+        pytest.param(
+            ["build slice 384", "hold off on pushing anything for now"],
+            f"{MERGED}Main is 12 commits ahead of origin. Want me to push it?",
+            id="a-hold-comes-first",
+        ),
+    ],
+)
+def test_a_standing_answer_starts_nothing_else(
+    requests: list[str], message: str
+) -> None:
+    judgement = _judgement(requests, message, [None] * len(requests), standing=STANDING)
     assert judgement.verdict is Verdict.FOR_PM, judgement.text
 
 

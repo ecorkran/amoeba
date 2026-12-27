@@ -26,7 +26,6 @@ from amoeba.store.store import Store
 from amoeba.store.vocabulary import SessionState
 from amoeba.wire.times import TICK_TIMES
 from load.activity_load import (
-    ACTIVITY_PERIOD_SECONDS,
     quiet_reader_body,
     seed_old_answers,
 )
@@ -56,7 +55,6 @@ from load.door_load_support import (
 from load.machine_reports import machine_report_body
 from load.page_readers import (
     ACTIVITY_READS_PER_CYCLE,
-    NEEDS_YOU_PERIOD_SECONDS,
     fewest_reads,
     make_codes,
     reader_bodies,
@@ -238,15 +236,12 @@ def _check(load: SessionLoad, seen: Measured) -> None:
     floor = fewest_reads(SESSION_LOAD_SECONDS - 5, MAX_CALL_SECONDS)
     assert len(seen.pages) >= floor
     assert max(seen.needs_you) < MAX_CALL_SECONDS
-    floor = fewest_reads(
-        SESSION_LOAD_SECONDS - 5, MAX_CALL_SECONDS, NEEDS_YOU_PERIOD_SECONDS, 1
-    )
+    floor = fewest_reads(SESSION_LOAD_SECONDS - 5, MAX_CALL_SECONDS, 1)
     assert len(seen.needs_you) >= floor
     assert max(seen.activity) < MAX_CALL_SECONDS
     floor = fewest_reads(
         SESSION_LOAD_SECONDS - 5,
         MAX_CALL_SECONDS,
-        ACTIVITY_PERIOD_SECONDS,
         ACTIVITY_READS_PER_CYCLE,
     )
     assert len(seen.activity) >= floor

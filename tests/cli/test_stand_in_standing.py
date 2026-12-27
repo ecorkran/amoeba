@@ -19,9 +19,13 @@ from transcript_entries import TEXT, pm_prompt, transcript_lines
 
 from amoeba.cli import stand_in_command
 from amoeba.cli.stand_in_command import gather_standing
+from amoeba.client.errors import HubUnreachableError
 from amoeba.config.home import config_path, state_layout
 from amoeba.config.starter import starter_text
+from amoeba.operations.list_registry import StandingRow, StandingView
+from amoeba.operations.list_view import DefaultListView
 from amoeba.operations.stand_in import Judgement, StandingAnswer, Verdict
+from amoeba.operations.status_models import HereEntry, HereKind, StatusOutcome
 from amoeba.store.machines import hash_token, machine_for_token
 from amoeba.store.standing import give_standing, withdraw_standing
 from amoeba.store.vocabulary import StandingReach
@@ -91,6 +95,102 @@ def test_a_joined_machine_reads_the_hubs_answers(
     answers = gather_standing(tmp_path)
 
     assert answers == (_answer("A ruling the hub has."),)
+
+
+def _row(number: int, reach: StandingReach, where: str | None = None) -> StandingRow:
+    member = where if reach is StandingReach.MEMBER else None
+    return StandingRow(
+        standing_id=number,
+        reach=reach,
+        program=where if reach is StandingReach.PROGRAM else None,
+        member=None if member is None else f"project_{member}",
+        member_name=member,
+        given_at=NOW,
+        text="After a reviewed merge, push main.",
+        withdrawn_at=None,
+        withdraw_reason=None,
+    )
+
+
+EVERYWHERE = _row(1, StandingReach.ALL)
+SCOPED = (
+    EVERYWHERE,
+    _row(2, StandingReach.PROGRAM, "trading"),
+    _row(3, StandingReach.MEMBER, "alpha"),
+)
+ALPHA = HereEntry(kind=HereKind.MEMBER, member="alpha", programs=("squadron",))
+BETA = HereEntry(kind=HereKind.MEMBER, member="beta", programs=("trading",))
+
+
+def _answered_from(
+    monkeypatch: pytest.MonkeyPatch,
+    rows: tuple[StandingRow, ...],
+    here: HereEntry | Exception,
+) -> list[object]:
+    """``list standing`` gives ``rows`` and plain ``list`` gives ``here``; the
+    documents asked for."""
+    asked: list[object] = []
+
+    def fake_invoke(
+        _name: object, document: object, *_args: object, **_kw: object
+    ) -> object:
+        asked.append(document)
+        if document:
+            return StandingView(standing=rows)
+        if isinstance(here, Exception):
+            raise here
+        return DefaultListView(
+            outcome=StatusOutcome.LISTED, here=here, programs=(), members=()
+        )
+
+    monkeypatch.setattr(stand_in_command, "invoke", fake_invoke)
+    return asked
+
+
+def _numbers(found: tuple[StandingAnswer, ...] | str) -> list[int]:
+    assert not isinstance(found, str), found
+    return [answer.number for answer in found]
+
+
+@pytest.mark.parametrize(
+    ("here", "numbers"),
+    [
+        pytest.param(ALPHA, [1, 3], id="its-member"),
+        pytest.param(BETA, [1, 2], id="its-program"),
+        pytest.param(HereEntry(kind=HereKind.NOT_IN_PROGRAM), [1], id="no-member"),
+    ],
+)
+def test_an_answer_is_used_only_where_it_reaches(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    here: HereEntry,
+    numbers: list[int],
+) -> None:
+    _answered_from(monkeypatch, SCOPED, here)
+
+    assert _numbers(gather_standing(tmp_path)) == numbers
+
+
+def test_no_answer_is_used_when_a_narrower_one_cannot_be_placed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _answered_from(monkeypatch, SCOPED, HubUnreachableError("no reply"))
+
+    line = gather_standing(tmp_path)
+
+    assert isinstance(line, str)
+    assert line.startswith(COULD_NOT_READ)
+
+
+def test_answers_that_reach_everything_need_no_second_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked = _answered_from(
+        monkeypatch, (EVERYWHERE,), HubUnreachableError("never asked")
+    )
+
+    assert _numbers(gather_standing(tmp_path)) == [1]
+    assert len(asked) == 1
 
 
 def test_a_decision_resting_on_a_standing_answer_quotes_it_in_full(

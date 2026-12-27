@@ -8,10 +8,11 @@ Reading every second, five times what a page does, asked for more than a CI runn
 serve beside the ticks: the calls queued, and the slowest one measured the runner's
 speed, not the hub (0.5.0 and 0.5.3's CI).
 
-Beside them, with the same cookie, it reads what needs the PM every second, five times
-as often as a page does (slice 383): one read that takes in both machines' reports. And
-every second it makes the activity's two reads (slice 384): the unread answers, and the
-list narrowed by a member with no rows, the dearest filter there is.
+Beside them, with the same cookie and also as often as a page does, it reads what needs
+the PM (slice 383), one read that takes in both machines' reports, and makes the
+activity's two reads (slice 384): the unread answers, and the list narrowed by a member
+with no rows, the dearest filter there is. Reading every second, ten of these were half
+of the hub's steady work, and the case failed again (#59).
 """
 
 from __future__ import annotations
@@ -41,7 +42,6 @@ from amoeba.store.vocabulary import ReportSource, SessionState
 from amoeba.wire.protocol import VIEW_CALL_PATH_PREFIX, VIEW_SIGN_IN_PATH
 from amoeba.wire.times import DOOR_VERSION
 from load.activity_load import (
-    ACTIVITY_PERIOD_SECONDS,
     QUIET_DOCUMENT,
     UNREAD_DOCUMENT,
     check_quiet,
@@ -56,7 +56,6 @@ REQUEST_TIMEOUT_SECONDS: Final = 10
 LIST_PATH: Final = f"{VIEW_CALL_PATH_PREFIX}list"
 SESSION_PATH: Final = f"{VIEW_CALL_PATH_PREFIX}session"
 NEEDS_YOU_PATH: Final = f"{VIEW_CALL_PATH_PREFIX}needs_you"
-NEEDS_YOU_PERIOD_SECONDS: Final = 1.0
 ACTIVITY_PATH: Final = f"{VIEW_CALL_PATH_PREFIX}activity"
 #: The unread answers and the quiet member's lines.
 ACTIVITY_READS_PER_CYCLE: Final = 2
@@ -215,14 +214,13 @@ class PageReader:
 def fewest_reads(
     load_seconds: float,
     slowest_read_seconds: float,
-    period: float = READ_PERIOD_SECONDS,
     reads_per_cycle: int = READS_PER_CYCLE,
 ) -> int:
     """The fewest reads every reader together makes in ``load_seconds`` when no read is
     slower than ``slowest_read_seconds``. A cycle is every read, and lasts the read
     period or the reads themselves, whichever is longer, so the floor holds on a slow
     machine as long as each read keeps its bound."""
-    cycle = max(period, reads_per_cycle * slowest_read_seconds)
+    cycle = max(READ_PERIOD_SECONDS, reads_per_cycle * slowest_read_seconds)
     return PAGE_READERS * reads_per_cycle * int(load_seconds // cycle)
 
 
@@ -240,7 +238,7 @@ def reader_bodies(hub: FixtureHub, codes: list[str], stop_at: float) -> ReaderBo
     its reads every period until ``stop_at``."""
 
     def repeat(
-        page: PageReader, read: Callable[[], list[float]], period: float
+        page: PageReader, read: Callable[[], list[float]]
     ) -> Callable[[], list[float]]:
         def run() -> list[float]:
             page.sign_in()
@@ -248,7 +246,7 @@ def reader_bodies(hub: FixtureHub, codes: list[str], stop_at: float) -> ReaderBo
             due = time.monotonic()
             while time.monotonic() < stop_at:
                 seconds.extend(read())
-                due += period
+                due += READ_PERIOD_SECONDS
                 time.sleep(max(0.0, due - time.monotonic()))
             return seconds
 
@@ -256,13 +254,7 @@ def reader_bodies(hub: FixtureHub, codes: list[str], stop_at: float) -> ReaderBo
 
     readers = [PageReader(hub, code) for code in codes]
     return ReaderBodies(
-        pages=[repeat(page, page.read_all, READ_PERIOD_SECONDS) for page in readers],
-        needs_you=[
-            repeat(page, page.read_needs_you, NEEDS_YOU_PERIOD_SECONDS)
-            for page in readers
-        ],
-        activity=[
-            repeat(page, page.read_activity, ACTIVITY_PERIOD_SECONDS)
-            for page in readers
-        ],
+        pages=[repeat(page, page.read_all) for page in readers],
+        needs_you=[repeat(page, page.read_needs_you) for page in readers],
+        activity=[repeat(page, page.read_activity) for page in readers],
     )

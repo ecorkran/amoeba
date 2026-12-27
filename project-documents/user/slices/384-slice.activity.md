@@ -387,7 +387,7 @@ The fixture set `full` gains a line of every event, a second page, unread answer
 
 - `activity` writes nothing from the page: it runs on 380's read-only connection.
 - `EXPLAIN QUERY PLAN` shows every source, in each of D2's three forms, searching the index of its time, with no scan of its table.
-- 383's load case, with each page also making both activity reads every second on a store with 20,000 answers and questions, one of them with a filter that matches nothing, and one machine making that filtered read through the door every second, keeps every tick within `MAX_TICK_SECONDS` and every gap within `MAX_GAP_SECONDS` (2.0 and 4.0 seconds, in `tests/load/door_load_support.py`).
+- 383's load case, with each page also making both activity reads as often as a page does (every five seconds; every second overran CI's machines, #59) on a store with 20,000 answers and questions, one of them with a filter that matches nothing, and one machine making that filtered read through the door every second, keeps every tick within `MAX_TICK_SECONDS` and every gap within `MAX_GAP_SECONDS` (2.0 and 4.0 seconds, in `tests/load/door_load_support.py`).
 - Migrating a store at schema 22 changes no row.
 - `DOOR_VERSION` stays 9, and the documents of `decisions` and `mark_read` do not change.
 - The tests that pin what this slice adds to are updated with it:
