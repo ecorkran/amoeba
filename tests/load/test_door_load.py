@@ -147,14 +147,11 @@ def test_fifty_ticking_sessions_beside_the_sixteen_clients(tmp_path: Path) -> No
     """Slice 263, 8.6: 50 sessions on 10 members each tick every 2 s for 20 s while
     the sixteen clients run, and beside them the clients that record a user's words
     (slice 271), and ten page readers (slice 380) each signed in with its own code and
-    reading, as often as a page does and over HTTPS, both lists and one session's page
-    with the most words of the greatest length it can hold (slice 382), and what needs
-    the PM, while both machines report runs documents at their size limit every
-    ``REPORT_PERIOD_SECONDS`` (slice 383). The store holds 20,000 answers, and each
-    reader also reads, as often as a page does, the unread ones and the activity of a
-    member with no rows, which one machine reads through the door every second (384).
-    Each reader also makes the five reads of how Amoeba is set up, as often as a page
-    does, with both machines' rules reports stored at their size limit (385).
+    reading, as often as a page does and over HTTPS, the one part it is on: two on each
+    part (``page_readers`` lists them, slices 382 to 385). Both machines report runs
+    documents at their size limit every ``REPORT_PERIOD_SECONDS`` (383) and have rules
+    reports stored at theirs (385). The store holds 20,000 answers, and one machine
+    reads the activity of a member with no rows through the door every second (384).
     Each session holds an open message of the user's, and one page writes another every
     second (386).
     Every tick is answered within ``MAX_TICK_SECONDS``, no session goes
