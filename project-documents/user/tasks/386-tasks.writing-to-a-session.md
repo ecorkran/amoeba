@@ -251,10 +251,11 @@ Code facts checked on 20261221 against `main` and the 380 to 385 task files. Sou
 
 **Commit**: `feat: let a session answer the user's messages with reply`
 
-- [ ] **7.11 What an agent is told**: the `inbox` and `reply` descriptions (`mcp/message_tools.py`), the help of `amoeba reply`, and the server's instructions with the design's paragraph word for word
-- [ ] **7.12 `DOOR_VERSION` 10** (`wire/times.py`), and the test that pins it
-- [ ] **7.13 Tests and contracts**: the test that pins the instructions; `docs/cli-contract.md` and `docs/mcp-server.md` (version 10, what the instructions say)
-  - [ ] Success: checks pass
+- [x] **7.11 What an agent is told**: the `inbox` and `reply` descriptions (`mcp/message_tools.py`), the help of `amoeba reply`, and the server's instructions with the design's paragraph word for word
+  - Decided: `INSTRUCTIONS` moved to its own module, `mcp/instructions.py`, since `mcp/server.py` was over 300 lines.
+- [x] **7.12 `DOOR_VERSION` 10** (`wire/times.py`), and the test that pins it
+- [x] **7.13 Tests and contracts**: the test that pins the instructions; `docs/cli-contract.md` and `docs/mcp-server.md` (version 10, what the instructions say)
+  - [x] Success: checks pass
 
 **Commit**: `feat: tell agents of the user's messages, door version 10`
 

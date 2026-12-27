@@ -300,6 +300,14 @@ def test_the_send_and_inbox_descriptions_say_a_note_needs_no_reply() -> None:
     assert "`notes`" in inbox and "needs no reply" in inbox
 
 
+def test_the_inbox_and_reply_descriptions_say_whose_the_users_messages_are() -> None:
+    inbox = _spec(OperationName.INBOX).description
+    reply = _spec(OperationName.REPLY).description
+
+    assert "`user_messages`" in inbox and "`user_notice`" in inbox
+    assert "`answer`" in reply and "`user:<number>`" in reply
+
+
 def test_the_list_description_says_no_subject_lists_the_members_in_scope() -> None:
     """269 D5: ``list`` is no longer another name for ``status``."""
     description = _spec(OperationName.LIST).description

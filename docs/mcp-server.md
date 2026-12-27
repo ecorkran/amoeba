@@ -147,7 +147,9 @@ no repo, give `member` instead.
   `user_messages` (slice 386). The server sends its own session's id with `inbox` and
   `reply`, so no other session of the repo sees them, and no argument names a session.
   They are the user's own words, which `user_notice` says and `notice` does not cover
-  (`cli-contract.md`, "The user's messages").
+  (`cli-contract.md`, "The user's messages"). The server's instructions tell the agent
+  to do what they ask, to answer each with `reply`, action `answer`, and to give the
+  number in the id, its `said` number, when it passes the decision on.
 - A call can take up to 45 s (`send`, `inbox`, `reply` and `cancel`: one `cf get` of the
   caller's directory) when `cf` is slow, and the after-step that follows every call adds up
   to 15 s (slice 262: three store waits), and a `send`'s wake step 25 s more: 85 s at the

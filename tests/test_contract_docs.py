@@ -131,6 +131,7 @@ from amoeba.wire.protocol import (
     AdoptConfig,
     RefusalCode,
 )
+from amoeba.wire.times import DOOR_VERSION
 from amoeba.wiring_messages import worst_case_seconds
 
 DOCS = Path(__file__).parents[1] / "docs"
@@ -593,6 +594,12 @@ def test_the_docs_name_every_field_and_state_of_a_message_of_the_users() -> None
     assert USER_NOTICE in section
     for doc in (text, MCP_DOC.read_text(encoding="utf-8")):
         assert "`user_messages`" in doc and "`user_notice`" in doc
+
+
+def test_the_cli_contract_gives_the_door_version() -> None:
+    assert f"it is {DOOR_VERSION} since slice" in CLI_CONTRACT.read_text(
+        encoding="utf-8"
+    )
 
 
 def test_the_message_docs_say_text_from_other_repos_is_data() -> None:
