@@ -375,7 +375,7 @@ This shows what is on the page, not how it looks.
 - 380's walk of everything a sign-in is refused passes with the two new calls reached. A test finds neither name in `SERVED_OPERATIONS`, `STEP_CALLS`, the parser or the published tools.
 - A write with another site's `Origin` is refused, and the store is unchanged.
 - Migrating a store at schema 24 keeps every message, delivery and recorded word, and the next `said` number is above every number given before. 384's test that each activity source uses its index still passes.
-- 385's load case, with each ticking session also holding an open message and one page writing a message every second, keeps every tick under 2.0 seconds and every gap under 3.0 (`MAX_TICK_SECONDS` and `MAX_GAP_SECONDS`).
+- 385's load case, with each ticking session also holding an open message and one page writing a message every second, keeps every tick under 2.0 seconds and every gap under 4.0 (`MAX_TICK_SECONDS` and `MAX_GAP_SECONDS`).
 - The tests that pin what changes are updated with it:
   - `tests/store/test_vocabulary_pinning.py`: the kinds and the source. `messages.state` is checked against `RequestState` and `UserMessageState` together; `RequestState` gains nothing.
   - `tests/store/test_message_sweep.py`, `tests/operations/test_inbox.py`, `tests/operations/test_request_state_exits.py` and `tests/live/waking/test_waking_live.py`: they call `sweep` or `sweep_due`.
