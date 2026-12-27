@@ -46,7 +46,8 @@ from amoeba.operations.client_process import (
     PsRunner,
     find_client_process,
 )
-from amoeba.operations.list_registry import StandingView
+from amoeba.operations.list_registry import StandingRow, StandingView
+from amoeba.operations.list_view import DefaultListView
 from amoeba.operations.names import OperationName
 from amoeba.operations.pm_requests import (
     agent_words_before_last_request,
@@ -68,9 +69,9 @@ from amoeba.operations.stand_in import (
     standing_lines,
     standing_quote,
 )
-from amoeba.operations.status_models import StatusResult
+from amoeba.operations.status_models import HereEntry, StatusResult
 from amoeba.operations.turn_decisions import turn_decisions
-from amoeba.store.vocabulary import Door
+from amoeba.store.vocabulary import Door, StandingReach
 from amoeba.wire.times import TICK_TIMES
 from amoeba.wiring import OPERATIONAL_ERRORS, invoke
 from amoeba.wiring_results import is_rejected
@@ -102,8 +103,53 @@ def register_stand_in(commands: Any) -> argparse.ArgumentParser:
     return parser
 
 
+def _place(cwd: Path) -> HereEntry | None:
+    """Which member ``cwd`` is and its programs, or ``None`` when that is not known."""
+    try:
+        result = invoke(
+            OperationName.LIST,
+            {},
+            cwd,
+            Door.CLI,
+            after_step=False,
+            door_times=TICK_TIMES,
+        )
+    except AmoebaHomeError:
+        raise
+    except OPERATIONAL_ERRORS:
+        logger.exception("stand-in could not read which member %s is", cwd)
+        return None
+    if isinstance(result, DefaultListView):
+        return result.here
+    logger.error("stand-in could not read which member %s is: %s", cwd, result)
+    return None
+
+
+def _reaching(rows: tuple[StandingRow, ...], cwd: Path) -> tuple[StandingRow, ...]:
+    """The rows that reach ``cwd``'s member. A narrower row is the user's word only
+    where it reaches, so it is left out when the place is not known."""
+    if all(row.reach is StandingReach.ALL for row in rows):
+        return rows
+    here = _place(cwd)
+    programs = () if here is None else here.programs
+    member = None if here is None else here.member
+
+    def reaches(row: StandingRow) -> bool:
+        match row.reach:
+            case StandingReach.ALL:
+                return True
+            case StandingReach.PROGRAM:
+                return row.program in programs
+            case StandingReach.MEMBER:
+                # A name is one active member's; a removed member's rows are withdrawn.
+                return member is not None and row.member_name == member
+
+    return tuple(row for row in rows if reaches(row))
+
+
 def gather_standing(cwd: Path) -> tuple[StandingAnswer, ...] | str:
-    """The PM's active standing answers, or a line saying why none could be read.
+    """The PM's active standing answers that reach the member ``cwd`` is a checkout
+    of, or a line saying why none could be read.
 
     Read through ``wiring.invoke`` as ``amoeba list standing`` is, so a joined machine
     reads the hub's and any other machine its own store, with one try and no retry
@@ -131,7 +177,7 @@ def gather_standing(cwd: Path) -> tuple[StandingAnswer, ...] | str:
                 given=f"{row.given_at:%Y-%m-%d}",
                 text=row.text,
             )
-            for row in result.standing
+            for row in _reaching(result.standing, cwd)
         )
     # A rejection, or a result of another kind: both are the line, never a raise, so
     # the hook is not cut off from the model by what `list` answered.
