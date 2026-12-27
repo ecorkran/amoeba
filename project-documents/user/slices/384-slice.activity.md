@@ -193,7 +193,7 @@ Rejected: calling `decisions` from the page. It has no limit, so a PM who never 
 ### D5 — A line is short, and one record is read in full
 Status: decided
 
-Message bodies and recorded words can each be 4,000 characters. So a line's texts are cut to 300, in the SQL. A cut text has `…` where the rest was, and `text_cut` says that `text` or `about` was cut. The start is kept, except of the agent's text before recorded words, whose end is kept as 271 keeps it: the question the words answer closes it. The whole record is a second form of the same operation, as `said` has a list form and a number form: `activity` with `record`, a kind and an id.
+Message bodies and recorded words can each be 4,000 characters. So a line's texts are cut to 300, in the SQL. A `detail` that somebody wrote, as a reason, is cut the same way. A cut text has `…` where the rest was, and `text_cut` says that `text` or `about` was cut. The start is kept, except of the agent's text before recorded words, whose end is kept as 271 keeps it: the question the words answer closes it. The whole record is a second form of the same operation, as `said` has a list form and a number form: `activity` with `record`, a kind and an id.
 
 Every line links to its record, at `/view/#/activity/<kind>:<id>`. A `session_reported` line and its record also link to the session's page (382). So do a `user_said` line and its record, when a kept report names its conversation.
 

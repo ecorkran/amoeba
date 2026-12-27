@@ -178,21 +178,23 @@ Code facts checked on 20261220 against `main` and the 380 to 383 task files. Sou
 
 ## 5. The operation: the list (API Contracts; effort 3)
 
-- [ ] **5.1 `operations/activity_models.py`**: `ActivityRequest`, `ActivityOutcome` (`listed`, `shown`, `rejected`), `ActivityRejection`, `ActivityLineView` and `ActivityResult`, with every key of API Contracts in order but the result's `record`, which 7.3 adds with its model. `RejectCode` does not change
-  - [ ] The request takes `program`, `member`, `machine`, `kind` and `before`, and forbids any other field. `before` is parsed with 2.2, its time through `parse_since`, so `Z` works. Anything else is `malformed`
-  - [ ] It has no `unread` and no `record` yet: 6.2 and 7.3 add each with what handles it, so until then a document with either is `malformed`
-- [ ] **5.2 `operations/activity.py`**: `activity(store, document, clock) -> ActivityResult`, everything in one `store.read()`. It writes nothing, needs no acting machine and no config
-  - [ ] The program is checked with `unknown_program_problem`, the member found with `find_member_for_removal`, the machine with 4.2: `unknown_program`, `unknown_member`, `unknown_machine`, each naming what was given
-  - [ ] Each line: names and `programs` of its members, each member read once a call; `state` and `detail` by the design's table, in one function per kind. A request's sent line uses `effective_state`'s rule, a wake `LIVE_WAKE`'s
-  - [ ] A text the row does not have stays null and counts as not cut, as `about` for words with no agent's text before them (`said_records.question` null). `text_cut` is true when `text` or `about` was cut. The mark `…` is added here, once, so every reader shows the same
-  - [ ] `notice`: `QUOTED_DATA_NOTICE` when a line of any kind but `standing`, `wake` and `said` is shown; `SAID_NOTICE` when a `said` line is; both joined by a blank line when both are; null for no line
-- [ ] **5.3 Tests** (`tests/operations/test_activity.py`)
-  - [ ] Each event's `text`, `about`, `state`, `detail`, `member`, `to`, `to_program`, `programs`, `machine` and `session`, as the design's tables say
-  - [ ] An open request past its time: `expired`, and the ending line only after the sweep. A wake past its deadline: `overdue`. An answer with no resume: `not_handed_back`; a retracted one: `retracted` with its reason (Test Cases)
-  - [ ] A text of 300 characters whole, of 301 cut; the agent's text before a word keeps its end (Test Case). Words with no agent's text before them: `about` null and `text_cut` false
-  - [ ] A `before` with `Z`: the same lines as with `+00:00`. One that is no position, or with an unknown event: `malformed` (Test Cases). Each unknown filter value: its rejection. A member's name in another case; a removed member's old name gives the member that has it now (Test Cases)
-  - [ ] The notices: each alone, both, none
-  - [ ] Success: checks pass
+- [x] **5.1 `operations/activity_models.py`**: `ActivityRequest`, `ActivityOutcome` (`listed`, `shown`, `rejected`), `ActivityRejection`, `ActivityLineView` and `ActivityResult`, with every key of API Contracts in order but the result's `record`, which 7.3 adds with its model. `RejectCode` does not change
+  - [x] The request takes `program`, `member`, `machine`, `kind` and `before`, and forbids any other field. `before` is parsed with 2.2, its time through `parse_since`, so `Z` works. Anything else is `malformed`
+  - [x] It has no `unread` and no `record` yet: 6.2 and 7.3 add each with what handles it, so until then a document with either is `malformed`
+- [x] **5.2 `operations/activity.py`**: `activity(store, document, clock) -> ActivityResult`, everything in one `store.read()`. It writes nothing, needs no acting machine and no config
+  - [x] The program is checked with `unknown_program_problem`, the member found with `find_member_for_removal`, the machine with 4.2: `unknown_program`, `unknown_member`, `unknown_machine`, each naming what was given
+  - [x] Each line: names and `programs` of its members, each member read once a call; `state` and `detail` by the design's table, in one function per kind. A request's sent line uses `effective_state`'s rule, a wake `LIVE_WAKE`'s
+  - [x] A text the row does not have stays null and counts as not cut, as `about` for words with no agent's text before them (`said_records.question` null). `text_cut` is true when `text` or `about` was cut. The mark `…` is added here, once, so every reader shows the same
+  - [x] `notice`: `QUOTED_DATA_NOTICE` when a line of any kind but `standing`, `wake` and `said` is shown; `SAID_NOTICE` when a `said` line is; both joined by a blank line when both are; null for no line
+  - Decided: a line is built in `operations/activity_lines.py`. A `detail` somebody wrote (a reason, why a resume was refused) has no limit in the store, so it is cut to 300 characters too; the design says so now. A wake that exited says `exit code <n>`.
+- [x] **5.3 Tests** (`tests/operations/test_activity.py`)
+  - [x] Each event's `text`, `about`, `state`, `detail`, `member`, `to`, `to_program`, `programs`, `machine` and `session`, as the design's tables say
+  - [x] An open request past its time: `expired`, and the ending line only after the sweep. A wake past its deadline: `overdue`. An answer with no resume: `not_handed_back`; a retracted one: `retracted` with its reason (Test Cases)
+  - [x] A text of 300 characters whole, of 301 cut; the agent's text before a word keeps its end (Test Case). Words with no agent's text before them: `about` null and `text_cut` false
+  - [x] A `before` with `Z`: the same lines as with `+00:00`. One that is no position, or with an unknown event: `malformed` (Test Cases). Each unknown filter value: its rejection. A member's name in another case; a removed member's old name gives the member that has it now (Test Cases)
+  - [x] The notices: each alone, both, none
+  - [x] Success: checks pass
+  - Decided: three files: `test_activity.py` (what is asked, filters, notices), `test_activity_lines.py` (states, cuts) and `test_activity_events.py` (every event, field by field).
 
 **Commit**: `feat: add the activity operation's list`
 

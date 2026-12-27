@@ -71,7 +71,8 @@ _ANSWER_COLUMNS: Final = _columns(
     about=_start_of("asked.question"),
 )
 _ANSWER_FACTS: Final = (
-    "r.retracted_at IS NOT NULL, r.retract_reason, r.resume_outcome, r.resume_detail"
+    f"r.retracted_at IS NOT NULL, {_start_of('r.retract_reason')}, r.resume_outcome, "
+    f"{_start_of('r.resume_detail')}"
 )
 _RELEASE_COLUMNS: Final = _columns(member="r.member_id", text=_start_of("r.changed"))
 
@@ -208,7 +209,7 @@ SOURCES: Final[tuple[Source, ...]] = (
         columns=_columns(
             to_member="r.member_id", program="r.program_id", text=_start_of("r.text")
         ),
-        facts="r.withdrawn_at IS NOT NULL, r.withdraw_reason",
+        facts=f"r.withdrawn_at IS NOT NULL, {_start_of('r.withdraw_reason')}",
     ),
     Source(
         event=ActivityEvent.RELEASE_REPORTED,
@@ -244,7 +245,7 @@ SOURCES: Final[tuple[Source, ...]] = (
         program_clause=in_program("r.member_id"),
         machine_clause=WAKE_MACHINE,
         columns=_columns(member="r.member_id", machine="place.name"),
-        facts="r.outcome, r.deadline_at, r.exit_code, r.detail",
+        facts=f"r.outcome, r.deadline_at, r.exit_code, {_start_of('r.detail')}",
         joins="LEFT JOIN machines AS place ON place.machine_id = r.machine_id",
     ),
     Source(
