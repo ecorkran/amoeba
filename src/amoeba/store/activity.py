@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Final
 
 from amoeba.store.activity_lines import (
@@ -22,6 +23,7 @@ from amoeba.store.activity_position import (
     ActivityKey,
     ActivityPosition,
 )
+from amoeba.store.row_values import encode_timestamp
 from amoeba.store.sql_activity import (
     AFTER_EVERY_TIME,
     BEFORE_EVERY_TIME,
@@ -57,6 +59,7 @@ class _Start:
 def read_activity(
     transaction: Transaction,
     *,
+    now: datetime,
     before: ActivityPosition | None,
     page_size: int,
     scan_limit: int,
@@ -74,7 +77,7 @@ def read_activity(
     lines = [
         line
         for source, start in starts
-        for line in _lines(transaction, source, start, oldest, page_size + 1)
+        for line in _lines(transaction, source, start, now, oldest, page_size + 1)
         if floor is None or line.position.sort_key >= floor.sort_key
     ]
     lines.sort(key=lambda line: line.position.sort_key, reverse=True)
@@ -122,10 +125,13 @@ def _lines(
     transaction: Transaction,
     source: Source,
     start: _Start,
+    now: datetime,
     oldest: str,
     limit: int,
 ) -> list[ActivityLine]:
+    condition = (encode_timestamp(now),) if source.condition_takes_now else ()
     rows = transaction.execute(
-        rows_statement(source, start.form), (*start.parameters, oldest, limit)
+        rows_statement(source, start.form),
+        (*start.parameters, oldest, *condition, limit),
     ).fetchall()
     return [line_from_row(source, row) for row in rows]

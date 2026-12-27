@@ -51,6 +51,8 @@ class Source:
     #: Which of the rows are the event (D1).
     condition: str = "TRUE"
     joins: str = ""
+    #: Whether ``condition`` ends with a ``?`` for the time of the read.
+    condition_takes_now: bool = False
 
     @property
     def rows(self) -> str:
@@ -97,7 +99,8 @@ def bound_statement(source: Source, form: PositionForm) -> str:
 def rows_statement(source: Source, form: PositionForm) -> str:
     """The event's rows from the position, in the list's order.
 
-    Parameters: the position's, the oldest time looked at, how many rows at most.
+    Parameters: the position's, the oldest time looked at, the time of the read for a
+    source whose condition takes it, how many rows at most.
     """
     return (
         f"SELECT {', '.join((source.time, *source.keys))}, {source.columns}, "

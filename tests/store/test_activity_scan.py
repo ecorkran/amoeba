@@ -28,7 +28,6 @@ from store.activity_support import (
     lines_of,
     read_page,
     read_to_the_end,
-    with_a_source,
 )
 from store.activity_world import ONE, TWO, at, build_world
 
@@ -126,7 +125,7 @@ def test_a_source_has_stopped_only_when_one_more_row_exists(
 def test_any_limit_gives_every_line_once_in_order(
     world: Store, scan_limit: int, page_size: int
 ) -> None:
-    lines = with_a_source(RandomRows(world, seed=3).add(80, at(0)))
+    lines = RandomRows(world, seed=3).add(80, at(0))
 
     pages = read_to_the_end(world, page_size=page_size, scan_limit=scan_limit)
 

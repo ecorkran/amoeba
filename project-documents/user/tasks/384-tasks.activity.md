@@ -142,17 +142,18 @@ Code facts checked on 20261220 against `main` and the 380 to 383 task files. Sou
 
 ## 3B. The recorded words, and how lines move (D1, D3, D5; effort 3)
 
-- [ ] **3.6 The `user_said` source**, last in the tuple. It needs `expires_at` after now
-  - [ ] Its session is the newest kept report whose `conversation_id` is the record's `session_id`, a subquery on `023`'s index. The record's own `session_id` is Claude Code's and is never the line's `session`. Its member is found through `machines` and `checkouts` (D3)
-  - [ ] The words are read as 3.1's texts are. The agent's text before them is its last 301 characters (`substr(question, -301)`), and the last 300 are kept (D5)
-- [ ] **3.7 Tests of it**: the helper of 3.3 is removed, so 3.3 to 3.5 expect every event, and a test asserts that every `ActivityEvent` has exactly one `Source`; 3.5 with this source and the last two indexes of `023`
-  - [ ] An expired word not yet deleted: not listed (Test Case). Words with no kept report of their conversation: no session (Test Case)
-- [ ] **3.8 Tests of the events** (`tests/store/test_activity_events.py`), through the functions that write each row
-  - [ ] A request sent, read past, then done: its new line is first when read again, nothing in the open list repeats. A release on a later page corrected before it is read: not in the open list, no other line skipped, first when read again (Test Cases)
-  - [ ] A release reported with a version: one line; versioned a day later: two; corrected after that: one. Two consumers: two notes beside it; withdrawn: its lines go and two notes are added (Test Cases)
-  - [ ] A question Amoeba answers: the answer's line only. Declined, then answered by the PM: the question's and the answer's. The PM's answer over Amoeba's: both answers and no question line. Dismissed, then answered: the closing line goes (Test Cases)
-  - [ ] A question held for two days whose request is declined: at the time it was held. One whose request is done and which Amoeba then declines: at the time it was taken up again (Test Cases)
-  - [ ] Success: checks pass
+- [x] **3.6 The `user_said` source**, last in the tuple. It needs `expires_at` after now
+  - [x] Its session is the newest kept report whose `conversation_id` is the record's `session_id`, a subquery on `023`'s index. The record's own `session_id` is Claude Code's and is never the line's `session`. Its member is found through `machines` and `checkouts` (D3)
+  - [x] The words are read as 3.1's texts are. The agent's text before them is its last 301 characters (`substr(question, -301)`), and the last 300 are kept (D5)
+- [x] **3.7 Tests of it**: the helper of 3.3 is removed, so 3.3 to 3.5 expect every event, and a test asserts that every `ActivityEvent` has exactly one `Source`; 3.5 with this source and the last two indexes of `023`
+  - [x] An expired word not yet deleted: not listed (Test Case). Words with no kept report of their conversation: no session (Test Case)
+- [x] **3.8 Tests of the events** (`tests/store/test_activity_events.py`), through the functions that write each row
+  - [x] A request sent, read past, then done: its new line is first when read again, nothing in the open list repeats. A release on a later page corrected before it is read: not in the open list, no other line skipped, first when read again (Test Cases)
+  - [x] A release reported with a version: one line; versioned a day later: two; corrected after that: one. Two consumers: two notes beside it; withdrawn: its lines go and two notes are added (Test Cases)
+  - [x] A question Amoeba answers: the answer's line only. Declined, then answered by the PM: the question's and the answer's. The PM's answer over Amoeba's: both answers and no question line. Dismissed, then answered: the closing line goes (Test Cases)
+  - [x] A question held for two days whose request is declined: at the time it was held. One whose request is done and which Amoeba then declines: at the time it was taken up again (Test Cases)
+  - [x] Success: checks pass
+  - Decided: the tests are in two files: `test_activity_events.py` (lines that move, releases) and `test_activity_questions.py` (questions, words, what a line holds).
 
 **Commit**: `feat: read every kind of record as one ordered list`
 

@@ -18,7 +18,6 @@ from amoeba.store.activity_position import ActivityKey, ActivityPosition
 from amoeba.store.answers import record_resume
 from amoeba.store.releases import add_version
 from amoeba.store.row_values import encode_timestamp
-from amoeba.store.sql_activity_sources import SOURCES
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import (
     KIND_OF_EVENT,
@@ -57,6 +56,7 @@ from store.activity_world import (
     OLD,
     ONE,
     PROGRAMS_OF,
+    READ_AT,
     TWO,
     at,
     build_world,
@@ -214,12 +214,6 @@ def seed_every_event(store: Store) -> list[ExpectedLine]:
     ]
 
 
-def with_a_source(lines: Iterable[ExpectedLine]) -> list[ExpectedLine]:
-    """The lines whose event has a source yet; goes when the last one does (3.7)."""
-    events = {source.event for source in SOURCES}
-    return [each for each in lines if each.event in events]
-
-
 def identities(lines: Iterable[ActivityLine]) -> list[Identity]:
     return [(each.event, each.position.key, each.position.at) for each in lines]
 
@@ -237,7 +231,11 @@ def read_page(
 ) -> ActivityPage:
     with store.read() as transaction:
         return read_activity(
-            transaction, before=before, page_size=page_size, scan_limit=scan_limit
+            transaction,
+            now=READ_AT,
+            before=before,
+            page_size=page_size,
+            scan_limit=scan_limit,
         )
 
 

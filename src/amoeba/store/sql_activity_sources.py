@@ -36,6 +36,11 @@ def _start_of(column: str) -> str:
     return f"substr({column}, 1, {_READ_CHARS})"
 
 
+def _end_of(column: str) -> str:
+    """The agent's text before recorded words, whose question comes last."""
+    return f"substr({column}, -{_READ_CHARS})"
+
+
 _REQUEST_ROW: Final = f"r.kind = '{MessageKind.REQUEST.value}'"
 _NOTE_ROW: Final = f"r.kind = '{MessageKind.NOTE.value}'"
 _REQUEST_FACTS: Final = "r.state, r.expires_at"
@@ -60,6 +65,21 @@ _ANSWER_FACTS: Final = (
     "r.retracted_at IS NOT NULL, r.retract_reason, r.resume_outcome, r.resume_detail"
 )
 _RELEASE_COLUMNS: Final = _columns(member="r.member_id", text=_start_of("r.changed"))
+
+#: The session whose newest kept report names the words' conversation. The record's own
+#: ``session_id`` is the client's conversation and never a session of Amoeba's.
+_SESSION_OF_WORDS: Final = (
+    "(SELECT told.session_id FROM session_reports AS told "
+    "INDEXED BY session_reports_conversation WHERE told.conversation_id = r.session_id "
+    "ORDER BY told.report_id DESC LIMIT 1)"
+)
+#: Whose checkout, on the machine the words were typed on, is the project they were
+#: typed in (D3).
+_HOME_OF_WORDS: Final = (
+    "LEFT JOIN machines AS place ON place.name = r.machine "
+    "LEFT JOIN checkouts AS home ON home.machine_id = place.machine_id "
+    "AND home.cf_project_id = r.project_id"
+)
 
 #: One source for each event, in D1's order.
 SOURCES: Final[tuple[Source, ...]] = (
@@ -208,5 +228,23 @@ SOURCES: Final[tuple[Source, ...]] = (
             text=_start_of("r.line"),
         ),
         facts="r.state",
+    ),
+    Source(
+        event=ActivityEvent.USER_SAID,
+        table="said_records",
+        index="said_records_written",
+        time="r.written_at",
+        keys=("r.id",),
+        columns=_columns(
+            member="home.member_id",
+            machine="r.machine",
+            session=_SESSION_OF_WORDS,
+            text=_start_of("r.text"),
+            about=_end_of("r.question"),
+        ),
+        facts="NULL",
+        condition="r.expires_at > ?",
+        condition_takes_now=True,
+        joins=_HOME_OF_WORDS,
     ),
 )

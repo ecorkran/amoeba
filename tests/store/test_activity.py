@@ -33,7 +33,6 @@ from store.activity_support import (
     read_page,
     read_to_the_end,
     seed_every_event,
-    with_a_source,
 )
 from store.activity_world import BOTH, ONE, TWO, at, build_world
 
@@ -56,7 +55,7 @@ def world(store: Store) -> Store:
 
 
 def test_every_event_is_listed_once_in_order(store: Store) -> None:
-    lines = with_a_source(seed_every_event(store))
+    lines = seed_every_event(store)
 
     page = read_page(store)
 
@@ -75,7 +74,7 @@ def test_an_empty_store_has_no_line_and_no_next(store: Store) -> None:
 def test_reading_page_by_page_gives_every_line_once(
     store: Store, page_size: int
 ) -> None:
-    lines = with_a_source(seed_every_event(store))
+    lines = seed_every_event(store)
 
     pages = read_to_the_end(store, page_size=page_size)
 
@@ -89,7 +88,7 @@ def test_rows_added_between_pages_disturb_nothing(
     world: Store, page_size: int, seed: int
 ) -> None:
     rows = RandomRows(world, seed)
-    there_at_the_start = with_a_source(rows.add(96, at(0)))
+    there_at_the_start = rows.add(96, at(0))
     added: list[ExpectedLine] = []
 
     def add_newer_rows() -> None:
@@ -99,7 +98,7 @@ def test_rows_added_between_pages_disturb_nothing(
     pages = read_to_the_end(world, page_size=page_size, between=add_newer_rows)
 
     assert lines_of(pages) == expected(in_order(there_at_the_start))
-    everything = in_order([*there_at_the_start, *with_a_source(added)])
+    everything = in_order([*there_at_the_start, *added])
     assert lines_of(read_to_the_end(world)) == expected(everything)
 
 

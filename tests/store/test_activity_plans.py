@@ -18,6 +18,7 @@ from amoeba.store.sql_activity import (
     rows_statement,
 )
 from amoeba.store.sql_activity_sources import SOURCES
+from amoeba.store.vocabulary import ActivityEvent
 
 
 @pytest.fixture
@@ -58,7 +59,7 @@ def test_a_source_searches_its_index(
             assert "AUTOMATIC" not in step
 
 
-#: The indexes of ``023`` the sources above name, one way or another.
+#: The indexes of ``023``: each is named by a source, one way or another.
 NEEDED = (
     "messages_sent",
     "messages_ended",
@@ -70,6 +71,8 @@ NEEDED = (
     "releases_versioned",
     "standing_answers_given",
     "wakes_started_order",
+    "said_records_written",
+    "session_reports_conversation",
 )
 
 
@@ -83,3 +86,7 @@ def test_a_missing_index_fails_the_read(
         for source in SOURCES:
             for statement in _statements(source):
                 _plan(connection, statement)
+
+
+def test_every_event_has_one_source_in_the_events_order() -> None:
+    assert [source.event for source in SOURCES] == list(ActivityEvent)
