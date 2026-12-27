@@ -113,9 +113,11 @@ Code facts checked on 20261221 against `main` and the 380 to 385 task files. Sou
   - [x] `SaidRecordView` and `AttachedRecord` (`operations/said_models.py`) gain `source` and the optional fields; `operations/stand_in_said.py` and `attached_said` follow. `SAID_NOTICE`'s first sentence says "in a session or on Amoeba's page"
   - [x] `cli/render/said.py` and `attached_said.py`: a page record says it was typed on Amoeba's page, in place of the machine, session and directory
   - [x] `user_said` (`store/sql_activity.py`) reads `source = 'session'` only (D7)
+    - Note: the condition is in `store/sql_activity_sources.py`
 - [x] **2.4 Tests of it**
   - [x] `tests/operations/test_said.py`: a page record is found by its number from any repo, and is not in the list of the session's project (Test Case)
   - [x] `tests/operations/test_send_said.py`: `send` with `said` naming a page record; the receiver's `inbox` has the words, the question and the source, with no machine (Test Case)
+    - Note: the test is `test_words_typed_on_the_page_reach_the_receiver_with_no_machine` in `tests/operations/test_said_in_views.py`
   - [x] `tests/cli/render/test_said.py` and `test_attached_said.py`: the text of a page record, one with no question, one holding control characters
   - [x] `activity`: a page record is no `said` line; opened as a record by its id it still opens, with no machine, session or member
   - [x] `docs/cli-contract.md` (`said`, and `said` on requests and notes)
@@ -247,6 +249,7 @@ Code facts checked on 20261221 against `main` and the 380 to 385 task files. Sou
 - [x] **7.9 `render_reply`** first asks for `user_message` and prints it with 7.4's block; a result with neither that nor a `request` is still the rejection
 - [x] **7.10 Tests of it** (`tests/cli/render/test_message_results.py`): an applied answer, a rejected one, and a request as before
   - [x] `tests/mcp_server/test_message_tools.py` (the action and its rules in the schema); `docs/cli-contract.md` and `docs/mcp-server.md`: the id, the action and `user_message`
+    - Note: the test is `test_the_reply_tool_offers_answer_and_takes_the_id_of_a_users_message` in `tests/mcp_server/test_tools.py`
   - [x] Success: checks pass
 
 **Commit**: `feat: let a session answer the user's messages with reply`
@@ -284,6 +287,7 @@ Code facts checked on 20261221 against `main` and the 380 to 385 task files. Sou
   - [x] 380's walk of everything a sign-in is refused reaches the two calls (Technical Requirement). With another site's `Origin`: refused, and the store unchanged (Technical Requirement). With no sign-in: refused
   - [x] Through the hub and through `amoeba view` with no hub: a message is sent and cancelled
   - [x] `amoeba said <number>` in another repo gives the words, the question and the source `page` (Success Criterion)
+    - Note: another repo is `test_words_of_the_page_are_found_by_number_and_in_no_list` in `tests/operations/test_said.py`; another machine is in `tests/hub/test_view_user_messages.py`
   - [x] `docs/cli-contract.md`: the two calls, that only the page has them and why, their results
   - [x] Success: checks pass
   - Decided: the tests through the hub are in `tests/hub/test_view_user_messages.py`, and those with no hub in `tests/cli/test_view_local.py`.
@@ -410,11 +414,11 @@ For sections 12 to 14, read first: `project-documents/ai-project-guide/project-g
   - [x] Run in a throwaway `AMOEBA_HOME`, never the live hub. The pages of steps 1 to 5 are read and pressed with a short Playwright script (`amoeba view --no-open` in steps 2 and 5). Put the real outputs in the design; write `not observed` for a step that could not be done
   - [x] When a step fails, still run those that do not depend on it, fix the cause and run it again
   - [x] Step 7 runs whatever happened before it. Confirm `cf project list` has no `write-fixture`, and no process of the walkthrough is left (`ps`). The walkthrough starts no `sq` run
-  - Result: steps 1 to 5 and 7 ran from a script that kept the PID of each process; every step gave what the design says. Step 5's text now says that the waiting session `one` stays under "Needs you". A `hub serve` (PID 40950, started 2026-12-25 from this checkout) was running before the walkthrough and was left alone
+  - Result: steps 1 to 5 and 7 ran from a script that kept the PID of each process; step 6 ran as its two commands (1 passed, 5 passed); every step gave what the design says. Step 5's text now says that the waiting session `one` stays under "Needs you". A `hub serve` (PID 40950, started 2026-12-25 from this checkout) was running before the walkthrough and was left alone
 - [x] **17.3 Final validation**
   - [x] `uv run ruff format --check`, `uv run ruff check`, `uv run pyright`, `uv run pytest` (which includes `tests/load`) and `uv run pytest tests/browser` pass; in `page/`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass
   - [x] `tests/live/channels` and `tests/live/waking` pass, run once, and nothing they made is left
   - [x] `DOOR_VERSION` is 10 and `EXPECTED_SCHEMA_VERSION` 25. Confirm each Success Criterion and Test Case of the design has the test its section names, and that each passed
-  - Result: every group of the suite passed (load 28); page 355 tests; `tests/browser` 44; `tests/live/channels` 10 and `tests/live/waking` 12, with the counts of Claude Code projects, Context Forge projects and Squadron runs the same before and after. Each Success Criterion and Test Case was matched to a test by name
+  - Result: every group of the suite passed (load 28); page 355 tests; `tests/browser` 44; `tests/live/channels` 10 and `tests/live/waking` 12, with the counts of Claude Code projects, Context Forge projects and Squadron runs the same before and after. Each Success Criterion and Test Case was matched to a test by name. At close-out `tests/store` (1095), `tests/operations` (2707), and `tests/mcp_server`, `tests/wire` and `tests/cli/render` (767) passed again
 
 **Commit**: `docs: complete slice 386, writing to a session`
