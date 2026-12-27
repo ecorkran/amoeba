@@ -766,7 +766,7 @@ writes the deliveries, in the same transaction.
 | `reply done` | `done` with `result`, `result_commit` and `result_version`, from `accepted` only; a `done` delivery for the sender |
 | `cancel` | `cancelled` and `reason`, from `open` or `accepted`; a `cancelled` delivery for the other party, or for both when the caller is neither or unknown |
 | the sweep | `expired` for every `open` request at or past `expires_at`, with an `expired` delivery for each party; then the prune |
-| `rm`, and `add`'s remove path | `cancelled` with `reason` `member_removed` for every `open` or `accepted` request the member sent or received, with a delivery for the party that is still a member |
+| `rm`, and `add`'s remove path | `cancelled` with `reason` `member_removed` for every `open` or `accepted` request the member sent or received, with a delivery for the party that is still a member; the same for every `open` or `undelivered` message of the user's to the member, with no delivery |
 
 A rejected `send`, `reply` or `cancel` writes one `message_rejections` row for its
 caller, in the transaction that found the problem; two cases write none, because there
@@ -815,6 +815,22 @@ never pruned: each has an exit. A pruned request's id sent again is a new reques
 member that is registered again keeps its retained history and starts with no live
 request.
 
+**The user's messages (slice 386).** A message of the user's is a `messages` row of kind
+`user`, stored `open` with one `sent` delivery that names its session. It is `open` only
+while its session is live: every read shows it `undelivered` once no live session has its
+session id and its member, and `expired` past `expires_at` while one has.
+
+| Who records it | What |
+|---|---|
+| the exit call, a tick that finds no member, a tick's refresh, `amoeba hub rm` and an adoption's load | `undelivered` for every `open` message whose session has no row for its member, after the row is gone and in the same transaction; no delivery |
+| a tick refused for its door version | `undelivered` for every `open` message to that session; no delivery |
+| the sweep | first `undelivered` for every `open` message whose session is not live, with no delivery; then `expired` for every `open` one at or past `expires_at`, with an `expired` delivery that names the session; then the prune |
+
+A recorded `undelivered` stays when the session comes back. The prune deletes the
+`answered`, `cancelled` and `expired` ones whose `state_changed_at` is older than
+`prune_after_days`, their deliveries first. An `undelivered` message is the user's own
+text waiting for the user: it does not expire and is never pruned.
+
 **Notes (slice 243).** A note is a `messages` row of kind `note` with no state and no
 expiry and one `sent` delivery per recipient; nothing changes it afterwards. Its only
 exit is the prune: the sweep deletes notes whose `created_at` is older than
@@ -847,11 +863,11 @@ machine, and `handle_call` sets the calling machine for the one call.
 | every hub call | `machines.last_called_at` and `client_version` (the touch, committed even when the call is refused); for a writing call, a `call_results` row in the same transaction as the operation |
 | a machine's report (slice 383) | `claim_work` sets `machines.report_claim_id`, `rules_claim_id` and `report_claimed_at`; `machine_report`, while that claim is still the machine's, replaces the `machine_runs` row and clears `report_claim_id` and `report_problem`, or keeps the row and sets `report_problem` when the listing failed; `status` storing its runs clears both too; `machine_rules`, while `rules_claim_id` is still its claim, replaces the `machine_rules` row and clears `rules_claim_id` (slice 385) |
 | the next call scope | deletes `call_results` rows older than `CALL_RESULT_LIFETIME_SECONDS`, and clears the code columns of every machine whose `invite_expires_at` is at or before the hub's now (slice 270) |
-| `amoeba hub rm` | in one transaction: closes the machine's open questions as `machine_removed` (detail naming the machine), marks each such answered question's latest answer `not_delivered` and clears its resume claim, ends its unended wakes as `machine_removed`, sets `machine_id` to null on its question and wake rows and `log_stem` to null on its wakes, then deletes its `sessions`, `call_results`, `machine_runs` and `machine_rules` rows and the machine (slices 262, 263, 385) |
+| `amoeba hub rm` | in one transaction: closes the machine's open questions as `machine_removed` (detail naming the machine), marks each such answered question's latest answer `not_delivered` and clears its resume claim, ends its unended wakes as `machine_removed`, sets `machine_id` to null on its question and wake rows and `log_stem` to null on its wakes, then deletes its `sessions` (and makes the user's open messages to them `undelivered`, slice 386), `call_results`, `machine_runs` and `machine_rules` rows and the machine (slices 262, 263, 385) |
 | `amoeba join --set-aside-local` | the `closed_mark` row, on a plain connection, then the store is copied aside and the original deleted |
 | `amoeba leave` | deletes the `closed_mark` row of the set-aside store, which is renamed back |
 | `amoeba adopt` (slice 264) | on the laptop, in one write transaction that holds the lock through the upload: the `closed_mark` row with `reason` `handed_over` naming the hub; it carries the `local` machine's records only |
-| the adoption's load, on the hub (slice 264) | the `closed_mark` row with `reason` `loading` (cleared when the load ends or at the next start), then every record table from the uploaded copy and the one `adoption` row, in one transaction; `sessions`, `session_reports`, `machine_runs`, `machine_rules` and `call_results` are not carried |
+| the adoption's load, on the hub (slice 264) | the `closed_mark` row with `reason` `loading` (cleared when the load ends or at the next start), then every record table from the uploaded copy and the one `adoption` row, in one transaction; `sessions`, `session_reports`, `machine_runs`, `machine_rules` and `call_results` are not carried; the copy's `local` in `said_records.machine` and `messages.to_machine` becomes the calling machine's name |
 | `amoeba hub empty --yes` (slice 264) | after a timed backup, in one write transaction deletes every row of every record table and of `sessions`, `session_reports`, `machine_rules`, `call_results` and `adoption`; keeps `machines`, `owners`, `schema_meta` and each machine's `machine_runs` |
 
 How each ends with nobody editing a file: a kept result is deleted by the next call

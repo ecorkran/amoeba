@@ -11,7 +11,8 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
-from store.seed_all import seed_every_table
+from store.seed_all import PROVIDER, seed_every_table
+from store.user_message_support import beat, end_message, write_message
 from store_open import open_local_store
 
 from amoeba.hub import adoption_load
@@ -32,7 +33,7 @@ from amoeba.store.machine_invites import (
 from amoeba.store.machines import write_closed_mark
 from amoeba.store.relocate import backup_store
 from amoeba.store.row_values import encode_timestamp
-from amoeba.store.vocabulary import ClosedMarkReason
+from amoeba.store.vocabulary import ClosedMarkReason, UserMessageState
 from amoeba.wire.protocol import (
     ADOPT_COUNTS_KEY,
     ADOPT_OUTCOME_KEY,
@@ -45,6 +46,11 @@ from hub.start_support import complete_state, hub_home
 
 SHA256 = "b" * 64
 OTHER_SHA256 = "c" * 64
+MESSAGES_KEPT = (
+    "SELECT to_machine, message_id, to_member, to_session, body, question, result, "
+    "reason, said_id FROM messages WHERE kind = 'user' ORDER BY said_id"
+)
+WORDS_KEPT = "SELECT id, source, text, question FROM said_records ORDER BY id"
 
 
 @dataclass
@@ -61,6 +67,14 @@ def rig(tmp_path: Path) -> HubRig:
     return build_rig(tmp_path / "hub", seeded=False)
 
 
+def _upload(laptop: Path, paths: AdoptionPaths) -> None:
+    """The laptop's store as the file a hub has received."""
+    backup_store(laptop, paths.upload_path)
+    # A laptop store has no `adoption` row; the seed wrote one for the other tests.
+    with closing(sqlite3.connect(paths.upload_path, isolation_level=None)) as raw:
+        raw.execute("DELETE FROM adoption")
+
+
 @pytest.fixture
 def copy(tmp_path: Path, rig: HubRig) -> Copy:
     """A laptop store with a row in every table, as the file a hub has received."""
@@ -73,10 +87,7 @@ def copy(tmp_path: Path, rig: HubRig) -> Copy:
             owner_id = int(
                 transaction.execute("SELECT owner_id FROM owners").fetchone()[0]
             )
-    backup_store(laptop, paths.upload_path)
-    # A laptop store has no `adoption` row; the seed wrote one for the other tests.
-    with closing(sqlite3.connect(paths.upload_path, isolation_level=None)) as raw:
-        raw.execute("DELETE FROM adoption")
+    _upload(laptop, paths)
     return Copy(paths, counts, owner_id)
 
 
@@ -366,11 +377,48 @@ def test_a_store_path_with_characters_a_uri_escapes_is_loaded(
         seed_every_table(store)
         with store.read() as transaction:
             counts = record_counts(transaction)
-    backup_store(laptop, paths.upload_path)
-    with closing(sqlite3.connect(paths.upload_path, isolation_level=None)) as raw:
-        raw.execute("DELETE FROM adoption")
+    _upload(laptop, paths)
 
     result = load(paths, odd.open_store, odd.clock, "alpha", SHA256, counts)
 
     assert result[ADOPT_COUNTS_KEY] == counts
     assert _hub_counts(odd) == counts
+
+
+def test_the_users_messages_and_words_are_kept_under_the_laptops_new_name(
+    rig: HubRig, tmp_path: Path
+) -> None:
+    paths = adoption_paths(rig.layout)
+    laptop = tmp_path / "messages" / "amoeba.sqlite3"
+    with open_local_store(laptop) as store:
+        seed_every_table(store)
+        with store.write() as transaction:
+            beat(transaction, member_id=PROVIDER)
+            for state in UserMessageState:
+                message_id = write_message(transaction, state, member_id=PROVIDER)
+                if state is not UserMessageState.OPEN:
+                    end_message(transaction, message_id, state)
+        with store.read() as transaction:
+            counts = record_counts(transaction)
+            written = transaction.execute(MESSAGES_KEPT).fetchall()
+            words = transaction.execute(WORDS_KEPT).fetchall()
+    _upload(laptop, paths)
+
+    _load(rig, Copy(paths, counts, 1))
+
+    assert {row[0] for row in written} == {"local"}
+    assert rig.rows(MESSAGES_KEPT) == [("alpha", *row[1:]) for row in written]
+    # Its session was on the laptop's own store, and is not carried.
+    assert rig.rows(
+        "SELECT body, state FROM messages WHERE kind = 'user' ORDER BY said_id"
+    ) == [
+        (state.value, "undelivered" if state is UserMessageState.OPEN else state.value)
+        for state in UserMessageState
+    ]
+    assert rig.rows("SELECT state_changed_at FROM messages WHERE body = 'open'") == [
+        (encode_timestamp(rig.clock()),)
+    ]
+    assert rig.rows(WORDS_KEPT) == words
+    assert rig.rows(
+        "SELECT DISTINCT source, machine FROM said_records ORDER BY source"
+    ) == [("page", None), ("session", "alpha")]

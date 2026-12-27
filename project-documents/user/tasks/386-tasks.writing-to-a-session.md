@@ -188,10 +188,10 @@ Code facts checked on 20261221 against `main` and the 380 to 385 task files. Sou
 
 **Commit**: `feat: end user messages when a machine or member is removed`
 
-- [ ] **5.10 Adoption**: beside `RENAME_SAID_MACHINE`, a statement for `messages.to_machine` (`store/adoption.py`); `_prepare` (`hub/adoption_load.py`) runs it, and runs `close_undelivered` after the copy's sessions are deleted, since those rows are not carried
-- [ ] **5.11 Test of adoption** (`tests/hub/test_adoption_load.py`): messages in each state, page records and session records are kept under the laptop's new name; page records still have no machine; the open message is undelivered (Test Case)
-  - [ ] `docs/store-contract.md`: who writes the new states
-  - [ ] Success: checks pass
+- [x] **5.10 Adoption**: beside `RENAME_SAID_MACHINE`, a statement for `messages.to_machine` (`store/adoption.py`); `_prepare` (`hub/adoption_load.py`) runs it, and runs `close_undelivered` after the copy's sessions are deleted, since those rows are not carried
+- [x] **5.11 Test of adoption** (`tests/hub/test_adoption_load.py`): messages in each state, page records and session records are kept under the laptop's new name; page records still have no machine; the open message is undelivered (Test Case)
+  - [x] `docs/store-contract.md`: who writes the new states
+  - [x] Success: checks pass
 
 **Commit**: `feat: carry user messages into an adoption`
 
