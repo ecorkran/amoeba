@@ -81,8 +81,8 @@ Code facts checked on 20261221 against `main` and the 380 to 384 task files. Sou
 
 ## 2. Migration `024` and the store (D3, D5, Database / Storage Schema; effort 3)
 
-- [ ] **2.1 `tests/store/schema_23.py`**, modeled on 384's `schema_22.py`: stop at 23 with the same helper, then insert by plain SQL what `schema_22.py` inserts, a machine with a `report_claim_id` and a stored `machine_runs` row included
-  - [ ] Success: a short test asserts the stamp is 23 and `PRAGMA foreign_key_check` is empty
+- [x] **2.1 `tests/store/schema_23.py`**, modeled on 384's `schema_22.py`: stop at 23 with the same helper, then insert by plain SQL what `schema_22.py` inserts, a machine with a `report_claim_id` and a stored `machine_runs` row included
+  - [x] Success: a short test asserts the stamp is 23 and `PRAGMA foreign_key_check` is empty
 
 **Commit**: `test: add the schema-23 fixture`
 
