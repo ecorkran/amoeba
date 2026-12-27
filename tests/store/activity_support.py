@@ -7,15 +7,18 @@ code under test.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Final
 
-from amoeba.store.activity_position import ActivityKey
+from amoeba.store.activity import ACTIVITY_SCAN_LIMIT, ActivityPage, read_activity
+from amoeba.store.activity_lines import ActivityLine
+from amoeba.store.activity_position import ActivityKey, ActivityPosition
 from amoeba.store.answers import record_resume
 from amoeba.store.releases import add_version
 from amoeba.store.row_values import encode_timestamp
+from amoeba.store.sql_activity_sources import SOURCES
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import (
     KIND_OF_EVENT,
@@ -66,6 +69,10 @@ BOTH_PROGRAMS: Final = frozenset({ALPHA, BETA})
 NOBODY: Final[frozenset[str]] = frozenset()
 
 
+#: What tells two lines apart: the event, its record and its time.
+type Identity = tuple[ActivityEvent, ActivityKey, str]
+
+
 @dataclass(frozen=True)
 class ExpectedLine:
     """One line the list should give, and every filter value that should keep it."""
@@ -79,7 +86,7 @@ class ExpectedLine:
     machine: str | None = None
 
     @property
-    def identity(self) -> tuple[ActivityEvent, ActivityKey, str]:
+    def identity(self) -> Identity:
         return (self.event, self.key, self.at)
 
 
@@ -205,3 +212,51 @@ def seed_every_event(store: Store) -> list[ExpectedLine]:
         line(event.REQUEST_SENT, "ask-2", at(2), [ONE, GONE], [ALPHA]),
         line(event.REQUEST_SENT, "ask-1", at(1), [BOTH, TWO], BOTH_PROGRAMS),
     ]
+
+
+def with_a_source(lines: Iterable[ExpectedLine]) -> list[ExpectedLine]:
+    """The lines whose event has a source yet; goes when the last one does (3.7)."""
+    events = {source.event for source in SOURCES}
+    return [each for each in lines if each.event in events]
+
+
+def identities(lines: Iterable[ActivityLine]) -> list[Identity]:
+    return [(each.event, each.position.key, each.position.at) for each in lines]
+
+
+def expected(lines: Iterable[ExpectedLine]) -> list[Identity]:
+    return [each.identity for each in lines]
+
+
+def read_page(
+    store: Store,
+    before: ActivityPosition | None = None,
+    *,
+    page_size: int = 50,
+    scan_limit: int = ACTIVITY_SCAN_LIMIT,
+) -> ActivityPage:
+    with store.read() as transaction:
+        return read_activity(
+            transaction, before=before, page_size=page_size, scan_limit=scan_limit
+        )
+
+
+def read_to_the_end(
+    store: Store,
+    *,
+    page_size: int = 50,
+    scan_limit: int = ACTIVITY_SCAN_LIMIT,
+    between: Callable[[], object] = lambda: None,
+) -> list[ActivityPage]:
+    """Every page, with ``between`` called before each one but the first."""
+    pages = [read_page(store, page_size=page_size, scan_limit=scan_limit)]
+    while (before := pages[-1].next) is not None:
+        between()
+        pages.append(
+            read_page(store, before, page_size=page_size, scan_limit=scan_limit)
+        )
+    return pages
+
+
+def lines_of(pages: Iterable[ActivityPage]) -> list[Identity]:
+    return [each for page in pages for each in identities(page.lines)]

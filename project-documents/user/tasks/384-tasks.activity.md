@@ -116,25 +116,27 @@ Code facts checked on 20261220 against `main` and the 380 to 383 task files. Sou
 
 ## 3. Twelve sources and the merged read (D1, D2; effort 4)
 
-- [ ] **3.1 `store/sql_activity.py`**: one frozen `Source` per event but `user_said` (3B adds it), in one tuple in D1's order (386 adds its events at the end). Each has its table with `INDEXED BY`, its time column, its key columns, its own condition (D1's "Which rows") and its select list
-  - [ ] The position clauses are D2's three. The first page has no position: it takes the third form with one named constant above every stored time, so there is no fourth form
-  - [ ] `request_ended` uses the state list of `sql_messages` (`_TERMINAL` made public), and `question_closed` uses `state = 'closed'` built from `QuestionState.CLOSED`: both as literals in the SQL, never bound, or `INDEXED BY` fails with `no query solution` (code facts). `question_asked` leaves out a question with an answer by the answerer. `release_versioned` needs `versioned_at > reported_at`
-  - [ ] Each text of these twelve is its first 301 characters (`substr`), so Python knows it was longer than `LINE_TEXT_MAX_CHARS` (300) without reading it all. The one text cut from its other end is in 3.6
-- [ ] **3.2 `store/activity.py`**: `read_activity(transaction, *, now, before, page_size, scan_limit) -> ActivityPage` (`lines`, `next`)
-  - [ ] For each source, first its bound: the key of the last of `scan_limit` index rows from the position (the operation always passes `ACTIVITY_SCAN_LIMIT`, 5,000, a named constant), and whether one more exists (`LIMIT 2 OFFSET ?` with `scan_limit - 1` bound, on the index alone). A source has stopped only when one more exists. The bound counts index rows before the event's own condition, except a condition the partial index holds
-  - [ ] Then its rows: `page_size + 1` at most, no older than the bound when it stopped
-  - [ ] Merge by `sort_key`. When sources stopped, the newest of their last rows is the floor: lines after it in the order are dropped. More than `page_size` lines left: cut, and `next` is the last line's position. Otherwise `next` is the floor's position, or `None` when no source stopped
-  - [ ] `ActivityLine` (frozen): event, key, stored time, member ids, program of a program note or a standing answer, machine, session, the cut texts, and the columns `state` and `detail` are worked out from. Names and programs are the operation's (section 5)
-- [ ] **3.3 Tests of the order and the paging** (`tests/store/test_activity.py`)
-  - [ ] `seed_every_event`: each line once, in the order written by hand (Success Criterion). Until 3B, 3.3 to 3.5 keep only the expected lines whose event has a `Source` in the tuple, by one helper in `activity_support.py`
-  - [ ] Random rows read in pages of every size from 1 up, with new rows of every kind added between pages: each line there at the start that has not moved or gone comes exactly once (Success Criterion)
-  - [ ] A page that ends between three kinds of one time, between two rows of one event and time, and between a time with microseconds and one without (Test Cases)
-  - [ ] Exactly 50 lines: `next` is `None`. 51: the second page has one (Test Case)
-  - [ ] A `before` whose row is gone: the list goes on from there (Test Case)
-- [ ] **3.4 Tests of the bound**, with a small `scan_limit`
-  - [ ] One source stops while another has older lines: those come in a later page, in order, once each (Test Case). Many questions Amoeba answered, newer than one it did not: the first page can be empty with a `next`, and following it reaches the question. Exactly `scan_limit` rows and no more: not stopped
-- [ ] **3.5 Tests of the plans** (`tests/store/test_activity_plans.py`): `EXPLAIN QUERY PLAN` of every source's two statements in each of the three forms is a `SEARCH` on the source's own index, with no temporary B-tree, and its subqueries and joins are `SEARCH`es too, with no `SCAN` and no automatic index (Technical Requirement). With each index of `023` these sources use dropped in turn the check fails, so 386 cannot forget one
-  - [ ] Success: checks pass
+- [x] **3.1 `store/sql_activity.py`**: one frozen `Source` per event but `user_said` (3B adds it), in one tuple in D1's order (386 adds its events at the end). Each has its table with `INDEXED BY`, its time column, its key columns, its own condition (D1's "Which rows") and its select list
+  - [x] The position clauses are D2's three. The first page has no position: it takes the third form with one named constant above every stored time, so there is no fourth form
+  - [x] `request_ended` uses the state list of `sql_messages` (`_TERMINAL` made public), and `question_closed` uses `state = 'closed'` built from `QuestionState.CLOSED`: both as literals in the SQL, never bound, or `INDEXED BY` fails with `no query solution` (code facts). `question_asked` leaves out a question with an answer by the answerer. `release_versioned` needs `versioned_at > reported_at`
+  - [x] Each text of these twelve is its first 301 characters (`substr`), so Python knows it was longer than `LINE_TEXT_MAX_CHARS` (300) without reading it all. The one text cut from its other end is in 3.6
+  - Decided: the sources are in `store/sql_activity_sources.py`, beside `sql_activity.py` with `Source` and the two statements, and the row to `ActivityLine` mapping is in `store/activity_lines.py`, so each file stays under 300 lines.
+- [x] **3.2 `store/activity.py`**: `read_activity(transaction, *, now, before, page_size, scan_limit) -> ActivityPage` (`lines`, `next`)
+  - [x] For each source, first its bound: the key of the last of `scan_limit` index rows from the position (the operation always passes `ACTIVITY_SCAN_LIMIT`, 5,000, a named constant), and whether one more exists (`LIMIT 2 OFFSET ?` with `scan_limit - 1` bound, on the index alone). A source has stopped only when one more exists. The bound counts index rows before the event's own condition, except a condition the partial index holds
+  - [x] Then its rows: `page_size + 1` at most, no older than the bound when it stopped
+  - [x] Merge by `sort_key`. When sources stopped, the newest of their last rows is the floor: lines after it in the order are dropped. More than `page_size` lines left: cut, and `next` is the last line's position. Otherwise `next` is the floor's position, or `None` when no source stopped
+  - [x] `ActivityLine` (frozen): event, key, stored time, member ids, program of a program note or a standing answer, machine, session, the cut texts, and the columns `state` and `detail` are worked out from. Names and programs are the operation's (section 5)
+  - Decided: the bounds of all sources are read first and each source's rows are then read down to the floor, not only to its own bound: what is below the floor is dropped anyway. `now` came with `user_said` (3.6), the first to need it. Two sources of one table stop at the same row, so a line at the floor's time can be on the next page.
+- [x] **3.3 Tests of the order and the paging** (`tests/store/test_activity.py`)
+  - [x] `seed_every_event`: each line once, in the order written by hand (Success Criterion). Until 3B, 3.3 to 3.5 keep only the expected lines whose event has a `Source` in the tuple, by one helper in `activity_support.py`
+  - [x] Random rows read in pages of every size from 1 up, with new rows of every kind added between pages: each line there at the start that has not moved or gone comes exactly once (Success Criterion)
+  - [x] A page that ends between three kinds of one time, between two rows of one event and time, and between a time with microseconds and one without (Test Cases)
+  - [x] Exactly 50 lines: `next` is `None`. 51: the second page has one (Test Case)
+  - [x] A `before` whose row is gone: the list goes on from there (Test Case)
+- [x] **3.4 Tests of the bound**, with a small `scan_limit`
+  - [x] One source stops while another has older lines: those come in a later page, in order, once each (Test Case). Many questions Amoeba answered, newer than one it did not: the first page can be empty with a `next`, and following it reaches the question. Exactly `scan_limit` rows and no more: not stopped
+- [x] **3.5 Tests of the plans** (`tests/store/test_activity_plans.py`): `EXPLAIN QUERY PLAN` of every source's two statements in each of the three forms is a `SEARCH` on the source's own index, with no temporary B-tree, and its subqueries and joins are `SEARCH`es too, with no `SCAN` and no automatic index (Technical Requirement). With each index of `023` these sources use dropped in turn the check fails, so 386 cannot forget one
+  - [x] Success: checks pass
 
 **Commit**: `feat: read twelve kinds of event as one ordered list`
 

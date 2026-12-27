@@ -1,0 +1,85 @@
+"""Every activity source searches its own index and sorts nothing (384 D2).
+
+A later migration that rebuilds one of these tables and forgets an index fails here.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from collections.abc import Iterator
+
+import pytest
+
+from amoeba.store.migrations import migrate
+from amoeba.store.sql_activity import (
+    PositionForm,
+    Source,
+    bound_statement,
+    rows_statement,
+)
+from amoeba.store.sql_activity_sources import SOURCES
+
+
+@pytest.fixture
+def connection() -> Iterator[sqlite3.Connection]:
+    opened = sqlite3.connect(":memory:", isolation_level=None)
+    migrate(opened)
+    yield opened
+    opened.close()
+
+
+def _statements(source: Source) -> list[str]:
+    return [
+        statement(source, form)
+        for form in PositionForm
+        for statement in (bound_statement, rows_statement)
+    ]
+
+
+def _plan(connection: sqlite3.Connection, statement: str) -> list[str]:
+    parameters = ["1"] * statement.count("?")
+    rows = connection.execute(f"EXPLAIN QUERY PLAN {statement}", parameters)
+    return [str(row[3]) for row in rows]
+
+
+@pytest.mark.parametrize("source", SOURCES, ids=lambda source: str(source.event))
+def test_a_source_searches_its_index(
+    connection: sqlite3.Connection, source: Source
+) -> None:
+    for statement in _statements(source):
+        first, *others = _plan(connection, statement)
+
+        assert first.startswith("SEARCH r USING")
+        assert f"INDEX {source.index} (" in first
+        # Bounded at both ends: from the position down to the oldest time looked at.
+        assert f"({source.time.removeprefix('r.')}>? AND " in first
+        for step in others:
+            assert step.startswith(("SEARCH ", "CORRELATED SCALAR SUBQUERY")), step
+            assert "AUTOMATIC" not in step
+
+
+#: The indexes of ``023`` the sources above name, one way or another.
+NEEDED = (
+    "messages_sent",
+    "messages_ended",
+    "questions_asked",
+    "questions_closed",
+    "answers_recorded",
+    "answers_of_question",
+    "releases_reported",
+    "releases_versioned",
+    "standing_answers_given",
+    "wakes_started_order",
+)
+
+
+@pytest.mark.parametrize("index", NEEDED)
+def test_a_missing_index_fails_the_read(
+    connection: sqlite3.Connection, index: str
+) -> None:
+    connection.execute(f"DROP INDEX {index}")
+
+    with pytest.raises(sqlite3.OperationalError, match="no such index"):
+        for source in SOURCES:
+            for statement in _statements(source):
+                _plan(connection, statement)
