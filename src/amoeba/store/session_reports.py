@@ -104,6 +104,13 @@ def reports_of_session(
     return tuple(_report(row) for row in rows)
 
 
+def get_report(transaction: Transaction, report_id: int) -> SessionReport | None:
+    row = transaction.execute(
+        sql_session_reports.SELECT_REPORT, (report_id,)
+    ).fetchone()
+    return None if row is None else _report(row)
+
+
 def highest_hook_order(transaction: Transaction, session_id: str) -> int | None:
     """The highest ``hook_order`` the session has; ``None`` when no hook reported."""
     row = transaction.execute(

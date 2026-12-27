@@ -92,6 +92,15 @@ type LineFacts = (
 
 
 @dataclass(frozen=True)
+class RecordPlace:
+    """Whose a record is and where it was made, as its line has them."""
+
+    member_id: str | None
+    machine: str | None
+    session_id: str | None
+
+
+@dataclass(frozen=True)
 class ActivityLine:
     """One event. Its texts are read to one character past the cut."""
 
@@ -135,9 +144,8 @@ def line_from_row(source: Source, row: tuple[object, ...]) -> ActivityLine:
     """The line of a row of ``sql_activity.rows_statement``."""
     shared_from = 1 + len(source.keys)
     facts_from = shared_from + _SHARED_COLUMNS
-    member, to_member, program, machine, session, body, about = (
-        optional_text(value, f"{source.event} column {column}")
-        for column, value in enumerate(row[shared_from:facts_from])
+    member, to_member, program, machine, session, body, about = _shared(
+        source, row[shared_from:facts_from]
     )
     return ActivityLine(
         position=position_from_row(source, row),
@@ -149,6 +157,19 @@ def line_from_row(source: Source, row: tuple[object, ...]) -> ActivityLine:
         text=body,
         about=about,
         facts=_facts(source.event, row[facts_from:]),
+    )
+
+
+def place_from_row(source: Source, row: tuple[object, ...]) -> RecordPlace:
+    """The place of a row of ``sql_activity.place_statement``."""
+    member, _to_member, _program, machine, session, _text, _about = _shared(source, row)
+    return RecordPlace(member_id=member, machine=machine, session_id=session)
+
+
+def _shared(source: Source, values: tuple[object, ...]) -> tuple[str | None, ...]:
+    return tuple(
+        optional_text(value, f"{source.event} column {column}")
+        for column, value in enumerate(values)
     )
 
 

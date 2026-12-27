@@ -218,6 +218,8 @@ SELECT_RELEASE_FOR_COMMIT: Final = (
 )
 # Parameters: member, commit, version, changed, touched, reported_at, versioned_at,
 # owner.
+# Parameter: seq.
+SELECT_RELEASE_BY_SEQ: Final = f"SELECT {RELEASE_COLUMNS} FROM releases WHERE seq = ?"
 INSERT_RELEASE: Final = """
 INSERT INTO releases
     (member_id, commit_sha, version, changed, touched, reported_at, versioned_at,
@@ -469,6 +471,8 @@ DECISIONS_PROGRAM_CLAUSE: Final = (
     "memberships.member_id = question_row.member_id AND memberships.program_id = ?)"
 )
 SELECT_DECISIONS_AFTER_SEQ: Final = f"{_SELECT_DECISIONS} WHERE answer_row.seq > ?"
+# Parameter: seq.
+SELECT_DECISION: Final = f"{_SELECT_DECISIONS} WHERE answer_row.seq = ?"
 SELECT_DECISIONS_SINCE: Final = f"{_SELECT_DECISIONS} WHERE answer_row.recorded_at >= ?"
 # Questions that ended at or after a time (229 D3): closed ones by ``closed_at``,
 # answered ones whose newest answer was handed over (resumed) or can no longer be

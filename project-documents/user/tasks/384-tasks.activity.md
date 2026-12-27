@@ -212,18 +212,20 @@ Code facts checked on 20261220 against `main` and the 380 to 383 task files. Sou
 
 ## 7. One record (D5, API Contracts; effort 3)
 
-- [ ] **7.1 By-id reads**, each with its own test: `release_by_seq` (`store/releases.py`, the release and its member's id), `get_standing` (`store/standing.py`), `get_report` (`store/session_reports.py`), `decision_of(transaction, seq)` (`store/decisions.py`, from `_SELECT_DECISIONS`)
-- [ ] **7.2 Shared views**: `_record` and `_names_for` (`operations/decisions.py`) become `decisions_record` and `names_of`; `standing_row(transaction, row)` (`operations/list_registry.py`) builds a `StandingRow`, and `standing_view` calls it. Their results do not change: the tests of `decisions` and `list standing` pass unchanged (Technical Requirement)
-- [ ] **7.3 `operations/activity_record.py`**: a kind and a key to `ActivityRecord` (`kind`, `id`, `member`, `machine`, `session` and exactly one view, which a validator holds). `ActivityReport`, `ActivityQuestion` and `ActivityWake` are in `activity_models.py`
-  - [ ] The request gains `record`, not with any other field, and the result its `record`
-  - [ ] The record is looked up by its kind and not by an event's condition: a question Amoeba answered has no `question_asked` line, but its closing line still links to it. The kind must fit the row (a note is no `request`, the PM's answer no `amoeba_answer`), else `no_such_record`
-  - [ ] Messages carry `attached_said`; a request's `direction` is null. The machine, session and member of a word come from the same rules as its line, written once in `store/activity.py`
-  - [ ] `notice` as 5.2's, and `SAID_NOTICE` too when a message's `said` is shown
-- [ ] **7.4 Tests** (`tests/operations/test_activity_record.py`)
-  - [ ] Every line of `seed_every_event` opens its record, with the line's member, machine and session (Success Criterion). A question Amoeba answered and the PM then dismissed opens from its closing line
-  - [ ] `note:release:<hex>` (Test Case). A pruned, an expired, a withdrawn and a never-given id, and a key of the wrong kind: `no_such_record` (Test Cases). `record` with another field, an unknown kind, no colon: `malformed`
-  - [ ] A body of 4,000 characters whole. A request naming an expired word says so as `inbox` does (Test Case)
-  - [ ] Success: checks pass
+- [x] **7.1 By-id reads**, each with its own test: `release_by_seq` (`store/releases.py`, the release and its member's id), `get_standing` (`store/standing.py`), `get_report` (`store/session_reports.py`), `decision_of(transaction, seq)` (`store/decisions.py`, from `_SELECT_DECISIONS`)
+  - Decided: `release_by_seq` gives the release only. Whose a record is comes from `record_place` (`store/activity.py`), which reads the columns of the kind's source, so the rule is written once for every kind. The tests are in `tests/store/test_activity_records.py`.
+- [x] **7.2 Shared views**: `_record` and `_names_for` (`operations/decisions.py`) become `decisions_record` and `names_of`; `standing_row(transaction, row)` (`operations/list_registry.py`) builds a `StandingRow`, and `standing_view` calls it. Their results do not change: the tests of `decisions` and `list standing` pass unchanged (Technical Requirement)
+- [x] **7.3 `operations/activity_record.py`**: a kind and a key to `ActivityRecord` (`kind`, `id`, `member`, `machine`, `session` and exactly one view, which a validator holds). `ActivityReport`, `ActivityQuestion` and `ActivityWake` are in `activity_models.py`
+  - [x] The request gains `record`, not with any other field, and the result its `record`
+  - [x] The record is looked up by its kind and not by an event's condition: a question Amoeba answered has no `question_asked` line, but its closing line still links to it. The kind must fit the row (a note is no `request`, the PM's answer no `amoeba_answer`), else `no_such_record`
+  - [x] Messages carry `attached_said`; a request's `direction` is null. The machine, session and member of a word come from the same rules as its line, written once in `store/activity.py`
+  - [x] `notice` as 5.2's, and `SAID_NOTICE` too when a message's `said` is shown
+  - Decided: `report` is 382's `SessionReportLine`, which has the same four fields, so there is no `ActivityReport`. A question's record also has the question's text, and names its answers as records (`pm_answer:2`), so each can be opened. The validator holds the view of the record's own kind and no other. The design says so now.
+- [x] **7.4 Tests** (`tests/operations/test_activity_record.py`)
+  - [x] Every line of `seed_every_event` opens its record, with the line's member, machine and session (Success Criterion). A question Amoeba answered and the PM then dismissed opens from its closing line
+  - [x] `note:release:<hex>` (Test Case). A pruned, an expired, a withdrawn and a never-given id, and a key of the wrong kind: `no_such_record` (Test Cases). `record` with another field, an unknown kind, no colon: `malformed`
+  - [x] A body of 4,000 characters whole. A request naming an expired word says so as `inbox` does (Test Case)
+  - [x] Success: checks pass
 
 **Commit**: `feat: show one activity record in full`
 

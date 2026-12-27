@@ -16,7 +16,9 @@ from typing import Final
 
 from amoeba.store.activity_lines import (
     ActivityLine,
+    RecordPlace,
     line_from_row,
+    place_from_row,
     position_from_row,
 )
 from amoeba.store.activity_position import (
@@ -33,6 +35,7 @@ from amoeba.store.sql_activity import (
     PositionForm,
     Source,
     bound_statement,
+    place_statement,
     rows_statement,
 )
 from amoeba.store.sql_activity_sources import SOURCES
@@ -214,6 +217,17 @@ def _lines(
         (*start.parameters, oldest, *condition, *values, limit),
     ).fetchall()
     return [line_from_row(source, row) for row in rows]
+
+
+def record_place(
+    transaction: Transaction, kind: ActivityKind, key: ActivityKey
+) -> RecordPlace | None:
+    """Whose the record is and where it was made, by the columns its line is read with;
+    ``None`` when nothing has the key. The row may be of another kind of the same
+    table."""
+    source = next(each for each in SOURCES if KIND_OF_EVENT[each.event] is kind)
+    row = transaction.execute(place_statement(source), _key_values(key)).fetchone()
+    return None if row is None else place_from_row(source, row)
 
 
 def machine_is_known(transaction: Transaction, name: str) -> bool:

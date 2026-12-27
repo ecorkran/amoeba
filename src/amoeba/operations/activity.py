@@ -20,6 +20,7 @@ from amoeba.operations.activity_models import (
     ActivityRequest,
     ActivityResult,
 )
+from amoeba.operations.activity_record import record_of, shows_attached_words
 from amoeba.operations.caller import find_member_for_removal
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
 from amoeba.operations.reject_codes import unknown_program_problem, validation_problems
@@ -30,6 +31,7 @@ from amoeba.store.activity import (
     machine_is_known,
     read_activity,
 )
+from amoeba.store.activity_position import ActivityKey, record_text
 from amoeba.store.decisions import read_marker, unread_answers
 from amoeba.store.store import Store, Transaction
 from amoeba.store.vocabulary import ActivityKind
@@ -54,7 +56,7 @@ class _Unknown:
 def activity(
     store: Store, document: object, clock: Callable[[], datetime]
 ) -> ActivityResult:
-    """The lines ``document`` asks for.
+    """The lines, or the one record, ``document`` asks for.
 
     Raises:
         StoreError: The store cannot be used.
@@ -65,6 +67,8 @@ def activity(
         return _rejected(ActivityRejection.MALFORMED, *validation_problems(error))
     now = clock()
     with store.read() as transaction:
+        if request.record_key is not None:
+            return _show(transaction, *request.record_key, now)
         narrowed = _filter(transaction, request)
         if isinstance(narrowed, _Unknown):
             return _rejected(narrowed.rejection, narrowed.problem)
@@ -85,6 +89,25 @@ def notice_for(kinds: Iterable[ActivityKind]) -> str | None:
 def _rejected(rejection: ActivityRejection, *problems: str) -> ActivityResult:
     return ActivityResult(
         outcome=ActivityOutcome.REJECTED, rejection=rejection, problems=problems
+    )
+
+
+def _show(
+    transaction: Transaction, kind: ActivityKind, key: ActivityKey, now: datetime
+) -> ActivityResult:
+    record = record_of(transaction, kind, key, now)
+    if record is None:
+        return _rejected(
+            ActivityRejection.NO_SUCH_RECORD,
+            f"nothing is kept as {record_text(kind, key)}: "
+            "it was never given, or it was withdrawn or has expired",
+        )
+    return ActivityResult(
+        outcome=ActivityOutcome.SHOWN,
+        notice=notice_for(
+            (kind, ActivityKind.SAID) if shows_attached_words(record) else (kind,)
+        ),
+        record=record,
     )
 
 

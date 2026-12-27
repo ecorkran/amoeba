@@ -127,6 +127,17 @@ def rows_statement(
     )
 
 
+def place_statement(source: Source) -> str:
+    """The source's columns for the record with a key, whatever its state and time.
+
+    Parameters: the key's.
+    """
+    keys = " AND ".join(f"{key} = ?" for key in source.keys)
+    return (
+        f"SELECT {source.columns} FROM {source.table} AS r {source.joins} WHERE {keys}"
+    )
+
+
 #: Whether anything Amoeba keeps names a machine, asked in this order: a registered
 #: one, recorded words, a session's report. Only the last reads its whole table, whose
 #: rows end by age. Parameter of each: the name.

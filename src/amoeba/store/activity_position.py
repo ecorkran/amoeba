@@ -25,6 +25,8 @@ _TEXT_KINDS: Final = frozenset(
 )
 #: Between a question's run and its pause. A pause holds none, a run may.
 _PAUSE_MARK: Final = "@"
+#: Between a record's kind and its id.
+_KIND_MARK: Final = ":"
 #: Between the parts of a position. A time and an event hold none, an id may.
 _PART_MARK: Final = ","
 
@@ -59,6 +61,30 @@ def key_from_text(kind: ActivityKind, text: str) -> ActivityKey:
     if not (text.isascii() and text.isdigit() and 1 <= int(text) <= MAX_ROW_NUMBER):
         raise ValueError(f"the id of a {kind} is a number from 1 up: {text!r}")
     return int(text)
+
+
+def record_from_text(text: str) -> tuple[ActivityKind, ActivityKey]:
+    """The record ``<kind>:<id>`` names. The kind ends at the first colon: an id may
+    hold one.
+
+    Raises:
+        ValueError: There is no colon, no such kind, or no such id of that kind.
+    """
+    kind_name, mark, key = text.partition(_KIND_MARK)
+    if not mark:
+        raise ValueError(f"not a record, <kind>:<id>: {text!r}")
+    try:
+        kind = ActivityKind(kind_name)
+    except ValueError as error:
+        raise ValueError(
+            f"not a kind: {kind_name!r}; the kinds are {', '.join(ActivityKind)}"
+        ) from error
+    return kind, key_from_text(kind, key)
+
+
+def record_text(kind: ActivityKind, key: ActivityKey) -> str:
+    """``<kind>:<id>``, which ``record_from_text`` reads back."""
+    return f"{kind}{_KIND_MARK}{key_text(kind, key)}"
 
 
 @dataclass(frozen=True)

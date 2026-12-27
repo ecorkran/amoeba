@@ -49,6 +49,8 @@ __all__ = [
     "DecisionsRequest",
     "DecisionsResult",
     "decisions",
+    "decisions_record",
+    "names_of",
 ]
 
 
@@ -93,8 +95,8 @@ def decisions(store: Store, document: object) -> DecisionsResult:
             since=request.since,
             program=request.program,
         )
-        named = _names_for(transaction, rows)
-    records = tuple(_record(row, named) for row in rows)
+        named = names_of(transaction, rows)
+    records = tuple(decisions_record(row, named) for row in rows)
     started_at_marker = request.since is None and request.program is None
     return DecisionsResult(
         outcome=DecisionsOutcome.LISTED,
@@ -115,7 +117,7 @@ def _rejected(code: RejectCode, problems: tuple[str, ...]) -> DecisionsResult:
     )
 
 
-def _names_for(
+def names_of(
     transaction: Transaction, rows: tuple[DecisionRow, ...]
 ) -> Mapping[str, str]:
     """The stored name of each listed member, removed members included: a decision
@@ -134,7 +136,8 @@ def _names_for(
     return named
 
 
-def _record(row: DecisionRow, names: Mapping[str, str]) -> DecisionsRecord:
+def decisions_record(row: DecisionRow, names: Mapping[str, str]) -> DecisionsRecord:
+    """``row`` as it is shown; ``names`` is :func:`names_of` its member."""
     answer, question = row.answer, row.question
     name = names[question.member_id]
     return DecisionsRecord(

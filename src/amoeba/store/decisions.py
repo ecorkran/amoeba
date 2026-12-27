@@ -97,6 +97,12 @@ def answers_since(
     return tuple(_decision(transaction, row) for row in rows)
 
 
+def decision_of(transaction: Transaction, seq: int) -> DecisionRow | None:
+    """The one answer with this number."""
+    row = transaction.execute(sql.SELECT_DECISION, (seq,)).fetchone()
+    return None if row is None else _decision(transaction, row)
+
+
 def _decision(transaction: Transaction, row: tuple[object, ...]) -> DecisionRow:
     question_end = _ANSWER_WIDTH + _QUESTION_WIDTH
     question = question_from_row(row[_ANSWER_WIDTH:question_end])

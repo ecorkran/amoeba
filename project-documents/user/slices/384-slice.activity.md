@@ -290,10 +290,10 @@ The rejections are `activity`'s own list, `ActivityRejection` in `activity_model
 
 `request:ask-1` is the request `ask-1`. The kind ends at the first colon and the rest is the id, because a release note's id holds a colon itself (`note:release:4f0c...`). The number ids are compared as numbers.
 
-**A record** has `kind`, `id`, `member`, `machine` and `session`, as its line has them, and exactly one of: `request` (`RequestView`, with no direction), `note` (`NoteView`), `answer` (`DecisionsRecord`), `standing` (`StandingRow`), `release` (`ReleaseReport`, unchanged, because `changes` and `report_release` return it too), `said` (`SaidRecordView`), `report`, `question` or `wake`. The last three are new:
+**A record** has `kind`, `id`, `member`, `machine` and `session`, as its line has them, and exactly one of: `request` (`RequestView`, with no direction), `note` (`NoteView`), `answer` (`DecisionsRecord`), `standing` (`StandingRow`), `release` (`ReleaseReport`, unchanged, because `changes` and `report_release` return it too), `said` (`SaidRecordView`), `report`, `question` or `wake`. `report` is one line of 382's, and the last two are new:
 
-- `report`: state, line, time and source, as 381 stores them.
-- `question`: run id, pause, slice label, state, waiting reason and detail, closed reason, detail and time, when it was asked, the request it waits on, and the numbers of its answers.
+- `report`: state, line, time and source, as 381 stores them: 382's `SessionReportLine`.
+- `question`: run id, pause, slice label, the question, state, waiting reason and detail, closed reason, detail and time, when it was asked, the request it waits on, and its answers, each as the record it is (`pm_answer:2`).
 - `wake`: directory, start, deadline, end, outcome, exit code and detail. Not the command, which `status` shows.
 
 ### Database / Storage Schema

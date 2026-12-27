@@ -49,6 +49,12 @@ def release_for_commit(
     return None if row is None else _release(row)
 
 
+def release_by_seq(transaction: Transaction, seq: int) -> Release | None:
+    """The report with this number, whoever made it."""
+    row = transaction.execute(sql.SELECT_RELEASE_BY_SEQ, (seq,)).fetchone()
+    return None if row is None else _release(row)
+
+
 def insert_release(
     transaction: Transaction,
     member_id: str,

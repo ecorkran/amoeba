@@ -10,12 +10,29 @@ from typing import Final, Literal, Self
 
 from pydantic import StrictStr, field_validator, model_validator
 
+from amoeba.answering.values import DeclineReason
 from amoeba.config.user_config import NonBlank
-from amoeba.operations.decisions_models import MemberName
+from amoeba.operations.decisions_models import DecisionsRecord, MemberName
+from amoeba.operations.list_registry import StandingRow
+from amoeba.operations.message_results import NoteView, RequestView
+from amoeba.operations.report_release_models import ReleaseReport
+from amoeba.operations.said_models import SaidRecordView
+from amoeba.operations.session_models import SessionReportLine
 from amoeba.operations.set_up_models import FrozenModel
 from amoeba.operations.since import parse_since
-from amoeba.store.activity_position import ActivityPosition, position_from_text
-from amoeba.store.vocabulary import ActivityEvent, ActivityKind
+from amoeba.store.activity_position import (
+    ActivityKey,
+    ActivityPosition,
+    position_from_text,
+    record_from_text,
+)
+from amoeba.store.vocabulary import (
+    ActivityEvent,
+    ActivityKind,
+    ClosedReason,
+    QuestionState,
+    WakeOutcome,
+)
 
 #: The kinds that ``unread`` lists.
 ANSWER_KINDS: Final = (ActivityKind.AMOEBA_ANSWER, ActivityKind.PM_ANSWER)
@@ -34,6 +51,8 @@ class ActivityRequest(FrozenModel):
     unread: Literal[True] | None = None
     #: The ``next`` of an earlier result, its time in the store's form once validated.
     before: StrictStr | None = None
+    #: One record instead of lines, ``<kind>:<id>``; not with any other field.
+    record: StrictStr | None = None
 
     @field_validator("before")
     @classmethod
@@ -42,6 +61,24 @@ class ActivityRequest(FrozenModel):
             return None
         position = position_from_text(value)
         return replace(position, at=parse_since(position.at)).to_text()
+
+    @field_validator("record")
+    @classmethod
+    def _names_a_record(cls, value: str | None) -> str | None:
+        if value is not None:
+            record_from_text(value)
+        return value
+
+    @model_validator(mode="after")
+    def _record_is_alone(self) -> Self:
+        others = [
+            name
+            for name in type(self).model_fields
+            if name != "record" and getattr(self, name) is not None
+        ]
+        if self.record is not None and others:
+            raise ValueError(f"record is not given with {', '.join(others)}")
+        return self
 
     @model_validator(mode="after")
     def _unread_is_of_answers(self) -> Self:
@@ -67,6 +104,11 @@ class ActivityRequest(FrozenModel):
     @property
     def position(self) -> ActivityPosition | None:
         return None if self.before is None else position_from_text(self.before)
+
+    @property
+    def record_key(self) -> tuple[ActivityKind, ActivityKey] | None:
+        """The kind and key ``record`` names."""
+        return None if self.record is None else record_from_text(self.record)
 
 
 class ActivityOutcome(StrEnum):
@@ -134,8 +176,87 @@ class ActivityLineView(FrozenModel):
     detail: str | None
 
 
+class ActivityQuestion(FrozenModel):
+    """A question a run asked, whoever answered it."""
+
+    run_id: str
+    paused_at: str
+    slice_label: str | None
+    question: str
+    state: QuestionState
+    #: Why Amoeba did not answer it; null when it did, or has not finished.
+    waiting_reason: DeclineReason | None
+    waiting_detail: str | None
+    closed_reason: ClosedReason | None
+    closed_detail: str | None
+    closed_at: datetime | None
+    #: When Amoeba took it up; for one held on a request, when it last did.
+    asked_at: datetime
+    #: The request it waits on, or waited on.
+    request_id: str | None
+    #: Its answers, oldest first, each as ``record`` takes it.
+    answers: tuple[str, ...]
+
+
+class ActivityWake(FrozenModel):
+    """A run of a member's wake command. The command is ``status``'s to show."""
+
+    #: Null for a wake from before directories were kept.
+    directory: str | None
+    started_at: datetime
+    deadline_at: datetime
+    ended_at: datetime | None
+    outcome: WakeOutcome | None
+    exit_code: int | None
+    detail: str | None
+
+
+#: Which field of ``ActivityRecord`` holds a kind's view.
+VIEW_OF_KIND: Final[dict[ActivityKind, str]] = {
+    ActivityKind.REQUEST: "request",
+    ActivityKind.NOTE: "note",
+    ActivityKind.QUESTION: "question",
+    ActivityKind.AMOEBA_ANSWER: "answer",
+    ActivityKind.PM_ANSWER: "answer",
+    ActivityKind.STANDING: "standing",
+    ActivityKind.RELEASE: "release",
+    ActivityKind.WAKE: "wake",
+    ActivityKind.REPORT: "report",
+    ActivityKind.SAID: "said",
+}
+
+
+class ActivityRecord(FrozenModel):
+    """One record in full. Exactly one view is set, the one of its kind."""
+
+    kind: ActivityKind
+    id: str
+    #: These three as the record's line has them.
+    member: MemberName | None
+    machine: str | None
+    session: str | None
+    request: RequestView | None = None
+    note: NoteView | None = None
+    answer: DecisionsRecord | None = None
+    standing: StandingRow | None = None
+    release: ReleaseReport | None = None
+    said: SaidRecordView | None = None
+    report: SessionReportLine | None = None
+    question: ActivityQuestion | None = None
+    wake: ActivityWake | None = None
+
+    @model_validator(mode="after")
+    def _has_the_view_of_its_kind(self) -> Self:
+        given = {
+            name for name in VIEW_OF_KIND.values() if getattr(self, name) is not None
+        }
+        if given != {VIEW_OF_KIND[self.kind]}:
+            raise ValueError(f"a {self.kind} was given the views {sorted(given)}")
+        return self
+
+
 class ActivityResult(FrozenModel):
-    """Lines, newest first. Fields that do not apply are null or empty."""
+    """Lines, newest first, or one record. What does not apply is null or empty."""
 
     outcome: ActivityOutcome
     rejection: ActivityRejection | None = None
@@ -153,3 +274,5 @@ class ActivityResult(FrozenModel):
     #: The highest unread answer's number, which ``mark_read`` may safely be given.
     #: Null with none, with another filter or with ``before``.
     read_through: int | None = None
+    #: Set only when ``shown``.
+    record: ActivityRecord | None = None
