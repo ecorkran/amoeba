@@ -31,12 +31,13 @@ export const ReportSource = {
   Hook: "hook",
 } as const;
 
-/** The operations the page reads (operations/page_calls.py), and the two subjects of `list`. */
+/** The operations the page reads (operations/page_calls.py), and the subjects of `list`. */
 export const LIST_OPERATION = "list";
 export const SESSION_OPERATION = "session";
 export const ListSubject = {
   Machines: "machines",
   Sessions: "sessions",
+  Programs: "programs",
 } as const;
 export type ListSubject = (typeof ListSubject)[keyof typeof ListSubject];
 
@@ -110,6 +111,63 @@ export const ResumeOutcome = {
 /** What `dismiss` came to (operations/dismiss.py: DismissOutcome). */
 export const DismissOutcome = {
   Dismissed: "dismissed",
+  Unchanged: "unchanged",
+  Rejected: "rejected",
+} as const;
+
+/** What happened, and the write that marks answers read (operations/page_calls.py). */
+export const ACTIVITY_OPERATION = "activity";
+export const MARK_READ_OPERATION = "mark_read";
+
+/** What `activity` came to (operations/activity_models.py: ActivityOutcome). */
+export const ActivityOutcome = {
+  Listed: "listed",
+  Shown: "shown",
+  Rejected: "rejected",
+} as const;
+
+/** The rejection the page has its own words for (operations/activity_models.py: ActivityRejection). */
+export const NO_SUCH_RECORD = "no_such_record";
+
+/** What a line is filtered by (store/vocabulary.py: ActivityKind). */
+export const ActivityKind = {
+  Request: "request",
+  Note: "note",
+  Question: "question",
+  AmoebaAnswer: "amoeba_answer",
+  PmAnswer: "pm_answer",
+  Standing: "standing",
+  Release: "release",
+  Wake: "wake",
+  Report: "report",
+  Said: "said",
+} as const;
+export type ActivityKind = (typeof ActivityKind)[keyof typeof ActivityKind];
+
+/** What happened (store/vocabulary.py: ActivityEvent). */
+export const ActivityEvent = {
+  RequestSent: "request_sent",
+  RequestEnded: "request_ended",
+  NoteSent: "note_sent",
+  QuestionAsked: "question_asked",
+  QuestionClosed: "question_closed",
+  AmoebaAnswered: "amoeba_answered",
+  PmAnswered: "pm_answered",
+  StandingGiven: "standing_given",
+  ReleaseReported: "release_reported",
+  ReleaseVersioned: "release_versioned",
+  WakeStarted: "wake_started",
+  SessionReported: "session_reported",
+  UserSaid: "user_said",
+} as const;
+export type ActivityEvent = (typeof ActivityEvent)[keyof typeof ActivityEvent];
+
+/** The reason of a question the PM closed, whose text is then theirs (store/vocabulary.py: ClosedReason). */
+export const DISMISSED = "dismissed";
+
+/** What `mark_read` came to (operations/mark_read.py: MarkReadOutcome). */
+export const MarkReadOutcome = {
+  Moved: "moved",
   Unchanged: "unchanged",
   Rejected: "rejected",
 } as const;

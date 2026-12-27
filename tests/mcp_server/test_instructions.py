@@ -52,6 +52,14 @@ def test_instructions_send_what_needs_the_pm_to_needs_you() -> None:
     assert "What is registered: `list`." in INSTRUCTIONS
 
 
+def test_instructions_tell_activity_from_decisions() -> None:
+    assert (
+        "What was decided while the PM was away: `decisions`, then `mark_read` with "
+        "its `read_through`. What happened across every repo, decisions or not: "
+        "`activity`."
+    ) in INSTRUCTIONS
+
+
 @pytest.mark.parametrize(
     "sentence",
     [

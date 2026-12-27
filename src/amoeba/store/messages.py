@@ -70,10 +70,17 @@ def effective_state(message: Message, now: datetime) -> RequestState:
     """
     if message.state is None:
         raise StoreRowError(f"message {message.message_id!r} is a note, not a request")
-    if message.state is RequestState.OPEN and message.expires_at is not None:
-        if message.expires_at <= now:
-            return RequestState.EXPIRED
-    return message.state
+    return state_at(message.state, message.expires_at, now)
+
+
+def state_at(
+    state: RequestState, expires_at: datetime | None, now: datetime
+) -> RequestState:
+    """A request's stored state as it reads at ``now``: ``effective_state``'s rule, for
+    a reader without the whole message."""
+    if state is RequestState.OPEN and expires_at is not None and expires_at <= now:
+        return RequestState.EXPIRED
+    return state
 
 
 def requests_of(transaction: Transaction, member_id: str) -> tuple[Message, ...]:

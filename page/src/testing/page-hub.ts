@@ -1,5 +1,6 @@
 import { CALL_PATH_PREFIX, RefusalCode, SIGN_IN_PATH } from "../data/constants";
 import { bySubject, done, refused, stubHub, type RecordedRequest, type Route } from "./fake-hub";
+import { listedBody } from "./activity";
 import { answerRecordedBody, dismissResultBody, MACHINES_BODY, needsYouBody, SESSIONS_BODY, sessionViewBody } from "./samples";
 
 /** A hub whose answers a test can change as it goes. */
@@ -14,9 +15,13 @@ export interface PageHub {
   /** What a session's page gets, whichever session it asks for. */
   session: Route;
   needsYou: Route;
+  programs: Route;
+  /** What happened, by the document asked for. */
+  activity: (document: Record<string, unknown>) => Route;
   /** What the writes get. */
   answer: Route;
   dismiss: Route;
+  markRead: Route;
   requests: RecordedRequest[];
 }
 
@@ -30,8 +35,11 @@ export function stubPageHub(initial: Partial<Omit<PageHub, "requests">> = {}): P
     sessions: done(SESSIONS_BODY),
     session: done(sessionViewBody()),
     needsYou: done(needsYouBody()),
+    programs: done({ programs: [] }),
+    activity: () => done(listedBody()),
     answer: done(answerRecordedBody()),
     dismiss: done(dismissResultBody()),
+    markRead: done({ outcome: "moved", rejection: null, previous: 0, current: 1, problems: [] }),
     requests: [],
     ...initial,
   };
@@ -42,14 +50,26 @@ export function stubPageHub(initial: Partial<Omit<PageHub, "requests">> = {}): P
     },
     [CALL_PATH_PREFIX + "list"]: (body) =>
       hub.signedIn
-        ? bySubject({ machines: hub.machines, sessions: hub.sessions })(body)
+        ? bySubject({ machines: hub.machines, sessions: hub.sessions, programs: hub.programs })(body)
         : SIGNED_OUT,
     [CALL_PATH_PREFIX + "session"]: () => (hub.signedIn ? hub.session : SIGNED_OUT),
     [CALL_PATH_PREFIX + "needs_you"]: () => (hub.signedIn ? hub.needsYou : SIGNED_OUT),
+    [CALL_PATH_PREFIX + "activity"]: (body) => {
+      const { document } = body as { document: Record<string, unknown> }; // the page's own request shape
+      return hub.signedIn ? hub.activity(document) : SIGNED_OUT;
+    },
+    [CALL_PATH_PREFIX + "mark_read"]: () => (hub.signedIn ? hub.markRead : SIGNED_OUT),
     [CALL_PATH_PREFIX + "answer"]: () => (hub.signedIn ? hub.answer : SIGNED_OUT),
     [CALL_PATH_PREFIX + "dismiss"]: () => (hub.signedIn ? hub.dismiss : SIGNED_OUT),
   });
   return hub;
+}
+
+/** The documents an operation was asked with, in order. */
+export function documentsOf(hub: PageHub, operation: string): Record<string, unknown>[] {
+  return hub.requests
+    .filter((request) => request.path === CALL_PATH_PREFIX + operation)
+    .map((request) => (request.body as { document: Record<string, unknown> }).document); // the page's own request shape
 }
 
 export function countOf(hub: PageHub, path: string): number {

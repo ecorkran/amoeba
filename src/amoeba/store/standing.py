@@ -109,6 +109,16 @@ def list_standing(
     return tuple(_row(row) for row in transaction.execute(statement))
 
 
+def get_standing(
+    transaction: Transaction, standing_id: int
+) -> StandingAnswerRow | None:
+    """The row with this id, withdrawn or not."""
+    row = transaction.execute(
+        sql_standing.SELECT_STANDING_BY_ID, (standing_id,)
+    ).fetchone()
+    return None if row is None else _row(row)
+
+
 def standing_reaching(
     transaction: Transaction, project_id: str
 ) -> tuple[StandingAnswerRow, ...]:

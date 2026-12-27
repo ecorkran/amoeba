@@ -1,0 +1,109 @@
+"""Every activity source searches its own index and sorts nothing (384 D2).
+
+A later migration that rebuilds one of these tables and forgets an index fails here.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from collections.abc import Iterator
+
+import pytest
+
+from amoeba.store.migrations import migrate
+from amoeba.store.sql_activity import (
+    PositionForm,
+    Source,
+    bound_statement,
+    rows_statement,
+)
+from amoeba.store.sql_activity_sources import SOURCES
+from amoeba.store.vocabulary import ActivityEvent
+
+
+@pytest.fixture
+def connection() -> Iterator[sqlite3.Connection]:
+    opened = sqlite3.connect(":memory:", isolation_level=None)
+    migrate(opened)
+    yield opened
+    opened.close()
+
+
+#: What may follow the search: a join or a subquery that searches too.
+ALLOWED_STEPS = ("SEARCH ", "CORRELATED SCALAR SUBQUERY", "SCALAR SUBQUERY")
+
+
+def _filters(source: Source) -> list[list[str]]:
+    """No filter, each one the source takes, and all of them together."""
+    given = (
+        source.member_clause,
+        source.program_clause,
+        source.machine_clause,
+        source.unread_clause,
+    )
+    clauses = [clause for clause in given if clause is not None]
+    return [[], *([clause] for clause in clauses), clauses]
+
+
+def _statements(source: Source) -> list[str]:
+    bounds = [bound_statement(source, form) for form in PositionForm]
+    return bounds + [
+        rows_statement(source, form, filters)
+        for form in PositionForm
+        for filters in _filters(source)
+    ]
+
+
+def _plan(connection: sqlite3.Connection, statement: str) -> list[str]:
+    parameters = ["1"] * statement.count("?")
+    rows = connection.execute(f"EXPLAIN QUERY PLAN {statement}", parameters)
+    return [str(row[3]) for row in rows]
+
+
+@pytest.mark.parametrize("source", SOURCES, ids=lambda source: str(source.event))
+def test_a_source_searches_its_index(
+    connection: sqlite3.Connection, source: Source
+) -> None:
+    for statement in _statements(source):
+        first, *others = _plan(connection, statement)
+
+        assert first.startswith("SEARCH r USING")
+        assert f"INDEX {source.index} (" in first
+        # Bounded at both ends: from the position down to the oldest time looked at.
+        assert f"({source.time.removeprefix('r.')}>? AND " in first
+        for step in others:
+            assert step.startswith(ALLOWED_STEPS), step
+            assert "AUTOMATIC" not in step
+
+
+#: The indexes of ``023``: each is named by a source, one way or another.
+NEEDED = (
+    "messages_sent",
+    "messages_ended",
+    "questions_asked",
+    "questions_closed",
+    "answers_recorded",
+    "answers_of_question",
+    "releases_reported",
+    "releases_versioned",
+    "standing_answers_given",
+    "wakes_started_order",
+    "said_records_written",
+    "session_reports_conversation",
+)
+
+
+@pytest.mark.parametrize("index", NEEDED)
+def test_a_missing_index_fails_the_read(
+    connection: sqlite3.Connection, index: str
+) -> None:
+    connection.execute(f"DROP INDEX {index}")
+
+    with pytest.raises(sqlite3.OperationalError, match="no such index"):
+        for source in SOURCES:
+            for statement in _statements(source):
+                _plan(connection, statement)
+
+
+def test_every_event_has_one_source_in_the_events_order() -> None:
+    assert [source.event for source in SOURCES] == list(ActivityEvent)

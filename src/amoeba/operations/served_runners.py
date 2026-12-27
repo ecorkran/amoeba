@@ -15,6 +15,7 @@ from pydantic import ValidationError
 from amoeba.operations import list_view as list_view_module
 from amoeba.operations import rm as rm_module
 from amoeba.operations import said as said_module
+from amoeba.operations.activity import activity
 from amoeba.operations.add import AddRequest, add, names_no_member
 from amoeba.operations.answer import record_answer
 from amoeba.operations.cancel import cancel
@@ -300,3 +301,9 @@ def run_needs_you(
     store: Store, document: object, edges: ServedEdges, _values: ClientValues
 ) -> ServedResult:
     return needs_you(store, document, edges.load_config(), edges.clock)
+
+
+def run_activity(
+    store: Store, document: object, edges: ServedEdges, _values: ClientValues
+) -> ServedResult:
+    return activity(store, document, edges.clock)

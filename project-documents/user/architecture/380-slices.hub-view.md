@@ -114,7 +114,7 @@ Slice numbers are execution order. The first slice takes the plan's index (380).
    **Risk Level:** Medium. The page starts making decisions that become precedent.
    **Relative Effort:** 4
 
-5. [ ] **(384) Activity** — One list of what happened, across everything.
+5. [x] **(384) Activity** — One list of what happened, across everything.
    - **The list.** Requests and notes and what became of them, Amoeba's answers and declines, the PM's answers and standing answers, releases, wakes, session reports and the PM's recorded words, newest first by the hub's clock.
    - **Reading it.** Filters by program, member, machine and kind, a page at a time, each line linking to its record.
    - **While he was away.** The decisions since his marker are set apart, and he can mark them read from the page.

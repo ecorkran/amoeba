@@ -14,8 +14,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- "Activity" on the page: what happened in every repo and on every machine in one list, newest first. Messages, questions, answers, standing answers, releases, wakes, session reports and your own words, narrowed by program, member, machine or kind. Each line opens its record in full.
+- The answers recorded since you last marked them read stand above that list, and "Mark N read" moves the marker `amoeba decisions` starts from.
+- `amoeba activity`, also the MCP tool `activity`: the same list and records in a terminal.
+
 ### Changed
 
+- Migration 023 adds indexes to the store and changes no record. The door version stays 9. Upgrade the hub first: an older hub does not serve `activity`.
 - The turn-end stand-in treats a standing answer as your word ahead of time: it can start the push, cleanup or next slice that answer covers, once its conditions are met. A release, a hold and anything the answer does not cover still come to you.
 
 ### Fixed

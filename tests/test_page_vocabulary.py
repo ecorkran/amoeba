@@ -13,9 +13,12 @@ import pytest
 
 from amoeba.answering.values import AnsweredBy
 from amoeba.cli.render import needs_you as needs_you_text
+from amoeba.cli.render.activity import event_text
 from amoeba.cli.render.session import QUESTION_WORDS
+from amoeba.operations.activity_models import ActivityOutcome, ActivityRejection
 from amoeba.operations.answer import AnswerOutcome
 from amoeba.operations.dismiss import DismissOutcome
+from amoeba.operations.mark_read import MarkReadOutcome
 from amoeba.operations.needs_you_models import (
     NeedsYouKind,
     NeedsYouOutcome,
@@ -23,6 +26,10 @@ from amoeba.operations.needs_you_models import (
 )
 from amoeba.operations.session_models import SessionOutcome, SessionRejection
 from amoeba.store.vocabulary import (
+    KIND_OF_EVENT,
+    ActivityEvent,
+    ActivityKind,
+    ClosedReason,
     QuestionState,
     ReportSource,
     ResumeOutcome,
@@ -32,6 +39,7 @@ from amoeba.store.vocabulary import (
 PAGE_SOURCE = Path(__file__).parent.parent / "page" / "src"
 CONSTANTS = PAGE_SOURCE / "data" / "constants.ts"
 NEEDS_YOU_WORDS = PAGE_SOURCE / "needs-you" / "words.ts"
+EVENTS = PAGE_SOURCE / "activity" / "events.ts"
 CHECKOUT_PART = PAGE_SOURCE / "session" / "ThisCheckout.tsx"
 
 
@@ -62,17 +70,52 @@ def _page_enum(name: str) -> dict[str, str]:
         AnswerOutcome,
         ResumeOutcome,
         DismissOutcome,
+        ActivityOutcome,
+        ActivityKind,
+        ActivityEvent,
+        MarkReadOutcome,
     ],
 )
 def test_the_page_has_every_value_the_hub_sends(enum: type[StrEnum]) -> None:
     assert set(_page_enum(enum.__name__).values()) == {member.value for member in enum}
 
 
-def test_the_page_has_the_hubs_rejection_of_an_unknown_session() -> None:
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("NO_SUCH_SESSION", SessionRejection.NO_SUCH_SESSION),
+        ("NO_SUCH_RECORD", ActivityRejection.NO_SUCH_RECORD),
+        ("DISMISSED", ClosedReason.DISMISSED),
+    ],
+)
+def test_the_page_has_the_values_it_tells_apart(name: str, value: StrEnum) -> None:
     source = CONSTANTS.read_text(encoding="utf-8")
-    found = re.search(r'\bconst NO_SUCH_SESSION\s*=\s*"([^"]*)"', source)
+    found = re.search(rf'\bconst {name}\s*=\s*"([^"]*)"', source)
     assert found is not None
-    assert found.group(1) == SessionRejection.NO_SUCH_SESSION.value
+    assert found.group(1) == value.value
+
+
+def test_the_page_says_each_event_and_whose_its_texts_are_as_the_cli_does() -> None:
+    events, kinds = _page_enum("ActivityEvent"), _page_enum("ActivityKind")
+    rows = re.findall(
+        r"\[ActivityEvent\.(\w+)\]: \{ kind: ActivityKind\.(\w+), "
+        r'words: "([^"]*)", text: (\w+), about: (\w+) \}',
+        EVENTS.read_text(encoding="utf-8"),
+    )
+    # The page's names of the speakers are the CLI's, but for their case.
+    assert {
+        events[event]: (kinds[kind], words, text.upper(), about.upper())
+        for event, kind, words, text, about in rows
+    } == {
+        event.value: (
+            KIND_OF_EVENT[event].value,
+            told.words,
+            "NULL" if told.text is None else told.text.name,
+            "NULL" if told.about is None else told.about.name,
+        )
+        for event in ActivityEvent
+        for told in (event_text(event),)
+    }
 
 
 @pytest.mark.parametrize(

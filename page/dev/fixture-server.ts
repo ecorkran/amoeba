@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type { Plugin } from "vite";
 import { z } from "zod";
 
+import { activityReply } from "./fixture-activity.ts";
 import { fixtureSchema, type Fixture, type FixtureRoute } from "./fixture-schema.ts";
 
 const FIXTURE_DIRECTORY = join(import.meta.dirname, "..", "fixtures");
@@ -16,6 +17,8 @@ const SESSION_PATH = "/view/call/session";
 const NEEDS_YOU_PATH = "/view/call/needs_you";
 const ANSWER_PATH = "/view/call/answer";
 const DISMISS_PATH = "/view/call/dismiss";
+const ACTIVITY_PATH = "/view/call/activity";
+const MARK_READ_PATH = "/view/call/mark_read";
 const PATHS: readonly (string | undefined)[] = [
   SIGN_IN_PATH,
   LIST_PATH,
@@ -23,6 +26,8 @@ const PATHS: readonly (string | undefined)[] = [
   NEEDS_YOU_PATH,
   ANSWER_PATH,
   DISMISS_PATH,
+  ACTIVITY_PATH,
+  MARK_READ_PATH,
 ];
 const HEADER_HUB_TIME = "Amoeba-Hub-Time";
 
@@ -74,10 +79,14 @@ function play(route: FixtureRoute, request: IncomingMessage, response: ServerRes
   send(response, route.status, route.body, hubTime);
 }
 
+/** The `document` of a posted body, or `undefined` when it has none. */
+function documentOf(body: unknown): Record<string, unknown> | undefined {
+  return z.object({ document: z.record(z.string(), z.unknown()) }).safeParse(body).data?.document;
+}
+
 /** One text of the posted `{"document": {...}}`, such as its `subject`. */
 function documentText(body: unknown, key: string): string | undefined {
-  const posted = z.object({ document: z.record(z.string(), z.unknown()) }).safeParse(body);
-  const text = posted.data?.document[key];
+  const text = documentOf(body)?.[key];
   return typeof text === "string" ? text : undefined;
 }
 
@@ -86,8 +95,16 @@ function byIdOr(routes: Record<string, FixtureRoute>, id: string | undefined, ot
   return (id === undefined ? undefined : routes[id]) ?? other;
 }
 
-/** What the set holds for a call, or `undefined` for a subject it has none of. */
-export function callRouteOf(fixture: Fixture, path: string, body: unknown): FixtureRoute | undefined {
+/**
+ * What the set holds for a call, or `undefined` for a subject it has none of. `marker` is
+ * the last answer marked read since the server started; none was when it is absent.
+ */
+export function callRouteOf(
+  fixture: Fixture,
+  path: string,
+  body: unknown,
+  marker?: number,
+): FixtureRoute | undefined {
   switch (path) {
     case SESSION_PATH:
       return byIdOr(fixture.session.byId, documentText(body, "session"), fixture.session.other);
@@ -97,26 +114,46 @@ export function callRouteOf(fixture: Fixture, path: string, body: unknown): Fixt
       return byIdOr(fixture.answer.byRun, documentText(body, "run_id"), fixture.answer.other);
     case DISMISS_PATH:
       return byIdOr(fixture.dismiss.byRun, documentText(body, "run_id"), fixture.dismiss.other);
+    case ACTIVITY_PATH: {
+      const { activity } = fixture;
+      if (!("lines" in activity)) return activity;
+      return activityReply(activity, documentOf(body), marker ?? activity.marker);
+    }
+    case MARK_READ_PATH:
+      return fixture.markRead;
     default: {
       const subject = documentText(body, "subject");
-      return subject === "machines" || subject === "sessions" ? fixture[subject] : undefined;
+      return subject === "machines" || subject === "sessions" || subject === "programs" ? fixture[subject] : undefined;
     }
   }
 }
 
+/** Each set's marker, moved by the `mark_read` calls since the server started. */
+const markers = new Map<string, number>();
+
+/** Remember a `mark_read` that the set answers as done. */
+function keepMarker(name: string, path: string | undefined, route: FixtureRoute, body: unknown): void {
+  if (path !== MARK_READ_PATH || "drop" in route || route.status !== 200) return;
+  const through = documentOf(body)?.through;
+  if (typeof through === "number") markers.set(name, through);
+}
+
 async function answer(request: IncomingMessage, response: ServerResponse): Promise<void> {
   const { pathname } = new URL(request.url ?? "/", "http://fixtures.invalid");
-  const fixture = loadFixture(fixtureNameOf(request.headers.referer));
+  const name = fixtureNameOf(request.headers.referer);
+  const fixture = loadFixture(name);
   const text = await readBody(request);
   if (pathname === SIGN_IN_PATH) {
     play(fixture.signIn, request, response);
     return;
   }
-  const route = callRouteOf(fixture, pathname, JSON.parse(text));
+  const body: unknown = JSON.parse(text);
+  const route = callRouteOf(fixture, pathname, body, markers.get(name));
   if (route === undefined) {
     send(response, 404, { outcome: "refused", code: "not_served", message: `no fixture for ${text}` });
     return;
   }
+  keepMarker(name, pathname, route, body);
   play(route, request, response, fixture.hub_time);
 }
 

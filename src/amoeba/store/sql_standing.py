@@ -38,6 +38,8 @@ WITHDRAW_STANDING: Final = (
 _NEWEST_FIRST: Final = "ORDER BY given_at DESC, id DESC"
 SELECT_ACTIVE_STANDING: Final = f"{_SELECT_STANDING} WHERE {ACTIVE} {_NEWEST_FIRST}"
 SELECT_ALL_STANDING: Final = f"{_SELECT_STANDING} {_NEWEST_FIRST}"
+#: Parameter: id. A withdrawn row too.
+SELECT_STANDING_BY_ID: Final = f"{_SELECT_STANDING} WHERE id = ?"
 #: Active rows reaching one member (D5); never reads ``members``. Parameters: reach
 #: ``all``; reach ``program``, the member's project id, whose memberships say which
 #: programs' rows reach it (267 D3); reach ``member``, the member's project id.

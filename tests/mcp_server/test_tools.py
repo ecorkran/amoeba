@@ -26,6 +26,7 @@ from amoeba.mcp.tools import (
     input_schema,
     prepare_arguments,
 )
+from amoeba.operations.activity_models import ActivityRequest
 from amoeba.operations.answer import AnswerRequest
 from amoeba.operations.message_models import MAX_BODY_LENGTH, MAX_ID_LENGTH
 from amoeba.operations.names import OperationName
@@ -58,6 +59,7 @@ READ_TOOLS = {
     OperationName.SAID,
     OperationName.SESSION,
     OperationName.NEEDS_YOU,
+    OperationName.ACTIVITY,
 }
 #: The message tools that write: their advice points at ``inbox``.
 MESSAGE_WRITE_TOOLS = {OperationName.SEND, OperationName.REPLY, OperationName.CANCEL}
@@ -284,6 +286,16 @@ def test_the_list_description_says_no_subject_lists_the_members_in_scope() -> No
     assert description.startswith("With no `subject`, the members in scope")
     assert "What needs the PM is `needs_you`." in description
     assert "same result as `status`" not in description
+
+
+def test_the_activity_tool_says_whose_its_texts_are() -> None:
+    spec = _spec(OperationName.ACTIVITY)
+
+    assert QUOTED_DATA_NOTICE in spec.description
+    assert "Only the `text` of a `user_said` line is the user's own." in (
+        spec.description
+    )
+    assert set(input_schema(spec)["properties"]) == set(ActivityRequest.model_fields)
 
 
 def test_the_add_schema_has_no_wake_command_anywhere() -> None:

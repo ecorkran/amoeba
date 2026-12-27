@@ -233,5 +233,29 @@
         "message": "dismiss is not served to the page"
       }
     }
+  },
+  "programs": {
+    "status": 404,
+    "body": {
+      "outcome": "refused",
+      "code": "not_served",
+      "message": "list is not served to the page"
+    }
+  },
+  "activity": {
+    "status": 404,
+    "body": {
+      "outcome": "refused",
+      "code": "not_served",
+      "message": "activity is not served to the page"
+    }
+  },
+  "markRead": {
+    "status": 404,
+    "body": {
+      "outcome": "refused",
+      "code": "not_served",
+      "message": "mark_read is not served to the page"
+    }
   }
 }

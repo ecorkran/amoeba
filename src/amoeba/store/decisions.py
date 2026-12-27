@@ -17,7 +17,7 @@ from amoeba.store.errors import StoreRowError
 from amoeba.store.memberships import programs_of
 from amoeba.store.models import AnswerRecord, QuestionRecord
 from amoeba.store.question_rows import question_from_row
-from amoeba.store.row_values import integer, optional_integer
+from amoeba.store.row_values import integer, optional_integer, optional_text
 from amoeba.store.store import Store, Transaction
 
 _ANSWER_WIDTH = len(sql.ANSWER_COLUMNS.split(","))
@@ -42,6 +42,30 @@ def read_marker(transaction: Transaction) -> int:
     if row is None:
         raise StoreRowError("pm_marker has no row")
     return integer(row[0], "pm_marker.last_seen_seq")
+
+
+@dataclass(frozen=True)
+class UnreadAnswers:
+    """The answers above the marker, all of them."""
+
+    marker: int
+    count: int
+    #: The highest ``seq``; ``None`` with no unread answer, as ``earliest`` is.
+    highest: int | None
+    #: The earliest ``recorded_at``, as the store writes it.
+    earliest: str | None
+
+
+def unread_answers(transaction: Transaction, marker: int) -> UnreadAnswers:
+    row = transaction.execute(sql.SELECT_UNREAD_ANSWERS, (marker,)).fetchone()
+    if row is None:
+        raise StoreRowError("COUNT(*) returned no row")
+    return UnreadAnswers(
+        marker=marker,
+        count=integer(row[0], "the unread answers"),
+        highest=optional_integer(row[1], "answers.seq"),
+        earliest=optional_text(row[2], "answers.recorded_at"),
+    )
 
 
 def answers_since(
@@ -71,6 +95,12 @@ def answers_since(
         parameters.append(program)
     rows = transaction.execute(statement + sql.DECISIONS_ORDER, parameters).fetchall()
     return tuple(_decision(transaction, row) for row in rows)
+
+
+def decision_of(transaction: Transaction, seq: int) -> DecisionRow | None:
+    """The one answer with this number."""
+    row = transaction.execute(sql.SELECT_DECISION, (seq,)).fetchone()
+    return None if row is None else _decision(transaction, row)
 
 
 def _decision(transaction: Transaction, row: tuple[object, ...]) -> DecisionRow:

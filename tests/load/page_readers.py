@@ -8,9 +8,11 @@ Reading every second, five times what a page does, asked for more than a CI runn
 serve beside the ticks: the calls queued, and the slowest one measured the runner's
 speed, not the hub (0.5.0 and 0.5.3's CI).
 
-Beside them, with the same cookie, it reads what needs the PM, also as often as a page
-does (slice 383): one read that takes in both machines' reports. Every second, ten of
-these were half of the hub's steady work, and the case failed again (#59).
+Beside them, with the same cookie and also as often as a page does, it reads what needs
+the PM (slice 383), one read that takes in both machines' reports, and makes the
+activity's two reads (slice 384): the unread answers, and the list narrowed by a member
+with no rows, the dearest filter there is. Reading every second, ten of these were half
+of the hub's steady work, and the case failed again (#59).
 """
 
 from __future__ import annotations
@@ -20,7 +22,7 @@ import json
 import ssl
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -39,6 +41,12 @@ from amoeba.store.store import Store
 from amoeba.store.vocabulary import ReportSource, SessionState
 from amoeba.wire.protocol import VIEW_CALL_PATH_PREFIX, VIEW_SIGN_IN_PATH
 from amoeba.wire.times import DOOR_VERSION
+from load.activity_load import (
+    QUIET_DOCUMENT,
+    UNREAD_DOCUMENT,
+    check_quiet,
+    check_unread,
+)
 from load.door_load_support import SESSION_CLIENT, load_session_id, session_member
 
 PAGE_READERS: Final = 10
@@ -48,6 +56,9 @@ REQUEST_TIMEOUT_SECONDS: Final = 10
 LIST_PATH: Final = f"{VIEW_CALL_PATH_PREFIX}list"
 SESSION_PATH: Final = f"{VIEW_CALL_PATH_PREFIX}session"
 NEEDS_YOU_PATH: Final = f"{VIEW_CALL_PATH_PREFIX}needs_you"
+ACTIVITY_PATH: Final = f"{VIEW_CALL_PATH_PREFIX}activity"
+#: The unread answers and the quiet member's lines.
+ACTIVITY_READS_PER_CYCLE: Final = 2
 SUBJECTS: Final = ("machines", "sessions")
 #: The number, among the load's sessions, of the one whose page is read.
 READ_SESSION: Final = 0
@@ -154,7 +165,7 @@ class PageReader:
         reply.read()
 
     def _read(
-        self, path: str, document: dict[str, str]
+        self, path: str, document: Mapping[str, object]
     ) -> tuple[float, dict[str, Any]]:
         """One read: the seconds it took, and its result. It must be ``done``."""
         began = time.monotonic()
@@ -191,6 +202,14 @@ class PageReader:
         assert problems == [None] * len(problems), problems
         return [took]
 
+    def read_activity(self) -> list[float]:
+        """The unread answers and a quiet member's lines; the seconds each took."""
+        unread_took, unread = self._read(ACTIVITY_PATH, UNREAD_DOCUMENT)
+        check_unread(unread)
+        quiet_took, quiet = self._read(ACTIVITY_PATH, QUIET_DOCUMENT)
+        check_quiet(quiet)
+        return [unread_took, quiet_took]
+
 
 def fewest_reads(
     load_seconds: float,
@@ -211,11 +230,12 @@ class ReaderBodies:
 
     pages: list[Callable[[], list[float]]]
     needs_you: list[Callable[[], list[float]]]
+    activity: list[Callable[[], list[float]]]
 
 
 def reader_bodies(hub: FixtureHub, codes: list[str], stop_at: float) -> ReaderBodies:
-    """Two bodies for each code, one browser between them: sign in, then make the reads
-    every period until ``stop_at``."""
+    """Three bodies for each code, one browser between them: sign in, then make
+    its reads every period until ``stop_at``."""
 
     def repeat(
         page: PageReader, read: Callable[[], list[float]]
@@ -236,4 +256,5 @@ def reader_bodies(hub: FixtureHub, codes: list[str], stop_at: float) -> ReaderBo
     return ReaderBodies(
         pages=[repeat(page, page.read_all) for page in readers],
         needs_you=[repeat(page, page.read_needs_you) for page in readers],
+        activity=[repeat(page, page.read_activity) for page in readers],
     )

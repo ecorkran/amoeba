@@ -1,6 +1,14 @@
 import { useMemo, useState, useSyncExternalStore } from "react";
 
-import { parseAddress, type Address, type BoardAddress } from "./addresses";
+import {
+  ACTIVITY,
+  BOARD_BY_PROGRAM,
+  hrefOf,
+  parseAddress,
+  type ActivityAddress,
+  type Address,
+  type BoardAddress,
+} from "./addresses";
 
 function onHashChange(notify: () => void): () => void {
   window.addEventListener("hashchange", notify);
@@ -22,10 +30,26 @@ export function useAddress(): Address {
   return useMemo(() => parseAddress(hash), [hash]);
 }
 
+/** Go to an address from a button or a menu, as a link does: the back button returns. */
+export function goTo(address: Address): void {
+  window.location.hash = hrefOf(address);
+}
+
+/** The last address of `first`'s kind that the page showed; `first` when it showed none. */
+function useLast<A extends Address>(address: Address, first: A): A {
+  const [last, setLast] = useState(first);
+  if (address.kind !== first.kind) return last;
+  const current = address as A; // an address's kind says which one it is
+  if (hrefOf(current) !== hrefOf(last)) setLast(current);
+  return current;
+}
+
 /** The board the page last showed, for the link back to it; by program when it showed none. */
 export function useLastBoard(address: Address): BoardAddress {
-  const [board, setBoard] = useState<BoardAddress>({ kind: "board", layout: "program" });
-  if (address.kind !== "board") return board;
-  if (address.layout !== board.layout) setBoard(address);
-  return address;
+  return useLast(address, BOARD_BY_PROGRAM);
+}
+
+/** The activity as it was last narrowed, for the link back from a record; all of it at first. */
+export function useLastActivity(address: Address): ActivityAddress {
+  return useLast(address, ACTIVITY);
 }

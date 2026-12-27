@@ -25,6 +25,7 @@ from amoeba.cli.day_log import recent_lines
 from amoeba.cli.exit_codes import EXIT_OK, EXIT_REJECTED
 from amoeba.cli.hook_support import REASON_KEY
 from amoeba.cli.record_said_command import RECORD_SAID_COMMAND, SAID_LOG_NAME
+from amoeba.cli.registration_activity import activity_document
 from amoeba.cli.registration_arguments import add_document, list_document, rm_document
 from amoeba.cli.registration_messages import (
     cancel_document,
@@ -194,6 +195,8 @@ def _document_for(name: OperationName, arguments: argparse.Namespace) -> object:
             return {"session": arguments.session}
         case OperationName.NEEDS_YOU:
             return {}
+        case OperationName.ACTIVITY:
+            return activity_document(arguments)
         case OperationName.HANDLE_PAUSE:
             raise ValueError(f"{name.value} has no request document")
 

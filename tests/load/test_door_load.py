@@ -149,8 +149,10 @@ def test_fifty_ticking_sessions_beside_the_sixteen_clients(tmp_path: Path) -> No
     (slice 271), and ten page readers (slice 380) each signed in with its own code and
     reading, as often as a page does and over HTTPS, both lists and one session's page
     with the most words of the greatest length it can hold (slice 382), and what needs
-    the PM, while both machines report runs documents at their size limit
-    every ``REPORT_PERIOD_SECONDS`` (slice 383).
+    the PM, while both machines report runs documents at their size limit every
+    ``REPORT_PERIOD_SECONDS`` (slice 383). The store holds 20,000 answers, and each
+    reader also reads, as often as a page does, the unread ones and the activity of a
+    member with no rows, which one machine reads through the door every second (384).
     Every tick is answered within ``MAX_TICK_SECONDS``, no session goes
     ``MAX_GAP_SECONDS`` between replies, every row stays live, and the sixteen clients
     and the recorders keep 260's bound."""

@@ -1,0 +1,178 @@
+"""``activity``: what happened across every repo and machine, newest first (slice 384).
+
+It only reads, in one transaction, and gives every caller the same document: any joined
+machine may read all of it, as with ``session`` (D7).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Final
+
+from pydantic import ValidationError
+
+from amoeba.operations.activity_lines import People, line_view
+from amoeba.operations.activity_models import (
+    ActivityOutcome,
+    ActivityRejection,
+    ActivityRequest,
+    ActivityResult,
+)
+from amoeba.operations.activity_record import record_of, shows_attached_words
+from amoeba.operations.caller import find_member_for_removal
+from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
+from amoeba.operations.reject_codes import unknown_program_problem, validation_problems
+from amoeba.operations.said_models import SAID_NOTICE
+from amoeba.store.activity import (
+    ACTIVITY_SCAN_LIMIT,
+    ActivityFilter,
+    machine_is_known,
+    read_activity,
+)
+from amoeba.store.activity_position import ActivityKey, record_text
+from amoeba.store.decisions import read_marker, unread_answers
+from amoeba.store.store import Store, Transaction
+from amoeba.store.vocabulary import ActivityKind
+
+#: How many lines a result holds.
+ACTIVITY_PAGE_SIZE: Final = 50
+#: The kinds that show no text another agent wrote: the PM's rulings and a wake's
+#: outcome. Recorded words have a notice of their own.
+_NOT_QUOTED: Final = frozenset(
+    {ActivityKind.STANDING, ActivityKind.WAKE, ActivityKind.SAID}
+)
+
+
+@dataclass(frozen=True)
+class _Unknown:
+    """A field that names nothing Amoeba knows."""
+
+    rejection: ActivityRejection
+    problem: str
+
+
+def activity(
+    store: Store, document: object, clock: Callable[[], datetime]
+) -> ActivityResult:
+    """The lines, or the one record, ``document`` asks for.
+
+    Raises:
+        StoreError: The store cannot be used.
+    """
+    try:
+        request = ActivityRequest.model_validate(document)
+    except ValidationError as error:
+        return _rejected(ActivityRejection.MALFORMED, *validation_problems(error))
+    now = clock()
+    with store.read() as transaction:
+        if request.record_key is not None:
+            return _show(transaction, *request.record_key, now)
+        narrowed = _filter(transaction, request)
+        if isinstance(narrowed, _Unknown):
+            return _rejected(narrowed.rejection, narrowed.problem)
+        return _list(transaction, request, narrowed, now)
+
+
+def notice_for(kinds: Iterable[ActivityKind]) -> str | None:
+    """What a reader is told of the texts of records of these kinds (240 D11, 271
+    D8)."""
+    shown = set(kinds)
+    notices = [
+        *([QUOTED_DATA_NOTICE] if shown - _NOT_QUOTED else []),
+        *([SAID_NOTICE] if ActivityKind.SAID in shown else []),
+    ]
+    return "\n\n".join(notices) or None
+
+
+def _rejected(rejection: ActivityRejection, *problems: str) -> ActivityResult:
+    return ActivityResult(
+        outcome=ActivityOutcome.REJECTED, rejection=rejection, problems=problems
+    )
+
+
+def _show(
+    transaction: Transaction, kind: ActivityKind, key: ActivityKey, now: datetime
+) -> ActivityResult:
+    record = record_of(transaction, kind, key, now)
+    if record is None:
+        return _rejected(
+            ActivityRejection.NO_SUCH_RECORD,
+            f"nothing is kept as {record_text(kind, key)}: "
+            "it was never given, or it was withdrawn or has expired",
+        )
+    return ActivityResult(
+        outcome=ActivityOutcome.SHOWN,
+        notice=notice_for(
+            (kind, ActivityKind.SAID) if shows_attached_words(record) else (kind,)
+        ),
+        record=record,
+    )
+
+
+def _list(
+    transaction: Transaction,
+    request: ActivityRequest,
+    narrowed: ActivityFilter,
+    now: datetime,
+) -> ActivityResult:
+    page = read_activity(
+        transaction,
+        now=now,
+        narrowed=narrowed,
+        before=request.position,
+        page_size=ACTIVITY_PAGE_SIZE,
+        scan_limit=ACTIVITY_SCAN_LIMIT,
+    )
+    people = People(transaction)
+    unread = narrowed.unread
+    return ActivityResult(
+        outcome=ActivityOutcome.LISTED,
+        notice=notice_for(line.kind for line in page.lines),
+        lines=tuple(line_view(line, people, now) for line in page.lines),
+        next=None if page.next is None else page.next.to_text(),
+        marker=None if unread is None else unread.marker,
+        unread_count=None if unread is None else unread.count,
+        read_through=(
+            unread.highest if unread is not None and request.is_all_unread else None
+        ),
+    )
+
+
+def _filter(
+    transaction: Transaction, request: ActivityRequest
+) -> ActivityFilter | _Unknown:
+    if request.program is not None:
+        unknown = unknown_program_problem(transaction, request.program)
+        if unknown is not None:
+            return _Unknown(ActivityRejection.UNKNOWN_PROGRAM, unknown)
+    member_id = None
+    if request.member is not None:
+        member = find_member_for_removal(transaction, request.member)
+        if member is None:
+            return _Unknown(
+                ActivityRejection.UNKNOWN_MEMBER,
+                f"no member has the name or id {request.member!r}; "
+                "a removed member is found by its id only",
+            )
+        member_id = member.settings.project_id
+    if request.machine is not None and not machine_is_known(
+        transaction, request.machine
+    ):
+        return _Unknown(
+            ActivityRejection.UNKNOWN_MACHINE,
+            f"no machine is registered as {request.machine!r}, "
+            "and nothing kept names it",
+        )
+    return ActivityFilter(
+        kind=request.kind,
+        program=request.program,
+        member=member_id,
+        machine=request.machine,
+        unread=(
+            None
+            if request.unread is None
+            else unread_answers(transaction, read_marker(transaction))
+        ),
+    )

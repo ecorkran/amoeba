@@ -1,23 +1,9 @@
-import type { ComponentProps, SyntheticEvent } from "react";
+import type { SyntheticEvent } from "react";
 
 import { sendAnswer, sendDismissal, type WriteOutcome } from "../data/writes";
-import { cn } from "../look/cn";
+import { Button } from "../look/Button";
 import { blankDraft, isKept, isRefusedSince, isSettled, pauseKey, useDrafts, type AskedQuestion } from "./drafts";
 import { Outcome } from "./Outcome";
-
-function Button({ className, ...props }: ComponentProps<"button">): React.JSX.Element {
-  return (
-    <button
-      type="button"
-      className={cn(
-        "border-border bg-surface text-text cursor-pointer rounded-md border px-3 py-1 font-sans text-base",
-        "disabled:cursor-default disabled:opacity-(--dimmed)",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
 
 interface TextFormProps {
   label: string;

@@ -31,10 +31,12 @@ export function refused(code: string, message: string, status = 403): Route {
 type Routes = Record<string, Route | ((body: unknown) => Route)>;
 
 /** A route for `list`, which answers by the subject in the request's document. */
-export function bySubject(answers: { machines: Route; sessions: Route }): (body: unknown) => Route {
+export function bySubject(answers: { machines: Route; sessions: Route; programs?: Route }): (body: unknown) => Route {
   return (body) => {
-    const subject = (body as { document: { subject: "machines" | "sessions" } }).document.subject; // the page's own request shape
-    return answers[subject];
+    const { subject } = (body as { document: { subject: keyof typeof answers } }).document; // the page's own request shape
+    const route = answers[subject];
+    if (route === undefined) throw new Error(`no stubbed list of ${subject}`);
+    return route;
   };
 }
 

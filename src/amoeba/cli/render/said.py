@@ -36,7 +36,7 @@ def render_said(result: SaidResult, *, paint: Painter = PLAIN) -> str:
         case SaidOutcome.SHOWN:
             if result.record is None:
                 raise ValueError("a shown result has no record")
-            return _text(_one(result.record))
+            return _text(record_text_lines(result.record))
         case SaidOutcome.LISTED:
             return _text(_list(result.records, paint))
         case SaidOutcome.EXPIRED:
@@ -54,7 +54,8 @@ def _when(written_at: datetime) -> str:
     return f"{written_at.astimezone(UTC):{TIME_FORMAT}}"
 
 
-def _one(record: SaidRecordView) -> list[str]:
+def record_text_lines(record: SaidRecordView) -> list[str]:
+    """One record in full; ``activity`` shows it so too."""
     head = _GAP.join(
         (
             f"said {record.id}",

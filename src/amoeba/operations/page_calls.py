@@ -1,14 +1,15 @@
-"""What a browser sign-in can reach (slice 380, D6; slice 383, D4).
+"""What a browser sign-in can reach (slice 380, D6; 383, D4; 384, D4 and D7).
 
 ``PAGE_CALLS`` maps an operation's name to a test of its document and says whether it
-writes. It is the one list: the reads are ``list`` for the subjects ``machines`` and
-``sessions``, ``session`` (382 D2) and ``needs_you``; the writes are ``answer`` and
-``dismiss``. ``list members``, every step and every admin call is refused as
-``not_served`` before the store is read for it.
+writes. It is the one list: the reads are ``list`` for the subjects ``machines``,
+``sessions`` and ``programs``, ``session`` (382 D2), ``needs_you`` and ``activity``; the
+writes are ``answer``, ``dismiss`` and ``mark_read``. ``list members``, every step and
+every admin call is refused as ``not_served`` before the store is read for it.
 
-A write names the pause it is for, and is taken only for a question that waits on the
-PM or whose last answer was refused: what the page's list shows. Any other question is
-refused as ``not_waiting``, though a terminal may still answer it.
+``answer`` and ``dismiss`` name the pause they are for, and are taken only for a
+question that waits on the PM or whose last answer was refused: what the page's list
+shows. Any other question is refused as ``not_waiting``, though a terminal may still
+answer it. ``mark_read`` names no question and runs as it does from a terminal.
 """
 
 from __future__ import annotations
@@ -37,21 +38,24 @@ from amoeba.store.vocabulary import Door, QuestionState, ResumeOutcome
 
 #: The one key a page's ``list`` document holds.
 SUBJECT_KEY: Final = "subject"
+_PAGE_SUBJECTS: Final = frozenset(
+    {ListSubject.MACHINES, ListSubject.SESSIONS, ListSubject.PROGRAMS}
+)
 #: The subjects a page may read, with the singular forms that name the same ones.
 PAGE_LIST_SUBJECTS: Final = frozenset(
     {
-        *(subject.value for subject in (ListSubject.MACHINES, ListSubject.SESSIONS)),
+        *(subject.value for subject in _PAGE_SUBJECTS),
         *(
             alias
             for alias, subject in SUBJECT_ALIASES.items()
-            if subject in {ListSubject.MACHINES, ListSubject.SESSIONS}
+            if subject in _PAGE_SUBJECTS
         ),
     }
 )
 
 
 def _is_page_list(document: object) -> bool:
-    """``list`` of ``machines`` or ``sessions`` with no other key."""
+    """``list`` of a subject a page may read, with no other key."""
     if not isinstance(document, dict) or set(document) != {SUBJECT_KEY}:  # pyright: ignore[reportUnknownArgumentType]
         return False
     subject = document[SUBJECT_KEY]  # pyright: ignore[reportUnknownVariableType]
@@ -61,6 +65,11 @@ def _is_page_list(document: object) -> bool:
 
 def _is_empty(document: object) -> bool:
     return document == {}
+
+
+def _is_any(_document: object) -> bool:
+    """For an operation whose own request model refuses a document of another shape."""
+    return True
 
 
 class _NamedPause(BaseModel):
@@ -101,12 +110,17 @@ _NAMES_ITS_PAUSE: Final = PageCall(
 
 PAGE_CALLS: Final[dict[str, PageCall]] = {
     OperationName.LIST: PageCall(_is_page_list),
-    # Its request model refuses a document that is not of its shape.
-    OperationName.SESSION: PageCall(lambda _document: True),
+    OperationName.SESSION: PageCall(_is_any),
     OperationName.NEEDS_YOU: PageCall(_is_empty),
+    OperationName.ACTIVITY: PageCall(_is_any),
     OperationName.ANSWER: _NAMES_ITS_PAUSE,
     OperationName.DISMISS: _NAMES_ITS_PAUSE,
+    OperationName.MARK_READ: PageCall(_is_any, writes=True),
 }
+#: The writes for one question, which must still wait on the PM.
+QUESTION_WRITES: Final = frozenset(
+    name for name, call in PAGE_CALLS.items() if call is _NAMES_ITS_PAUSE
+)
 
 
 def page_call(name: str, document: object) -> PageCall:
@@ -141,12 +155,15 @@ def run_page_call(
 def run_page_write(
     name: str, store: Store, document: object, edges: ServedEdges
 ) -> ServedResult:
-    """Run ``answer`` or ``dismiss`` for the page, in one transaction with the look at
-    the question, so the question it goes on for is the one it writes to.
+    """Run a write for the page. One of ``QUESTION_WRITES`` runs in one transaction
+    with the look at its question, so the question it goes on for is the one it writes
+    to; any other runs as it is, and a ``rejected`` result is a done reply.
 
     Raises:
         CallRefused: ``malformed_call`` or ``not_waiting``; nothing was written.
     """
+    if name not in QUESTION_WRITES:
+        return run_served(name, store, document, edges)
     key = _named_pause(document)
     if key is None:
         raise CallRefused(MALFORMED_CALL, f"{name} {_NAMES_ITS_PAUSE.message}")

@@ -18,6 +18,7 @@ from amoeba.cli.hub_commands import register_hub
 from amoeba.cli.init_command import register_init
 from amoeba.cli.join_command import register_join, register_leave
 from amoeba.cli.record_said_command import register_record_said
+from amoeba.cli.registration_activity import register_activity
 from amoeba.cli.registration_arguments import (
     register_add,
     register_list,
@@ -159,6 +160,7 @@ def build_parser() -> argparse.ArgumentParser:
     _register_said_command(commands, parent)
     _register_session_command(commands, parent)
     _register_needs_you_command(commands, parent)
+    register_activity(commands, parent)
     register_wake_run(commands)
     register_resume_run(commands)
     register_report_machine(commands)

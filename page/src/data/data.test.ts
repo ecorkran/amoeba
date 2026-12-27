@@ -183,13 +183,13 @@ test("the last good data is kept when a later read fails", async () => {
   });
   const { result } = renderReads();
   await act(() => vi.advanceTimersByTimeAsync(0));
-  expect(result.current.machines.data?.data.machines).toHaveLength(2);
+  expect(result.current.machines.result?.data.machines).toHaveLength(2);
   answer = "drop";
   await act(() => vi.advanceTimersByTimeAsync(READ_INTERVAL_MS));
   // TanStack Query hands a changed result to its observers on a short timer.
   await act(() => vi.advanceTimersByTimeAsync(NOTIFY_SETTLE_MS));
   expect(result.current.machines.error?.failure.kind).toBe("no_answer");
-  expect(result.current.machines.data?.data.machines).toHaveLength(2);
+  expect(result.current.machines.result?.data.machines).toHaveLength(2);
 });
 
 test("no read is made while reads are disabled", async () => {

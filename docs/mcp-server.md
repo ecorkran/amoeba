@@ -108,6 +108,7 @@ on the CLI; it is not an error.
 | `said` | Reads the record of what the user typed or chose in a session (slice 271). Takes `number` (one record) or `session` (that session's newest 20), not both; with neither, the newest 20 written from the repo at `directory` on this machine. `directory` is required on every call and only that last form uses it. Every shown record comes with a `notice`: the words are the user's own, the question before them is an agent's text (`cli-contract.md`, "`amoeba said`"). |
 | `session` | One session's page (slice 382). Takes `session`: its id, or the first 8 or more characters of a running one's. Gives its row of `list` with `subject` `sessions`, its reports, the user's recorded words from its conversations, and its checkout's questions and runs. A session that has ended is found by its whole id while reports of it are kept. Writes nothing. A report's line, a question and a run are agents' text; a word's `text` is the user's own (`cli-contract.md`, "`amoeba session ID`"). |
 | `needs_you` | Everything that waits on the PM, on every machine and in every program (slice 383): questions, sessions waiting for a reply, answers a run refused, and paused runs nobody handled. Takes no arguments. Each entry has its `commands` and `run_on`, the machine they must run on (null: any joined one); its `run` gives the key for `answer` and `dismiss`, and the `run_id` and `directory` for `handle_pause`. `machines` says how old each machine's report is and what waits for it to call. Writes nothing. An entry's `text` is an agent's (`cli-contract.md`, "`amoeba needs-you`"). |
+| `activity` | What happened across every repo and machine, newest first (slice 384): requests, notes, questions, answers, standing answers, releases, wakes, session reports and the user's recorded words. Takes no `directory`. `program`, `member`, `machine`, `kind` and `unread` narrow it. A result holds at most 50 lines; give its `next` as `before`, with the same filters, for older ones, also when it holds none. `record`, a line's `<kind>:<id>`, gives one record in full and goes with no other field. Writes nothing and marks nothing read. Every text is an agent's, Amoeba's or the PM's, and only the `text` of a `user_said` line is the user's own words (`cli-contract.md`, "`amoeba activity`"). |
 | `report_state` | The one tool that is not an operation (slice 381). Takes `state` (`working` or `waiting`) and `line`, both required, and no `directory`: it speaks for the session the server serves. See "`report_state`" below. |
 | `handle_pause` | Takes `run_id` and `directory` (the run's checkout, from `status`). Starts the work detached and returns a receipt at once. |
 
@@ -197,9 +198,9 @@ A failure is an error result whose text starts with its kind:
   (`SquadronError`, `ContextForgeError`, `ConfigError`, `StoreError` and its kinds).
 - `TimedOut: <tool> did not finish within 300 s; ...`: the call outlived the server's
   deadline, `MCP_CALL_DEADLINE_SECONDS` (300 s). What to do depends on the tool:
-  - `status`, `decisions`, `list`, `changes`, `inbox`: it may still finish. Run `amoeba status`,
-    `amoeba decisions`, `amoeba list`, `amoeba changes` or `amoeba inbox` in a shell, which has no
-    deadline. Do not call the tool again.
+  - `status`, `decisions`, `list`, `changes`, `inbox`, `activity`: it may still finish. Run the
+    `amoeba` command of the same name in a shell, which has no deadline. Do not call the tool
+    again.
   - `add`, `rm`, `answer`, `mark_read`, `dismiss`, `retract`, `report_release`: the work may still
     complete. Check `status` or `decisions` before repeating it.
   - `send`: the work may still complete. Call `inbox` to see the request's state before

@@ -4,6 +4,7 @@ import { expect, test } from "vitest";
 import { Age } from "./Age";
 import { Card } from "./Card";
 import { formatAge } from "./format-age";
+import { formatDay } from "./format-day";
 import { ListRow } from "./ListRow";
 import { Section } from "./Section";
 import { MarkerState, StateMarker } from "./StateMarker";
@@ -92,4 +93,12 @@ test.each([
   [-5, "0s"],
 ])("formatAge(%s) is %s", (seconds, text) => {
   expect(formatAge(seconds)).toBe(text);
+});
+
+test("formatDay names today and yesterday, then the date, with the year when it is another", () => {
+  const now = new Date(2026, 0, 2, 0, 5);
+  expect(formatDay(new Date(2026, 0, 2, 0, 1), now)).toBe("Today");
+  expect(formatDay(new Date(2026, 0, 1, 23, 59), now)).toBe("Yesterday");
+  expect(formatDay(new Date(2025, 11, 31, 23, 59), now)).toMatch(/2025/);
+  expect(formatDay(new Date(2026, 0, 20), now)).not.toMatch(/2026/);
 });

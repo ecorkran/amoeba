@@ -1,6 +1,14 @@
 import type { z } from "zod";
 
 import {
+  activityPageSchema,
+  activityRecordSchema,
+  type ActivityPage,
+  type ActivityRecordView,
+} from "./activity-schemas";
+import {
+  ACTIVITY_OPERATION,
+  ActivityOutcome,
   CALL_PATH_PREFIX,
   LIST_OPERATION,
   ListSubject,
@@ -8,9 +16,10 @@ import {
   RefusalCode,
   SESSION_OPERATION,
 } from "./constants";
+import { menusOf, type Menus } from "./menus";
 import { needsYouViewSchema, type NeedsYouView } from "./needs-you-schemas";
 import { post, type PostOutcome } from "./post";
-import { machinesViewSchema, sessionsViewSchema } from "./schemas";
+import { machinesViewSchema, programsViewSchema, sessionsViewSchema } from "./schemas";
 import { sessionViewSchema, type SessionView } from "./session-schemas";
 
 /** Why a read gave no data: the hub refused it, or did not answer. */
@@ -36,6 +45,16 @@ export interface ReadResult<T> {
   hubTime: Date;
   /** The browser's `Date.now()` at the reply, for "read Ns ago" only. */
   receivedAt: number;
+}
+
+/** The latest of one read: data, and the error of a read after it. */
+export interface ReadState<T> {
+  result: ReadResult<T> | undefined;
+  error: ReadError | null;
+}
+
+export function isSignedOut(failure: ReadFailure | undefined): boolean {
+  return failure?.kind === "refused" && failure.code === RefusalCode.SignedOut;
 }
 
 function hubError(message: string): ReadError {
@@ -64,7 +83,7 @@ function parseResult<S extends z.ZodType>(
 /** Post one document to an operation and read its result. @throws {ReadError} */
 async function read<S extends z.ZodType>(
   operation: string,
-  document: Record<string, string>,
+  document: Record<string, unknown>,
   { what, schema }: { what: string; schema: S },
 ): Promise<ReadResult<z.output<S>>> {
   const outcome = await post(CALL_PATH_PREFIX + operation, { document });
@@ -86,9 +105,40 @@ export function readSessions(): Promise<ReadResult<z.output<typeof sessionsViewS
   return readList(ListSubject.Sessions, sessionsViewSchema);
 }
 
+/** `list programs` and `list machines` as the activity's menus. @throws {ReadError} */
+export async function readMenus(): Promise<ReadResult<Menus>> {
+  const [programs, machines] = await Promise.all([
+    readList(ListSubject.Programs, programsViewSchema),
+    readMachines(),
+  ]);
+  return { ...programs, data: menusOf(programs.data, machines.data) };
+}
+
 /** `needs_you`: everything that waits on the PM. @throws {ReadError} */
 export function readNeedsYou(): Promise<ReadResult<NeedsYouView>> {
   return read(NEEDS_YOU_OPERATION, {}, { what: "list of what needs you", schema: needsYouViewSchema });
+}
+
+/**
+ * `activity`: a page of what happened, that `document` narrows, from `before` on or from the
+ * newest line. A page after the first that the hub rejects is a failed read, so the pages
+ * before it stay. @throws {ReadError}
+ */
+export async function readActivity(
+  document: Record<string, unknown>,
+  before: string | null,
+): Promise<ReadResult<ActivityPage>> {
+  const asked = before === null ? document : { ...document, before };
+  const page = await read(ACTIVITY_OPERATION, asked, { what: "list of what happened", schema: activityPageSchema });
+  if (before !== null && page.data.outcome === ActivityOutcome.Rejected) {
+    throw hubError(page.data.problems.join(" "));
+  }
+  return page;
+}
+
+/** `activity` with `record`: one record in full, by its `<kind>:<id>`. @throws {ReadError} */
+export function readActivityRecord(record: string): Promise<ReadResult<ActivityRecordView>> {
+  return read(ACTIVITY_OPERATION, { record }, { what: "record", schema: activityRecordSchema });
 }
 
 /** `session`: one session's own page. @throws {ReadError} */

@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Final
 
 from amoeba.config.user_config import UserConfig
+from amoeba.operations.activity_models import ActivityResult
 from amoeba.operations.answer import AnswerRecorded
 from amoeba.operations.changes_models import ChangesResult
 from amoeba.operations.decisions import DecisionsResult
@@ -74,6 +75,7 @@ type ServedResult = (
     | SaidResult
     | SessionResult
     | NeedsYouResult
+    | ActivityResult
 )
 
 

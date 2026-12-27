@@ -18,7 +18,7 @@ from amoeba.store.checkouts import checkout_listing, first_checkout_on
 from amoeba.store.errors import StoreRowError
 from amoeba.store.machines import acting_machine_id
 from amoeba.store.memberships import programs_of
-from amoeba.store.models import Member, Program
+from amoeba.store.models import Member, Program, StandingAnswerRow
 from amoeba.store.programs import (
     get_member_any,
     list_programs,
@@ -269,31 +269,30 @@ def dependencies_view(store: Store, *, program: str | None) -> DependenciesView:
     return DependenciesView(dependencies=tuple(rows))
 
 
+def standing_row(transaction: Transaction, row: StandingAnswerRow) -> StandingRow:
+    """``row`` as it is shown, with the name of the member it is for."""
+    return StandingRow(
+        standing_id=row.standing_id,
+        reach=row.reach,
+        program=row.program_id,
+        member=row.member_id,
+        member_name=(
+            None if row.member_id is None else _name_in(transaction, row.member_id)
+        ),
+        given_at=row.given_at,
+        text=row.text,
+        withdrawn_at=row.withdrawn_at,
+        withdraw_reason=row.withdraw_reason,
+    )
+
+
 def standing_view(store: Store, *, include_withdrawn: bool) -> StandingView:
     """The standing answers, newest first; withdrawn ones with ``include_withdrawn``."""
     with store.read() as transaction:
         rows = list_standing(transaction, include_withdrawn=include_withdrawn)
-        names = {
-            row.member_id: _name_in(transaction, row.member_id)
-            for row in rows
-            if row.member_id is not None
-        }
-    return StandingView(
-        standing=tuple(
-            StandingRow(
-                standing_id=row.standing_id,
-                reach=row.reach,
-                program=row.program_id,
-                member=row.member_id,
-                member_name=None if row.member_id is None else names[row.member_id],
-                given_at=row.given_at,
-                text=row.text,
-                withdrawn_at=row.withdrawn_at,
-                withdraw_reason=row.withdraw_reason,
-            )
-            for row in rows
+        return StandingView(
+            standing=tuple(standing_row(transaction, row) for row in rows)
         )
-    )
 
 
 def machines_view(store: Store, hub_door_version: int) -> MachinesView:

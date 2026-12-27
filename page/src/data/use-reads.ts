@@ -1,11 +1,13 @@
-import { QueryClient, skipToken, useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { QueryClient, skipToken, useQuery } from "@tanstack/react-query";
 
 import type { Address } from "../address/addresses";
-import { READ_INTERVAL_MS } from "./constants";
 import type { NeedsYouView } from "./needs-you-schemas";
+import { pageRead, type PageRead } from "./page-read";
+import { polling } from "./polling";
 import { readMachines, readNeedsYou, readSession, readSessions, type ReadError, type ReadResult } from "./reads";
 import type { MachinesView, SessionsView } from "./schemas";
 import type { SessionView } from "./session-schemas";
+import { useActivityReads, type ActivityReads } from "./use-activity-reads";
 
 /**
  * One client for the page. A failed read is not retried: the next poll is the retry, and
@@ -22,36 +24,20 @@ const SESSIONS_KEY = ["view", "sessions"] as const;
 const SESSION_KEY = ["view", "session"] as const;
 const NEEDS_YOU_KEY = ["view", "needs_you"] as const;
 
-/** One read of the page's: its newest good result, and the error of a read after it. */
-export type Read<T> = UseQueryResult<ReadResult<T>, ReadError>;
-
-/** What the page works from: the board's two lists, the open session, and what needs the PM. */
-export interface Reads {
-  machines: Read<MachinesView>;
-  sessions: Read<SessionsView>;
-  session: Read<SessionView>;
-  needsYou: Read<NeedsYouView>;
-}
-
 /**
- * How a read repeats every {@link READ_INTERVAL_MS}. `refetchIntervalInBackground` is off, so
- * a hidden tab does not read; TanStack's focus manager follows `visibilitychange`, so
- * showing the tab again reads at once (the data is stale by then). A read that is enabled
- * again reads at once for the same reason.
+ * What the page works from: the board's two lists, the open session, what needs the PM, and
+ * what happened. Each has a result only once its part of the page was shown.
  */
-function polling(enabled: boolean) {
-  return {
-    enabled,
-    refetchInterval: READ_INTERVAL_MS,
-    refetchIntervalInBackground: false,
-    refetchOnWindowFocus: true,
-    staleTime: 0,
-  } as const;
+export interface Reads extends ActivityReads {
+  machines: PageRead<MachinesView>;
+  sessions: PageRead<SessionsView>;
+  session: PageRead<SessionView>;
+  needsYou: PageRead<NeedsYouView>;
 }
 
 /**
- * Read what is on screen: the board's two lists, the open session, or what needs the PM.
- * `enabled` is false while signing in and after the hub says the browser is signed out.
+ * Read what is on screen: what the page's address, `shown`, names. `enabled` is false while
+ * signing in and after the hub says the browser is signed out.
  */
 export function useReads(enabled: boolean, shown: Address): Reads {
   const sessionId = shown.kind === "session" ? shown.sessionId : null;
@@ -76,5 +62,12 @@ export function useReads(enabled: boolean, shown: Address): Reads {
     queryFn: readNeedsYou,
     ...polling(enabled && shown.kind === "needs_you"),
   });
-  return { machines, sessions, session, needsYou };
+  const happened = useActivityReads(enabled, shown);
+  return {
+    machines: pageRead(machines),
+    sessions: pageRead(sessions),
+    session: pageRead(session),
+    needsYou: pageRead(needsYou),
+    ...happened,
+  };
 }
