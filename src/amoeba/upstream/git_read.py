@@ -18,9 +18,9 @@ from pathlib import Path
 from typing import Final
 
 from amoeba.upstream.context_forge.cli_call import (
+    OUTPUT_HEAD_CHARS,
     CfCallFailed,
     CfRun,
-    output_head,
     run_cf,
 )
 
@@ -45,6 +45,8 @@ class GitReadResult:
 
     exit_code: int
     stdout: str
+    #: The start of stderr only: stdout may hold a file's text, which no failure
+    #: detail may quote (385 D4).
     stderr_head: str
 
 
@@ -146,7 +148,7 @@ def _result(completed: subprocess.CompletedProcess[str]) -> GitReadResult:
     return GitReadResult(
         exit_code=completed.returncode,
         stdout=completed.stdout,
-        stderr_head=output_head(completed),
+        stderr_head=completed.stderr[:OUTPUT_HEAD_CHARS],
     )
 
 

@@ -15,8 +15,8 @@ projectState: Slices 260 to 271 merged to main. Slices 380 (browser door), 381 (
   is at 23, the door version is 9, and `PAGE_CALLS`, `act_as_owner`, the machine report
   with its claim, and `page/` with its address list exist.
 dateCreated: 20261221
-dateUpdated: 20261221
-status: not_started
+dateUpdated: 20261226
+status: in_progress
 turns: 49
 promptTokens: 3062208
 cachedTokens: 2745614
@@ -73,9 +73,9 @@ Code facts checked on 20261221 against `main` and the 380 to 384 task files. Sou
 
 ## 1. A failed `git` quotes stderr only (D4; effort 1)
 
-- [ ] **1.1 `upstream/git_read.py`**: `_result` takes `stderr_head` from `completed.stderr`, cut to `OUTPUT_HEAD_CHARS`; the unused import goes
-- [ ] **1.2 Tests** (`tests/upstream/test_git_read.py`): a `run` that prints file text on stdout, an error on stderr and exits 128: `stderr_head` holds the error and none of the text; with nothing on stderr it is empty. Through `read_committed_sources` with the same `run` for `show`, the problem's detail holds none of the text
-  - [ ] Success: checks pass
+- [x] **1.1 `upstream/git_read.py`**: `_result` takes `stderr_head` from `completed.stderr`, cut to `OUTPUT_HEAD_CHARS`; the unused import goes
+- [x] **1.2 Tests** (`tests/upstream/test_git_read.py`): a `run` that prints file text on stdout, an error on stderr and exits 128: `stderr_head` holds the error and none of the text; with nothing on stderr it is empty. Through `read_committed_sources` with the same `run` for `show`, the problem's detail holds none of the text
+  - [x] Success: checks pass
 
 **Commit**: `fix: quote only stderr when a git read fails`
 
