@@ -48,7 +48,7 @@ from hub.view_support import make_code, make_sign_in, table_text
 MACHINES = {"subject": "machines"}
 SESSIONS = {"subject": "sessions"}
 #: Subjects of ``list`` the page may read, with their aliases.
-PAGE_SUBJECTS = {"machines", "machine", "sessions", "session"}
+PAGE_SUBJECTS = {"machines", "machine", "sessions", "session", "programs", "program"}
 
 
 @pytest.fixture
@@ -113,12 +113,15 @@ def test_a_missing_or_oversized_length_is_malformed_before_the_body(
     assert over.header("Cache-Control") == "no-store"
 
 
-#: Operations a page may run, beside ``list`` of those subjects (382 D2, 383 D4).
+#: Operations a page may run, beside ``list`` of those subjects (382 D2, 383 D4,
+#: 384 D4 and D7).
 PAGE_NAMES = {
     OperationName.SESSION,
     OperationName.NEEDS_YOU,
     OperationName.ANSWER,
     OperationName.DISMISS,
+    OperationName.ACTIVITY,
+    OperationName.MARK_READ,
 }
 
 

@@ -251,14 +251,15 @@ Code facts checked on 20261220 against `main` and the 380 to 383 task files. Sou
 
 ## 9. The page calls (D4, D7; effort 2)
 
-- [ ] **9.1 `operations/page_calls.py`**: `activity` (a read, any document, so its own model refuses a bad one); `mark_read` (a write, any document); `list` also for the subject `programs` and its alias, with no other key
-- [ ] **9.2 `run_page_write`**: 383's check of the named question applies to the writes that name one, `answer` and `dismiss`, by one constant set; `mark_read` goes straight to `run_served`. Its result, a `rejected` one included, is a done reply
-- [ ] **9.3 Tests** (`tests/hub/test_view_calls.py`, `tests/hub/test_view_routes.py`)
-  - [ ] 380's walk: `activity`, `mark_read` and `list programs` leave the refused set (Technical Requirement). `list programs` with `all` or `program`: refused
-  - [ ] Signed in, `/view/call/activity` gives the document of `amoeba activity -j` (Success Criterion), on the connection that cannot write, with `CALL_ORDER` held by another thread
-  - [ ] `mark_read` moves the marker `amoeba decisions` starts from (Success Criterion); twice: `unchanged`. From another origin, or with no cookie: refused, the marker where it was
-  - [ ] A marker beyond the last answer (a restored store): `beyond_last_record`, and the next `unread` read is right (Test Case)
-  - [ ] Success: checks pass
+- [x] **9.1 `operations/page_calls.py`**: `activity` (a read, any document, so its own model refuses a bad one); `mark_read` (a write, any document); `list` also for the subject `programs` and its alias, with no other key
+- [x] **9.2 `run_page_write`**: 383's check of the named question applies to the writes that name one, `answer` and `dismiss`, by one constant set; `mark_read` goes straight to `run_served`. Its result, a `rejected` one included, is a done reply
+- [x] **9.3 Tests** (`tests/hub/test_view_calls.py`, `tests/hub/test_view_routes.py`)
+  - [x] 380's walk: `activity`, `mark_read` and `list programs` leave the refused set (Technical Requirement). `list programs` with `all` or `program`: refused
+  - [x] Signed in, `/view/call/activity` gives the document of `amoeba activity -j` (Success Criterion), on the connection that cannot write, with `CALL_ORDER` held by another thread
+  - [x] `mark_read` moves the marker `amoeba decisions` starts from (Success Criterion); twice: `unchanged`. From another origin, or with no cookie: refused, the marker where it was
+  - [x] A marker beyond the last answer (a restored store): `beyond_last_record`, and the next `unread` read is right (Test Case)
+  - [x] Success: checks pass
+  - Decided: the new cases are in `tests/hub/test_view_activity.py`, one file of their own; `test_view_joined.py` compares the page with the real CLI; the walk in `test_view_routes.py` has the three calls as reached, and the one in `test_view_calls.py` never named them.
 
 **Commit**: `feat: serve activity, mark_read and list programs to the page`
 

@@ -150,6 +150,11 @@ def test_the_printed_link_signs_in_and_the_page_reads_what_the_cli_reads(
     assert [entry["kind"] for entry in cli_needs["entries"]] == ["question"]
     assert _read(hub, address, cookie, {}, "needs_you") == cli_needs
 
+    # The waiting question is the one line.
+    cli_activity = _cli(alpha, "activity")
+    assert [line["kind"] for line in cli_activity["lines"]] == ["question"]
+    assert _read(hub, address, cookie, {}, "activity") == cli_activity
+
     # The CLI's own call stamps alpha's last call, so it goes first: the page's read
     # writes nothing and shows that same stamp.
     cli = _cli(alpha, "list", "machines")
