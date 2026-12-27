@@ -43,6 +43,8 @@ export interface MessageDraft {
   picked: string | null;
   /** Of this text to this session: a second press of Send carries the same one. */
   key: string;
+  /** The key of the last press that got no reply, whose message the hub may hold; null for none. */
+  unanswered: string | null;
   sending: boolean;
   outcome: { kind: "sent"; message: UserMessage } | WriteFailure | null;
 }
@@ -68,6 +70,7 @@ export function blankDraft(place: DraftPlace): MessageDraft {
     cleared: null,
     picked: null,
     key: "",
+    unanswered: null,
     sending: false,
     outcome: null,
   };
@@ -82,6 +85,14 @@ export function shownQuestion({ text, question, cleared }: MessageDraft, asks: s
 /** Whether there is something to lose: text, or a failure that says it may have been sent. */
 export function isKept({ text, sending, outcome }: MessageDraft): boolean {
   return text !== "" || sending || (outcome !== null && outcome.kind !== "sent");
+}
+
+/**
+ * Whether what stands in the box may be stored already. The hub looks for its key before any
+ * other check, so the same press is safe then, also when nothing new could be sent.
+ */
+export function mayBeStored({ key, unanswered }: MessageDraft): boolean {
+  return unanswered !== null && unanswered === key;
 }
 
 /** The undelivered messages whose form is open, or that were sent again and not closed. */

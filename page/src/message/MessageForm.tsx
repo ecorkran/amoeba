@@ -3,12 +3,13 @@ import type { KeyboardEvent, ReactNode, SyntheticEvent } from "react";
 import { MESSAGE_MAX_CHARS } from "../data/constants";
 import { sendMessage } from "../data/message-writes";
 import { Button } from "../look/Button";
-import { blankDraft, Purpose, shownQuestion, useMessageDrafts, type DraftPlace, type MessageDraft } from "./message-drafts";
+import { blankDraft, mayBeStored, Purpose, shownQuestion, useMessageDrafts, type DraftPlace, type MessageDraft } from "./message-drafts";
 import { failureWords } from "./words";
 
 /** The box says how many characters are left once there are no more than this. */
 const COUNT_SHOWN_FROM = 200;
-const MAY_BE_SENT = "It may have been sent. If you are not sure, press Send again: the same text is stored only once.";
+const MAY_BE_SENT = "It may have been sent.";
+const PRESS_AGAIN = `${MAY_BE_SENT} If you are not sure, press Send again: the same text is stored only once.`;
 
 /** The characters as the hub counts them, which is not how a string's `length` does. */
 function charactersLeft(text: string): number {
@@ -27,7 +28,8 @@ function Left({ left }: { left: number }): React.JSX.Element | null {
   return <span className="text-muted text-sm">{left} characters left</span>;
 }
 
-function Outcome({ outcome }: Pick<MessageDraft, "outcome">): React.JSX.Element | null {
+function Outcome({ draft }: { draft: MessageDraft }): React.JSX.Element | null {
+  const { outcome } = draft;
   if (outcome === null) return null;
   if (outcome.kind === "sent") {
     return (
@@ -38,7 +40,7 @@ function Outcome({ outcome }: Pick<MessageDraft, "outcome">): React.JSX.Element 
   }
   return (
     <p role="alert" className="m-0 wrap-anywhere">
-      {failureWords(outcome, MAY_BE_SENT)}
+      {failureWords(outcome, mayBeStored(draft) ? PRESS_AGAIN : MAY_BE_SENT)}
     </p>
   );
 }
@@ -63,7 +65,7 @@ interface MessageFormProps {
   label: string;
   /** The line the session waits with now, which a message written to it answers; null for none. */
   asks: string | null;
-  /** Why it cannot be sent now, in words; null when it can. The text stays. */
+  /** Why it cannot be sent now, in words; null when it can. The text stays. It does not hold off a repeat. */
   held: string | null;
   /** What stands between the box and Send: when it is seen, or the session to pick. */
   children?: ReactNode;
@@ -82,13 +84,16 @@ export function MessageForm({ place, label, asks, held, children }: MessageFormP
   const question = place.purpose === Purpose.Write ? shownQuestion(draft, asks) : null;
   const resending = place.purpose === Purpose.Resend;
   const left = charactersLeft(text);
-  const canSend = held === null && session !== null && !sending && text.trim() !== "" && left >= 0;
+  // The same press again is answered by the hub also when the session or the entry has gone.
+  const heldNow = mayBeStored(draft) ? null : held;
+  const canSend = heldNow === null && session !== null && !sending && text.trim() !== "" && left >= 0;
   const send = (): void => {
     if (!canSend) return;
     change(place, { sending: true, outcome: null });
     const replaces = place.purpose === Purpose.Resend ? place.id : null;
     void sendMessage({ session, text, question, key, replaces }).then((came) => {
-      change(place, came.kind === "sent" ? { text: "", sending: false, outcome: came } : { sending: false, outcome: came });
+      const changes = came.kind === "sent" ? { text: "" } : came.kind === "unknown" ? { unanswered: key } : {};
+      change(place, { ...changes, sending: false, outcome: came });
     });
   };
   const submit = (event: SyntheticEvent): void => {
@@ -103,7 +108,7 @@ export function MessageForm({ place, label, asks, held, children }: MessageFormP
   if (resending && outcome?.kind === "sent") {
     return (
       <div className="flex flex-col items-start gap-2">
-        <Outcome outcome={outcome} />
+        <Outcome draft={draft} />
         <Button
           onClick={() => {
             close(place);
@@ -142,9 +147,9 @@ export function MessageForm({ place, label, asks, held, children }: MessageFormP
         />
       </label>
       {children}
-      {held === null ? null : (
+      {heldNow === null ? null : (
         <p role="status" className="text-warn-text m-0">
-          {held}
+          {heldNow}
         </p>
       )}
       <div className="flex flex-wrap items-baseline gap-3">
@@ -163,7 +168,7 @@ export function MessageForm({ place, label, asks, held, children }: MessageFormP
         <Left left={left} />
         {sending ? <span className="text-muted text-sm">Sending…</span> : null}
       </div>
-      <Outcome outcome={outcome} />
+      <Outcome draft={draft} />
     </form>
   );
 }

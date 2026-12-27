@@ -5,8 +5,10 @@ writes. It is the one list: the reads are ``list`` for the subjects of
 ``_PAGE_SUBJECTS``, ``session`` (382 D2), ``needs_you`` and ``activity``; the writes are
 ``answer``, ``dismiss``, ``mark_read``, ``write_to_session`` and ``cancel_message``. The
 last two are the page's alone (386 D1): no command, tool or machine call has them, so
-no agent can write as the user. ``list dependencies``, every step and every
-admin call is refused as ``not_served`` before the store is read for it.
+no agent is offered a way to write as the user. This is no guard against a program that
+runs ``amoeba view`` and signs in with its link: the calls it makes then are the user's.
+``list dependencies``, every step and every admin call is refused as ``not_served``
+before the store is read for it.
 
 ``answer`` and ``dismiss`` name the pause they are for, and are taken only for a
 question that waits on the PM or whose last answer was refused: what the page's list

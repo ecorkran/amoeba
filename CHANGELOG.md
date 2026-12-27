@@ -22,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - "What Amoeba knows" on the page: every program with its members, what each depends on, and its checkouts on every machine, with the rules files Amoeba reads there, the branch and commit, and when the machine reported them. The standing answers and the machines stand below.
 - A member with no checkout, a rules file that cannot be found and a machine that is behind are each marked, with the reason.
 - `amoeba list rules`: the same rules files in a terminal. Each machine reports them beside its runs, by name, size and date, never their text.
-- Write to one agent from its session's page and read its answer there. Only that session is told and has the message in its `inbox`, and it answers with `reply`, action `answer`. The words are on record with a `said` number and the source `page`. No command, tool or agent can write to a session this way.
+- Write to one agent from its session's page and read its answer there. Only that session is told and has the message in its `inbox`, and it answers with `reply`, action `answer`. The words are on record with a `said` number and the source `page`. No command and no tool writes to a session this way.
 - A message whose session ended before it answered is under "Needs you", with its text, until you send it to another session of that repo or drop it. Nothing is sent again by itself. An open message can be cancelled, and expires after `request_open_ttl_hours`.
 - `amoeba activity --kind message` lists these messages too, with how each ended, and `amoeba session` prints them.
 

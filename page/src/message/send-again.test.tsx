@@ -239,6 +239,22 @@ test("the entry goes while he types: the box keeps its text and focus among the 
   expect(screen.queryByRole("textbox")).toBeNull();
 });
 
+test("the reply is lost and the entry goes: the same press can still be made, and says that it was sent", async () => {
+  const hub = await openNeedsYou({ writeToSession: { kind: "drop" } });
+  await press("Send it again…");
+  await pick();
+  await press("Send");
+  hub.needsYou = NOTHING;
+  await nextRead();
+  expect(screen.getByRole("alert")).toHaveTextContent("press Send again");
+  expect(screen.queryByText(/^This message no longer waits/)).toBeNull();
+  hub.writeToSession = done(sentBody({ id: "user:414", said: 414 }));
+  await press("Send");
+  expect(screen.getByRole("status")).toHaveTextContent("Sent, as said 414.");
+  const [first, second] = documentsOf(hub, WRITE);
+  expect(second).toEqual(first);
+});
+
 test("the form is closed with nothing sent, and the sessions are read only while it is open", async () => {
   const hub = await openNeedsYou();
   await press("Send it again…");

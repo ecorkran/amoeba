@@ -200,8 +200,9 @@ ends, and its answer shows under the message. The page says before you send when
 session cannot be told, so that it reads the message only when it next looks. Cancel a
 message while it is open. One that is not answered ends after `request_open_ttl_hours`, or
 when its session ends: then it is under "Needs you", and nothing sends it again but you.
-A session that is behind has no box. No command and no agent can write to a session this
-way.
+A session that is behind has no box. No command and no tool writes to a session this way.
+That is no guard against a program that runs `amoeba view` and signs in with its link: what
+it writes is recorded as your words.
 
 **The first time, the browser warns** that the connection is not private: the hub's
 certificate is its own, not one a browser trusts. Open the browser's certificate

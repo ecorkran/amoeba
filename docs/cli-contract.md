@@ -2123,7 +2123,9 @@ answer from the page is recorded with `via` `page`. No result is kept for a repe
 **The two calls only the page has (slice 386).** `write_to_session` sends what the user
 typed to one session, and `cancel_message` ends such a message. They have no command and
 no MCP tool, and `/call/` refuses both as `not_served`: any agent with a shell could run
-a command, and its text would be recorded as the user's words. `inbox` and `reply` are
+a command, and its text would be recorded as the user's words. This is no guard against a
+program that runs `amoeba view` and signs in with its link: what it writes is recorded as
+the user's words too. `inbox` and `reply` are
 the session's side (above, "The user's messages").
 
 `write_to_session` takes:

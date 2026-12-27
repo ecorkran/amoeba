@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test } from "vitest";
 
 import { CALL_PATH_PREFIX, MESSAGE_MAX_CHARS, READ_INTERVAL_MS, REQUEST_TIMEOUT_MS } from "../data/constants";
-import { done } from "../testing/fake-hub";
+import { done, refused } from "../testing/fake-hub";
 import { elapse, follow, open, resetPage, settle, signedInHub, startClock } from "../testing/open-page";
 import { countOf, documentsOf, type PageHub } from "../testing/page-hub";
 import {
@@ -220,6 +220,40 @@ test("the reply is lost and the text changed first: another key", async () => {
   expect(screen.getByRole("alert")).toHaveTextContent("It may have been sent.");
   await press("Send");
   expect(new Set(sentKeys(hub)).size).toBe(2);
+});
+
+test.each([
+  ["ends", endedViewBody()],
+  ["falls behind", sessionViewBody({ writing: "behind" })],
+])("the reply is lost and the session %s: the same press can still be made, and no other", async (_, view) => {
+  const hub = await openSession({ writeToSession: { kind: "drop" } });
+  type("Hold it.");
+  await press("Send");
+  hub.session = done(view);
+  await nextRead();
+  expect(screen.getByRole("alert")).toHaveTextContent("press Send again");
+  expect(screen.queryByText(/until you discard it|Upgrade that machine/)).toBeNull();
+  expect(sendButton()).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Discard the text" })).toBeEnabled();
+  hub.writeToSession = refused("busy", "the store is busy", 503);
+  await press("Send");
+  expect(sendButton()).toBeEnabled();
+  type("Hold it until Friday.");
+  expect(sendButton()).toBeDisabled();
+  expect(new Set(sentKeys(hub)).size).toBe(1);
+});
+
+test("the reply is lost, the session ends and the text is changed: the box no longer says to press Send", async () => {
+  const hub = await openSession({ writeToSession: { kind: "drop" } });
+  type("Hold it.");
+  await press("Send");
+  hub.session = done(endedViewBody());
+  await nextRead();
+  type("Hold it until Friday.");
+  expect(screen.getByRole("alert")).toHaveTextContent("It may have been sent.");
+  expect(screen.getByRole("alert")).not.toHaveTextContent("press Send again");
+  expect(screen.getByText(/^This session has ended, so this cannot be sent to it\./)).toBeVisible();
+  expect(sendButton()).toBeDisabled();
 });
 
 test("a rejection shows, and the text stays", async () => {
