@@ -159,18 +159,20 @@ Code facts checked on 20261220 against `main` and the 380 to 383 task files. Sou
 
 ## 4. The filters (D3; effort 3)
 
-- [ ] **4.1 `ActivityFilter`** (`store/activity.py`): `kind`, `program`, `member` (an id), `machine` (a name), each or none. `read_activity` takes it. A source the kind or the machine rules out is skipped and never stops the read. The clauses are constants on each `Source`, applied after the bound
-  - [ ] Member: D3's table. A note matches each member with a `sent` delivery of it. A standing answer matches by reach: `all`; the member's own; a program the member has a membership in, withdrawn ones too (`SELECT_STANDING_REACHING` reads active ones only, so it is not reused)
-  - [ ] Program: a membership of one of the line's members, a note's delivered members included, or the note's own program. A standing answer: `all`, that program's, or a member's who is in it
-  - [ ] Machine: `wake` by the machine's id, `report` and `said` by the stored name. Every other source is skipped
-- [ ] **4.2 `machine_is_known(transaction, name)`** (`store/activity.py`): a row in `machines`, then a kept word, then a kept report. The last has no index on the machine and is read only for a name the first two do not know; its table is bounded by `prune_after_days`
-- [ ] **4.3 Tests** (`tests/store/test_activity_filters.py`)
-  - [ ] Each filter and each pair, over `seed_every_event` and random rows, gives what `plain_filter` gives, read page by page (Success Criterion). 3.5's plan test runs with each filter too
-  - [ ] A filter whose only match is behind more than `scan_limit` rows of its source: no line and a `next`, and following it reaches the match (Test Case)
-  - [ ] The members and programs Test Cases, one test each: a member in two programs, once under each; a request between two programs; a program note by a member it was delivered to, and by one that joined later; standing answers for all, for a program, for a member that joined after, and for a removed member's programs; a removed member's kept lines by id
-  - [ ] The machine Test Cases: a kind with no machine gives an empty list; a removed machine's reports and words by its name, its wakes listed with none; one project id on two machines
-  - [ ] Words typed in a directory of no member, and in a removed member's checkout: listed with no member and under no program (Test Cases)
-  - [ ] Success: checks pass
+- [x] **4.1 `ActivityFilter`** (`store/activity.py`): `kind`, `program`, `member` (an id), `machine` (a name), each or none. `read_activity` takes it. A source the kind or the machine rules out is skipped and never stops the read. The clauses are constants on each `Source`, applied after the bound
+  - [x] Member: D3's table. A note matches each member with a `sent` delivery of it. A standing answer matches by reach: `all`; the member's own; a program the member has a membership in, withdrawn ones too (`SELECT_STANDING_REACHING` reads active ones only, so it is not reused)
+  - [x] Program: a membership of one of the line's members, a note's delivered members included, or the note's own program. A standing answer: `all`, that program's, or a member's who is in it
+  - [x] Machine: `wake` by the machine's id, `report` and `said` by the stored name. Every other source is skipped
+  - Decided: the clauses are in `store/sql_activity_filters.py`, so `sql_activity_sources.py` stays under 300 lines.
+- [x] **4.2 `machine_is_known(transaction, name)`** (`store/activity.py`): a row in `machines`, then a kept word, then a kept report. The last has no index on the machine and is read only for a name the first two do not know; its table is bounded by `prune_after_days`
+- [x] **4.3 Tests** (`tests/store/test_activity_filters.py`)
+  - [x] Each filter and each pair, over `seed_every_event` and random rows, gives what `plain_filter` gives, read page by page (Success Criterion). 3.5's plan test runs with each filter too
+  - [x] A filter whose only match is behind more than `scan_limit` rows of its source: no line and a `next`, and following it reaches the match (Test Case)
+  - [x] The members and programs Test Cases, one test each: a member in two programs, once under each; a request between two programs; a program note by a member it was delivered to, and by one that joined later; standing answers for all, for a program, for a member that joined after, and for a removed member's programs; a removed member's kept lines by id
+  - [x] The machine Test Cases: a kind with no machine gives an empty list; a removed machine's reports and words by its name, its wakes listed with none; one project id on two machines
+  - [x] Words typed in a directory of no member, and in a removed member's checkout: listed with no member and under no program (Test Cases)
+  - [x] Success: checks pass
+  - Decided: the tests are in two files: `test_activity_filters.py` (against the plain check, the scan limit, known machines) and `test_activity_belonging.py` (members, programs, machines and words).
 
 **Commit**: `feat: filter the activity by program, member, machine and kind`
 

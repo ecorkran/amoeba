@@ -9,6 +9,15 @@ from typing import Final
 
 from amoeba.answering.values import AnsweredBy
 from amoeba.store.sql_activity import Source
+from amoeba.store.sql_activity_filters import (
+    NOTE_MEMBER,
+    NOTE_PROGRAM,
+    STANDING_MEMBER,
+    STANDING_PROGRAM,
+    WAKE_MACHINE,
+    in_program,
+    is_one_of,
+)
 from amoeba.store.sql_messages import TERMINAL
 from amoeba.store.vocabulary import ActivityEvent, MessageKind, QuestionState
 
@@ -89,6 +98,8 @@ SOURCES: Final[tuple[Source, ...]] = (
         index="messages_sent",
         time="r.created_at",
         keys=("r.message_id",),
+        member_clause=is_one_of("r.from_member", "r.to_member"),
+        program_clause=in_program("r.from_member", "r.to_member"),
         columns=_columns(
             member="r.from_member",
             to_member="r.to_member",
@@ -103,6 +114,8 @@ SOURCES: Final[tuple[Source, ...]] = (
         index="messages_ended",
         time="r.state_changed_at",
         keys=("r.message_id",),
+        member_clause=is_one_of("r.from_member", "r.to_member"),
+        program_clause=in_program("r.from_member", "r.to_member"),
         columns=_columns(
             member="r.from_member",
             to_member="r.to_member",
@@ -119,6 +132,8 @@ SOURCES: Final[tuple[Source, ...]] = (
         index="messages_sent",
         time="r.created_at",
         keys=("r.message_id",),
+        member_clause=NOTE_MEMBER,
+        program_clause=NOTE_PROGRAM,
         columns=_columns(
             member="r.from_member",
             to_member="r.to_member",
@@ -134,6 +149,8 @@ SOURCES: Final[tuple[Source, ...]] = (
         index="questions_asked",
         time="r.claimed_at",
         keys=("r.run_id", "r.paused_at"),
+        member_clause=is_one_of("r.member_id"),
+        program_clause=in_program("r.member_id"),
         columns=_columns(member="r.member_id", text=_start_of("r.question")),
         facts="r.state, r.waiting_reason",
         condition=f"NOT {_AMOEBA_ANSWERED}",
@@ -144,6 +161,8 @@ SOURCES: Final[tuple[Source, ...]] = (
         index="questions_closed",
         time="r.closed_at",
         keys=("r.run_id", "r.paused_at"),
+        member_clause=is_one_of("r.member_id"),
+        program_clause=in_program("r.member_id"),
         columns=_columns(
             member="r.member_id",
             text=_start_of("r.closed_detail"),
@@ -158,6 +177,8 @@ SOURCES: Final[tuple[Source, ...]] = (
         index="answers_recorded",
         time="r.recorded_at",
         keys=("r.seq",),
+        member_clause=is_one_of("asked.member_id"),
+        program_clause=in_program("asked.member_id"),
         columns=_ANSWER_COLUMNS,
         facts=_ANSWER_FACTS,
         condition=f"r.answered_by = '{AnsweredBy.ANSWERER.value}'",
@@ -169,6 +190,8 @@ SOURCES: Final[tuple[Source, ...]] = (
         index="answers_recorded",
         time="r.recorded_at",
         keys=("r.seq",),
+        member_clause=is_one_of("asked.member_id"),
+        program_clause=in_program("asked.member_id"),
         columns=_ANSWER_COLUMNS,
         facts=_ANSWER_FACTS,
         condition=f"r.answered_by = '{AnsweredBy.PM.value}'",
@@ -180,6 +203,8 @@ SOURCES: Final[tuple[Source, ...]] = (
         index="standing_answers_given",
         time="r.given_at",
         keys=("r.id",),
+        member_clause=STANDING_MEMBER,
+        program_clause=STANDING_PROGRAM,
         columns=_columns(
             to_member="r.member_id", program="r.program_id", text=_start_of("r.text")
         ),
@@ -191,6 +216,8 @@ SOURCES: Final[tuple[Source, ...]] = (
         index="releases_reported",
         time="r.reported_at",
         keys=("r.seq",),
+        member_clause=is_one_of("r.member_id"),
+        program_clause=in_program("r.member_id"),
         columns=_RELEASE_COLUMNS,
         facts="r.version",
     ),
@@ -200,6 +227,8 @@ SOURCES: Final[tuple[Source, ...]] = (
         index="releases_versioned",
         time="r.versioned_at",
         keys=("r.seq",),
+        member_clause=is_one_of("r.member_id"),
+        program_clause=in_program("r.member_id"),
         columns=_RELEASE_COLUMNS,
         facts="r.version",
         # One reported with its version, or corrected, is one line at one time.
@@ -211,6 +240,9 @@ SOURCES: Final[tuple[Source, ...]] = (
         index="wakes_started_order",
         time="r.started_at",
         keys=("r.wake_id",),
+        member_clause=is_one_of("r.member_id"),
+        program_clause=in_program("r.member_id"),
+        machine_clause=WAKE_MACHINE,
         columns=_columns(member="r.member_id", machine="place.name"),
         facts="r.outcome, r.deadline_at, r.exit_code, r.detail",
         joins="LEFT JOIN machines AS place ON place.machine_id = r.machine_id",
@@ -221,6 +253,9 @@ SOURCES: Final[tuple[Source, ...]] = (
         index="session_reports_reported",
         time="r.reported_at",
         keys=("r.report_id",),
+        member_clause=is_one_of("r.member_id"),
+        program_clause=in_program("r.member_id"),
+        machine_clause=is_one_of("r.machine"),
         columns=_columns(
             member="r.member_id",
             machine="r.machine",
@@ -235,6 +270,9 @@ SOURCES: Final[tuple[Source, ...]] = (
         index="said_records_written",
         time="r.written_at",
         keys=("r.id",),
+        member_clause=is_one_of("home.member_id"),
+        program_clause=in_program("home.member_id"),
+        machine_clause=is_one_of("r.machine"),
         columns=_columns(
             member="home.member_id",
             machine="r.machine",

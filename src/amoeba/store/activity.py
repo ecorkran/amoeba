@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
 from typing import Final
 
 from amoeba.store.activity_lines import (
@@ -27,6 +28,7 @@ from amoeba.store.row_values import encode_timestamp
 from amoeba.store.sql_activity import (
     AFTER_EVERY_TIME,
     BEFORE_EVERY_TIME,
+    SELECT_MACHINE_IS_KNOWN,
     PositionForm,
     Source,
     bound_statement,
@@ -34,6 +36,7 @@ from amoeba.store.sql_activity import (
 )
 from amoeba.store.sql_activity_sources import SOURCES
 from amoeba.store.store import Transaction
+from amoeba.store.vocabulary import KIND_OF_EVENT, ActivityKind
 
 #: How many rows of one source a read looks at, whatever they turn out to be (D2).
 ACTIVITY_SCAN_LIMIT: Final = 5000
@@ -49,6 +52,41 @@ class ActivityPage:
 
 
 @dataclass(frozen=True)
+class ActivityFilter:
+    """What a page is narrowed to (D3); a line must match every one that is given."""
+
+    kind: ActivityKind | None = None
+    program: str | None = None
+    #: A member's id.
+    member: str | None = None
+    #: A machine's name.
+    machine: str | None = None
+
+    def rules_out(self, source: Source) -> bool:
+        """Whether none of the source's rows can match, so it is not read at all."""
+        if self.kind is not None and KIND_OF_EVENT[source.event] is not self.kind:
+            return True
+        return self.machine is not None and source.machine_clause is None
+
+    def clauses(self, source: Source) -> list[tuple[str, str]]:
+        """Each given filter's clause for the source, with the value it takes."""
+        pairs = (
+            (source.member_clause, self.member),
+            (source.program_clause, self.program),
+            (source.machine_clause, self.machine),
+        )
+        return [
+            (clause, value)
+            for clause, value in pairs
+            if clause is not None and value is not None
+        ]
+
+
+#: Every line.
+NO_FILTER: Final = ActivityFilter()
+
+
+@dataclass(frozen=True)
 class _Start:
     """A position as one source's statements take it."""
 
@@ -60,6 +98,7 @@ def read_activity(
     transaction: Transaction,
     *,
     now: datetime,
+    narrowed: ActivityFilter = NO_FILTER,
     before: ActivityPosition | None,
     page_size: int,
     scan_limit: int,
@@ -67,17 +106,29 @@ def read_activity(
     """The page of lines that starts right after ``before``, or at the newest.
 
     It can hold fewer than ``page_size`` lines, or none, and still have a ``next``: a
-    source came to its scan limit, and what is older is on a later page.
+    source came to its scan limit, and what is older is on a later page. A filter does
+    not raise the limit: rows are counted before it is applied.
     """
-    starts = [(source, _start(source, before)) for source in SOURCES]
+    starts = [
+        (source, _start(source, before))
+        for source in SOURCES
+        if not narrowed.rules_out(source)
+    ]
     floor = _floor(
         [_scan_end(transaction, source, start, scan_limit) for source, start in starts]
     )
-    oldest = BEFORE_EVERY_TIME if floor is None else floor.at
+    read = partial(
+        _lines,
+        transaction,
+        narrowed=narrowed,
+        now=now,
+        oldest=BEFORE_EVERY_TIME if floor is None else floor.at,
+        limit=page_size + 1,
+    )
     lines = [
         line
         for source, start in starts
-        for line in _lines(transaction, source, start, now, oldest, page_size + 1)
+        for line in read(source, start)
         if floor is None or line.position.sort_key >= floor.sort_key
     ]
     lines.sort(key=lambda line: line.position.sort_key, reverse=True)
@@ -125,13 +176,27 @@ def _lines(
     transaction: Transaction,
     source: Source,
     start: _Start,
+    *,
+    narrowed: ActivityFilter,
     now: datetime,
     oldest: str,
     limit: int,
 ) -> list[ActivityLine]:
     condition = (encode_timestamp(now),) if source.condition_takes_now else ()
+    filters = narrowed.clauses(source)
+    # A clause takes its one value at each of its marks.
+    values = [value for clause, value in filters for _ in range(clause.count("?"))]
     rows = transaction.execute(
-        rows_statement(source, start.form),
-        (*start.parameters, oldest, *condition, limit),
+        rows_statement(source, start.form, [clause for clause, _ in filters]),
+        (*start.parameters, oldest, *condition, *values, limit),
     ).fetchall()
     return [line_from_row(source, row) for row in rows]
+
+
+def machine_is_known(transaction: Transaction, name: str) -> bool:
+    """Whether a machine is registered as ``name``, or something kept names it."""
+    for statement in SELECT_MACHINE_IS_KNOWN:
+        row = transaction.execute(statement, (name,)).fetchone()
+        if row is not None and row[0] == 1:
+            return True
+    return False

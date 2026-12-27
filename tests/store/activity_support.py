@@ -10,9 +10,16 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
 from typing import Final
 
-from amoeba.store.activity import ACTIVITY_SCAN_LIMIT, ActivityPage, read_activity
+from amoeba.store.activity import (
+    ACTIVITY_SCAN_LIMIT,
+    NO_FILTER,
+    ActivityFilter,
+    ActivityPage,
+    read_activity,
+)
 from amoeba.store.activity_lines import ActivityLine
 from amoeba.store.activity_position import ActivityKey, ActivityPosition
 from amoeba.store.answers import record_resume
@@ -226,6 +233,7 @@ def read_page(
     store: Store,
     before: ActivityPosition | None = None,
     *,
+    narrowed: ActivityFilter = NO_FILTER,
     page_size: int = 50,
     scan_limit: int = ACTIVITY_SCAN_LIMIT,
 ) -> ActivityPage:
@@ -233,6 +241,7 @@ def read_page(
         return read_activity(
             transaction,
             now=READ_AT,
+            narrowed=narrowed,
             before=before,
             page_size=page_size,
             scan_limit=scan_limit,
@@ -242,17 +251,19 @@ def read_page(
 def read_to_the_end(
     store: Store,
     *,
+    narrowed: ActivityFilter = NO_FILTER,
     page_size: int = 50,
     scan_limit: int = ACTIVITY_SCAN_LIMIT,
     between: Callable[[], object] = lambda: None,
 ) -> list[ActivityPage]:
     """Every page, with ``between`` called before each one but the first."""
-    pages = [read_page(store, page_size=page_size, scan_limit=scan_limit)]
+    read = partial(
+        read_page, store, narrowed=narrowed, page_size=page_size, scan_limit=scan_limit
+    )
+    pages = [read()]
     while (before := pages[-1].next) is not None:
         between()
-        pages.append(
-            read_page(store, before, page_size=page_size, scan_limit=scan_limit)
-        )
+        pages.append(read(before))
     return pages
 
 

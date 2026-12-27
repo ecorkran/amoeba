@@ -11,6 +11,7 @@ follows them and differs by kind. The sources are in ``sql_activity_sources``.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import Enum
 from typing import Final
@@ -42,6 +43,11 @@ class Source:
     index: str
     time: str
     keys: tuple[str, ...]
+    #: Whether one of the line's members is the ``?`` (D3). Each ``?`` of a filter's
+    #: clause takes the one value the filter has.
+    member_clause: str
+    #: Whether the line belongs to the program ``?``.
+    program_clause: str
     #: Who, where and the texts, in ``_COLUMNS``' order.
     columns: str
     #: What ``state`` and ``detail`` are worked out from.
@@ -51,6 +57,8 @@ class Source:
     #: Which of the rows are the event (D1).
     condition: str = "TRUE"
     joins: str = ""
+    #: Whether the line is of the machine named ``?``; ``None`` when it is of none.
+    machine_clause: str | None = None
     #: Whether ``condition`` ends with a ``?`` for the time of the read.
     condition_takes_now: bool = False
 
@@ -96,15 +104,34 @@ def bound_statement(source: Source, form: PositionForm) -> str:
     )
 
 
-def rows_statement(source: Source, form: PositionForm) -> str:
-    """The event's rows from the position, in the list's order.
+def rows_statement(
+    source: Source, form: PositionForm, filters: Sequence[str] = ()
+) -> str:
+    """The event's rows from the position that every filter's clause keeps, in the
+    list's order.
 
     Parameters: the position's, the oldest time looked at, the time of the read for a
-    source whose condition takes it, how many rows at most.
+    source whose condition takes it, the filters', how many rows at most.
     """
+    conditions = " AND ".join(
+        (_from_position(source, form), source.condition, *filters)
+    )
     return (
         f"SELECT {', '.join((source.time, *source.keys))}, {source.columns}, "
         f"{source.facts} FROM {source.rows} {source.joins} "
-        f"WHERE {_from_position(source, form)} AND {source.condition} "
+        f"WHERE {conditions} "
         f"ORDER BY {source.order} LIMIT ?"
     )
+
+
+#: Whether anything Amoeba keeps names a machine, asked in this order: a registered
+#: one, recorded words, a session's report. Only the last reads its whole table, whose
+#: rows end by age. Parameter of each: the name.
+SELECT_MACHINE_IS_KNOWN: Final[tuple[str, ...]] = tuple(
+    f"SELECT EXISTS (SELECT 1 FROM {table} WHERE {column} = ?)"
+    for table, column in (
+        ("machines", "name"),
+        ("said_records", "machine"),
+        ("session_reports", "machine"),
+    )
+)

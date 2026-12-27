@@ -29,11 +29,24 @@ def connection() -> Iterator[sqlite3.Connection]:
     opened.close()
 
 
+#: What may follow the search: a join or a subquery that searches too.
+ALLOWED_STEPS = ("SEARCH ", "CORRELATED SCALAR SUBQUERY", "SCALAR SUBQUERY")
+
+
+def _filters(source: Source) -> list[list[str]]:
+    """No filter, each one the source takes, and all of them together."""
+    clauses = [source.member_clause, source.program_clause]
+    if source.machine_clause is not None:
+        clauses.append(source.machine_clause)
+    return [[], *([clause] for clause in clauses), clauses]
+
+
 def _statements(source: Source) -> list[str]:
-    return [
-        statement(source, form)
+    bounds = [bound_statement(source, form) for form in PositionForm]
+    return bounds + [
+        rows_statement(source, form, filters)
         for form in PositionForm
-        for statement in (bound_statement, rows_statement)
+        for filters in _filters(source)
     ]
 
 
@@ -55,7 +68,7 @@ def test_a_source_searches_its_index(
         # Bounded at both ends: from the position down to the oldest time looked at.
         assert f"({source.time.removeprefix('r.')}>? AND " in first
         for step in others:
-            assert step.startswith(("SEARCH ", "CORRELATED SCALAR SUBQUERY")), step
+            assert step.startswith(ALLOWED_STEPS), step
             assert "AUTOMATIC" not in step
 
 
