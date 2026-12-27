@@ -15,8 +15,8 @@ projectState: Slices 260 to 271 merged to main. Slices 380 (browser door), 381 (
   version is 9, and `PAGE_CALLS` with its writes, `session_reports` with `conversation_id`,
   `Door.PAGE` and `page/` with its address list exist.
 dateCreated: 20261220
-dateUpdated: 20261221
-status: not_started
+dateUpdated: 20261226
+status: in_progress
 turns: 45
 promptTokens: 3794566
 cachedTokens: 3441265
@@ -73,8 +73,8 @@ Code facts checked on 20261220 against `main` and the 380 to 383 task files. Sou
 
 ## 1. Migration `023` (Database / Storage Schema; effort 2)
 
-- [ ] **1.1 `tests/store/schema_22.py`**, modeled on 383's `schema_21.py`: stop at 22 with the same helper, then insert by plain SQL what `schema_21.py` inserts plus one row in each table `023` indexes that it leaves empty
-  - [ ] Success: a short test asserts the stamp is 22 and `PRAGMA foreign_key_check` is empty
+- [x] **1.1 `tests/store/schema_22.py`**, modeled on 383's `schema_21.py`: stop at 22 with the same helper, then insert by plain SQL what `schema_21.py` inserts plus one row in each table `023` indexes that it leaves empty
+  - [x] Success: a short test asserts the stamp is 22 and `PRAGMA foreign_key_check` is empty
 
 **Commit**: `test: add the schema-22 fixture`
 

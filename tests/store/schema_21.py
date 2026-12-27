@@ -50,18 +50,23 @@ def build_schema_21_store(path: Path) -> None:
         connection.execute("PRAGMA foreign_keys=ON")
         migrate_to_twenty_one(connection)
         connection.execute("BEGIN")
-        insert_schema_20_rows(connection)
-        connection.execute(
-            "INSERT INTO questions (run_id, paused_at, member_id, question, checkout, "
-            "state, claimed_at, updated_at, owner_id, machine_id) VALUES "
-            f"(?, ?, ?, 'Which color?', '/work/data', 'answered', ?, ?, {OWNER}, "
-            "(SELECT machine_id FROM machines WHERE name = ?))",
-            (RUN_ID, STAMP, MEMBER, STAMP, STAMP, MACHINE_NAME),
-        )
-        for answered_by, via in (*KEPT_ANSWERS, ("pm", "cli")):
-            insert_answer(connection, answered_by=answered_by, via=via)
-        connection.execute("DELETE FROM answers WHERE seq = ?", (DELETED_SEQ,))
+        insert_schema_21_rows(connection)
         connection.execute("COMMIT")
+
+
+def insert_schema_21_rows(connection: sqlite3.Connection) -> None:
+    """The rows described above, for a store at schema 21 or later."""
+    insert_schema_20_rows(connection)
+    connection.execute(
+        "INSERT INTO questions (run_id, paused_at, member_id, question, checkout, "
+        "state, claimed_at, updated_at, owner_id, machine_id) VALUES "
+        f"(?, ?, ?, 'Which color?', '/work/data', 'answered', ?, ?, {OWNER}, "
+        "(SELECT machine_id FROM machines WHERE name = ?))",
+        (RUN_ID, STAMP, MEMBER, STAMP, STAMP, MACHINE_NAME),
+    )
+    for answered_by, via in (*KEPT_ANSWERS, ("pm", "cli")):
+        insert_answer(connection, answered_by=answered_by, via=via)
+    connection.execute("DELETE FROM answers WHERE seq = ?", (DELETED_SEQ,))
 
 
 def insert_answer(
