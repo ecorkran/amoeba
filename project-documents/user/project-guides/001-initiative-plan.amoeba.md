@@ -4,7 +4,7 @@ layer: project
 project: amoeba
 source: user/project-guides/000-concept.amoeba.md
 dateCreated: 20260620
-dateUpdated: 20261224
+dateUpdated: 20261227
 status: in_progress
 ---
 
@@ -34,11 +34,11 @@ Why the stand-in was not built first: its first piece, the turn-end hook, ran fo
 Each step runs and is useful before the next one exists, and the order is set by the one measure:
 
 1. The hub, so agents on every machine reach one Amoeba with one record of the PM's decisions (260). Built.
-2. The hub view, so the PM sees everything Amoeba knows in one place and can reach any agent (380). Next.
+2. The hub view, so the PM sees everything Amoeba knows in one place and can reach any agent (380). Built.
 3. The stand-in (320), so fewer questions reach him. Its first piece, the turn-end hook, was built 20261121 and stays in use.
 4. The agent host, long-running agents on any provider (400).
 
-Initiatives 100 to 260 are built. They are not redone. Each new initiative says what it keeps, changes and deletes from them.
+Initiatives 100 to 260, and 380, are built. They are not redone. Each new initiative says what it keeps, changes and deletes from them.
 
 ## Initiatives
 
@@ -50,7 +50,7 @@ Initiatives 100 to 260 are built. They are not redone. Each new initiative says 
 6. [ ] **(200) Multi-Agent Chat** — Retired 20261106. Agent-to-agent messages came back as 240, and the shared chat as part of 400. Status: deprecated
 7. [x] **(220) Program Tool** — Built, slices 220 to 230: one set of operations over MCP and a CLI, answering on runs Amoeba did not launch, the program record, the decision record, and standing answers. Closed 20261120. Slices 231 (work, then resume) and 232 (dreaming) are dropped; 320 covers both. Dependencies: [100, 120, 140]. Status: complete
 8. [x] **(240) Agent Messaging** — Built: durable requests and notes between repos, push and presence, hold and release, waking, release notes. Kept. Dependencies: [220]. Status: complete
-9. [ ] **(320) The Stand-In** — The agent that takes everything another agent would hand to the PM. Only the turn-end hook is built, and it has no architecture yet. The parts it needs (a loop, a timer, a runner, memory) are built in Amoeba as modules that can be lifted out. Scope:
+9. [ ] **(320) The Stand-In** — The agent that takes everything another agent would hand to the PM. **Next (PM, 20261227).** Architecture: `320-arch.stand-in.md`, which governs where it differs from the scope below. Only the turn-end hook is built. The parts it needs (a loop, a timer, a runner, memory) are built in Amoeba as modules that can be lifted out. Scope:
     - **Entry points:** the end of each turn in an interactive session (built 20261121: `amoeba stand-in`, a Claude Code `Stop` hook in the PM's user settings; since 0.2.5 it is shown the PM's last messages and settles only what blocks work he asked for), a paused pipeline run, a finished pipeline run, and a direct ask. An entry point that cannot reach Amoeba fails loudly.
     - **First-level chaos first.** Needless questions get answered so the agent keeps working. Leftovers get finished, or the agent is sent back to finish them.
     - **Real questions,** answered from the code, the plans, the history, the repo's rules, other repos in the program and the PM's earlier decisions. It matches by meaning and decides by default.
@@ -75,7 +75,7 @@ Initiatives 100 to 260 are built. They are not redone. Each new initiative says 
 11. [ ] **(300) Amoeba on the Kit** — Retired 20261121 by the PM. The parts it would have held (the runner, timers, the scheduler) are built where 320 and 400 need them. Status: deprecated
 12. [ ] **(340) Git Agent** — Retired 20261121. Status: deprecated
 13. [ ] **(360) Kit Extraction** — Retired 20261121. Status: deprecated
-14. [ ] **(380) Hub View** — Added 20261211 by the PM. **Next (PM, 20261215).** A web page served by the hub, where the PM sees everything Amoeba knows and can reach any agent. Today a person can list machines and little else: programs, sessions, messages between repos and Amoeba's own decisions are visible only one narrow command at a time, or only to agents. It works with today's sessions and waits on no new kind of agent. Scope:
+14. [x] **(380) Hub View** — Built, slices 380 to 386, released through 0.9.0. Added 20261211 by the PM. A web page served by the hub, where the PM sees everything Amoeba knows and can reach any agent. Before it a person could list machines and little else: programs, sessions, messages between repos and Amoeba's own decisions are visible only one narrow command at a time, or only to agents. It works with today's sessions and waits on no new kind of agent. Scope:
     - **Agents, grouped by program and then machine:** one card per running session with what it is doing and a status. The board sorts them by state, and "waiting on a person" is the main column.
     - **Needs you:** every session, run or question waiting on the PM is flagged in one place, on any provider.
     - **Activity:** one running list across everything: what agents did, answers Amoeba gave, requests and notes between repos, releases reported.
@@ -83,7 +83,7 @@ Initiatives 100 to 260 are built. They are not redone. Each new initiative says 
     - **A message box:** the PM writes to any one agent from its page and reads the reply there.
     - **What a session reports to the hub.** Today that is roughly that it is alive and in which repo. The view needs what it is doing and whether it waits on a person. This report is designed here, over MCP so no provider is assumed, and 400 uses the same one.
 
-    Ideas for the layout come from Claude Code Agent Monitor (dashboard cards, the board by state, the activity feed, the session page). None of its code is used: it reads Claude Code's own files. Out of scope: cost and token analytics, and reach beyond the LAN. Dependencies: [240, 260]. Status: in_progress
+    Ideas for the layout come from Claude Code Agent Monitor (dashboard cards, the board by state, the activity feed, the session page). None of its code is used: it reads Claude Code's own files. Out of scope: cost and token analytics, and reach beyond the LAN. Dependencies: [240, 260]. Status: complete
 15. [ ] **(400) Agent Host** — Added 20261211 by the PM. Long-running agents on any provider, started, given tasks, messaged and stopped through the hub. Squadron had the outline of this (`sq serve` with `spawn`, `task`, `message`, `shutdown`, `list`, `history`); it was frozen, never joined to Squadron's pipelines, and the PM removed it from Squadron on 20261211. Nothing else provides it: an agent feature that works inside one provider's tool is not a replacement. Scope:
     - **Starting and keeping an agent alive** on each provider the PM uses, and stopping it. Every agent has a stated end: finished, stopped by command, or expired.
     - **The coordinator:** one long-running agent on the hub that knows what is going on across programs and machines, and that the PM talks to. Its architecture says how it divides with 320, whose stand-in is one function of Amoeba's persistent agent.
@@ -109,9 +109,9 @@ Initiatives 100 to 260 are built. They are not redone. Each new initiative says 
 
 ## Sequencing
 
-`260` is built. **`380` is being built and is finished first, then `320`, then `400` (PM, 20261224).** `400` needs 380's session report.
+`260` and `380` are built. **`320` is next, then `400` (PM, 20261224).**
 
-`320` and `400` overlap at the persistent agent. `320`'s architecture, written first, settles the split.
+`320` and `400` overlap at the persistent agent. `320`'s architecture settles the split.
 
 Within each initiative: architecture, then the slice plan, then slices. 320's first slice, the turn-end hook, was built ahead of its architecture on 20261121, and its architecture starts from what that hook did in use, including its misses.
 
