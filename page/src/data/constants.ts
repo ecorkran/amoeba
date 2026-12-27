@@ -131,6 +131,14 @@ export const UserMessageState = {
 } as const;
 export type UserMessageState = (typeof UserMessageState)[keyof typeof UserMessageState];
 
+/** When a session sees what is written to it now (operations/session_models.py: Writing). */
+export const Writing = {
+  ToldAtOnce: "told_at_once",
+  WhenItChecks: "when_it_checks",
+  Behind: "behind",
+} as const;
+export type Writing = (typeof Writing)[keyof typeof Writing];
+
 /** What a machine will do at its next call (operations/needs_you_models.py: WaitingWorkKind). */
 export const WaitingWorkKind = {
   Answer: "answer",

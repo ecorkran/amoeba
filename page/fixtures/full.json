@@ -283,6 +283,9 @@
               }
             ],
             "words_more": false,
+            "messages": [],
+            "messages_more": false,
+            "writing": "told_at_once",
             "questions": [
               {
                 "run_id": "run-20261221-p6-382",
@@ -394,6 +397,9 @@
               }
             ],
             "words_more": false,
+            "messages": [],
+            "messages_more": false,
+            "writing": "when_it_checks",
             "questions": [
               {
                 "run_id": "run-20261221-p6-382",
@@ -490,6 +496,9 @@
             "reports_more": false,
             "words": [],
             "words_more": false,
+            "messages": [],
+            "messages_more": false,
+            "writing": "when_it_checks",
             "questions": [],
             "questions_more": false,
             "runs": [],
@@ -567,6 +576,9 @@
               }
             ],
             "words_more": true,
+            "messages": [],
+            "messages_more": false,
+            "writing": "told_at_once",
             "questions": [],
             "questions_more": false,
             "runs": [],
@@ -620,6 +632,9 @@
             "reports_more": false,
             "words": [],
             "words_more": false,
+            "messages": [],
+            "messages_more": false,
+            "writing": "told_at_once",
             "questions": [],
             "questions_more": false,
             "runs": [],
@@ -662,6 +677,9 @@
             "reports_more": false,
             "words": [],
             "words_more": false,
+            "messages": [],
+            "messages_more": false,
+            "writing": "behind",
             "questions": [],
             "questions_more": false,
             "runs": [],
@@ -722,6 +740,9 @@
               }
             ],
             "words_more": false,
+            "messages": [],
+            "messages_more": false,
+            "writing": null,
             "questions": [],
             "questions_more": false,
             "runs": [],
@@ -750,6 +771,9 @@
           "reports_more": false,
           "words": [],
           "words_more": false,
+          "messages": [],
+          "messages_more": false,
+          "writing": null,
           "questions": [],
           "questions_more": false,
           "runs": [],

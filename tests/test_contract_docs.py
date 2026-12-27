@@ -104,6 +104,7 @@ from amoeba.operations.session_models import (
     SessionRejection,
     SessionReportLine,
     SessionResult,
+    Writing,
 )
 from amoeba.operations.session_report_view import ReportView
 from amoeba.operations.set_up_models import RemoveRequest, SetUpProblemCode
@@ -439,6 +440,7 @@ def test_the_cli_contract_names_every_field_and_code_of_a_session() -> None:
         *SessionQuestion.model_fields,
         *SessionOutcome,
         *SessionRejection,
+        *Writing,
     ]
 
     missing = [name for name in names if f"`{name}`" not in section]

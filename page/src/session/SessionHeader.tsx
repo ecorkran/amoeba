@@ -50,8 +50,15 @@ export function EndedHeader({ view, hubNow }: { view: EndedSessionView; hubNow: 
       <MemberHeading>{ended.member_name ?? ended.member_id}</MemberHeading>
       <p className="m-0 font-medium">This session is not running.</p>
       <p className="text-muted m-0 text-sm wrap-anywhere">
-        {ended.machine} · last reported <Moment at={ended.last_reported_at} hubNow={hubNow} />,{" "}
-        <Age since={ended.last_reported_at} hubNow={hubNow} after="ago" />
+        {ended.machine} ·{" "}
+        {ended.last_reported_at === null ? (
+          "never reported"
+        ) : (
+          <>
+            last reported <Moment at={ended.last_reported_at} hubNow={hubNow} />,{" "}
+            <Age since={ended.last_reported_at} hubNow={hubNow} after="ago" />
+          </>
+        )}
       </p>
     </header>
   );

@@ -24,7 +24,11 @@ from amoeba.operations.needs_you_models import (
     NeedsYouOutcome,
     WaitingWorkKind,
 )
-from amoeba.operations.session_models import SessionOutcome, SessionRejection
+from amoeba.operations.session_models import (
+    SessionOutcome,
+    SessionRejection,
+    Writing,
+)
 from amoeba.store.vocabulary import (
     KIND_OF_EVENT,
     ActivityEvent,
@@ -78,6 +82,7 @@ def _page_enum(name: str) -> dict[str, str]:
         ActivityEvent,
         MarkReadOutcome,
         UserMessageState,
+        Writing,
     ],
 )
 def test_the_page_has_every_value_the_hub_sends(enum: type[StrEnum]) -> None:

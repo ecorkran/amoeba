@@ -14,6 +14,7 @@ from amoeba.operations.list_sessions import SessionRow
 from amoeba.operations.said_models import SaidRecordView
 from amoeba.operations.set_up_models import FrozenModel
 from amoeba.operations.status_machine_models import MachineRunLine
+from amoeba.operations.user_message_models import UserMessageView
 from amoeba.store.models import AnswerRecord, QuestionRecord, SessionReport
 from amoeba.store.vocabulary import (
     QuestionState,
@@ -51,7 +52,7 @@ class SessionRequest(FrozenModel):
 class SessionOutcome(StrEnum):
     #: ``list sessions`` gives it.
     SHOWN = "shown"
-    #: It does not, and reports of it are kept.
+    #: It does not, and reports of it, or messages the user wrote to it, are kept.
     ENDED = "ended"
     REJECTED = "rejected"
 
@@ -63,6 +64,17 @@ class SessionRejection(StrEnum):
     MALFORMED = "malformed"
 
 
+class Writing(StrEnum):
+    """When a running session sees a message the user writes to it now (386, D8)."""
+
+    #: Its client has confirmed push: at the end of its current turn.
+    TOLD_AT_ONCE = "told_at_once"
+    #: It has not: when its agent next calls ``inbox``.
+    WHEN_IT_CHECKS = "when_it_checks"
+    #: Never: it is on another door version, and the hub refuses its calls.
+    BEHIND = "behind"
+
+
 class EndedSession(FrozenModel):
     """What is still known of a session that is not running."""
 
@@ -71,7 +83,8 @@ class EndedSession(FrozenModel):
     #: A removed member's too; null when the store has no row of it.
     member_name: str | None
     machine: str
-    last_reported_at: datetime
+    #: Null for one that never reported, of which only messages are kept.
+    last_reported_at: datetime | None
 
 
 class SessionReportLine(FrozenModel):
@@ -142,6 +155,11 @@ class SessionResult(FrozenModel):
     #: The user's recorded words from the session's conversations.
     words: tuple[SaidRecordView, ...] = ()
     words_more: bool = False
+    #: What the user wrote to the session on Amoeba's page.
+    messages: tuple[UserMessageView, ...] = ()
+    messages_more: bool = False
+    #: Null unless ``shown``.
+    writing: Writing | None = None
     #: The checkout's, not the session's: those not yet answered or closed first.
     questions: tuple[SessionQuestion, ...] = ()
     questions_more: bool = False
@@ -151,7 +169,7 @@ class SessionResult(FrozenModel):
     runs_reported_at: datetime | None = None
     #: Why the stored report cannot be read; then ``runs`` is empty.
     runs_problem: str | None = None
-    #: Beside any report line, question or run.
+    #: Beside any report line, question or run, and any agent's text of a message.
     notice: str | None = None
-    #: Beside any of the user's words.
+    #: Beside any of the user's words and messages.
     said_notice: str | None = None

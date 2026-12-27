@@ -702,7 +702,8 @@ that lies.
 ## `amoeba session ID`
 
 One session's page (slice 382): what the session reported, the user's recorded words
-from it, and the questions and runs of its checkout. Also the MCP tool `session`, and
+from it, the messages the user wrote to it (slice 386), and the questions and runs of its
+checkout. Also the MCP tool `session`, and
 the browser page reads the same document. It only reads, and any joined machine may read
 any session.
 
@@ -712,7 +713,7 @@ characters while the session runs.
 | Outcome | When | Exit |
 |---|---|---|
 | `shown` | `list sessions` gives the session | 0 |
-| `ended` | it does not, and reports of that whole id are kept | 0 |
+| `ended` | it does not, and reports of that whole id, or messages to it, are kept | 0 |
 | `rejected`, `no_such_session` | neither | 1 |
 | `rejected`, `ambiguous_session` | the short form fits more than one running session | 1 |
 | `rejected`, `malformed` | `ID` is no session id, nor the start of one | 1 |
@@ -724,15 +725,17 @@ The result (`-j`) holds, with each list newest first:
 | `outcome`, `rejection`, `problems` | as above; `problems` has a line for each reason |
 | `hub_door_version` | the hub's door version, as in `list sessions` |
 | `session` | the row `list sessions` gives; null unless `shown` |
-| `ended` | for `ended`: `session_id`, `member_id`, `member_name` (a removed member's too; null when the store has no row of it), `machine` and `last_reported_at`; otherwise null |
+| `ended` | for `ended`: `session_id`, `member_id`, `member_name` (a removed member's too; null when the store has no row of it), `machine` and `last_reported_at`; otherwise null. One that never reported has the member and machine of its newest message, and a null `last_reported_at` |
 | `reports`, `reports_more` | the session's reports: `state`, `line`, `reported_at` and `source` of each |
 | `words`, `words_more` | records of what the user typed or chose, as `said` gives them, from every conversation a kept report of a hook's names |
+| `messages`, `messages_more` | what the user wrote to the session on the page, in every state, each a user message view ("The user's messages", below). They are a record of what that session was told, and nothing for another reader to act on |
+| `writing` | when the session would see a message the user writes to it now: `told_at_once` (its client has confirmed push, so it reads one when its current turn ends), `when_it_checks` (it has not, so at its agent's next `inbox`) or `behind` (it is on another door version and would never see one; `write_to_session` refuses it). Null unless `shown` |
 | `questions`, `questions_more` | the checkout's questions: `run_id`, `paused_at`, `question`, `slice_label`, `state`, `claimed_at`, `updated_at`, and the latest answer's `answered_by`, `answer` and `recorded_at`, or nulls. Those neither answered nor closed come first |
 | `runs` | the checkout's runs that are not completed, in the form `status` gives another machine's |
 | `runs_reported_at` | when the session's machine last reported its runs (`status` there does); null when it never did |
 | `runs_problem` | why that report cannot be read; `runs` is then empty |
-| `notice` | the quoted-data notice, when a report's line, a question or a run is shown |
-| `said_notice` | `said`'s notice, when any of the user's words are |
+| `notice` | the quoted-data notice, when a report's line, a question or a run is shown, or a message with an agent's text beside it |
+| `said_notice` | `said`'s notice, when any of the user's words or messages are |
 
 Each list holds at most 50, and its `_more` is true when older ones were left out. A
 question or run belongs to the checkout when its directory and the session's have the

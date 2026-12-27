@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { AnsweredBy, QuestionState, ReportSource, SaidSource, SessionOutcome, SessionState } from "./constants";
+import { AnsweredBy, QuestionState, ReportSource, SaidSource, SessionOutcome, SessionState, Writing } from "./constants";
+import { userMessageSchema } from "./message-schemas";
 import { hubTimestamp, sessionRowSchema } from "./schemas";
 
 /** `operations/session_models.py: EndedSession`. */
@@ -9,7 +10,8 @@ const endedSessionSchema = z.object({
   member_id: z.string(),
   member_name: z.string().nullable(),
   machine: z.string(),
-  last_reported_at: hubTimestamp,
+  /** Null for one that never reported, of which only messages are kept. */
+  last_reported_at: hubTimestamp.nullable(),
 });
 
 /** `operations/session_models.py: SessionReportLine`. */
@@ -60,6 +62,9 @@ const everyOutcome = {
   reports_more: z.boolean(),
   words: z.array(saidRecordSchema),
   words_more: z.boolean(),
+  /** What the user wrote to the session on this page, newest first. */
+  messages: z.array(userMessageSchema),
+  messages_more: z.boolean(),
   questions: z.array(sessionQuestionSchema),
   questions_more: z.boolean(),
   runs: z.array(machineRunSchema),
@@ -71,7 +76,7 @@ const everyOutcome = {
 
 /** `operations/session_models.py: SessionResult`. */
 export const sessionViewSchema = z.discriminatedUnion("outcome", [
-  z.object({ outcome: z.literal(SessionOutcome.Shown), session: sessionRowSchema, ...everyOutcome }),
+  z.object({ outcome: z.literal(SessionOutcome.Shown), session: sessionRowSchema, writing: z.enum(Writing), ...everyOutcome }),
   z.object({ outcome: z.literal(SessionOutcome.Ended), ended: endedSessionSchema, ...everyOutcome }),
   z.object({
     outcome: z.literal(SessionOutcome.Rejected),

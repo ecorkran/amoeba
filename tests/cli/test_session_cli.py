@@ -23,15 +23,19 @@ from operations.session_page_rig import (
     tick,
 )
 from store.decision_support import CORE, NAMES, seed_programs
+from store.user_message_support import write_message
 
 from amoeba.cli.exit_codes import EXIT_OK, EXIT_REJECTED
 from amoeba.cli.main import main
 from amoeba.cli.render.session import (
+    NEVER_REPORTED,
     NO_HOOKS,
     NO_WORDS,
     NOT_RUNNING,
     OLDER_NOT_SHOWN,
+    YOUR_MESSAGES,
 )
+from amoeba.cli.render.user_message import QUESTION_LABEL
 from amoeba.config.home import state_layout
 from amoeba.operations.local_store import open_state_store
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
@@ -141,6 +145,50 @@ def test_an_ended_session_prints_when_it_last_reported(
     assert "Before the sleep" in out
     assert f"  {OLDER_NOT_SHOWN}" in out.splitlines()
     assert "From this checkout" not in out
+
+
+def test_the_users_messages_are_printed_whole(
+    store: Store, capsys: pytest.CaptureFixture[str]
+) -> None:
+    tick(store, ONE, now=_now())
+    without = _run(capsys, ONE)[1]
+    _write(store, "word " * 100, MARKUP)
+
+    out = _run(capsys, ONE)[1]
+
+    assert YOUR_MESSAGES not in without
+    assert out.count("word") >= 100
+    lines = out.splitlines()
+    assert YOUR_MESSAGES in lines
+    assert f"    {QUESTION_LABEL}" in lines
+    assert f"      {MARKUP}" in lines
+    assert OLDER_NOT_SHOWN not in out
+
+
+def test_an_ended_session_that_never_reported_prints_its_messages(
+    store: Store, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _write(store, "Friday", None)
+
+    code, out = _run(capsys, ONE)
+
+    assert code == EXIT_OK
+    assert f"{NAMES[CORE]} · local · {NEVER_REPORTED}" in out.splitlines()
+    assert "      Friday" in out.splitlines()
+    assert "undelivered" in out
+
+
+def _write(store: Store, text: str, question: str | None) -> None:
+    """A message of the user's to ``ONE``."""
+    with store.write() as transaction:
+        write_message(
+            transaction,
+            text,
+            session_id=ONE,
+            member_id=CORE,
+            question=question,
+            now=_now(),
+        )
 
 
 def test_a_session_with_only_the_tools_reports_says_why_it_has_no_words(

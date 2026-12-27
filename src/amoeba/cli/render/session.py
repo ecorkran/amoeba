@@ -1,9 +1,9 @@
-"""The text of ``session`` (slice 382, D2, D4): one session, its reports and the user's
-words from it, then its checkout's questions and runs.
+"""The text of ``session`` (slice 382, D2, D4): one session, its reports, the user's
+words from it and messages to it, then its checkout's questions and runs.
 
-A report's line is whole. A word is cut to the width, as in ``said``'s list, which
-shows it whole by its number. Directories are whole: the session's machine may be
-another one, so none is written from ``~``.
+A report's line and a message are whole. A word is cut to the width, as in ``said``'s
+list, which shows it whole by its number. Directories are whole: the session's machine
+may be another one, so none is written from ``~``.
 """
 
 from __future__ import annotations
@@ -27,6 +27,7 @@ from amoeba.cli.render.text import (
     prose_line,
     wrapped,
 )
+from amoeba.cli.render.user_message import user_message_lines
 from amoeba.operations.list_sessions import SessionRow
 from amoeba.operations.names import PROGRAM_NAME, OperationName
 from amoeba.operations.said_models import SaidRecordView
@@ -46,6 +47,8 @@ THIS_SESSION: Final = "This session"
 THIS_CHECKOUT: Final = "From this checkout"
 OLDER_NOT_SHOWN: Final = "Older ones are not shown."
 NO_REPORTS: Final = "No reports."
+NEVER_REPORTED: Final = "never reported"
+YOUR_MESSAGES: Final = "Your messages to it"
 NO_WORDS: Final = "No words of yours are on record from this session."
 #: Beside ``NO_WORDS`` when no report came from a hook.
 NO_HOOKS: Final = "Its client has no Amoeba hooks, or they have not run."
@@ -83,6 +86,7 @@ def render_session(
             paint(THIS_SESSION, Tone.HEADING),
             *_reports(result.reports, more=result.reports_more, paint=paint),
             *_words(result, paint),
+            *_messages(result),
         ]
     )
     if result.session is not None:
@@ -123,14 +127,17 @@ def _painted(text: str, tone: Tone | None, paint: Painter) -> str:
 
 
 def _ended_head(ended: EndedSession, now: datetime, paint: Painter) -> list[str]:
+    reported_at = ended.last_reported_at
     return [
         paint(NOT_RUNNING, Tone.HEADING),
         SEPARATOR.join(
             (
                 ended.member_name or ended.member_id,
                 ended.machine,
-                f"last reported {_when(ended.last_reported_at)} UTC, "
-                f"{how_long(ended.last_reported_at, now)} ago",
+                NEVER_REPORTED
+                if reported_at is None
+                else f"last reported {_when(reported_at)} UTC, "
+                f"{how_long(reported_at, now)} ago",
             )
         ),
     ]
@@ -178,6 +185,14 @@ def _words(result: SessionResult, paint: Painter) -> list[str]:
         *([indented(WHOLE_WORD_NOTE)] if shown.was_cut else []),
         *_older(more=result.words_more),
     ]
+
+
+def _messages(result: SessionResult) -> list[str]:
+    """What the user wrote to it on the page; nothing when there is none."""
+    if not result.messages:
+        return []
+    blocks = [line for each in result.messages for line in user_message_lines(each, 1)]
+    return [YOUR_MESSAGES, *blocks, *_older(more=result.messages_more)]
 
 
 def _word_row(word: SaidRecordView) -> tuple[str, str, str]:

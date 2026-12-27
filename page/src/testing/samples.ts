@@ -71,6 +71,9 @@ const NOTHING_ON_RECORD = {
   reports_more: false,
   words: [],
   words_more: false,
+  messages: [],
+  messages_more: false,
+  writing: null,
   questions: [],
   questions_more: false,
   runs: [],
@@ -82,7 +85,7 @@ const NOTHING_ON_RECORD = {
 
 /** `session` for a running one, with nothing on record unless `overrides` has it. */
 export function sessionViewBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
-  return { ...NOTHING_ON_RECORD, outcome: "shown", session: sessionBody(), ...overrides };
+  return { ...NOTHING_ON_RECORD, outcome: "shown", session: sessionBody(), writing: "when_it_checks", ...overrides };
 }
 
 /** `session` for one that is not running and last reported an hour ago. */

@@ -37,6 +37,7 @@ def beat(
     member_id: str = ADDRESSEE,
     now: datetime = NOW,
     door_version: int = DOOR_VERSION,
+    push_confirmed_at: datetime | None = None,
 ) -> None:
     """The session's row on the acting machine, its last heartbeat at ``now``."""
     upsert_session(
@@ -48,7 +49,7 @@ def beat(
             directory="/work",
             started_at=now,
             heartbeat_at=now,
-            push_confirmed_at=None,
+            push_confirmed_at=push_confirmed_at,
             client_version="1.0.0",
             door_version=door_version,
         ),

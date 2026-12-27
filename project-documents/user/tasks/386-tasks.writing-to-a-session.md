@@ -307,11 +307,13 @@ Code facts checked on 20261221 against `main` and the 380 to 385 task files. Sou
 
 ## 10. `session` (D8, API Contracts; effort 2)
 
-- [ ] **10.1 `operations/session_view.py`, `session_models.py`** (`session` is `needs_config` and its runner passes the config since 382's 7.1): `messages` (newest first, `SESSION_LIST_LIMIT`), `messages_more`, and `writing`: `behind` by `differs_from_hub`, else `told_at_once` when push is confirmed, else `when_it_checks`; null for a session that is not live
-  - [ ] A session that ended and never reported but has kept messages is `ended`, as Changed results gives it. With none it is still `no_such_session`
-- [ ] **10.2 `cli/render/session.py`**: the messages with 7.4's block
-- [ ] **10.3 Tests** (`tests/operations/test_session_view.py`, `tests/cli/test_session_cli.py`): each `writing`; 51 messages; an ended session with reports, one with none; stale and past expiry read as in 3.2 with nothing written (Test Cases); the page's fixtures and schema; `docs/cli-contract.md`
-  - [ ] Success: checks pass
+- [x] **10.1 `operations/session_view.py`, `session_models.py`** (`session` is `needs_config` and its runner passes the config since 382's 7.1): `messages` (newest first, `SESSION_LIST_LIMIT`), `messages_more`, and `writing`: `behind` by `differs_from_hub`, else `told_at_once` when push is confirmed, else `when_it_checks`; null for a session that is not live
+  - [x] A session that ended and never reported but has kept messages is `ended`, as Changed results gives it. With none it is still `no_such_session`
+  - Decided: a message sets `said_notice`, and one with a question or an answer `notice` too, since both texts are there; an ended session that never reported has a null `last_reported_at`
+- [x] **10.2 `cli/render/session.py`**: the messages with 7.4's block
+- [x] **10.3 Tests** (`tests/operations/test_session_view.py`, `tests/cli/test_session_cli.py`): each `writing`; 51 messages; an ended session with reports, one with none; stale and past expiry read as in 3.2 with nothing written (Test Cases); the page's fixtures and schema; `docs/cli-contract.md`
+  - [x] Success: checks pass
+  - Decided: the operation's tests are in `tests/operations/test_session_messages.py`, on the user message rig
 
 **Commit**: `feat: show a session's messages and how it is told`
 

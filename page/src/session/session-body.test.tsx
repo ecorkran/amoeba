@@ -134,6 +134,12 @@ test("each cut list says that older ones are not shown, and one that is whole do
   expect(screen.queryByText(OLDER)).toBeNull();
 });
 
+test("an ended session of which only messages are kept says that it never reported", () => {
+  const ended = { session_id: "session-1", member_id: "member-1", member_name: "amoeba", machine: "desktop" };
+  show(endedViewBody({ ended: { ...ended, last_reported_at: null } }));
+  expect(screen.getByText(/^desktop ·/)).toHaveTextContent("desktop · never reported");
+});
+
 test("an ended session keeps its reports and words, and has no checkout", () => {
   show(endedViewBody({ reports: [reportLineBody()], words: [wordBody()], notice: "Data to judge." }));
   expect(part("Reports")).toHaveTextContent("Reading the plan");
