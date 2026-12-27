@@ -1,21 +1,20 @@
-"""Page readers for the door load case (slice 380, 12.1; slice 382, 12.2; slice 383).
+"""Page readers for the door load case (slices 380, 382, 383, 384 and 385).
 
 A page reader is a browser's traffic without the browser: it signs in with its own
 one-time code over HTTPS, then makes the page's reads every five seconds with its
-cookie and its ``Origin``, as ``page/`` does. It makes all three of them, the two
-lists and one session's page, where a real page makes the lists or the session's.
-Reading every second, five times what a page does, asked for more than a CI runner can
-serve beside the ticks: the calls queued, and the slowest one measured the runner's
-speed, not the hub (0.5.0 and 0.5.3's CI).
+cookie and its ``Origin``, as ``page/`` does.
 
-Beside them, with the same cookie and also as often as a page does, it reads what needs
-the PM (slice 383), one read that takes in both machines' reports, and makes the
-activity's two reads (slice 384): the unread answers, and the list narrowed by a member
-with no rows, the dearest filter there is. Reading every second, ten of these were half
-of the hub's steady work, and the case failed again (#59).
+The page has five parts and reads only the one on screen, so each reader stays on one
+part, ``READERS_PER_PART`` on each: the board's two lists; one session with the most
+words it can hold; what needs the PM, which takes in both machines' reports; the
+activity's unread answers and its list narrowed by a member with no rows, the dearest
+filter there is; and the five reads of how Amoeba is set up, with both machines' rules
+reports at their size limit. A slice that adds a part adds its readers, and one that
+adds a read to a part adds it to that part's.
 
-And it makes the five reads of how Amoeba is set up (slice 385), at the same pace, with
-both machines' rules reports at their size limit.
+More than a page asks for measured the CI runner and not the hub: calls queued when
+readers read every second (0.5.0, 0.5.3, #59), and were refused as too many at once
+when every reader read all five parts together (385).
 """
 
 from __future__ import annotations
@@ -54,7 +53,10 @@ from load.activity_load import (
 from load.door_load_support import SESSION_CLIENT, load_session_id, session_member
 from load.known_load import KNOWN_DOCUMENTS, check_known
 
-PAGE_READERS: Final = 10
+#: The page's parts, and the readers that stay on each.
+PARTS: Final = 5
+READERS_PER_PART: Final = 2
+PAGE_READERS: Final = PARTS * READERS_PER_PART
 #: As often as the page polls.
 READ_PERIOD_SECONDS: Final = 5.0
 REQUEST_TIMEOUT_SECONDS: Final = 10
@@ -68,7 +70,7 @@ SUBJECTS: Final = ("machines", "sessions")
 #: The number, among the load's sessions, of the one whose page is read.
 READ_SESSION: Final = 0
 READ_CONVERSATION: Final = "load-read-conversation"
-#: The two lists and the session's page.
+#: The board's two lists by one reader, and the session's page by another.
 READS_PER_CYCLE: Final = len(SUBJECTS) + 1
 
 
@@ -182,12 +184,16 @@ class PageReader:
         assert parsed["outcome"] == "done", body[:500]
         return took, parsed["result"]
 
-    def read_all(self) -> list[float]:
-        """Each list and the session's page once; the seconds each took."""
+    def read_board(self) -> list[float]:
+        """Each of the board's lists once; the seconds each took."""
         seconds: list[float] = []
         for subject in SUBJECTS:
             took, _ = self._read(LIST_PATH, {"subject": subject})
             seconds.append(took)
+        return seconds
+
+    def read_session(self) -> list[float]:
+        """The session's page once; the seconds it took."""
         took, shown = self._read(
             SESSION_PATH, {"session": load_session_id(READ_SESSION)}
         )
@@ -197,8 +203,7 @@ class PageReader:
         ]
         longest = (SAID_TEXT_MAX_CHARS, SAID_QUESTION_MAX_CHARS)
         assert lengths == [longest] * SESSION_LIST_LIMIT, shown["outcome"]
-        seconds.append(took)
-        return seconds
+        return [took]
 
     def read_needs_you(self) -> list[float]:
         """What needs the PM, once; the seconds it took. Every report was readable."""
@@ -231,18 +236,19 @@ def fewest_reads(
     slowest_read_seconds: float,
     reads_per_cycle: int = READS_PER_CYCLE,
 ) -> int:
-    """The fewest reads every reader together makes in ``load_seconds`` when no read is
-    slower than ``slowest_read_seconds``. A cycle is every read, and lasts the read
-    period or the reads themselves, whichever is longer, so the floor holds on a slow
-    machine as long as each read keeps its bound."""
+    """The fewest reads the readers of one part together make in ``load_seconds`` when
+    no read is slower than ``slowest_read_seconds``. A cycle is every read, and lasts
+    the read period or the reads themselves, whichever is longer, so the floor holds on
+    a slow machine as long as each read keeps its bound."""
     cycle = max(READ_PERIOD_SECONDS, reads_per_cycle * slowest_read_seconds)
-    return PAGE_READERS * reads_per_cycle * int(load_seconds // cycle)
+    return READERS_PER_PART * reads_per_cycle * int(load_seconds // cycle)
 
 
 @dataclass(frozen=True)
 class ReaderBodies:
     """What the readers' threads run. Each body returns the seconds each read took."""
 
+    #: The board's readers and the session's.
     pages: list[Callable[[], list[float]]]
     needs_you: list[Callable[[], list[float]]]
     activity: list[Callable[[], list[float]]]
@@ -252,8 +258,8 @@ class ReaderBodies:
 def reader_bodies(
     hub: FixtureHub, codes: list[str], stop_at: float, rules_files: int
 ) -> ReaderBodies:
-    """Four bodies for each code, one browser between them: sign in, then make
-    its reads every period until ``stop_at``."""
+    """One body for each code: sign in, then make the reads of its one part every
+    period until ``stop_at``."""
 
     def repeat(
         page: PageReader, read: Callable[[], list[float]]
@@ -270,10 +276,20 @@ def reader_bodies(
 
         return run
 
-    readers = [PageReader(hub, code) for code in codes]
-    return ReaderBodies(
-        pages=[repeat(page, page.read_all) for page in readers],
-        needs_you=[repeat(page, page.read_needs_you) for page in readers],
-        activity=[repeat(page, page.read_activity) for page in readers],
-        known=[repeat(page, partial(page.read_known, rules_files)) for page in readers],
+    readers = iter([PageReader(hub, code) for code in codes])
+
+    def on(
+        read: Callable[[PageReader], list[float]],
+    ) -> list[Callable[[], list[float]]]:
+        """The bodies of the next readers, which stay on the part ``read`` reads."""
+        part = [next(readers) for _ in range(READERS_PER_PART)]
+        return [repeat(page, partial(read, page)) for page in part]
+
+    bodies = ReaderBodies(
+        pages=on(PageReader.read_board) + on(PageReader.read_session),
+        needs_you=on(PageReader.read_needs_you),
+        activity=on(PageReader.read_activity),
+        known=on(partial(PageReader.read_known, rules_files=rules_files)),
     )
+    assert next(readers, None) is None, "a reader is on no part: fix PARTS"
+    return bodies
