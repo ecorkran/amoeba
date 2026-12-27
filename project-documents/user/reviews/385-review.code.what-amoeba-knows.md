@@ -3,7 +3,7 @@ docType: review
 layer: project
 reviewType: code
 slice: what-amoeba-knows
-projectRules: [general.md, python.md, react.md, sql.md, testing.md, typescript.md]
+projectRules: [general.md, python.md, sql.md, testing.md]
 project: amoeba
 verdict: CONCERNS
 verdictSource: derived
@@ -14,10 +14,10 @@ recipeComplete: true
 status: complete
 dateCreated: 20261226
 dateUpdated: 20261226
-reviewedSha: 1d91a6c101a4dafa6c9198c1312073cc028f5b4d
+reviewedSha: 136b5cf6f39cbca15ed53b805ecc2e36e2590bbd
 reviewedBlob: a5d525c7bcfb0294cec71638c897d7c0731830a0
 reviewedBlobCurrent: true
-revision_number: 1
+revision_number: 2
 injected:
   - key: conventions
     path: "AGENTS.md"
@@ -25,32 +25,27 @@ injected:
     sha256: d5ab259fac3abca19c4612d1116b19423dd5a38fcde2014daf19c79549f4a878
     whole: true
 filesRead:
+  - "src/amoeba/upstream/context_forge/cli_call.py"
+  - "src/amoeba/upstream/context_forge/target_read.py"
+  - "tests/operations/test_rules_gather_problems.py"
+  - "src/amoeba/operations/rules_gather.py"
   - "src/amoeba/answering/source_reads.py"
   - "src/amoeba/upstream/git_read.py"
-  - "src/amoeba/upstream/context_forge/cli_call.py"
-  - "src/amoeba/operations/list_registry.py"
-  - "src/amoeba/upstream/context_forge/target_read.py"
-  - "page/src/known/group.ts"
-  - "page/src/known/known.test.tsx"
+  - "src/amoeba/operations/rules_document.py"
+  - "src/amoeba/upstream/bounded_text.py"
 searches:
-  - "grep StandingRow|standingRowSchema|\\.reach\\b|StandingReach in ."
-  - "grep run_cf\\(|git_read\\(|read_target\\(|UnicodeDecodeError|\\.read\\(show_object_args|CfCallFailed|GitReadFailure in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep def member_name|def name_of|def member_names|MEMBER_REMOVED_REASON|DELETE FROM (members|memberships|standing) in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep standing_row\\(|not UTF-8|standing= in ."
-  - "grep standing in /Users/manta/source/repos/manta/amoeba/page/src"
-  - "grep read_config\\(|integration_branch|CF_KEY_INTEGRATION_BRANCH in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep \\.concept\\b|concept\\.member in /Users/manta/source/repos/manta/amoeba/page/src"
-  - "grep UnicodeDecodeError|UTF-8|binary|\\\\xff in /Users/manta/source/repos/manta/amoeba/tests/answering"
-  - "grep UTF-8|not text|binary|UnicodeDecodeError in /Users/manta/source/repos/manta/amoeba/project-documents/user"
-  - "grep Prefer the smaller change in /Users/manta/source/repos/manta/amoeba"
-  - "grep standing_answers in /Users/manta/source/repos/manta/amoeba/src/amoeba/store"
-turns: 19
-promptTokens: 356762
-cachedTokens: 290226
-cacheWriteTokens: 66526
-completionTokens: 7225
-durationSeconds: 50.3
-costUsd: 0.3693
+  - "grep run_cf|reads_as_option|read_target|OSError|ValueError in /Users/manta/source/repos/manta/amoeba/src"
+  - "grep run_cf\\b|reads_as_option|read_target|CfCallFailed\\(|_NEVER_IN_A_BRANCH in /Users/manta/source/repos/manta/amoeba/src"
+  - "grep cli_call|run_cf|context_forge in /Users/manta/source/repos/manta/amoeba/tests/upstream"
+  - "grep ValueError|OSError|NUL|UnicodeEncodeError|surrogate|UTF-8 in /Users/manta/source/repos/manta/amoeba/project-documents/user"
+  - "grep read_target|integration_branch|NUL|x00|\\\\0 in /Users/manta/source/repos/manta/amoeba/tests/upstream/context_forge"
+turns: 14
+promptTokens: 187929
+cachedTokens: 127590
+cacheWriteTokens: 60331
+completionTokens: 6567
+durationSeconds: 47.3
+costUsd: 0.321259
 runId: run-20261227-p6-37f75b59
 squadronVersion: 0.26.6
 findings:
@@ -62,30 +57,30 @@ findings:
   - id: F002
     severity: pass
     category: error-handling-observability
-    summary: "Non-UTF-8 output is now handled in one place"
-    location: "src/amoeba/upstream/context_forge/cli_call.py:60-63"
+    summary: "Arguments no command can take now come back as an answer"
+    location: "src/amoeba/upstream/context_forge/cli_call.py:65-68"
   - id: F003
     severity: pass
     category: correctness
-    summary: "An option-like integration branch is refused before it reaches git"
-    location: "src/amoeba/upstream/context_forge/target_read.py:124-127"
+    summary: "Unusable branch values are refused at the read"
+    location: "src/amoeba/upstream/context_forge/target_read.py:130-135"
   - id: F004
-    severity: pass
-    category: type-contract-debt
-    summary: "The page's standing schema matches what the hub sends"
-    location: "page/src/data/schemas.ts:50-59"
-  - id: F005
     severity: note
     category: documentation-drift
-    summary: "The slice 143 design still describes the removed catch"
-    location: "project-documents/user/slices/143-slice.source-passages.md:234"
+    summary: "Docstring claims more than the branch check does"
+    location: "src/amoeba/upstream/context_forge/target_read.py:122-123"
+  - id: F005
+    severity: note
+    category: error-handling-observability
+    summary: "A surrogate argument would stay in the failure detail"
+    location: "src/amoeba/upstream/context_forge/cli_call.py:68"
 ---
 
 # Review: code — slice 385
 
 **Verdict:** CONCERNS
 **Model:** sonnet-high-behavior
-**Earlier findings:** carried 1, new 4, closed 1
+**Earlier findings:** carried 1, new 4, closed 0
 
 ## Recipe
 
@@ -93,16 +88,15 @@ Recipe `sonnet-high-behavior`; complete: yes.
 
 | Stage | Kind | Alias | Answering model | Outcome | Findings | Cost |
 |---|---|---|---|---|---|---|
-| review sonnet-high | review | sonnet-high | claude-sonnet-5-6 | ok | 4 findings | $0.3693 |
+| review sonnet-high | review | sonnet-high | claude-sonnet-5-6 | ok | 4 findings | $0.3213 |
 
 ## Earlier findings
 
-Round diff: a37f95a3e526fa0a8ae630784104ee94ea0a92ba..1d91a6c101a4dafa6c9198c1312073cc028f5b4d.
+Round diff: 1d91a6c101a4dafa6c9198c1312073cc028f5b4d..136b5cf6f39cbca15ed53b805ecc2e36e2590bbd.
 
 | Id | Severity | Location | Title | Result | Decided by | Note |
 |---|---|---|---|---|---|---|
 | F001 | CONCERN | src/amoeba/operations/rules_gather.py:98-121 | An undecodable name or bad value in one checkout stops the whole machine's rules report | open | judge | claimed addressed over untouched src/amoeba/operations/rules_gather.py:98-121 |
-| F002 | CONCERN | page/src/known/StandingAnswers.tsx:8-17 | The new page code falls back silently to empty strings and ids | closed | judge | — |
 
 ## Findings
 
@@ -122,35 +116,43 @@ Turn a decode failure into `unreadable(...)` in `GitReads.read`, which also cove
 
 Reviewer: sonnet-high
 
-### [PASS] Non-UTF-8 output is now handled in one place
+### [PASS] Arguments no command can take now come back as an answer
 
-`run_cf` now turns `UnicodeDecodeError` into `CfCallFailed`, without quoting the output. `git_read` and `read_config` already convert that into their own failure results (`src/amoeba/upstream/git_read.py:144-145`, `src/amoeba/upstream/context_forge/target_read.py:93-94`).
+`run_cf` now catches `ValueError` along with `OSError`, and a comment explains why. The `UnicodeDecodeError` clause comes first, so it keeps its own message even though it is a `ValueError` subclass.
 
-The narrower `try` removed from `read_file` is no longer needed. The failure detail still names the file through `in_context` (`src/amoeba/answering/source_reads.py:315-317`), so the existing binary-file assertion at `tests/answering/test_source_reads.py:287` still has the path to match.
+The `ValueError` that `git_read` and `_refuse_option` raise for programming errors happens before `run_cf` is called (`src/amoeba/upstream/git_read.py:135-139`), so the wider catch does not hide it.
 
-Reviewer: sonnet-high
-
-### [PASS] An option-like integration branch is refused before it reaches git
-
-`read_target` now returns a `ReadFailure` for a value starting with `-`, so it no longer reaches the `ValueError` in `_refuse_option`. Both checks use `reads_as_option`, so the rule is defined once. There is a unit test, and a gather test in which the other checkouts are still reported.
+The NUL-import case in `tests/operations/test_rules_gather_problems.py:125` covers this path. `tests/upstream/context_forge/test_cli_call.py` was not part of this change.
 
 Reviewer: sonnet-high
 
-### [PASS] The page's standing schema matches what the hub sends
+### [PASS] Unusable branch values are refused at the read
 
-The three variants agree with `standing_row` in `src/amoeba/operations/list_registry.py:299-313`. For a member answer, `_name_in` returns a name even for a removed member, or raises, so requiring `member_name` does not reject valid replies. Both consumers, `reachOf` and `Reach`, now switch over all three variants without fallbacks. The new refusal test checks for text that exists in the fixture, so its negative assertion means something.
+`read_target` returns a `ReadFailure` for control characters and lone surrogates. The message uses `{value!r}`, so the failure text stays encodable.
+
+The new parametrized test checks both branch cases and confirms that the other checkout is still read.
 
 Reviewer: sonnet-high
 
-### [NOTE] The slice 143 design still describes the removed catch
+### [NOTE] Docstring claims more than the branch check does
 
-It says `source_reads` catches `UnicodeDecodeError` around the file read. That catch now lives in `run_cf`. The outcome the design promises, `sources_unreadable` naming the path, is unchanged.
+The docstring says a value "that no branch name can hold" is a failure. The check covers only control characters and surrogates (line 48), plus option-like values.
+
+Git also forbids spaces, `~`, `^`, `:` and `..` in branch names, and these still pass. Some, such as `main~1`, would resolve to a commit rather than fail. The comment at lines 46-47 is accurate, so the docstring could say "a control character or lone surrogate" instead.
+
+Reviewer: sonnet-high
+
+### [NOTE] A surrogate argument would stay in the failure detail
+
+`shown` joins the raw argv. If a lone surrogate reached `run_cf`, the returned `detail` would contain it, and `cut_to_bound` would then raise `UnicodeEncodeError` on `text.encode("utf-8")`.
+
+I found no repository-driven way for this to happen in the rules read. The branch is now refused earlier, and file text and names are decoded strictly. I did not check whether a hand-written rules entry in the config could carry one.
 
 Reviewer: sonnet-high
 
 ### Run Digest
 
-- Response length: 2134 chars
+- Response length: 2320 chars
 - Response is newline-free: no
 - Tool calls made: not offered
 - Tool calls failed: not computed
@@ -160,10 +162,10 @@ Reviewer: sonnet-high
 - Settings sources: not computed
 - Reasoning characters: not computed
 - Effort: backend default
-- Turns: 19
-- Tokens — prompt / cached / cache write / completion / reasoning: 356762 / 290226 / 66526 / 7225 / not computed
-- Duration: 50.3 s
-- Cost: $0.37
+- Turns: 14
+- Tokens — prompt / cached / cache write / completion / reasoning: 187929 / 127590 / 60331 / 6567 / not computed
+- Duration: 47.3 s
+- Cost: $0.32
 - `## Summary` located: not computed
 - `## Findings` located: not computed
 - Finding-shaped matches — whole response: not computed
