@@ -68,13 +68,15 @@ WHERE seq = ?
 #: ``claim_resume`` would take: no claim, or a claim at least as old as the limit.
 #: Unlike ``CLAIM_RESUME`` it leaves out ``refused``: a refused resume is not pending
 #: work, and is tried again only by a new ``answer`` or ``handle-pause`` (D6, D10).
-#: Oldest first. Parameters: machine id, the answered state, the oldest
+#: Every call of a machine asks this, so it starts from the few answers with no outcome:
+#: ``CROSS JOIN`` keeps SQLite from starting at the machine's questions, which are all
+#: there ever were. Oldest first. Parameters: machine id, the answered state, the oldest
 #: ``resume_started_at`` that still holds a claim (inclusive).
 SELECT_RESUME_WORK: Final = """
 SELECT answers.seq, answers.run_id, answers.resume_start_count, answers.paused_at,
     questions.member_id, answers.recorded_at
-FROM answers
-JOIN questions ON questions.run_id = answers.run_id
+FROM answers INDEXED BY answers_without_outcome
+CROSS JOIN questions ON questions.run_id = answers.run_id
     AND questions.paused_at = answers.paused_at
 WHERE questions.machine_id = ? AND questions.state = ?
     AND answers.resume_outcome IS NULL

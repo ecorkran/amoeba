@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Every call to the hub got slower with each answer it had ever stored. With 20,000 answers and 50 sessions the slowest check-in took 0.44 s, and now takes 0.07 s. Migration 026 adds the index for it and changes no record.
 - The turn-end stand-in uses a standing answer given for one program or member only there. It used every one in every repo.
 - The reason for a failed `git` read quotes only what `git` wrote as its error, never the part of a file it had already printed.
 

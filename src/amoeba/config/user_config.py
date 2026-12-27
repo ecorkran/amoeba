@@ -10,6 +10,7 @@ writes and ``docs/config-contract.md`` shows as its example.
 
 from __future__ import annotations
 
+from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Final, cast
 
@@ -258,8 +259,13 @@ def load_user_config(path: Path, *, kind: str = USER_CONFIG_KIND) -> UserConfig:
     return user_config_from_text(path, read_config_text(path, kind=kind))
 
 
+@lru_cache(maxsize=1)
 def user_config_from_text(path: Path, text: str) -> UserConfig:
     """The config in ``text``; ``path`` only names the file in each problem.
+
+    The last one is kept: the hub reads its file on every call, and parsing it took
+    longer than the rest of a session's tick. A changed text is parsed again, and a
+    text with a problem is never kept.
 
     Raises:
         ConfigError: As ``load_user_config``, for everything but reading the file.
