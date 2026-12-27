@@ -76,6 +76,7 @@ Code facts checked on 20261221 against `main` and the 380 to 384 task files. Sou
 - [x] **1.1 `upstream/git_read.py`**: `_result` takes `stderr_head` from `completed.stderr`, cut to `OUTPUT_HEAD_CHARS`; the unused import goes
 - [x] **1.2 Tests** (`tests/upstream/test_git_read.py`): a `run` that prints file text on stdout, an error on stderr and exits 128: `stderr_head` holds the error and none of the text; with nothing on stderr it is empty. Through `read_committed_sources` with the same `run` for `show`, the problem's detail holds none of the text
   - [x] Success: checks pass
+    - Close-out: `ruff format --check`, `ruff check` and `pyright` are clean and the whole Python suite passes at 5b11d1d5 (results under 13.3)
 
 **Commit**: `fix: quote only stderr when a git read fails`
 
@@ -99,6 +100,7 @@ Code facts checked on 20261221 against `main` and the 380 to 384 task files. Sou
 - [x] **2.5 Tests of the store**
   - [x] `tests/store/test_machine_rules.py`: `claim_report` sets both claim ids; one row a machine, replaced by each put; the put clears only the acting machine's `rules_claim_id` and leaves `report_claim_id`; `put_machine_runs` leaves `rules_claim_id`
   - [x] `amoeba hub rm`: the machine's checkouts and its report are gone (Test Case; `tests/hub/test_rm_machine_work.py`)
+    - The report is asserted there; the checkouts by the existing `test_rm_machine_deletes_its_checkouts_keeps_the_members_and_marks_one_with_none` (`tests/hub/test_admin.py`). Both pass
 - [x] **2.6 Table lists** (`store/adoption.py`): `machine_rules` is `HUB_EMPTIED` in `STORE_TABLES` and is in `COPY_RUNTIME_TABLES` (D5). The module's comments that name the tables of each kind follow
 - [x] **2.7 Tests of the table lists**: `hub empty` empties `machine_rules` and keeps `machine_runs` (`tests/hub/test_hub_empty.py`); an adoption does not carry the laptop's row (`tests/hub/test_adopt.py`)
 - [x] **2.8 Pins**: the table and columns in the tests the design's Technical Requirements name, with the reasons given there (`presence`; `machines.rules_claim_id` is `ownership`), a row in `tests/store/seed_all.py`, and `COPY_RUNTIME_TABLES`' copies in `tests/laptop_home.py`, `tests/hub/test_adopt.py` and `tests/hub/test_adoption_load.py`
@@ -106,6 +108,7 @@ Code facts checked on 20261221 against `main` and the 380 to 384 task files. Sou
   - [x] `docs/store-contract.md`: the table's section, the column, both under their reasons, `024` in the migration list and 24 as the highest, and the writers' table (`hub rm`, the adoption's load, `hub empty`)
   - [x] `docs/cli-contract.md`, `amoeba adopt`: `machine_rules` joins the laptop's tables that are not carried
   - [x] Success: checks pass
+    - Close-out: `ruff format --check`, `ruff check` and `pyright` are clean and the whole Python suite passes at 5b11d1d5 (results under 13.3)
 
 **Commit**: `feat: add migration 024 for each machine's rules report`
 
@@ -123,6 +126,7 @@ Sections 3 to 5 commit together at section 5's marker.
   - [x] Three checkouts where the second is too large: the first and third have their files, the second the reason, and the result is under the limit
   - [x] A stored text that is not JSON, or not of the shape: the reason
   - [x] Success: checks pass
+    - Close-out: `ruff format --check`, `ruff check` and `pyright` are clean and the whole Python suite passes at 5b11d1d5 (results under 13.3)
 
 ## 4. The gather (D2; effort 3)
 
@@ -140,6 +144,7 @@ Sections 3 to 5 commit together at section 5's marker.
   - [x] A directory that is gone: its reason, and the other checkouts are listed. No commit, and no target branch: their reasons (Test Cases)
   - [x] A `cf` and a `git` that hang, with a fake clock: the reading ends at the 60 seconds, the one being read names the call, those after it say they were not read, and no call starts later (Test Case, first half)
   - [x] Success: checks pass
+    - Close-out: `ruff format --check`, `ruff check` and `pyright` are clean and the whole Python suite passes at 5b11d1d5 (results under 13.3)
 
 ## 5. The two steps (D3, D7, API Contracts; effort 3)
 
@@ -156,6 +161,7 @@ Sections 3 to 5 commit together at section 5's marker.
   - [x] `gather_rules` over two checkouts, the first with more files than fit (a faked `run` lists them, with long names), sent through the step: `stored`, the first with the too-large reason and the second with its files
 - [x] **5.5 Pins**: the step count in `tests/wire/test_protocol.py`; `tests/load/test_door_steps_load.py` times both steps, `machine_rules` with a document at the size limit
   - [x] Success: checks pass
+    - Close-out: `ruff format --check`, `ruff check` and `pyright` are clean and the whole Python suite passes at 5b11d1d5 (results under 13.3)
 
 **Commit**: `feat: add the rules report's document, gather and steps`
 
@@ -182,6 +188,7 @@ Sections 3 to 5 commit together at section 5's marker.
 - [x] **6.6 No text leaves** (`tests/cli/test_report_machine_no_text.py`; Technical Requirement): a marker string in a rules file, in an imported one, in one whose `git show` fails after printing part of it, and in the line around a missing import. After a report through the door, the marker is in no request body (recorded at the client), no row of any table of the hub's store, and no file the command wrote; the missing import's own word is the only part of a file in the document
 - [x] **6.7** `docs/cli-contract.md`, `report-machine`: the second part, what it sends, the 60 seconds, the size limit, when it is due, and its exit codes
   - [x] Success: checks pass
+    - Close-out: `ruff format --check`, `ruff check` and `pyright` are clean and the whole Python suite passes at 5b11d1d5 (results under 13.3)
 
 **Commit**: `feat: report the rules files each machine reads`
 
@@ -208,6 +215,7 @@ Sections 3 to 5 commit together at section 5's marker.
 - [x] **7.8 The contracts**
   - [x] `docs/cli-contract.md`, `list`: the subject, its keys, its states in order, its text, and `rules` among those `--all` is refused for; `docs/mcp-server.md`, the `list` row. `tests/test_contract_docs.py`: every `RulesState` and every field of `RulesRow` is named there
   - [x] Success: checks pass
+    - Close-out: `ruff format --check`, `ruff check` and `pyright` are clean and the whole Python suite passes at 5b11d1d5 (results under 13.3)
 
 **Commit**: `feat: add amoeba list rules`
 
@@ -217,6 +225,7 @@ Sections 3 to 5 commit together at section 5's marker.
 - [x] **8.2 Tests** (`tests/operations/test_list_members.py`): the owner, for a member with a wake command on two machines: null in every place, and neither command anywhere in the document (Test Case); a machine: as before; no caller: `NoActingMachineError`
   - [x] `docs/cli-contract.md`, `members`: what those fields are for a browser sign-in
   - [x] Success: checks pass
+    - Close-out: `ruff format --check`, `ruff check` and `pyright` are clean and the whole Python suite passes at 5b11d1d5 (results under 13.3)
 
 **Commit**: `feat: list the members for the owner without wake commands`
 
@@ -230,6 +239,7 @@ Sections 3 to 5 commit together at section 5's marker.
   - [x] A standing answer given, then withdrawn, in the CLI: in the next read, then out of it (Success Criterion)
   - [x] `list members` through the page holds neither wake command of 8.2
   - [x] Success: checks pass
+    - Close-out: `ruff format --check`, `ruff check` and `pyright` are clean and the whole Python suite passes at 5b11d1d5 (results under 13.3)
 
 **Commit**: `feat: serve the registered lists and the rules to the page`
 
@@ -243,6 +253,7 @@ Read first: `project-documents/ai-project-guide/project-guides/rules/react.md` a
   - It takes four of the five replies: the standing answers belong to no member here and need no grouping. The same holds for a member `list rules` has no row of yet
 - [x] **10.3 Tests** (Vitest): a member in two programs is under both, each with only that program's dependencies; a program with no members is kept; replies that do not agree
   - [x] Success: checks pass
+    - Close-out: `ruff format --check`, `ruff check` and `pyright` are clean and the whole Python suite passes at 5b11d1d5 (results under 13.3); in `page/`, lint, typecheck, 295 tests and build pass
 
 **Commit**: `feat: add the setup reads and their fixtures to the page`
 
@@ -257,6 +268,7 @@ Read first: `project-documents/ai-project-guide/project-guides/rules/react.md` a
   - [x] No read of this part while another is on screen. One of the five refused: the part shows the hub's error as the other parts do
   - [x] A path, a reason and a standing answer holding markup: shown as text (Test Case). No wake command or wake word is on the part
   - [x] Success: checks pass
+    - Close-out: `ruff format --check`, `ruff check` and `pyright` are clean and the whole Python suite passes at 5b11d1d5 (results under 13.3); in `page/`, lint, typecheck, 295 tests and build pass
 
 **Commit**: `feat: show what Amoeba knows on the page`
 
@@ -269,6 +281,7 @@ Read first: `project-documents/ai-project-guide/project-guides/rules/react.md` a
 
   Every bound held: slowest tick 0.50 s, longest gap 2.49 s, slowest of the five reads 0.13 s. `list rules` was not changed.
 - [x] Success: `uv run pytest tests/browser` and `uv run pytest tests/load` pass
+  - Close-out: `tests/browser` 39 passed; `tests/load`, run alone, 28 passed, with 12.2's case at slowest tick 0.49 s, longest gap 2.48 s, slowest of the five reads 0.15 s
 
 **Commit**: `test: drive what Amoeba knows in browsers and under load`
 
@@ -280,9 +293,11 @@ Read first: `project-documents/ai-project-guide/project-guides/rules/react.md` a
   - [x] When a step fails, still run those that do not depend on it, fix the cause and run it again
   - [x] Step 7 runs whatever happened before it. Confirm `cf project list` has no `known-lib` or `known-app`, and no process of the walkthrough is left (`ps`). The walkthrough starts no `sq` run
   - Every step was observed; the outputs are in the design. The first run ended early on a fault of the reading script, was cleaned up, and steps 2 to 5 and 7 were run again from the start
+  - Close-out: read the outputs in the design, all seven steps have one and none says `not observed`; `cf project list` has no `known-lib` or `known-app`, and `ps` shows no process of the walkthrough. The walkthrough was not run again
 - [x] **13.3 Final validation**
   - [x] `uv run ruff format --check`, `uv run ruff check`, `uv run pyright`, `uv run pytest` (which includes `tests/load`) and `uv run pytest tests/browser` pass; in `page/`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass
   - [x] `DOOR_VERSION` is 9 and `EXPECTED_SCHEMA_VERSION` 24, and the documents of `list`'s other subjects are unchanged for a machine (Technical Requirement). Confirm each Success Criterion and Test Case of the design has the test its section names, and that each passed
   - `uv run pytest` was run as its parts, twelve processes side by side and then `tests/load`: all passed
+  - Close-out at 5b11d1d5: 8714 tests in twelve groups, 39 in `tests/browser`, 28 in `tests/load`, all passed; the four `pnpm` commands exit 0; `DOOR_VERSION` 9, `EXPECTED_SCHEMA_VERSION` 24. Ten tests of `test_tick_member.py` first had setup errors (`fixture 'store_path' not found`) in a group that interleaved directories; the same group in directory order gave 706 passed
 
 **Commit**: `docs: complete slice 385, what Amoeba knows`
