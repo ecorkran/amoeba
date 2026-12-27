@@ -218,7 +218,7 @@ def reader_bodies(hub: FixtureHub, codes: list[str], stop_at: float) -> ReaderBo
     every period until ``stop_at``."""
 
     def repeat(
-        page: PageReader, read: Callable[[], list[float]], period: float
+        page: PageReader, read: Callable[[], list[float]]
     ) -> Callable[[], list[float]]:
         def run() -> list[float]:
             page.sign_in()
@@ -226,7 +226,7 @@ def reader_bodies(hub: FixtureHub, codes: list[str], stop_at: float) -> ReaderBo
             due = time.monotonic()
             while time.monotonic() < stop_at:
                 seconds.extend(read())
-                due += period
+                due += READ_PERIOD_SECONDS
                 time.sleep(max(0.0, due - time.monotonic()))
             return seconds
 
@@ -234,8 +234,6 @@ def reader_bodies(hub: FixtureHub, codes: list[str], stop_at: float) -> ReaderBo
 
     readers = [PageReader(hub, code) for code in codes]
     return ReaderBodies(
-        pages=[repeat(page, page.read_all, READ_PERIOD_SECONDS) for page in readers],
-        needs_you=[
-            repeat(page, page.read_needs_you, READ_PERIOD_SECONDS) for page in readers
-        ],
+        pages=[repeat(page, page.read_all) for page in readers],
+        needs_you=[repeat(page, page.read_needs_you) for page in readers],
     )

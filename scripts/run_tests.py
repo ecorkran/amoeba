@@ -22,6 +22,8 @@ from pathlib import Path
 from typing import Final
 
 ROOT: Final = Path(__file__).resolve().parents[1]
+#: pytest's exit code when its options (``-k``) selected none of the files' tests.
+NO_TESTS_SELECTED: Final = 5
 ALL: Final = "all"
 LOAD: Final = "load"
 REST: Final = "rest"
@@ -65,11 +67,16 @@ def files_of(group: str) -> list[str]:
 
 
 def command_of(group: str, extra: Sequence[str]) -> list[str]:
-    return [sys.executable, "-m", "pytest", *extra, *files_of(group)]
+    files = files_of(group)
+    if not files:
+        # With no path pytest would run everything.
+        raise RuntimeError(f"group {group!r} has no test files; fix PATTERNS")
+    return [sys.executable, "-m", "pytest", *extra, *files]
 
 
 def _run_quietly(group: str, extra: Sequence[str]) -> int:
-    """Run ``group``; print its last line, and all of its output if it failed."""
+    """Run ``group``; print its last line, and all of its output if it failed. 1 when
+    it failed."""
     began = time.monotonic()
     done = subprocess.run(  # noqa: S603 - our own argv
         command_of(group, ["-q", *extra]),
@@ -80,12 +87,15 @@ def _run_quietly(group: str, extra: Sequence[str]) -> int:
         check=False,
     )
     lines = done.stdout.strip().splitlines() or ["(no output)"]
-    if done.returncode != 0:
+    failed = done.returncode != 0 and not (
+        extra and done.returncode == NO_TESTS_SELECTED
+    )
+    if failed:
         print(done.stdout)
-    outcome = "ok" if done.returncode == 0 else f"FAILED ({done.returncode})"
+    outcome = f"FAILED ({done.returncode})" if failed else "ok"
     took = time.monotonic() - began
     print(f"{group}: {outcome} in {took:.0f}s: {lines[-1]}", flush=True)
-    return done.returncode
+    return int(failed)
 
 
 def run_all(extra: Sequence[str]) -> int:
