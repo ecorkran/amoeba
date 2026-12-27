@@ -35,9 +35,13 @@ ALLOWED_STEPS = ("SEARCH ", "CORRELATED SCALAR SUBQUERY", "SCALAR SUBQUERY")
 
 def _filters(source: Source) -> list[list[str]]:
     """No filter, each one the source takes, and all of them together."""
-    clauses = [source.member_clause, source.program_clause]
-    if source.machine_clause is not None:
-        clauses.append(source.machine_clause)
+    given = (
+        source.member_clause,
+        source.program_clause,
+        source.machine_clause,
+        source.unread_clause,
+    )
+    clauses = [clause for clause in given if clause is not None]
     return [[], *([clause] for clause in clauses), clauses]
 
 

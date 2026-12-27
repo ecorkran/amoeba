@@ -6,8 +6,9 @@ from __future__ import annotations
 from dataclasses import replace
 from datetime import datetime
 from enum import StrEnum
+from typing import Final, Literal, Self
 
-from pydantic import StrictStr, field_validator
+from pydantic import StrictStr, field_validator, model_validator
 
 from amoeba.config.user_config import NonBlank
 from amoeba.operations.decisions_models import MemberName
@@ -15,6 +16,9 @@ from amoeba.operations.set_up_models import FrozenModel
 from amoeba.operations.since import parse_since
 from amoeba.store.activity_position import ActivityPosition, position_from_text
 from amoeba.store.vocabulary import ActivityEvent, ActivityKind
+
+#: The kinds that ``unread`` lists.
+ANSWER_KINDS: Final = (ActivityKind.AMOEBA_ANSWER, ActivityKind.PM_ANSWER)
 
 
 class ActivityRequest(FrozenModel):
@@ -26,6 +30,8 @@ class ActivityRequest(FrozenModel):
     #: A machine's name.
     machine: NonBlank | None = None
     kind: ActivityKind | None = None
+    #: Only the answers above the PM's marker; absent means every line.
+    unread: Literal[True] | None = None
     #: The ``next`` of an earlier result, its time in the store's form once validated.
     before: StrictStr | None = None
 
@@ -36,6 +42,27 @@ class ActivityRequest(FrozenModel):
             return None
         position = position_from_text(value)
         return replace(position, at=parse_since(position.at)).to_text()
+
+    @model_validator(mode="after")
+    def _unread_is_of_answers(self) -> Self:
+        if self.unread is None:
+            return self
+        if self.kind is not None and self.kind not in ANSWER_KINDS:
+            raise ValueError(
+                f"unread takes the kind {' or '.join(ANSWER_KINDS)}, not {self.kind}"
+            )
+        if self.machine is not None:
+            raise ValueError("unread takes no machine: no answer is of one")
+        return self
+
+    @property
+    def is_all_unread(self) -> bool:
+        """Whether it starts at the newest unread answer and leaves none out: then
+        marking them read passes none the caller was not told of (D4)."""
+        return self.unread is not None and all(
+            value is None
+            for value in (self.program, self.member, self.kind, self.before)
+        )
 
     @property
     def position(self) -> ActivityPosition | None:
@@ -119,3 +146,10 @@ class ActivityResult(FrozenModel):
     #: What to give as ``before`` to go on; null only when nothing older is left to
     #: look at, so a result with few lines or none can have one.
     next: str | None = None
+    #: The PM's marker when read; this and the two below only with ``unread``.
+    marker: int | None = None
+    #: How many answers are unread, over every page and whatever else is asked for.
+    unread_count: int | None = None
+    #: The highest unread answer's number, which ``mark_read`` may safely be given.
+    #: Null with none, with another filter or with ``before``.
+    read_through: int | None = None

@@ -30,6 +30,7 @@ from amoeba.store.activity import (
     machine_is_known,
     read_activity,
 )
+from amoeba.store.decisions import read_marker, unread_answers
 from amoeba.store.store import Store, Transaction
 from amoeba.store.vocabulary import ActivityKind
 
@@ -102,11 +103,17 @@ def _list(
         scan_limit=ACTIVITY_SCAN_LIMIT,
     )
     people = People(transaction)
+    unread = narrowed.unread
     return ActivityResult(
         outcome=ActivityOutcome.LISTED,
         notice=notice_for(line.kind for line in page.lines),
         lines=tuple(line_view(line, people, now) for line in page.lines),
         next=None if page.next is None else page.next.to_text(),
+        marker=None if unread is None else unread.marker,
+        unread_count=None if unread is None else unread.count,
+        read_through=(
+            unread.highest if unread is not None and request.is_all_unread else None
+        ),
     )
 
 
@@ -140,4 +147,9 @@ def _filter(
         program=request.program,
         member=member_id,
         machine=request.machine,
+        unread=(
+            None
+            if request.unread is None
+            else unread_answers(transaction, read_marker(transaction))
+        ),
     )

@@ -496,6 +496,11 @@ WHERE question_row.state = ? AND answer_row.recorded_at >= ?
 ORDER BY 6 DESC, 2, 3
 """
 SELECT_MARKER: Final = "SELECT last_seen_seq FROM pm_marker WHERE id = 1"
+# How many answers are above the marker, the highest of them and the earliest time.
+# Parameter: the marker.
+SELECT_UNREAD_ANSWERS: Final = (
+    "SELECT COUNT(*), MAX(seq), MIN(recorded_at) FROM answers WHERE seq > ?"
+)
 SELECT_MAX_ANSWER_SEQ: Final = "SELECT COALESCE(MAX(seq), 0) FROM answers"
 RAISE_MARKER: Final = """
 UPDATE pm_marker SET last_seen_seq = MAX(last_seen_seq, ?) WHERE id = 1

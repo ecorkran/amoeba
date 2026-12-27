@@ -200,13 +200,13 @@ Code facts checked on 20261220 against `main` and the 380 to 383 task files. Sou
 
 ## 6. The unread answers (D4; effort 2)
 
-- [ ] **6.1 Store**: `unread_answers(transaction, marker)` (`store/decisions.py`): the count, the highest `seq` and the earliest `recorded_at` of the answers above the marker, in one statement on the key. `ActivityFilter` gains the marker and that earliest time: only the two answer sources run, with `seq` above the marker and no row older than that time looked at. No unread answer: no source runs
-- [ ] **6.2 Operation**: the request gains `unread`: true or absent, with `kind` only for the two answer kinds, and not with `machine`. With it, `marker` and `unread_count` are set (the count whatever other filter is given), and `read_through` only with no `program`, `member`, `kind` or `before` and at least one unread answer. All from the one read transaction. Without `unread` the three are null
-- [ ] **6.3 Tests** (`tests/operations/test_activity_unread.py`)
-  - [ ] The unread lines are the records `decisions` lists, and `read_through` equals its `read_through`. More than one page unread: `read_through` is the highest over all pages
-  - [ ] An answer recorded after the read stays unread once `mark_read` is given that `read_through` (Test Case). None unread: count 0, `read_through` null, no `next`, with 5,001 older answers in the store too (Test Case). With a program, or with `before`: `read_through` null (Test Case)
-  - [ ] `unread` with `machine`, or with `kind` `note`: `malformed` (Test Case)
-  - [ ] Success: checks pass
+- [x] **6.1 Store**: `unread_answers(transaction, marker)` (`store/decisions.py`): the count, the highest `seq` and the earliest `recorded_at` of the answers above the marker, in one statement on the key. `ActivityFilter` gains the marker and that earliest time: only the two answer sources run, with `seq` above the marker and no row older than that time looked at. No unread answer: no source runs
+- [x] **6.2 Operation**: the request gains `unread`: true or absent, with `kind` only for the two answer kinds, and not with `machine`. With it, `marker` and `unread_count` are set (the count whatever other filter is given), and `read_through` only with no `program`, `member`, `kind` or `before` and at least one unread answer. All from the one read transaction. Without `unread` the three are null
+- [x] **6.3 Tests** (`tests/operations/test_activity_unread.py`)
+  - [x] The unread lines are the records `decisions` lists, and `read_through` equals its `read_through`. More than one page unread: `read_through` is the highest over all pages
+  - [x] An answer recorded after the read stays unread once `mark_read` is given that `read_through` (Test Case). None unread: count 0, `read_through` null, no `next`, with 5,001 older answers in the store too (Test Case). With a program, or with `before`: `read_through` null (Test Case)
+  - [x] `unread` with `machine`, or with `kind` `note`: `malformed` (Test Case)
+  - [x] Success: checks pass
 
 **Commit**: `feat: list the unread answers in the activity`
 

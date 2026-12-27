@@ -53,3 +53,6 @@ STANDING_PROGRAM: Final = (
 
 #: A wake keeps its machine's id, which goes when the machine is removed.
 WAKE_MACHINE: Final = "r.machine_id = (SELECT machine_id FROM machines WHERE name = ?)"
+
+#: An answer the PM has not marked read (D4).
+UNREAD_ANSWER: Final = "r.seq > ?"

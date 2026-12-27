@@ -59,6 +59,9 @@ class Source:
     joins: str = ""
     #: Whether the line is of the machine named ``?``; ``None`` when it is of none.
     machine_clause: str | None = None
+    #: Whether the answer's number is above the marker ``?``; ``None`` when the event is
+    #: no answer.
+    unread_clause: str | None = None
     #: Whether ``condition`` ends with a ``?`` for the time of the read.
     condition_takes_now: bool = False
 

@@ -24,6 +24,7 @@ from amoeba.store.activity_position import (
     ActivityKey,
     ActivityPosition,
 )
+from amoeba.store.decisions import UnreadAnswers
 from amoeba.store.row_values import encode_timestamp
 from amoeba.store.sql_activity import (
     AFTER_EVERY_TIME,
@@ -61,19 +62,34 @@ class ActivityFilter:
     member: str | None = None
     #: A machine's name.
     machine: str | None = None
+    #: Only answers above the marker it holds.
+    unread: UnreadAnswers | None = None
+
+    @property
+    def oldest(self) -> str:
+        """The time no matching line is older than. With ``unread`` it keeps a source
+        from stopping among answers that were read long ago."""
+        if self.unread is None or self.unread.earliest is None:
+            return BEFORE_EVERY_TIME
+        return self.unread.earliest
 
     def rules_out(self, source: Source) -> bool:
         """Whether none of the source's rows can match, so it is not read at all."""
         if self.kind is not None and KIND_OF_EVENT[source.event] is not self.kind:
             return True
+        if self.unread is not None and (
+            source.unread_clause is None or self.unread.count == 0
+        ):
+            return True
         return self.machine is not None and source.machine_clause is None
 
-    def clauses(self, source: Source) -> list[tuple[str, str]]:
+    def clauses(self, source: Source) -> list[tuple[str, object]]:
         """Each given filter's clause for the source, with the value it takes."""
         pairs = (
             (source.member_clause, self.member),
             (source.program_clause, self.program),
             (source.machine_clause, self.machine),
+            (source.unread_clause, None if self.unread is None else self.unread.marker),
         )
         return [
             (clause, value)
@@ -115,14 +131,17 @@ def read_activity(
         if not narrowed.rules_out(source)
     ]
     floor = _floor(
-        [_scan_end(transaction, source, start, scan_limit) for source, start in starts]
+        [
+            _scan_end(transaction, source, start, narrowed.oldest, scan_limit)
+            for source, start in starts
+        ]
     )
     read = partial(
         _lines,
         transaction,
         narrowed=narrowed,
         now=now,
-        oldest=BEFORE_EVERY_TIME if floor is None else floor.at,
+        oldest=narrowed.oldest if floor is None else floor.at,
         limit=page_size + 1,
     )
     lines = [
@@ -152,13 +171,17 @@ def _key_values(key: ActivityKey) -> tuple[object, ...]:
 
 
 def _scan_end(
-    transaction: Transaction, source: Source, start: _Start, scan_limit: int
+    transaction: Transaction,
+    source: Source,
+    start: _Start,
+    oldest: str,
+    scan_limit: int,
 ) -> ActivityPosition | None:
     """The last row the scan limit lets the source look at; ``None`` when it holds no
-    more rows than that."""
+    more rows than that down to ``oldest``."""
     rows = transaction.execute(
         bound_statement(source, start.form),
-        (*start.parameters, BEFORE_EVERY_TIME, scan_limit - 1),
+        (*start.parameters, oldest, scan_limit - 1),
     ).fetchall()
     return position_from_row(source, rows[0]) if len(rows) > 1 else None
 

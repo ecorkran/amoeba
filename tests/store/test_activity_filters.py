@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Iterator
-from dataclasses import asdict
 from itertools import combinations, product
 from pathlib import Path
 
@@ -80,7 +79,13 @@ def _narrowings(names: Iterable[str]) -> Iterator[ActivityFilter]:
 
 
 def _kept(lines: list[ExpectedLine], narrowed: ActivityFilter) -> list[ExpectedLine]:
-    return plain_filter(lines, **asdict(narrowed))
+    return plain_filter(
+        lines,
+        kind=narrowed.kind,
+        program=narrowed.program,
+        member=narrowed.member,
+        machine=narrowed.machine,
+    )
 
 
 # --- every filter against a plain check -----------------------------------------
