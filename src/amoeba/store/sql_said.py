@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from typing import Final
 
+from amoeba.store.vocabulary import SaidSource
+
 #: Select order: ``store.said._record`` reads these positionally.
 _COLUMNS: Final = (
     "id, session_id, entry_uuid, machine, project_id, directory, text, text_cut, "
@@ -21,9 +23,10 @@ SELECT_NUMBER_OF_ENTRY: Final = (
     "SELECT id FROM said_records WHERE session_id = ? AND entry_uuid = ?"
 )
 INSERT_SAID: Final = (
-    "INSERT INTO said_records (session_id, entry_uuid, machine, project_id, "
+    "INSERT INTO said_records (source, session_id, entry_uuid, machine, project_id, "
     "directory, text, text_cut, question, question_cut, written_at, expires_at, "
-    "owner_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    f"owner_id) VALUES ('{SaidSource.SESSION.value}', "
+    "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
 )
 #: Parameter: the time.
 DELETE_EXPIRED_SAID: Final = "DELETE FROM said_records WHERE expires_at <= ?"

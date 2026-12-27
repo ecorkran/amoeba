@@ -10,7 +10,7 @@ and results are in ``message_results``.
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Annotated, Final, Self
+from typing import Annotated, Final, Literal, Self
 
 from pydantic import Field, StrictInt, StrictStr, field_validator, model_validator
 
@@ -104,6 +104,10 @@ class CancelOutcome(StrEnum):
     REJECTED = "rejected"
 
 
+#: What an agent may send. The third kind, the user's, is written by the page alone.
+SendKind = Literal[MessageKind.REQUEST, MessageKind.NOTE]
+
+
 class SendRequest(FrozenModel):
     """A request or a note to send (240 D2, D3; 243 D1).
 
@@ -113,7 +117,7 @@ class SendRequest(FrozenModel):
 
     #: Absent means a request, as an absent ``mode`` means ``report`` in
     #: ``report_release``.
-    kind: MessageKind = MessageKind.REQUEST
+    kind: SendKind = MessageKind.REQUEST
     id: RequestId
     #: A Context Forge project name or id: the addressee. Not for a program note.
     to: NonBlankText | None = None

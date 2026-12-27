@@ -54,8 +54,12 @@ def test_it_only_adds(connection: sqlite3.Connection) -> None:
     for table in kept:
         after = _rows(connection, table)
         if table == "messages":
-            assert all(row[-2:] == (None, None) for row in after)
-            after = [row[:-2] for row in after]
+            # 018 adds two columns, 025 three
+            assert all(row[-5:] == (None,) * 5 for row in after)
+            after = [row[:-5] for row in after]
+        if table == "deliveries":  # 025 adds one column
+            assert all(row[-1] is None for row in after)
+            after = [row[:-1] for row in after]
         if table == "machines":  # 022 adds three columns, 024 one
             assert all(row[-4:] == (None,) * 4 for row in after)
             after = [row[:-4] for row in after]
@@ -72,6 +76,6 @@ def test_a_record_with_no_owner_is_refused(connection: sqlite3.Connection) -> No
     with pytest.raises(sqlite3.IntegrityError, match="said_records: owner_id"):
         connection.execute(
             "INSERT INTO said_records (session_id, entry_uuid, machine, directory, "
-            "text, text_cut, question_cut, written_at, expires_at) "
-            "VALUES ('s', 'u', 'm', '/d', 'words', 0, 0, 'now', 'later')"
+            "text, text_cut, question_cut, written_at, expires_at, source) "
+            "VALUES ('s', 'u', 'm', '/d', 'words', 0, 0, 'now', 'later', 'session')"
         )

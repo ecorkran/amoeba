@@ -276,6 +276,17 @@ def test_a_request_with_to_program_is_rejected_naming_the_request(
     assert len(rejection_rows(store)) == 1
 
 
+def test_the_users_own_kind_is_malformed_and_nothing_is_stored(
+    store: Store, deps: Deps
+) -> None:
+    """Only the page writes a message of the user's (386 D1, D3)."""
+    result = _send(store, deps, _note(kind="user", to=RECIPIENT_NAME))
+
+    assert result.rejection is RejectCode.MALFORMED
+    assert result.problems and "kind" in result.problems[0]
+    assert message_ids(store) == []
+
+
 def test_not_a_member_leaves_no_record(
     store: Store, tmp_path: Path, clock: SettableClock
 ) -> None:

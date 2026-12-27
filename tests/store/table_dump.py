@@ -16,9 +16,19 @@ REPORT_CLAIM_COLUMNS: Final = (
     "report_problem",
 )
 
+#: What migration 025 adds to a table, null in every row it finds.
+USER_MESSAGE_COLUMNS: Final = {
+    "messages": ("to_session", "to_machine", "question"),
+    "deliveries": ("session_id",),
+}
+
 
 def dump_tables(connection: sqlite3.Connection) -> dict[str, list[dict[str, object]]]:
-    """Every row of every table but the schema's stamp, by column name."""
+    """Every row of every table but the schema's stamp, by column name.
+
+    The tables' own rows in ``sqlite_sequence`` come by name: a rebuild may change their
+    order, never their value.
+    """
     tables = connection.execute(
         "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name"
     ).fetchall()
@@ -26,19 +36,44 @@ def dump_tables(connection: sqlite3.Connection) -> dict[str, list[dict[str, obje
     for (table,) in tables:
         if table == "schema_meta":
             continue
+        order = "name" if table == "sqlite_sequence" else "rowid"
         # The table name comes from the fixture's own schema.
-        cursor = connection.execute(f"SELECT * FROM {table} ORDER BY rowid")  # noqa: S608
+        cursor = connection.execute(f"SELECT * FROM {table} ORDER BY {order}")  # noqa: S608
         columns = [column[0] for column in cursor.description]
         dump[table] = [dict(zip(columns, row, strict=True)) for row in cursor]
     return dump
+
+
+def without_migration_025(
+    dump: dict[str, list[dict[str, object]]],
+) -> dict[str, list[dict[str, object]]]:
+    """``dump`` as it was before migration 025: its columns null in every row, and every
+    recorded word from a session. A table the store did not have yet is empty."""
+    earlier = {table: [dict(row) for row in rows] for table, rows in dump.items()}
+    for table, columns in USER_MESSAGE_COLUMNS.items():
+        for row in earlier[table]:
+            assert [row.pop(column) for column in columns] == [None] * len(columns)
+    for record in earlier["said_records"]:
+        assert record.pop("source") == "session"
+    earlier["sqlite_sequence"] = _without_unused(earlier, "said_records")
+    return earlier
+
+
+def _without_unused(
+    dump: dict[str, list[dict[str, object]]], table: str
+) -> list[dict[str, object]]:
+    """The rows of ``sqlite_sequence`` less the one at 0 a rebuild gives ``table`` when
+    it never held a row."""
+    unused = {"name": table, "seq": 0}
+    return [row for row in dump["sqlite_sequence"] if row != unused]
 
 
 def without_migration_024(
     dump: dict[str, list[dict[str, object]]],
 ) -> dict[str, list[dict[str, object]]]:
     """``dump`` as it was before migration 024 added the rules reports, whose table must
-    be empty and whose claim column null in every row."""
-    earlier = {table: [dict(row) for row in rows] for table, rows in dump.items()}
+    be empty and whose claim column null in every row, and before the later ones."""
+    earlier = without_migration_025(dump)
     assert earlier.pop("machine_rules") == []
     for machine in earlier["machines"]:
         assert machine.pop("rules_claim_id") is None
@@ -53,10 +88,5 @@ def without_migration_022(
     earlier = without_migration_024(dump)
     for machine in earlier["machines"]:
         assert [machine.pop(column) for column in REPORT_CLAIM_COLUMNS] == [None] * 3
-    # The rebuild gives ``answers`` its row in sqlite_sequence, at 0 with no answer.
-    earlier["sqlite_sequence"] = [
-        row
-        for row in earlier["sqlite_sequence"]
-        if row != {"name": "answers", "seq": 0}
-    ]
+    earlier["sqlite_sequence"] = _without_unused(earlier, "answers")
     return earlier

@@ -270,6 +270,12 @@ def test_the_send_tool_takes_kind_and_to_program_and_still_needs_neither() -> No
     assert "to" not in schema["required"]
 
 
+def test_the_send_tool_offers_an_agents_two_kinds_and_not_the_users() -> None:
+    schema = input_schema(_spec(OperationName.SEND))
+
+    assert schema["properties"]["kind"]["enum"] == ["request", "note"]
+
+
 def test_the_send_and_inbox_descriptions_say_a_note_needs_no_reply() -> None:
     send = _spec(OperationName.SEND).description
     inbox = _spec(OperationName.INBOX).description

@@ -1,4 +1,4 @@
-"""Each ``CHECK`` list in the schema equals its enum's values.
+"""Each ``CHECK`` list in the schema equals its enums' values.
 
 Lists are keyed by ``table.column`` (``questions.state`` and ``messages.state`` are
 different columns). A column whose list a later migration rebuilt (``questions.state``
@@ -11,6 +11,7 @@ import re
 from enum import StrEnum
 from importlib import resources
 from importlib.resources.abc import Traversable
+from itertools import chain
 
 import pytest
 
@@ -27,8 +28,10 @@ from amoeba.store.vocabulary import (
     RequestState,
     ResumeOutcome,
     RulesFrom,
+    SaidSource,
     SessionState,
     StandingReach,
+    UserMessageState,
     WakeOutcome,
 )
 
@@ -49,22 +52,25 @@ RENAME_STATEMENT = re.compile(
 TABLE_STATEMENT = re.compile(
     r"^\s*(?:CREATE\s+TABLE|ALTER\s+TABLE)\s+(\w+)", re.IGNORECASE | re.MULTILINE
 )
-ENUM_FOR_COLUMN: dict[str, type[StrEnum]] = {
-    "dependency_pairs.consumed": ConsumedMode,
-    "questions.state": QuestionState,
-    "answers.answered_by": AnsweredBy,
-    "answers.resume_outcome": ResumeOutcome,
-    "questions.closed_reason": ClosedReason,
-    "closed_mark.reason": ClosedMarkReason,
-    "answers.via": Door,
-    "members.rules_from": RulesFrom,
-    "messages.kind": MessageKind,
-    "messages.state": RequestState,
-    "deliveries.event": DeliveryEvent,
-    "wakes.outcome": WakeOutcome,
-    "standing_answers.reach": StandingReach,
-    "session_reports.state": SessionState,
-    "session_reports.source": ReportSource,
+#: The enums each column's list holds together: a request and a message of the user's
+#: have states of their own in one column.
+ENUMS_FOR_COLUMN: dict[str, tuple[type[StrEnum], ...]] = {
+    "dependency_pairs.consumed": (ConsumedMode,),
+    "questions.state": (QuestionState,),
+    "answers.answered_by": (AnsweredBy,),
+    "answers.resume_outcome": (ResumeOutcome,),
+    "questions.closed_reason": (ClosedReason,),
+    "closed_mark.reason": (ClosedMarkReason,),
+    "answers.via": (Door,),
+    "members.rules_from": (RulesFrom,),
+    "messages.kind": (MessageKind,),
+    "messages.state": (RequestState, UserMessageState),
+    "deliveries.event": (DeliveryEvent,),
+    "said_records.source": (SaidSource,),
+    "wakes.outcome": (WakeOutcome,),
+    "standing_answers.reach": (StandingReach,),
+    "session_reports.state": (SessionState,),
+    "session_reports.source": (ReportSource,),
 }
 
 
@@ -93,14 +99,14 @@ def _check_lists(files: list[Traversable]) -> dict[str, set[str]]:
 
 
 def test_every_check_list_is_found() -> None:
-    assert set(_check_lists(SCHEMA_FILES)) == set(ENUM_FOR_COLUMN)
+    assert set(_check_lists(SCHEMA_FILES)) == set(ENUMS_FOR_COLUMN)
 
 
-@pytest.mark.parametrize("column", sorted(ENUM_FOR_COLUMN))
+@pytest.mark.parametrize("column", sorted(ENUMS_FOR_COLUMN))
 def test_check_list_equals_enum_values(column: str) -> None:
     listed = _check_lists(SCHEMA_FILES)[column]
 
-    assert listed == {member.value for member in ENUM_FOR_COLUMN[column]}
+    assert listed == {member.value for member in chain(*ENUMS_FOR_COLUMN[column])}
 
 
 def test_questions_state_lists_waiting_on_request_from_migration_008() -> None:

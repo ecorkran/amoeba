@@ -19,7 +19,7 @@ from amoeba.store.sql_activity_filters import (
     in_program,
     is_one_of,
 )
-from amoeba.store.sql_messages import TERMINAL
+from amoeba.store.sql_messages import ENDED_MESSAGE
 from amoeba.store.vocabulary import ActivityEvent, MessageKind, QuestionState
 
 #: A line's text is cut to this (D5). One character more is read, which says whether
@@ -126,7 +126,8 @@ SOURCES: Final[tuple[Source, ...]] = (
         ),
         facts=_REQUEST_FACTS,
         # As the index spells it: SQLite uses a partial index for the same list only.
-        index_condition=f"r.state IN ({TERMINAL})",
+        index_condition=f"r.{ENDED_MESSAGE}",
+        condition=_REQUEST_ROW,
     ),
     Source(
         event=ActivityEvent.NOTE_SENT,

@@ -89,11 +89,14 @@ class ResumeOutcome(StrEnum):
 
 
 class MessageKind(StrEnum):
-    """What a ``messages`` row is (240 D1). Only requests are written in 240."""
+    """What a ``messages`` row is (240 D1)."""
 
     REQUEST = "request"
     #: A one-way message with no state, written by ``send`` and ``report_release``.
     NOTE = "note"
+    #: From the user to one session, written by the page alone (386 D1). Its row is a
+    #: ``UserMessage``; a ``Message`` is always one of the other two.
+    USER = "user"
 
 
 class RequestState(StrEnum):
@@ -110,6 +113,37 @@ class RequestState(StrEnum):
     def terminal(cls) -> frozenset[RequestState]:
         """The states a request never leaves; the sweep prunes only these."""
         return frozenset({cls.DONE, cls.DECLINED, cls.CANCELLED, cls.EXPIRED})
+
+
+class UserMessageState(StrEnum):
+    """Where a message of the user's stands (386, State Management)."""
+
+    OPEN = "open"
+    #: Its session answered with ``reply``.
+    ANSWERED = "answered"
+    CANCELLED = "cancelled"
+    EXPIRED = "expired"
+    #: Its session ended before it answered; the user sends it again or drops it.
+    UNDELIVERED = "undelivered"
+
+    @classmethod
+    def final(cls) -> frozenset[UserMessageState]:
+        """The states a message never leaves; the sweep prunes only these."""
+        return frozenset({cls.ANSWERED, cls.CANCELLED, cls.EXPIRED})
+
+    @classmethod
+    def ended(cls) -> frozenset[UserMessageState]:
+        """Every state but open."""
+        return frozenset(cls) - {cls.OPEN}
+
+
+class SaidSource(StrEnum):
+    """Where recorded words were typed (386 D5)."""
+
+    #: In a session, read from its transcript.
+    SESSION = "session"
+    #: On Amoeba's page, to one session.
+    PAGE = "page"
 
 
 class DeliveryEvent(StrEnum):

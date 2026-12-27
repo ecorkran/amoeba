@@ -11,9 +11,9 @@ from typing import Final
 
 import pytest
 
-from amoeba.store import sql_messages
 from amoeba.store.migrations import EXPECTED_SCHEMA_VERSION, migrate
-from store.schema_22 import build_schema_22_store
+from store.schema_22 import build_schema_22_store, migrate_to_twenty_two
+from store.schema_23 import migrate_to_twenty_three
 from store.table_dump import dump_tables, without_migration_024
 
 #: Each index: its table, its columns, and the rows it holds when not every one.
@@ -78,17 +78,15 @@ def test_no_row_changes_and_the_references_hold(old: sqlite3.Connection) -> None
     assert old.execute("PRAGMA foreign_key_check").fetchall() == []
 
 
-def test_it_adds_these_indexes_and_no_other(old: sqlite3.Connection) -> None:
-    before = _indexes(old)
+def test_it_adds_these_indexes_and_no_other(tmp_path: Path) -> None:
+    """Migration 023 alone: 025 rebuilds two of these tables and widens one index."""
+    with closing(sqlite3.connect(tmp_path / "a", isolation_level=None)) as connection:
+        migrate_to_twenty_two(connection)
+        before = _indexes(connection)
 
-    migrate(old)
+    with closing(sqlite3.connect(tmp_path / "b", isolation_level=None)) as connection:
+        migrate_to_twenty_three(connection)
+        after = _indexes(connection)
 
-    after = _indexes(old)
     assert {name: after[name] for name in after.keys() - before.keys()} == INDEXES
     assert {name: after[name] for name in before} == before
-
-
-def test_the_ended_states_are_spelled_as_the_queries_spell_them() -> None:
-    condition = INDEXES["messages_ended"][2]
-
-    assert condition == f"state IN ({sql_messages.TERMINAL})"

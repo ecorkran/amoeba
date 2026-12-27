@@ -53,7 +53,32 @@ def build_schema_19_store(path: Path) -> None:
 
 
 def insert_rows(connection: sqlite3.Connection) -> None:
-    """The rows described above, for a store at schema 19 or later."""
+    """The rows described above, for a store at schema 19 or later, up to the last one
+    before said records had a source."""
+    insert_registry(connection)
+    for session_id, machine in SESSIONS:
+        connection.execute(
+            "INSERT INTO sessions (session_id, member_id, client, directory, "
+            "started_at, heartbeat_at, client_version, door_version, owner_id, "
+            "machine_id) VALUES (?, ?, 'claude-code', '/work/data', ?, ?, '0.5.4', 7, "
+            f"{OWNER}, (SELECT machine_id FROM machines WHERE name = ?))",
+            (session_id, MEMBER, STAMP, STAMP, machine),
+        )
+    connection.execute(
+        "INSERT INTO said_records (session_id, entry_uuid, machine, project_id, "
+        "directory, text, text_cut, question_cut, written_at, expires_at, owner_id) "
+        f"VALUES (?, ?, ?, ?, '/work/data', 'yes', 0, 0, ?, ?, {OWNER})",
+        (SESSIONS[0][0], SAID_ENTRY, MACHINE_NAME, MEMBER, STAMP, EXPIRES),
+    )
+    connection.execute(
+        "INSERT INTO view_codes (code_hash, created_at, expires_at, owner_id) "
+        f"VALUES (?, ?, ?, {OWNER})",
+        (CODE_HASH, STAMP, EXPIRES),
+    )
+
+
+def insert_registry(connection: sqlite3.Connection) -> None:
+    """The machines, the program, its member and the membership."""
     for machine in (MACHINE_NAME, SECOND_MACHINE):
         connection.execute(
             f"INSERT INTO machines (name, owner_id, created_at) VALUES (?, {OWNER}, ?)",
@@ -74,23 +99,4 @@ def insert_rows(connection: sqlite3.Connection) -> None:
         "INSERT INTO memberships (member_id, program_id, added_at, owner_id) "
         f"VALUES (?, ?, ?, {OWNER})",
         (MEMBER, PROGRAM, STAMP),
-    )
-    for session_id, machine in SESSIONS:
-        connection.execute(
-            "INSERT INTO sessions (session_id, member_id, client, directory, "
-            "started_at, heartbeat_at, client_version, door_version, owner_id, "
-            "machine_id) VALUES (?, ?, 'claude-code', '/work/data', ?, ?, '0.5.4', 7, "
-            f"{OWNER}, (SELECT machine_id FROM machines WHERE name = ?))",
-            (session_id, MEMBER, STAMP, STAMP, machine),
-        )
-    connection.execute(
-        "INSERT INTO said_records (session_id, entry_uuid, machine, project_id, "
-        "directory, text, text_cut, question_cut, written_at, expires_at, owner_id) "
-        f"VALUES (?, ?, ?, ?, '/work/data', 'yes', 0, 0, ?, ?, {OWNER})",
-        (SESSIONS[0][0], SAID_ENTRY, MACHINE_NAME, MEMBER, STAMP, EXPIRES),
-    )
-    connection.execute(
-        "INSERT INTO view_codes (code_hash, created_at, expires_at, owner_id) "
-        f"VALUES (?, ?, ?, {OWNER})",
-        (CODE_HASH, STAMP, EXPIRES),
     )

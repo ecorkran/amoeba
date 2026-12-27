@@ -81,25 +81,27 @@ Code facts checked on 20261221 against `main` and the 380 to 385 task files. Sou
 
 **Commit**: `test: add the schema-24 fixture`
 
-- [ ] **1.2 `store/vocabulary.py`**: `MessageKind.USER`, `UserMessageState` (`open`, `answered`, `cancelled`, `expired`, `undelivered`) and `SaidSource` (`session`, `page`). `RequestState` gains nothing
-- [ ] **1.3 `store/schema/025_user_messages.sql`: `messages`**
-  - [ ] `ls src/amoeba/store/schema`: the last file is `024_*`. If `025` is taken, use the next number everywhere the design names it, and update the design
-  - [ ] Rebuild as `013` and `022` do, every column, index and trigger carried, the trigger `messages_owner_required` made last. `from_member` and `subject` lose their `NOT NULL`. The new columns, the wider `kind` and `state`, and the partial indexes as the design gives them
-  - [ ] The table's check: a request or note still has a sender and a subject, has none of the new columns, and is never `answered` or `undelivered`; a `user` row has the form the design gives
-- [ ] **1.4 The same file: `said_records` and `deliveries`**: rebuild `said_records` with `source` and its check; `session_id`, `machine` and `directory` lose their `NOT NULL`. Its `UNIQUE`, its three indexes and the trigger `said_records_owner_required` (made last) are carried, and so is its `sqlite_sequence` value as `022` carries one (never `INSERT OR REPLACE`; insert when no row was copied). Add `deliveries.session_id`. `EXPECTED_SCHEMA_VERSION` 25
-- [ ] **1.5 What the new schema and enum break at once**
-  - [ ] One public constant in `store/sql_messages.py` holds the condition of the ended-state index (all six states); `request_ended` (`store/sql_activity.py`) uses it beside `kind = 'request'`. `_TERMINAL` stays a request's four
-  - [ ] `SendRequest.kind` accepts `request` and `note` only, in the model and the tool's schema
-  - [ ] `record_said` writes `source = 'session'`
-  - [ ] Every exhaustive `match` on `MessageKind` that `pyright` reports; `Message` keeps meaning a request or a note
-- [ ] **1.6 Tests of the migration**
-  - [ ] `tests/store/test_migration_025.py`: the schema-24 store opens at 25 with every row of every table unchanged, `source` `session` and every new column null, `foreign_key_check` empty; the next `said` number is above every number ever given, the deleted one included, and also when the table is empty (Technical Requirement)
-  - [ ] Inserts by plain SQL: each form of the check accepted, and one refused for each broken rule (a request with a session, a request `answered`, a note with no subject, a `user` row with a sender, a `page` record with a machine, a `session` record without one, no owner)
-  - [ ] `tests/hub/test_schema_24_start.py`, modeled on 385's `test_schema_23_start.py`: a hub on a schema-24 store starts, with a backup for 24 under `pre-migration/`
-  - [ ] 384's test that each activity source uses its index passes
-- [ ] **1.7 Tests of `send`**: `kind: "user"` is `malformed` in the operation, and the published tool offers `request` and `note` only
-- [ ] **1.8 Pins and the contract**: `tests/store/test_vocabulary_pinning.py` (`messages.state` against `RequestState` and `UserMessageState` together; `said_records.source`); `docs/store-contract.md` (the columns, the kinds and states, `025` in the migration list and 25 as the highest); `tests/test_contract_docs.py`
-  - [ ] Success: checks pass
+- [x] **1.2 `store/vocabulary.py`**: `MessageKind.USER`, `UserMessageState` (`open`, `answered`, `cancelled`, `expired`, `undelivered`) and `SaidSource` (`session`, `page`). `RequestState` gains nothing
+- [x] **1.3 `store/schema/025_user_messages.sql`: `messages`**
+  - [x] `ls src/amoeba/store/schema`: the last file is `024_*`. If `025` is taken, use the next number everywhere the design names it, and update the design
+  - [x] Rebuild as `013` and `022` do, every column, index and trigger carried, the trigger `messages_owner_required` made last. `from_member` and `subject` lose their `NOT NULL`. The new columns, the wider `kind` and `state`, and the partial indexes as the design gives them
+  - [x] The table's check: a request or note still has a sender and a subject, has none of the new columns, and is never `answered` or `undelivered`; a `user` row has the form the design gives
+- [x] **1.4 The same file: `said_records` and `deliveries`**: rebuild `said_records` with `source` and its check; `session_id`, `machine` and `directory` lose their `NOT NULL`. Its `UNIQUE`, its three indexes and the trigger `said_records_owner_required` (made last) are carried, and so is its `sqlite_sequence` value as `022` carries one (never `INSERT OR REPLACE`; insert when no row was copied). Add `deliveries.session_id`. `EXPECTED_SCHEMA_VERSION` 25
+- [x] **1.5 What the new schema and enum break at once**
+  - [x] One public constant in `store/sql_messages.py` holds the condition of the ended-state index (all six states); `request_ended` (`store/sql_activity.py`) uses it beside `kind = 'request'`. `_TERMINAL` stays a request's four
+  - [x] `SendRequest.kind` accepts `request` and `note` only, in the model and the tool's schema
+  - [x] `record_said` writes `source = 'session'`
+  - [x] Every exhaustive `match` on `MessageKind` that `pyright` reports; `Message` keeps meaning a request or a note
+  - Decided: `pyright` reports none (no exhaustive `match` on the kind exists). `source` is the last column of `said_records`, as added columns are.
+- [x] **1.6 Tests of the migration**
+  - [x] `tests/store/test_migration_025.py`: the schema-24 store opens at 25 with every row of every table unchanged, `source` `session` and every new column null, `foreign_key_check` empty; the next `said` number is above every number ever given, the deleted one included, and also when the table is empty (Technical Requirement)
+  - [x] Inserts by plain SQL: each form of the check accepted, and one refused for each broken rule (a request with a session, a request `answered`, a note with no subject, a `user` row with a sender, a `page` record with a machine, a `session` record without one, no owner)
+  - [x] `tests/hub/test_schema_24_start.py`, modeled on 385's `test_schema_23_start.py`: a hub on a schema-24 store starts, with a backup for 24 under `pre-migration/`
+  - [x] 384's test that each activity source uses its index passes
+  - Decided: the tests of migrations 017 to 024 migrate to the latest schema, so they take what `025` adds back out (`tests/store/table_dump.py`); what 023 itself makes is now read from a store at 23, since `025` widens one of its indexes.
+- [x] **1.7 Tests of `send`**: `kind: "user"` is `malformed` in the operation, and the published tool offers `request` and `note` only
+- [x] **1.8 Pins and the contract**: `tests/store/test_vocabulary_pinning.py` (`messages.state` against `RequestState` and `UserMessageState` together; `said_records.source`); `docs/store-contract.md` (the columns, the kinds and states, `025` in the migration list and 25 as the highest); `tests/test_contract_docs.py`
+  - [x] Success: checks pass
 
 **Commit**: `feat: add migration 025 for the user's messages`
 

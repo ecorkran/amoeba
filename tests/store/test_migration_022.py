@@ -12,7 +12,7 @@ import pytest
 
 from amoeba.store.adoption import DEFER_FOREIGN_KEYS, DELETE_STATEMENTS
 from amoeba.store.migrations import EXPECTED_SCHEMA_VERSION, migrate
-from store.schema_19 import insert_rows
+from store.schema_19 import insert_registry
 from store.schema_21 import (
     DELETED_SEQ,
     KEPT_ANSWERS,
@@ -53,9 +53,6 @@ def test_every_answer_is_kept_and_the_next_number_is_new(
     after = without_migration_024(dump_tables(old))
     for machine in after["machines"]:
         assert [machine.pop(column) for column in REPORT_CLAIM_COLUMNS] == [None] * 3
-    # The tables' own rows in sqlite_sequence may change order, never value.
-    for dump in (before, after):
-        dump["sqlite_sequence"].sort(key=lambda row: str(row["name"]))
     assert after == before
     assert old.execute("PRAGMA foreign_key_check").fetchall() == []
     assert _given_numbers(old) == [(DELETED_SEQ,)]
@@ -99,7 +96,7 @@ def test_an_emptied_store_still_never_gives_a_number_twice(
 
     assert _given_numbers(old) == [(DELETED_SEQ,)]
     old.execute("DELETE FROM machines")
-    insert_rows(old)
+    insert_registry(old)
     marks = ", ".join("?" for _ in question)
     old.execute("PRAGMA foreign_keys=OFF")
     old.execute(f"INSERT INTO questions VALUES ({marks})", question)  # noqa: S608
