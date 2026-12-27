@@ -12,6 +12,10 @@ dateUpdated: 20261227
 
 ## 20261227
 
+### Release 0.9.0
+
+Slices 384 to 386: everything that happened in one list ("Activity"), what Amoeba knows about each repo and machine, and writing to one agent from its page. Migrations 023 to 025; door version 10.
+
 **p6: devlog-4**
 - branch-0:branch-0: PASS
 - implement-1:cf-op-0: PASS

@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-27
+
 ### Added
 
 - "Activity" on the page: what happened in every repo and on every machine in one list, newest first. Messages, questions, answers, standing answers, releases, wakes, session reports and your own words, narrowed by program, member, machine or kind. Each line opens its record in full.
