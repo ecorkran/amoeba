@@ -18,8 +18,8 @@ projectState: Slices 260 to 271 merged to main. Slices 380 (browser door), 381 (
   writes, `Transaction.owner_for`, `needs_you`, `session`, `activity` and `page/`
   exist.
 dateCreated: 20261221
-dateUpdated: 20261221
-status: not_started
+dateUpdated: 20261227
+status: in_progress
 turns: 72
 promptTokens: 3863080
 cachedTokens: 3261713
@@ -76,8 +76,8 @@ Code facts checked on 20261221 against `main` and the 380 to 385 task files. Sou
 
 ## 1. Migration `025` and the vocabulary (Database / Storage Schema; effort 4)
 
-- [ ] **1.1 `tests/store/schema_24.py`**, modeled on 385's `schema_23.py`: stop at 24 with the same helper, then insert by plain SQL what `schema_23.py` inserts, with a request in every state, a note, deliveries, two said records of which the one with the highest number is then deleted, and a stored `machine_rules` row
-  - [ ] Success: a short test asserts the stamp is 24 and `PRAGMA foreign_key_check` is empty
+- [x] **1.1 `tests/store/schema_24.py`**, modeled on 385's `schema_23.py`: stop at 24 with the same helper, then insert by plain SQL what `schema_23.py` inserts, with a request in every state, a note, deliveries, two said records of which the one with the highest number is then deleted, and a stored `machine_rules` row
+  - [x] Success: a short test asserts the stamp is 24 and `PRAGMA foreign_key_check` is empty
 
 **Commit**: `test: add the schema-24 fixture`
 
