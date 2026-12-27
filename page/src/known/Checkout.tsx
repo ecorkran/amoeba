@@ -98,7 +98,7 @@ export function Checkout({ checkout, hubNow }: { checkout: KnownCheckout; hubNow
   return (
     <li className="flex flex-col gap-1 text-sm">
       <span className="flex flex-wrap items-baseline gap-x-4">
-        <span className="text-base font-medium wrap-anywhere">{row.machine}</span>
+        <span className="font-medium wrap-anywhere">{row.machine}</span>
         {behind ? <StateMarker state={MarkerState.Attention} text="behind" /> : null}
         <span className="text-muted min-w-0 font-mono wrap-anywhere">{row.path}</span>
       </span>

@@ -13,6 +13,9 @@ the PM (slice 383), one read that takes in both machines' reports, and makes the
 activity's two reads (slice 384): the unread answers, and the list narrowed by a member
 with no rows, the dearest filter there is. Reading every second, ten of these were half
 of the hub's steady work, and the case failed again (#59).
+
+And it makes the five reads of how Amoeba is set up (slice 385), at the same pace, with
+both machines' rules reports at their size limit.
 """
 
 from __future__ import annotations
@@ -25,6 +28,7 @@ import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from functools import partial
 from pathlib import Path
 from typing import Any, Final
 from urllib.parse import urlsplit
@@ -48,6 +52,7 @@ from load.activity_load import (
     check_unread,
 )
 from load.door_load_support import SESSION_CLIENT, load_session_id, session_member
+from load.known_load import KNOWN_DOCUMENTS, check_known
 
 PAGE_READERS: Final = 10
 #: As often as the page polls.
@@ -210,6 +215,16 @@ class PageReader:
         check_quiet(quiet)
         return [unread_took, quiet_took]
 
+    def read_known(self, rules_files: int) -> list[float]:
+        """How Amoeba is set up, ``rules_files`` files of rules in it; the seconds each
+        of the five reads took."""
+        seconds: list[float] = []
+        for document in KNOWN_DOCUMENTS:
+            took, shown = self._read(LIST_PATH, document)
+            check_known(document, shown, rules_files)
+            seconds.append(took)
+        return seconds
+
 
 def fewest_reads(
     load_seconds: float,
@@ -231,10 +246,13 @@ class ReaderBodies:
     pages: list[Callable[[], list[float]]]
     needs_you: list[Callable[[], list[float]]]
     activity: list[Callable[[], list[float]]]
+    known: list[Callable[[], list[float]]]
 
 
-def reader_bodies(hub: FixtureHub, codes: list[str], stop_at: float) -> ReaderBodies:
-    """Three bodies for each code, one browser between them: sign in, then make
+def reader_bodies(
+    hub: FixtureHub, codes: list[str], stop_at: float, rules_files: int
+) -> ReaderBodies:
+    """Four bodies for each code, one browser between them: sign in, then make
     its reads every period until ``stop_at``."""
 
     def repeat(
@@ -257,4 +275,5 @@ def reader_bodies(hub: FixtureHub, codes: list[str], stop_at: float) -> ReaderBo
         pages=[repeat(page, page.read_all) for page in readers],
         needs_you=[repeat(page, page.read_needs_you) for page in readers],
         activity=[repeat(page, page.read_activity) for page in readers],
+        known=[repeat(page, partial(page.read_known, rules_files)) for page in readers],
     )

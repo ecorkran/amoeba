@@ -47,14 +47,16 @@ function Member({ member, hubNow }: MemberProps): React.JSX.Element {
 function Program({ program, hubNow }: { program: KnownProgram; hubNow: Date }): React.JSX.Element {
   const { concept, members } = program;
   return (
-    <Card className="flex flex-col gap-4">
+    <Card>
       <Section title={program.program} level={3}>
         <p className="text-muted m-0 text-sm wrap-anywhere">
           {concept === null ? "no concept" : `concept: ${concept.member}, ${concept.path}`}
         </p>
         {members.length === 0 ? <p className="text-muted m-0">No members.</p> : null}
         {members.map((member) => (
-          <Member key={member.id} member={member} hubNow={hubNow} />
+          <div key={member.id} className="border-border border-t pt-3 pb-1">
+            <Member member={member} hubNow={hubNow} />
+          </div>
         ))}
       </Section>
     </Card>
