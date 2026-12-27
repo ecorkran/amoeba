@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The turn-end stand-in treats a standing answer as your word ahead of time: it can start the push, cleanup or next slice that answer covers, once its conditions are met. A release, a hold and anything the answer does not cover still come to you.
+
 ## [0.8.0] - 2026-12-25
 
 ### Added

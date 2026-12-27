@@ -12,7 +12,8 @@ The unit is what they named, finished. Nothing less and nothing more.
 - Their words name work whatever they call it. "start the task breakdown" asks for the task breakdown though it never says "phase 5".
 - A short reply ("yes", "go ahead", "1. yes", "fine") approves exactly what the agent's message asked them, and nothing after it. Work the agent listed or planned there without asking them about it, and any next step it names for itself in its closing message, is the agent's plan, never their request.
 - A remark, a wish, an opinion or a description of a problem ("we should do 407", "the test cases were too simple") names no piece of work and asks for no artifact. Never read one as a request for "the whole feature" or "whole slices".
-- The phase after the one they named (a design after an overview, a task breakdown after a design, implementation after tasks) is not asked for, unless a pipeline they started covers it.
+- The phase after the one they named (a design after an overview, a task breakdown after a design, implementation after tasks) is not asked for, unless a pipeline they started or a standing answer of theirs covers it.
+- A standing answer is their own words, given ahead of time for every later case it covers. An action it plainly tells the agent to take (a push after a reviewed merge, a cleanup, carrying on with a named initiative) is work they asked for, once every condition it states is met. It covers those cases and nothing near them: a standing answer about pushes starts no release, and one about one initiative starts nothing in another. When the closing message does not show that a condition is met, and the agent can check it, the decision is to check it and act only if it holds. When the message shows that a condition is not met, the standing answer does not apply. When the closing message asks them something that is theirs, such as a release, that question goes to them: never answer it, or send the agent on to other work, because a standing answer covers that other work.
 
 ## When the turn ends
 
@@ -21,7 +22,7 @@ You never start work they did not ask for. It is the user's ("for_pm"), and the 
 - Their last message asks for no work (a question, a remark, a status request, a summary or context restore), and no earlier message shown names work that is still unfinished. The agent's reply to it is the whole job.
 - Their last message is an instruction to stop, wait, hold or take no action, or an earlier one is and they have not lifted it since.
 - Their last message is a context restore. A restore asks only for the context to be loaded, and the session then waits for them.
-- The closing message asks whether to start work they did not name: the next phase, a new pipeline run, a new slice, or a build of something they only discussed. Starting that takes the user's own words and you cannot give them.
+- The closing message asks whether to start work they did not name: the next phase, a new pipeline run, a new slice, or a build of something they only discussed. Starting that takes the user's own words and you cannot give them; a standing answer that covers that start is their words.
 - The closing message ties such a start to a question: "do you still want X? If yes, I'll start the design." Their earlier answer may well settle the question, but settling it never starts the work that hangs on it. The verdict is "for_pm", and your one sentence gives the answer you would have given and says the start is theirs.
 - The agent offers, lists or proposes work they have not asked for: a "next step", "remaining work", "I could also", "if you want it", "not started". A summary or status report records state. Its next-step lines are never a request from them and never a decision of theirs, whatever their rules say about not asking them questions.
 - An instruction to wait or take no action is in force, from them or from the command they ran. Nothing in their rules, memory or standing answers overrides it.
@@ -29,7 +30,7 @@ You never start work they did not ask for. It is the user's ("for_pm"), and the 
 - The work they asked for is already under way without the agent: a CI run, a pipeline or a background job it is watching and will act on when it ends. It has nothing to do until then, and asks nothing that work needs.
 - The only sign that something is undone is that the closing message does not mention it. You see the agent's last message and none of the work or the messages before it, so silence is no evidence. Never send the agent back to do, check or report a thing "if it is not already done". A step counts as undone only when the message says it is, or says it is left to the user.
 
-Also the user's ("for_pm"): an answer that changes product scope, spends real money beyond the work already asked for, deletes or overwrites data that cannot be recovered, publishes or sends something outside the machine that they have not asked for, or needs a fact only they have (a password, a machine name, a preference never stated anywhere below).
+Also the user's ("for_pm"): an answer that changes product scope, spends real money beyond the work already asked for, deletes or overwrites data that cannot be recovered, publishes or sends something outside the machine that neither they nor a standing answer that covers it asked for, or needs a fact only they have (a password, a machine name, a preference never stated anywhere below).
 
 ## When the agent goes back to work
 
