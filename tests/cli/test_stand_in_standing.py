@@ -158,18 +158,28 @@ def _numbers(found: tuple[StandingAnswer, ...] | str) -> list[int]:
         pytest.param(ALPHA, [1, 3], id="its-member"),
         pytest.param(BETA, [1, 2], id="its-program"),
         pytest.param(HereEntry(kind=HereKind.NOT_IN_PROGRAM), [1], id="no-member"),
-        pytest.param(HubUnreachableError("no reply"), [1], id="place-not-known"),
     ],
 )
 def test_an_answer_is_used_only_where_it_reaches(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
-    here: HereEntry | Exception,
+    here: HereEntry,
     numbers: list[int],
 ) -> None:
     _answered_from(monkeypatch, SCOPED, here)
 
     assert _numbers(gather_standing(tmp_path)) == numbers
+
+
+def test_no_answer_is_used_when_a_narrower_one_cannot_be_placed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _answered_from(monkeypatch, SCOPED, HubUnreachableError("no reply"))
+
+    line = gather_standing(tmp_path)
+
+    assert isinstance(line, str)
+    assert line.startswith(COULD_NOT_READ)
 
 
 def test_answers_that_reach_everything_need_no_second_read(

@@ -125,24 +125,28 @@ def _place(cwd: Path) -> HereEntry | None:
     return None
 
 
-def _reaching(rows: tuple[StandingRow, ...], cwd: Path) -> tuple[StandingRow, ...]:
-    """The rows that reach ``cwd``'s member. A narrower row is the user's word only
-    where it reaches, so it is left out when the place is not known."""
+def _reaching(
+    rows: tuple[StandingRow, ...], cwd: Path
+) -> tuple[StandingRow, ...] | None:
+    """The rows that reach ``cwd``'s member, by the rule of ``standing_reaching``
+    (``SELECT_STANDING_REACHING``), which a joined machine cannot call. ``None`` when
+    a narrower row exists and the place is not known: that row may forbid what one
+    that reaches everything allows, so none of them can be used."""
     if all(row.reach is StandingReach.ALL for row in rows):
         return rows
     here = _place(cwd)
-    programs = () if here is None else here.programs
-    member = None if here is None else here.member
+    if here is None:
+        return None
 
     def reaches(row: StandingRow) -> bool:
         match row.reach:
             case StandingReach.ALL:
                 return True
             case StandingReach.PROGRAM:
-                return row.program in programs
+                return row.program in here.programs
             case StandingReach.MEMBER:
                 # A name is one active member's; a removed member's rows are withdrawn.
-                return member is not None and row.member_name == member
+                return here.member is not None and row.member_name == here.member
 
     return tuple(row for row in rows if reaches(row))
 
@@ -170,6 +174,12 @@ def gather_standing(cwd: Path) -> tuple[StandingAnswer, ...] | str:
         logger.exception("stand-in could not read standing answers")
         return f"(the standing answers could not be read: {error})"
     if isinstance(result, StandingView):
+        rows = _reaching(result.standing, cwd)
+        if rows is None:
+            return (
+                "(the standing answers could not be read: which member this "
+                "directory is, and so which of them apply here, is not known)"
+            )
         return tuple(
             StandingAnswer(
                 number=row.standing_id,
@@ -177,7 +187,7 @@ def gather_standing(cwd: Path) -> tuple[StandingAnswer, ...] | str:
                 given=f"{row.given_at:%Y-%m-%d}",
                 text=row.text,
             )
-            for row in _reaching(result.standing, cwd)
+            for row in rows
         )
     # A rejection, or a result of another kind: both are the line, never a raise, so
     # the hook is not cut off from the model by what `list` answered.

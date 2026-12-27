@@ -31,6 +31,7 @@ from amoeba.operations.stand_in import (
     build_prompt,
     standing_lines,
 )
+from amoeba.store.vocabulary import StandingReach
 
 REPO_ROOT = Path(__file__).parents[3]
 MEMORY = (
@@ -395,7 +396,7 @@ STANDING = standing_lines(
     (
         StandingAnswer(
             number=4,
-            reach="everything",
+            reach=StandingReach.ALL.value,
             given="2026-12-27",
             text="After a reviewed slice or fix is merged and the full test suite "
             "passes, check the unpushed commits for private ids, push main, and tell "
@@ -403,7 +404,7 @@ STANDING = standing_lines(
         ),
         StandingAnswer(
             number=8,
-            reach="everything",
+            reach=StandingReach.ALL.value,
             given="2026-12-27",
             text="Carry on with initiative 380: build and merge its slices in plan "
             "order. Stop before any release.",
