@@ -347,18 +347,19 @@ For sections 12 to 14, read first: `project-documents/ai-project-guide/project-g
 
 ## 13. The page: writing to a session (UI Specifications, D8; effort 3)
 
-- [ ] **13.1 The box**, one component for writing and for sending again
-  - [ ] The question line is the session's `waiting` line as it was when he began to type, with a button that clears it. The words for each `writing`, before he types. The limit, the count near it, and the keys, as the design has them
-  - [ ] Unsent text is kept in memory by session (by message for sending again). A read never clears it, replaces the question or moves the focus
-  - [ ] The `key`, a reply that does not come, and no call repeated by itself: as API Contracts gives them ("Pressing Send twice sends once")
-- [ ] **13.2 Tests of the box** (Vitest, `fetch` stubbed, fake timers)
-  - [ ] Off while blank, over the limit, or sending; Enter makes a line, Cmd or Ctrl with Enter sends
-  - [ ] The session ends while he types: the box says so and the text stays (Test Case). It reports again while he types: the "Answering" line stays, and that line is sent (Test Case). Cleared: null is sent
-  - [ ] The reply is lost and Send pressed again: the same key; the text changed first: another (Test Case). A rejection shows and the text stays
-  - [ ] No reply comes and nobody presses anything for well past 380's time: exactly one `fetch` of `write_to_session`; the same for `cancel_message` (Success Criterion: nothing is sent again by itself)
-- [ ] **13.3 The session's page**: "Write to it" and "Your messages" first under "This session"; an ended session has its messages and no box; `behind` has no box and its words
-- [ ] **13.4 Tests of it** (Vitest): no box when ended and when behind (Test Case); the messages of an ended session
-  - [ ] Success: checks pass
+- [x] **13.1 The box**, one component for writing and for sending again
+  - [x] The question line is the session's `waiting` line as it was when he began to type, with a button that clears it. The words for each `writing`, before he types. The limit, the count near it, and the keys, as the design has them
+  - [x] Unsent text is kept in memory by session (by message for sending again). A read never clears it, replaces the question or moves the focus
+  - [x] The `key`, a reply that does not come, and no call repeated by itself: as API Contracts gives them ("Pressing Send twice sends once")
+  - Decided: the key is made with `crypto.getRandomValues` (`data/new-key.ts`), since `randomUUID` is missing on a page served over plain http. A session that ends or falls behind while there is unsent text keeps the box with Send off and a button that discards the text. When the browser is signed out the unsent messages are listed, as 383's answers are
+- [x] **13.2 Tests of the box** (Vitest, `fetch` stubbed, fake timers)
+  - [x] Off while blank, over the limit, or sending; Enter makes a line, Cmd or Ctrl with Enter sends
+  - [x] The session ends while he types: the box says so and the text stays (Test Case). It reports again while he types: the "Answering" line stays, and that line is sent (Test Case). Cleared: null is sent
+  - [x] The reply is lost and Send pressed again: the same key; the text changed first: another (Test Case). A rejection shows and the text stays
+  - [x] No reply comes and nobody presses anything for well past 380's time: exactly one `fetch` of `write_to_session`; the same for `cancel_message` (Success Criterion: nothing is sent again by itself)
+- [x] **13.3 The session's page**: "Write to it" and "Your messages" first under "This session"; an ended session has its messages and no box; `behind` has no box and its words
+- [x] **13.4 Tests of it** (Vitest): no box when ended and when behind (Test Case); the messages of an ended session
+  - [x] Success: checks pass
 
 **Commit**: `feat: write to a session from its page`
 

@@ -20,6 +20,8 @@ interface SessionPageProps {
   board: BoardAddress;
 }
 
+/** Of `ThisSession` in both of its places: a session that ends keeps the box being typed in. */
+const THIS_SESSION_KEY = "this-session";
 /** An ended session has no checkout, so no form is on its page. */
 const NONE: ReadonlySet<string> = new Set();
 
@@ -44,7 +46,7 @@ function Body({ read }: { read: ReadResult<SessionView> }): React.JSX.Element {
           <EndedHeader view={view} hubNow={hubTime} />
           <Notice text={view.notice} />
           <KeptElsewhere shown={NONE} />
-          <ThisSession view={view} hubNow={hubTime} />
+          <ThisSession key={THIS_SESSION_KEY} view={view} hubNow={hubTime} />
         </>
       );
     case SessionOutcome.Shown:
@@ -52,7 +54,7 @@ function Body({ read }: { read: ReadResult<SessionView> }): React.JSX.Element {
         <>
           <RunningHeader view={view} hubNow={hubTime} />
           <Notice text={view.notice} />
-          <ThisSession view={view} hubNow={hubTime} />
+          <ThisSession key={THIS_SESSION_KEY} view={view} hubNow={hubTime} />
           <ThisCheckout view={view} hubNow={hubTime} />
         </>
       );

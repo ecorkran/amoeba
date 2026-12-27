@@ -19,6 +19,7 @@ from amoeba.operations.activity_models import ActivityOutcome, ActivityRejection
 from amoeba.operations.answer import AnswerOutcome
 from amoeba.operations.dismiss import DismissOutcome
 from amoeba.operations.mark_read import MarkReadOutcome
+from amoeba.operations.message_models import MAX_BODY_LENGTH
 from amoeba.operations.needs_you_models import (
     NeedsYouKind,
     NeedsYouOutcome,
@@ -108,6 +109,13 @@ def test_the_page_has_the_values_it_tells_apart(name: str, value: StrEnum) -> No
     found = re.search(rf'\bconst {name}\s*=\s*"([^"]*)"', source)
     assert found is not None
     assert found.group(1) == value.value
+
+
+def test_the_page_counts_to_the_hubs_limit_of_a_text() -> None:
+    source = CONSTANTS.read_text(encoding="utf-8")
+    found = re.search(r"\bconst MESSAGE_MAX_CHARS\s*=\s*(\d+);", source)
+    assert found is not None
+    assert int(found.group(1)) == MAX_BODY_LENGTH
 
 
 def test_the_page_says_each_event_and_whose_its_texts_are_as_the_cli_does() -> None:

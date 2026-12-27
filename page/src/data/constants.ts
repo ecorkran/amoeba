@@ -143,6 +143,9 @@ export type Writing = (typeof Writing)[keyof typeof Writing];
 export const WRITE_TO_SESSION_OPERATION = "write_to_session";
 export const CANCEL_MESSAGE_OPERATION = "cancel_message";
 
+/** The longest text of a message, in Unicode characters (operations/message_models.py: MAX_BODY_LENGTH). */
+export const MESSAGE_MAX_CHARS = 4000;
+
 /** What `write_to_session` came to (operations/user_message_models.py: WriteToSessionOutcome). */
 export const WriteToSessionOutcome = {
   Sent: "sent",
