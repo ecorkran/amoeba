@@ -97,7 +97,8 @@ TOOLS: Final = (
             "questions that settled recently. `programs`, `members` or "
             "`dependencies` show what is registered; `standing` shows the standing "
             "answers (with `all`, withdrawn ones too); `machines` shows who is on the "
-            "hub; `sessions` shows every live session of an active member. What needs "
+            "hub; `sessions` shows every live session of an active member; `rules` "
+            "shows the rules files Amoeba reads in each checkout. What needs "
             f"the PM is `needs_you`. {QUOTED_DATA_NOTICE} Same request and result as "
             "`amoeba list -j`."
         ),

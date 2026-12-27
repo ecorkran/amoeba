@@ -59,6 +59,7 @@ def mark_read_command(through: int) -> str:
 CUT_TEXT_NOTE: Final = f"Cut text is whole in: {status_command(as_json=True)}"
 #: The ``-j`` documents that hold what a table leaves out.
 MEMBERS_JSON_COMMAND: Final = list_command(ListSubject.MEMBERS, as_json=True)
+RULES_JSON_COMMAND: Final = list_command(ListSubject.RULES, as_json=True)
 STANDING_JSON_COMMAND: Final = amoeba_command(
     OperationName.LIST, ListSubject.STANDING, ALL_FLAG, JSON_FLAG
 )

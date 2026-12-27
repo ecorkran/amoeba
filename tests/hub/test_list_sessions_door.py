@@ -97,12 +97,12 @@ def test_the_cli_gives_the_document_the_in_process_read_gives(
 
 
 def _as_an_older_hub(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Reject the subject ``sessions`` as a hub of an earlier release does."""
+    """Reject the later subjects as a hub of an earlier release does."""
     real = served_runners.list_view
 
     def older(*args: object, **kwargs: object) -> ListOutcome:
         asked = ListRequest.model_validate(args[2])
-        if asked.subject is ListSubject.SESSIONS:
+        if asked.subject in (ListSubject.SESSIONS, ListSubject.RULES):
             return StatusResult(
                 outcome=StatusOutcome.REJECTED,
                 rejection=RejectCode.MALFORMED,
@@ -113,7 +113,11 @@ def _as_an_older_hub(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(served_runners, "list_view", older)
 
 
+@pytest.mark.parametrize(
+    "words", [["sessions"], ["rules"], ["rules", "--program", TRADING]]
+)
 def test_an_older_hubs_rejection_is_shown_with_the_line_naming_the_hub(
+    words: list[str],
     hub: InProcessHub,
     layout: StateLayout,
     tmp_path: Path,
@@ -124,7 +128,7 @@ def test_an_older_hubs_rejection_is_shown_with_the_line_naming_the_hub(
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("amoeba.operations.here.cf_run", fake_cf_run, raising=False)
 
-    main(["list", "sessions"])
+    main(["list", *words])
 
     shown = capsys.readouterr()
     text = shown.out + shown.err

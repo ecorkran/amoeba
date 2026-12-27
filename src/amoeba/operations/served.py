@@ -39,6 +39,7 @@ from amoeba.operations.list_registry import (
     ProgramsView,
     StandingView,
 )
+from amoeba.operations.list_rules import RulesView
 from amoeba.operations.list_sessions import SessionsView
 from amoeba.operations.list_view import DefaultListView, ListRequest, ListSubject
 from amoeba.operations.mark_read import MarkReadResult
@@ -280,6 +281,7 @@ _LIST_VIEWS: Final[dict[ListSubject, type[ServedResult]]] = {
     ListSubject.STANDING: StandingView,
     ListSubject.MACHINES: MachinesView,
     ListSubject.SESSIONS: SessionsView,
+    ListSubject.RULES: RulesView,
 }
 
 
@@ -295,8 +297,8 @@ def _list_result(document: dict[str, object], request: object) -> ServedResult:
 
 def _list_rejection(document: dict[str, object], request: object) -> StatusResult:
     """The rejection, with ``HUB_OLDER_MESSAGE`` after the hub's own problems when
-    the request was a plain ``sessions``: a hub of this release never rejects that
-    (``all`` and ``program`` are the caller's mistakes), so an older hub did."""
+    the request was ``sessions`` or ``rules`` with nothing it does not take: a hub of
+    this release never rejects that as malformed, so an older hub did."""
     rejected = StatusResult.model_validate(document)
     if rejected.rejection is not RejectCode.MALFORMED:
         return rejected
@@ -305,7 +307,9 @@ def _list_rejection(document: dict[str, object], request: object) -> StatusResul
     except ValueError:
         # A request that does not parse is the caller's mistake, not an older hub's.
         return rejected
-    if asked != ListRequest(subject=ListSubject.SESSIONS):
+    takes_program = asked.subject is ListSubject.RULES
+    known = asked.subject in (ListSubject.SESSIONS, ListSubject.RULES)
+    if not known or asked.all or (asked.program is not None and not takes_program):
         return rejected
     problems = (*rejected.problems, HUB_OLDER_MESSAGE)
     return rejected.model_copy(update={"problems": problems})

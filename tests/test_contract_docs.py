@@ -55,6 +55,7 @@ from amoeba.operations.list_registry import (
     MemberRow,
     ProgramRow,
 )
+from amoeba.operations.list_rules import RulesRow, RulesState
 from amoeba.operations.list_sessions import SessionRow, SessionsView
 from amoeba.operations.list_view import DefaultListView, ListRequest, SettledEntry
 from amoeba.operations.local_store import LAST_RELEASE_THAT_MOVES_STATE
@@ -94,6 +95,7 @@ from amoeba.operations.release_notes import (
 from amoeba.operations.report_release_models import ReportMode, ReportOutcome
 from amoeba.operations.retract import RetractOutcome, RetractRejection
 from amoeba.operations.rm import RmRequest
+from amoeba.operations.rules_document import RulesFile
 from amoeba.operations.session_models import (
     SESSION_LIST_LIMIT,
     EndedSession,
@@ -373,11 +375,27 @@ def test_the_cli_contract_gives_each_registered_view_its_fields_in_order() -> No
         "**`members`**": list(MemberRow.model_fields),
         "**`dependencies`**": list(DependencyRow.model_fields),
         "**`sessions`**": [*SessionsView.model_fields, *SessionRow.model_fields],
+        # each file's own fields follow ``files``
+        "**`rules`**": [
+            name
+            for field in RulesRow.model_fields
+            for name in (
+                [field, *RulesFile.model_fields] if field == "files" else [field]
+            )
+        ],
     }
 
     for anchor, fields in views.items():
         shape = _shape(text, anchor)
         assert _in_order(shape, fields) == [], (anchor, shape)
+
+
+def test_the_cli_contract_lists_the_states_of_a_rules_row_in_order() -> None:
+    text = CLI_CONTRACT.read_text(encoding="utf-8").split("**`rules`** (", 1)[1]
+    rows = [line for line in text.split("\n\n")[1].splitlines() if "| `" in line]
+
+    named = [line.split("`")[1] for line in rows if not line.startswith("| `state`")]
+    assert named == [state.value for state in RulesState]
 
 
 def test_the_mcp_doc_describes_report_state() -> None:

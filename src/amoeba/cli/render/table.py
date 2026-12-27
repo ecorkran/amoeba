@@ -37,6 +37,12 @@ class Cell:
 
     text: str
     tone: Tone | None = None
+    #: The value is the row above's: an empty text stays blank.
+    continues: bool = False
+
+
+#: A cell of a row that goes on from the one above it.
+CONTINUED: Final = Cell("", continues=True)
 
 
 @dataclass(frozen=True)
@@ -70,7 +76,7 @@ def table(
     wrap_last: bool = False,
 ) -> Table:
     """``rows`` under ``headers``. A plain string is a cell with no tone, and an empty
-    one prints :data:`EMPTY_MARK`.
+    one prints :data:`EMPTY_MARK`; :data:`CONTINUED` prints nothing.
 
     ``prose_last`` cuts the last column to the width left; ``wrap_last`` makes it prose
     too and wraps it instead, onto continuation lines that start at its column.
@@ -99,7 +105,7 @@ def _cells(row: Sequence[str | Cell], *, keep_lines: bool) -> list[Cell]:
         cell = value if isinstance(value, Cell) else Cell(value)
         keep = keep_lines and column == len(row) - 1
         text = cell.text.strip() if keep else one_line(cell.text)
-        cells.append(replace(cell, text=text or EMPTY_MARK))
+        cells.append(replace(cell, text=text or ("" if cell.continues else EMPTY_MARK)))
     return cells
 
 

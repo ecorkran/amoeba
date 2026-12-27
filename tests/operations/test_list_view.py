@@ -261,7 +261,9 @@ def test_settled_with_nothing_settled_is_empty_not_null(
     assert result.settled == ()
 
 
-@pytest.mark.parametrize("subject", ["members", "dependencies", "member", "dependency"])
+@pytest.mark.parametrize(
+    "subject", ["members", "dependencies", "member", "dependency", "rules", "rule"]
+)
 def test_all_with_members_or_dependencies_is_rejected(
     store: Store, tmp_path: Path, subject: str
 ) -> None:
@@ -303,6 +305,7 @@ def test_each_singular_form_names_the_same_subject_as_its_plural() -> None:
         "dependency": ListSubject.DEPENDENCIES,
         "machine": ListSubject.MACHINES,
         "session": ListSubject.SESSIONS,
+        "rule": ListSubject.RULES,
     }
     for singular, subject in SUBJECT_ALIASES.items():
         assert ListRequest.model_validate({"subject": singular}).subject is subject

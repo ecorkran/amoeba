@@ -61,8 +61,13 @@ def store_whole_report(store: Store, now: datetime) -> None:
 
 def store_rules(store: Store, now: datetime) -> None:
     """The acting machine's rules alone, empty and stored at ``now``."""
+    store_rules_text(store, RulesDocument().model_dump_json(), now)
+
+
+def store_rules_text(store: Store, document: str, now: datetime) -> None:
+    """``document`` as the acting machine's rules report, stored at ``now``."""
     with store.write() as transaction:
-        put_machine_rules(transaction, RulesDocument().model_dump_json(), now)
+        put_machine_rules(transaction, document, now)
 
 
 def _update(path: Path, statement: str) -> None:

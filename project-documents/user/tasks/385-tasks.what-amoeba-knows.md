@@ -187,26 +187,27 @@ Sections 3 to 5 commit together at section 5's marker.
 
 ## 7. `amoeba list rules` (D1, API Contracts; effort 3)
 
-- [ ] **7.1 Shared order**: the loop in `members_view` (`operations/list_registry.py`) that gives each active member once, in program then id order, becomes one public function on a transaction, which `members_view` and 7.2 call. The tests of `list members` pass unchanged
-- [ ] **7.2 `operations/list_rules.py`**: `RulesState` (the five states, in the design's order), `RulesRow` with every key of API Contracts, `RulesView`, and `rules_view(store, *, program)`, in one `store.read()`
-  - [ ] Rows follow `checkout_listing`; a member with no checkout has one row. Each checkout is looked up by its id in its own machine's report only
-  - [ ] The state is the first that fits, in one function. An entry with neither files nor a reason, for a member that reads rules now, is `not_reported`. A stored report that cannot be read is the `problem` of each checkout on that machine, with its `reported_at`
-- [ ] **7.3 Tests of the rows** (`tests/operations/test_list_rules.py`, reports stored as documents, asserted on `rules_view`)
-  - [ ] One test for each state. `no_rules` before the first report; the same member given rules after a report: `not_reported` (Test Case)
-  - [ ] A checkout added after the report: `not_reported`; one removed: its row goes. A report naming another machine's checkout: that row never shows it. A stored report that cannot be read: its reason on each checkout there, the other machine's rows whole. A removed member: no rows (Test Cases)
-  - [ ] A member in two programs: once, and once when `program` is given
-  - [ ] A member's rules changed with `add`: `list members` has the new entries at once, `list rules` the old files until the next report (Test Case)
-- [ ] **7.4 `cli/render/rules.py`**: one table, one line for each file, the member and machine on the first only, the file last and never cut; the design's words in place of the files for every other state. Under it, that these are the committed files on the branch work merges into, and how old each machine's report is, or that it has sent none. `No members.` when there are no rows
-- [ ] **7.5 Tests of the text** (`tests/cli/render/test_rules.py`): a line for every state (Success Criterion); a path holding control characters is printed as the other tables print one
-- [ ] **7.6 Registration**
-  - [ ] `operations/list_view.py`: `ListSubject.RULES`, the alias `rule` in `SUBJECT_ALIASES`, `ALL_NOT_ACCEPTED` (not `PROGRAM_NOT_ACCEPTED`), `RulesView` in `ListOutcome`, and an arm in the `match` of `list_view`
-  - [ ] `_LIST_VIEWS` (`operations/served.py`), without which `list rules` on a joined machine is a `KeyError`; `ServedResult` (`operations/served_types.py`); `OperationResult` (`wiring_results.py`); an arm in `render_result` (`cli/render/dispatch.py`)
-  - [ ] The `list` tool's description in `mcp/tools.py` if it names the subjects
-- [ ] **7.7 Tests of the subject** (`tests/cli/test_list_rules_cli.py`): `amoeba list rules -j` from `beta` equals the in-process result; `list rule` is the same; `--all` exits 2, and `all` in a document is `malformed`; an unknown program is `unknown_program` (Test Cases)
-  - [ ] Pins: `tests/operations/test_list_view.py` (the alias), and any test that walks the subjects. 380's walk still refuses `rules` on the page
-- [ ] **7.8 The contracts**
-  - [ ] `docs/cli-contract.md`, `list`: the subject, its keys, its states in order, its text, and `rules` among those `--all` is refused for; `docs/mcp-server.md`, the `list` row. `tests/test_contract_docs.py`: every `RulesState` and every field of `RulesRow` is named there
-  - [ ] Success: checks pass
+- [x] **7.1 Shared order**: the loop in `members_view` (`operations/list_registry.py`) that gives each active member once, in program then id order, becomes one public function on a transaction, which `members_view` and 7.2 call. The tests of `list members` pass unchanged
+- [x] **7.2 `operations/list_rules.py`**: `RulesState` (the five states, in the design's order), `RulesRow` with every key of API Contracts, `RulesView`, and `rules_view(store, *, program)`, in one `store.read()`
+  - [x] Rows follow `checkout_listing`; a member with no checkout has one row. Each checkout is looked up by its id in its own machine's report only
+  - [x] The state is the first that fits, in one function. An entry with neither files nor a reason, for a member that reads rules now, is `not_reported`. A stored report that cannot be read is the `problem` of each checkout on that machine, with its `reported_at`
+- [x] **7.3 Tests of the rows** (`tests/operations/test_list_rules.py`, reports stored as documents, asserted on `rules_view`)
+  - [x] One test for each state. `no_rules` before the first report; the same member given rules after a report: `not_reported` (Test Case)
+  - [x] A checkout added after the report: `not_reported`; one removed: its row goes. A report naming another machine's checkout: that row never shows it. A stored report that cannot be read: its reason on each checkout there, the other machine's rows whole. A removed member: no rows (Test Cases)
+  - [x] A member in two programs: once, and once when `program` is given
+  - [x] A member's rules changed with `add`: `list members` has the new entries at once, `list rules` the old files until the next report (Test Case)
+- [x] **7.4 `cli/render/rules.py`**: one table, one line for each file, the member and machine on the first only, the file last and never cut; the design's words in place of the files for every other state. Under it, that these are the committed files on the branch work merges into, and how old each machine's report is, or that it has sent none. `No members.` when there are no rows
+- [x] **7.5 Tests of the text** (`tests/cli/render/test_rules.py`): a line for every state (Success Criterion); a path holding control characters is printed as the other tables print one
+- [x] **7.6 Registration**
+  - [x] `operations/list_view.py`: `ListSubject.RULES`, the alias `rule` in `SUBJECT_ALIASES`, `ALL_NOT_ACCEPTED` (not `PROGRAM_NOT_ACCEPTED`), `RulesView` in `ListOutcome`, and an arm in the `match` of `list_view`
+  - [x] `_LIST_VIEWS` (`operations/served.py`), without which `list rules` on a joined machine is a `KeyError`; `ServedResult` (`operations/served_types.py`); `OperationResult` (`wiring_results.py`); an arm in `render_result` (`cli/render/dispatch.py`)
+  - [x] The `list` tool's description in `mcp/tools.py` if it names the subjects
+  - Note: an older hub's refusal of `list rules` gets the line that names the hub, as 380 gave `list sessions` (`_list_rejection`)
+- [x] **7.7 Tests of the subject** (`tests/cli/test_list_rules_cli.py`): `amoeba list rules -j` from `beta` equals the in-process result; `list rule` is the same; `--all` exits 2, and `all` in a document is `malformed`; an unknown program is `unknown_program` (Test Cases)
+  - [x] Pins: `tests/operations/test_list_view.py` (the alias), and any test that walks the subjects. 380's walk still refuses `rules` on the page
+- [x] **7.8 The contracts**
+  - [x] `docs/cli-contract.md`, `list`: the subject, its keys, its states in order, its text, and `rules` among those `--all` is refused for; `docs/mcp-server.md`, the `list` row. `tests/test_contract_docs.py`: every `RulesState` and every field of `RulesRow` is named there
+  - [x] Success: checks pass
 
 **Commit**: `feat: add amoeba list rules`
 

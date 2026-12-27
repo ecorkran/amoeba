@@ -6,8 +6,8 @@ it, with the caller's place; ``all`` adds the questions that settled within
 ``programs``, ``members`` and ``dependencies`` give the registered views of
 ``list_registry``, and ``standing`` the standing answers (slice 230, D4), with ``all``
 adding withdrawn ones. ``machines`` is every machine that may call, and ``sessions``
-every live session of an active member (380 D7). A rejected ``list`` is a rejected
-``status`` result.
+every live session of an active member (380 D7). ``rules`` is the rules files each
+machine last reported (385 D1). A rejected ``list`` is a rejected ``status`` result.
 """
 
 from __future__ import annotations
@@ -35,6 +35,7 @@ from amoeba.operations.list_registry import (
     programs_view,
     standing_view,
 )
+from amoeba.operations.list_rules import RulesView, rules_view
 from amoeba.operations.list_sessions import SessionsView, list_sessions
 from amoeba.operations.reject_codes import (
     RejectCode,
@@ -60,6 +61,7 @@ class ListSubject(StrEnum):
     STANDING = "standing"
     MACHINES = "machines"
     SESSIONS = "sessions"
+    RULES = "rules"
 
 
 #: The singular forms the CLI and the tool also take; each names one subject.
@@ -69,6 +71,7 @@ SUBJECT_ALIASES: Final[Mapping[str, ListSubject]] = {
     "dependency": ListSubject.DEPENDENCIES,
     "machine": ListSubject.MACHINES,
     "session": ListSubject.SESSIONS,
+    "rule": ListSubject.RULES,
 }
 #: The subjects ``all`` does not apply to.
 ALL_NOT_ACCEPTED: Final = frozenset(
@@ -77,6 +80,7 @@ ALL_NOT_ACCEPTED: Final = frozenset(
         ListSubject.DEPENDENCIES,
         ListSubject.MACHINES,
         ListSubject.SESSIONS,
+        ListSubject.RULES,
     }
 )
 #: The subjects ``program`` does not apply to: a standing answer of reach ``all``
@@ -143,6 +147,7 @@ type ListOutcome = (
     | StandingView
     | MachinesView
     | SessionsView
+    | RulesView
 )
 
 
@@ -203,6 +208,8 @@ def list_view(
             return machines_view(store, door_version)
         case ListSubject.SESSIONS:
             return list_sessions(store, config, clock, door_version)
+        case ListSubject.RULES:
+            return rules_view(store, program=request.program)
 
 
 def _default_view(

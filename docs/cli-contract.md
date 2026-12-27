@@ -326,9 +326,9 @@ amoeba list [SUBJECT] [--all] [--program ID] [-j]
 ```
 
 The members in scope, or what is registered. `SUBJECT` is `programs`, `members` or
-`dependencies` (the singular forms work too), `standing`, `machines` (or `machine`), or
-`sessions` (or `session`); with none it is the default view. The MCP `list` tool takes the same as `subject`, `all` and `program`, plus
-`directory`. What needs the PM is in `needs-you`; runs, sessions, requests and waking are in
+`dependencies` (the singular forms work too), `standing`, `machines` (or `machine`),
+`sessions` (or `session`), or `rules` (or `rule`); with none it is the default view. The
+MCP `list` tool takes the same as `subject`, `all` and `program`, plus `directory`. What needs the PM is in `needs-you`; runs, sessions, requests and waking are in
 `status`.
 
 **The default view** (slice 269) is the members in scope. The scope is `status`'s:
@@ -426,8 +426,36 @@ eight characters of the id, which `amoeba session` takes), a `Programs` column a
 rejects the subject as `malformed`; the text then gives the hub's own problems and a last
 line saying the hub is older and is the one to upgrade, with the upgrade command.
 
-`--all` with `members`, `dependencies`, `machines` or `sessions` is a usage error, exit 2 (as an operation it
-is `rejected`, `malformed`). The registered views read the store and run no `cf`. An unknown `--program` is `rejected` with
+**`rules`** (slice 385): `{rules: [{state, checkout_id, machine, path, member_id,
+member_name, reported_at, target, commit, files: [{path, chars, changed_at}],
+problem}]}`: for each checkout of each active member, on every machine, the rules files
+Amoeba reads there, as that machine's last `report-machine` said. A member with no
+checkout has one row, whose `checkout_id`, `machine` and `path` are null. The rows are in
+the order of `list members`, then by when the checkout was added. The files are the
+committed ones on `target`, the branch work merges into, at `commit`, in the order they
+are read, imports included; `chars` is the length of the whole file in characters and
+`changed_at` the time of the last commit that changed it. `reported_at` is when the hub
+stored the report. No file's text is in it. `state` is the first of these that fits:
+
+| `state` | When | In the text, in place of the files |
+|---|---|---|
+| `no_checkout` | the member has no checkout | `no checkout on any machine` |
+| `no_rules` | the member is set to read no rules | `reads no rules` |
+| `not_reported` | no report says what is read there: none has come yet, or the member read no rules at the last one and does now. `reported_at`, `target` and `commit` are null | `not reported yet` |
+| `unreadable` | the files could not be read, or the machine's stored report cannot be; `problem` says why (null for every other state). Amoeba declines questions there for the same reason | `problem` |
+| `listed` | `files` has the files (empty for every other state) | |
+
+A change to a member's rules is in `list members` at once and here with the machine's
+next report. The table is `Member`, `Machine`, `Branch`, `Commit`, `Characters`,
+`Changed` and `File`: one line for each file, with the checkout's own columns on its first
+line only, and the file last and never cut. Under it: that these are the committed files,
+how old each machine's report is (or that it has reported none of these yet), and a line
+naming `amoeba list rules -j`, which has the paths of the checkouts. `No members.` when
+there are no rows. `--program` keeps the members in that program. A hub older than this
+machine rejects the subject as it does `sessions`.
+
+`--all` with `members`, `dependencies`, `machines`, `sessions` or `rules` is a usage
+error, exit 2 (as an operation it is `rejected`, `malformed`). The registered views read the store and run no `cf`. An unknown `--program` is `rejected` with
 `unknown_program`.
 
 ## The request document
