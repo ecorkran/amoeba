@@ -3,11 +3,13 @@ import { expect, test } from "vitest";
 import { boardStateOf } from "../src/board/layout";
 import type { Fixture, FixtureRoute } from "../dev/fixture-schema.ts";
 import { fixtureNames, loadFixture, callRouteOf } from "../dev/fixture-server.ts";
-import { NeedsYouKind } from "../src/data/constants";
-import { machinesViewSchema, replyEnvelopeSchema, sessionsViewSchema } from "../src/data/schemas";
+import { ActivityEvent, ActivityKind, NeedsYouKind } from "../src/data/constants";
+import { machinesViewSchema, programsViewSchema, replyEnvelopeSchema, sessionsViewSchema } from "../src/data/schemas";
 import { needsYouViewSchema } from "../src/data/needs-you-schemas";
 import { sessionViewSchema } from "../src/data/session-schemas";
-import { answerRecordedSchema, dismissResultSchema } from "../src/data/write-schemas";
+import { EVENTS } from "../src/activity/events";
+import { activityPageSchema, activityRecordSchema } from "../src/data/activity-schemas";
+import { answerRecordedSchema, dismissResultSchema, markReadResultSchema } from "../src/data/write-schemas";
 
 function sessionRoutes({ session }: Fixture): FixtureRoute[] {
   return [...Object.values(session.byId), session.other];
@@ -17,6 +19,12 @@ function writeRoutes(write: Fixture["answer"]): FixtureRoute[] {
   return [...Object.values(write.byRun), write.other];
 }
 
+function activityOf(name: string, document: Record<string, unknown>, marker?: number): FixtureRoute {
+  const route = callRouteOf(loadFixture(name), "/view/call/activity", { document }, marker);
+  if (route === undefined) throw new Error("the set has no activity");
+  return route;
+}
+
 test("the five sets are there", () => {
   expect(fixtureNames()).toEqual(["empty", "full", "older-hub", "signed-out", "unreachable"]);
 });
@@ -24,6 +32,7 @@ test("the five sets are there", () => {
 test.each(fixtureNames())("every route of %s is a hub reply or a dropped connection", (name) => {
   const fixture = loadFixture(name);
   const reads = [fixture.machines, fixture.sessions, ...sessionRoutes(fixture), fixture.needsYou];
+  reads.push(fixture.programs, activityOf(name, {}), fixture.markRead);
   for (const route of [fixture.signIn, ...reads, ...writeRoutes(fixture.answer), ...writeRoutes(fixture.dismiss)]) {
     if ("drop" in route) continue;
     expect(replyEnvelopeSchema.safeParse(route.body).success).toBe(true);
@@ -37,6 +46,11 @@ test.each(fixtureNames())("a done body of %s parses with the app's schemas", (na
     [fixture.sessions, sessionsViewSchema],
     ...sessionRoutes(fixture).map((route) => [route, sessionViewSchema] as const),
     [fixture.needsYou, needsYouViewSchema],
+    [fixture.programs, programsViewSchema],
+    [activityOf(name, {}), activityPageSchema],
+    [activityOf(name, { unread: true }), activityPageSchema],
+    [activityOf(name, { record: "said:0" }), activityRecordSchema],
+    [fixture.markRead, markReadResultSchema],
     ...writeRoutes(fixture.answer).map((route) => [route, answerRecordedSchema] as const),
     ...writeRoutes(fixture.dismiss).map((route) => [route, dismissResultSchema] as const),
   ] as const;
@@ -134,4 +148,64 @@ test("full answers a write by its run: recorded, for a removed machine, dismisse
   for (const operation of ["answer", "dismiss"]) {
     expect(write(operation, "another")).toMatchObject({ status: 409, body: { code: "not_waiting" } });
   }
+});
+
+/** The lines `full` gives for a document, page after page to the end. */
+function everyLine(document: Record<string, unknown>, marker?: number) {
+  const lines = [];
+  let before: string | null = null;
+  let pages = 0;
+  do {
+    const asked: Record<string, unknown> = before === null ? document : { ...document, before };
+    const page = activityPageSchema.parse(resultOf(activityOf("full", asked, marker)));
+    if (page.outcome !== "listed") throw new Error(page.problems.join(" "));
+    lines.push(...page.lines);
+    before = page.next;
+    pages += 1;
+  } while (before !== null);
+  return { lines, pages };
+}
+
+test("full has a line of every event, on more than one page, and the page's table has each", () => {
+  const { lines, pages } = everyLine({});
+  expect(pages).toBeGreaterThan(1);
+  expect(new Set(lines.map((line) => line.event))).toEqual(new Set(Object.values(ActivityEvent)));
+  for (const line of lines) expect(EVENTS[line.event].kind).toBe(line.kind);
+  expect(new Set(lines.map((line) => `${line.event} ${line.id}`)).size).toBe(lines.length);
+});
+
+test("full has a record of every kind, and says of a line without one that it is not kept", () => {
+  const { lines } = everyLine({});
+  const kept = lines.flatMap(({ kind, id }) => {
+    const view = activityRecordSchema.parse(resultOf(activityOf("full", { record: `${kind}:${id}` })));
+    if (view.outcome === "rejected") expect(view.rejection).toBe("no_such_record");
+    return view.outcome === "shown" ? [view.record.kind] : [];
+  });
+  expect(new Set(kept)).toEqual(new Set(Object.values(ActivityKind)));
+});
+
+test("full has more than a page of unread answers, and none once they are marked read", () => {
+  const { lines, pages } = everyLine({ unread: true });
+  expect(pages).toBeGreaterThan(1);
+  const first = activityPageSchema.parse(resultOf(activityOf("full", { unread: true })));
+  const highest = Math.max(...lines.map((line) => Number(line.id)));
+  expect(first).toMatchObject({ unread_count: lines.length, read_through: highest });
+  expect(resultOf(activityOf("full", { unread: true }, highest))).toMatchObject({
+    lines: [],
+    unread_count: 0,
+    read_through: null,
+  });
+});
+
+test("full knows every program, member and machine of the page's menus", () => {
+  const { programs } = programsViewSchema.parse(resultOf(loadFixture("full").programs));
+  const { machines } = machinesViewSchema.parse(resultOf(loadFixture("full").machines));
+  const filters = [
+    ...programs.map(({ program }) => ({ program })),
+    ...programs.flatMap(({ members }) => members.map((member) => ({ member }))),
+    ...machines.map(({ name }) => ({ machine: name })),
+    ...Object.values(ActivityKind).map((kind) => ({ kind })),
+  ];
+  for (const filter of filters) expect(everyLine(filter).lines.length).toBeGreaterThan(0);
+  expect(resultOf(activityOf("full", { member: "nobody" }))).toMatchObject({ rejection: "unknown_member" });
 });

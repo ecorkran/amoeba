@@ -100,5 +100,33 @@
         "message": "the question does not wait on you: it was answered or closed, or Amoeba is working on it"
       }
     }
+  },
+  "programs": {
+    "status": 200,
+    "body": {
+      "outcome": "done",
+      "result": {
+        "programs": []
+      }
+    }
+  },
+  "activity": {
+    "marker": 0,
+    "notice": null,
+    "lines": [],
+    "records": {}
+  },
+  "markRead": {
+    "status": 200,
+    "body": {
+      "outcome": "done",
+      "result": {
+        "outcome": "unchanged",
+        "rejection": null,
+        "previous": 0,
+        "current": 0,
+        "problems": []
+      }
+    }
   }
 }

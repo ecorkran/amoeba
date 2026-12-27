@@ -1,9 +1,6 @@
 import type { Address } from "../address/addresses";
-import { RefusalCode } from "../data/constants";
-import type { NeedsYouView } from "../data/needs-you-schemas";
-import type { ReadError, ReadFailure, ReadResult } from "../data/reads";
-import type { MachinesView, SessionsView } from "../data/schemas";
-import type { SessionView } from "../data/session-schemas";
+import type { ReadFailure, ReadState } from "../data/reads";
+import type { PageRead, Reads } from "../data/use-reads";
 
 /** Why the page has stopped reading and asks for a sign-in. */
 export type StopReason =
@@ -23,28 +20,10 @@ export type Trouble =
   | { kind: "unreachable"; lastGoodAt: number | null }
   | { kind: "hub_error"; message: string };
 
-/** The latest of one read: data, and the error of a read after it. */
-export interface ReadState<T> {
-  result: ReadResult<T> | undefined;
-  error: ReadError | null;
-}
-
 export type PageState =
   | { kind: "signing_in" }
   | { kind: "needs_sign_in"; reason: StopReason }
-  | {
-      kind: "live";
-      machines: ReadResult<MachinesView> | undefined;
-      sessions: ReadResult<SessionsView> | undefined;
-      /** The open session's; undefined while no session is on screen. */
-      session: ReadResult<SessionView> | undefined;
-      needsYou: ReadResult<NeedsYouView> | undefined;
-      trouble: Trouble | null;
-    };
-
-export function isSignedOut(failure: ReadFailure | undefined): boolean {
-  return failure?.kind === "refused" && failure.code === RefusalCode.SignedOut;
-}
+  | { kind: "live"; reads: Reads; trouble: Trouble | null };
 
 function troubleOf(
   failure: ReadFailure,
@@ -54,19 +33,8 @@ function troubleOf(
   return { kind: "unreachable", lastGoodAt };
 }
 
-/** The latest of every read the page makes. */
-export interface ReadStates {
-  machines: ReadState<MachinesView>;
-  sessions: ReadState<SessionsView>;
-  session: ReadState<SessionView>;
-  needsYou: ReadState<NeedsYouView>;
-}
-
-/** The reads that are on screen: the board's two, the open session's, or what needs the PM. */
-export function readsOnScreen<T>(
-  reads: Record<keyof ReadStates, T>,
-  shown: Address["kind"],
-): readonly T[] {
+/** The reads that are on screen, for each thing the page shows. */
+export function readsOnScreen(reads: Reads, shown: Address["kind"]): readonly PageRead<unknown>[] {
   switch (shown) {
     case "board":
       return [reads.machines, reads.sessions];
@@ -74,6 +42,10 @@ export function readsOnScreen<T>(
       return [reads.session];
     case "needs_you":
       return [reads.needsYou];
+    case "activity":
+      return [reads.activity];
+    case "activity_record":
+      return [];
   }
 }
 
@@ -84,19 +56,12 @@ export function lastReadAtOf(reads: readonly ReadState<unknown>[]): number | nul
 }
 
 /** What the page shows, from where the sign-in is and what the reads last gave. */
-export function pageStateOf(phase: Phase, reads: ReadStates, shown: Address["kind"]): PageState {
+export function pageStateOf(phase: Phase, reads: Reads, shown: Address["kind"]): PageState {
   if (phase.kind === "stopped") return { kind: "needs_sign_in", reason: phase.reason };
   if (phase.kind === "posting") return { kind: "signing_in" };
-  const onScreen = readsOnScreen<ReadState<unknown>>(reads, shown);
+  const onScreen = readsOnScreen(reads, shown);
   const failure = onScreen.find(({ error }) => error !== null)?.error?.failure;
   const neverRead = lastReadAtOf(Object.values(reads)) === null;
   if (failure === undefined && neverRead) return { kind: "signing_in" };
-  return {
-    kind: "live",
-    machines: reads.machines.result,
-    sessions: reads.sessions.result,
-    session: reads.session.result,
-    needsYou: reads.needsYou.result,
-    trouble: failure === undefined ? null : troubleOf(failure, lastReadAtOf(onScreen)),
-  };
+  return { kind: "live", reads, trouble: failure === undefined ? null : troubleOf(failure, lastReadAtOf(onScreen)) };
 }

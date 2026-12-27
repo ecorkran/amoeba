@@ -11,11 +11,18 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from pydantic import TypeAdapter
+from pydantic import BaseModel, TypeAdapter
 
+from amoeba.operations.activity import ACTIVITY_PAGE_SIZE
+from amoeba.operations.activity_models import (
+    ActivityLineView,
+    ActivityOutcome,
+    ActivityRecord,
+    ActivityResult,
+)
 from amoeba.operations.answer import AnswerOutcome, AnswerRecorded
 from amoeba.operations.dismiss import DismissOutcome, DismissResult
-from amoeba.operations.list_registry import MachinesView
+from amoeba.operations.list_registry import MachinesView, ProgramsView
 from amoeba.operations.list_sessions import (
     BOARD_STATE_ORDER,
     BoardState,
@@ -23,12 +30,14 @@ from amoeba.operations.list_sessions import (
     board_key,
     board_state,
 )
+from amoeba.operations.mark_read import MarkReadResult
 from amoeba.operations.needs_you_models import (
     NeedsYouKind,
     NeedsYouResult,
     WaitingWorkKind,
 )
 from amoeba.operations.session_models import SessionOutcome, SessionResult
+from amoeba.store.vocabulary import KIND_OF_EVENT, ActivityEvent, ActivityKind
 from amoeba.wire.protocol import (
     REFUSAL_STATUS,
     DoneReply,
@@ -40,10 +49,12 @@ PAGE_DIRECTORY = Path(__file__).parent.parent / "page"
 FIXTURE_DIRECTORY = PAGE_DIRECTORY / "fixtures"
 FIXTURES = sorted(FIXTURE_DIRECTORY.glob("*.json"))
 #: The reads' fixture keys and the model each one's done body is read into.
-READS: dict[str, type[MachinesView | SessionsView | NeedsYouResult]] = {
+READS: dict[str, type[BaseModel]] = {
     "machines": MachinesView,
     "sessions": SessionsView,
     "needsYou": NeedsYouResult,
+    "programs": ProgramsView,
+    "markRead": MarkReadResult,
 }
 #: The writes' fixture keys and what each one's done body is read into.
 WRITES: dict[str, TypeAdapter[Any]] = {
@@ -66,6 +77,18 @@ def _write_routes(fixture: dict[str, Any], key: str) -> list[dict[str, Any]]:
     """Every reply of a write of a set, a dropped connection left out."""
     routes = [*fixture[key]["byRun"].values(), fixture[key]["other"]]
     return [route for route in routes if not route.get("drop")]
+
+
+def _activity(fixture: dict[str, Any]) -> dict[str, Any] | None:
+    """What a set's ``activity`` is worked out from; ``None`` for one plain reply."""
+    activity = fixture["activity"]
+    return activity if "lines" in activity else None
+
+
+def _lines(fixture: dict[str, Any]) -> list[ActivityLineView]:
+    activity = _activity(fixture)
+    assert activity is not None
+    return [ActivityLineView.model_validate(line) for line in activity["lines"]]
 
 
 def test_the_five_sets_are_there() -> None:
@@ -107,6 +130,8 @@ def test_every_done_body_validates_into_the_operation_result(path: Path) -> None
 def test_every_refused_body_is_a_refused_reply_with_a_known_code(path: Path) -> None:
     fixture = _fixture(path)
     routes = [fixture[key] for key in ("signIn", *READS)]
+    if _activity(fixture) is None:
+        routes.append(fixture["activity"])
     writes = [route for key in WRITES for route in _write_routes(fixture, key)]
     for route in [*routes, *_session_routes(fixture), *writes]:
         if route.get("drop") or route["body"]["outcome"] != "refused":
@@ -114,6 +139,63 @@ def test_every_refused_body_is_a_refused_reply_with_a_known_code(path: Path) -> 
         refused = RefusedReply.model_validate(route["body"])
         assert refused.code in set(RefusalCode)
         assert route["status"] == REFUSAL_STATUS[RefusalCode(refused.code)]
+
+
+@pytest.mark.parametrize("path", FIXTURES, ids=lambda path: path.stem)
+def test_every_activity_validates_as_a_list_and_as_each_record(path: Path) -> None:
+    fixture = _fixture(path)
+    activity = _activity(fixture)
+    if activity is None:
+        # Dropped or refused, as every other call of the set.
+        assert fixture["activity"].get("drop") or fixture["activity"]["status"] != 200
+        return
+    listed = {"notice": activity["notice"], "lines": activity["lines"]}
+    ActivityResult.model_validate({"outcome": ActivityOutcome.LISTED, **listed})
+    for shown in activity["records"].values():
+        ActivityResult.model_validate({"outcome": ActivityOutcome.SHOWN, **shown})
+
+
+def test_full_has_a_line_of_every_event_in_the_hubs_order() -> None:
+    lines = _lines(_fixture(FIXTURE_DIRECTORY / "full.json"))
+    order = list(ActivityEvent)
+    assert {line.event for line in lines} == set(ActivityEvent)
+    assert all(line.kind is KIND_OF_EVENT[line.event] for line in lines)
+    assert len(lines) > ACTIVITY_PAGE_SIZE
+    assert lines == sorted(
+        lines, key=lambda line: (-line.at.timestamp(), order.index(line.event))
+    )
+
+
+def test_full_has_a_record_of_every_kind_that_says_what_its_lines_say() -> None:
+    fixture = _fixture(FIXTURE_DIRECTORY / "full.json")
+    activity = _activity(fixture)
+    assert activity is not None
+    records = {
+        name: ActivityRecord.model_validate(shown["record"])
+        for name, shown in activity["records"].items()
+    }
+    assert {record.kind for record in records.values()} == set(ActivityKind)
+    lines = {f"{line.kind}:{line.id}": line for line in _lines(fixture)}
+    for name, record in records.items():
+        line = lines[name]
+        assert (record.kind, record.id) == (line.kind, line.id)
+        assert (record.member, record.machine) == (line.member, line.machine)
+        assert record.session == line.session
+
+
+def test_full_has_more_than_a_page_of_unread_answers() -> None:
+    fixture = _fixture(FIXTURE_DIRECTORY / "full.json")
+    activity = _activity(fixture)
+    assert activity is not None
+    unread = [
+        int(line.id)
+        for line in _lines(fixture)
+        if line.kind in {ActivityKind.AMOEBA_ANSWER, ActivityKind.PM_ANSWER}
+        and int(line.id) > activity["marker"]
+    ]
+    assert len(unread) > ACTIVITY_PAGE_SIZE
+    marked = MarkReadResult.model_validate(fixture["markRead"]["body"]["result"])
+    assert (marked.previous, marked.current) == (activity["marker"], max(unread))
 
 
 def test_full_is_the_design_sample() -> None:

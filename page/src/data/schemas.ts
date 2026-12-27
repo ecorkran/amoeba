@@ -5,6 +5,9 @@ import { ReportSource, SessionState } from "./constants";
 /** A time the hub wrote: ISO-8601 with an offset, kept as a `Date`. */
 export const hubTimestamp = z.iso.datetime({ offset: true }).transform((text) => new Date(text));
 
+/** `operations/decisions_models.py: MemberName`. */
+export const memberNameSchema = z.object({ id: z.string(), name: z.string() });
+
 /** `operations/list_registry.py: MachineLine`. */
 export const machineLineSchema = z.object({
   name: z.string(),
@@ -21,6 +24,18 @@ export const machinesViewSchema = z.object({
   hub_door_version: z.number().int(),
   machines: z.array(machineLineSchema),
 });
+
+/** `operations/list_registry.py: ProgramRow`, the keys the page shows. */
+const programRowSchema = z.object({
+  program: z.string(),
+  /** The ids of the active members. */
+  members: z.array(z.string()),
+  /** Names by id; the concept's member is here too, who may be no member. */
+  names: z.record(z.string(), z.string()),
+});
+
+/** `operations/list_registry.py: ProgramsView`. */
+export const programsViewSchema = z.object({ programs: z.array(programRowSchema) });
 
 /** `operations/session_report_view.py: ReportView`. */
 export const reportViewSchema = z.object({
@@ -76,6 +91,8 @@ export const replyEnvelopeSchema = z.discriminatedUnion("outcome", [
 ]);
 
 export type MachineLine = z.output<typeof machineLineSchema>;
+export type MemberName = z.output<typeof memberNameSchema>;
+export type ProgramsView = z.output<typeof programsViewSchema>;
 export type MachinesView = z.output<typeof machinesViewSchema>;
 export type ReportView = z.output<typeof reportViewSchema>;
 export type SessionRow = z.output<typeof sessionRowSchema>;

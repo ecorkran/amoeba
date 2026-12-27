@@ -29,5 +29,14 @@
     "other": {
       "drop": true
     }
+  },
+  "programs": {
+    "drop": true
+  },
+  "activity": {
+    "drop": true
+  },
+  "markRead": {
+    "drop": true
   }
 }

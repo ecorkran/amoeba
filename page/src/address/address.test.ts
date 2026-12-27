@@ -7,6 +7,8 @@ import { useAddress, useLastBoard } from "./use-address";
 const BY_PROGRAM: Address = { kind: "board", layout: "program" };
 const BY_STATE: Address = { kind: "board", layout: "state" };
 const NEEDS_YOU: Address = { kind: "needs_you" };
+const ACTIVITY: Address = { kind: "activity", filters: {} };
+const NARROWED: Address = { kind: "activity", filters: { member: "member-1", kind: "pm_answer" } };
 const SESSION: Address = { kind: "session", sessionId: "a1".repeat(16) };
 
 afterEach(() => {
@@ -30,20 +32,50 @@ test.each([
   [`#/session/${"a1".repeat(16)}`, SESSION],
   ["#/needs-you", NEEDS_YOU],
   ["#/needs-you/", NEEDS_YOU],
+  ["#/activity", ACTIVITY],
+  ["#/activity/", ACTIVITY],
+  ["#/activity?", ACTIVITY],
+  ["#/activity?kind=pm_answer&member=member-1", NARROWED],
+  ["#/activity?member=member-1&kind=pm_answer&program=&other=1", NARROWED],
+  ["#/activity/request:ask-1", { kind: "activity_record", record: "request:ask-1" }],
   ["#/session/a1a1a1a1", { kind: "session", sessionId: "a1a1a1a1" }],
 ])("the address %j shows what it names", (hash, shown) => {
   expect(parseAddress(hash)).toEqual(shown);
 });
 
-test.each(["#/nowhere", "#/needs-you/x", "#/session/", "#/session/a/b", "#/session/<b>", "#/session/%", "#states", "#other=1"])(
+test.each(["#/nowhere", "#/needs-you/x", "#/session/", "#/session/a/b", "#/session/<b>", "#/session/%", "#/activity/%", "#/activity/note:a/b", "#states", "#other=1"])(
   "the unknown address %j shows the board",
   (hash) => {
     expect(parseAddress(hash)).toEqual(BY_PROGRAM);
   },
 );
 
-test.each([BY_PROGRAM, BY_STATE, SESSION, NEEDS_YOU])("the link to %j leads back to it", (address) => {
+test.each([BY_PROGRAM, BY_STATE, SESSION, NEEDS_YOU, ACTIVITY, NARROWED])("the link to %j leads back to it", (address) => {
   expect(parseAddress(hrefOf(address))).toEqual(address);
+});
+
+test.each([
+  "request:ask-1",
+  "note:release:4f0c2a9d",
+  "question:run-1@2026-12-20T10:00:00+00:00",
+  "amoeba_answer:12",
+  "pm_answer:13",
+  "standing:4",
+  "release:7",
+  "wake:wake-1",
+  "report:140",
+  "said:412",
+  "note:50% of a/b?c&d=#1 é",
+])("the record %j comes back from its link, through the browser's own address", (record) => {
+  const address: Address = { kind: "activity_record", record };
+  window.history.replaceState(null, "", hrefOf(address));
+  expect(parseAddress(window.location.hash)).toEqual(address);
+});
+
+test("a filter's value is kept whole, whatever it holds", () => {
+  const address: Address = { kind: "activity", filters: { program: "a&b=c d+e", machine: "é/#?" } };
+  window.history.replaceState(null, "", hrefOf(address));
+  expect(parseAddress(window.location.hash)).toEqual(address);
 });
 
 test("the page follows its address, and stores nothing", () => {

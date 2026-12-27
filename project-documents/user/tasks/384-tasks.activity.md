@@ -267,15 +267,18 @@ Code facts checked on 20261220 against `main` and the 380 to 383 task files. Sou
 
 Read first: `project-documents/ai-project-guide/project-guides/rules/react.md` and `typescript.md`; context7 for React and TanStack Query. Commands run in `page/`.
 
-- [ ] **10.1 Data and fixtures**
-  - [ ] Zod schemas for `ActivityResult`, `MarkReadResult` and `ProgramsView` in `page/src/data/`. `page/src/activity/events.ts`: the one table of each event's kind and words, which the lines and the Kind menu both read
-  - [ ] `full.json` gains more than one page of lines with every event, unread answers of more than one page, a record of every kind, `list programs`, and a `mark_read` reply. The fixture server answers `activity` by the posted document: it filters the fixture's lines, pages them by `before`, finds a record, and after a `mark_read` gives no unread answer until it is restarted
-  - [ ] `tests/test_page_fixtures.py`: each body validates into its Python model, and the lines hold every `ActivityEvent`. A Vitest test: the table has every event of the fixture set
-- [ ] **10.2 Addresses** (`page/src/address/`): `#/activity`, with filters after a `?`, and `#/activity/<kind>:<id>`, in `ADDRESSES`. An id is percent-encoded in a link and decoded when read: a question's holds `@`, `:` and `+`. A header link "Activity"
-- [ ] **10.3 The list** (`page/src/activity/`): day headings and times in the browser's time zone, a line as the design's sketch, whose words each text is, the link to its record and, with a `session`, to the session's page; stacked at a phone's width
-  - [ ] The first page is read every five seconds. "Show older" stops the timer and adds the next page below; a line above says when the list was read; "Newest" goes back to the first page and the timer. A page with no line and a `next` says how far back it looked
-- [ ] **10.4 Tests** (Vitest, `fetch` stubbed, fake timers): every event of the fixture with its words; no read while older lines are open, one at once on "Newest"; the empty states; markup shown as text; each kind's id through a link and back, a question's with `+00:00`
-  - [ ] Success: checks pass
+- [x] **10.1 Data and fixtures**
+  - [x] Zod schemas for `ActivityResult`, `MarkReadResult` and `ProgramsView` in `page/src/data/`. `page/src/activity/events.ts`: the one table of each event's kind and words, which the lines and the Kind menu both read
+  - [x] `full.json` gains more than one page of lines with every event, unread answers of more than one page, a record of every kind, `list programs`, and a `mark_read` reply. The fixture server answers `activity` by the posted document: it filters the fixture's lines, pages them by `before`, finds a record, and after a `mark_read` gives no unread answer until it is restarted
+  - [x] `tests/test_page_fixtures.py`: each body validates into its Python model, and the lines hold every `ActivityEvent`. A Vitest test: the table has every event of the fixture set
+  - Decided: context7 is not connected in this session; what the list needs of TanStack Query (`refetchInterval` and `staleTime` as functions, `fetchNextPage`) was read in the installed 5.108.9 source. Lines of the fixture without a record show the `no_such_record` state.
+- [x] **10.2 Addresses** (`page/src/address/`): `#/activity`, with filters after a `?`, and `#/activity/<kind>:<id>`, in `ADDRESSES`. An id is percent-encoded in a link and decoded when read: a question's holds `@`, `:` and `+`. A header link "Activity"
+- [x] **10.3 The list** (`page/src/activity/`): day headings and times in the browser's time zone, a line as the design's sketch, whose words each text is, the link to its record and, with a `session`, to the session's page; stacked at a phone's width
+  - [x] The first page is read every five seconds. "Show older" stops the timer and adds the next page below; a line above says when the list was read; "Newest" goes back to the first page and the timer. A page with no line and a `next` says how far back it looked
+  - Decided: a line says its event in the CLI's words with its state beside them ("request ended", "done") and not in the sketch's ("Request done"); `tests/test_page_vocabulary.py` holds the two together.
+  - Decided: older lines that cannot be read are reported by their button, not as "Still trying", since nothing is tried by itself then. Older lines stay as they were when another part of the page is opened and left.
+- [x] **10.4 Tests** (Vitest, `fetch` stubbed, fake timers): every event of the fixture with its words; no read while older lines are open, one at once on "Newest"; the empty states; markup shown as text; each kind's id through a link and back, a question's with `+00:00`
+  - [x] Success: checks pass
 
 **Commit**: `feat: show the activity list on the page`
 

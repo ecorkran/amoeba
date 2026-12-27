@@ -1,3 +1,4 @@
+import { ActivityPage } from "./activity/ActivityPage";
 import type { Address, BoardAddress } from "./address/addresses";
 import { useAddress, useLastBoard } from "./address/use-address";
 import { DraftsProvider } from "./answer/drafts";
@@ -30,21 +31,26 @@ interface ShownProps {
   state: Extract<PageState, { kind: "live" }>;
 }
 
-/** What the address names: the board and the machines, one session, or what needs the PM. */
+/** What the address names: the board and the machines, one session, what needs the PM, or what happened. */
 function Shown({ shown, board, state }: ShownProps): React.JSX.Element {
   const failed = state.trouble !== null;
+  const { reads } = state;
   switch (shown.kind) {
     case "board":
       return (
         <>
-          <Board read={state.sessions} layout={board.layout} />
-          <MachinesPanel read={state.machines} />
+          <Board read={reads.sessions.result} layout={board.layout} />
+          <MachinesPanel read={reads.machines.result} />
         </>
       );
     case "session":
-      return <SessionPage sessionId={shown.sessionId} read={state.session} failed={failed} board={board} />;
+      return <SessionPage sessionId={shown.sessionId} read={reads.session.result} failed={failed} board={board} />;
     case "needs_you":
-      return <NeedsYouPage read={state.needsYou} failed={failed} board={board} />;
+      return <NeedsYouPage read={reads.needsYou.result} failed={failed} board={board} />;
+    case "activity":
+      return <ActivityPage read={reads.activity} filters={shown.filters} failed={failed} board={board} />;
+    case "activity_record":
+      return <p className="m-0 wrap-anywhere">{shown.record}</p>;
   }
 }
 

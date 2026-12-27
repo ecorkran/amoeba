@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { AnswerOutcome, DismissOutcome, ResumeOutcome } from "./constants";
+import { AnswerOutcome, DismissOutcome, MarkReadOutcome, ResumeOutcome } from "./constants";
 import { hubTimestamp } from "./schemas";
 
 /**
@@ -29,4 +29,11 @@ export const dismissResultSchema = z.discriminatedUnion("outcome", [
   z.object({ outcome: z.literal(DismissOutcome.Dismissed) }),
   z.object({ outcome: z.literal(DismissOutcome.Unchanged) }),
   z.object({ outcome: z.literal(DismissOutcome.Rejected), problems: z.array(z.string()) }),
+]);
+
+/** `operations/mark_read.py: MarkReadResult`. */
+export const markReadResultSchema = z.discriminatedUnion("outcome", [
+  z.object({ outcome: z.literal(MarkReadOutcome.Moved) }),
+  z.object({ outcome: z.literal(MarkReadOutcome.Unchanged) }),
+  z.object({ outcome: z.literal(MarkReadOutcome.Rejected), problems: z.array(z.string()) }),
 ]);

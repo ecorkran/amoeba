@@ -64,5 +64,29 @@
         "message": "sign in with amoeba view"
       }
     }
+  },
+  "programs": {
+    "status": 401,
+    "body": {
+      "outcome": "refused",
+      "code": "signed_out",
+      "message": "sign in with amoeba view"
+    }
+  },
+  "activity": {
+    "status": 401,
+    "body": {
+      "outcome": "refused",
+      "code": "signed_out",
+      "message": "sign in with amoeba view"
+    }
+  },
+  "markRead": {
+    "status": 401,
+    "body": {
+      "outcome": "refused",
+      "code": "signed_out",
+      "message": "sign in with amoeba view"
+    }
   }
 }

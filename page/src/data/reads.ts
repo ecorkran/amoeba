@@ -1,6 +1,9 @@
 import type { z } from "zod";
 
+import { activityPageSchema, type ActivityPage } from "./activity-schemas";
 import {
+  ACTIVITY_OPERATION,
+  ActivityOutcome,
   CALL_PATH_PREFIX,
   LIST_OPERATION,
   ListSubject,
@@ -38,6 +41,16 @@ export interface ReadResult<T> {
   receivedAt: number;
 }
 
+/** The latest of one read: data, and the error of a read after it. */
+export interface ReadState<T> {
+  result: ReadResult<T> | undefined;
+  error: ReadError | null;
+}
+
+export function isSignedOut(failure: ReadFailure | undefined): boolean {
+  return failure?.kind === "refused" && failure.code === RefusalCode.SignedOut;
+}
+
 function hubError(message: string): ReadError {
   return new ReadError({ kind: "refused", code: RefusalCode.HubError, message });
 }
@@ -64,7 +77,7 @@ function parseResult<S extends z.ZodType>(
 /** Post one document to an operation and read its result. @throws {ReadError} */
 async function read<S extends z.ZodType>(
   operation: string,
-  document: Record<string, string>,
+  document: Record<string, unknown>,
   { what, schema }: { what: string; schema: S },
 ): Promise<ReadResult<z.output<S>>> {
   const outcome = await post(CALL_PATH_PREFIX + operation, { document });
@@ -89,6 +102,23 @@ export function readSessions(): Promise<ReadResult<z.output<typeof sessionsViewS
 /** `needs_you`: everything that waits on the PM. @throws {ReadError} */
 export function readNeedsYou(): Promise<ReadResult<NeedsYouView>> {
   return read(NEEDS_YOU_OPERATION, {}, { what: "list of what needs you", schema: needsYouViewSchema });
+}
+
+/**
+ * `activity`: a page of what happened, that `document` narrows, from `before` on or from the
+ * newest line. A page after the first that the hub rejects is a failed read, so the pages
+ * before it stay. @throws {ReadError}
+ */
+export async function readActivity(
+  document: Record<string, unknown>,
+  before: string | null,
+): Promise<ReadResult<ActivityPage>> {
+  const asked = before === null ? document : { ...document, before };
+  const page = await read(ACTIVITY_OPERATION, asked, { what: "list of what happened", schema: activityPageSchema });
+  if (before !== null && page.data.outcome === ActivityOutcome.Rejected) {
+    throw hubError(page.data.problems.join(" "));
+  }
+  return page;
 }
 
 /** `session`: one session's own page. @throws {ReadError} */

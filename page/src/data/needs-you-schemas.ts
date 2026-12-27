@@ -1,10 +1,7 @@
 import { z } from "zod";
 
 import { NeedsYouKind, NeedsYouOutcome, WaitingWorkKind } from "./constants";
-import { hubTimestamp } from "./schemas";
-
-/** `operations/decisions_models.py: MemberName`. */
-const memberNameSchema = z.object({ id: z.string(), name: z.string() });
+import { hubTimestamp, memberNameSchema } from "./schemas";
 
 /** `operations/needs_you_models.py: NeedsYouRun`. What does not apply to the entry's kind is null. */
 const needsYouRunSchema = z.object({

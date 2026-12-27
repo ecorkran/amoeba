@@ -13,7 +13,7 @@ const endedSessionSchema = z.object({
 });
 
 /** `operations/session_models.py: SessionReportLine`. */
-const sessionReportLineSchema = z.object({
+export const sessionReportLineSchema = z.object({
   state: z.enum(SessionState),
   line: z.string().nullable(),
   reported_at: hubTimestamp,
@@ -21,7 +21,7 @@ const sessionReportLineSchema = z.object({
 });
 
 /** `operations/said_models.py: SaidRecordView`, the keys the page shows. */
-const saidRecordSchema = z.object({
+export const saidRecordSchema = z.object({
   id: z.number().int(),
   text: z.string(),
   text_cut: z.boolean(),
