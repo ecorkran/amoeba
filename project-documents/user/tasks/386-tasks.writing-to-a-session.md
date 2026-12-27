@@ -393,11 +393,12 @@ For sections 12 to 14, read first: `project-documents/ai-project-guide/project-g
 
 ## 16. The live channel test (Success Criteria; effort 2)
 
-- [ ] **16.1 `tests/live/channels/test_user_message_live.py`** (selected by `-k user_message`), on the world of that directory with `reply` added to the tools this test's session may use
-  - [ ] Wait until the session's push is confirmed, then write to it through a signed-in `amoeba view --no-open`, as the page does. The agent is told of it, reads it and answers; the message is `answered` with its text (Success Criterion)
-  - [ ] The prompt does not tell the agent the text or the id. The model and the number of calls are as the directory's other tests have them
-  - [ ] Pass or fail, it removes the session, the home, the Context Forge project and the Claude Code project directory of its own session, found by session id and never by a name pattern (381's rule)
-  - [ ] Success: `uv run pytest tests/live/channels -k user_message` passes, and nothing the run made is left
+- [x] **16.1 `tests/live/channels/test_user_message_live.py`** (selected by `-k user_message`), on the world of that directory with `reply` added to the tools this test's session may use
+  - [x] Wait until the session's push is confirmed, then write to it through a signed-in `amoeba view --no-open`, as the page does. The agent is told of it, reads it and answers; the message is `answered` with its text (Success Criterion)
+  - [x] The prompt does not tell the agent the text or the id. The model and the number of calls are as the directory's other tests have them
+  - [x] Pass or fail, it removes the session, the home, the Context Forge project and the Claude Code project directory of its own session, found by session id and never by a name pattern (381's rule)
+  - [x] Success: `uv run pytest tests/live/channels -k user_message` passes, and nothing the run made is left
+  - Decided: the session gets no prompt at all; it knows only what the channel event and `inbox` give it. Its push is confirmed with a note, which asks for no work. The home, the Context Forge data directory and the checkout are in the test's own temporary directory, as in the tier's other tests; `ClaudeSession.terminate` removes the Claude Code files by session id. Run with `AMOEBA_LIVE_CHANNEL_MODEL=sonnet`, as in 241
 
 **Commit**: `test: answer a user message in a live session`
 
