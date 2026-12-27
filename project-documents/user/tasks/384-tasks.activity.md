@@ -105,11 +105,12 @@ Code facts checked on 20261220 against `main` and the 380 to 383 task files. Sou
 
 **Commit**: `feat: add the activity vocabulary and position`
 
-- [ ] **2.4 `tests/store/activity_support.py`**, for sections 3 to 7
-  - [ ] `seed_every_event(store)`: through the store's own functions, two programs, a member in both, a removed member (another member now has its old name), two machines, a removed machine, and rows that give every `ActivityEvent`, three kinds at one time among them. It returns the lines the store should give once every event has its source, `user_said` included, written out by hand as (event, id, time, members, programs, machine), never worked out by the code under test
-  - [ ] `add_random_rows(store, seed, count)`: rows of every kind at random times with ties, from a fixed seed, returning the same description of each
-  - [ ] `plain_filter(lines, ...)`: D3's rules over those descriptions in plain Python: the check the filters are compared with
-  - [ ] Success: a short test asserts that every `ActivityEvent` is in `seed_every_event`'s list
+- [x] **2.4 `tests/store/activity_support.py`**, for sections 3 to 7
+  - [x] `seed_every_event(store)`: through the store's own functions, two programs, a member in both, a removed member (another member now has its old name), two machines, a removed machine, and rows that give every `ActivityEvent`, three kinds at one time among them. It returns the lines the store should give once every event has its source, `user_said` included, written out by hand as (event, id, time, members, programs, machine), never worked out by the code under test
+  - [x] `add_random_rows(store, seed, count)`: rows of every kind at random times with ties, from a fixed seed, returning the same description of each
+  - [x] `plain_filter(lines, ...)`: D3's rules over those descriptions in plain Python: the check the filters are compared with
+  - [x] Success: a short test asserts that every `ActivityEvent` is in `seed_every_event`'s list
+  - Decided: the fixture is four files, each under 300 lines: `activity_world.py` (programs, members, machines), `activity_rows.py` (one writer per kind of record), `activity_support.py` (`seed_every_event`, `plain_filter`) and `activity_random.py` (`RandomRows(store, seed).add(count, start)`, in place of `add_random_rows`, so rows can be added again between two pages). A wake is written with the store's own insert: `claim_wake` needs a request that asked for it, which would be two more events.
 
 **Commit**: `test: add a store with every activity event`
 
