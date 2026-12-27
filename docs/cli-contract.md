@@ -1812,6 +1812,9 @@ current directory) for `send`, `inbox`, `reply`, `cancel`, `changes`, `report-re
 id, name and path and the repo's reduced `origin`, from `git remote get-url origin`) for
 `add` when an entry names no member; and the machine's Squadron runs (`sq runs list`, each
 run's directory's project, a paused run's run file and the calls log) for `status`. They travel beside the document as the body keys `here` and `runs`;
+`inbox` and `reply` also carry `session` when `amoeba-mcp` makes the call: that server's
+own session id (slice 386), which no option, argument or field of the request can give. A
+command sends none, and a value that is not a session id is `malformed_call`;
 a call that does not need one sends none, and the hub ignores one it is sent. A key the
 call needs that is missing or does not parse is refused as `malformed_call`, and so is an
 `origin` that is not in its reduced form: the raw address can hold a password and never

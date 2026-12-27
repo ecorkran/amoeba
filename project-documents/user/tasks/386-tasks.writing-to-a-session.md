@@ -197,15 +197,17 @@ Code facts checked on 20261221 against `main` and the 380 to 385 task files. Sou
 
 ## 6. Whose call it is: the session id on `inbox` and `reply` (D3; effort 3)
 
-- [ ] **6.1 Client side**: `mcp/server.py` passes `PresenceState.session_id` with `inbox` and `reply` only, through `run_in_process`, `_invoke_logged`, `wiring.invoke`, `route` and `_dispatch`, as a keyword that is none by default. `wiring_gather.py` puts it in `ClientValues` and, on the door, under the body key `session` beside `here`
-- [ ] **6.2 Hub side**: the key's name in `operations/` and `wire/protocol.py`; `client_values_from_body` (`operations/served.py`) reads it for these two calls. Absent is none; a value that is not of a session id's shape is `malformed_call`. The runners pass it on. `inbox` and `reply` do not join `SESSION_CALLS`, and send no session header
-- [ ] **6.3 Tests**
-  - [ ] `tests/mcp_server/test_call_tool.py`, `tests/test_wiring.py`: the two tools pass the server's id, with a hub and without; every other tool passes none; `amoeba inbox` and `amoeba reply` send no `session` key
-  - [ ] No argument of either, in the tool's schema or the parser, names a session, and one written into the document is `malformed` (Success Criterion)
-  - [ ] Through the hub: a malformed id is `malformed_call`; with an id, the call still updates the machine's versions
-  - [ ] The test that keeps the two copies of the key names equal covers `session`
-  - [ ] `docs/cli-contract.md`: the body key, beside `here`
-  - [ ] Success: checks pass
+- [x] **6.1 Client side**: `mcp/server.py` passes `PresenceState.session_id` with `inbox` and `reply` only, through `run_in_process`, `_invoke_logged`, `wiring.invoke`, `route` and `_dispatch`, as a keyword that is none by default. `wiring_gather.py` puts it in `ClientValues` and, on the door, under the body key `session` beside `here`
+- [x] **6.2 Hub side**: the key's name in `operations/` and `wire/protocol.py`; `client_values_from_body` (`operations/served.py`) reads it for these two calls. Absent is none; a value that is not of a session id's shape is `malformed_call`. The runners pass it on. `inbox` and `reply` do not join `SESSION_CALLS`, and send no session header
+  - Decided: the runners get the id in `ClientValues`; they hand it to `inbox` in 7.2 and to `reply` in 7.7, where those operations gain the parameter
+- [x] **6.3 Tests**
+  - [x] `tests/mcp_server/test_call_tool.py`, `tests/test_wiring.py`: the two tools pass the server's id, with a hub and without; every other tool passes none; `amoeba inbox` and `amoeba reply` send no `session` key
+  - [x] No argument of either, in the tool's schema or the parser, names a session, and one written into the document is `malformed` (Success Criterion)
+  - [x] Through the hub: a malformed id is `malformed_call`; with an id, the call still updates the machine's versions
+  - [x] The test that keeps the two copies of the key names equal covers `session`
+  - [x] `docs/cli-contract.md`: the body key, beside `here`
+  - [x] Success: checks pass
+  - Decided: the tests through the hub and without one are in `tests/hub/test_session_id_sent.py`, beside the other door tests, not in `tests/test_wiring.py`
 
 **Commit**: `feat: send the server's session id with inbox and reply`
 

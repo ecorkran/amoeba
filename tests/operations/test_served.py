@@ -535,3 +535,39 @@ def test_a_rejected_list_document_reads_as_a_rejected_status_result(
 
     assert _is(rebuilt, StatusResult).outcome is StatusOutcome.REJECTED
     assert rebuilt == shown
+
+
+SESSION_ID = "0f" * 16
+
+
+@pytest.mark.parametrize("name", ["inbox", "reply"])
+def test_the_session_id_is_read_for_the_two_calls_and_may_be_absent(name: str) -> None:
+    body: dict[str, object] = {"here": CALLER_DOCUMENT}
+
+    assert client_values_from_body(name, {}, body).session_id is None
+    told = client_values_from_body(name, {}, {**body, "session": SESSION_ID})
+    assert told.session_id == SESSION_ID
+
+
+@pytest.mark.parametrize("name", ["send", "cancel", "changes"])
+def test_no_other_call_reads_a_session_id(name: str) -> None:
+    body: dict[str, object] = {
+        "here": CALLER_DOCUMENT,
+        "logs_dir": "/logs",
+        "session": "junk",
+    }
+
+    assert client_values_from_body(name, {}, body).session_id is None
+
+
+@pytest.mark.parametrize(
+    "value", ["", "junk", SESSION_ID.upper(), SESSION_ID + "0", None, 7, [SESSION_ID]]
+)
+def test_a_session_that_is_not_a_session_id_is_a_malformed_call(value: object) -> None:
+    body: dict[str, object] = {"here": CALLER_DOCUMENT, "session": value}
+
+    with pytest.raises(CallRefused) as raised:
+        client_values_from_body("inbox", {}, body)
+
+    assert raised.value.code == MALFORMED_CALL
+    assert "session" in raised.value.message

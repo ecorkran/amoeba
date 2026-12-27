@@ -181,6 +181,7 @@ def invoke(
     *,
     after_step: bool = True,
     door_times: DoorTimes = DoorTimes(),  # noqa: B008  frozen, no state to share
+    session_id: str | None = None,
 ) -> OperationResult:
     """Run the in-process operation ``name`` on ``document`` and return its result.
 
@@ -189,7 +190,8 @@ def invoke(
     ``directory`` is the caller's checkout: required by ``add``, ``rm``, ``list``,
     ``status``, ``report_release``, ``changes``, the four message operations and
     ``said`` with neither a number nor a session, ignored by the others. ``door`` is
-    the interface that carried the call.
+    the interface that carried the call, and ``session_id`` the session that made it
+    when an MCP server did (386 D3).
 
     Raises:
         ValueError: ``name`` is ``handle_pause`` (the CLI's own body), or a
@@ -208,7 +210,14 @@ def invoke(
     with ExitStack() as stack:
         try:
             served = route(
-                name, document, directory, door, deps, door_steps, door_times
+                name,
+                document,
+                directory,
+                door,
+                deps,
+                door_steps,
+                door_times,
+                session_id=session_id,
             )
             if served is not None:
                 return served
@@ -217,7 +226,9 @@ def invoke(
             steps = None
             store = stack.enter_context(open_store(layout))
             steps = LocalSteps(store, local_edges())
-            return _dispatch(name, document, directory, door, store, layout)
+            return _dispatch(
+                name, document, directory, door, store, layout, session_id=session_id
+            )
         finally:
             # After the operation's own transactions closed, on both paths and every
             # path, a raise included, as in ``handle_pause``; never raises (262 D10).
@@ -257,6 +268,8 @@ def _dispatch(  # noqa: PLR0913 - invoke's arguments and the store it opened
     door: Door,
     store: Store,
     layout: StateLayout,
+    *,
+    session_id: str | None = None,
 ) -> OperationResult:
     """``invoke``'s body: the operation ``name`` on ``document``."""
     match name:
@@ -300,6 +313,7 @@ def _dispatch(  # noqa: PLR0913 - invoke's arguments and the store it opened
                 door,
                 default_deps(layout),
                 load_config,
+                session_id=session_id,
             )
         case OperationName.HANDLE_PAUSE:
             raise AssertionError("invoke refused handle_pause before the dispatch")

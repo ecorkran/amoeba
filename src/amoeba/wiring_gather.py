@@ -45,6 +45,7 @@ from amoeba.wire.protocol import (
     HERE_BODY_KEY,
     LOGS_DIR_BODY_KEY,
     RUNS_BODY_KEY,
+    SESSION_BODY_KEY,
     VIA_BODY_KEY,
 )
 from amoeba.wire.times import DOOR_VERSION
@@ -64,12 +65,15 @@ def gather_values(
     door: Door,
     deps: Deps,
     steps: Steps,
+    *,
+    session_id: str | None = None,
 ) -> ClientValues | SetUpResult:
     """What the client part gathers for ``name`` on ``document``, or the door's refusal
     of ``add`` (a rejected result, returned before anything is gathered).
 
     ``steps`` asks the hub which runs this machine's open questions name
-    (``open_runs``), for the runs document's ``absent_runs`` (262 D9).
+    (``open_runs``), for the runs document's ``absent_runs`` (262 D9). ``session_id``
+    is the calling session's, kept for the operations that ask whose call it is.
 
     Raises:
         ContextForgeError: ``cf`` or ``git`` gave no usable answer.
@@ -105,6 +109,7 @@ def gather_values(
         open_runs=open_runs,
         via=door if needed.via else None,
         logs_dir=deps.logs_dir if needed.logs_dir else None,
+        session_id=session_id if needed.session else None,
     )
 
 
@@ -116,10 +121,14 @@ def place_served(  # noqa: PLR0913 - invoke's arguments and what the gather need
     door: Door,
     deps: Deps,
     load_config: Callable[[], UserConfig],
+    *,
+    session_id: str | None = None,
 ) -> OperationResult:
     """The gather, then the hub part in process with this machine's own edges."""
     steps = LocalSteps(store, StepEdges(deps.clock, load_config))
-    values = gather_values(name, document, directory, door, deps, steps)
+    values = gather_values(
+        name, document, directory, door, deps, steps, session_id=session_id
+    )
     if isinstance(values, SetUpResult):
         return values
     edges = ServedEdges(
@@ -176,4 +185,6 @@ def body_keys(values: ClientValues) -> dict[str, object]:
         keys[VIA_BODY_KEY] = values.via.value
     if values.logs_dir is not None:
         keys[LOGS_DIR_BODY_KEY] = str(values.logs_dir)
+    if values.session_id is not None:
+        keys[SESSION_BODY_KEY] = values.session_id
     return keys

@@ -108,6 +108,8 @@ def route(  # noqa: PLR0913 - invoke's arguments, the deps and the door's steps
     make_deps: Callable[[], Deps],
     steps: DoorSteps,
     door_times: DoorTimes = DoorTimes(),  # noqa: B008  frozen, no state to share
+    *,
+    session_id: str | None = None,
 ) -> OperationResult | None:
     """The hub's result when this machine is joined, ``None`` when it is not.
 
@@ -124,7 +126,9 @@ def route(  # noqa: PLR0913 - invoke's arguments, the deps and the door's steps
     if client_file is None:
         return None
     deps = make_deps()
-    values = gather_values(name, document, directory, door, deps, steps)
+    values = gather_values(
+        name, document, directory, door, deps, steps, session_id=session_id
+    )
     if isinstance(values, SetUpResult):
         return values
     try:

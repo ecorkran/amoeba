@@ -43,6 +43,7 @@ from amoeba.operations.served_types import (
     CALLER_GATHER,
     NOTHING_GATHERED,
     SEND_GATHER,
+    SESSION_GATHER,
     ClientValues,
     Gather,
     HereKind,
@@ -61,6 +62,10 @@ from amoeba.wire.times import MCP_CALL_DEADLINE_SECONDS
 
 def gather_caller_always(document: object) -> Gather:
     return CALLER_GATHER
+
+
+def gather_caller_and_session(document: object) -> Gather:
+    return SESSION_GATHER
 
 
 def gather_status(document: object) -> Gather:
