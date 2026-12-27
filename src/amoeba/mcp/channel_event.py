@@ -19,6 +19,14 @@ from amoeba.operations.names import OperationName
 from amoeba.wire.protocol import CHANNEL_EVENT_MAX_ENTRIES
 from amoeba.wiring_presence import DeliveryEvent, MessageKind
 
+#: What each delivery of a user's message is called (386, D2). It is told from the
+#: other kinds, and says no more: its text is read with ``inbox``.
+_USER_MESSAGE_WORDS: Final[dict[DeliveryEvent, str]] = {
+    DeliveryEvent.SENT: "user message, sent by the user",
+    DeliveryEvent.CANCELLED: "user message, cancelled by the user",
+    DeliveryEvent.EXPIRED: "user message, expired",
+}
+
 #: The notification method Claude Code listens on (channels reference, 20261116).
 CHANNEL_METHOD: Final = "notifications/claude/channel"
 #: The ``experimental`` capability key that registers the listener.
@@ -39,7 +47,7 @@ class EventRow(Protocol):
     @property
     def kind(self) -> MessageKind: ...
     @property
-    def counterparty(self) -> str: ...
+    def counterparty(self) -> str | None: ...
 
 
 class ChannelEventParams(TypedDict):
@@ -53,8 +61,15 @@ def _entry(row: EventRow) -> str:
     """``<kind>, <event> from|with <member id>``.
 
     A ``sent`` delivery is always the counterparty's new message, so ``from``; every
-    other event concerns a request between the two, so ``with``.
+    other event concerns a request between the two, so ``with``. A message of the
+    user's has no counterparty, and is worded as such.
     """
+    if row.kind is MessageKind.USER:
+        return _USER_MESSAGE_WORDS[row.event]
+    if row.counterparty is None:
+        raise ValueError(
+            f"delivery {row.seq} of a {row.kind.value} has no counterparty"
+        )
     preposition = "from" if row.event is DeliveryEvent.SENT else "with"
     return f"{row.kind.value}, {row.event.value} {preposition} {row.counterparty}"
 

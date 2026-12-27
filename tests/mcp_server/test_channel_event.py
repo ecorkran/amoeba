@@ -87,3 +87,30 @@ def test_the_instruction_points_at_the_callers_own_cursor() -> None:
 def test_an_empty_batch_is_a_bug() -> None:
     with pytest.raises(ValueError, match="at least one"):
         channel_event([])
+
+
+@pytest.mark.parametrize(
+    ("event", "words"),
+    [
+        (DeliveryEvent.SENT, "user message, sent by the user"),
+        (DeliveryEvent.CANCELLED, "user message, cancelled by the user"),
+        (DeliveryEvent.EXPIRED, "user message, expired"),
+    ],
+)
+def test_a_message_of_the_users_is_told_from_the_other_kinds(
+    event: DeliveryEvent, words: str
+) -> None:
+    message = PushRow(2, event, MessageKind.USER, None)
+
+    alone = channel_event([message])["content"]
+    beside = channel_event([_row(1), message])["content"]
+
+    assert f"{words}." in alone
+    assert f"request, sent from {PEER}; {words}." in beside
+    assert "None" not in alone + beside
+
+
+@pytest.mark.parametrize("kind", [MessageKind.REQUEST, MessageKind.NOTE])
+def test_an_agents_message_with_no_counterparty_is_a_bug(kind: MessageKind) -> None:
+    with pytest.raises(ValueError, match="has no counterparty"):
+        channel_event([PushRow(1, DeliveryEvent.SENT, kind, None)])

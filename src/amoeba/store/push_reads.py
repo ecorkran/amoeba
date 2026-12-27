@@ -10,7 +10,7 @@ from typing import Final
 
 from amoeba.store import sql_messages
 from amoeba.store.models import PushRow
-from amoeba.store.row_values import integer, text, vocabulary
+from amoeba.store.row_values import integer, optional_text, vocabulary
 from amoeba.store.store import Transaction
 from amoeba.store.vocabulary import DeliveryEvent, MessageKind
 
@@ -19,10 +19,13 @@ from amoeba.store.vocabulary import DeliveryEvent, MessageKind
 NO_DELIVERY_SEQ: Final = 0
 
 
-def member_high_seq(transaction: Transaction, member_id: str) -> int:
-    """The member's highest delivery ``seq``, ``NO_DELIVERY_SEQ`` when it has none."""
+def member_high_seq(
+    transaction: Transaction, member_id: str, session_id: str | None
+) -> int:
+    """The highest ``seq`` of the member's deliveries that ``session_id``, the
+    reader's, may see; ``NO_DELIVERY_SEQ`` when there is none."""
     row = transaction.execute(
-        sql_messages.SELECT_MEMBER_HIGH_SEQ, (member_id,)
+        sql_messages.SELECT_MEMBER_HIGH_SEQ, (member_id, session_id)
     ).fetchone()
     if row is None or row[0] is None:
         return NO_DELIVERY_SEQ
@@ -30,18 +33,19 @@ def member_high_seq(transaction: Transaction, member_id: str) -> int:
 
 
 def push_rows_after(
-    transaction: Transaction, member_id: str, after_seq: int
+    transaction: Transaction, member_id: str, session_id: str | None, after_seq: int
 ) -> tuple[PushRow, ...]:
-    """The member's deliveries with ``seq > after_seq``, in ``seq`` order."""
+    """The member's deliveries with ``seq > after_seq`` that ``session_id``, the
+    reader's, may see, in ``seq`` order."""
     rows = transaction.execute(
-        sql_messages.SELECT_PUSH_ROWS_AFTER, (member_id, after_seq)
+        sql_messages.SELECT_PUSH_ROWS_AFTER, (member_id, session_id, after_seq)
     ).fetchall()
     return tuple(
         PushRow(
             seq=integer(row[0], "deliveries.seq"),
             event=vocabulary(row[1], DeliveryEvent, "deliveries.event"),
             kind=vocabulary(row[2], MessageKind, "messages.kind"),
-            counterparty=text(row[3], "messages.from_member"),
+            counterparty=optional_text(row[3], "messages.from_member"),
         )
         for row in rows
     )

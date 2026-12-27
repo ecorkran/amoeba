@@ -329,7 +329,7 @@ user's messages: `(to_session, created_at)`, and a unique one on `(said_entry_uu
 | `message_id` | The request it concerns; references `messages`. |
 | `event` | `sent`, `accepted`, `declined`, `done`, `cancelled` or `expired` (`DeliveryEvent`, a `CHECK`). |
 | `created_at` | UTC time. |
-| `session_id` | Migration `025`. The one session the delivery is for, when it concerns a message of the user's; null for a delivery to every session of the member. |
+| `session_id` | Migration `025`. The one session the delivery is for, when it concerns a message of the user's; null for a delivery to every session of the member. A read for a session takes the member's deliveries that name none or name it; a read for no session takes those that name none. |
 
 Indexes: `(member_id, seq)`, and `(message_id)` for the prune's delete of a request's
 deliveries and the foreign-key check.

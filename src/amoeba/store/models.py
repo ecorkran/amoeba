@@ -227,6 +227,8 @@ class Delivery:
     message_id: str
     event: DeliveryEvent
     created_at: datetime
+    #: The one session it is for; ``None`` for every session of the member (386 D2).
+    session_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -299,7 +301,8 @@ class PushRow:
     event: DeliveryEvent
     kind: MessageKind
     #: The message's member that is not the receiver; for a note, its sender.
-    counterparty: str
+    #: ``None`` for a message of the user's, which no member sent (386 D2).
+    counterparty: str | None
 
 
 @dataclass(frozen=True)

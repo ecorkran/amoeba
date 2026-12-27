@@ -379,7 +379,7 @@ two params. Neither carries message text: no subject, body, result, reason or re
 
 | Field | Meaning |
 |---|---|
-| `content` | One fixed sentence: how many new deliveries, their `seq` range, up to 10 entries of `<kind>, <event> from\|with <member id>` (then `and K more`), and the instruction to call `inbox` with `since` set to the `as_of_seq` of the agent's own last `inbox` call, or without `since` if it has none. |
+| `content` | One fixed sentence: how many new deliveries, their `seq` range, up to 10 entries of `<kind>, <event> from\|with <member id>`, or for a message of the user's `user message, sent by the user`, `user message, cancelled by the user` or `user message, expired` (then `and K more`), and the instruction to call `inbox` with `since` set to the `as_of_seq` of the agent's own last `inbox` call, or without `since` if it has none. |
 | `meta.first_seq` | The lowest new `seq`, as digits. |
 | `meta.last_seq` | The highest new `seq`, as digits. |
 | `meta.count` | How many new deliveries, as digits. |

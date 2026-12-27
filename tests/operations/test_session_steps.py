@@ -8,9 +8,12 @@ from pathlib import Path
 
 import pytest
 from store.message_support import NOW
+from store.user_message_support import write_message
 
 from amoeba.operations.steps.dispatch import StepDocumentError, StepEdges, run_step
+from amoeba.store.deliveries import write_delivery
 from amoeba.store.store import Store
+from amoeba.store.vocabulary import DeliveryEvent, MessageKind
 from amoeba.wire.times import DOOR_VERSION
 from operations.message_support import (
     RECIPIENT,
@@ -24,6 +27,7 @@ from operations.session_steps_rig import (
     HEARTBEAT,
     SESSION_ID,
     STALE,
+    request_to,
     row_of,
     run_tick,
     seed_row,
@@ -185,3 +189,32 @@ def test_a_tick_with_a_client_process_that_is_no_process_id_is_refused(
         run_tick(store, client_process=value)  # pyright: ignore[reportArgumentType]
 
     assert row_of(store) is None
+
+
+def test_a_message_to_one_session_is_in_that_sessions_tick_alone(store: Store) -> None:
+    other = "b" * 32
+    request_to(store, 1)
+    before = run_tick(store)
+    run_tick(store, session_id=other)
+    with store.write() as transaction:
+        message_id = write_message(
+            transaction, session_id=SESSION_ID, member_id=RECIPIENT
+        )
+        write_delivery(
+            transaction,
+            RECIPIENT,
+            message_id,
+            DeliveryEvent.SENT,
+            NOW,
+            session_id=SESSION_ID,
+        )
+
+    seen = before.high_seq
+    others = run_tick(store, session_id=other, last_seen=seen)
+    own = run_tick(store, last_seen=seen)
+
+    assert (others.high_seq, others.count, others.entries) == (seen, 0, ())
+    assert own.high_seq > seen
+    [entry] = own.entries
+    assert (entry.kind, entry.event) == (MessageKind.USER, DeliveryEvent.SENT)
+    assert (entry.seq, entry.counterparty) == (own.high_seq, None)

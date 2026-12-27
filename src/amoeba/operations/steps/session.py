@@ -125,10 +125,11 @@ def _reply(
     request: SessionTickRequest,
     member: Member,
 ) -> SessionTickReply:
-    high = member_high_seq(transaction, member.project_id)
+    reader = (member.project_id, request.session_id)
+    high = member_high_seq(transaction, *reader)
     rows = ()
     if request.last_seen is not None and request.last_seen < high:
-        rows = push_rows_after(transaction, member.project_id, request.last_seen)
+        rows = push_rows_after(transaction, *reader, request.last_seen)
     listed = rows[:CHANNEL_EVENT_MAX_ENTRIES]
     return SessionTickReply(
         member_id=member.project_id,

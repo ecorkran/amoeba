@@ -144,20 +144,21 @@ Code facts checked on 20261221 against `main` and the 380 to 385 task files. Sou
 
 ## 4. Deliveries that name a session (D2; effort 3)
 
-- [ ] **4.1 Store**
-  - [ ] `write_delivery` gains a keyword `session_id`, default none, and takes its owner from `owner_for`; `Delivery` gains the field
-  - [ ] `member_high_seq`, `push_rows_after` and `deliveries_since` take the reader's session id or none, by one shared clause: deliveries that name no session, or this one. `received_notes` and the wake queries do not change
-  - [ ] `push_rows_after` reads the counterparty as optional; `PushRow` takes `str | None`
-- [ ] **4.2 Tests** (`tests/store/test_push_reads.py`, `test_deliveries.py`): two sessions of a member and one delivery for each of them and one for the member: what each session, and a reader with no session, gets from all three reads; the statements still search `deliveries_member_seq`
-- [ ] **4.3 The tick and the event**
-  - [ ] `session_tick` passes its session id to both reads. `TickEntry` and the `EventRow` protocol take `str | None`
-  - [ ] `channel_event._entry`: a branch for `MessageKind.USER` with the design's words for `sent`, `cancelled` and `expired`, and no text of the message. A request or note with no counterparty still raises
-  - [ ] `inbox` passes none, so `amoeba inbox` sees only the deliveries that name no session (section 7 gives it the id)
-- [ ] **4.4 Tests of the tick and the event**
-  - [ ] `tests/operations/test_session_steps.py`: a message to one of two sessions of a member; the other's tick has the same `high_seq` as before and no entry; its own next tick has one entry with no counterparty, and no error (Test Cases)
-  - [ ] `tests/mcp_server/test_channel_event.py`, `tick_rig.py`: the event's words for each of the three, alone and beside a request
-  - [ ] `docs/store-contract.md` (`deliveries.session_id`), `docs/mcp-server.md` (the event)
-  - [ ] Success: checks pass
+- [x] **4.1 Store**
+  - [x] `write_delivery` gains a keyword `session_id`, default none, and takes its owner from `owner_for`; `Delivery` gains the field
+  - [x] `member_high_seq`, `push_rows_after` and `deliveries_since` take the reader's session id or none, by one shared clause: deliveries that name no session, or this one. `received_notes` and the wake queries do not change
+  - [x] `push_rows_after` reads the counterparty as optional; `PushRow` takes `str | None`
+- [x] **4.2 Tests** (`tests/store/test_push_reads.py`, `test_deliveries.py`): two sessions of a member and one delivery for each of them and one for the member: what each session, and a reader with no session, gets from all three reads; the statements still search `deliveries_member_seq`
+- [x] **4.3 The tick and the event**
+  - [x] `session_tick` passes its session id to both reads. `TickEntry` and the `EventRow` protocol take `str | None`
+  - [x] `channel_event._entry`: a branch for `MessageKind.USER` with the design's words for `sent`, `cancelled` and `expired`, and no text of the message. A request or note with no counterparty still raises
+    - Decided: the third says `user message, expired`, since the user did not expire it. The design's sentence is updated
+  - [x] `inbox` passes none, so `amoeba inbox` sees only the deliveries that name no session (section 7 gives it the id)
+- [x] **4.4 Tests of the tick and the event**
+  - [x] `tests/operations/test_session_steps.py`: a message to one of two sessions of a member; the other's tick has the same `high_seq` as before and no entry; its own next tick has one entry with no counterparty, and no error (Test Cases)
+  - [x] `tests/mcp_server/test_channel_event.py`, `tick_rig.py`: the event's words for each of the three, alone and beside a request
+  - [x] `docs/store-contract.md` (`deliveries.session_id`), `docs/mcp-server.md` (the event)
+  - [x] Success: checks pass
 
 **Commit**: `feat: let a delivery name one session`
 

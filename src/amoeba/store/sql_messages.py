@@ -73,7 +73,7 @@ INSERT_NOTE: Final = (
 )
 _DELIVERY_COLUMNS: Final = (
     "delivery.seq, delivery.member_id, delivery.message_id, delivery.event, "
-    "delivery.created_at"
+    "delivery.created_at, delivery.session_id"
 )
 _QUALIFIED_MESSAGE_COLUMNS: Final = ", ".join(
     f"message.{column.strip()}" for column in _MESSAGE_COLUMNS.split(",")
@@ -144,13 +144,20 @@ SELECT_REQUESTS_CHANGED_SINCE: Final = (
 # --- deliveries ------------------------------------------------------------
 
 INSERT_DELIVERY: Final = (
-    "INSERT INTO deliveries (member_id, message_id, event, created_at, owner_id) "
-    "VALUES (?, ?, ?, ?, ?)"
+    "INSERT INTO deliveries (member_id, message_id, event, created_at, session_id, "
+    "owner_id) VALUES (?, ?, ?, ?, ?, ?)"
+)
+#: The deliveries of a member that a reader sees: those that name no session, and
+#: those that name the reader's own (386, D2). A reader with no session binds null,
+#: which equals nothing. Parameters: member, the reader's session or null.
+_READERS_OWN: Final = (
+    "delivery.member_id = ? "
+    "AND (delivery.session_id IS NULL OR delivery.session_id = ?)"
 )
 #: Select order: ``store.deliveries.delivery_from_row`` reads these positionally.
 SELECT_DELIVERIES_SINCE: Final = (
-    "SELECT seq, member_id, message_id, event, created_at FROM deliveries "
-    "WHERE member_id = ? AND seq > ? ORDER BY seq"
+    f"SELECT {_DELIVERY_COLUMNS} FROM deliveries AS delivery "
+    f"WHERE {_READERS_OWN} AND delivery.seq > ? ORDER BY delivery.seq"
 )
 #: ``sqlite_sequence`` keeps the highest ``seq`` ever assigned, so it does not fall
 #: when the prune deletes delivery rows. No row means none was ever assigned.
@@ -161,9 +168,12 @@ SELECT_HIGHEST_ASSIGNED_SEQ: Final = (
 # --- push reads (slice 241, D2, D4) ----------------------------------------
 
 #: The push check: one indexed read on ``(member_id, seq)``; null with no rows.
-SELECT_MEMBER_HIGH_SEQ: Final = "SELECT MAX(seq) FROM deliveries WHERE member_id = ?"
+SELECT_MEMBER_HIGH_SEQ: Final = (
+    f"SELECT MAX(delivery.seq) FROM deliveries AS delivery WHERE {_READERS_OWN}"
+)
 #: The member's deliveries above a number, each with its message's kind and the
-#: counterparty: a note's sender, else the request member that is not the receiver.
+#: counterparty: a note's sender, else the request member that is not the receiver, and
+#: null for a message of the user's, which has no sender.
 SELECT_PUSH_ROWS_AFTER: Final = (
     "SELECT delivery.seq, delivery.event, message.kind, "
     f"CASE WHEN message.kind = '{MessageKind.NOTE.value}' "
@@ -171,7 +181,7 @@ SELECT_PUSH_ROWS_AFTER: Final = (
     "THEN message.from_member ELSE message.to_member END "
     "FROM deliveries AS delivery "
     "JOIN messages AS message ON message.message_id = delivery.message_id "
-    "WHERE delivery.member_id = ? AND delivery.seq > ? ORDER BY delivery.seq"
+    f"WHERE {_READERS_OWN} AND delivery.seq > ? ORDER BY delivery.seq"
 )
 
 # --- sweep -----------------------------------------------------------------

@@ -15,6 +15,7 @@ from amoeba.store.row_values import (
     decode_timestamp,
     encode_timestamp,
     integer,
+    optional_text,
     text,
     vocabulary,
 )
@@ -31,8 +32,11 @@ def write_delivery(
     message_id: str,
     event: DeliveryEvent,
     now: datetime,
+    *,
+    session_id: str | None = None,
 ) -> None:
-    """One delivery for ``member_id``; its ``seq`` is the next one."""
+    """One delivery for ``member_id``, or for its one session ``session_id`` (386 D2);
+    its ``seq`` is the next one."""
     transaction.execute(
         sql_messages.INSERT_DELIVERY,
         (
@@ -40,17 +44,19 @@ def write_delivery(
             message_id,
             event.value,
             encode_timestamp(now),
-            transaction.acting("deliveries").owner_id,
+            session_id,
+            transaction.owner_for("deliveries"),
         ),
     )
 
 
 def deliveries_since(
-    transaction: Transaction, member_id: str, since: int
+    transaction: Transaction, member_id: str, session_id: str | None, since: int
 ) -> tuple[Delivery, ...]:
-    """The member's deliveries with ``seq > since``, oldest first."""
+    """The member's deliveries with ``seq > since``, oldest first: those that name no
+    session, and those that name ``session_id``, the reader's."""
     rows = transaction.execute(
-        sql_messages.SELECT_DELIVERIES_SINCE, (member_id, since)
+        sql_messages.SELECT_DELIVERIES_SINCE, (member_id, session_id, since)
     ).fetchall()
     return tuple(delivery_from_row(row) for row in rows)
 
@@ -71,4 +77,5 @@ def delivery_from_row(row: tuple[object, ...]) -> Delivery:
         message_id=text(row[2], "deliveries.message_id"),
         event=vocabulary(row[3], DeliveryEvent, "deliveries.event"),
         created_at=decode_timestamp(row[4], "deliveries.created_at"),
+        session_id=optional_text(row[5], "deliveries.session_id"),
     )

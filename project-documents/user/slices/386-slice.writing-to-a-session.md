@@ -139,7 +139,7 @@ Status: decided
 
 The events are the existing ones: `sent`, and `cancelled` or `expired` when the PM or time ends the message, so that an agent does not act on it later. The PM gets no deliveries; he reads the page.
 
-A `user` row has no sender, so its push row has no counterparty. `SELECT_PUSH_ROWS_AFTER` already gives null for it, and `push_rows_after`, which refuses a null today, reads that column as optional. `PushRow`, `TickEntry` and the `EventRow` protocol take `str | None`. `channel_event._entry` gets a branch for `MessageKind.USER`, which says `user message, sent by the user`, or `cancelled` or `expired` in place of `sent`. The event still carries no text.
+A `user` row has no sender, so its push row has no counterparty. `SELECT_PUSH_ROWS_AFTER` already gives null for it, and `push_rows_after`, which refuses a null today, reads that column as optional. `PushRow`, `TickEntry` and the `EventRow` protocol take `str | None`. `channel_event._entry` gets a branch for `MessageKind.USER`, which says `user message, sent by the user`, `user message, cancelled by the user` or `user message, expired`. The event still carries no text.
 
 ### D3 — The server says which session is calling
 Status: decided

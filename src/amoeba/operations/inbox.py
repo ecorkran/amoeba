@@ -81,7 +81,7 @@ def _read(
         deliveries = ()
     else:
         held = requests_changed_since(transaction, member, since, now)
-        deliveries = deliveries_since(transaction, member, since)
+        deliveries = deliveries_since(transaction, member, None, since)
     # Notes come through the member's own deliveries, so ``deliveries`` already holds
     # each note's ``sent`` row when ``since`` is given.
     notes = received_notes(transaction, member, since)
