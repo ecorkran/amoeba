@@ -112,6 +112,29 @@ def undelivered_since(message: UserMessage) -> datetime:
     return message.session_heartbeat_at
 
 
+def state_since(message: UserMessage, now: datetime) -> datetime:
+    """Since when ``user_state`` holds: when it was recorded, or for a state that only
+    a read has worked out, when that came about."""
+    state = user_state(message, now)
+    if state is UserMessageState.UNDELIVERED:
+        return undelivered_since(message)
+    if state is not message.state:
+        return message.expires_at
+    return message.state_changed_at
+
+
+def is_addressed_to(
+    message: UserMessage, *, session_id: str | None, member_id: str, machine: str
+) -> bool:
+    """Whether the caller is the one session the message is for: its id, for the member
+    and on the machine the message names (D3). A caller with no session is not."""
+    return (message.session_id, message.member_id, message.machine) == (
+        session_id,
+        member_id,
+        machine,
+    )
+
+
 def insert_user_message(
     transaction: Transaction, new: NewUserMessage, *, ttl: timedelta, now: datetime
 ) -> str:

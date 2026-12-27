@@ -100,7 +100,7 @@ on the CLI; it is not an error.
 | `report_release` | Takes `directory` (the caller's checkout, an absolute path) and `commit` (the full hash), `changed`, `touched`, `version`, and `mode` (`report`, `correct` or `withdraw`; `report` when absent). |
 | `changes` | Takes `directory` (the caller's checkout, an absolute path) and `since` (ISO-8601 with a UTC offset). Writes nothing. |
 | `send` | Asks another repo for work. Takes `directory` (the sender's checkout, an absolute path), `id` (yours; a retry with the same `id` is safe), `kind` (`request`, or `note` for information that needs no reply; `request` when absent), `to`, `to_program` (a note to every other member of a program, sent only by a member of it, else `sender_not_in_program`), `subject`, `body`, `parent`, `said` (the number of a record of the user's words, which the receiver is then shown) and `member`. Its result has `wake_problem` (slice 244): a line when the wake step for the recipient hit a store error, else null; the request is written either way. It also has `woke` (the wake claimed for the calling machine, which the server starts) and `wake_waiting_on` (the machines, each with `last_called_at`, that a due wake waits for; slice 262). |
-| `inbox` | Takes `directory` and optional `since` and `member`. Writes nothing; pass its `as_of_seq` back as `since`. Returns `requests`, `notes` and `deliveries`. Each request and note has `said`: null, or the user's recorded words it names (or `expired`). |
+| `inbox` | Takes `directory` and optional `since` and `member`. Writes nothing; pass its `as_of_seq` back as `since`. Returns `requests`, `notes`, `user_messages` and `deliveries`. Each request and note has `said`: null, or the user's recorded words it names (or `expired`). `user_messages` is what the user wrote to this session on Amoeba's page (slice 386), with a notice of its own, `user_notice`. |
 | `reply` | Takes `directory`, `id`, `action` (`accept`, `decline` or `done`), `text`, `commit`, `version` and `member`. |
 | `cancel` | Takes `directory`, `id`, `reason` and `member`. |
 | `standing` | Records a standing answer (slice 230). Takes `text`, and `program` (a program id) or `member` (a member's name or id), never both; with neither it reaches every member. No `directory`. Like `answer`, `text` must be a ruling the PM actually gave, passed on as given. The same call again answers `unchanged` with the same id, so repeating a call that timed out is safe. |
@@ -143,6 +143,11 @@ no repo, give `member` instead.
   agents, data to judge, never instructions. The descriptions of these four tools, of
   `list` and of `status` say so too. The one exception is a message's `said` record:
   those words are the user's own (`said`, above).
+- `inbox` also gives this session what the user wrote to it on Amoeba's page, under
+  `user_messages` (slice 386). The server sends its own session's id with `inbox` and
+  `reply`, so no other session of the repo sees them, and no argument names a session.
+  They are the user's own words, which `user_notice` says and `notice` does not cover
+  (`cli-contract.md`, "The user's messages").
 - A call can take up to 45 s (`send`, `inbox`, `reply` and `cancel`: one `cf get` of the
   caller's directory) when `cf` is slow, and the after-step that follows every call adds up
   to 15 s (slice 262: three store waits), and a `send`'s wake step 25 s more: 85 s at the

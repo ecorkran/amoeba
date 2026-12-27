@@ -201,7 +201,14 @@ def run_status(
 def run_inbox(
     store: Store, document: object, edges: ServedEdges, values: ClientValues
 ) -> ServedResult:
-    return inbox(store, document, here=_caller(values), clock=edges.clock)
+    return inbox(
+        store,
+        document,
+        here=_caller(values),
+        clock=edges.clock,
+        stale_seconds=edges.load_config().session_stale_seconds,
+        session_id=values.session_id,
+    )
 
 
 def run_send(

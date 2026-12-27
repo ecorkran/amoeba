@@ -84,6 +84,8 @@ def test_a_rejected_result_without_a_code_is_a_bug_not_an_empty_code() -> None:
                 as_of_seq=None,
                 requests=(),
                 notes=(),
+                user_messages=(),
+                user_notice=None,
                 deliveries=(),
                 problems=("p",),
             ),

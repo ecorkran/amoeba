@@ -30,6 +30,7 @@ from amoeba.cli.render.text import (
     prose_line,
     was_cut,
 )
+from amoeba.cli.render.user_message import inbox_lines
 from amoeba.operations.message_results import (
     CancelResult,
     DeliveryView,
@@ -181,8 +182,8 @@ def render_cancel(result: CancelResult, *, now: datetime) -> str:
 
 
 def render_inbox(result: InboxResult, *, now: datetime) -> str:
-    """The requests, the notes, the deliveries, then the number to pass as the next
-    ``since``."""
+    """The requests, the notes, what the user wrote, the deliveries, then the
+    number to pass as the next ``since``."""
     if result.as_of_seq is None:
         return _rejection(result.rejection, result.problems)
     lines: list[str] = []
@@ -197,6 +198,7 @@ def render_inbox(result: InboxResult, *, now: datetime) -> str:
         if any(_note_was_cut(note, now, INBOX_NOTE_DEPTH) for note in result.notes):
             lines.append(indented("A note cut with … is whole in:"))
             lines.append(command_line(INBOX_JSON_COMMAND))
+    lines.extend(inbox_lines(result.user_messages, result.user_notice))
     if result.deliveries:
         lines.append("Deliveries")
         lines.extend(_delivery_line(item) for item in result.deliveries)

@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from user_configs import user_config
+
 from amoeba.config.user_config import UserConfig
 from amoeba.operations import cancel as cancel_module
 from amoeba.operations import inbox as inbox_module
@@ -48,10 +50,22 @@ def send(
 
 
 def inbox(
-    store: Store, document: object, *, directory: Path, deps: Deps
+    store: Store,
+    document: object,
+    *,
+    directory: Path,
+    deps: Deps,
+    session_id: str | None = None,
 ) -> InboxResult:
     here = gather_caller(directory, deps.cf_run)
-    return inbox_module.inbox(store, document, here=here, clock=deps.clock)
+    return inbox_module.inbox(
+        store,
+        document,
+        here=here,
+        clock=deps.clock,
+        stale_seconds=user_config().session_stale_seconds,
+        session_id=session_id,
+    )
 
 
 def reply(

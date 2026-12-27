@@ -83,6 +83,8 @@ def _inbox(kind: MessageKind, said: AttachedSaid | None) -> str:
         as_of_seq=1,
         requests=requests,
         notes=notes,
+        user_messages=(),
+        user_notice=None,
         deliveries=(),
         problems=(),
     )

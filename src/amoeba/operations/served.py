@@ -152,7 +152,7 @@ SERVED: Final[dict[str, ServedOperation]] = {
         run_status, StatusResult, needs_config=True, gathers=gather_status
     ),
     OperationName.INBOX: ServedOperation(
-        run_inbox, InboxResult, gathers=gather_caller_and_session
+        run_inbox, InboxResult, needs_config=True, gathers=gather_caller_and_session
     ),
     OperationName.SEND: ServedOperation(
         run_send, SendResult, needs_config=True, gathers=gather_send

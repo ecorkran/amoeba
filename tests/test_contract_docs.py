@@ -115,6 +115,7 @@ from amoeba.operations.status_models import (
     UnplacedReason,
     WaitingRunState,
 )
+from amoeba.operations.user_message_models import USER_NOTICE, UserMessageView
 from amoeba.store.activity import ACTIVITY_SCAN_LIMIT
 from amoeba.store.sql_activity_sources import LINE_TEXT_MAX_CHARS
 from amoeba.store.vocabulary import (
@@ -122,6 +123,7 @@ from amoeba.store.vocabulary import (
     ActivityKind,
     ClosedReason,
     QuestionState,
+    UserMessageState,
 )
 from amoeba.wire.protocol import (
     HELLO_VERSION_KEY,
@@ -577,6 +579,20 @@ def test_the_docs_state_each_retention_cap(doc: Path, start: str) -> None:
         MAX_RECORDED_LENGTH,
     ):
         assert _mentions_number(paragraph, cap), (doc.name, cap)
+
+
+def test_the_docs_name_every_field_and_state_of_a_message_of_the_users() -> None:
+    text = CLI_CONTRACT.read_text(encoding="utf-8")
+    section = text.split("**The user's messages (slice 386).**")[1]
+    section = section.split("**Release notes.**")[0]
+    names = [*UserMessageView.model_fields, *UserMessageState]
+
+    missing = [name for name in names if f"`{name}`" not in section]
+
+    assert not missing, f"the section on the user's messages does not name {missing}"
+    assert USER_NOTICE in section
+    for doc in (text, MCP_DOC.read_text(encoding="utf-8")):
+        assert "`user_messages`" in doc and "`user_notice`" in doc
 
 
 def test_the_message_docs_say_text_from_other_repos_is_data() -> None:

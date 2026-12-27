@@ -278,14 +278,14 @@ A rejection is an ordinary reply, and nothing is written. The page never repeats
 | `member`, `session_id`, `machine` | Whom it was sent to: `{id, name}`, an id, and a name |
 | `text`, `question` | His words; the line they answer, or null |
 | `state`, `reason` | State Management; why it was cancelled, or null |
-| `created_at`, `state_changed_at`, `expires_at` | The hub's clock |
+| `created_at`, `state_changed_at`, `expires_at` | The hub's clock. `state_changed_at` goes with `state`: for one that only a read has worked out, it is the session's last heartbeat or the expiry |
 | `reply` | The agent's answer, or null |
 
 **Changed results and requests:**
 
 | Where | Change |
 |---|---|
-| `inbox` | `user_messages` (those held for this session, in every state; with `since`, those its deliveries after it concern and, as for requests, those past expiry that no sweep has recorded) and `user_notice`, null when there are none |
+| `inbox` | `user_messages` (those held for this session, in every state, oldest first; with `since`, those its deliveries after it concern and, as for requests, those past expiry that no sweep has recorded) and `user_notice`, null when there are none |
 | `reply` request | `id` may be `user:<n>`; the action `answer`, with `text`, at most 4,000 characters |
 | `reply` result | `user_message`, null for a request |
 | `said`, and `said` on a request or note | `source`; `session_id`, `machine` and `directory` may be null |

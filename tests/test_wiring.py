@@ -431,6 +431,8 @@ def _message_result(name: OperationName) -> wiring.OperationResult:
                 as_of_seq=0,
                 requests=(),
                 notes=(),
+                user_messages=(),
+                user_notice=None,
                 deliveries=(),
                 problems=(),
             )
@@ -532,6 +534,8 @@ def test_the_message_documents_are_json_with_enums_as_strings() -> None:
         "as_of_seq",
         "requests",
         "notes",
+        "user_messages",
+        "user_notice",
         "deliveries",
         "problems",
     }

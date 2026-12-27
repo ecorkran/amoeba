@@ -213,19 +213,22 @@ Code facts checked on 20261221 against `main` and the 380 to 385 task files. Sou
 
 ## 7. The agent's side: `inbox`, `reply`, version 10 (D3, D5, D9, API Contracts; effort 4)
 
-- [ ] **7.1 `operations/user_message_models.py`**: `UserMessageView` with every key of the design's table, made from a `UserMessage` and `now` so that its `state` is the effective one; `USER_NOTICE`, the design's text word for word
-- [ ] **7.2 `inbox`** is `needs_config` in `SERVED`, and its runner passes `session_stale_seconds`, the session id and the calling machine. `user_messages` and `user_notice` as in Changed results
-  - [ ] Whose messages, by D3; which of them, with and without `since`, by Changed results (`requests_changed_since` is the model). The member is the one `inbox` answers for, so another repo's `directory` finds none
-  - [ ] `deliveries` with `since` now takes the session id (4.1). `QUOTED_DATA_NOTICE` does not change
-- [ ] **7.3 Tests of `inbox`** (`tests/operations/test_inbox.py` or `test_inbox_user_messages.py`)
-  - [ ] Two sessions of a member: the one written to has the message with and without `since`; the other has it in neither (Test Case)
-  - [ ] From the session written to, with another repo's `directory`: that repo's mail and none of the user's messages (Test Case). From one that has not ticked, and from the same session id with another machine's token: none (Test Cases)
-  - [ ] Past its expiry with the session live and nothing written: `expired`, with and without `since` (Test Case). Answered: still there without `since`, with its answer
-  - [ ] No messages: `user_messages` empty and `user_notice` null
-- [ ] **7.4 The text of a message**: `cli/render/user_message.py`, one block for a message (its number, whom it went to, times, state and reason, the question, his words, the answer), each with whose it is; the `inbox` text uses it with the notice
-- [ ] **7.5 Tests of the text** (`tests/cli/render/test_user_message.py`): a message in each state, with and without a question; text and an answer that hold control characters
-  - [ ] `docs/cli-contract.md` and `docs/mcp-server.md`: `inbox`'s keys and its second notice; `tests/test_contract_docs.py` covers every `UserMessageState` and every field of `UserMessageView`
-  - [ ] Success: checks pass
+- [x] **7.1 `operations/user_message_models.py`**: `UserMessageView` with every key of the design's table, made from a `UserMessage` and `now` so that its `state` is the effective one; `USER_NOTICE`, the design's text word for word
+  - Decided: `state_changed_at` goes with the effective state: for one that only a read has worked out it is the last heartbeat or the expiry (`state_since`), so no reader shows "expired" beside the time it was sent
+- [x] **7.2 `inbox`** is `needs_config` in `SERVED`, and its runner passes `session_stale_seconds`, the session id and the calling machine. `user_messages` and `user_notice` as in Changed results
+  - [x] Whose messages, by D3; which of them, with and without `since`, by Changed results (`requests_changed_since` is the model). The member is the one `inbox` answers for, so another repo's `directory` finds none
+  - [x] `deliveries` with `since` now takes the session id (4.1). `QUOTED_DATA_NOTICE` does not change
+  - Decided: `user_messages` is oldest first, as `requests` is. A delivery that names the session is left out when its message is not one the caller may see (the same id from another machine)
+- [x] **7.3 Tests of `inbox`** (`tests/operations/test_inbox.py` or `test_inbox_user_messages.py`)
+  - [x] Two sessions of a member: the one written to has the message with and without `since`; the other has it in neither (Test Case)
+  - [x] From the session written to, with another repo's `directory`: that repo's mail and none of the user's messages (Test Case). From one that has not ticked, and from the same session id with another machine's token: none (Test Cases)
+  - [x] Past its expiry with the session live and nothing written: `expired`, with and without `since` (Test Case). Answered: still there without `since`, with its answer
+  - [x] No messages: `user_messages` empty and `user_notice` null
+- [x] **7.4 The text of a message**: `cli/render/user_message.py`, one block for a message (its number, whom it went to, times, state and reason, the question, his words, the answer), each with whose it is; the `inbox` text uses it with the notice
+  - Decided: the texts are whole, not cut to the width, since the user may have to copy one that was not delivered
+- [x] **7.5 Tests of the text** (`tests/cli/render/test_user_message.py`): a message in each state, with and without a question; text and an answer that hold control characters
+  - [x] `docs/cli-contract.md` and `docs/mcp-server.md`: `inbox`'s keys and its second notice; `tests/test_contract_docs.py` covers every `UserMessageState` and every field of `UserMessageView`
+  - [x] Success: checks pass
 
 **Commit**: `feat: show a session the user's messages in inbox`
 
