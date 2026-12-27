@@ -5,14 +5,14 @@ import { Day } from "../look/Day";
 import { Section } from "../look/Section";
 
 /** Whom an answer is for: a program or a member by name, or everything. */
-function reachOf({ reach, program, member, member_name: name }: StandingRow): string {
-  switch (reach) {
+function reachOf(row: StandingRow): string {
+  switch (row.reach) {
     case StandingReach.All:
       return "everything";
     case StandingReach.Program:
-      return `program ${program ?? ""}`;
+      return `program ${row.program}`;
     case StandingReach.Member:
-      return name ?? member ?? "";
+      return row.member_name;
   }
 }
 

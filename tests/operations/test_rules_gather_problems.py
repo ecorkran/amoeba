@@ -92,6 +92,33 @@ def test_a_repo_with_no_commit_and_one_without_its_target_say_so(
     assert "dev/none" in _reason(missing)
 
 
+def test_a_name_that_is_not_utf_8_and_a_bad_branch_leave_the_other_checkouts(
+    tmp_path: Path, repo: Path
+) -> None:
+    latin = build_repo(tmp_path / "latin", {"CLAUDE.md": "# Rules\n"})
+    blob = git(latin, "rev-parse", "HEAD:CLAUDE.md").stdout.strip()
+    # Only in the index: a macOS disk refuses the name, a repo from Linux can hold it.
+    git(latin, "update-index", "--add", "--cacheinfo", f"100644,{blob},caf\udce9.md")
+    git(latin, "commit", "-q", "-m", "add a Latin-1 name")
+    optioned = build_repo(tmp_path / "optioned", {"CLAUDE.md": "# Rules\n"})
+
+    def run(argv: list[str], **options: Any) -> subprocess.CompletedProcess[str]:
+        branch = "--all" if options["cwd"] == optioned else ""
+        return MachineRun(branch)(argv, **options)
+
+    undecodable, bad_branch, here = gathered(
+        asked(latin, "CLAUDE.md"),
+        asked(optioned, "CLAUDE.md", checkout_id=2),
+        asked(repo, "CLAUDE.md", checkout_id=3),
+        run=run,
+    ).checkouts
+
+    assert "`git show " in _reason(undecodable)
+    assert "not UTF-8" in _reason(undecodable)
+    assert "'--all'" in _reason(bad_branch)
+    assert paths(here) == ["CLAUDE.md"]
+
+
 class _Hanging:
     """A machine where one command hangs until its timeout, on a fake clock."""
 

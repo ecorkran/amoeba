@@ -84,7 +84,10 @@ export function groupSetup({ programs, members, machines, rules }: SetupReplies)
 
   return programs.programs.map(({ program, concept, members: ids, names }) => ({
     program,
-    concept: concept === null ? null : { member: names[concept.member] ?? concept.member, path: concept.path },
+    concept:
+      concept === null
+        ? null
+        : { member: names[concept.member] ?? `(no name for ${concept.member})`, path: concept.path },
     members: ids.flatMap((id) => memberIn(program, id)),
   }));
 }

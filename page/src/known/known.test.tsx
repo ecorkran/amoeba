@@ -125,6 +125,17 @@ test("the standing answers are whole, each with its number and whom it is for", 
   expect(rows[1]?.lastChild?.textContent).toBe("Use the test account for every order.\nNever the live one.");
 });
 
+test.each([
+  ["program", "program"],
+  ["member", "member_name"],
+])("a standing answer for a %s with no %s is refused, never shown with a blank", async (reach, key) => {
+  await openKnown({
+    standing: changedRows("standing", (row) => (row.reach === reach ? { ...row, [key]: null } : row)),
+  });
+  expect(screen.getByRole("alert")).toBeVisible();
+  expect(document.body).not.toHaveTextContent("Prefer the smaller change");
+});
+
 test("the machines are the board's section", async () => {
   await openKnown();
   expect(within(part("Machines")).getByText("laptop")).toBeVisible();

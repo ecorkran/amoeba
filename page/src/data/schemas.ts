@@ -38,18 +38,25 @@ const programRowSchema = z.object({
 /** `operations/list_registry.py: ProgramsView`. */
 export const programsViewSchema = z.object({ programs: z.array(programRowSchema) });
 
-/** `operations/list_registry.py: StandingRow`. */
-export const standingRowSchema = z.object({
+const everyStanding = {
   standing_id: z.number().int(),
-  reach: z.enum(StandingReach),
-  program: z.string().nullable(),
-  member: z.string().nullable(),
-  member_name: z.string().nullable(),
   given_at: hubTimestamp,
   text: z.string(),
   withdrawn_at: hubTimestamp.nullable(),
   withdraw_reason: z.string().nullable(),
-});
+};
+
+/** `operations/list_registry.py: StandingRow`: whom each reach names. */
+export const standingRowSchema = z.discriminatedUnion("reach", [
+  z.object({ reach: z.literal(StandingReach.All), ...everyStanding }),
+  z.object({ reach: z.literal(StandingReach.Program), program: z.string(), ...everyStanding }),
+  z.object({
+    reach: z.literal(StandingReach.Member),
+    member: z.string(),
+    member_name: z.string(),
+    ...everyStanding,
+  }),
+]);
 
 /** `operations/session_report_view.py: ReportView`. */
 export const reportViewSchema = z.object({

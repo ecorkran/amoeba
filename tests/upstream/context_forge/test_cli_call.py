@@ -50,3 +50,12 @@ def test_a_missing_executable_is_an_answer() -> None:
     assert isinstance(answer, CfCallFailed)
     assert "could not run" in answer.detail
     assert "no cf" in answer.detail
+
+
+def test_output_that_is_not_utf_8_is_an_answer_that_quotes_none_of_it() -> None:
+    def run(argv: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        raise UnicodeDecodeError("utf-8", b"secret \xe9", 7, 8, "invalid byte")
+
+    answer = run_cf(ARGV, run, TIMEOUT_SECONDS)
+
+    assert answer == CfCallFailed(f"`{' '.join(ARGV)}` printed text that is not UTF-8")

@@ -1,5 +1,5 @@
 import type { ActivityRecord } from "../data/activity-schemas";
-import type { ActivityKind } from "../data/constants";
+import { type ActivityKind, StandingReach } from "../data/constants";
 import { plainWords, Speaker } from "./events";
 import { Fact, Facts, Member, Program, Text, useRecordContext, When } from "./record-parts";
 
@@ -9,9 +9,14 @@ type Standing = Holding<"standing">["standing"];
 type Wake = Holding<"wake">["wake"];
 
 function Reach({ standing }: { standing: Standing }): React.JSX.Element {
-  const { program, member, member_name: name } = standing;
-  if (member !== null) return <Member member={{ id: member, name: name ?? member }} />;
-  return program === null ? <>every member</> : <Program program={program} />;
+  switch (standing.reach) {
+    case StandingReach.All:
+      return <>every member</>;
+    case StandingReach.Program:
+      return <Program program={standing.program} />;
+    case StandingReach.Member:
+      return <Member member={{ id: standing.member, name: standing.member_name }} />;
+  }
 }
 
 export function StandingRecord({ standing }: { standing: Standing }): React.JSX.Element {

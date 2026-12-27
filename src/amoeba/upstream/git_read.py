@@ -21,6 +21,7 @@ from amoeba.upstream.context_forge.cli_call import (
     OUTPUT_HEAD_CHARS,
     CfCallFailed,
     CfRun,
+    reads_as_option,
     run_cf,
 )
 
@@ -52,7 +53,8 @@ class GitReadResult:
 
 @dataclass(frozen=True)
 class GitReadFailure:
-    """``git`` timed out or could not run; ``detail`` names the command and why."""
+    """``git`` timed out, could not run or printed no UTF-8; ``detail`` names the
+    command and why."""
 
     detail: str
 
@@ -60,7 +62,7 @@ class GitReadFailure:
 def _refuse_option(*values: str) -> None:
     """Raise when a commit or branch name could be read by git as an option."""
     for value in values:
-        if value.startswith("-"):
+        if reads_as_option(value):
             raise ValueError(f"not a commit or branch name: {value!r}")
 
 
@@ -123,8 +125,8 @@ def git_read(
     """Run one allowlisted ``git`` command in ``cwd``.
 
     Returns:
-        A :class:`GitReadFailure` for a timeout or a missing executable, else the
-        completed command.
+        A :class:`GitReadFailure` for a timeout, a missing executable or output that is
+        not UTF-8, else the completed command.
 
     Raises:
         ValueError: ``args`` names a subcommand outside :data:`GIT_SUBCOMMANDS`, or

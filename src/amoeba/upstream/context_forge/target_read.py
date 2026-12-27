@@ -19,6 +19,7 @@ from amoeba.upstream.context_forge.cli_call import (
     CfCallFailed,
     CfRun,
     output_head,
+    reads_as_option,
     run_cf,
 )
 
@@ -111,10 +112,17 @@ def read_config(
 def read_target(
     checkout: Path, cf_project_id: str, run: CfRun, timeout_seconds: float
 ) -> str | ReadFailure:
-    """The target branch: ``git.integration_branch``, or the default when empty."""
+    """The target branch: ``git.integration_branch``, or the default when empty.
+
+    A value ``git`` would read as an option is a failure: it names no branch.
+    """
     value = read_config(
         CF_KEY_INTEGRATION_BRANCH, checkout, cf_project_id, run, timeout_seconds
     )
     if isinstance(value, str) and value.strip() == "":
         return DEFAULT_TARGET_BRANCH
+    if isinstance(value, str) and reads_as_option(value):
+        return ReadFailure(
+            f"{CF_KEY_INTEGRATION_BRANCH} is not a branch name: {value!r}"
+        )
     return value

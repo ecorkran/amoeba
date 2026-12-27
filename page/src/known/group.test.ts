@@ -41,6 +41,13 @@ test("a program with no members is kept, and a concept is named by its member, i
   expect(programOf(programs, "trading").concept).toEqual({ member: "plan", path: "concept.md" });
 });
 
+test("a concept whose member has no name says so, and never passes its id off as a name", () => {
+  const replies = fullReplies();
+  const programs = replies.programs.programs.map((program) => ({ ...program, names: {} }));
+  const grouped = groupSetup({ ...replies, programs: { programs } });
+  expect(programOf(grouped, "trading").concept?.member).toMatch(/^\(no name for member-/);
+});
+
 test("a member has its checkouts on every machine, each marked when its machine is behind", () => {
   const { members } = programOf(groupSetup(fullReplies()), "manta");
   const checkouts = members.map(({ name, checkouts: each }) => [
