@@ -24,7 +24,7 @@ export interface ActivityReads {
   /** The answers the PM has not marked read. */
   unread: ActivityRead;
   record: PageRead<ActivityRecordView>;
-  /** Read once when either is opened, and again only while that fails. */
+  /** Read when either is opened or its tab is shown again; on the timer only while that fails. */
   menus: ReadState<Menus>;
 }
 
