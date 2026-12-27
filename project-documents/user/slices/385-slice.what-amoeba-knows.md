@@ -301,7 +301,7 @@ The fixture set `full` gains a row of every `state` and a machine that is behind
 - No rules text leaves the machine. A test puts a marker string in a rules file, in an imported one and in one whose read fails after printing part of it. It finds the marker in no step request, in no row of the store and in no file the command wrote. A line that names a missing import leaves only the import's own word.
 - The page's reads write nothing: they run on 380's read-only connection.
 - Migrating a store at schema 23 changes no row.
-- 383's load case, with each page also making this part's five reads as often as a page does (every five seconds; more overran CI's machines, #59) and two machines' rules reports stored at the 512 KiB limit, keeps every tick under 2.0 seconds and every gap under 4.0 (`MAX_TICK_SECONDS` and `MAX_GAP_SECONDS`).
+- 383's load case, with two more pages open on this part, each making its five reads as often as a page does (a page reads only the part on screen; more overran CI's machines, #59) and two machines' rules reports stored at the 512 KiB limit, keeps every tick under 2.0 seconds and every gap under 4.0 (`MAX_TICK_SECONDS` and `MAX_GAP_SECONDS`).
 - `DOOR_VERSION` stays 9, and the documents of `list`'s other subjects do not change for a machine.
 - The tests that pin what this slice adds to are updated with it:
   - `tests/wire/test_protocol.py`: the number of steps.
