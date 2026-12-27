@@ -1,9 +1,10 @@
 """A machine that reports its runs under load (slice 383, 17.2).
 
 The real interval is longer than the whole load, so before each report the machine's
-last report and claim are moved back by the interval in the hub's store file. Then the
-machine does what its after-step and ``amoeba report-machine`` do: it claims its work,
-which holds the report, and sends a runs document at its size limit under that claim.
+last runs, rules and claim are moved back by the interval in the hub's store file. Then
+the machine does what its after-step and ``amoeba report-machine`` do: it claims its
+work, which holds the report, and sends a runs document at its size limit under that
+claim.
 """
 
 from __future__ import annotations
@@ -37,12 +38,14 @@ _MOVE_CLAIM: Final = "UPDATE machines SET report_claimed_at = ? WHERE name = ?"
 _OF_MACHINE: Final = (
     "machine_id = (SELECT machine_id FROM machines WHERE machines.name = ?)"
 )
-_REPORTED_AT: Final = f"SELECT reported_at FROM machine_runs WHERE {_OF_MACHINE}"
-_MOVE_REPORT: Final = f"UPDATE machine_runs SET reported_at = ? WHERE {_OF_MACHINE}"
+_RUNS_AT: Final = f"SELECT reported_at FROM machine_runs WHERE {_OF_MACHINE}"
+_MOVE_RUNS: Final = f"UPDATE machine_runs SET reported_at = ? WHERE {_OF_MACHINE}"
+_RULES_AT: Final = f"SELECT reported_at FROM machine_rules WHERE {_OF_MACHINE}"
+_MOVE_RULES: Final = f"UPDATE machine_rules SET reported_at = ? WHERE {_OF_MACHINE}"
 
 
 def move_back(path: Path, machine: str, interval: timedelta) -> None:
-    """``machine``'s last claim and last report were ``interval`` earlier."""
+    """``machine``'s last claim, runs and rules were ``interval`` earlier."""
     with (
         closing(sqlite3.connect(path, timeout=LOCK_WAIT_SECONDS)) as connection,
         connection,
@@ -50,7 +53,8 @@ def move_back(path: Path, machine: str, interval: timedelta) -> None:
         connection.execute("BEGIN IMMEDIATE")
         for select, update in (
             (_CLAIMED_AT, _MOVE_CLAIM),
-            (_REPORTED_AT, _MOVE_REPORT),
+            (_RUNS_AT, _MOVE_RUNS),
+            (_RULES_AT, _MOVE_RULES),
         ):
             row = connection.execute(select, (machine,)).fetchone()
             if row is None or row[0] is None:

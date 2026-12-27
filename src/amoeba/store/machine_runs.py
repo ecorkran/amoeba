@@ -51,11 +51,12 @@ def put_machine_runs(transaction: Transaction, document: str, now: datetime) -> 
 def report_due(
     transaction: Transaction, machine_id: int, now: datetime, seconds: float
 ) -> bool:
-    """Whether the newer of the machine's last report and last claim is ``seconds`` old
-    or older, or there is neither."""
+    """Whether the machine's runs or its rules are due (385 D3): each is when the newer
+    of its last report and the last claim is ``seconds`` old or older, or there is
+    neither."""
     cutoff = encode_timestamp(now - timedelta(seconds=seconds))
     row = transaction.execute(
-        sql_machine_runs.SELECT_REPORT_DUE, (machine_id, cutoff, cutoff)
+        sql_machine_runs.SELECT_REPORT_DUE, (machine_id, *[cutoff] * 3)
     ).fetchone()
     return row is not None
 
@@ -72,7 +73,7 @@ def claim_report(
     cutoff = encode_timestamp(now - timedelta(seconds=seconds))
     cursor = transaction.execute(
         sql_machine_runs.CLAIM_REPORT,
-        (claim_id, claim_id, encode_timestamp(now), machine_id, cutoff, cutoff),
+        (claim_id, claim_id, encode_timestamp(now), machine_id, *[cutoff] * 3),
     )
     return cursor.rowcount == 1
 

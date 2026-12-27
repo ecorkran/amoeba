@@ -8,7 +8,8 @@ none of ``cf``, ``sq`` or ``git`` (``hub_fixture.hub_path``).
 
 The ``cf`` stub reads ``cf-projects.json`` in the home: a directory (or any directory
 below it) to the project there. A directory in none is Context Forge's own "not a
-project" answer, from its recording.
+project" answer, from its recording. No project has an integration branch, so every
+one's target is ``main``.
 """
 
 from __future__ import annotations
@@ -39,6 +40,9 @@ home = Path({home!r})
 args = sys.argv[1:]
 with (home / {calls!r}).open("a") as log:
     log.write(" ".join(args) + " in " + os.getcwd() + "\\n")
+if args[:3] == ["config", "get", "git.integration_branch"]:
+    print(json.dumps({{"value": ""}}))
+    sys.exit(0)
 if args[:1] != ["get"]:
     sys.stderr.write("stub cf: unexpected command " + " ".join(args) + "\\n")
     sys.exit(1)

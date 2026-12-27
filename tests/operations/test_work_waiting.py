@@ -7,13 +7,17 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
+from report_hold import let_reports_be_due, store_rules, store_whole_report
 from store.seed import mark_wake_wanted
 
+from amoeba.operations.runs_document import RunsDocument
+from amoeba.operations.status_machines import store_calling_runs
 from amoeba.operations.steps.resume import ResumeClaimed, claim_resume
 from amoeba.store.answers import record_resume
 from amoeba.store.held_questions import mark_start_attempted
 from amoeba.store.vocabulary import QuestionState, ResumeOutcome
 from operations.work_support import (
+    CONFIG,
     PAUSE_LIMIT,
     RESUME_LIMIT,
     START_WAIT,
@@ -27,6 +31,7 @@ from operations.work_support import (
 )
 
 SECOND = timedelta(seconds=1)
+REPORT_INTERVAL = timedelta(seconds=CONFIG.machine_report_seconds)
 
 
 @pytest.fixture
@@ -168,3 +173,49 @@ def test_another_machines_rows_are_not_this_machines_work(rig: Rig) -> None:
 
     assert not rig.waiting()
     assert rig.waiting(rig.beta)
+
+
+# --- the machine's report, due for its runs or its rules (385 D3) ------------------
+
+
+def test_a_report_is_due_for_either_part_that_is_an_interval_old(rig: Rig) -> None:
+    let_reports_be_due(rig.store)
+    store_whole_report(rig.store, rig.now)
+    assert not rig.waiting(), "both parts are fresh"
+
+    rig.advance(REPORT_INTERVAL)
+    assert store_calling_runs(rig.store, RunsDocument(), rig.now) is None
+    assert rig.waiting(), "the rules are an interval old"
+
+    store_rules(rig.store, rig.now)
+    assert not rig.waiting()
+
+    rig.advance(REPORT_INTERVAL)
+    store_rules(rig.store, rig.now)
+    assert rig.waiting(), "the runs are an interval old"
+
+
+def test_a_claim_within_the_interval_holds_off_both_parts(rig: Rig) -> None:
+    let_reports_be_due(rig.store)
+    rig.claim()
+
+    rig.advance(REPORT_INTERVAL - SECOND)
+    assert not rig.waiting(), "neither part ever arrived, but the claim is fresh"
+    rig.advance(SECOND)
+
+    assert rig.waiting(), "a claim whose child sent nothing runs out"
+
+
+def test_status_run_every_half_interval_does_not_hold_the_rules_off(rig: Rig) -> None:
+    let_reports_be_due(rig.store)
+    due: list[bool] = []
+
+    for _ in range(6):
+        assert store_calling_runs(rig.store, RunsDocument(), rig.now) is None
+        due.append(rig.waiting())
+        if due[-1]:
+            rig.claim()
+            store_rules(rig.store, rig.now)
+        rig.advance(REPORT_INTERVAL / 2)
+
+    assert due == [True, False] * 3, "once an interval, for the rules"

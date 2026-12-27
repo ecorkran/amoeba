@@ -161,25 +161,27 @@ Sections 3 to 5 commit together at section 5's marker.
 
 ## 6. Due, claimed and sent (D3; effort 3)
 
-- [ ] **6.1 Store and work**: `report_due` (383, `store/machine_runs.py`) is also true when the newer of `machine_rules.reported_at` and `machines.report_claimed_at` is `seconds` old, or both are null; still one read by key. `claim_report`, `claim_work`, `ReportMachineItem` and `work_start.py` do not change
-- [ ] **6.2 Rigs**: every rig that stores fresh runs so that no report is due (`tests/operations/work_support.py`, `tests/hub/test_session_calls.py`, and any CLI rig 383 changed for it) stores fresh rules too, through one shared helper
-- [ ] **6.3 Tests of the due time** (`tests/operations/test_work_waiting.py`, `test_claim_work.py`)
-  - [ ] Runs stored within the interval and rules an interval old: due. Both fresh, or claimed within the interval: not due
-  - [ ] `status` stores the runs every half interval: the report is due again once an interval, for the rules (Success Criterion). Runs stored after the claim leave `rules_claim_id`, so the rules sent under it are stored (Test Case)
-  - [ ] An interval after a claim whose child sent nothing: due again
-- [ ] **6.4 `cli/report_machine_command.py`**
-  - [ ] The runs stay as 383 has them. Beside them a second thread opens its own `steps_for` with its own `LastReply`, runs `RULES_TO_READ`, `gather_rules`, then `MACHINE_RULES`. The command waits for both
-  - [ ] Each part's failure (`OPERATIONAL_ERRORS`, and `StepDocumentError`, the local form of `malformed_call`) is caught in that part and is one line on stderr naming it. Neither stops the other. Exit 0 when both parts ended `stored` or `superseded`, and `EXIT_ERROR` (3) when either failed this way
-  - [ ] Nothing else is caught, so there is no `except Exception`. The rules thread's result is taken in a `finally` after the runs, so an unexpected exception of either part leaves the command only when both have ended, and one from each is chained. Python then prints the traceback to stderr and exits 1, which no other outcome of this command gives
-- [ ] **6.5 Tests** (`tests/cli/test_report_machine.py`, on the two-machine fixture and on a machine with no hub)
-  - [ ] Both parts stored, on each. The runs `superseded`, and `sq` missing: the rules are still sent. A `cf` that hangs past the limit (shortened in the test): the report is still sent (Test Cases)
-  - [ ] The hub stops answering before `machine_rules`: the last report stays, the failure is on stderr, and a report is due one interval after the claim. A hub that refuses `rules_to_read` as `not_served`: the runs are stored and the refusal is on stderr (Test Cases)
-  - [ ] A document the step refuses, sent by a stubbed gather: the refusal is on stderr with a hub and without one, and the last report stays (Test Case, command half)
-  - [ ] A gather of the rules that raises an unexpected error: the runs are stored, the traceback is on stderr and the exit code is 1; an operational failure exits 3
-  - [ ] `tests/operations/test_report_bound.py`: the rules part is `CALL_BOUND_SECONDS`, `RULES_READ_SECONDS` and `CALL_BOUND_SECONDS`, 146 seconds, below 383's figure for the runs and below `MACHINE_REPORT_SECONDS_MIN`
-- [ ] **6.6 No text leaves** (`tests/cli/test_report_machine_no_text.py`; Technical Requirement): a marker string in a rules file, in an imported one, in one whose `git show` fails after printing part of it, and in the line around a missing import. After a report through the door, the marker is in no request body (recorded at the client), no row of any table of the hub's store, and no file the command wrote; the missing import's own word is the only part of a file in the document
-- [ ] **6.7** `docs/cli-contract.md`, `report-machine`: the second part, what it sends, the 60 seconds, the size limit, when it is due, and its exit codes
-  - [ ] Success: checks pass
+- [x] **6.1 Store and work**: `report_due` (383, `store/machine_runs.py`) is also true when the newer of `machine_rules.reported_at` and `machines.report_claimed_at` is `seconds` old, or both are null; still one read by key. `claim_report`, `claim_work`, `ReportMachineItem` and `work_start.py` do not change
+- [x] **6.2 Rigs**: every rig that stores fresh runs so that no report is due (`tests/operations/work_support.py`, `tests/hub/test_session_calls.py`, and any CLI rig 383 changed for it) stores fresh rules too, through one shared helper
+  - Note: 383's rigs hold the report off with a claim in the year 9999, which holds off both parts, so they did not change. The helper is `store_whole_report` in `tests/report_hold.py`. In `test_report_claim.py` three tests that stored runs only now store both parts (D3): `test_a_stored_report_is_due_again_one_interval_later`, `test_the_newer_of_the_report_and_the_claim_counts` and `test_another_machines_report_does_not_count`. `tests/load/machine_reports.py` moves the rules' time back with the runs'
+- [x] **6.3 Tests of the due time** (`tests/operations/test_work_waiting.py`, `test_claim_work.py`)
+  - [x] Runs stored within the interval and rules an interval old: due. Both fresh, or claimed within the interval: not due
+  - [x] `status` stores the runs every half interval: the report is due again once an interval, for the rules (Success Criterion). Runs stored after the claim leave `rules_claim_id`, so the rules sent under it are stored (Test Case)
+  - [x] An interval after a claim whose child sent nothing: due again
+- [x] **6.4 `cli/report_machine_command.py`**
+  - [x] The runs stay as 383 has them. Beside them a second thread opens its own `steps_for` with its own `LastReply`, runs `RULES_TO_READ`, `gather_rules`, then `MACHINE_RULES`. The command waits for both
+  - [x] Each part's failure (`OPERATIONAL_ERRORS`, and `StepDocumentError`, the local form of `malformed_call`) is caught in that part and is one line on stderr naming it. Neither stops the other. Exit 0 when both parts ended `stored` or `superseded`, and `EXIT_ERROR` (3) when either failed this way
+  - [x] Nothing else is caught, so there is no `except Exception`. The rules thread's result is taken in a `finally` after the runs, so an unexpected exception of either part leaves the command only when both have ended, and one from each is chained. Python then prints the traceback to stderr and exits 1, which no other outcome of this command gives
+- [x] **6.5 Tests** (`tests/cli/test_report_machine.py`, on the two-machine fixture and on a machine with no hub)
+  - Note: they are in `tests/cli/test_report_machine_rules.py`, with the machine in `report_rules_support.py`, to keep both files short. A hub that is down now gives one line for each part. A refused `changed_at` was quoted in the refusal; the document's error no longer quotes it
+  - [x] Both parts stored, on each. The runs `superseded`, and `sq` missing: the rules are still sent. A `cf` that hangs past the limit (shortened in the test): the report is still sent (Test Cases)
+  - [x] The hub stops answering before `machine_rules`: the last report stays, the failure is on stderr, and a report is due one interval after the claim. A hub that refuses `rules_to_read` as `not_served`: the runs are stored and the refusal is on stderr (Test Cases)
+  - [x] A document the step refuses, sent by a stubbed gather: the refusal is on stderr with a hub and without one, and the last report stays (Test Case, command half)
+  - [x] A gather of the rules that raises an unexpected error: the runs are stored, the traceback is on stderr and the exit code is 1; an operational failure exits 3
+  - [x] `tests/operations/test_report_bound.py`: the rules part is `CALL_BOUND_SECONDS`, `RULES_READ_SECONDS` and `CALL_BOUND_SECONDS`, 146 seconds, below 383's figure for the runs and below `MACHINE_REPORT_SECONDS_MIN`
+- [x] **6.6 No text leaves** (`tests/cli/test_report_machine_no_text.py`; Technical Requirement): a marker string in a rules file, in an imported one, in one whose `git show` fails after printing part of it, and in the line around a missing import. After a report through the door, the marker is in no request body (recorded at the client), no row of any table of the hub's store, and no file the command wrote; the missing import's own word is the only part of a file in the document
+- [x] **6.7** `docs/cli-contract.md`, `report-machine`: the second part, what it sends, the 60 seconds, the size limit, when it is due, and its exit codes
+  - [x] Success: checks pass
 
 **Commit**: `feat: report the rules files each machine reads`
 

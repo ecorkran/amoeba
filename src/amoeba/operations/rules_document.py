@@ -52,7 +52,12 @@ class RulesFile(_Frozen):
     @field_validator("changed_at")
     @classmethod
     def _is_a_time_with_an_offset(cls, value: str) -> str:
-        if datetime.fromisoformat(value).tzinfo is None:
+        try:
+            changed_at = datetime.fromisoformat(value)
+        except ValueError:
+            # Its message quotes the value; a refusal of this document quotes none.
+            raise ValueError("changed_at is not an ISO 8601 time") from None
+        if changed_at.tzinfo is None:
             raise ValueError("changed_at has no offset")
         return value
 

@@ -527,22 +527,39 @@ used) with one `error:` line on stderr.
 ## `amoeba report-machine CLAIM_ID`
 
 Internal (slice 383): the after-step starts it, detached, when this machine's report of
-its Squadron runs is due, so the hub knows what is paused here though nobody runs
-`status`. It is due `machine_report_seconds` after the newer of the last report and the
-last claim, and at a machine's first call. It is not meant for people. It reads what
-`status` reads of the machine's runs (`sq runs list`, each run's directory's project,
-the paused runs' files and the calls log) and sends them in one step. The hub stores
-them, then closes the questions they show are over, as `status` does; a question recorded
+its Squadron runs and its rules files is due, so the hub knows what is paused here though
+nobody runs `status`, and which rules Amoeba reads here (`list rules`). It is due when
+`machine_report_seconds` have passed since the last claim, and since the runs or the
+rules were last stored, and at a machine's first call. `status` stores the runs and not
+the rules, so it never holds the rules off. The command is not meant for people. It has
+two parts, which run at the same time and never stop each other.
+
+**The runs.** It reads what `status` reads of the machine's runs (`sq runs list`, each
+run's directory's project, the paused runs' files and the calls log) and sends them in
+one step. The hub stores them, then closes the questions they show are over, as `status` does; a question recorded
 after `CLAIM_ID` was claimed is left alone. When `status` or a later claim came first,
 nothing is stored. When `sq` gives no listing, the hub keeps the last good report and
 records the problem.
 
+**The rules** (slice 385). It asks which checkouts this machine has and which rules
+entries their members name, reads each one as an answering run does (the committed files
+on the branch work merges into, imports included), and sends the branch, the commit and
+each file's path, length in characters and time of its last commit, or why a checkout
+could not be read. It never sends a file's text; a reason may name an import that was not
+found, as the file writes it. All the checkouts share 60 seconds: the one being read when
+they run out says which call timed out, and those after it that they were not read. The
+report holds at most 512 KiB: a checkout whose files do not fit is sent with that as its
+reason. When a later claim came first, nothing is stored.
+
 It runs no after-step of its own and prints nothing on stdout. Its output goes to one
 fixed pair of files, `<state home>/logs/report-machine/report-machine.{stdout,stderr}.log`,
 removed before each start. A CLI command only: no MCP tool, and it takes no `-j`. Exit
-codes: 0 when the report was stored or came too late; 3 for an operational failure (the
-store could not be used, the hub gave no reply) with one `error:` line on stderr, after
-which the report is due again one interval after its claim.
+codes: 0 when each part was stored or came too late; 3 when either had an operational
+failure (the store could not be used, the hub gave no reply or refused the call), with one
+line on stderr for each part that failed, `error: the runs were not reported: ...` or
+`error: the rules were not reported: ...`, after which the report is due again one
+interval after its claim; 1 for a bug, with Python's traceback on stderr. A hub older than
+this machine takes the runs and refuses the rules.
 
 ## `amoeba record-said`
 
