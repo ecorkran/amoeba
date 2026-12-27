@@ -6,6 +6,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from store.activity_messages import GONE_SESSION, LIVE_SESSION
 from store.activity_support import seed_every_event
 from store.activity_world import (
     ALPHA,
@@ -181,6 +182,77 @@ FIELDS: dict[tuple[ActivityEvent, str], dict[str, object]] = {
         "session": "s-1",
         "text": "Yes, go on",
         "about": "Shall I go on?",
+    },
+    (EVENT.MESSAGE_SENT, "user:5"): {
+        "member": M_TWO,
+        "programs": (BETA,),
+        "machine": DESKTOP,
+        "session": LIVE_SESSION,
+        "text": "open",
+        "about": "now or Friday?",
+        "state": "open",
+    },
+    # Nothing has recorded that its session is gone.
+    (EVENT.MESSAGE_SENT, "user:6"): {
+        "member": M_TWO,
+        "programs": (BETA,),
+        "machine": DESKTOP,
+        "session": GONE_SESSION,
+        "text": "left",
+        "about": "now or Friday?",
+        "state": "undelivered",
+    },
+    (EVENT.MESSAGE_SENT, "user:7"): {
+        "member": M_TWO,
+        "programs": (BETA,),
+        "machine": DESKTOP,
+        "session": LIVE_SESSION,
+        "text": "answered",
+        "state": "answered",
+    },
+    (EVENT.MESSAGE_ENDED, "user:7"): {
+        "member": M_TWO,
+        "programs": (BETA,),
+        "machine": DESKTOP,
+        "session": LIVE_SESSION,
+        "text": "Will do.",
+        "about": "answered",
+        "state": "answered",
+    },
+    (EVENT.MESSAGE_SENT, "user:8"): {
+        "member": M_BOTH,
+        "programs": (ALPHA, BETA),
+        "machine": LOCAL,
+        "session": LIVE_SESSION,
+        "text": "cancelled",
+        "about": "now or Friday?",
+        "state": "cancelled",
+        "detail": "no longer needed",
+    },
+    (EVENT.MESSAGE_ENDED, "user:8"): {
+        "member": M_BOTH,
+        "programs": (ALPHA, BETA),
+        "machine": LOCAL,
+        "session": LIVE_SESSION,
+        "about": "cancelled",
+        "state": "cancelled",
+        "detail": "no longer needed",
+    },
+    (EVENT.MESSAGE_ENDED, "user:9"): {
+        "member": M_TWO,
+        "programs": (BETA,),
+        "machine": DESKTOP,
+        "session": LIVE_SESSION,
+        "about": "expired",
+        "state": "expired",
+    },
+    (EVENT.MESSAGE_ENDED, "user:10"): {
+        "member": M_HEIR,
+        "programs": (BETA,),
+        "machine": OLD,
+        "session": GONE_SESSION,
+        "about": "undelivered",
+        "state": "undelivered",
     },
 }
 SHARED = set(ActivityLineView.model_fields) - {"event", "kind", "id", "at"}

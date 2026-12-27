@@ -214,6 +214,8 @@ class ActivityKind(StrEnum):
     WAKE = "wake"
     REPORT = "report"
     SAID = "said"
+    #: What the user wrote to a session on the page (386 D7).
+    MESSAGE = "message"
 
 
 class ActivityEvent(StrEnum):
@@ -237,6 +239,8 @@ class ActivityEvent(StrEnum):
     WAKE_STARTED = "wake_started"
     SESSION_REPORTED = "session_reported"
     USER_SAID = "user_said"
+    MESSAGE_SENT = "message_sent"
+    MESSAGE_ENDED = "message_ended"
 
 
 #: The kind each event is listed under.
@@ -254,6 +258,8 @@ KIND_OF_EVENT: Final[Mapping[ActivityEvent, ActivityKind]] = {
     ActivityEvent.WAKE_STARTED: ActivityKind.WAKE,
     ActivityEvent.SESSION_REPORTED: ActivityKind.REPORT,
     ActivityEvent.USER_SAID: ActivityKind.SAID,
+    ActivityEvent.MESSAGE_SENT: ActivityKind.MESSAGE,
+    ActivityEvent.MESSAGE_ENDED: ActivityKind.MESSAGE,
 }
 
 

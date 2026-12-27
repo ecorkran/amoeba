@@ -11,6 +11,7 @@ from amoeba.operations.decisions_models import MemberName
 from amoeba.store.activity_lines import (
     ActivityLine,
     AnswerFacts,
+    MessageFacts,
     QuestionFacts,
     ReleaseFacts,
     ReportFacts,
@@ -24,8 +25,9 @@ from amoeba.store.memberships import programs_of
 from amoeba.store.messages import state_at
 from amoeba.store.programs import get_member_any
 from amoeba.store.row_values import decode_timestamp
-from amoeba.store.sql_activity_sources import LINE_TEXT_MAX_CHARS
+from amoeba.store.sql_activity_columns import LINE_TEXT_MAX_CHARS
 from amoeba.store.store import Transaction
+from amoeba.store.user_messages import state_of
 from amoeba.store.vocabulary import ActivityKind
 
 #: Where the rest of a cut text was.
@@ -122,6 +124,14 @@ def _state(line: ActivityLine, now: datetime) -> _State:
             return _wake_state(wake, now)
         case ReportFacts(state=state):
             return state.value, None
+        case MessageFacts(state=stored, reason=reason) as message:
+            state = state_of(
+                stored,
+                session_live=message.session_live,
+                expires_at=message.expires_at,
+                now=now,
+            )
+            return state.value, reason
         case None:
             return None, None
 

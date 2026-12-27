@@ -33,7 +33,7 @@ from amoeba.operations.activity_lines import CUT_MARK
 from amoeba.store.answers import record_resume, retract_answer
 from amoeba.store.message_sweep import sweep
 from amoeba.store.questions import settle_waiting
-from amoeba.store.sql_activity_sources import LINE_TEXT_MAX_CHARS
+from amoeba.store.sql_activity_columns import LINE_TEXT_MAX_CHARS
 from amoeba.store.standing import withdraw_standing
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import (

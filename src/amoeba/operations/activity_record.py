@@ -27,6 +27,7 @@ from amoeba.operations.report_release_models import ReleaseReport
 from amoeba.operations.said import attached_said
 from amoeba.operations.said_models import AttachedState, SaidRecordView
 from amoeba.operations.session_models import SessionReportLine
+from amoeba.operations.user_message_models import user_message_view
 from amoeba.store.activity import record_place
 from amoeba.store.activity_position import ActivityKey, key_text, record_text
 from amoeba.store.answers import answers_of
@@ -39,6 +40,7 @@ from amoeba.store.said import get_said
 from amoeba.store.session_reports import get_report
 from amoeba.store.standing import get_standing
 from amoeba.store.store import Transaction
+from amoeba.store.user_messages import user_message
 from amoeba.store.vocabulary import ActivityKind, MessageKind
 from amoeba.store.wakes import get_wake
 
@@ -53,13 +55,17 @@ _KIND_OF_MESSAGE: Final[dict[MessageKind, ActivityKind]] = {
 
 
 def record_of(
-    transaction: Transaction, kind: ActivityKind, key: ActivityKey, now: datetime
+    transaction: Transaction,
+    kind: ActivityKind,
+    key: ActivityKey,
+    now: datetime,
+    stale_seconds: float,
 ) -> ActivityRecord | None:
     """The record, or ``None`` when nothing of this kind is kept under the key."""
     place = record_place(transaction, kind, key)
     if place is None:
         return None
-    view = _view(transaction, kind, key, now)
+    view = _view(transaction, kind, key, now, stale_seconds)
     if view is None:
         return None
     return ActivityRecord.model_validate(
@@ -85,12 +91,21 @@ def shows_attached_words(record: ActivityRecord) -> bool:
 
 
 def _view(
-    transaction: Transaction, kind: ActivityKind, key: ActivityKey, now: datetime
+    transaction: Transaction,
+    kind: ActivityKind,
+    key: ActivityKey,
+    now: datetime,
+    stale_seconds: float,
 ) -> BaseModel | None:
     match key:
         case str():
             if kind is ActivityKind.WAKE:
                 return _wake(transaction, key)
+            if kind is ActivityKind.MESSAGE:
+                written = user_message(transaction, key, now, stale_seconds)
+                if written is None:
+                    return None
+                return user_message_view(transaction, written, now)
             return _message(transaction, kind, key, now)
         case int():
             return _numbered(transaction, kind, key, now)

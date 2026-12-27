@@ -6,6 +6,7 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
+from store.activity_messages import message_to
 from store.activity_rows import WakeTimes, give, note, say, send, start_wake
 from store.activity_support import seed_every_event
 from store.activity_world import (
@@ -175,6 +176,10 @@ def _words(transaction: Transaction) -> None:
     say(transaction, "entry-1", at(2))
 
 
+def _message(transaction: Transaction) -> None:
+    message_to(transaction, "Friday", at(5))
+
+
 def _own(transaction: Transaction) -> None:
     give(transaction, "Use tabs", at(3))
     start_wake(transaction, "wake-1", ONE, WakeTimes(at(4), READ_AT))
@@ -186,9 +191,10 @@ def _own(transaction: Transaction) -> None:
         ([_note], QUOTED_DATA_NOTICE),
         ([_words], SAID_NOTICE),
         ([_note, _words], f"{QUOTED_DATA_NOTICE}\n\n{SAID_NOTICE}"),
+        ([_message], f"{QUOTED_DATA_NOTICE}\n\n{SAID_NOTICE}"),
         ([_own], None),
     ],
-    ids=["agents", "words", "both", "neither"],
+    ids=["agents", "words", "both", "message", "neither"],
 )
 def test_the_notice_says_whose_text_is_shown(
     world: Store,

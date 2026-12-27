@@ -17,6 +17,7 @@ from hub.join_support import code_reader
 from hub_fixture import FIRST, SECOND, two_machine_hub
 from store.activity_recent import MARKUP, NOTES, seed_recent
 from store.decision_support import CORE, LINT, NAMES, TOOLS
+from store.user_message_support import STALE_SECONDS
 
 from amoeba.cli.exit_codes import EXIT_ERROR, EXIT_OK, EXIT_REJECTED
 from amoeba.cli.main import main
@@ -24,11 +25,13 @@ from amoeba.cli.render.activity import BEFORE_FLAG, NOTHING_TO_LIST
 from amoeba.config.home import state_layout
 from amoeba.hub import calls
 from amoeba.operations.activity import ACTIVITY_PAGE_SIZE, activity
+from amoeba.operations.activity_models import ActivityResult
 from amoeba.operations.local_store import open_state_store
 from amoeba.store.store import Store
 from amoeba.wire.protocol import SERVED_OPERATIONS
 from amoeba.wiring_door import join
 from amoeba.wiring_results import result_document
+from cli.cli_support import write_config
 
 #: The lines ``seed_recent`` writes beside its notes, with a page of 50.
 NEWEST = ("said:1", "report:1", "release:1", "standing:1")
@@ -36,7 +39,8 @@ NEWEST = ("said:1", "report:1", "release:1", "standing:1")
 
 @pytest.fixture
 def seeded() -> Iterator[Store]:
-    """This machine's own store; each command opens it again."""
+    """This machine's own store, with a config; each command opens it again."""
+    write_config()
     with open_state_store(state_layout()) as opened:
         seed_recent(opened)
         yield opened
@@ -64,7 +68,7 @@ def test_both_machines_get_the_document_the_operation_gives(tmp_path: Path) -> N
         with hub.seeded_store(FIRST) as store:
             seed_recent(store)
             expected = [
-                json.loads(json.dumps(result_document(activity(store, each, _now))))
+                json.loads(json.dumps(result_document(_activity(store, each))))
                 for each in documents
             ]
         hub.start()
@@ -82,6 +86,10 @@ def test_both_machines_get_the_document_the_operation_gives(tmp_path: Path) -> N
     assert [each.json for each in got] == expected
     assert alpha.json == expected[0]
     assert _records(json.loads(by_machine.out)) == ["said:1", "report:1"]
+
+
+def _activity(store: Store, document: dict[str, object]) -> ActivityResult:
+    return activity(store, document, _now, stale_seconds=STALE_SECONDS)
 
 
 def _now() -> datetime:

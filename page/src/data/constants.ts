@@ -192,6 +192,7 @@ export const ActivityKind = {
   Wake: "wake",
   Report: "report",
   Said: "said",
+  Message: "message",
 } as const;
 export type ActivityKind = (typeof ActivityKind)[keyof typeof ActivityKind];
 
@@ -210,6 +211,8 @@ export const ActivityEvent = {
   WakeStarted: "wake_started",
   SessionReported: "session_reported",
   UserSaid: "user_said",
+  MessageSent: "message_sent",
+  MessageEnded: "message_ended",
 } as const;
 export type ActivityEvent = (typeof ActivityEvent)[keyof typeof ActivityEvent];
 

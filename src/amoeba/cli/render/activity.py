@@ -93,6 +93,10 @@ def event_text(event: ActivityEvent) -> EventText:
             return EventText("session reported", Speaker.AGENT)
         case ActivityEvent.USER_SAID:
             return EventText("PM said", Speaker.PM, Speaker.AGENT)
+        case ActivityEvent.MESSAGE_SENT:
+            return EventText("message sent", Speaker.PM, Speaker.AGENT)
+        case ActivityEvent.MESSAGE_ENDED:
+            return EventText("message ended", Speaker.AGENT, Speaker.PM)
 
 
 def render_activity(result: ActivityResult, *, paint: Painter = PLAIN) -> str:

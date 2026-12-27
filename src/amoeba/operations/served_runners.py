@@ -323,4 +323,9 @@ def run_needs_you(
 def run_activity(
     store: Store, document: object, edges: ServedEdges, _values: ClientValues
 ) -> ServedResult:
-    return activity(store, document, edges.clock)
+    return activity(
+        store,
+        document,
+        edges.clock,
+        stale_seconds=edges.load_config().session_stale_seconds,
+    )

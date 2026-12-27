@@ -319,15 +319,17 @@ Code facts checked on 20261221 against `main` and the 380 to 385 task files. Sou
 
 ## 11. `activity` (D7; effort 3)
 
-- [ ] **11.1 `store/sql_activity.py` and the vocabulary**: `ActivityKind.MESSAGE`; `message_sent` and `message_ended`, last in the `Source` tuple. `message_ended` takes 1.5's constant beside `kind = 'user'` and its index by name. Each has the member and machine it was sent to, so the program, member and machine filters find it
-- [ ] **11.2 `operations/activity.py`, `activity_models.py`, `cli/render/activity.py`**
-  - [ ] The two lines as D7 gives them. An open message's state is the effective one, so `activity` is `needs_config` and its runner passes `session_stale_seconds`
-- [ ] **11.3 `operations/activity_record.py`**: the record `message:user:<n>` gives its `UserMessageView`. An id with a colon in its key is parsed whole. `machine_is_known` also looks at kept messages
-- [ ] **11.4 Tests**
-  - [ ] `seed_every_event` gains a message in every state: the order, both events, all filters, paging across the two; a page record is not listed as `said` as well; after a drop, the second line has moved to that time
-  - [ ] 384's index test covers both sources (Technical Requirement); a record of each state; a machine known only from a message
-  - [ ] The page's fixtures and schema, `docs/cli-contract.md` and `docs/mcp-server.md`, and the pins of the kinds and events
-  - [ ] Success: checks pass
+- [x] **11.1 `store/sql_activity.py` and the vocabulary**: `ActivityKind.MESSAGE`; `message_sent` and `message_ended`, last in the `Source` tuple. `message_ended` takes 1.5's constant beside `kind = 'user'` and its index by name. Each has the member and machine it was sent to, so the program, member and machine filters find it
+  - Decided: the two sources are in `store/sql_activity_messages.py`, and the column helpers in `store/sql_activity_columns.py`, since `sql_activity_sources.py` was at its length limit. Whether the session is live is one indexed lookup in the line's facts
+- [x] **11.2 `operations/activity.py`, `activity_models.py`, `cli/render/activity.py`**
+  - [x] The two lines as D7 gives them. An open message's state is the effective one, so `activity` is `needs_config` and its runner passes `session_stale_seconds`
+- [x] **11.3 `operations/activity_record.py`**: the record `message:user:<n>` gives its `UserMessageView`. An id with a colon in its key is parsed whole. `machine_is_known` also looks at kept messages
+- [x] **11.4 Tests**
+  - [x] `seed_every_event` gains a message in every state: the order, both events, all filters, paging across the two; a page record is not listed as `said` as well; after a drop, the second line has moved to that time
+  - [x] 384's index test covers both sources (Technical Requirement); a record of each state; a machine known only from a message
+  - [x] The page's fixtures and schema, `docs/cli-contract.md` and `docs/mcp-server.md`, and the pins of the kinds and events
+  - [x] Success: checks pass
+  - Decided: the page's view of the record (`MessageRecord`) and its tests are done here, since the page does not compile with a kind that has no view
 
 **Commit**: `feat: list the user's messages in activity`
 

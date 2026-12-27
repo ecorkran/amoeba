@@ -21,7 +21,7 @@ MAX_ROW_NUMBER: Final = 2**63 - 1
 
 #: The kinds whose key is a text.
 _TEXT_KINDS: Final = frozenset(
-    {ActivityKind.REQUEST, ActivityKind.NOTE, ActivityKind.WAKE}
+    {ActivityKind.REQUEST, ActivityKind.NOTE, ActivityKind.WAKE, ActivityKind.MESSAGE}
 )
 #: Between a question's run and its pause. A pause holds none, a run may.
 _PAUSE_MARK: Final = "@"

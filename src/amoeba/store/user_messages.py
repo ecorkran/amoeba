@@ -96,13 +96,29 @@ def user_state(message: UserMessage, now: datetime) -> UserMessageState:
     """The state every read shows (D4): an open message whose session has ended is
     ``undelivered``, which is checked first, and one at or past ``expires_at`` is
     ``expired``, before anything records either."""
-    if message.state is not UserMessageState.OPEN:
-        return message.state
-    if not message.session_live:
+    return state_of(
+        message.state,
+        session_live=message.session_live,
+        expires_at=message.expires_at,
+        now=now,
+    )
+
+
+def state_of(
+    stored: UserMessageState,
+    *,
+    session_live: bool,
+    expires_at: datetime,
+    now: datetime,
+) -> UserMessageState:
+    """``user_state`` for a reader that has only these columns."""
+    if stored is not UserMessageState.OPEN:
+        return stored
+    if not session_live:
         return UserMessageState.UNDELIVERED
-    if message.expires_at <= now:
+    if expires_at <= now:
         return UserMessageState.EXPIRED
-    return message.state
+    return stored
 
 
 def undelivered_since(message: UserMessage) -> datetime:

@@ -22,7 +22,8 @@ from amoeba.store.releases import (
 )
 from amoeba.store.row_values import encode_timestamp
 from amoeba.store.store import Store, Transaction
-from amoeba.store.vocabulary import ActivityEvent, ConsumedMode
+from amoeba.store.vocabulary import ActivityEvent, ConsumedMode, UserMessageState
+from store.activity_messages import message_to
 from store.activity_rows import (
     commit_of,
     end_request,
@@ -46,6 +47,7 @@ from store.activity_world import (
     build_world,
 )
 from store.seed import insert_pair
+from store.user_message_support import end_message
 
 DAY = 24 * 60
 HELD_ON = "ask-1"
@@ -81,6 +83,21 @@ def _at(*events: EventAt) -> list[tuple[ActivityEvent, str]]:
 
 
 # --- lines that move ------------------------------------------------------------
+
+
+def test_a_dropped_message_ends_again_when_it_is_dropped(world: Store) -> None:
+    sent, ended = ActivityEvent.MESSAGE_SENT, ActivityEvent.MESSAGE_ENDED
+    with world.write() as transaction:
+        written = message_to(transaction, "Friday", at(1))
+    assert _events(world) == _at((sent, at(1)))
+
+    with world.write() as transaction:
+        end_message(transaction, written, UserMessageState.UNDELIVERED, at(5))
+    assert _events(world) == _at((ended, at(5)), (sent, at(1)))
+
+    with world.write() as transaction:
+        end_message(transaction, written, UserMessageState.CANCELLED, at(9))
+    assert _events(world) == _at((ended, at(9)), (sent, at(1)))
 
 
 def test_a_request_done_while_the_list_is_open_is_new_at_the_top(world: Store) -> None:

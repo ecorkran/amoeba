@@ -129,7 +129,7 @@ from amoeba.operations.user_message_models import (
     WriteToSessionResult,
 )
 from amoeba.store.activity import ACTIVITY_SCAN_LIMIT
-from amoeba.store.sql_activity_sources import LINE_TEXT_MAX_CHARS
+from amoeba.store.sql_activity_columns import LINE_TEXT_MAX_CHARS
 from amoeba.store.vocabulary import (
     ActivityEvent,
     ActivityKind,

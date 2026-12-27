@@ -174,6 +174,19 @@ test("a session report and the PM's words link to the session's page", async () 
   expect(text("The words")).toHaveTextContent("(PM)yes, merge once the checks are green");
 });
 
+test("a message to a session has the PM's words, what they answer and the agent's answer", async () => {
+  await openRecord("message:user:405");
+  expect(shown("Message to a session")).toHaveTextContent("message:user:405");
+  expect(within(fact("Session")).getByRole("link")).toHaveAttribute("href", "#/session/session-1");
+  expect(fact("State")).toHaveTextContent("answered");
+  expect(text("Words")).toHaveTextContent("(PM)Keep the two fixture sets apart.");
+  expect(text("Answer")).toHaveTextContent("(agent)Done: each set has its own file.");
+  follow(hrefTo("message:user:396"));
+  await settle();
+  expect(fact("State")).toHaveTextContent("undelivered");
+  expect(text("It answers")).toHaveTextContent("(agent)Which name should the flag have?");
+});
+
 test("a record that is gone says so and links to the list", async () => {
   await openRecord("note:gone-1");
   expect(screen.getByText("This record is no longer kept.")).toBeVisible();

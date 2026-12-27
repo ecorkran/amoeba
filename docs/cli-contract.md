@@ -801,7 +801,7 @@ place of the entries when there are none.
 
 What happened across every repo and machine, newest first (slice 384), or one record in
 full. Also the MCP tool `activity`, and the browser page reads the same document. It
-needs no config, writes nothing and marks nothing read. Any joined machine may read all
+needs the config, for `session_stale_seconds`, writes nothing and marks nothing read. Any joined machine may read all
 of it, messages between other repos included.
 
 `amoeba activity [RECORD] [--program ID] [--member MEMBER] [--machine NAME] [--kind KIND]
@@ -812,7 +812,7 @@ of it, messages between other repos included.
 | `record` | `<kind>:<id>`: that record in full. Not with any other field |
 | `program` | a program's id: lines of its members, and its own notes and standing answers |
 | `member` | a member's name or id; a removed one's id |
-| `machine` | a machine's name: a wake's, a report's or recorded words'. No other kind has one |
+| `machine` | a machine's name: a wake's, a report's, recorded words' or a message's. No other kind has one |
 | `kind` | one kind, below |
 | `unread` | `true`: only the answers above the PM's marker. With `kind`, only `amoeba_answer` or `pm_answer`; not with `machine` |
 | `before` | the `next` of an earlier result: the lines after it |
@@ -830,9 +830,15 @@ A line must match every filter given. A line is one event:
 | `release` | `release_reported`, `release_versioned` | it was reported or corrected; it was given a version later | its `seq` |
 | `wake` | `wake_started` | it was started | the wake's id |
 | `report` | `session_reported` | the session reported | the report's number |
-| `said` | `user_said` | the user typed or chose it | its number |
+| `said` | `user_said` | the user typed or chose it in a session | its number |
+| `message` | `message_sent`, `message_ended` | the user sent it to a session from the page (slice 386); it was answered, cancelled, expired or undelivered | `user:<n>`, so its record is `message:user:<n>` |
 
 Lines of one time are in the order of this table, the highest id first.
+
+What the user typed on the page is a `message` and not a `said` line too. A message's
+lines are of the member it was sent to, on its session's machine. `message_ended` is
+there once the end is recorded; until then `message_sent` has the state a read works out.
+Dropping an undelivered message moves its `message_ended` to that time.
 
 | Outcome | When | Exit |
 |---|---|---|
@@ -840,7 +846,7 @@ Lines of one time are in the order of this table, the highest id first.
 | `shown` | the record was found | 0 |
 | `rejected`, `malformed` | a field is not of its form, or is given with one it does not go with | 1 |
 | `rejected`, `unknown_program`, `unknown_member` | no such program; no member of that name or id | 1 |
-| `rejected`, `unknown_machine` | no machine is registered by that name, and no kept report or word names it | 1 |
+| `rejected`, `unknown_machine` | no machine is registered by that name, and no kept report, word or message names it | 1 |
 | `rejected`, `no_such_record` | never given, or pruned, expired or withdrawn since | 1 |
 
 The result (`-j`) holds:
@@ -848,7 +854,7 @@ The result (`-j`) holds:
 | Key | Value |
 |---|---|
 | `outcome`, `rejection`, `problems` | as above; `problems` has a line for each reason |
-| `notice` | the quoted-data notice when another agent's text is shown, `said`'s notice when recorded words are, or both |
+| `notice` | the quoted-data notice when another agent's text is shown, `said`'s notice when recorded words or a message are, or both |
 | `lines` | at most 50, newest first; empty for `shown` |
 | `next` | what to give as `before` for older lines, `<time>,<event>,<id>`; null only when nothing older is left to look at |
 | `marker`, `unread_count` | with `unread`: the PM's marker, and how many answers are above it, over every page and whatever other filter is given. Otherwise null |
@@ -873,11 +879,15 @@ Each line holds:
 | `detail` | why, when the state has a reason; cut as a text is |
 
 `text` is a message's subject, a request's result or reason, a question, an answer, a
-ruling, what a release changed, a session's line or the user's words. `about` is what it
-answers or ends: the subject, the question, or the agent's text before the user's words,
-whose end is kept. Only the `text` of `user_said` is the user's own words as typed.
+ruling, what a release changed, a session's line, the user's words, or for
+`message_ended` the session's answer. `about` is what it answers or ends: the subject,
+the question, the agent's text before the user's words, whose end is kept, the agent's
+line a message answers, or for `message_ended` the user's words. Only the `text` of
+`user_said` and `message_sent` and the `about` of `message_ended` are the user's own
+words as typed.
 
-A request, a question, a resume, a wake and a session show the state they have. Besides
+A request, a question, a resume, a wake, a session and a message show the state they
+have. Besides
 those, `state` is `retracted` or `not_handed_back` for an answer, `active` or
 `withdrawn` for a standing answer, `versioned` or `unversioned` for a release (`detail`
 is the version), and `running` or `overdue` for a wake with no end.
@@ -894,6 +904,7 @@ the view of its kind; the others are null:
 | `said` | a record of `said` |
 | `report` | a report of `session` |
 | `question` | `run_id`, `paused_at`, `slice_label`, `question`, `state`, `waiting_reason`, `waiting_detail`, `closed_reason`, `closed_detail`, `closed_at`, `asked_at`, `request_id` and `answers`, each `<kind>:<id>` |
+| `message` | a message, as `session` gives it |
 | `wake` | `directory`, `started_at`, `deadline_at`, `ended_at`, `outcome`, `exit_code` and `detail` |
 
 The text has a line for each event, then its texts, each after whose words it is

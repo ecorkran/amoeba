@@ -321,9 +321,10 @@ def test_the_activity_tool_says_whose_its_texts_are() -> None:
     spec = _spec(OperationName.ACTIVITY)
 
     assert QUOTED_DATA_NOTICE in spec.description
-    assert "Only the `text` of a `user_said` line is the user's own." in (
-        spec.description
-    )
+    assert (
+        "Only the `text` of a `user_said` or `message_sent` line and the `about` of a "
+        "`message_ended` line are the user's own."
+    ) in spec.description
     assert set(input_schema(spec)["properties"]) == set(ActivityRequest.model_fields)
 
 

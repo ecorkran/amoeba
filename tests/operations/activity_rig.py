@@ -8,6 +8,7 @@ from datetime import datetime
 from pathlib import Path
 
 from store.activity_world import READ_AT, build_world
+from store.user_message_support import STALE_SECONDS
 from store_open import open_local_store
 
 from amoeba.operations.activity import activity
@@ -37,7 +38,7 @@ def world_store(root: Path) -> Generator[Store]:
 def ask_activity(
     store: Store, now: datetime = READ_AT, /, **document: object
 ) -> ActivityResult:
-    return activity(store, document, lambda: now)
+    return activity(store, document, lambda: now, stale_seconds=STALE_SECONDS)
 
 
 def listed(

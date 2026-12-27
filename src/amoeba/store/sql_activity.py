@@ -64,6 +64,8 @@ class Source:
     unread_clause: str | None = None
     #: Whether ``condition`` ends with a ``?`` for the time of the read.
     condition_takes_now: bool = False
+    #: Whether ``facts`` holds a ``?`` for the oldest heartbeat that still counts.
+    facts_take_heartbeat: bool = False
 
     @property
     def rows(self) -> str:
@@ -113,8 +115,9 @@ def rows_statement(
     """The event's rows from the position that every filter's clause keeps, in the
     list's order.
 
-    Parameters: the position's, the oldest time looked at, the time of the read for a
-    source whose condition takes it, the filters', how many rows at most.
+    Parameters: the oldest heartbeat that counts for a source whose facts take it, the
+    position's, the oldest time looked at, the time of the read for a source whose
+    condition takes it, the filters', how many rows at most.
     """
     conditions = " AND ".join(
         (_from_position(source, form), source.condition, *filters)
@@ -139,13 +142,14 @@ def place_statement(source: Source) -> str:
 
 
 #: Whether anything Amoeba keeps names a machine, asked in this order: a registered
-#: one, recorded words, a session's report. Only the last reads its whole table, whose
-#: rows end by age. Parameter of each: the name.
+#: one, recorded words, a session's report, a message of the user's. The last two read
+#: their whole table, whose rows end by age. Parameter of each: the name.
 SELECT_MACHINE_IS_KNOWN: Final[tuple[str, ...]] = tuple(
     f"SELECT EXISTS (SELECT 1 FROM {table} WHERE {column} = ?)"
     for table, column in (
         ("machines", "name"),
         ("said_records", "machine"),
         ("session_reports", "machine"),
+        ("messages", "to_machine"),
     )
 )

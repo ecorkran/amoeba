@@ -103,7 +103,7 @@ def test_the_registry_is_exactly_the_served_operations() -> None:
 
 def test_the_operations_that_read_the_config_are_these() -> None:
     """``changes`` reads none; the rest of the nine and ``standing`` do (``inbox``
-    since 386, to know a live session), so a hub without ``config.yaml`` refuses them
+    and ``activity`` since 386, to know a live session), so a hub without ``config.yaml`` refuses them
     as ``hub_error`` (260 D6)."""
     assert {name for name, entry in SERVED.items() if entry.needs_config} == {
         "standing",
@@ -119,6 +119,7 @@ def test_the_operations_that_read_the_config_are_these() -> None:
         "answer",
         "session",
         "needs_you",
+        "activity",
     }
 
 

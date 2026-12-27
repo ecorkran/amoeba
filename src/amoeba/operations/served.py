@@ -182,7 +182,9 @@ SERVED: Final[dict[str, ServedOperation]] = {
     OperationName.NEEDS_YOU: ServedOperation(
         run_needs_you, NeedsYouResult, needs_config=True
     ),
-    OperationName.ACTIVITY: ServedOperation(run_activity, ActivityResult),
+    OperationName.ACTIVITY: ServedOperation(
+        run_activity, ActivityResult, needs_config=True
+    ),
 }
 
 
