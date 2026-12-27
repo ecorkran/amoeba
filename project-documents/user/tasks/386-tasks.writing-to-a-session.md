@@ -125,20 +125,20 @@ Code facts checked on 20261221 against `main` and the 380 to 385 task files. Sou
 
 ## 3. The user message in the store (D4, API Contracts; effort 3)
 
-- [ ] **3.1 `store/user_messages.py` and `store/sql_user_messages.py`: the row**
-  - [ ] One definition of the prefix `user:`, with a function that makes an id from a number and one that says whether an id is a user message's
-  - [ ] `UserMessage` (frozen): the columns a `user` row uses, `text` and `answer` in place of `body` and `result`, its machine and session, and the two fields every read fills from `sessions` (3.2): `session_live` and `session_heartbeat_at`, none with no such row. `insert_user_message` takes the owner from `owner_for`; `depth` is 1
-  - [ ] `user_message(transaction, id)`, `user_message_by_key(transaction, key)` (limited to `kind = 'user'`), and `user_messages_of_session(transaction, session_id, limit)`, newest first, `limit` none for all of them
-  - [ ] `change_user_message(transaction, message, state, now, answer, reason)`: compare-and-set on the state it was read in, as `change_state` does; no delivery, which its callers write (section 4)
-- [ ] **3.2 The state as read**: each read takes `now` and `stale_seconds`, and fills `session_live` (live for the message's member) and `session_heartbeat_at` by one SQL fragment built on `LIVE_SESSION`. `user_state(message, now)` gives the effective state: a stored `open` is `undelivered` when the session is not live, checked first, then `expired` past `expires_at`; any other state is the stored one. `undelivered_since(message)` is `state_changed_at` once recorded, else `session_heartbeat_at`. Every reader (7.1, 9.1, 10.1, 11.2) uses this one type and these two functions
-- [ ] **3.3 Request code never finds a `user` row** (D3): `get_message` leaves them out, and both lookups in `SELECT_HELD_WORK` gain `kind = 'request'`. A row that names a note stays due, now as one not found
-- [ ] **3.4 Tests** (`tests/store/test_user_messages.py`)
-  - [ ] Insert and read back; the key finds it; newest first, and the limit; a compare-and-set that lost writes nothing
-  - [ ] The effective state: session live, stale, gone, moved to another member; past expiry with the session live: `expired`; past expiry with it ended: `undelivered` (Test Case); each other stored state unchanged by any of these
-  - [ ] Two requests that name one page record are both stored, and the lookup by that record's key gives the user's message (Test Case)
-  - [ ] `get_message("user:1")` is none, and a question held with `amoeba-request: user:<n>` is answered as any unknown id (Test Case). A held row that names `user:<n>` is in `SELECT_HELD_WORK`'s result whatever the message's state, `undelivered` and `answered` included (`tests/operations/test_work_waiting.py`)
-  - [ ] The lookups by session and by key use their partial indexes (`EXPLAIN QUERY PLAN`)
-  - [ ] Success: checks pass
+- [x] **3.1 `store/user_messages.py` and `store/sql_user_messages.py`: the row**
+  - [x] One definition of the prefix `user:`, with a function that makes an id from a number and one that says whether an id is a user message's
+  - [x] `UserMessage` (frozen): the columns a `user` row uses, `text` and `answer` in place of `body` and `result`, its machine and session, and the two fields every read fills from `sessions` (3.2): `session_live` and `session_heartbeat_at`, none with no such row. `insert_user_message` takes the owner from `owner_for`; `depth` is 1
+  - [x] `user_message(transaction, id)`, `user_message_by_key(transaction, key)` (limited to `kind = 'user'`), and `user_messages_of_session(transaction, session_id, limit)`, newest first, `limit` none for all of them
+  - [x] `change_user_message(transaction, message, state, now, answer, reason)`: compare-and-set on the state it was read in, as `change_state` does; no delivery, which its callers write (section 4)
+- [x] **3.2 The state as read**: each read takes `now` and `stale_seconds`, and fills `session_live` (live for the message's member) and `session_heartbeat_at` by one SQL fragment built on `LIVE_SESSION`. `user_state(message, now)` gives the effective state: a stored `open` is `undelivered` when the session is not live, checked first, then `expired` past `expires_at`; any other state is the stored one. `undelivered_since(message)` is `state_changed_at` once recorded, else `session_heartbeat_at`. Every reader (7.1, 9.1, 10.1, 11.2) uses this one type and these two functions
+- [x] **3.3 Request code never finds a `user` row** (D3): `get_message` leaves them out, and both lookups in `SELECT_HELD_WORK` gain `kind = 'request'`. A row that names a note stays due, now as one not found
+- [x] **3.4 Tests** (`tests/store/test_user_messages.py`)
+  - [x] Insert and read back; the key finds it; newest first, and the limit; a compare-and-set that lost writes nothing
+  - [x] The effective state: session live, stale, gone, moved to another member; past expiry with the session live: `expired`; past expiry with it ended: `undelivered` (Test Case); each other stored state unchanged by any of these
+  - [x] Two requests that name one page record are both stored, and the lookup by that record's key gives the user's message (Test Case)
+  - [x] `get_message("user:1")` is none, and a question held with `amoeba-request: user:<n>` is answered as any unknown id (Test Case). A held row that names `user:<n>` is in `SELECT_HELD_WORK`'s result whatever the message's state, `undelivered` and `answered` included (`tests/operations/test_work_waiting.py`)
+  - [x] The lookups by session and by key use their partial indexes (`EXPLAIN QUERY PLAN`)
+  - [x] Success: checks pass
 
 **Commit**: `feat: add the user message to the store`
 

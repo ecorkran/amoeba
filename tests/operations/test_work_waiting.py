@@ -8,14 +8,16 @@ from pathlib import Path
 
 import pytest
 from report_hold import let_reports_be_due, store_rules, store_whole_report
+from store.question_support import MEMBER_ID, insert_held_row
 from store.seed import mark_wake_wanted
+from store.user_message_support import SESSION, beat, end_message, write_message
 
 from amoeba.operations.runs_document import RunsDocument
 from amoeba.operations.status_machines import store_calling_runs
 from amoeba.operations.steps.resume import ResumeClaimed, claim_resume
 from amoeba.store.answers import record_resume
 from amoeba.store.held_questions import mark_start_attempted
-from amoeba.store.vocabulary import QuestionState, ResumeOutcome
+from amoeba.store.vocabulary import QuestionState, ResumeOutcome, UserMessageState
 from operations.work_support import (
     CONFIG,
     PAUSE_LIMIT,
@@ -25,6 +27,7 @@ from operations.work_support import (
     answered_question,
     claimed_row,
     held_row,
+    key_n,
     open_rig,
     seed_as,
     wakeable_member,
@@ -125,6 +128,21 @@ def test_a_held_question_whose_request_is_gone_is_work(rig: Rig) -> None:
     with rig.store.write() as transaction:
         transaction.execute("PRAGMA foreign_keys = OFF")
         transaction.execute("DELETE FROM messages WHERE message_id = 'request-gone'")
+
+    assert rig.waiting()
+
+
+@pytest.mark.parametrize("state", list(UserMessageState))
+def test_a_held_question_that_names_a_message_of_the_users_is_work(
+    rig: Rig, state: UserMessageState
+) -> None:
+    """It names no request, whatever became of the message (386, D3)."""
+    with rig.store.write() as transaction:
+        beat(transaction, SESSION, member_id=MEMBER_ID, now=rig.now)
+        named = write_message(transaction, member_id=MEMBER_ID, now=rig.now)
+        if state is not UserMessageState.OPEN:
+            end_message(transaction, named, state, rig.now)
+        insert_held_row(transaction, key_n(1), request_id=named)
 
     assert rig.waiting()
 

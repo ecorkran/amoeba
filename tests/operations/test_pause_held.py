@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from store.user_message_support import write_message
 from store_open import open_local_store
 
 from amoeba.answering.values import DeclineReason
@@ -226,7 +227,7 @@ def _seed_note(store: Store, note_id: str) -> None:
         )
 
 
-@pytest.mark.parametrize("case", ["unknown", "foreign", "note", "two"])
+@pytest.mark.parametrize("case", ["unknown", "foreign", "note", "users", "two"])
 def test_a_marker_that_resolves_to_no_one_request_waits_as_unknown(
     tmp_path: Path, case: str
 ) -> None:
@@ -234,6 +235,7 @@ def test_a_marker_that_resolves_to_no_one_request_waits_as_unknown(
         "unknown": _marked("no-such-request"),
         "foreign": _marked("theirs"),
         "note": _marked("a-note"),
+        "users": _marked("user:1"),
         "two": f"{_marked()}\namoeba-request: second-request",
     }[case]
     with world(tmp_path, paused_polls=(_pause_asking(question),)) as w:
@@ -248,6 +250,8 @@ def test_a_marker_that_resolves_to_no_one_request_waits_as_unknown(
             to_member=PROJECT_ID,
         )
         _seed_note(w.store, "a-note")
+        with w.store.write() as transaction:
+            assert write_message(transaction, member_id=PROJECT_ID) == "user:1"
 
         result = w.handle()
 

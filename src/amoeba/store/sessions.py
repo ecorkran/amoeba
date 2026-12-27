@@ -25,7 +25,7 @@ from amoeba.store.row_values import (
 from amoeba.store.store import Transaction
 
 
-def _oldest_live_heartbeat(now: datetime, stale_seconds: float) -> str:
+def oldest_live_heartbeat(now: datetime, stale_seconds: float) -> str:
     """The ``LIVE_SESSION`` parameter: a heartbeat must be newer than this."""
     return encode_timestamp(now - timedelta(seconds=stale_seconds))
 
@@ -88,7 +88,7 @@ def prune_stale_sessions(
     """Delete every row, of any member, that is not ``LIVE_SESSION``."""
     transaction.execute(
         sql_sessions.PRUNE_STALE_SESSIONS,
-        (_oldest_live_heartbeat(now, stale_seconds),),
+        (oldest_live_heartbeat(now, stale_seconds),),
     )
 
 
@@ -98,7 +98,7 @@ def live_sessions(
     """Every fresh row, oldest ``started_at`` first, then by ``session_id``."""
     rows = transaction.execute(
         sql_sessions.SELECT_LIVE_SESSIONS,
-        (_oldest_live_heartbeat(now, stale_seconds),),
+        (oldest_live_heartbeat(now, stale_seconds),),
     ).fetchall()
     return tuple(_session(row) for row in rows)
 
@@ -110,7 +110,7 @@ def live_own_session(
     return _live_one(
         transaction,
         sql_sessions.SELECT_LIVE_OWN_SESSION,
-        _oldest_live_heartbeat(now, stale_seconds),
+        oldest_live_heartbeat(now, stale_seconds),
         session_id,
     )
 
@@ -123,7 +123,7 @@ def live_session_of_client(
     return _live_one(
         transaction,
         sql_sessions.SELECT_LIVE_SESSION_OF_CLIENT,
-        _oldest_live_heartbeat(now, stale_seconds),
+        oldest_live_heartbeat(now, stale_seconds),
         client_process,
     )
 
@@ -164,7 +164,7 @@ def live_member_ids(
     """
     rows = transaction.execute(
         sql_sessions.SELECT_LIVE_MEMBER_IDS,
-        (_oldest_live_heartbeat(now, stale_seconds), door_version),
+        (oldest_live_heartbeat(now, stale_seconds), door_version),
     ).fetchall()
     member_ids = (text(row[0], "sessions.member_id") for row in rows)
     return frozenset(

@@ -30,7 +30,11 @@ INSERT_REQUEST: Final = (
     "said_id, said_entry_uuid, owner_id) "
     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
 )
-SELECT_MESSAGE: Final = f"SELECT {_MESSAGE_COLUMNS} FROM messages WHERE message_id = ?"
+#: A request or a note: the user's own messages have reads of their own (386, D3).
+SELECT_MESSAGE: Final = (
+    f"SELECT {_MESSAGE_COLUMNS} FROM messages "
+    f"WHERE message_id = ? AND kind <> '{MessageKind.USER.value}'"
+)
 
 
 def _quoted(values: AbstractSet[StrEnum]) -> str:

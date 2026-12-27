@@ -91,19 +91,21 @@ ORDER BY answers.seq
 #: allows a start (inclusive), then the four terminal request states, the open state
 #: and now (an open request at or past its expiry has ended). A request no longer
 #: stored (pruned) counts as ended, as 242 made it: its ``handle-pause`` waits on the
-#: PM as ``request_unknown``. A row that names a note,
-#: which has no state, is due too: its ``handle-pause`` reports the corrupt row, and
-#: the cap ends it.
+#: PM as ``request_unknown``. A row that names a note or a message of the user's (386)
+#: names no request, so it is due too: the ``handle-pause`` of a note's reports the
+#: corrupt row, and the cap ends it; a user's message is ``request_unknown``.
 SELECT_HELD_WORK: Final = f"""
 SELECT {QUESTION_COLUMNS} FROM questions
 WHERE machine_id = ? AND state = ?
     AND (start_attempted_at IS NULL OR start_attempted_at <= ?)
     AND (
         NOT EXISTS (
-            SELECT 1 FROM messages WHERE messages.message_id = questions.request_id)
+            SELECT 1 FROM messages WHERE messages.message_id = questions.request_id
+                AND messages.kind = 'request')
         OR EXISTS (
             SELECT 1 FROM messages WHERE messages.message_id = questions.request_id
-                AND (messages.state IS NULL OR messages.state IN (?, ?, ?, ?)
+                AND messages.kind = 'request'
+                AND (messages.state IN (?, ?, ?, ?)
                     OR (messages.state = ? AND messages.expires_at <= ?))))
 ORDER BY start_attempted_at IS NOT NULL, COALESCE(start_attempted_at, claimed_at), rowid
 """
