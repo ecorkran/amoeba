@@ -213,10 +213,10 @@ Sections 3 to 5 commit together at section 5's marker.
 
 ## 8. `list members` for the owner (D6; effort 1)
 
-- [ ] **8.1 `_member_row`** (`operations/list_registry.py`) asks `transaction.caller`: for an `ActingOwner`, `path` null, `in_context_forge` false, `wake_command` null and every `checkouts[].wake_command` null, with `wake_command_of` and `first_checkout_on` not called. A machine's row is today's; with no caller it still raises
-- [ ] **8.2 Tests** (`tests/operations/test_list_members.py`): the owner, for a member with a wake command on two machines: null in every place, and neither command anywhere in the document (Test Case); a machine: as before; no caller: `NoActingMachineError`
-  - [ ] `docs/cli-contract.md`, `members`: what those fields are for a browser sign-in
-  - [ ] Success: checks pass
+- [x] **8.1 `_member_row`** (`operations/list_registry.py`) asks `transaction.caller`: for an `ActingOwner`, `path` null, `in_context_forge` false, `wake_command` null and every `checkouts[].wake_command` null, with `wake_command_of` and `first_checkout_on` not called. A machine's row is today's; with no caller it still raises
+- [x] **8.2 Tests** (`tests/operations/test_list_members.py`): the owner, for a member with a wake command on two machines: null in every place, and neither command anywhere in the document (Test Case); a machine: as before; no caller: `NoActingMachineError`
+  - [x] `docs/cli-contract.md`, `members`: what those fields are for a browser sign-in
+  - [x] Success: checks pass
 
 **Commit**: `feat: list the members for the owner without wake commands`
 

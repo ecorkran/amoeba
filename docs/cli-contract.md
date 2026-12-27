@@ -383,7 +383,10 @@ or `none`), `Machines` (those with a checkout) and `Path` (this machine's checko
 Under it: `Default rules: <entries>` when any member reads the default rules, for each
 member named by its id the `amoeba add --project ID --name NAME` command that renames
 it, and a line naming `amoeba list members -j`, which alone has the ids, origins, allow
-and deny keys, wake commands and every checkout. A removed member is not listed.
+and deny keys, wake commands and every checkout. A removed member is not listed. A
+browser sign-in is no machine (slice 385): in its document `path` is null and
+`in_context_forge` false for every member, and `wake_command` is null in the member and
+in every one of its `checkouts`, whether or not one is set.
 
 **`dependencies`**: `{dependencies: [{provider_id, provider_name, consumer_id,
 consumer_name, consumed, program}]}`. The table is `Provider`, `Consumer` and `Consumed`,

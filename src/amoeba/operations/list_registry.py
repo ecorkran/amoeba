@@ -14,6 +14,7 @@ from datetime import datetime
 from amoeba.config.user_config import UserConfig
 from amoeba.operations.set_up_models import FrozenModel
 from amoeba.operations.status_machines import is_local_machine, read_machine_rows
+from amoeba.store.callers import ActingOwner
 from amoeba.store.checkouts import checkout_listing, first_checkout_on
 from amoeba.store.errors import StoreRowError
 from amoeba.store.machines import acting_machine_id
@@ -214,7 +215,11 @@ def members_view(
 ) -> MembersView:
     """Each active member once, with its name, origin, checkouts and settings: by
     program in id order, then by member id (267 D7). ``program`` keeps the members in
-    it, each with all its programs."""
+    it, each with all its programs.
+
+    For the owner, who has no machine, the fields of the calling machine are empty and
+    no wake command is in the document (385 D6).
+    """
     with store.read() as transaction:
         return MembersView(
             members=tuple(
@@ -229,8 +234,14 @@ def _member_row(
 ) -> MemberRow:
     settings = member.settings
     default = settings.rules_from is RulesFrom.CONFIG_DEFAULT
-    machine_id = acting_machine_id(transaction)
-    here = first_checkout_on(transaction, settings.project_id, machine_id)
+    for_owner = isinstance(transaction.caller, ActingOwner)
+    here = (
+        None
+        if for_owner
+        else first_checkout_on(
+            transaction, settings.project_id, acting_machine_id(transaction)
+        )
+    )
     return MemberRow(
         project_id=settings.project_id,
         name=member.name,
@@ -241,7 +252,9 @@ def _member_row(
         rules_paths=config.default_rules_paths if default else settings.rules_paths,
         authorize_allow=settings.authorize_allow,
         authorize_deny=settings.authorize_deny,
-        wake_command=wake_command_of(transaction, settings.project_id),
+        wake_command=(
+            None if for_owner else wake_command_of(transaction, settings.project_id)
+        ),
         depends_on=tuple(
             DependencyRef(
                 provider=pair.provider_id,
@@ -256,7 +269,7 @@ def _member_row(
                 machine=machine,
                 path=checkout.path,
                 cf_project_id=checkout.cf_project_id,
-                wake_command=checkout.wake_command,
+                wake_command=None if for_owner else checkout.wake_command,
             )
             for checkout, machine in checkout_listing(transaction, settings.project_id)
         ),
