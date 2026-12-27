@@ -30,7 +30,7 @@ from amoeba.cli.render.text import (
     prose_line,
     was_cut,
 )
-from amoeba.cli.render.user_message import inbox_lines
+from amoeba.cli.render.user_message import inbox_lines, user_message_lines
 from amoeba.operations.message_results import (
     CancelResult,
     DeliveryView,
@@ -166,7 +166,12 @@ def render_send(result: SendResult, *, now: datetime) -> str:
 
 
 def render_reply(result: ReplyResult, *, now: datetime) -> str:
-    """``<state>: <id>``, then the request."""
+    """``<state>: <id>``, then the request or the user's message, which is no other
+    repo's text and has no notice."""
+    if result.user_message is not None:
+        answered = result.user_message
+        head = f"{answered.state.value}: {answered.id}"
+        return _with_notice(None, [head, *user_message_lines(answered, 1)])
     if result.request is None:
         return _rejection(result.rejection, result.problems)
     head = f"{result.request.state.value}: {result.request.id}"

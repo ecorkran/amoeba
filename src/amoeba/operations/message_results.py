@@ -259,8 +259,10 @@ class ReplyResult(FrozenModel):
     outcome: ReplyOutcome
     notice: str
     rejection: RejectCode | None
-    #: The request after the call; null on rejection.
+    #: The request after the call; null on rejection and for a message of the user's.
     request: RequestView | None
+    #: The message of the user's after its answer; null on rejection and for a request.
+    user_message: UserMessageView | None
     problems: tuple[str, ...]
 
     @classmethod
@@ -270,6 +272,7 @@ class ReplyResult(FrozenModel):
             notice=QUOTED_DATA_NOTICE,
             rejection=code,
             request=None,
+            user_message=None,
             problems=problems,
         )
 

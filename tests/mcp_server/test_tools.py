@@ -8,6 +8,7 @@ SDK when pytest puts ``tests/`` on the import path.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -274,6 +275,20 @@ def test_the_send_tool_offers_an_agents_two_kinds_and_not_the_users() -> None:
     schema = input_schema(_spec(OperationName.SEND))
 
     assert schema["properties"]["kind"]["enum"] == ["request", "note"]
+
+
+def test_the_reply_tool_offers_answer_and_takes_the_id_of_a_users_message() -> None:
+    schema = input_schema(_spec(OperationName.REPLY))
+    properties = schema["properties"]
+
+    actions = schema["$defs"]["ReplyAction"]["enum"]
+    assert actions == ["accept", "decline", "done", "answer"]
+    assert set(schema["required"]) == {"directory", "id", "action"}
+    for reply_id in ("ask-1", "user:412"):
+        assert re.search(properties["id"]["pattern"], reply_id), reply_id
+    for bad_id in ("user:", "user:x", "a b"):
+        assert not re.search(properties["id"]["pattern"], bad_id), bad_id
+    assert not [name for name in properties if "session" in name]
 
 
 def test_the_send_and_inbox_descriptions_say_a_note_needs_no_reply() -> None:

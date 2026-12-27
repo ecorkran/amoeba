@@ -14,7 +14,7 @@ from hub.call_support import machine_with_token
 from store.user_message_support import beat, end_message, read_message, write_message
 
 from amoeba.operations.deps import Deps
-from amoeba.operations.message_results import InboxResult
+from amoeba.operations.message_results import InboxResult, ReplyResult
 from amoeba.store.deliveries import write_delivery
 from amoeba.store.machines import (
     ActingMachine,
@@ -24,7 +24,7 @@ from amoeba.store.machines import (
 from amoeba.store.store import Store
 from amoeba.store.user_messages import UserMessage
 from amoeba.store.vocabulary import DeliveryEvent, UserMessageState
-from operations.message_placed import inbox
+from operations.message_placed import inbox, reply
 from operations.message_support import (
     CONFIG,
     RECIPIENT,
@@ -109,6 +109,28 @@ class UserMessageRig:
         document = {"member": RECIPIENT_NAME, **fields}
         return inbox(
             self.store,
+            document,
+            directory=DIRECTORY,
+            deps=self.deps,
+            session_id=session_id,
+        )
+
+    def reply(
+        self,
+        message_id: str,
+        action: str = "answer",
+        session_id: str | None = ONE,
+        **fields: Any,
+    ) -> ReplyResult:
+        document = {
+            "id": message_id,
+            "action": action,
+            "member": RECIPIENT_NAME,
+            **fields,
+        }
+        return reply(
+            self.store,
+            CONFIG,
             document,
             directory=DIRECTORY,
             deps=self.deps,

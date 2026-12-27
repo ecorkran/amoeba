@@ -9,6 +9,7 @@ and results are in ``message_results``.
 
 from __future__ import annotations
 
+import re
 from enum import StrEnum
 from typing import Annotated, Final, Literal, Self
 
@@ -23,6 +24,7 @@ from amoeba.operations.release_fields import (
 )
 from amoeba.operations.said_models import SaidNumber
 from amoeba.operations.set_up_models import FrozenModel, NonBlankText
+from amoeba.store.user_messages import USER_ID_PREFIX
 from amoeba.store.vocabulary import MessageKind
 
 #: Text limits (D12). Stated in ``docs/cli-contract.md``; each is the most a field may
@@ -54,11 +56,18 @@ MAX_NOTES_PER_SENDER: Final = 200
 #: A request id: starts with a letter or digit, then letters, digits, ``.``, ``_``,
 #: ``-``. The length is the separate limit above, so an over-long id names it. The
 #: anchors are needed: a pydantic ``pattern`` searches, it does not match the whole.
-_ID_PATTERN: Final = r"^[A-Za-z0-9][A-Za-z0-9._-]*$"
+_ID_FORM: Final = "[A-Za-z0-9][A-Za-z0-9._-]*"
+_ID_PATTERN: Final = f"^{_ID_FORM}$"
 
 #: The sender's id: kept exactly as given, never stripped or cut.
 RequestId = Annotated[
     StrictStr, Field(min_length=1, max_length=MAX_ID_LENGTH, pattern=_ID_PATTERN)
+]
+#: What ``reply`` takes: a request's id, or that of a message of the user's (386 D3).
+#: One pattern, so that a bad id is one problem.
+_REPLY_ID_PATTERN: Final = rf"^(?:{_ID_FORM}|{re.escape(USER_ID_PREFIX)}[1-9][0-9]*)$"
+_ReplyId = Annotated[
+    StrictStr, Field(min_length=1, max_length=MAX_ID_LENGTH, pattern=_REPLY_ID_PATTERN)
 ]
 _Subject = Annotated[StrictStr, bounded_text(MAX_SUBJECT_LENGTH)]
 _Body = Annotated[StrictStr, bounded_text(MAX_BODY_LENGTH)]
@@ -67,11 +76,13 @@ _Reason = Annotated[StrictStr, bounded_text(MAX_REASON_LENGTH)]
 
 
 class ReplyAction(StrEnum):
-    """What the addressee does with a request (D4)."""
+    """What the addressee does with a request (D4), or with a message of the user's."""
 
     ACCEPT = "accept"
     DECLINE = "decline"
     DONE = "done"
+    #: The one action for a message of the user's, and for nothing else (386).
+    ANSWER = "answer"
 
 
 class SendOutcome(StrEnum):
@@ -168,11 +179,13 @@ class InboxRequest(FrozenModel):
 
 
 class ReplyRequest(FrozenModel):
-    """The addressee's answer to a request (D4)."""
+    """The addressee's answer to a request (D4), or a session's to a message of the
+    user's (386 D3)."""
 
-    id: RequestId
+    id: _ReplyId
     action: ReplyAction
-    #: The ``done`` result or the decline's reason; required by those two actions.
+    #: The ``done`` result, the decline's reason or the answer to the user; required by
+    #: those three actions.
     text: _ReplyText | None = None
     #: The commit that did the work; ``done`` only, a full hash.
     commit: StrictStr | None = None
@@ -192,7 +205,7 @@ class ReplyRequest(FrozenModel):
 
     @model_validator(mode="after")
     def _action_rules(self) -> Self:
-        needs_text = self.action in (ReplyAction.DECLINE, ReplyAction.DONE)
+        needs_text = self.action is not ReplyAction.ACCEPT
         problems: list[str] = []
         if needs_text and self.text is None:
             problems.append(f"text is required for {self.action.value}")

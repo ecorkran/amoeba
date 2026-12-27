@@ -1526,7 +1526,7 @@ project name or id). A directory in a member plus a `--member` naming a differen
 amoeba send --id ID --to MEMBER --subject TEXT (--body TEXT | --body-file FILE|-) [--parent ID] [--said NUMBER] [--member MEMBER]
 amoeba send --note --id ID (--to MEMBER | --to-program ID) --subject TEXT (--body TEXT | --body-file FILE|-) [--said NUMBER] [--member MEMBER]
 amoeba inbox [--since SEQ] [--member MEMBER]
-amoeba reply ID accept|decline|done [--text TEXT] [--commit HASH] [--version TAG] [--member MEMBER]
+amoeba reply ID accept|decline|done|answer [--text TEXT] [--commit HASH] [--version TAG] [--member MEMBER]
 amoeba cancel ID [--reason TEXT] [--member MEMBER]
 ```
 
@@ -1546,7 +1546,7 @@ Any of them is exit 3 when `cf` fails or times out, with nothing written.
 
 **Text limits.** A text over its limit is rejected `malformed`, naming the limit; it is
 never cut. `id` 64 characters (`[A-Za-z0-9][A-Za-z0-9._-]*`), `subject` 200, `body`
-4000, a `done` result and a `decline` text 4000, a cancel `reason` 1000, a `version` 128.
+4000, a `done` result, a `decline` text and an `answer` 4000, a cancel `reason` 1000, a `version` 128.
 `parent` follows the `id` rule. `commit` is a full hash (40 or 64 hex characters). A release note's body is composed by Amoeba and has its own bound, `MAX_RELEASE_NOTE_BODY_LENGTH` (14439 characters; see Release notes below).
 
 **Caps.** What `inbox` and `status` read is bounded by how it is written. A
@@ -1586,6 +1586,18 @@ need `--text`; `--commit` and `--version` are for `done` only; `accept` takes no
 An unknown id is `unknown_request`. Any action on a request that has ended is
 `not_applicable`, naming its state; an `open` request past its expiry counts as
 `expired`.
+
+An id of the form `user:<number>` names a message the user wrote to one session on
+Amoeba's page (slice 386, "The user's messages" below), and `answer` is its one action.
+It needs `--text`, the answer the user then reads under the message, and takes no
+`--commit` or `--version`. Only that session may answer (`not_addressee` for any other
+session, member or machine), and only with its MCP `reply` tool, which sends the
+session's id by itself: the command `amoeba reply` has no session, so for such an id it
+is always refused. An `open` message becomes `answered`, and so does an `undelivered` one
+whose session came back. The first answer stays: any other state is `not_applicable`,
+naming it. `accept`, `decline` or `done` on such a message, and `answer` on a request,
+are `not_applicable`, naming the actions that do apply. `cancel`, and a `send` with such
+an id as `id` or `parent`, are `malformed`.
 
 **`cancel`.** Nothing is checked about the caller: whoever names the id may cancel,
 which includes the sender's agent, the addressee, and an agent acting for the PM from a
@@ -1643,10 +1655,10 @@ vocabulary:
 | `member_mismatch` | an explicit `member` names someone other than the member the directory is in |
 | `id_reused` | `send` with an id that exists and carries different content |
 | `request_ended` | `send` again of a request that is done, declined, cancelled or expired; names the state |
-| `unknown_request` | `reply` or `cancel` for an id no request has |
-| `not_addressee` | `reply` by a member the request was not sent to |
+| `unknown_request` | `reply` or `cancel` for an id no request has, or `reply` for one no message of the user's has |
+| `not_addressee` | `reply` by a member the request was not sent to, or to a message of the user's by any caller but the session it was written to |
 | `already_accepted` | `reply accept` on a request already accepted; names when |
-| `not_applicable` | a `reply` or `cancel` the request's current state does not allow; names the state |
+| `not_applicable` | a `reply` or `cancel` the request's current state does not allow; names the state. Also a `reply` whose action is not one for that kind of message; names those that are |
 | `parent_unknown` | `send` whose `parent` names no request |
 | `chain_too_deep` | `send` whose parent is already `max_chain_depth` deep |
 | `too_many_open` | `send` by a sender that already holds the most requests (200), every one still `open` or `accepted` |
@@ -1654,7 +1666,8 @@ vocabulary:
 
 Every result has `outcome`, `notice`, `rejection` (a code, null unless rejected) and
 `problems` (one line per problem when rejected, empty otherwise). `send`, `reply` and
-`cancel` add `request`, a request view or null; `inbox` adds `member`, `since`,
+`cancel` add `request`, a request view or null; `reply` also adds `user_message`, the
+user message view after an `answer`, null for a request and on rejection; `inbox` adds `member`, `since`,
 `as_of_seq`, `requests`, `notes`, `user_messages`, `user_notice` and `deliveries`. `send` also has `wake_problem` (slice 244):
 a string when the wake step of a stored request failed with a store error, so no wake
 was claimed or its start could not be recorded, and null otherwise. The request is

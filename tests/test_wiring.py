@@ -442,6 +442,7 @@ def _message_result(name: OperationName) -> wiring.OperationResult:
                 notice="n",
                 rejection=None,
                 request=None,
+                user_message=None,
                 problems=(),
             )
         case _:

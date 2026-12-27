@@ -266,7 +266,12 @@ def run_reply(
     store: Store, document: object, edges: ServedEdges, values: ClientValues
 ) -> ServedResult:
     return reply(
-        store, edges.load_config(), document, here=_caller(values), clock=edges.clock
+        store,
+        edges.load_config(),
+        document,
+        here=_caller(values),
+        clock=edges.clock,
+        session_id=values.session_id,
     )
 
 

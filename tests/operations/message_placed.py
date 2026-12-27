@@ -69,10 +69,18 @@ def inbox(
 
 
 def reply(
-    store: Store, config: UserConfig, document: object, *, directory: Path, deps: Deps
+    store: Store,
+    config: UserConfig,
+    document: object,
+    *,
+    directory: Path,
+    deps: Deps,
+    session_id: str | None = None,
 ) -> ReplyResult:
     here = gather_caller(directory, deps.cf_run)
-    return reply_module.reply(store, config, document, here=here, clock=deps.clock)
+    return reply_module.reply(
+        store, config, document, here=here, clock=deps.clock, session_id=session_id
+    )
 
 
 def cancel(

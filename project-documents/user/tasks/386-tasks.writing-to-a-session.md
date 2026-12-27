@@ -232,22 +232,22 @@ Code facts checked on 20261221 against `main` and the 380 to 385 task files. Sou
 
 **Commit**: `feat: show a session the user's messages in inbox`
 
-- [ ] **7.6 `reply`: the request and the action**
-  - [ ] `ReplyRequest.id` gets a type of its own, one pattern that accepts `RequestId`'s form or `user:<n>` (the prefix from 3.1), so a bad id is still one problem. `RequestId` does not change
-  - [ ] `ReplyAction.ANSWER`; `_action_rules` requires `text` for it, 1 to 4,000 characters and not blank, and allows no `commit` or `version`. The result gains `user_message`, null for a request
-  - [ ] The request path (`operations/reply.py`): `_problem` refuses `answer` as `not_applicable`, naming the three other actions, after the addressee check and before it reads `_ALLOWED_FROM`. `_ALLOWED_FROM` and `_RESULT` get no entry for it, and its arm in `_fields` raises `AssertionError`
-- [ ] **7.7 `reply`: the path of a user message** (a new module, `operations/reply_user_message.py`), taken by the id after validation and before any request is loaded; one write transaction that sweeps, as the request path does
-  - [ ] Checks in order: no such message is `unknown_request`; another session, member or machine, or no session id, is `not_addressee`, saying that the session answers with its `reply` tool; another action is `not_applicable` naming `answer`; a state other than `open` or `undelivered` is `not_applicable` naming the state. Each refusal is recorded as the request path records one
-  - [ ] Otherwise `answered` with the text, and no delivery
-- [ ] **7.8 Tests of `reply`** (`tests/operations/test_reply_user_message.py`)
-  - [ ] Open: `answered`, with the text (Test Case, first part). `undelivered`: `answered`. `answered`, `cancelled` and `expired`: `not_applicable` naming the state, and the first answer stays (Test Case)
-  - [ ] `accept`, `decline` and `done` on `user:<n>`, and `answer` on a request in each state (Test Case). No session id, one that has not ticked, another session of the member, and the same id with another machine's token: `not_addressee`, and nothing changed (Test Cases)
-  - [ ] `cancel user:<n>` from the command line, and `send` with `user:<n>` as `id` or `parent`: `malformed` (Test Case)
-  - [ ] An answer blank, of 4,000 and of 4,001 characters
-- [ ] **7.9 `render_reply`** first asks for `user_message` and prints it with 7.4's block; a result with neither that nor a `request` is still the rejection
-- [ ] **7.10 Tests of it** (`tests/cli/render/test_message_results.py`): an applied answer, a rejected one, and a request as before
-  - [ ] `tests/mcp_server/test_message_tools.py` (the action and its rules in the schema); `docs/cli-contract.md` and `docs/mcp-server.md`: the id, the action and `user_message`
-  - [ ] Success: checks pass
+- [x] **7.6 `reply`: the request and the action**
+  - [x] `ReplyRequest.id` gets a type of its own, one pattern that accepts `RequestId`'s form or `user:<n>` (the prefix from 3.1), so a bad id is still one problem. `RequestId` does not change
+  - [x] `ReplyAction.ANSWER`; `_action_rules` requires `text` for it, 1 to 4,000 characters and not blank, and allows no `commit` or `version`. The result gains `user_message`, null for a request
+  - [x] The request path (`operations/reply.py`): `_problem` refuses `answer` as `not_applicable`, naming the three other actions, after the addressee check and before it reads `_ALLOWED_FROM`. `_ALLOWED_FROM` and `_RESULT` get no entry for it, and its arm in `_fields` raises `AssertionError`
+- [x] **7.7 `reply`: the path of a user message** (a new module, `operations/reply_user_message.py`), taken by the id after validation and before any request is loaded; one write transaction that sweeps, as the request path does
+  - [x] Checks in order: no such message is `unknown_request`; another session, member or machine, or no session id, is `not_addressee`, saying that the session answers with its `reply` tool; another action is `not_applicable` naming `answer`; a state other than `open` or `undelivered` is `not_applicable` naming the state. Each refusal is recorded as the request path records one
+  - [x] Otherwise `answered` with the text, and no delivery
+- [x] **7.8 Tests of `reply`** (`tests/operations/test_reply_user_message.py`)
+  - [x] Open: `answered`, with the text (Test Case, first part). `undelivered`: `answered`. `answered`, `cancelled` and `expired`: `not_applicable` naming the state, and the first answer stays (Test Case)
+  - [x] `accept`, `decline` and `done` on `user:<n>`, and `answer` on a request in each state (Test Case). No session id, one that has not ticked, another session of the member, and the same id with another machine's token: `not_addressee`, and nothing changed (Test Cases)
+  - [x] `cancel user:<n>` from the command line, and `send` with `user:<n>` as `id` or `parent`: `malformed` (Test Case)
+  - [x] An answer blank, of 4,000 and of 4,001 characters
+- [x] **7.9 `render_reply`** first asks for `user_message` and prints it with 7.4's block; a result with neither that nor a `request` is still the rejection
+- [x] **7.10 Tests of it** (`tests/cli/render/test_message_results.py`): an applied answer, a rejected one, and a request as before
+  - [x] `tests/mcp_server/test_message_tools.py` (the action and its rules in the schema); `docs/cli-contract.md` and `docs/mcp-server.md`: the id, the action and `user_message`
+  - [x] Success: checks pass
 
 **Commit**: `feat: let a session answer the user's messages with reply`
 
