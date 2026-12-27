@@ -42,8 +42,8 @@ export interface MessageDraft {
   picked: string | null;
   /** Of this text to this session: a second press of Send carries the same one. */
   key: string;
-  /** The key of the last press that got no reply, whose message the hub may hold; null for none. */
-  unanswered: string | null;
+  /** The key of every text whose press got no reply, so the hub may hold its message. */
+  unanswered: readonly string[];
   sending: boolean;
   outcome: SendOutcome | null;
 }
@@ -69,7 +69,7 @@ export function blankDraft(place: DraftPlace): MessageDraft {
     cleared: null,
     picked: null,
     key: "",
-    unanswered: null,
+    unanswered: [],
     sending: false,
     outcome: null,
   };
@@ -91,18 +91,18 @@ export function isKept({ text, sending, outcome }: MessageDraft): boolean {
  * other check, so the same press is safe then, also when nothing new could be sent.
  */
 export function mayBeStored({ key, unanswered }: MessageDraft): boolean {
-  return unanswered !== null && unanswered === key;
+  return unanswered.includes(key);
 }
 
-/** The key that is still without an answer once the press with `key` came to `came`. */
-export function unansweredAfter(came: SendOutcome, { key, unanswered }: MessageDraft): string | null {
+/** The keys that are still without an answer once the press with `key` came to `came`. */
+export function unansweredAfter(came: SendOutcome, { key, unanswered }: MessageDraft): readonly string[] {
   switch (came.kind) {
     case "unknown":
-      return key;
+      return unanswered.includes(key) ? unanswered : [...unanswered, key];
     case "sent":
-      return null;
+      return [];
     case "not_stored":
-      return unanswered === key ? null : unanswered;
+      return unanswered.filter((other) => other !== key);
     case "not_taken":
     case "signed_out":
       return unanswered;

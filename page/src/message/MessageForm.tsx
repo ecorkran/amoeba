@@ -41,7 +41,7 @@ function Outcome({ draft }: { draft: MessageDraft }): React.JSX.Element | null {
   }
   const again = mayBeStored(draft) ? ` ${PRESS_AGAIN}` : "";
   // What was refused is this press only: an earlier one may be stored all the same.
-  const earlier = outcome.kind !== "unknown" && draft.unanswered !== null;
+  const earlier = outcome.kind !== "unknown" && draft.unanswered.length > 0;
   return (
     <div role="alert" className="wrap-anywhere">
       <p className="m-0">{failureWords(outcome, MAY_BE_SENT + again)}</p>

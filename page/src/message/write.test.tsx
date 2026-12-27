@@ -281,6 +281,20 @@ test("the reply is lost and the changed text is rejected: the first may still ha
   expect(screen.getByRole("alert")).not.toHaveTextContent("may have been sent");
 });
 
+test("two replies are lost and the hub refuses the second text: the first may still have been sent", async () => {
+  const hub = await openSession({ writeToSession: { kind: "drop" } });
+  type("Hold it.");
+  await press("Send");
+  type("Hold it until Friday.");
+  await press("Send");
+  hub.writeToSession = done(messageRejectedBody("no_such_session", "it has ended"));
+  await press("Send");
+  const [first, second, third] = sentKeys(hub);
+  expect(second).not.toBe(first);
+  expect(third).toBe(second);
+  expect(screen.getByRole("alert")).toHaveTextContent(/nothing was written: .*An earlier press .* may have been sent\.$/);
+});
+
 test("the reply is lost, the session ends and the text is changed: the box no longer says to press Send", async () => {
   const hub = await openSession({ writeToSession: { kind: "drop" } });
   type("Hold it.");
