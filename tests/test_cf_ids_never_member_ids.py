@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 SOURCE = Path(__file__).parents[1] / "src" / "amoeba" / "operations"
-PAUSE_PATH = ("pause_context.py", "program_sources.py")
+PAUSE_PATH = ("pause_context.py", "program_sources.py", "rules_gather.py")
 #: The attribute a member's id is read from.
 MEMBER_ID_ATTRIBUTES = ("project_id",)
 #: The ``cf``-reading functions whose arguments are checked.

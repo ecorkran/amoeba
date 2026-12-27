@@ -4,7 +4,8 @@ A step is written in two places only: its handle (name, request, reply, whether 
 writes and needs config) in a ``models_*`` module, listed here, and its function in
 ``dispatch``. No request model holds a field of a date or time type: the hub stamps
 every time with its own clock (D2), and a test walks this table to say so. The runs
-document alone carries times, the calls log's, which are shown and never compared.
+document alone carries times, the calls log's, which are shown and never compared; the
+rules document's are text.
 """
 
 from __future__ import annotations
@@ -37,6 +38,7 @@ from amoeba.operations.steps.models_resume import (
     ResumeRecordReply,
     ResumeRecordRequest,
 )
+from amoeba.operations.steps.models_rules import MACHINE_RULES, RULES_TO_READ
 from amoeba.operations.steps.models_runs import OPEN_RUNS
 from amoeba.operations.steps.models_said import SAID_RECORD
 from amoeba.operations.steps.models_session import SESSION_END, SESSION_TICK
@@ -47,6 +49,7 @@ from amoeba.operations.steps.models_work import CLAIM_WORK
 __all__ = [
     "CLAIM_WORK",
     "MACHINE_REPORT",
+    "MACHINE_RULES",
     "OPEN_RUNS",
     "WAKE_FINISH",
     "WAKE_READ",
@@ -62,6 +65,7 @@ __all__ = [
     "RESUME_CLAIM",
     "RESUME_READ",
     "RESUME_RECORD",
+    "RULES_TO_READ",
     "SAID_RECORD",
     "SESSION_END",
     "SESSION_REPORT",
@@ -105,6 +109,8 @@ STEP_MODELS: Final[dict[str, Step[Any, Any]]] = {
         SESSION_END,
         SESSION_REPORT,
         MACHINE_REPORT,
+        RULES_TO_READ,
+        MACHINE_RULES,
         SAID_RECORD,
         VIEW_CODE,
         VIEW_SIGN_OUT_ALL,

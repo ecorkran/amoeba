@@ -113,49 +113,49 @@ Code facts checked on 20261221 against `main` and the 380 to 384 task files. Sou
 
 Sections 3 to 5 commit together at section 5's marker.
 
-- [ ] **3.1 `operations/rules_document.py`**: plain data, importing nothing from `upstream` (add it to `HUB_SIDE_MODULES`)
-  - [ ] Closed, frozen models: `RulesFile` (`path`, `chars`, `changed_at`), `CheckoutRules` (`checkout_id`, `target`, `commit`, `files`, `problem`) and `RulesDocument` (`checkouts`); and `RulesCheckout`, one row of what a machine is asked to read (`checkout_id`, `path`, `cf_project_id`, `entries`, `optional`). `changed_at` is a `str` that a validator accepts only as an ISO time with an offset. A `problem` means no `commit` and no files; without one, `target` and `commit` are set
-  - [ ] `RULES_DOCUMENT_MAX_BYTES` (512 KiB). `RulesDocument` refuses to validate when its JSON is longer, so the step's request and the read of a stored one share the one check
-  - [ ] `build_rules_document(checkouts, max_bytes=RULES_DOCUMENT_MAX_BYTES)`: first keeps room for every checkout with the too-large reason, then in order gives each its files or reason while they fit. One that does not fit has no files and that reason, and a later, smaller one may still fit
-  - [ ] `parse_stored_rules(text) -> RulesDocument | str`: the document, or why it cannot be read, naming fields and never a value (as `parse_runs` does)
-- [ ] **3.2 Tests** (`tests/operations/test_rules_document.py`)
-  - [ ] A `changed_at` with no offset and one that is no time are refused; so are an unknown field, a `problem` with files, and a document one byte over the limit
-  - [ ] Three checkouts where the second is too large: the first and third have their files, the second the reason, and the result is under the limit
-  - [ ] A stored text that is not JSON, or not of the shape: the reason
-  - [ ] Success: checks pass
+- [x] **3.1 `operations/rules_document.py`**: plain data, importing nothing from `upstream` (add it to `HUB_SIDE_MODULES`)
+  - [x] Closed, frozen models: `RulesFile` (`path`, `chars`, `changed_at`), `CheckoutRules` (`checkout_id`, `target`, `commit`, `files`, `problem`) and `RulesDocument` (`checkouts`); and `RulesCheckout`, one row of what a machine is asked to read (`checkout_id`, `path`, `cf_project_id`, `entries`, `optional`). `changed_at` is a `str` that a validator accepts only as an ISO time with an offset. A `problem` means no `commit` and no files; without one, `target` and `commit` are set
+  - [x] `RULES_DOCUMENT_MAX_BYTES` (512 KiB). `RulesDocument` refuses to validate when its JSON is longer, so the step's request and the read of a stored one share the one check
+  - [x] `build_rules_document(checkouts, max_bytes=RULES_DOCUMENT_MAX_BYTES)`: first keeps room for every checkout with the too-large reason, then in order gives each its files or reason while they fit. One that does not fit has no files and that reason, and a later, smaller one may still fit
+  - [x] `parse_stored_rules(text) -> RulesDocument | str`: the document, or why it cannot be read, naming fields and never a value (as `parse_runs` does)
+- [x] **3.2 Tests** (`tests/operations/test_rules_document.py`)
+  - [x] A `changed_at` with no offset and one that is no time are refused; so are an unknown field, a `problem` with files, and a document one byte over the limit
+  - [x] Three checkouts where the second is too large: the first and third have their files, the second the reason, and the result is under the limit
+  - [x] A stored text that is not JSON, or not of the shape: the reason
+  - [x] Success: checks pass
 
 ## 4. The gather (D2; effort 3)
 
-- [ ] **4.1 `operations/rules_gather.py`**: `gather_rules(checkouts, passages_max_chars, run, monotonic) -> RulesDocument`, where `checkouts` are `RulesCheckout` rows (3.1). Client part only: add it to `CLIENT_PART_MODULES`, and to `PAUSE_PATH` in `tests/test_cf_ids_never_member_ids.py`
-  - [ ] For each checkout in turn: `read_target`, then `read_committed_sources` with no slice, the row's `RulesChoice`, `passages_max_chars` and `READ_TIMEOUT_SECONDS` (from `pause_context.py`). Each `SourceFile` becomes its path, `len(text)` and `date.isoformat()`, in the order read
-  - [ ] `RULES_READ_SECONDS` (60), one named constant for all checkouts together. The `run` given to both functions wraps the real one: it lowers `timeout` to what is left, and raises `subprocess.TimeoutExpired` at once when nothing is. Neither function's signature changes
-  - [ ] When the time has run out, the checkout being read has the reason "the 60 seconds for all checkouts ran out" (from the constant) with the failing call's detail after it, and each later one "not read: ..." with no call made
-  - [ ] A reason is cut with `cut_to_bound`. The result is made by `build_rules_document` (3.1), never by `RulesDocument` directly, so it is always within the limit
-- [ ] **4.2 Tests against an answering run** (`tests/operations/test_rules_gather.py`): on one fixture repo with imports, a wildcard entry, a plan and a concept file, the gathered paths, branch and commit equal the rule files of `read_committed_sources` called as `_read_committed` calls it, with a slice, the plan and concept files left out (Success Criterion)
-- [ ] **4.3 Tests of the files** (same file; real `git`, `cf` faked through `run`)
-  - [ ] A file that imports a second, which imports a third: all three, in the order read. A file an entry names and another imports: once. A wildcard: each match. `AGENTS.md` repeating `CLAUDE.md`: both, each with the `chars` of its whole text (Test Cases)
-  - [ ] An edit not committed, and one on another branch: size and date do not change. An integration branch `dev/erik`: the files there, and its name (Test Cases)
-- [ ] **4.4 Tests of the reasons** (`tests/operations/test_rules_gather_problems.py`)
-  - [ ] A named file whose import is missing: the reason names the import and the file. Longer than `passages_max_chars`: an answering run's reason, with the limit. Neither default file there: the entries tried (Test Cases)
-  - [ ] A directory that is gone: its reason, and the other checkouts are listed. No commit, and no target branch: their reasons (Test Cases)
-  - [ ] A `cf` and a `git` that hang, with a fake clock: the reading ends at the 60 seconds, the one being read names the call, those after it say they were not read, and no call starts later (Test Case, first half)
-  - [ ] Success: checks pass
+- [x] **4.1 `operations/rules_gather.py`**: `gather_rules(checkouts, passages_max_chars, run, monotonic) -> RulesDocument`, where `checkouts` are `RulesCheckout` rows (3.1). Client part only: add it to `CLIENT_PART_MODULES`, and to `PAUSE_PATH` in `tests/test_cf_ids_never_member_ids.py`
+  - [x] For each checkout in turn: `read_target`, then `read_committed_sources` with no slice, the row's `RulesChoice`, `passages_max_chars` and `READ_TIMEOUT_SECONDS` (from `pause_context.py`). Each `SourceFile` becomes its path, `len(text)` and `date.isoformat()`, in the order read
+  - [x] `RULES_READ_SECONDS` (60), one named constant for all checkouts together. The `run` given to both functions wraps the real one: it lowers `timeout` to what is left, and raises `subprocess.TimeoutExpired` at once when nothing is. Neither function's signature changes
+  - [x] When the time has run out, the checkout being read has the reason "the 60 seconds for all checkouts ran out" (from the constant) with the failing call's detail after it, and each later one "not read: ..." with no call made
+  - [x] A reason is cut with `cut_to_bound`. The result is made by `build_rules_document` (3.1), never by `RulesDocument` directly, so it is always within the limit
+- [x] **4.2 Tests against an answering run** (`tests/operations/test_rules_gather.py`): on one fixture repo with imports, a wildcard entry, a plan and a concept file, the gathered paths, branch and commit equal the rule files of `read_committed_sources` called as `_read_committed` calls it, with a slice, the plan and concept files left out (Success Criterion)
+- [x] **4.3 Tests of the files** (same file; real `git`, `cf` faked through `run`)
+  - [x] A file that imports a second, which imports a third: all three, in the order read. A file an entry names and another imports: once. A wildcard: each match. `AGENTS.md` repeating `CLAUDE.md`: both, each with the `chars` of its whole text (Test Cases)
+  - [x] An edit not committed, and one on another branch: size and date do not change. An integration branch `dev/erik`: the files there, and its name (Test Cases)
+- [x] **4.4 Tests of the reasons** (`tests/operations/test_rules_gather_problems.py`)
+  - [x] A named file whose import is missing: the reason names the import and the file. Longer than `passages_max_chars`: an answering run's reason, with the limit. Neither default file there: the entries tried (Test Cases)
+  - [x] A directory that is gone: its reason, and the other checkouts are listed. No commit, and no target branch: their reasons (Test Cases)
+  - [x] A `cf` and a `git` that hang, with a fake clock: the reading ends at the 60 seconds, the one being read names the call, those after it say they were not read, and no call starts later (Test Case, first half)
+  - [x] Success: checks pass
 
 ## 5. The two steps (D3, D7, API Contracts; effort 3)
 
-- [ ] **5.1 The step `rules_to_read`**, registered in `steps/models.py`, `steps/dispatch.py` and `STEP_CALLS`
-  - [ ] `operations/steps/models_rules.py`: `RulesToReadRequest` (empty), its reply (`passages_max_chars`, `checkouts` of `RulesCheckout`), and `RULES_TO_READ` (`writes=False`, `keeps_result=False`, `needs_config=True`)
-  - [ ] `operations/steps/rules.py`: the acting machine's checkouts, each with `rules_choice` of its member, and the config's `passages_max_chars`
-- [ ] **5.2 Tests of it** (`tests/operations/test_rules_steps.py`): a member on the default entries follows a changed `default_rules_paths` (Test Case); one with its own entries has those, not optional; one that reads none has no entries. A removed member's checkouts and another machine's are not in the reply (Test Case)
-- [ ] **5.3 The step `machine_rules`**, in the same modules and registered the same way, but not in `WRITING_STEPS`
-  - [ ] `MachineRulesRequest` (`claim_id`, `checkouts`), which validates through `RulesDocument`; `MachineRulesReply` (`stored` or `superseded`); `MACHINE_RULES` (`writes=True`, `keeps_result=False`, `needs_config=False`)
-  - [ ] When the claim id is not `rules_claim_of` the acting machine, `superseded` and nothing written; otherwise `put_machine_rules` with the document's JSON, `stored`
-- [ ] **5.4 Tests of it** (`tests/operations/test_rules_steps.py`)
-  - [ ] With claims made by `claim_report`, an interval apart. The current claim id: stored, the claim cleared. A repeat, and an older claim id after a newer claim or a newer report: `superseded`, the stored row unchanged (Test Case)
-  - [ ] Through the in-process hub: a document over the limit, and one with a `changed_at` that has no offset, are `malformed_call` and the last report stays (Test Case, hub half). A document with no checkouts is stored (Test Case)
-  - [ ] `gather_rules` over two checkouts, the first with more files than fit (a faked `run` lists them, with long names), sent through the step: `stored`, the first with the too-large reason and the second with its files
-- [ ] **5.5 Pins**: the step count in `tests/wire/test_protocol.py`; `tests/load/test_door_steps_load.py` times both steps, `machine_rules` with a document at the size limit
-  - [ ] Success: checks pass
+- [x] **5.1 The step `rules_to_read`**, registered in `steps/models.py`, `steps/dispatch.py` and `STEP_CALLS`
+  - [x] `operations/steps/models_rules.py`: `RulesToReadRequest` (empty), its reply (`passages_max_chars`, `checkouts` of `RulesCheckout`), and `RULES_TO_READ` (`writes=False`, `keeps_result=False`, `needs_config=True`)
+  - [x] `operations/steps/rules.py`: the acting machine's checkouts, each with `rules_choice` of its member, and the config's `passages_max_chars`
+- [x] **5.2 Tests of it** (`tests/operations/test_rules_steps.py`): a member on the default entries follows a changed `default_rules_paths` (Test Case); one with its own entries has those, not optional; one that reads none has no entries. A removed member's checkouts and another machine's are not in the reply (Test Case)
+- [x] **5.3 The step `machine_rules`**, in the same modules and registered the same way, but not in `WRITING_STEPS`
+  - [x] `MachineRulesRequest` (`claim_id`, `checkouts`), which validates through `RulesDocument`; `MachineRulesReply` (`stored` or `superseded`); `MACHINE_RULES` (`writes=True`, `keeps_result=False`, `needs_config=False`)
+  - [x] When the claim id is not `rules_claim_of` the acting machine, `superseded` and nothing written; otherwise `put_machine_rules` with the document's JSON, `stored`
+- [x] **5.4 Tests of it** (`tests/operations/test_rules_steps.py`)
+  - [x] With claims made by `claim_report`, an interval apart. The current claim id: stored, the claim cleared. A repeat, and an older claim id after a newer claim or a newer report: `superseded`, the stored row unchanged (Test Case)
+  - [x] Through the in-process hub: a document over the limit, and one with a `changed_at` that has no offset, are `malformed_call` and the last report stays (Test Case, hub half). A document with no checkouts is stored (Test Case)
+  - [x] `gather_rules` over two checkouts, the first with more files than fit (a faked `run` lists them, with long names), sent through the step: `stored`, the first with the too-large reason and the second with its files
+- [x] **5.5 Pins**: the step count in `tests/wire/test_protocol.py`; `tests/load/test_door_steps_load.py` times both steps, `machine_rules` with a document at the size limit
+  - [x] Success: checks pass
 
 **Commit**: `feat: add the rules report's document, gather and steps`
 

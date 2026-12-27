@@ -24,6 +24,7 @@ from amoeba.operations.steps.pause import (
 from amoeba.operations.steps.report import session_report
 from amoeba.operations.steps.report_machine import machine_report
 from amoeba.operations.steps.resume import resume_claim, resume_read, resume_record
+from amoeba.operations.steps.rules import machine_rules, rules_to_read
 from amoeba.operations.steps.said import said_record
 from amoeba.operations.steps.session import session_end, session_tick
 from amoeba.operations.steps.settle import question_settle
@@ -58,6 +59,8 @@ STEP_FUNCTIONS: Final[dict[str, StepFunction]] = {
     "session_end": session_end,
     "session_report": session_report,
     "machine_report": machine_report,
+    "rules_to_read": rules_to_read,
+    "machine_rules": machine_rules,
     "said_record": said_record,
     "view_code": view_code,
     "view_sign_out_all": view_sign_out_all,

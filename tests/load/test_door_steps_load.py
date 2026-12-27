@@ -45,6 +45,7 @@ from load.door_load_support import (
     THINK_SECONDS,
     full_runs_document,
 )
+from load.rules_reports import full_rules_document
 
 SEEDED_QUESTIONS = 500
 SEEDED_REQUESTS = 500
@@ -106,9 +107,9 @@ def _seed_step_rows(store: Store) -> None:
         insert_held_row(transaction, HELD, member_id=CORE, now=SEEDED_AT)
         # Claimed after every question was recorded, so the report judges them all.
         transaction.execute(
-            "UPDATE machines SET report_claim_id = ?, report_claimed_at = ? "
-            "WHERE name = ?",
-            (REPORT_CLAIM, encode_timestamp(at(1)), FIRST),
+            "UPDATE machines SET report_claim_id = ?, rules_claim_id = ?, "
+            "report_claimed_at = ? WHERE name = ?",
+            (REPORT_CLAIM, REPORT_CLAIM, encode_timestamp(at(1)), FIRST),
         )
         claimed = claim_wake(
             transaction,
@@ -342,6 +343,14 @@ def _step_documents() -> list[tuple[str, object]]:
             },
         ),
         ("machine_report", {"claim_id": REPORT_CLAIM, "runs": _finished_runs()}),
+        ("rules_to_read", {}),
+        (
+            "machine_rules",
+            {
+                "claim_id": REPORT_CLAIM,
+                **full_rules_document([1, 2, 3]).model_dump(mode="json"),
+            },
+        ),
         ("view_code", {}),
         ("view_sign_out_all", {}),
         (
