@@ -237,9 +237,9 @@ def fewest_reads(
     reads_per_cycle: int = READS_PER_CYCLE,
 ) -> int:
     """The fewest reads the readers of one part together make in ``load_seconds`` when
-    no read is slower than ``slowest_read_seconds``. A cycle is every read, and lasts the read
-    period or the reads themselves, whichever is longer, so the floor holds on a slow
-    machine as long as each read keeps its bound."""
+    no read is slower than ``slowest_read_seconds``. A cycle is every read, and lasts
+    the read period or the reads themselves, whichever is longer, so the floor holds on
+    a slow machine as long as each read keeps its bound."""
     cycle = max(READ_PERIOD_SECONDS, reads_per_cycle * slowest_read_seconds)
     return READERS_PER_PART * reads_per_cycle * int(load_seconds // cycle)
 
@@ -285,9 +285,11 @@ def reader_bodies(
         part = [next(readers) for _ in range(READERS_PER_PART)]
         return [repeat(page, partial(read, page)) for page in part]
 
-    return ReaderBodies(
+    bodies = ReaderBodies(
         pages=on(PageReader.read_board) + on(PageReader.read_session),
         needs_you=on(PageReader.read_needs_you),
         activity=on(PageReader.read_activity),
         known=on(partial(PageReader.read_known, rules_files=rules_files)),
     )
+    assert next(readers, None) is None, "a reader is on no part: fix PARTS"
+    return bodies
