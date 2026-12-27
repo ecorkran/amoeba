@@ -31,6 +31,18 @@ from amoeba.client.client_file import ClientFile
 from amoeba.config.user_config import NotAuthorizedItem, UserConfig
 from amoeba.hub.hub_config import HubConfig
 from amoeba.mcp.session_tools import REPORT_STATE, AgentState
+from amoeba.operations.activity import ACTIVITY_PAGE_SIZE
+from amoeba.operations.activity_models import (
+    ActivityLineView,
+    ActivityOutcome,
+    ActivityQuestion,
+    ActivityRecord,
+    ActivityRejection,
+    ActivityRequest,
+    ActivityResult,
+    ActivityWake,
+    LineState,
+)
 from amoeba.operations.add import AddRequest
 from amoeba.operations.adopt_local import AdoptRejectCode
 from amoeba.operations.answer import AnswerRejection
@@ -101,7 +113,14 @@ from amoeba.operations.status_models import (
     UnplacedReason,
     WaitingRunState,
 )
-from amoeba.store.vocabulary import ClosedReason, QuestionState
+from amoeba.store.activity import ACTIVITY_SCAN_LIMIT
+from amoeba.store.sql_activity_sources import LINE_TEXT_MAX_CHARS
+from amoeba.store.vocabulary import (
+    ActivityEvent,
+    ActivityKind,
+    ClosedReason,
+    QuestionState,
+)
 from amoeba.wire.protocol import (
     HELLO_VERSION_KEY,
     UPGRADE_COMMAND,
@@ -413,6 +432,35 @@ def test_the_cli_contract_names_every_field_and_kind_of_needs_you() -> None:
     missing = [name for name in names if f"`{name}`" not in section]
 
     assert not missing, f"the needs-you section does not name {missing}"
+
+
+def test_the_cli_contract_names_every_field_event_and_code_of_the_activity() -> None:
+    section = _command_section(CLI_CONTRACT.read_text(encoding="utf-8"), "activity ")
+    names = [
+        *ActivityRequest.model_fields,
+        *ActivityResult.model_fields,
+        *ActivityLineView.model_fields,
+        *ActivityRecord.model_fields,
+        *ActivityQuestion.model_fields,
+        *ActivityWake.model_fields,
+        *ActivityOutcome,
+        *ActivityRejection,
+        *ActivityKind,
+        *ActivityEvent,
+        *LineState,
+    ]
+
+    missing = [name for name in names if f"`{name}`" not in section]
+    missing += [
+        flag
+        for flag in _option_flags(OperationName.ACTIVITY.cli_name)
+        if flag not in section
+    ]
+
+    assert not missing, f"the activity section does not name {missing}"
+    assert _mentions_number(section, ACTIVITY_PAGE_SIZE)
+    assert _mentions_number(section, LINE_TEXT_MAX_CHARS)
+    assert f"{ACTIVITY_SCAN_LIMIT:,} rows" in section
 
 
 def test_the_cli_contract_names_each_request_and_settled_field_in_backticks() -> None:

@@ -43,6 +43,7 @@ class OperationName(StrEnum):
     SAID = "said"
     SESSION = "session"
     NEEDS_YOU = "needs_you"
+    ACTIVITY = "activity"
 
     @property
     def cli_name(self) -> str:

@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 
+from amoeba.cli.render.activity import render_activity
 from amoeba.cli.render.listing import render_default_list
 from amoeba.cli.render.machines import render_machines
 from amoeba.cli.render.messages import (
@@ -35,6 +36,7 @@ from amoeba.cli.render.simple import (
 from amoeba.cli.render.standing import render_standing, render_withdraw
 from amoeba.cli.render.style import PLAIN, Painter
 from amoeba.cli.render.waiting import render_waiting
+from amoeba.operations.activity_models import ActivityResult
 from amoeba.operations.answer import AnswerResult
 from amoeba.operations.changes_models import ChangesResult
 from amoeba.operations.decisions_models import DecisionsResult
@@ -140,3 +142,5 @@ def render_result(
             return render_session(result, now=now, paint=paint)
         case NeedsYouResult():
             return render_needs_you(result, now=now, paint=paint)
+        case ActivityResult():
+            return render_activity(result, paint=paint)

@@ -231,20 +231,21 @@ Code facts checked on 20261220 against `main` and the 380 to 383 task files. Sou
 
 ## 8. The command, the tool and the text (API Contracts, D7; effort 3)
 
-- [ ] **8.1 Registration**: `OperationName.ACTIVITY` everywhere the code facts list, a `ServedOperation` that gathers nothing and needs no config, not in `WRITING_CALLS`; exit 1 for `rejected`. The pins in the design's Technical Requirements gain it
-- [ ] **8.2 The command** (`cli/parser.py`, and `_document_for` in `cli/commands.py`): the design's arguments; `unread` goes in the document only when given
-- [ ] **8.3 The tool**: a `ToolSpec` with `takes_directory=False`, `READ_ADVICE`, and a description with `QUOTED_DATA_NOTICE` and that only the `text` of a `user_said` line is the user's own. `INSTRUCTIONS` gains one line: what happened across every repo is `activity`; `decisions` stays the way to what `mark_read` takes
-- [ ] **8.4 `cli/render/activity.py`**
-  - [ ] The list: per line its time, the event's words (one table over `ActivityEvent`, complete by the type checker), members, machine, state and detail, then the text and what it is about with whose words each is, and `<kind>:<id>`, which `amoeba activity` takes. The notice, as the other renderers print theirs
-  - [ ] With a `next`: how far back it looked and `--before '<position>'` to go on, for a page with no line too. No line and no `next`: "Nothing to list." `unread` starts with the count and, when there is one, `amoeba mark-read --through <read_through>`
-  - [ ] One record: every field of its view, through the existing renderers where one fits
-- [ ] **8.5 Tests** (`tests/cli/test_activity_cli.py`, `tests/cli/render/test_activity.py`)
-  - [ ] On the two-machine fixture: `amoeba activity -j` from `beta` equals the in-process result; each filter flag, `--unread`, `--before` with a printed position, and a record; each rejection exits 1
-  - [ ] A subject, a body, a result and a word holding markup and control characters: printed as text (Test Case)
-  - [ ] A hub that refuses `activity` as `not_served` (wrapped as 380's older hub is): the message says the hub does not serve it (Operator walkthrough)
-  - [ ] `docs/cli-contract.md` (command, request, result and line keys, ids, outcomes, rejections, exits, the 300 and 5,000 limits) and `docs/mcp-server.md` (the tool). `tests/test_contract_docs.py`: the values of `ActivityOutcome`, `ActivityRejection`, `ActivityKind` and `ActivityEvent`, and every field of `ActivityResult` and `ActivityLineView`
-  - [ ] `DOOR_VERSION` is still 9 (Technical Requirement)
-  - [ ] Success: checks pass
+- [x] **8.1 Registration**: `OperationName.ACTIVITY` everywhere the code facts list, a `ServedOperation` that gathers nothing and needs no config, not in `WRITING_CALLS`; exit 1 for `rejected`. The pins in the design's Technical Requirements gain it
+- [x] **8.2 The command** (`cli/parser.py`, and `_document_for` in `cli/commands.py`): the design's arguments; `unread` goes in the document only when given
+- [x] **8.3 The tool**: a `ToolSpec` with `takes_directory=False`, `READ_ADVICE`, and a description with `QUOTED_DATA_NOTICE` and that only the `text` of a `user_said` line is the user's own. `INSTRUCTIONS` gains one line: what happened across every repo is `activity`; `decisions` stays the way to what `mark_read` takes
+- [x] **8.4 `cli/render/activity.py`**
+  - [x] The list: per line its time, the event's words (one table over `ActivityEvent`, complete by the type checker), members, machine, state and detail, then the text and what it is about with whose words each is, and `<kind>:<id>`, which `amoeba activity` takes. The notice, as the other renderers print theirs
+  - [x] With a `next`: how far back it looked and `--before '<position>'` to go on, for a page with no line too. No line and no `next`: "Nothing to list." `unread` starts with the count and, when there is one, `amoeba mark-read --through <read_through>`
+  - [x] One record: every field of its view, through the existing renderers where one fits
+  - Decided: no text of the store is a command to a terminal: the renderer writes control characters out (`\\x1b`), through one helper over the whole result (`cli/render/printable.py`). A record's texts are whole and wrapped, by one renderer over its view's fields (`activity_record.py`); `said`'s own renderer is used for `said`, and the block of `inbox` for the words a message names. The other renderers cut to the width, so they do not fit D5.
+- [x] **8.5 Tests** (`tests/cli/test_activity_cli.py`, `tests/cli/render/test_activity.py`)
+  - [x] On the two-machine fixture: `amoeba activity -j` from `beta` equals the in-process result; each filter flag, `--unread`, `--before` with a printed position, and a record; each rejection exits 1
+  - [x] A subject, a body, a result and a word holding markup and control characters: printed as text (Test Case)
+  - [x] A hub that refuses `activity` as `not_served` (wrapped as 380's older hub is): the message says the hub does not serve it (Operator walkthrough)
+  - [x] `docs/cli-contract.md` (command, request, result and line keys, ids, outcomes, rejections, exits, the 300 and 5,000 limits) and `docs/mcp-server.md` (the tool). `tests/test_contract_docs.py`: the values of `ActivityOutcome`, `ActivityRejection`, `ActivityKind` and `ActivityEvent`, and every field of `ActivityResult` and `ActivityLineView`
+  - [x] `DOOR_VERSION` is still 9 (Technical Requirement)
+  - [x] Success: checks pass
 
 **Commit**: `feat: add amoeba activity and its tool`
 

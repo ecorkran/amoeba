@@ -50,7 +50,8 @@ Removing the color gives exactly the plain text.
 
 A command's name is its operation's name with `_` as `-`: `handle-pause`,
 `mark-read` and `report-release`; the others (`add`, `rm`, `list`, `answer`, `status`, `decisions`,
-`dismiss`, `retract`, `changes`, `standing`, `withdraw`, `said`) have no underscore. `rm` also answers to `remove`. MCP tool names
+`dismiss`, `retract`, `changes`, `standing`, `withdraw`, `said`,
+`session`, `activity`) have no underscore. `rm` also answers to `remove`. MCP tool names
 stay snake_case (`handle_pause`, `mark_read`), and so does the `operation` in JSON
 `next` entries. There is no alias for an old command name (`set_up`, `handle_pause`,
 `mark_read`): it is argparse's invalid-choice error, which lists the valid names, exit
@@ -93,8 +94,8 @@ deleted, and no store or config is made; `handle-pause` writes only its calls lo
 
 | Code | Meaning | Causes |
 |---|---|---|
-| 0 | The operation ran | `add` or `rm` applied or unchanged; `list` and `status` listed; `handle-pause` any outcome, including `skipped`; `answer` recorded; `dismiss` dismissed or unchanged; `retract` retracted or unchanged; `decisions` listed; `mark-read` moved or unchanged; `report-release` recorded, versioned, corrected, unchanged or withdrawn; `changes` listed; `send` sent or unchanged; `inbox` listed; `reply` applied; `cancel` cancelled; `said` shown or listed; `hub init` wrote the hub directory |
-| 1 | The operation refused the request; the result says why | `add`, `rm`, `list`, `answer`, `dismiss`, `retract`, `status`, `decisions`, `mark-read`, `report-release`, `changes`, `send`, `inbox`, `reply`, `cancel` or `said` rejected; `said` expired; `hub init` rejected |
+| 0 | The operation ran | `add` or `rm` applied or unchanged; `list` and `status` listed; `handle-pause` any outcome, including `skipped`; `answer` recorded; `dismiss` dismissed or unchanged; `retract` retracted or unchanged; `decisions` listed; `mark-read` moved or unchanged; `report-release` recorded, versioned, corrected, unchanged or withdrawn; `changes` listed; `send` sent or unchanged; `inbox` listed; `reply` applied; `cancel` cancelled; `said` shown or listed; `activity` listed or shown; `hub init` wrote the hub directory |
+| 1 | The operation refused the request; the result says why | `add`, `rm`, `list`, `answer`, `dismiss`, `retract`, `status`, `decisions`, `mark-read`, `report-release`, `changes`, `send`, `inbox`, `reply`, `cancel`, `said` or `activity` rejected; `said` expired; `hub init` rejected |
 | 2 | Usage | bad arguments (a missing or non-integer `mark-read --through`, an old command name, `--all` with `list members`, `--file` with another `add` flag, mutually exclusive rules flags, an empty side of `--concept`), or an `add --file` request file that cannot be read, is not UTF-8 or is not YAML, a `send --body-file` that cannot be read or is not UTF-8, or `send --body` with `--body-file` |
 | 3 | Operational failure; message on stderr as `error: <ExceptionName>: <message>`. A missing `config.yaml` is the one exception: `error: no config at <path>; run \`amoeba init\` to create one`, with no exception name | `ConfigError`, `AmoebaHomeError`, `ContextForgeError`, `SquadronError`, any `StoreError` (including the refusal of pre-228 state, `StoreRelocateError`, a store that could not be set aside or put back, `LocalStoreClosedError`, `HubHomeError`, `NoActingMachineError` and `HubStoreMissingError`); and, from slice 260, `JoinError`, `ClientFileError`, `HubUnreachableError`, `HubCertificateError`, `HubRefusedError`, `HubConfigError`, `HubStartError` and `BackupError` (see "The hub and joined machines") |
 
@@ -739,6 +740,110 @@ becomes an entry.
 The text has the entries, then a line for each piece of waiting work, then each machine
 that never reported its runs or whose report gave none. `Nothing needs you.` stands in
 place of the entries when there are none.
+
+## `amoeba activity [RECORD]`
+
+What happened across every repo and machine, newest first (slice 384), or one record in
+full. Also the MCP tool `activity`, and the browser page reads the same document. It
+needs no config, writes nothing and marks nothing read. Any joined machine may read all
+of it, messages between other repos included.
+
+`amoeba activity [RECORD] [--program ID] [--member MEMBER] [--machine NAME] [--kind KIND]
+[--unread] [--before POSITION] [-j]`
+
+| Request field | Value |
+|---|---|
+| `record` | `<kind>:<id>`: that record in full. Not with any other field |
+| `program` | a program's id: lines of its members, and its own notes and standing answers |
+| `member` | a member's name or id; a removed one's id |
+| `machine` | a machine's name: a wake's, a report's or recorded words'. No other kind has one |
+| `kind` | one kind, below |
+| `unread` | `true`: only the answers above the PM's marker. With `kind`, only `amoeba_answer` or `pm_answer`; not with `machine` |
+| `before` | the `next` of an earlier result: the lines after it |
+
+A line must match every filter given. A line is one event:
+
+| `kind` | `event` | When | `id` |
+|---|---|---|---|
+| `request` | `request_sent`, `request_ended` | it was sent; it was done, declined, cancelled or expired | the message's id |
+| `note` | `note_sent` | it was sent; a release's notes too | the message's id |
+| `question` | `question_asked`, `question_closed` | Amoeba took it up, and has not answered it; it was closed | `<run_id>@<paused_at>` |
+| `amoeba_answer` | `amoeba_answered` | Amoeba's answer was recorded | its `seq` |
+| `pm_answer` | `pm_answered` | the PM's answer was recorded | its `seq` |
+| `standing` | `standing_given` | it was given; a withdrawn one too | its id |
+| `release` | `release_reported`, `release_versioned` | it was reported or corrected; it was given a version later | its `seq` |
+| `wake` | `wake_started` | it was started | the wake's id |
+| `report` | `session_reported` | the session reported | the report's number |
+| `said` | `user_said` | the user typed or chose it | its number |
+
+Lines of one time are in the order of this table, the highest id first.
+
+| Outcome | When | Exit |
+|---|---|---|
+| `listed` | the list was read, empty or not | 0 |
+| `shown` | the record was found | 0 |
+| `rejected`, `malformed` | a field is not of its form, or is given with one it does not go with | 1 |
+| `rejected`, `unknown_program`, `unknown_member` | no such program; no member of that name or id | 1 |
+| `rejected`, `unknown_machine` | no machine is registered by that name, and no kept report or word names it | 1 |
+| `rejected`, `no_such_record` | never given, or pruned, expired or withdrawn since | 1 |
+
+The result (`-j`) holds:
+
+| Key | Value |
+|---|---|
+| `outcome`, `rejection`, `problems` | as above; `problems` has a line for each reason |
+| `notice` | the quoted-data notice when another agent's text is shown, `said`'s notice when recorded words are, or both |
+| `lines` | at most 50, newest first; empty for `shown` |
+| `next` | what to give as `before` for older lines, `<time>,<event>,<id>`; null only when nothing older is left to look at |
+| `marker`, `unread_count` | with `unread`: the PM's marker, and how many answers are above it, over every page and whatever other filter is given. Otherwise null |
+| `read_through` | the highest unread answer's number, for `mark-read`. Null without `unread`, with another filter, with `before` and with none unread |
+| `record` | for `shown`, below; otherwise null |
+
+A read looks at no more than 5,000 rows of each event, so that its cost does not grow
+with the store. A result can therefore hold few lines, or none, and still have a `next`.
+
+Each line holds:
+
+| Key | Value |
+|---|---|
+| `event`, `kind`, `id`, `at` | above; the times are the hub's |
+| `member`, `to` | `{id, name}` or null: who acted or whom it is about, and a message's recipient or a standing answer's member |
+| `to_program` | the program of a program note or of a standing answer |
+| `programs` | every program of `member` and `to`, and `to_program` |
+| `machine`, `session` | where it was, and the session; null where there is none |
+| `text`, `about` | below; each is cut to 300 characters, with `…` where the rest was |
+| `text_cut` | whether `text` or `about` was cut |
+| `state` | what has become of the record by now; null for a note and for recorded words |
+| `detail` | why, when the state has a reason; cut as a text is |
+
+`text` is a message's subject, a request's result or reason, a question, an answer, a
+ruling, what a release changed, a session's line or the user's words. `about` is what it
+answers or ends: the subject, the question, or the agent's text before the user's words,
+whose end is kept. Only the `text` of `user_said` is the user's own words as typed.
+
+A request, a question, a resume, a wake and a session show the state they have. Besides
+those, `state` is `retracted` or `not_handed_back` for an answer, `active` or
+`withdrawn` for a standing answer, `versioned` or `unversioned` for a release (`detail`
+is the version), and `running` or `overdue` for a wake with no end.
+
+`record` holds `kind`, `id`, `member`, `machine` and `session`, as the line has them, and
+the view of its kind; the others are null:
+
+| Key | Value |
+|---|---|
+| `request`, `note` | as `inbox` gives them, with no `direction` |
+| `answer` | for `amoeba_answer` and `pm_answer`: a record of `decisions` |
+| `standing` | a row of `list standing` |
+| `release` | a report, as `changes` gives it |
+| `said` | a record of `said` |
+| `report` | a report of `session` |
+| `question` | `run_id`, `paused_at`, `slice_label`, `question`, `state`, `waiting_reason`, `waiting_detail`, `closed_reason`, `closed_detail`, `closed_at`, `asked_at`, `request_id` and `answers`, each `<kind>:<id>` |
+| `wake` | `directory`, `started_at`, `deadline_at`, `ended_at`, `outcome`, `exit_code` and `detail` |
+
+The text has a line for each event, then its texts, each after whose words it is
+(`agent`, `Amoeba` or `PM`), then `<kind>:<id>` to give as `RECORD`. A record's text is
+whole. A control character in a text is written out (`\x1b`), so it does nothing to a
+terminal.
 
 ## The wake command
 

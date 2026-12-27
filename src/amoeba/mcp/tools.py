@@ -18,6 +18,7 @@ from typing import Any, Final
 from amoeba.mcp.message_tools import MESSAGE_TOOLS
 from amoeba.mcp.standing_tools import STANDING_TOOLS
 from amoeba.mcp.tool_spec import READ_ADVICE, WRITE_ADVICE, RunMode, ToolSpec
+from amoeba.operations.activity_models import ActivityRequest
 from amoeba.operations.add import AddRequest
 from amoeba.operations.answer import AnswerRequest
 from amoeba.operations.changes_models import ChangesRequest
@@ -259,6 +260,25 @@ TOOLS: Final = (
             "names the machine an entry's commands must run on; null means any joined "
             "one. `machines` says how old each machine's report is and what waits for "
             f"it to call. {QUOTED_DATA_NOTICE} Same result as `amoeba needs-you -j`."
+        ),
+        timeout_advice=READ_ADVICE,
+    ),
+    ToolSpec(
+        name=OperationName.ACTIVITY,
+        request_model=ActivityRequest,
+        takes_directory=False,
+        mode=RunMode.IN_PROCESS,
+        description=(
+            "What happened across every repo and machine, newest first: requests and "
+            "notes and how they ended, questions and their answers, standing answers, "
+            "releases, wakes, what sessions reported and the user's recorded words. "
+            "`program`, `member`, `machine` and `kind` narrow it, and `unread` keeps "
+            "the answers the PM has not marked read. Give a result's `next` as "
+            "`before` for older lines, with the same filters: a result can hold few "
+            "lines or none and still have a `next`. `record`, a line's "
+            "`<kind>:<id>`, gives that record in full, with no other field. "
+            f"{QUOTED_DATA_NOTICE} Only the `text` of a `user_said` line is the "
+            "user's own. Same request and result as `amoeba activity -j`."
         ),
         timeout_advice=READ_ADVICE,
     ),

@@ -22,6 +22,7 @@ from typing import Final
 
 from pydantic import BaseModel, TypeAdapter
 
+from amoeba.operations.activity_models import ActivityResult
 from amoeba.operations.answer import AnswerRecorded
 from amoeba.operations.changes_models import ChangesResult
 from amoeba.operations.decisions import DecisionsResult
@@ -64,6 +65,7 @@ from amoeba.operations.served_runners import (
     gather_said,
     gather_send,
     gather_status,
+    run_activity,
     run_add,
     run_answer,
     run_cancel,
@@ -177,6 +179,7 @@ SERVED: Final[dict[str, ServedOperation]] = {
     OperationName.NEEDS_YOU: ServedOperation(
         run_needs_you, NeedsYouResult, needs_config=True
     ),
+    OperationName.ACTIVITY: ServedOperation(run_activity, ActivityResult),
 }
 
 

@@ -391,6 +391,7 @@ CHECKOUT_DOCUMENT = {
         ("said", {"number": 1}, None, False),
         ("said", {"session": "s1"}, None, False),
         ("session", {"session": "s1"}, None, False),
+        ("activity", {}, None, False),
     ],
 )
 def test_what_each_call_needs_gathered(

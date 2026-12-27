@@ -4,6 +4,7 @@ whether it was a rejection (slice 226, D4). Re-exported by ``wiring``.
 
 from __future__ import annotations
 
+from amoeba.operations.activity_models import ActivityOutcome, ActivityResult
 from amoeba.operations.answer import AnswerOutcome, AnswerResult
 from amoeba.operations.changes_models import ChangesOutcome, ChangesResult
 from amoeba.operations.decisions import DecisionsOutcome, DecisionsResult
@@ -78,6 +79,7 @@ type OperationResult = (
     | SaidResult
     | SessionResult
     | NeedsYouResult
+    | ActivityResult
 )
 
 
@@ -111,6 +113,7 @@ def is_rejected(result: OperationResult) -> bool:
             | SaidResult(outcome=SaidOutcome.REJECTED | SaidOutcome.EXPIRED)
             | SessionResult(outcome=SessionOutcome.REJECTED)
             | NeedsYouResult(outcome=NeedsYouOutcome.REJECTED)
+            | ActivityResult(outcome=ActivityOutcome.REJECTED)
         ):
             return True
         case _:
