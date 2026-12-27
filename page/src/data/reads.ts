@@ -16,10 +16,18 @@ import {
   RefusalCode,
   SESSION_OPERATION,
 } from "./constants";
+import {
+  membersViewSchema,
+  rulesViewSchema,
+  standingViewSchema,
+  type MembersView,
+  type RulesView,
+  type StandingView,
+} from "./known-schemas";
 import { menusOf, type Menus } from "./menus";
 import { needsYouViewSchema, type NeedsYouView } from "./needs-you-schemas";
 import { post, type PostOutcome } from "./post";
-import { machinesViewSchema, programsViewSchema, sessionsViewSchema } from "./schemas";
+import { machinesViewSchema, programsViewSchema, sessionsViewSchema, type ProgramsView } from "./schemas";
 import { sessionViewSchema, type SessionView } from "./session-schemas";
 
 /** Why a read gave no data: the hub refused it, or did not answer. */
@@ -91,8 +99,12 @@ async function read<S extends z.ZodType>(
   throw new ReadError(outcome);
 }
 
-function readList<S extends z.ZodType>(subject: ListSubject, schema: S): Promise<ReadResult<z.output<S>>> {
-  return read(LIST_OPERATION, { subject }, { what: `list of ${subject}`, schema });
+function readList<S extends z.ZodType>(
+  subject: ListSubject,
+  schema: S,
+  more: Record<string, unknown> = {},
+): Promise<ReadResult<z.output<S>>> {
+  return read(LIST_OPERATION, { subject, ...more }, { what: `list of ${subject}`, schema });
 }
 
 /** `list machines`. @throws {ReadError} */
@@ -112,6 +124,26 @@ export async function readMenus(): Promise<ReadResult<Menus>> {
     readMachines(),
   ]);
   return { ...programs, data: menusOf(programs.data, machines.data) };
+}
+
+/** `list programs` with those that have no members. @throws {ReadError} */
+export function readAllPrograms(): Promise<ReadResult<ProgramsView>> {
+  return readList(ListSubject.Programs, programsViewSchema, { all: true });
+}
+
+/** `list members`. @throws {ReadError} */
+export function readMembers(): Promise<ReadResult<MembersView>> {
+  return readList(ListSubject.Members, membersViewSchema);
+}
+
+/** `list standing`: the active standing answers. @throws {ReadError} */
+export function readStanding(): Promise<ReadResult<StandingView>> {
+  return readList(ListSubject.Standing, standingViewSchema);
+}
+
+/** `list rules`: the rules files in each checkout. @throws {ReadError} */
+export function readRules(): Promise<ReadResult<RulesView>> {
+  return readList(ListSubject.Rules, rulesViewSchema);
 }
 
 /** `needs_you`: everything that waits on the PM. @throws {ReadError} */

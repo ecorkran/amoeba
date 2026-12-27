@@ -237,10 +237,12 @@ Sections 3 to 5 commit together at section 5's marker.
 
 Read first: `project-documents/ai-project-guide/project-guides/rules/react.md` and `typescript.md`; context7 for React and TanStack Query. Commands run in `page/`.
 
-- [ ] **10.1 Data and fixtures**: Zod schemas for `MembersView`, `StandingView` and `RulesView` in `page/src/data/` (`ProgramsView` and `MachinesView` are there). `page/fixtures/full.json` gains the replies of `list` for `programs` with `all`, `members`, `standing` and `rules`: a program with no members, a member in two programs with a dependency in one, a row of every `state`, checkouts on two machines, and a machine that is behind. `empty.json` gains the same reads with nothing registered. `tests/test_page_fixtures.py` validates each into its Python model and asserts that `full` has every `RulesState`
-- [ ] **10.2 `page/src/known/group.ts`**: a pure function from the five replies to programs, their members, and under each member its dependencies in that program and its rows of `list rules`, by member id. A member in a program that a later read no longer has, or the reverse, is left out until the next read
-- [ ] **10.3 Tests** (Vitest): a member in two programs is under both, each with only that program's dependencies; a program with no members is kept; replies that do not agree
-  - [ ] Success: checks pass
+- [x] **10.1 Data and fixtures**: Zod schemas for `MembersView`, `StandingView` and `RulesView` in `page/src/data/` (`ProgramsView` and `MachinesView` are there). `page/fixtures/full.json` gains the replies of `list` for `programs` with `all`, `members`, `standing` and `rules`: a program with no members, a member in two programs with a dependency in one, a row of every `state`, checkouts on two machines, and a machine that is behind. `empty.json` gains the same reads with nothing registered. `tests/test_page_fixtures.py` validates each into its Python model and asserts that `full` has every `RulesState`
+  - Every fixture set has the four new keys, because one schema reads them all; `programs` with `all` is `allPrograms`, beside the `programs` of 384's menus. `list rules` is a union by `state`, so each state has only what it can have
+- [x] **10.2 `page/src/known/group.ts`**: a pure function from the five replies to programs, their members, and under each member its dependencies in that program and its rows of `list rules`, by member id. A member in a program that a later read no longer has, or the reverse, is left out until the next read
+  - It takes four of the five replies: the standing answers belong to no member here and need no grouping. The same holds for a member `list rules` has no row of yet
+- [x] **10.3 Tests** (Vitest): a member in two programs is under both, each with only that program's dependencies; a program with no members is kept; replies that do not agree
+  - [x] Success: checks pass
 
 **Commit**: `feat: add the setup reads and their fixtures to the page`
 

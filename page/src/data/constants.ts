@@ -38,8 +38,34 @@ export const ListSubject = {
   Machines: "machines",
   Sessions: "sessions",
   Programs: "programs",
+  Members: "members",
+  Standing: "standing",
+  Rules: "rules",
 } as const;
 export type ListSubject = (typeof ListSubject)[keyof typeof ListSubject];
+
+/** What the page knows of a checkout's rules files (operations/list_rules.py: RulesState). */
+export const RulesState = {
+  NoCheckout: "no_checkout",
+  NoRules: "no_rules",
+  NotReported: "not_reported",
+  Unreadable: "unreadable",
+  Listed: "listed",
+} as const;
+export type RulesState = (typeof RulesState)[keyof typeof RulesState];
+
+/** Which members a standing answer reaches (store/vocabulary.py: StandingReach). */
+export const StandingReach = {
+  All: "all",
+  Program: "program",
+  Member: "member",
+} as const;
+
+/** What a member takes from one it depends on (store/vocabulary.py: ConsumedMode). */
+export const ConsumedMode = {
+  FromSource: "from_source",
+  FromRelease: "from_release",
+} as const;
 
 /** What `session` came to (operations/session_models.py: SessionOutcome). */
 export const SessionOutcome = {

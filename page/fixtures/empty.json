@@ -110,6 +110,42 @@
       }
     }
   },
+  "allPrograms": {
+    "status": 200,
+    "body": {
+      "outcome": "done",
+      "result": {
+        "programs": []
+      }
+    }
+  },
+  "members": {
+    "status": 200,
+    "body": {
+      "outcome": "done",
+      "result": {
+        "members": []
+      }
+    }
+  },
+  "standing": {
+    "status": 200,
+    "body": {
+      "outcome": "done",
+      "result": {
+        "standing": []
+      }
+    }
+  },
+  "rules": {
+    "status": 200,
+    "body": {
+      "outcome": "done",
+      "result": {
+        "rules": []
+      }
+    }
+  },
   "activity": {
     "marker": 0,
     "notice": null,

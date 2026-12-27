@@ -22,7 +22,13 @@ from amoeba.operations.activity_models import (
 )
 from amoeba.operations.answer import AnswerOutcome, AnswerRecorded
 from amoeba.operations.dismiss import DismissOutcome, DismissResult
-from amoeba.operations.list_registry import MachinesView, ProgramsView
+from amoeba.operations.list_registry import (
+    MachinesView,
+    MembersView,
+    ProgramsView,
+    StandingView,
+)
+from amoeba.operations.list_rules import RulesState, RulesView
 from amoeba.operations.list_sessions import (
     BOARD_STATE_ORDER,
     BoardState,
@@ -54,6 +60,10 @@ READS: dict[str, type[BaseModel]] = {
     "sessions": SessionsView,
     "needsYou": NeedsYouResult,
     "programs": ProgramsView,
+    "allPrograms": ProgramsView,
+    "members": MembersView,
+    "standing": StandingView,
+    "rules": RulesView,
     "markRead": MarkReadResult,
 }
 #: The writes' fixture keys and what each one's done body is read into.
@@ -207,6 +217,48 @@ def test_full_is_the_design_sample() -> None:
     assert any(not row.programs for row in sessions.sessions)
     assert {board_state(row.report) for row in sessions.sessions} == set(BoardState)
     assert list(sessions.sessions) == sorted(sessions.sessions, key=board_key)
+
+
+def _full_result[View: BaseModel](key: str, model: type[View]) -> View:
+    fixture = _fixture(FIXTURE_DIRECTORY / "full.json")
+    return model.model_validate(fixture[key]["body"]["result"])
+
+
+def test_full_has_a_checkout_in_every_state_as_its_members_have_them() -> None:
+    members = _full_result("members", MembersView).members
+    rows = _full_result("rules", RulesView).rules
+    assert {row.state for row in rows} == set(RulesState)
+    of_members = [
+        (member.project_id, checkout.machine, checkout.path)
+        for member in members
+        for checkout in member.checkouts
+    ]
+    of_rows = [(row.member_id, row.machine, row.path) for row in rows if row.machine]
+    assert of_rows == of_members
+    assert {member.project_id for member in members if not member.checkouts} == {
+        row.member_id for row in rows if row.state is RulesState.NO_CHECKOUT
+    }
+
+
+def test_full_lists_the_members_as_a_browser_gets_them() -> None:
+    """With nothing of a calling machine, and no wake command (385 D6)."""
+    for member in _full_result("members", MembersView).members:
+        assert (member.path, member.in_context_forge) == (None, False)
+        commands = [checkout.wake_command for checkout in member.checkouts]
+        assert {member.wake_command, *commands} == {None}
+
+
+def test_full_has_a_shared_member_and_a_program_with_none() -> None:
+    programs = _full_result("allPrograms", ProgramsView).programs
+    members = _full_result("members", MembersView).members
+    filled = tuple(program for program in programs if program.members)
+    assert filled == _full_result("programs", ProgramsView).programs
+    assert len(filled) < len(programs)
+    for member in members:
+        inside = [row.program for row in programs if member.project_id in row.members]
+        assert list(member.programs) == inside
+        assert {pair.program for pair in member.depends_on} <= set(inside)
+    assert any(len(member.programs) == 2 for member in members)
 
 
 def test_full_has_a_page_for_each_card_and_for_an_ended_session() -> None:

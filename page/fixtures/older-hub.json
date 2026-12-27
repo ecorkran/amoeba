@@ -242,6 +242,38 @@
       "message": "list is not served to the page"
     }
   },
+  "allPrograms": {
+    "status": 404,
+    "body": {
+      "outcome": "refused",
+      "code": "not_served",
+      "message": "list is not served to the page"
+    }
+  },
+  "members": {
+    "status": 404,
+    "body": {
+      "outcome": "refused",
+      "code": "not_served",
+      "message": "list is not served to the page"
+    }
+  },
+  "standing": {
+    "status": 404,
+    "body": {
+      "outcome": "refused",
+      "code": "not_served",
+      "message": "list is not served to the page"
+    }
+  },
+  "rules": {
+    "status": 404,
+    "body": {
+      "outcome": "refused",
+      "code": "not_served",
+      "message": "list is not served to the page"
+    }
+  },
   "activity": {
     "status": 404,
     "body": {

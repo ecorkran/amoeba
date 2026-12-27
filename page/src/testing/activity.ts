@@ -56,13 +56,6 @@ export function fullActivity(document: unknown, marker?: number): Route {
   return { kind: "reply", status: route.status, body: route.body };
 }
 
-/** The `full` set's reply to a list of this subject. */
-export function fullList(subject: string): Route {
-  const route = callRouteOf(FULL, "/view/call/list", { document: { subject } });
-  if (route === undefined || "drop" in route) throw new Error(`the full set has no list of ${subject}`);
-  return { kind: "reply", status: route.status, body: route.body };
-}
-
 /** An `activity` that gives this for the list, and nothing for the unread answers. */
 export function onlyList(list: Record<string, unknown>): (document: Record<string, unknown>) => Route {
   return (document) =>
