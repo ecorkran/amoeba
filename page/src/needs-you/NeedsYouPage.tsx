@@ -6,6 +6,8 @@ import type { NeedsYouEntry, NeedsYouView } from "../data/needs-you-schemas";
 import type { ReadResult } from "../data/reads";
 import { Card } from "../look/Card";
 import { Section } from "../look/Section";
+import { useResendPlaces } from "../message/message-drafts";
+import { SendAgain } from "../message/SendAgain";
 import { BackToBoard } from "../panels/BackToBoard";
 import { Commands } from "./Commands";
 import { EntryHead } from "./EntryHead";
@@ -20,8 +22,12 @@ interface NeedsYouPageProps {
   board: BoardAddress;
 }
 
-/** An entry's commands; a question's, which its form stands for, are closed at first. */
-function EntryCommands({ entry }: { entry: NeedsYouEntry }): React.JSX.Element {
+/**
+ * An entry's commands; a question's, which its form stands for, are closed at first. An
+ * undelivered message's only opens this page, so it is not shown here.
+ */
+function EntryCommands({ entry }: { entry: NeedsYouEntry }): React.JSX.Element | null {
+  if (entry.kind === NeedsYouKind.UndeliveredMessage) return null;
   const commands = <Commands commands={entry.commands} runOn={entry.run_on} />;
   if (entry.kind !== NeedsYouKind.Question) return commands;
   return (
@@ -32,21 +38,29 @@ function EntryCommands({ entry }: { entry: NeedsYouEntry }): React.JSX.Element {
   );
 }
 
+function RowHead({ row, hubNow }: { row: Row; hubNow: Date }): React.JSX.Element {
+  if (row.entry !== null) return <EntryHead entry={row.entry} hubNow={hubNow} />;
+  if (row.asked !== null) return <KeptHead question={row.asked} />;
+  return <p className="text-muted m-0 text-sm wrap-anywhere">Your message to {row.resend.member}</p>;
+}
+
 function RowCard({ row, hubNow }: { row: Row; hubNow: Date }): React.JSX.Element {
-  const { entry, asked } = row;
+  const { entry, asked, resend } = row;
+  const message = entry?.kind === NeedsYouKind.UndeliveredMessage ? entry.message : null;
   // The form keeps its place among the card's children, so it is the same one, with its
   // focus, when the entry above it goes.
   return (
     <Card className="flex flex-col gap-3">
-      {entry === null ? <KeptHead question={asked} /> : <EntryHead entry={entry} hubNow={hubNow} />}
+      <RowHead row={row} hubNow={hubNow} />
       {asked === null ? null : <AnswerForm question={asked} waits={entry !== null} />}
+      {resend === null ? null : <SendAgain place={resend} message={message} />}
       {entry === null ? null : <EntryCommands entry={entry} />}
     </Card>
   );
 }
 
 function Entries({ entries, hubNow }: { entries: readonly NeedsYouEntry[]; hubNow: Date }): React.JSX.Element {
-  const rows = rowsOf(entries, useKeptDrafts());
+  const rows = rowsOf(entries, useKeptDrafts(), useResendPlaces());
   return (
     <>
       {entries.length === 0 ? <p className="m-0">Nothing needs you.</p> : null}

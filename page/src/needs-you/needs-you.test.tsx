@@ -1,3 +1,4 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test } from "vitest";
 
@@ -6,6 +7,8 @@ import { DraftsProvider } from "../answer/drafts";
 import { CALL_PATH_PREFIX, READ_INTERVAL_MS } from "../data/constants";
 import { needsYouViewSchema } from "../data/needs-you-schemas";
 import { replyEnvelopeSchema } from "../data/schemas";
+import { createQueryClient } from "../data/use-reads";
+import { MessageDraftsProvider } from "../message/message-drafts";
 import { done, refused } from "../testing/fake-hub";
 import { elapse, follow, open, resetPage, settle, signedInHub, startClock } from "../testing/open-page";
 import { countOf } from "../testing/page-hub";
@@ -22,9 +25,13 @@ afterEach(resetPage);
 function show(body: unknown): void {
   const read = { data: needsYouViewSchema.parse(body), hubTime: new Date("2026-12-21T12:00:00Z"), receivedAt: 0 };
   render(
-    <DraftsProvider>
-      <NeedsYouPage read={read} failed={false} board={{ kind: "board", layout: "program" }} />
-    </DraftsProvider>,
+    <QueryClientProvider client={createQueryClient()}>
+      <DraftsProvider>
+        <MessageDraftsProvider>
+          <NeedsYouPage read={read} failed={false} board={{ kind: "board", layout: "program" }} />
+        </MessageDraftsProvider>
+      </DraftsProvider>
+    </QueryClientProvider>,
   );
 }
 
@@ -55,7 +62,8 @@ function machine(name: string): HTMLElement {
 test("each kind is shown, in the hub's order", () => {
   showFull();
   const questions = ["question", "question", "question"];
-  const kinds = [...questions, "session waiting", "your message", "answer refused", "paused run", "paused run"];
+  const messages = ["your message was not answered", "your message was not answered"];
+  const kinds = [...questions, "session waiting", ...messages, "answer refused", "paused run", "paused run"];
   expect(entries()).toHaveLength(kinds.length);
   entries().forEach((entry, place) => {
     expect(entry).toHaveTextContent(new RegExp(`^${kinds[place] ?? ""}`));
@@ -80,14 +88,20 @@ test("a waiting session names the window to answer in, links to its page, and ha
   expect(session?.querySelector("code")).toBeNull();
 });
 
-test("an undelivered message has the user's words", () => {
+test("an undelivered message says what is known of it, has its texts, and no command", () => {
   showFull();
-  expect(entries()[4]).toHaveTextContent(/amoeba.*on desktop.*Use the second name\. The first one is taken\./);
+  const [first, second] = entries().slice(4);
+  expect(first).toHaveTextContent(/trading.*on desktop.*You wrote:Quote both sides/);
+  expect(second).toHaveTextContent(/amoeba.*This session ended before it answered\. It may have read this\.said 396/);
+  expect(second).toHaveTextContent(
+    "amoeba asked:Which name should the flag have?You wrote:Use the second name. The first one is taken.",
+  );
+  expect(second?.querySelector("code")).toBeNull();
 });
 
 test("a refused resume has the answer, why it was refused, and its command with the machine to run it on", () => {
   showFull();
-  const refusedResume = entries()[5];
+  const refusedResume = entries()[6];
   expect(refusedResume).toHaveTextContent("your answer: Yes, up to two ticks.");
   expect(refusedResume).toHaveTextContent("refused: sq run --resume exited 1");
   expect(refusedResume).toHaveTextContent(
@@ -97,7 +111,7 @@ test("a refused resume has the answer, why it was refused, and its command with 
 
 test("a paused run has why it stopped and its resume command; one with no member says what is wrong", () => {
   showFull();
-  const [blocked, lost] = entries().slice(6);
+  const [blocked, lost] = entries().slice(7);
   expect(blocked).toHaveTextContent("BLOCKED: publishing the package needs a credential");
   expect(blocked).toHaveTextContent("stopped at: awaits_human");
   expect(blocked).toHaveTextContent(/Run on laptop:cd .* && sq run --resume run-20261221-p6-377/);

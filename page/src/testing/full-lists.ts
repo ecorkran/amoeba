@@ -1,14 +1,22 @@
 import { callRouteOf, loadFixture } from "../../dev/fixture-server.ts";
+import { CALL_PATH_PREFIX, LIST_OPERATION } from "../data/constants";
 import { replyEnvelopeSchema } from "../data/schemas";
 import type { Route } from "./fake-hub";
 
 const FULL = loadFixture("full");
 
+/** The `full` set's reply to this operation, asked with this document. */
+export function fullReply(operation: string, document: Record<string, unknown> = {}): Route {
+  const route = callRouteOf(FULL, CALL_PATH_PREFIX + operation, { document });
+  if (route === undefined || "drop" in route) {
+    throw new Error(`the full set has no ${operation} for ${JSON.stringify(document)}`);
+  }
+  return { kind: "reply", status: route.status, body: route.body };
+}
+
 /** The `full` set's reply to a list of this subject, with any other keys of its document. */
 export function fullList(subject: string, more: Record<string, unknown> = {}): Route {
-  const route = callRouteOf(FULL, "/view/call/list", { document: { subject, ...more } });
-  if (route === undefined || "drop" in route) throw new Error(`the full set has no list of ${subject}`);
-  return { kind: "reply", status: route.status, body: route.body };
+  return fullReply(LIST_OPERATION, { subject, ...more });
 }
 
 /** The result inside that reply, still unread. */

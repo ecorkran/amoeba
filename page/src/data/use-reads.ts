@@ -36,6 +36,17 @@ export interface Reads extends ActivityReads, KnownReads {
   needsYou: PageRead<NeedsYouView>;
 }
 
+/** The running sessions, read while `enabled`: for the board, and to pick one to send to. */
+export function useSessionsRead(enabled: boolean): PageRead<SessionsView> {
+  return pageRead(
+    useQuery<ReadResult<SessionsView>, ReadError>({
+      queryKey: SESSIONS_KEY,
+      queryFn: readSessions,
+      ...polling(enabled),
+    }),
+  );
+}
+
 /**
  * Read what is on screen: what the page's address, `shown`, names. `enabled` is false while
  * signing in and after the hub says the browser is signed out.
@@ -49,11 +60,7 @@ export function useReads(enabled: boolean, shown: Address): Reads {
     // The setup has the same section of machines.
     ...polling(enabled && (onBoard || shown.kind === "known")),
   });
-  const sessions = useQuery<ReadResult<SessionsView>, ReadError>({
-    queryKey: SESSIONS_KEY,
-    queryFn: readSessions,
-    ...polling(enabled && onBoard),
-  });
+  const sessions = useSessionsRead(enabled && onBoard);
   const session = useQuery<ReadResult<SessionView>, ReadError>({
     queryKey: [...SESSION_KEY, sessionId],
     queryFn: sessionId === null ? skipToken : () => readSession(sessionId),
@@ -68,7 +75,7 @@ export function useReads(enabled: boolean, shown: Address): Reads {
   const known = useKnownReads(enabled, shown);
   return {
     machines: pageRead(machines),
-    sessions: pageRead(sessions),
+    sessions,
     session: pageRead(session),
     needsYou: pageRead(needsYou),
     ...happened,

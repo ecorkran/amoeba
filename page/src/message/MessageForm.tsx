@@ -80,6 +80,7 @@ export function MessageForm({ place, label, asks, held, children }: MessageFormP
   const { text, key, sending, outcome } = draft;
   const session = place.purpose === Purpose.Write ? place.id : draft.picked;
   const question = place.purpose === Purpose.Write ? shownQuestion(draft, asks) : null;
+  const resending = place.purpose === Purpose.Resend;
   const left = charactersLeft(text);
   const canSend = held === null && session !== null && !sending && text.trim() !== "" && left >= 0;
   const send = (): void => {
@@ -99,6 +100,20 @@ export function MessageForm({ place, label, asks, held, children }: MessageFormP
     event.preventDefault();
     send();
   };
+  if (resending && outcome?.kind === "sent") {
+    return (
+      <div className="flex flex-col items-start gap-2">
+        <Outcome outcome={outcome} />
+        <Button
+          onClick={() => {
+            close(place);
+          }}
+        >
+          Close
+        </Button>
+      </div>
+    );
+  }
   return (
     <form aria-label={`${label}: ${place.member}`} onSubmit={submit} className="flex flex-col items-stretch gap-2">
       {question === null ? null : (
@@ -136,13 +151,13 @@ export function MessageForm({ place, label, asks, held, children }: MessageFormP
         <Button type="submit" disabled={!canSend} className="border-accent bg-accent-soft font-semibold">
           Send
         </Button>
-        {held === null || sending ? null : (
+        {(held === null && !resending) || sending ? null : (
           <Button
             onClick={() => {
               close(place);
             }}
           >
-            Discard the text
+            {held === null ? "Do not send it" : "Discard the text"}
           </Button>
         )}
         <Left left={left} />

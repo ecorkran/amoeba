@@ -365,9 +365,11 @@ For sections 12 to 14, read first: `project-documents/ai-project-guide/project-g
 
 ## 14. The page: "Needs you" and Activity (UI Specifications, D6, D7; effort 2)
 
-- [ ] **14.1 "Needs you" and Activity**: `full.json` gains an undelivered entry with and one without another live session of its member. The entry with D4's sentence, "Send it again" and "Drop it", as D6 gives them; the form opens with the old text. Activity shows the two events and the record
-- [ ] **14.2 Tests of them** (Vitest): an open message is not an entry; sending again carries `replaces` and no question; `not_undelivered` and `no_such_session` show; no other session: only Drop; the filter by kind `message`
-  - [ ] Success: checks pass
+- [x] **14.1 "Needs you" and Activity**: `full.json` gains an undelivered entry with and one without another live session of its member. The entry with D4's sentence, "Send it again" and "Drop it", as D6 gives them; the form opens with the old text. Activity shows the two events and the record
+  - Decided: the sessions are offered as a list to pick from, with none picked for him. After Send the entry's row keeps "Sent, as said n" until he closes it, and text whose entry goes while he types stays until he discards it, as 383's answers do.
+  - Decided: the entry does not show its command on the page, since `amoeba view` only opens this page.
+- [x] **14.2 Tests of them** (Vitest): an open message is not an entry; sending again carries `replaces` and no question; `not_undelivered` and `no_such_session` show; no other session: only Drop; the filter by kind `message`
+  - [x] Success: checks pass
 
 **Commit**: `feat: send an undelivered message again from the page`
 

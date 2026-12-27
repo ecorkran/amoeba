@@ -269,6 +269,19 @@ export function messageBody(overrides: Record<string, unknown> = {}): Record<str
   };
 }
 
+/** The message of `messageBody`, undelivered since a minute ago, as an entry of `needs_you`. */
+export function undeliveredEntryBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  const since = "2026-12-21T11:59:00+00:00";
+  return questionEntryBody({
+    kind: "undelivered_message",
+    since,
+    text: null,
+    commands: ["amoeba view"],
+    run: null,
+    message: messageBody({ session_id: "session-gone", state: "undelivered", state_changed_at: since, ...overrides }),
+  });
+}
+
 /** `write_to_session`: sent, as this message. */
 export function sentBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return { outcome: "sent", rejection: null, problems: [], message: messageBody(overrides) };

@@ -7,7 +7,7 @@ import { everything, HREF, listReads, openActivity } from "../testing/open-activ
 import { fullList } from "../testing/full-lists";
 import { elapse, follow, resetPage, settle, startClock } from "../testing/open-page";
 import { documentsOf, type PageHub } from "../testing/page-hub";
-import { KIND_NAMES } from "./events";
+import { EVENTS, KIND_NAMES } from "./events";
 
 const LISTS = { programs: fullList("programs"), machines: fullList("machines") };
 const REMOVED = "member-gone";
@@ -68,6 +68,15 @@ test("a menu sets its filter in the address, keeps the others, and Any takes it 
   await choose("Kind", "Any");
   expect(window.location.hash).toBe("#/activity?member=member-squadron");
   expect(listReads(hub).at(-1)).toEqual({ member: "member-squadron" });
+});
+
+test("the kind of a message to a session leaves those sent and those ended", async () => {
+  await openFull();
+  await choose("Kind", KIND_NAMES.message);
+  expect(window.location.hash).toBe("#/activity?kind=message");
+  const lines = within(everything()).getAllByRole("listitem").map((line) => line.textContent);
+  const words = lines.map((line) => /message (?:sent|ended)/.exec(line)?.[0]);
+  expect(new Set(words)).toEqual(new Set([EVENTS.message_sent.words, EVENTS.message_ended.words]));
 });
 
 test("the address sets the menus, and going back takes the filter out again", async () => {

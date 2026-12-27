@@ -14,7 +14,8 @@ interface Cancelling {
   cancel: () => void;
 }
 
-export function useCancel(id: string): Cancelling {
+/** `onCancelled` runs once the hub has cancelled it. */
+export function useCancel(id: string, onCancelled?: () => void): Cancelling {
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<WriteFailure | null>(null);
   const [cancelled, setCancelled] = useState<UserMessage | null>(null);
@@ -22,8 +23,10 @@ export function useCancel(id: string): Cancelling {
     setSending(true);
     setFailure(null);
     void sendCancel(id).then((came) => {
-      if (came.kind === "cancelled") setCancelled(came.message);
-      else setFailure(came);
+      if (came.kind === "cancelled") {
+        setCancelled(came.message);
+        onCancelled?.();
+      } else setFailure(came);
       setSending(false);
     });
   };

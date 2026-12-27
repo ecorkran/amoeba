@@ -11,14 +11,25 @@ export const Purpose = {
 } as const;
 export type Purpose = (typeof Purpose)[keyof typeof Purpose];
 
-/** What tells one draft from another, with the name of whom it is for. */
-export interface DraftPlace {
-  purpose: Purpose;
-  /** The session's id, or the undelivered message's. */
+interface WritePlace {
+  purpose: typeof Purpose.Write;
+  /** The session's id. */
   id: string;
   /** The member, named for when no read holds it. */
   member: string;
 }
+
+export interface ResendPlace {
+  purpose: typeof Purpose.Resend;
+  /** The undelivered message's id. */
+  id: string;
+  member: string;
+  /** Since when the message waits, which places its row when no read holds it. */
+  since: Date | null;
+}
+
+/** What tells one draft from another, with the name of whom it is for. */
+export type DraftPlace = WritePlace | ResendPlace;
 
 /** What the user has typed in one box, and what came of sending it. */
 export interface MessageDraft {
@@ -30,18 +41,20 @@ export interface MessageDraft {
   cleared: string | null;
   /** The session that a message is sent again to; null until one is picked. */
   picked: string | null;
-  /** Of this text: a second press of Send carries the same one. */
+  /** Of this text to this session: a second press of Send carries the same one. */
   key: string;
   sending: boolean;
   outcome: { kind: "sent"; message: UserMessage } | WriteFailure | null;
 }
 
-type DraftChanges = Partial<Omit<MessageDraft, "place" | "key">>;
+type DraftChanges = Partial<Omit<MessageDraft, "place" | "key" | "picked">>;
 
 interface MessageDrafts {
   drafts: ReadonlyMap<string, MessageDraft>;
   /** Take what is typed. `asks` is the session's line now, kept when the user begins to type. */
   type: (place: DraftPlace, text: string, asks: string | null) => void;
+  /** Take the session a message is sent again to: to another one it is another message. */
+  pick: (place: ResendPlace, session: string) => void;
   change: (place: DraftPlace, changes: DraftChanges) => void;
   /** Forget the text and what came of it. */
   close: (place: DraftPlace) => void;
@@ -71,6 +84,11 @@ export function isKept({ text, sending, outcome }: MessageDraft): boolean {
   return text !== "" || sending || (outcome !== null && outcome.kind !== "sent");
 }
 
+/** The undelivered messages whose form is open, or that were sent again and not closed. */
+export function useResendPlaces(): readonly ResendPlace[] {
+  return [...useMessageDrafts().drafts.values()].flatMap(({ place }) => (place.purpose === Purpose.Resend ? [place] : []));
+}
+
 const DraftsContext = createContext<MessageDrafts | null>(null);
 
 /** Holds every message that is not sent, in memory, above what the address shows, as 383's answers. */
@@ -95,6 +113,13 @@ export function MessageDraftsProvider({ children }: { children: ReactNode }): Re
     },
     [update],
   );
+  const pick = useCallback(
+    (place: ResendPlace, session: string) => {
+      const key = newKey();
+      update(place, () => ({ picked: session, key }));
+    },
+    [update],
+  );
   const change = useCallback(
     (place: DraftPlace, changes: DraftChanges) => {
       update(place, () => changes);
@@ -104,7 +129,7 @@ export function MessageDraftsProvider({ children }: { children: ReactNode }): Re
   const close = useCallback(({ id }: DraftPlace) => {
     setDrafts((all) => new Map([...all].filter(([key]) => key !== id)));
   }, []);
-  const value = useMemo(() => ({ drafts, type, change, close }), [drafts, type, change, close]);
+  const value = useMemo(() => ({ drafts, type, pick, change, close }), [drafts, type, pick, change, close]);
   return <DraftsContext value={value}>{children}</DraftsContext>;
 }
 
