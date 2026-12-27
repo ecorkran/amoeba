@@ -16,6 +16,11 @@ export interface PageHub {
   session: Route;
   needsYou: Route;
   programs: Route;
+  /** How Amoeba is set up: `list programs` with `all`, and the other three lists. */
+  allPrograms: Route;
+  members: Route;
+  standing: Route;
+  rules: Route;
   /** What happened, by the document asked for. */
   activity: (document: Record<string, unknown>) => Route;
   /** What the writes get. */
@@ -36,6 +41,10 @@ export function stubPageHub(initial: Partial<Omit<PageHub, "requests">> = {}): P
     session: done(sessionViewBody()),
     needsYou: done(needsYouBody()),
     programs: done({ programs: [] }),
+    allPrograms: done({ programs: [] }),
+    members: done({ members: [] }),
+    standing: done({ standing: [] }),
+    rules: done({ rules: [] }),
     activity: () => done(listedBody()),
     answer: done(answerRecordedBody()),
     dismiss: done(dismissResultBody()),
@@ -50,7 +59,7 @@ export function stubPageHub(initial: Partial<Omit<PageHub, "requests">> = {}): P
     },
     [CALL_PATH_PREFIX + "list"]: (body) =>
       hub.signedIn
-        ? bySubject({ machines: hub.machines, sessions: hub.sessions, programs: hub.programs })(body)
+        ? bySubject(hub)(body)
         : SIGNED_OUT,
     [CALL_PATH_PREFIX + "session"]: () => (hub.signedIn ? hub.session : SIGNED_OUT),
     [CALL_PATH_PREFIX + "needs_you"]: () => (hub.signedIn ? hub.needsYou : SIGNED_OUT),

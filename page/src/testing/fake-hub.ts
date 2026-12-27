@@ -30,11 +30,15 @@ export function refused(code: string, message: string, status = 403): Route {
 
 type Routes = Record<string, Route | ((body: unknown) => Route)>;
 
+/** What each `list` gets; `allPrograms` is `programs` asked with `all`. */
+export type ListAnswers = Record<"machines" | "sessions", Route> &
+  Partial<Record<"programs" | "allPrograms" | "members" | "standing" | "rules", Route>>;
+
 /** A route for `list`, which answers by the subject in the request's document. */
-export function bySubject(answers: { machines: Route; sessions: Route; programs?: Route }): (body: unknown) => Route {
+export function bySubject(answers: ListAnswers): (body: unknown) => Route {
   return (body) => {
-    const { subject } = (body as { document: { subject: keyof typeof answers } }).document; // the page's own request shape
-    const route = answers[subject];
+    const { subject, all } = (body as { document: { subject: keyof ListAnswers; all?: true } }).document; // the page's own request shape
+    const route = answers[subject === "programs" && all === true ? "allPrograms" : subject];
     if (route === undefined) throw new Error(`no stubbed list of ${subject}`);
     return route;
   };

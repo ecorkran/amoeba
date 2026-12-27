@@ -248,15 +248,15 @@ Read first: `project-documents/ai-project-guide/project-guides/rules/react.md` a
 
 ## 11. The page: the part (UI Specifications; effort 3)
 
-- [ ] **11.1 `page/src/known/`**: `#/known` in `ADDRESSES` and a header link "What Amoeba knows"
-  - [ ] As the design's sketch: each program with its concept; each member with its dependencies and checkouts; each checkout with its machine, path, branch, short commit, the report's age and its files, folded with their number on the closed line; the standing answers whole; the board's Machines section, used again, not copied
-  - [ ] Every state but `listed` is a word beside a sign, and so is `behind`. A reason is never folded away. The words beside `no_checkout`, `not_reported`, `unreadable` and an empty registry are the design's
-  - [ ] It says that the files are the committed ones on the branch named. It asks for the five reads every five seconds while it is on screen, as the other parts do, and stacks at a phone's width
-- [ ] **11.2 Tests** (Vitest, `fetch` stubbed, fake timers)
-  - [ ] Each `state` and `behind` from the fixture by its word (Success Criterion); a reason shows while the files are folded; nothing registered names `amoeba add`
-  - [ ] No read of this part while another is on screen. One of the five refused: the part shows the hub's error as the other parts do
-  - [ ] A path, a reason and a standing answer holding markup: shown as text (Test Case). No wake command or wake word is on the part
-  - [ ] Success: checks pass
+- [x] **11.1 `page/src/known/`**: `#/known` in `ADDRESSES` and a header link "What Amoeba knows"
+  - [x] As the design's sketch: each program with its concept; each member with its dependencies and checkouts; each checkout with its machine, path, branch, short commit, the report's age and its files, folded with their number on the closed line; the standing answers whole; the board's Machines section, used again, not copied
+  - [x] Every state but `listed` is a word beside a sign, and so is `behind`. A reason is never folded away. The words beside `no_checkout`, `not_reported`, `unreadable` and an empty registry are the design's
+  - [x] It says that the files are the committed ones on the branch named. It asks for the five reads every five seconds while it is on screen, as the other parts do, and stacks at a phone's width
+- [x] **11.2 Tests** (Vitest, `fetch` stubbed, fake timers)
+  - [x] Each `state` and `behind` from the fixture by its word (Success Criterion); a reason shows while the files are folded; nothing registered names `amoeba add`
+  - [x] No read of this part while another is on screen. One of the five refused: the part shows the hub's error as the other parts do
+  - [x] A path, a reason and a standing answer holding markup: shown as text (Test Case). No wake command or wake word is on the part
+  - [x] Success: checks pass
 
 **Commit**: `feat: show what Amoeba knows on the page`
 

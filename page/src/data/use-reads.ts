@@ -8,6 +8,7 @@ import { readMachines, readNeedsYou, readSession, readSessions, type ReadError, 
 import type { MachinesView, SessionsView } from "./schemas";
 import type { SessionView } from "./session-schemas";
 import { useActivityReads, type ActivityReads } from "./use-activity-reads";
+import { useKnownReads, type KnownReads } from "./use-known-reads";
 
 /**
  * One client for the page. A failed read is not retried: the next poll is the retry, and
@@ -25,10 +26,10 @@ const SESSION_KEY = ["view", "session"] as const;
 const NEEDS_YOU_KEY = ["view", "needs_you"] as const;
 
 /**
- * What the page works from: the board's two lists, the open session, what needs the PM, and
- * what happened. Each has a result only once its part of the page was shown.
+ * What the page works from: the board's two lists, the open session, what needs the PM,
+ * what happened, and how Amoeba is set up. Each has a result only once its part of the page was shown.
  */
-export interface Reads extends ActivityReads {
+export interface Reads extends ActivityReads, KnownReads {
   machines: PageRead<MachinesView>;
   sessions: PageRead<SessionsView>;
   session: PageRead<SessionView>;
@@ -41,16 +42,17 @@ export interface Reads extends ActivityReads {
  */
 export function useReads(enabled: boolean, shown: Address): Reads {
   const sessionId = shown.kind === "session" ? shown.sessionId : null;
-  const lists = polling(enabled && shown.kind === "board");
+  const onBoard = shown.kind === "board";
   const machines = useQuery<ReadResult<MachinesView>, ReadError>({
     queryKey: MACHINES_KEY,
     queryFn: readMachines,
-    ...lists,
+    // The setup has the same section of machines.
+    ...polling(enabled && (onBoard || shown.kind === "known")),
   });
   const sessions = useQuery<ReadResult<SessionsView>, ReadError>({
     queryKey: SESSIONS_KEY,
     queryFn: readSessions,
-    ...lists,
+    ...polling(enabled && onBoard),
   });
   const session = useQuery<ReadResult<SessionView>, ReadError>({
     queryKey: [...SESSION_KEY, sessionId],
@@ -63,11 +65,13 @@ export function useReads(enabled: boolean, shown: Address): Reads {
     ...polling(enabled && shown.kind === "needs_you"),
   });
   const happened = useActivityReads(enabled, shown);
+  const known = useKnownReads(enabled, shown);
   return {
     machines: pageRead(machines),
     sessions: pageRead(sessions),
     session: pageRead(session),
     needsYou: pageRead(needsYou),
     ...happened,
+    ...known,
   };
 }
