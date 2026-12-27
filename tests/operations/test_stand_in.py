@@ -324,6 +324,12 @@ def test_the_judge_is_told_a_pipeline_the_user_started_runs_to_its_end() -> None
     assert "The answer is to keep it going." in instructions()
 
 
+def test_the_judge_is_told_a_standing_answer_can_start_what_it_covers() -> None:
+    assert "A standing answer is their own words" in instructions()
+    assert "It covers those cases and nothing near them" in instructions()
+    assert "that question goes to them: never answer it" in instructions()
+
+
 def test_the_judge_is_told_a_short_reply_covers_only_what_it_answered() -> None:
     assert "and nothing after it" in instructions()
     assert 'Never read one as a request for "the whole feature"' in instructions()
