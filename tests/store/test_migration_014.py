@@ -184,7 +184,7 @@ def test_remove_machine_deletes_its_stored_runs_and_no_other(store: Store) -> No
     store.act_as(dataclasses.replace(act_as_local(store), machine_id=beta))
     with store.write() as transaction:
         put_machine_runs(transaction, "{}", LATER)
-        assert remove_machine(transaction, "beta") is True
+        assert remove_machine(transaction, "beta", LATER) is True
         assert get_machine_runs(transaction, beta) is None
         assert get_machine_runs(transaction, local) is not None
         delete_machine_runs(transaction, local)

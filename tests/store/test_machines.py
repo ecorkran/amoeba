@@ -24,6 +24,7 @@ from amoeba.store.models import Session
 from amoeba.store.sessions import upsert_session
 from amoeba.store.store import Store
 from amoeba.wire.times import DOOR_VERSION
+from store.user_message_support import write_message
 
 NOW = datetime(2026, 11, 21, 10, 0, tzinfo=UTC)
 LATER = NOW + timedelta(minutes=5)
@@ -148,15 +149,26 @@ def test_remove_deletes_its_sessions_and_results_and_no_one_elses(
                     ),
                 )
                 keep(tx, machine.machine_id, "call-1", "standing", "h", "{}", NOW)
+                write_message(tx, name, session_id=f"s-{name}", member_id="m1", now=NOW)
 
         with store.write() as tx:
-            assert remove_machine(tx, "alpha") is True
+            assert remove_machine(tx, "alpha", LATER) is True
 
         with store.read() as tx:
             sessions = [r[0] for r in tx.execute("SELECT session_id FROM sessions")]
             kept = tx.execute("SELECT COUNT(*) FROM call_results").fetchone()[0]
             names = [r.name for r in list_machines(tx)]
+            messages = tx.execute(
+                "SELECT to_session, state, state_changed_at FROM messages "
+                "ORDER BY message_id"
+            ).fetchall()
+            deliveries = tx.execute("SELECT COUNT(*) FROM deliveries").fetchone()[0]
 
+    assert messages == [
+        ("s-alpha", "undelivered", LATER.isoformat()),
+        ("s-beta", "open", NOW.isoformat()),
+    ]
+    assert deliveries == 0
     assert sessions == ["s-beta"]
     assert kept == 1
     assert names == ["beta", "local"]
@@ -164,4 +176,4 @@ def test_remove_deletes_its_sessions_and_results_and_no_one_elses(
 
 def test_removing_an_unknown_machine_returns_false(store: Store) -> None:
     with store.write() as tx:
-        assert remove_machine(tx, "nobody") is False
+        assert remove_machine(tx, "nobody", NOW) is False

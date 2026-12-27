@@ -180,11 +180,11 @@ Code facts checked on 20261221 against `main` and the 380 to 385 task files. Sou
 
 **Commit**: `feat: close a user message when its session ends`
 
-- [ ] **5.6 `hub rm`** (`store/machines.py`): `remove_machine` takes `now` and runs `close_undelivered` after the machine's sessions are deleted
-- [ ] **5.7 Tests of `hub rm`** (`tests/store/test_machines.py`, `tests/hub/test_rm_machine_work.py`): the message to a session there is undelivered and no delivery is written; one to a session of another machine stays open (Test Case, first half)
-- [ ] **5.8 `cancel_member_requests`** (`store/message_transitions.py`): open and undelivered messages to the member become `cancelled`, `member_removed`, with no delivery
-- [ ] **5.9 Test of it** (`tests/operations/test_set_up_remove.py`): a removed member with one of each: both cancelled with that reason, an answered one unchanged (Test Case)
-  - [ ] Success: checks pass
+- [x] **5.6 `hub rm`** (`store/machines.py`): `remove_machine` takes `now` and runs `close_undelivered` after the machine's sessions are deleted
+- [x] **5.7 Tests of `hub rm`** (`tests/store/test_machines.py`, `tests/hub/test_rm_machine_work.py`): the message to a session there is undelivered and no delivery is written; one to a session of another machine stays open (Test Case, first half)
+- [x] **5.8 `cancel_member_requests`** (`store/message_transitions.py`): open and undelivered messages to the member become `cancelled`, `member_removed`, with no delivery
+- [x] **5.9 Test of it** (`tests/operations/test_set_up_remove.py`): a removed member with one of each: both cancelled with that reason, an answered one unchanged (Test Case)
+  - [x] Success: checks pass
 
 **Commit**: `feat: end user messages when a machine or member is removed`
 

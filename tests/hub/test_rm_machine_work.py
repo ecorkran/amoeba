@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Generator
 from contextlib import contextmanager
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +20,7 @@ from process_containment import contained_popen
 from store.decision_support import CORE, FIRST, SECOND, THIRD, automatic_answer
 from store.question_support import claimed_question, insert_held_row, waiting_question
 from store.seed import mark_wake_wanted
+from store.user_message_support import write_message
 
 from amoeba.client.errors import HubRefusedError
 from amoeba.hub.admin import rm_machine
@@ -192,3 +194,32 @@ def test_removing_a_machine_deletes_its_sessions_and_reports_only(
         "SELECT name FROM machines JOIN machine_rules USING (machine_id)",
     ):
         assert rig.rows(query) == [("beta",)]
+
+
+def test_a_message_to_a_session_of_the_removed_machine_is_undelivered(
+    rig: HubRig,
+) -> None:
+    for name, token in (("alpha", ALPHA_TOKEN), ("beta", BETA_TOKEN)):
+        with _acting(rig, token) as store, store.write() as transaction:
+            upsert_session(transaction, _session(f"on-{name}"))
+            write_message(
+                transaction,
+                name,
+                session_id=f"on-{name}",
+                member_id=CORE,
+                machine=name,
+                now=NOW,
+            )
+    later = NOW + timedelta(minutes=1)
+    before = rig.rows("SELECT COUNT(*) FROM deliveries")
+
+    rm_machine(rig.layout, "alpha", later)
+
+    assert rig.rows(
+        "SELECT to_machine, state, state_changed_at FROM messages "
+        "WHERE kind = 'user' ORDER BY to_machine"
+    ) == [
+        ("alpha", "undelivered", later.isoformat()),
+        ("beta", "open", NOW.isoformat()),
+    ]
+    assert rig.rows("SELECT COUNT(*) FROM deliveries") == before
