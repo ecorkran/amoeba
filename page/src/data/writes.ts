@@ -51,7 +51,7 @@ interface Reply<T> {
 }
 
 /** Post one write, once, and read its reply with `schema`; or what else came of it. */
-async function write<S extends z.ZodType>(
+export async function write<S extends z.ZodType>(
   operation: string,
   document: Record<string, unknown>,
   schema: S,

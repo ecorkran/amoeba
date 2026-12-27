@@ -104,6 +104,40 @@
       }
     }
   },
+  "writeToSession": {
+    "byId": {},
+    "other": {
+      "status": 200,
+      "body": {
+        "outcome": "done",
+        "result": {
+          "outcome": "rejected",
+          "rejection": "no_such_session",
+          "problems": [
+            "no running session has that id: it has ended"
+          ],
+          "message": null
+        }
+      }
+    }
+  },
+  "cancelMessage": {
+    "byId": {},
+    "other": {
+      "status": 200,
+      "body": {
+        "outcome": "done",
+        "result": {
+          "outcome": "rejected",
+          "rejection": "no_such_message",
+          "problems": [
+            "no message has that id"
+          ],
+          "message": null
+        }
+      }
+    }
+  },
   "programs": {
     "status": 200,
     "body": {

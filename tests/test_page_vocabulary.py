@@ -29,6 +29,10 @@ from amoeba.operations.session_models import (
     SessionRejection,
     Writing,
 )
+from amoeba.operations.user_message_models import (
+    CancelMessageOutcome,
+    WriteToSessionOutcome,
+)
 from amoeba.store.vocabulary import (
     KIND_OF_EVENT,
     ActivityEvent,
@@ -83,6 +87,8 @@ def _page_enum(name: str) -> dict[str, str]:
         MarkReadOutcome,
         UserMessageState,
         Writing,
+        WriteToSessionOutcome,
+        CancelMessageOutcome,
     ],
 )
 def test_the_page_has_every_value_the_hub_sends(enum: type[StrEnum]) -> None:

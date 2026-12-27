@@ -337,10 +337,11 @@ Code facts checked on 20261221 against `main` and the 380 to 385 task files. Sou
 
 For sections 12 to 14, read first: `project-documents/ai-project-guide/project-guides/rules/react.md` and `typescript.md`; context7 for React and TanStack Query. Commands run in `page/`.
 
-- [ ] **12.1 Fixtures and data**: `page/fixtures/full.json` gains a message in every state, a session for each `writing`, and the replies of `write_to_session` and `cancel_message`, a rejection of each included. Their Zod schemas in `page/src/data/`. `tests/test_page_fixtures.py` validates each and asserts every `UserMessageState` and `writing` is in `full`
-- [ ] **12.2 `page/src/message/`: one message**: its number, times, state in words, his text, the question and the answer, as text, each with whose it is, and Cancel while it is open
-- [ ] **12.3 Tests of it** (Vitest): each state by its word; markup in the text, the question and the answer is shown as text (Test Case); Cancel, and its rejection
-  - [ ] Success: checks pass
+- [x] **12.1 Fixtures and data**: `page/fixtures/full.json` gains a message in every state, a session for each `writing`, and the replies of `write_to_session` and `cancel_message`, a rejection of each included. Their Zod schemas in `page/src/data/`. `tests/test_page_fixtures.py` validates each and asserts every `UserMessageState` and `writing` is in `full`
+  - Decided: the two writes are chosen by session id and by message id in `dev/fixture-schema.ts` (`byId`, as `session`), and each is rejected for any other id. context7 was not connected, so the installed React and TanStack Query were the reference for 12 to 14
+- [x] **12.2 `page/src/message/`: one message**: its number, times, state in words, his text, the question and the answer, as text, each with whose it is, and Cancel while it is open
+- [x] **12.3 Tests of it** (Vitest): each state by its word; markup in the text, the question and the answer is shown as text (Test Case); Cancel, and its rejection
+  - [x] Success: checks pass
 
 **Commit**: `feat: add a message of the user's to the page`
 

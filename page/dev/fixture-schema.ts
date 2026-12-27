@@ -9,7 +9,10 @@ const routeSchema = z.union([
   z.object({ status: z.number().int(), body: z.unknown() }),
 ]);
 
-/** A write: the reply for each run id, and the one for any other. */
+/** The reply for each id that a call's document names, and the one for any other id. */
+const byIdSchema = z.object({ byId: z.record(z.string(), routeSchema), other: routeSchema });
+
+/** A write for a question: the reply for each run id, and the one for any other. */
 const writeSchema = z.object({ byRun: z.record(z.string(), routeSchema), other: routeSchema });
 
 const memberSchema = z.object({ id: z.string(), name: z.string() }).nullable();
@@ -42,10 +45,14 @@ export const fixtureSchema = z.object({
   machines: routeSchema,
   sessions: routeSchema,
   /** `session`: the reply for each session id, and the one for any other id. */
-  session: z.object({ byId: z.record(z.string(), routeSchema), other: routeSchema }),
+  session: byIdSchema,
   needsYou: routeSchema,
   answer: writeSchema,
   dismiss: writeSchema,
+  /** By session id. */
+  writeToSession: byIdSchema,
+  /** By message id. */
+  cancelMessage: byIdSchema,
   programs: routeSchema,
   /** `list programs` with `all`, and the other lists of how Amoeba is set up. */
   allPrograms: routeSchema,

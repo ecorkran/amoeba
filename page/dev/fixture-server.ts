@@ -17,6 +17,8 @@ const SESSION_PATH = "/view/call/session";
 const NEEDS_YOU_PATH = "/view/call/needs_you";
 const ANSWER_PATH = "/view/call/answer";
 const DISMISS_PATH = "/view/call/dismiss";
+const WRITE_TO_SESSION_PATH = "/view/call/write_to_session";
+const CANCEL_MESSAGE_PATH = "/view/call/cancel_message";
 const ACTIVITY_PATH = "/view/call/activity";
 const MARK_READ_PATH = "/view/call/mark_read";
 const PATHS: readonly (string | undefined)[] = [
@@ -26,6 +28,8 @@ const PATHS: readonly (string | undefined)[] = [
   NEEDS_YOU_PATH,
   ANSWER_PATH,
   DISMISS_PATH,
+  WRITE_TO_SESSION_PATH,
+  CANCEL_MESSAGE_PATH,
   ACTIVITY_PATH,
   MARK_READ_PATH,
 ];
@@ -130,6 +134,10 @@ export function callRouteOf(
       return byIdOr(fixture.answer.byRun, documentText(body, "run_id"), fixture.answer.other);
     case DISMISS_PATH:
       return byIdOr(fixture.dismiss.byRun, documentText(body, "run_id"), fixture.dismiss.other);
+    case WRITE_TO_SESSION_PATH:
+      return byIdOr(fixture.writeToSession.byId, documentText(body, "session"), fixture.writeToSession.other);
+    case CANCEL_MESSAGE_PATH:
+      return byIdOr(fixture.cancelMessage.byId, documentText(body, "id"), fixture.cancelMessage.other);
     case ACTIVITY_PATH: {
       const { activity } = fixture;
       if (!("lines" in activity)) return activity;

@@ -139,6 +139,22 @@ export const Writing = {
 } as const;
 export type Writing = (typeof Writing)[keyof typeof Writing];
 
+/** The two writes for a session, which only the page has (operations/page_calls.py). */
+export const WRITE_TO_SESSION_OPERATION = "write_to_session";
+export const CANCEL_MESSAGE_OPERATION = "cancel_message";
+
+/** What `write_to_session` came to (operations/user_message_models.py: WriteToSessionOutcome). */
+export const WriteToSessionOutcome = {
+  Sent: "sent",
+  Rejected: "rejected",
+} as const;
+
+/** What `cancel_message` came to (operations/user_message_models.py: CancelMessageOutcome). */
+export const CancelMessageOutcome = {
+  Cancelled: "cancelled",
+  Rejected: "rejected",
+} as const;
+
 /** What a machine will do at its next call (operations/needs_you_models.py: WaitingWorkKind). */
 export const WaitingWorkKind = {
   Answer: "answer",

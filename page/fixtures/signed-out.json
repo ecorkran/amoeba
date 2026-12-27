@@ -65,6 +65,28 @@
       }
     }
   },
+  "writeToSession": {
+    "byId": {},
+    "other": {
+      "status": 401,
+      "body": {
+        "outcome": "refused",
+        "code": "signed_out",
+        "message": "sign in with amoeba view"
+      }
+    }
+  },
+  "cancelMessage": {
+    "byId": {},
+    "other": {
+      "status": 401,
+      "body": {
+        "outcome": "refused",
+        "code": "signed_out",
+        "message": "sign in with amoeba view"
+      }
+    }
+  },
   "programs": {
     "status": 401,
     "body": {

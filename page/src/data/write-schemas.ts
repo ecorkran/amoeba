@@ -1,6 +1,14 @@
 import { z } from "zod";
 
-import { AnswerOutcome, DismissOutcome, MarkReadOutcome, ResumeOutcome } from "./constants";
+import {
+  AnswerOutcome,
+  CancelMessageOutcome,
+  DismissOutcome,
+  MarkReadOutcome,
+  ResumeOutcome,
+  WriteToSessionOutcome,
+} from "./constants";
+import { userMessageSchema } from "./message-schemas";
 import { hubTimestamp } from "./schemas";
 
 /**
@@ -36,4 +44,16 @@ export const markReadResultSchema = z.discriminatedUnion("outcome", [
   z.object({ outcome: z.literal(MarkReadOutcome.Moved) }),
   z.object({ outcome: z.literal(MarkReadOutcome.Unchanged) }),
   z.object({ outcome: z.literal(MarkReadOutcome.Rejected), problems: z.array(z.string()) }),
+]);
+
+/** `operations/user_message_models.py: WriteToSessionResult`. */
+export const writeToSessionResultSchema = z.discriminatedUnion("outcome", [
+  z.object({ outcome: z.literal(WriteToSessionOutcome.Sent), message: userMessageSchema }),
+  z.object({ outcome: z.literal(WriteToSessionOutcome.Rejected), problems: z.array(z.string()) }),
+]);
+
+/** `operations/user_message_models.py: CancelMessageResult`. */
+export const cancelMessageResultSchema = z.discriminatedUnion("outcome", [
+  z.object({ outcome: z.literal(CancelMessageOutcome.Cancelled), message: userMessageSchema }),
+  z.object({ outcome: z.literal(CancelMessageOutcome.Rejected), problems: z.array(z.string()) }),
 ]);

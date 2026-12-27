@@ -248,3 +248,39 @@ export function dismissResultBody(overrides: Record<string, unknown> = {}): Reco
     ...overrides,
   };
 }
+
+/** One of the user's messages: open, two minutes old, to session-1, answering no line. */
+export function messageBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: "user:413",
+    said: 413,
+    member: { id: "member-1", name: "amoeba" },
+    session_id: "session-1",
+    machine: "desktop",
+    text: "Hold it until Friday.",
+    question: null,
+    state: "open",
+    reason: null,
+    created_at: "2026-12-21T11:58:00+00:00",
+    state_changed_at: "2026-12-21T11:58:00+00:00",
+    expires_at: "2026-12-22T11:58:00+00:00",
+    reply: null,
+    ...overrides,
+  };
+}
+
+/** `write_to_session`: sent, as this message. */
+export function sentBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return { outcome: "sent", rejection: null, problems: [], message: messageBody(overrides) };
+}
+
+/** `cancel_message`: the message, cancelled now. */
+export function cancelledBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  const now = { state: "cancelled", state_changed_at: "2026-12-21T12:00:00+00:00" };
+  return { outcome: "cancelled", rejection: null, problems: [], message: messageBody({ ...now, ...overrides }) };
+}
+
+/** Either of the two, rejected. */
+export function messageRejectedBody(rejection: string, ...problems: string[]): Record<string, unknown> {
+  return { outcome: "rejected", rejection, problems, message: null };
+}

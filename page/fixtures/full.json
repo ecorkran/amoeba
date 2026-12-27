@@ -283,7 +283,80 @@
               }
             ],
             "words_more": false,
-            "messages": [],
+            "messages": [
+              {
+                "id": "user:413",
+                "said": 413,
+                "member": {
+                  "id": "member-amoeba",
+                  "name": "amoeba"
+                },
+                "session_id": "session-1",
+                "machine": "desktop",
+                "text": "Hold it until Friday.",
+                "question": "Merge now, or hold it for the release?",
+                "state": "open",
+                "reason": null,
+                "created_at": "2026-12-21T11:58:00Z",
+                "state_changed_at": "2026-12-21T11:58:00Z",
+                "expires_at": "2026-12-22T11:58:00Z",
+                "reply": null
+              },
+              {
+                "id": "user:405",
+                "said": 405,
+                "member": {
+                  "id": "member-amoeba",
+                  "name": "amoeba"
+                },
+                "session_id": "session-1",
+                "machine": "desktop",
+                "text": "Keep the two fixture sets apart.",
+                "question": null,
+                "state": "answered",
+                "reason": null,
+                "created_at": "2026-12-21T11:46:00Z",
+                "state_changed_at": "2026-12-21T11:49:00Z",
+                "expires_at": "2026-12-22T11:46:00Z",
+                "reply": "Done: each set has its own file."
+              },
+              {
+                "id": "user:402",
+                "said": 402,
+                "member": {
+                  "id": "member-amoeba",
+                  "name": "amoeba"
+                },
+                "session_id": "session-1",
+                "machine": "desktop",
+                "text": "Rename the branch too.",
+                "question": null,
+                "state": "cancelled",
+                "reason": null,
+                "created_at": "2026-12-21T10:20:00Z",
+                "state_changed_at": "2026-12-21T10:22:00Z",
+                "expires_at": "2026-12-22T10:20:00Z",
+                "reply": null
+              },
+              {
+                "id": "user:388",
+                "said": 388,
+                "member": {
+                  "id": "member-amoeba",
+                  "name": "amoeba"
+                },
+                "session_id": "session-1",
+                "machine": "desktop",
+                "text": "When you are next free, say what is left of the board.",
+                "question": null,
+                "state": "expired",
+                "reason": null,
+                "created_at": "2026-12-20T10:05:00Z",
+                "state_changed_at": "2026-12-21T10:05:00Z",
+                "expires_at": "2026-12-21T10:05:00Z",
+                "reply": null
+              }
+            ],
             "messages_more": false,
             "writing": "told_at_once",
             "questions": [
@@ -740,7 +813,26 @@
               }
             ],
             "words_more": false,
-            "messages": [],
+            "messages": [
+              {
+                "id": "user:396",
+                "said": 396,
+                "member": {
+                  "id": "member-amoeba",
+                  "name": "amoeba"
+                },
+                "session_id": "session-9",
+                "machine": "desktop",
+                "text": "Use the second name.\nThe first one is taken.",
+                "question": "Which name should the flag have?",
+                "state": "undelivered",
+                "reason": null,
+                "created_at": "2026-12-20T17:40:00Z",
+                "state_changed_at": "2026-12-20T17:50:00Z",
+                "expires_at": "2026-12-21T17:40:00Z",
+                "reply": null
+              }
+            ],
             "messages_more": false,
             "writing": null,
             "questions": [],
@@ -1247,6 +1339,273 @@
         "outcome": "refused",
         "code": "not_waiting",
         "message": "the question does not wait on you: it was answered or closed, or Amoeba is working on it"
+      }
+    }
+  },
+  "writeToSession": {
+    "byId": {
+      "session-1": {
+        "status": 200,
+        "body": {
+          "outcome": "done",
+          "result": {
+            "outcome": "sent",
+            "rejection": null,
+            "problems": [],
+            "message": {
+              "id": "user:414",
+              "said": 414,
+              "member": {
+                "id": "member-amoeba",
+                "name": "amoeba"
+              },
+              "session_id": "session-1",
+              "machine": "desktop",
+              "text": "Hold it until Friday.",
+              "question": null,
+              "state": "open",
+              "reason": null,
+              "created_at": "2026-12-21T12:00:00Z",
+              "state_changed_at": "2026-12-21T12:00:00Z",
+              "expires_at": "2026-12-22T12:00:00Z",
+              "reply": null
+            }
+          }
+        }
+      },
+      "session-6": {
+        "status": 200,
+        "body": {
+          "outcome": "done",
+          "result": {
+            "outcome": "sent",
+            "rejection": null,
+            "problems": [],
+            "message": {
+              "id": "user:415",
+              "said": 415,
+              "member": {
+                "id": "member-amoeba",
+                "name": "amoeba"
+              },
+              "session_id": "session-6",
+              "machine": "desktop",
+              "text": "Hold it until Friday.",
+              "question": null,
+              "state": "open",
+              "reason": null,
+              "created_at": "2026-12-21T12:00:00Z",
+              "state_changed_at": "2026-12-21T12:00:00Z",
+              "expires_at": "2026-12-22T12:00:00Z",
+              "reply": null
+            }
+          }
+        }
+      },
+      "session-2": {
+        "status": 200,
+        "body": {
+          "outcome": "done",
+          "result": {
+            "outcome": "sent",
+            "rejection": null,
+            "problems": [],
+            "message": {
+              "id": "user:416",
+              "said": 416,
+              "member": {
+                "id": "member-squadron",
+                "name": "squadron"
+              },
+              "session_id": "session-2",
+              "machine": "desktop",
+              "text": "Hold it until Friday.",
+              "question": null,
+              "state": "open",
+              "reason": null,
+              "created_at": "2026-12-21T12:00:00Z",
+              "state_changed_at": "2026-12-21T12:00:00Z",
+              "expires_at": "2026-12-22T12:00:00Z",
+              "reply": null
+            }
+          }
+        }
+      },
+      "session-3": {
+        "status": 200,
+        "body": {
+          "outcome": "done",
+          "result": {
+            "outcome": "sent",
+            "rejection": null,
+            "problems": [],
+            "message": {
+              "id": "user:417",
+              "said": 417,
+              "member": {
+                "id": "member-core",
+                "name": "core"
+              },
+              "session_id": "session-3",
+              "machine": "laptop",
+              "text": "Hold it until Friday.",
+              "question": null,
+              "state": "open",
+              "reason": null,
+              "created_at": "2026-12-21T12:00:00Z",
+              "state_changed_at": "2026-12-21T12:00:00Z",
+              "expires_at": "2026-12-22T12:00:00Z",
+              "reply": null
+            }
+          }
+        }
+      },
+      "session-4": {
+        "status": 200,
+        "body": {
+          "outcome": "done",
+          "result": {
+            "outcome": "sent",
+            "rejection": null,
+            "problems": [],
+            "message": {
+              "id": "user:418",
+              "said": 418,
+              "member": {
+                "id": "member-notes",
+                "name": "notes"
+              },
+              "session_id": "session-4",
+              "machine": "laptop",
+              "text": "Hold it until Friday.",
+              "question": null,
+              "state": "open",
+              "reason": null,
+              "created_at": "2026-12-21T12:00:00Z",
+              "state_changed_at": "2026-12-21T12:00:00Z",
+              "expires_at": "2026-12-22T12:00:00Z",
+              "reply": null
+            }
+          }
+        }
+      },
+      "session-5": {
+        "status": 200,
+        "body": {
+          "outcome": "done",
+          "result": {
+            "outcome": "rejected",
+            "rejection": "session_behind",
+            "problems": [
+              "the session runs another version of Amoeba, so it would never read this: upgrade that machine and restart the session"
+            ],
+            "message": null
+          }
+        }
+      }
+    },
+    "other": {
+      "status": 200,
+      "body": {
+        "outcome": "done",
+        "result": {
+          "outcome": "rejected",
+          "rejection": "no_such_session",
+          "problems": [
+            "no running session has that id: it has ended"
+          ],
+          "message": null
+        }
+      }
+    }
+  },
+  "cancelMessage": {
+    "byId": {
+      "user:413": {
+        "status": 200,
+        "body": {
+          "outcome": "done",
+          "result": {
+            "outcome": "cancelled",
+            "rejection": null,
+            "problems": [],
+            "message": {
+              "id": "user:413",
+              "said": 413,
+              "member": {
+                "id": "member-amoeba",
+                "name": "amoeba"
+              },
+              "session_id": "session-1",
+              "machine": "desktop",
+              "text": "Hold it until Friday.",
+              "question": "Merge now, or hold it for the release?",
+              "state": "cancelled",
+              "reason": null,
+              "created_at": "2026-12-21T11:58:00Z",
+              "state_changed_at": "2026-12-21T12:00:00Z",
+              "expires_at": "2026-12-22T11:58:00Z",
+              "reply": null
+            }
+          }
+        }
+      },
+      "user:396": {
+        "status": 200,
+        "body": {
+          "outcome": "done",
+          "result": {
+            "outcome": "cancelled",
+            "rejection": null,
+            "problems": [],
+            "message": {
+              "id": "user:396",
+              "said": 396,
+              "member": {
+                "id": "member-amoeba",
+                "name": "amoeba"
+              },
+              "session_id": "session-9",
+              "machine": "desktop",
+              "text": "Use the second name.\nThe first one is taken.",
+              "question": "Which name should the flag have?",
+              "state": "cancelled",
+              "reason": null,
+              "created_at": "2026-12-20T17:40:00Z",
+              "state_changed_at": "2026-12-21T12:00:00Z",
+              "expires_at": "2026-12-21T17:40:00Z",
+              "reply": null
+            }
+          }
+        }
+      },
+      "user:405": {
+        "status": 200,
+        "body": {
+          "outcome": "done",
+          "result": {
+            "outcome": "rejected",
+            "rejection": "not_applicable",
+            "problems": [
+              "user:405 is already answered"
+            ],
+            "message": null
+          }
+        }
+      }
+    },
+    "other": {
+      "status": 200,
+      "body": {
+        "outcome": "done",
+        "result": {
+          "outcome": "rejected",
+          "rejection": "no_such_message",
+          "problems": [
+            "no message has that id"
+          ],
+          "message": null
+        }
       }
     }
   },

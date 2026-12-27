@@ -234,6 +234,28 @@
       }
     }
   },
+  "writeToSession": {
+    "byId": {},
+    "other": {
+      "status": 404,
+      "body": {
+        "outcome": "refused",
+        "code": "not_served",
+        "message": "write_to_session is not served to the page"
+      }
+    }
+  },
+  "cancelMessage": {
+    "byId": {},
+    "other": {
+      "status": 404,
+      "body": {
+        "outcome": "refused",
+        "code": "not_served",
+        "message": "cancel_message is not served to the page"
+      }
+    }
+  },
   "programs": {
     "status": 404,
     "body": {
