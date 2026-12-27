@@ -31,6 +31,13 @@ def connection() -> Iterator[sqlite3.Connection]:
 
 #: What may follow the search: a join or a subquery that searches too.
 ALLOWED_STEPS = ("SEARCH ", "CORRELATED SCALAR SUBQUERY", "SCALAR SUBQUERY")
+#: With a member and a program given, SQLite 3.53 looks up that one membership before
+#: the rows: a single row by its whole key, and none means nothing else is read.
+#: Older ones look it up for each row.
+MEMBERSHIP_FIRST = (
+    "SEARCH held EXISTS USING COVERING INDEX memberships_by_program "
+    "(program_id=? AND member_id=?)"
+)
 
 
 def _filters(source: Source) -> list[list[str]]:
@@ -65,7 +72,10 @@ def test_a_source_searches_its_index(
     connection: sqlite3.Connection, source: Source
 ) -> None:
     for statement in _statements(source):
-        first, *others = _plan(connection, statement)
+        steps = _plan(connection, statement)
+        if steps[0] == MEMBERSHIP_FIRST:
+            del steps[0]
+        first, *others = steps
 
         assert first.startswith("SEARCH r USING")
         assert f"INDEX {source.index} (" in first
