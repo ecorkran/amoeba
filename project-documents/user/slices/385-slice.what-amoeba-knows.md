@@ -10,8 +10,8 @@ dependencies:
 - 384
 interfaces: []
 dateCreated: 20261217
-dateUpdated: 20261221
-status: not_started
+dateUpdated: 20261226
+status: complete
 turns: 36
 promptTokens: 2010291
 cachedTokens: 1768432
@@ -316,7 +316,7 @@ The fixture set `full` gains a row of every `state` and a machine that is behind
 
 ### Verification Walkthrough
 
-A draft, to be refined in Phase 6. `list rules` and this part of the page do not exist yet. It uses a throwaway home on one computer, never the live hub, and makes no model call.
+Run on 2026-12-26 on macOS with the build of this branch. It uses a throwaway home on one computer, never the live hub, and makes no model call. A short Playwright script read the page in Chromium, with `amoeba view --no-open` in place of `amo view`; a person can use the browser that `amo view` opens. Commits, ages and dates differ on each run.
 
 1. **Every case, on fixtures.**
 
@@ -324,7 +324,14 @@ A draft, to be refined in Phase 6. `list rules` and this part of the page do not
    cd page && pnpm install && pnpm dev:fixtures
    ```
 
-   Open the address it prints and press "What Amoeba knows". A member under two programs, one with no checkout, a checkout not reported yet, one whose rules cannot be read and a machine that is behind all show. Narrow the window to a phone's width.
+   Open the address it prints (`http://localhost:5173/view/`) and press "What Amoeba knows". Observed, in this order:
+
+   - `archive`: "no concept", "No members."
+   - `manta`: `amoeba` on `desktop` with "3 rules files", and on `laptop`, marked "behind", with "1 rules file"; `atlas`, "No checkout on any machine"; `squadron`, "depends on atlas (from_source)", "Reads no rules".
+   - `trading`: `core` on `desktop`, "Cannot be read" and `rules entry 'RULES.md' matches no file`, and on `laptop`, "Not reported yet"; `squadron` again, here "depends on core (from_source)".
+   - Three standing answers, whole, and the machines `desktop`, `laptop` ("behind") and `tablet` ("no calls yet").
+
+   Press "3 rules files": `CLAUDE.md`, `rules/python.md` and `rules/testing.md`, each with its size and date. At 390 pixels wide nothing scrolls sideways. Stop the server with Ctrl-C.
 
 2. **Two repos.** From the repo root, with the development server stopped:
 
@@ -349,10 +356,14 @@ A draft, to be refined in Phase 6. `list rules` and this part of the page do not
    amo view
    ```
 
-   Press "What Amoeba knows". `known-app` is under both programs, and its dependency on `known-lib` is under `one` only. `known-lib`, registered after the first report was claimed, may say "Not reported yet" at first. Within a little over three minutes all of them are reported:
+   With `AMOEBA_HOME` set, `amo init` writes its hooks to `$AMOEBA_HOME/claude-settings.json`; `~/.claude/settings.json` was the same before and after.
 
-   - `known-lib` lists `CLAUDE.md` and `rules/style.md`, with the branch `main` and its commit.
-   - `known-app` says `rules entry 'RULES.md' matches no file`.
+   Press "What Amoeba knows". `known-app` is under both programs, and "depends on known-lib (from_source)" is under `one` only. The first `amo add` claimed the first report, so at the first look `known-app` was already read and `known-lib`, registered after it, said "Not reported yet". 186 seconds later, with nothing pressed, `known-lib` had been reported:
+
+   - `known-lib`: `main at 23950d0`, "2 rules files": `CLAUDE.md` (41 characters) and `rules/style.md` (22 characters).
+   - `known-app`: "Cannot be read", `rules entry 'RULES.md' matches no file`.
+
+   The order of two members follows their ids, so either may be first.
 
 3. **Fix what is wrong.** In a second terminal with the same variables and function:
 
@@ -360,21 +371,47 @@ A draft, to be refined in Phase 6. `list rules` and this part of the page do not
    cd "$FIXTURE/known-app" && echo "# Rules" > RULES.md
    ```
 
-   The page does not change, because the file is not committed. Then run `git add -A && git commit -qm "docs: add rules"`. After the next report `RULES.md` is listed.
+   The page does not change, because the file is not committed (observed for 11 seconds, two reads). Then:
+
+   ```bash
+   git add -A && git commit -qm "docs: add rules"
+   ```
+
+   At the next report, 174 seconds later, `known-app` showed `main at ead5791`, "1 rules file", `RULES.md` (8 characters), under both programs.
 
 4. **The same from the terminal.**
 
    ```bash
-   amo list rules                 # both checkouts, with their files
-   amo list rules --program two   # known-app only
-   amo withdraw 1 --reason "test"   # the standing answer leaves the page within five seconds
+   amo list rules
    ```
+
+   ```text
+   Rules files: every program
+     Member     Machine  Branch  Commit   Characters  Changed           File
+     ─────────  ───────  ──────  ───────  ──────────  ────────────────  ──────────────
+     known-app  local    main    ead5791  8           2026-12-27 06:07  RULES.md
+     known-lib  local    main    23950d0  41          2026-12-27 06:03  CLAUDE.md
+                                          22          2026-12-27 06:03  rules/style.md
+     These are the committed files on the branch work merges into.
+     local: reported <1m ago
+     The path of each checkout: amoeba list rules -j
+   ```
+
+   The times are UTC, as in every other list. `amo list rules --program two` has the title `Rules files: program two` and `known-app`'s line only.
+
+   ```bash
+   amo withdraw 1 --reason "test"     # withdrawn: standing answer #1
+   ```
+
+   The standing answer left the page 4 seconds later.
 
 5. **No text is stored.**
 
    ```bash
-   grep -rl "Keep it small" "$AMOEBA_HOME"   # prints nothing
+   grep -rl "Keep it small" "$AMOEBA_HOME"   # prints nothing, exit 1
    ```
+
+   The files in `$AMOEBA_HOME/logs/report-machine/` were empty: no report failed.
 
 6. **Two machines.**
 
@@ -382,7 +419,7 @@ A draft, to be refined in Phase 6. `list rules` and this part of the page do not
    cd "$REPO" && uv run pytest tests/browser -k known
    ```
 
-   On the two-machine fixture it checks the shared member, a checkout on each machine, a member with none and a machine that is behind.
+   `6 passed, 33 deselected`: five of them are `test_known_page.py`. On the two-machine fixture they check the shared member, a checkout on each machine, a member with none, a machine that is behind, a standing answer that shows and leaves, and a phone's width in Chromium and WebKit.
 
 7. **Clean up.** Press Ctrl-C in the first terminal, then there:
 
@@ -390,6 +427,8 @@ A draft, to be refined in Phase 6. `list rules` and this part of the page do not
    cf project rm known-lib --yes && cf project rm known-app --yes
    cd "$REPO" && rm -r "$AMOEBA_HOME" "$FIXTURE"
    ```
+
+   `Project 'known-lib' removed.` and `Project 'known-app' removed.` After it `cf project list` has neither, and `ps` shows no process of the walkthrough.
 
 ### Test Cases
 

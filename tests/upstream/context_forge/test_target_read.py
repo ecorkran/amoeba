@@ -78,6 +78,12 @@ def test_a_set_integration_branch_is_the_target(tmp_path: Path) -> None:
     assert read_target(tmp_path, CF_ID, cf, TIMEOUT) == "dev/erik"
 
 
+def test_a_value_git_would_read_as_an_option_is_a_failure(tmp_path: Path) -> None:
+    target = read_target(tmp_path, CF_ID, ScriptedCf('{"value": "--all"}'), TIMEOUT)
+
+    assert target == ReadFailure("git.integration_branch is not a branch name: '--all'")
+
+
 @pytest.mark.parametrize(
     "stdout",
     ['{"key": "git.integration_branch"}', '{"value": null}', '{"value": 3}'],

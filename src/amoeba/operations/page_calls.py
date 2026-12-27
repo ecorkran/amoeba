@@ -1,10 +1,10 @@
-"""What a browser sign-in can reach (slice 380, D6; 383, D4; 384, D4 and D7).
+"""What a browser sign-in can reach (slices 380, 383, 384 and 385).
 
 ``PAGE_CALLS`` maps an operation's name to a test of its document and says whether it
-writes. It is the one list: the reads are ``list`` for the subjects ``machines``,
-``sessions`` and ``programs``, ``session`` (382 D2), ``needs_you`` and ``activity``; the
-writes are ``answer``, ``dismiss`` and ``mark_read``. ``list members``, every step and
-every admin call is refused as ``not_served`` before the store is read for it.
+writes. It is the one list: the reads are ``list`` for the subjects of
+``_PAGE_SUBJECTS``, ``session`` (382 D2), ``needs_you`` and ``activity``; the writes are
+``answer``, ``dismiss`` and ``mark_read``. ``list dependencies``, every step and every
+admin call is refused as ``not_served`` before the store is read for it.
 
 ``answer`` and ``dismiss`` name the pause they are for, and are taken only for a
 question that waits on the PM or whose last answer was refused: what the page's list
@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Final
+from typing import Final, cast
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
@@ -36,31 +36,46 @@ from amoeba.store.questions import get_question, latest_answer
 from amoeba.store.store import Store, Transaction
 from amoeba.store.vocabulary import Door, QuestionState, ResumeOutcome
 
-#: The one key a page's ``list`` document holds.
-SUBJECT_KEY: Final = "subject"
+#: The key every ``list`` document of a page holds.
+_SUBJECT_KEY: Final = "subject"
+#: The key only ``list programs`` may hold beside it, and only as true: the programs
+#: with no members too (385).
+_ALL_KEY: Final = "all"
 _PAGE_SUBJECTS: Final = frozenset(
-    {ListSubject.MACHINES, ListSubject.SESSIONS, ListSubject.PROGRAMS}
-)
-#: The subjects a page may read, with the singular forms that name the same ones.
-PAGE_LIST_SUBJECTS: Final = frozenset(
     {
-        *(subject.value for subject in _PAGE_SUBJECTS),
-        *(
-            alias
-            for alias, subject in SUBJECT_ALIASES.items()
-            if subject in _PAGE_SUBJECTS
-        ),
+        ListSubject.MACHINES,
+        ListSubject.SESSIONS,
+        ListSubject.PROGRAMS,
+        ListSubject.MEMBERS,
+        ListSubject.STANDING,
+        ListSubject.RULES,
     }
 )
+#: Each name a page may give a subject: its own, and the singular that means the same.
+_PAGE_SUBJECT_NAMES: Final[dict[str, ListSubject]] = {
+    name: subject
+    for name, subject in (
+        *((subject.value, subject) for subject in ListSubject),
+        *SUBJECT_ALIASES.items(),
+    )
+    if subject in _PAGE_SUBJECTS
+}
 
 
 def _is_page_list(document: object) -> bool:
-    """``list`` of a subject a page may read, with no other key."""
-    if not isinstance(document, dict) or set(document) != {SUBJECT_KEY}:  # pyright: ignore[reportUnknownArgumentType]
+    """``list`` of a subject a page may read, with no other key but ``all`` true for
+    the programs."""
+    if not isinstance(document, dict):
         return False
-    subject = document[SUBJECT_KEY]  # pyright: ignore[reportUnknownVariableType]
-    # A list or dict subject is unhashable: refuse it before the set lookup.
-    return isinstance(subject, str) and subject in PAGE_LIST_SUBJECTS
+    others = cast("dict[str, object]", document).copy()
+    name = others.pop(_SUBJECT_KEY, None)
+    # A list or dict subject is unhashable: refuse it before the lookup.
+    subject = _PAGE_SUBJECT_NAMES.get(name) if isinstance(name, str) else None
+    if subject is None:
+        return False
+    if subject is ListSubject.PROGRAMS and others.get(_ALL_KEY) is True:
+        del others[_ALL_KEY]
+    return not others
 
 
 def _is_empty(document: object) -> bool:

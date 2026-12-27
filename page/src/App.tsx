@@ -5,6 +5,7 @@ import { useAddress, useLastActivity, useLastBoard } from "./address/use-address
 import { DraftsProvider } from "./answer/drafts";
 import { KeptQuestions } from "./answer/KeptQuestions";
 import { Board } from "./board/Board";
+import { KnownPage } from "./known/KnownPage";
 import { NeedsYouPage } from "./needs-you/NeedsYouPage";
 import { Header } from "./panels/Header";
 import { MachinesPanel } from "./panels/MachinesPanel";
@@ -34,7 +35,7 @@ interface ShownProps {
   state: Extract<PageState, { kind: "live" }>;
 }
 
-/** What the address names: the board and the machines, one session, what needs the PM, or what happened. */
+/** What the address names: the board and the machines, one session, what needs the PM, what happened, or how it is set up. */
 function Shown({ shown, board, activity, state }: ShownProps): React.JSX.Element {
   const failed = state.trouble !== null;
   const { reads } = state;
@@ -50,6 +51,8 @@ function Shown({ shown, board, activity, state }: ShownProps): React.JSX.Element
       return <SessionPage sessionId={shown.sessionId} read={reads.session.result} failed={failed} board={board} />;
     case "needs_you":
       return <NeedsYouPage read={reads.needsYou.result} failed={failed} board={board} />;
+    case "known":
+      return <KnownPage reads={reads} failed={failed} board={board} />;
     case "activity":
       return <ActivityPage reads={reads} filters={shown.filters} failed={failed} board={board} />;
     case "activity_record":

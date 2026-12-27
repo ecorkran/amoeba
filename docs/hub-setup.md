@@ -177,6 +177,15 @@ answers recorded since you last marked them read are apart, above the list, unti
 them; that moves the marker `amoeba decisions` starts from. `amoeba activity` is the same
 list in a terminal.
 
+**What Amoeba knows**, at the top of the page, is how Amoeba is set up: each program, its
+members and what they depend on, and each member's checkouts on every machine with the
+rules files Amoeba reads there, by name, size and date. Below them are the standing
+answers and the machines. A rules file that cannot be found is said with the reason, and
+so is a member with no checkout. The files are the committed ones on the branch named.
+Each machine reports them about every `machine_report_seconds` while a session or an
+`amoeba` command runs on it, and never sends their text. `amoeba list rules` is the same
+in a terminal.
+
 The page opens on the board: a card for each live session, by program and machine or by
 state, with the sessions waiting on you first. A card opens that session's own page: what
 it reported, what you typed or chose there, and the questions and runs of its checkout.
@@ -280,6 +289,14 @@ hooks. Its first start on the hub adds indexes to the store and changes no recor
 hub still goes first: a machine upgraded before it is told, by `amoeba activity`, that
 the hub does not serve `activity`, and everything else there works as before. Upgrading the hub
 ends it.
+
+**The release that added "What Amoeba knows"** changes neither the door version, the config
+nor the hooks. Its first start on the hub adds a table and a column to the store and
+changes no record.
+The hub still goes first. A machine upgraded before it reports its runs as before but no
+rules files: the older hub refuses that part, and the refusal is in `<logs>/report-machine/`
+on that machine (`<logs>` is `~/.local/state/amoeba/logs`). Upgrading the hub ends it. Until
+a machine is upgraded itself, the page says "Not reported yet" for its checkouts.
 
 Each rebuild leaves the previous image untagged. `docker image prune -f` removes it,
 **with every other untagged image on the machine**.

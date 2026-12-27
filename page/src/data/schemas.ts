@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { ReportSource, SessionState } from "./constants";
+import { ReportSource, SessionState, StandingReach } from "./constants";
 
 /** A time the hub wrote: ISO-8601 with an offset, kept as a `Date`. */
 export const hubTimestamp = z.iso.datetime({ offset: true }).transform((text) => new Date(text));
@@ -28,6 +28,7 @@ export const machinesViewSchema = z.object({
 /** `operations/list_registry.py: ProgramRow`, the keys the page shows. */
 const programRowSchema = z.object({
   program: z.string(),
+  concept: z.object({ member: z.string(), path: z.string() }).nullable(),
   /** The ids of the active members. */
   members: z.array(z.string()),
   /** Names by id; the concept's member is here too, who may be no member. */
@@ -36,6 +37,26 @@ const programRowSchema = z.object({
 
 /** `operations/list_registry.py: ProgramsView`. */
 export const programsViewSchema = z.object({ programs: z.array(programRowSchema) });
+
+const everyStanding = {
+  standing_id: z.number().int(),
+  given_at: hubTimestamp,
+  text: z.string(),
+  withdrawn_at: hubTimestamp.nullable(),
+  withdraw_reason: z.string().nullable(),
+};
+
+/** `operations/list_registry.py: StandingRow`: whom each reach names. */
+export const standingRowSchema = z.discriminatedUnion("reach", [
+  z.object({ reach: z.literal(StandingReach.All), ...everyStanding }),
+  z.object({ reach: z.literal(StandingReach.Program), program: z.string(), ...everyStanding }),
+  z.object({
+    reach: z.literal(StandingReach.Member),
+    member: z.string(),
+    member_name: z.string(),
+    ...everyStanding,
+  }),
+]);
 
 /** `operations/session_report_view.py: ReportView`. */
 export const reportViewSchema = z.object({

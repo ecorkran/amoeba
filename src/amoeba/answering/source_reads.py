@@ -312,12 +312,7 @@ def read_file(
     date = parse_git_date(dated.stdout)
     if date is None:
         return unreadable(f"no usable commit date for {chosen.path}: {dated.stdout!r}")
-    try:
-        shown = git.read(show_object_args(commit, chosen.path))
-    except UnicodeDecodeError:
-        # A binary file: run_cf decodes git's output as text. Reported by path, not
-        # raised, because the repository (not a bug here) caused it.
-        return unreadable(f"{chosen.path} is not UTF-8 text")
+    shown = git.read(show_object_args(commit, chosen.path))
     if not isinstance(shown, GitReadResult):
         return in_context(shown, chosen.path)
     return SourceFile(chosen.path, chosen.kind, date, shown.stdout, member=None)

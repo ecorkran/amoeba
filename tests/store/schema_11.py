@@ -123,6 +123,7 @@ TABLES: Final = (
     "closed_mark",
     "deliveries",
     "dependency_pairs",
+    "machine_rules",
     "machine_runs",
     "machines",
     "members",

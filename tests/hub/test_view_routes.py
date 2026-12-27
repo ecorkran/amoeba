@@ -48,7 +48,10 @@ from hub.view_support import make_code, make_sign_in, table_text
 MACHINES = {"subject": "machines"}
 SESSIONS = {"subject": "sessions"}
 #: Subjects of ``list`` the page may read, with their aliases.
-PAGE_SUBJECTS = {"machines", "machine", "sessions", "session", "programs", "program"}
+PAGE_SUBJECTS = {
+    *("machines", "machine", "sessions", "session", "programs", "program"),
+    *("members", "member", "standing", "rules", "rule"),
+}
 
 
 @pytest.fixture

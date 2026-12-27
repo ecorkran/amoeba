@@ -68,6 +68,10 @@ DELETE_MACHINE_RUNS: Final = (
     "DELETE FROM machine_runs WHERE machine_id = (SELECT machine_id FROM machines "
     "WHERE name = ?)"
 )
+DELETE_MACHINE_RULES: Final = (
+    "DELETE FROM machine_rules WHERE machine_id = (SELECT machine_id FROM machines "
+    "WHERE name = ?)"
+)
 
 # --- a waiting join code (slice 270, D3) ----------------------------------------
 

@@ -47,6 +47,8 @@ export function readsOnScreen(reads: Reads, shown: Address["kind"]): readonly Pa
       return [reads.activity, reads.unread];
     case "activity_record":
       return [reads.record];
+    case "known":
+      return [reads.allPrograms, reads.members, reads.standing, reads.machines, reads.rules];
   }
 }
 

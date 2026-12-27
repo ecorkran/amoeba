@@ -4,6 +4,7 @@ import { expect, test } from "vitest";
 import { Age } from "./Age";
 import { Card } from "./Card";
 import { formatAge } from "./format-age";
+import { formatDate } from "./format-date";
 import { formatDay } from "./format-day";
 import { ListRow } from "./ListRow";
 import { Section } from "./Section";
@@ -93,6 +94,13 @@ test.each([
   [-5, "0s"],
 ])("formatAge(%s) is %s", (seconds, text) => {
   expect(formatAge(seconds)).toBe(text);
+});
+
+test("formatDate is the day in a few letters, with the year when it is another", () => {
+  const now = new Date(2026, 11, 21);
+  expect(formatDate(new Date(2026, 11, 12), now)).toMatch(/12/);
+  expect(formatDate(new Date(2026, 11, 12), now)).not.toMatch(/2026/);
+  expect(formatDate(new Date(2025, 11, 30), now)).toMatch(/2025/);
 });
 
 test("formatDay names today and yesterday, then the date, with the year when it is another", () => {

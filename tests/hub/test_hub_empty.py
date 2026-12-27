@@ -54,7 +54,7 @@ EMPTY_CHECKED_FILES = (
     "hub/admin.py",
 )
 #: Every table `hub empty` leaves with rows, by name.
-KEPT_TABLES = ("machines", "owners", "schema_meta")
+KEPT_TABLES = ("machines", "machine_runs", "owners", "schema_meta")
 
 
 @pytest.fixture
@@ -163,6 +163,7 @@ def test_yes_backs_up_then_empties_every_record_and_hub_table(
     for table in (
         "sessions",
         "session_reports",
+        "machine_rules",
         "call_results",
         "adoption",
         "view_codes",

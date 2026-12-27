@@ -111,27 +111,29 @@ def test_a_foreign_origin_and_a_name_outside_page_calls_never_open_the_store(
     opener = Opener(rig)
 
     foreign = _call(rig, "list", _post(MACHINES, cookie, Origin="https://evil"), opener)
-    members = _call(
-        rig, "list", _post({"document": {"subject": "members"}}, cookie), opener
+    dependencies = _call(
+        rig, "list", _post({"document": {"subject": "dependencies"}}, cookie), opener
     )
     step = _call(rig, "view_code", _post({"document": {}}, cookie), opener)
     plain = _call(rig, "status", _post({"document": {}}, cookie), opener)
-    extra = _call(
-        rig,
-        "list",
-        _post({"document": {"subject": "machines", "all": True}}, cookie),
-        opener,
-    )
-
+    extra = [
+        _call(rig, "list", _post({"document": document}, cookie), opener)
+        for document in (
+            {"subject": "machines", "all": True},
+            {"subject": "standing", "all": True},
+            {"subject": "members", "program": "demo"},
+            {"subject": "rules", "program": "demo"},
+            {"all": True},
+        )
+    ]
     unhashable = [
         _call(rig, "list", _post({"document": {"subject": subject}}, cookie), opener)
         for subject in (["machines"], {"machines": 1}, 7, None)
     ]
 
     assert _refused(foreign).code is RefusalCode.WRONG_ORIGIN
-    assert [_refused(r).code for r in (members, step, plain, extra, *unhashable)] == [
-        RefusalCode.NOT_SERVED
-    ] * 8
+    refused = (dependencies, step, plain, *extra, *unhashable)
+    assert {_refused(reply).code for reply in refused} == {RefusalCode.NOT_SERVED}
     more = _call(rig, "needs_you", _post({"document": {"all": True}}, cookie), opener)
     assert _refused(more).code is RefusalCode.NOT_SERVED
     assert opener.opened == 0
@@ -177,6 +179,30 @@ def test_the_session_alias_and_sessions_are_read_too(rig: HubRig) -> None:
     for subject in ("sessions", "session", "machine"):
         reply = _call(rig, "list", _post({"document": {"subject": subject}}, cookie))
         assert isinstance(result_of(reply), DoneReply), subject
+
+
+@pytest.mark.parametrize(
+    "document",
+    [
+        {"subject": "programs", "all": True},
+        {"subject": "members"},
+        {"subject": "standing"},
+        {"subject": "machines"},
+        {"subject": "rules"},
+    ],
+)
+def test_each_read_of_what_amoeba_knows_runs_on_the_connection_that_cannot_write(
+    rig: HubRig, document: dict[str, object]
+) -> None:
+    cookie = make_sign_in(rig)
+    opener = Opener(rig)
+
+    done = result_of(_call(rig, "list", _post({"document": document}, cookie), opener))
+
+    # ``_no_write`` fails a call that asks for the other connection.
+    assert isinstance(done, DoneReply), done
+    assert isinstance(done.result[str(document["subject"])], list)
+    assert opener.opened == 1
 
 
 def test_a_store_error_a_config_error_and_a_fault_are_told_apart(rig: HubRig) -> None:
@@ -234,7 +260,7 @@ def test_every_reply_carries_the_hubs_time(rig: HubRig, cookie: str | None) -> N
     for post in (
         _post(MACHINES, value),
         _post(MACHINES, value, Origin="https://evil"),
-        _post({"document": {"subject": "members"}}, value),
+        _post({"document": {"subject": "dependencies"}}, value),
     ):
         reply = _call(rig, "list", post)
         assert reply.headers[HEADER_HUB_TIME] == "2026-11-21T12:00:00+00:00"

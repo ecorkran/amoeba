@@ -33,6 +33,18 @@
   "programs": {
     "drop": true
   },
+  "allPrograms": {
+    "drop": true
+  },
+  "members": {
+    "drop": true
+  },
+  "standing": {
+    "drop": true
+  },
+  "rules": {
+    "drop": true
+  },
   "activity": {
     "drop": true
   },

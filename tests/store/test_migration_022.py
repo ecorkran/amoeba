@@ -10,9 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from amoeba.store.adoption import empty_records
+from amoeba.store.adoption import DEFER_FOREIGN_KEYS, DELETE_STATEMENTS
 from amoeba.store.migrations import EXPECTED_SCHEMA_VERSION, migrate
-from amoeba.store.store import Transaction
 from store.schema_19 import insert_rows
 from store.schema_21 import (
     DELETED_SEQ,
@@ -21,7 +20,11 @@ from store.schema_21 import (
     insert_answer,
     migrate_to_twenty_one,
 )
-from store.table_dump import REPORT_CLAIM_COLUMNS, dump_tables
+from store.table_dump import (
+    REPORT_CLAIM_COLUMNS,
+    dump_tables,
+    without_migration_024,
+)
 
 
 @pytest.fixture
@@ -47,7 +50,7 @@ def test_every_answer_is_kept_and_the_next_number_is_new(
 
     assert migrate(old) == EXPECTED_SCHEMA_VERSION
 
-    after = dump_tables(old)
+    after = without_migration_024(dump_tables(old))
     for machine in after["machines"]:
         assert [machine.pop(column) for column in REPORT_CLAIM_COLUMNS] == [None] * 3
     # The tables' own rows in sqlite_sequence may change order, never value.
@@ -80,11 +83,16 @@ def test_an_answer_with_no_owner_is_still_refused(old: sqlite3.Connection) -> No
 
 
 def test_an_emptied_store_still_never_gives_a_number_twice(
-    old: sqlite3.Connection, tmp_path: Path
+    old: sqlite3.Connection,
 ) -> None:
     question = old.execute("SELECT * FROM questions").fetchone()
+    # As `hub empty` did at schema 21, which had none of the later tables.
+    tables = dump_tables(old)
     old.execute("BEGIN")
-    empty_records(Transaction(old, path=tmp_path, busy_timeout_seconds=1.0))
+    old.execute(DEFER_FOREIGN_KEYS)
+    for table, statement in DELETE_STATEMENTS.items():
+        if table in tables:
+            old.execute(statement)
     old.execute("COMMIT")
 
     migrate(old)

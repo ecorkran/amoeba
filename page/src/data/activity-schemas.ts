@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { ActivityEvent, ActivityKind, ActivityOutcome } from "./constants";
-import { hubTimestamp, memberNameSchema } from "./schemas";
+import { hubTimestamp, memberNameSchema, standingRowSchema } from "./schemas";
 import { saidRecordSchema, sessionReportLineSchema } from "./session-schemas";
 
 /** `operations/activity_models.py: ActivityLineView`. */
@@ -136,17 +136,6 @@ const answerSchema = z.object({
   request_id: z.string().nullable(),
 });
 
-/** `operations/list_registry.py: StandingRow`. */
-const standingSchema = z.object({
-  program: z.string().nullable(),
-  member: z.string().nullable(),
-  member_name: z.string().nullable(),
-  given_at: hubTimestamp,
-  text: z.string(),
-  withdrawn_at: hubTimestamp.nullable(),
-  withdraw_reason: z.string().nullable(),
-});
-
 /** `operations/report_release_models.py: ReleaseReport`. */
 const releaseSchema = z.object({
   commit: z.string(),
@@ -192,7 +181,7 @@ const recordSchema = z.discriminatedUnion("kind", [
     answer: answerSchema,
     ...everyKind,
   }),
-  z.object({ kind: z.literal(ActivityKind.Standing), standing: standingSchema, ...everyKind }),
+  z.object({ kind: z.literal(ActivityKind.Standing), standing: standingRowSchema, ...everyKind }),
   z.object({ kind: z.literal(ActivityKind.Release), release: releaseSchema, ...everyKind }),
   z.object({ kind: z.literal(ActivityKind.Wake), wake: wakeSchema, ...everyKind }),
   z.object({ kind: z.literal(ActivityKind.Report), report: sessionReportLineSchema, ...everyKind }),

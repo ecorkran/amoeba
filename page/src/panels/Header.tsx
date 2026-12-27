@@ -1,4 +1,4 @@
-import { ACTIVITY, hrefOf, NEEDS_YOU, type Address } from "../address/addresses";
+import { ACTIVITY, hrefOf, KNOWN, NEEDS_YOU, type Address } from "../address/addresses";
 import { formatAge } from "../look/format-age";
 import { MarkerState, StateMarker } from "../look/StateMarker";
 import type { PageState } from "../session/page-state";
@@ -58,6 +58,9 @@ export function Header({ shown, state, address, lastReadAt, now }: HeaderProps):
       </PartLink>
       <PartLink to={ACTIVITY} open={shown.kind === ACTIVITY.kind}>
         Activity
+      </PartLink>
+      <PartLink to={KNOWN} open={shown.kind === KNOWN.kind}>
+        What Amoeba knows
       </PartLink>
       <span className="ml-auto flex items-baseline gap-4 text-sm">
         {lastReadAt === null ? null : (

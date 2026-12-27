@@ -126,9 +126,9 @@ def _claim_for_beta(hub: FixtureHub) -> None:
 def _hold_claim(store: Store) -> None:
     with store.write() as transaction:
         transaction.execute(
-            "UPDATE machines SET report_claim_id = ?, "
+            "UPDATE machines SET report_claim_id = ?, rules_claim_id = ?, "
             "report_claimed_at = '2026-11-10T12:00:00+00:00' WHERE name = ?",
-            (CLAIM, SECOND),
+            (CLAIM, CLAIM, SECOND),
         )
 
 
@@ -159,6 +159,10 @@ def _completed(run_id: str) -> dict[str, object]:
         "working_directory": None,
         "checkpoint": None,
     }
+
+
+def _lines(text: str) -> list[str]:
+    return text.splitlines()
 
 
 def _report(beta: ClientHome) -> int:
@@ -206,4 +210,5 @@ def test_a_hub_that_is_down_is_an_operational_error(hub: FixtureHub) -> None:
     done = hub.clients[SECOND].run(REPORT_MACHINE_COMMAND, CLAIM)
 
     assert done.code == EXIT_ERROR
-    assert done.err.startswith("error: ")
+    parts = sorted(line.split(" were not reported: ")[0] for line in _lines(done.err))
+    assert parts == ["error: the rules", "error: the runs"]

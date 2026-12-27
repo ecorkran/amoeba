@@ -326,9 +326,9 @@ amoeba list [SUBJECT] [--all] [--program ID] [-j]
 ```
 
 The members in scope, or what is registered. `SUBJECT` is `programs`, `members` or
-`dependencies` (the singular forms work too), `standing`, `machines` (or `machine`), or
-`sessions` (or `session`); with none it is the default view. The MCP `list` tool takes the same as `subject`, `all` and `program`, plus
-`directory`. What needs the PM is in `needs-you`; runs, sessions, requests and waking are in
+`dependencies` (the singular forms work too), `standing`, `machines` (or `machine`),
+`sessions` (or `session`), or `rules` (or `rule`); with none it is the default view. The
+MCP `list` tool takes the same as `subject`, `all` and `program`, plus `directory`. What needs the PM is in `needs-you`; runs, sessions, requests and waking are in
 `status`.
 
 **The default view** (slice 269) is the members in scope. The scope is `status`'s:
@@ -383,7 +383,10 @@ or `none`), `Machines` (those with a checkout) and `Path` (this machine's checko
 Under it: `Default rules: <entries>` when any member reads the default rules, for each
 member named by its id the `amoeba add --project ID --name NAME` command that renames
 it, and a line naming `amoeba list members -j`, which alone has the ids, origins, allow
-and deny keys, wake commands and every checkout. A removed member is not listed.
+and deny keys, wake commands and every checkout. A removed member is not listed. A
+browser sign-in is no machine (slice 385): in its document `path` is null and
+`in_context_forge` false for every member, and `wake_command` is null in the member and
+in every one of its `checkouts`, whether or not one is set.
 
 **`dependencies`**: `{dependencies: [{provider_id, provider_name, consumer_id,
 consumer_name, consumed, program}]}`. The table is `Provider`, `Consumer` and `Consumed`,
@@ -426,8 +429,36 @@ eight characters of the id, which `amoeba session` takes), a `Programs` column a
 rejects the subject as `malformed`; the text then gives the hub's own problems and a last
 line saying the hub is older and is the one to upgrade, with the upgrade command.
 
-`--all` with `members`, `dependencies`, `machines` or `sessions` is a usage error, exit 2 (as an operation it
-is `rejected`, `malformed`). The registered views read the store and run no `cf`. An unknown `--program` is `rejected` with
+**`rules`** (slice 385): `{rules: [{state, checkout_id, machine, path, member_id,
+member_name, reported_at, target, commit, files: [{path, chars, changed_at}],
+problem}]}`: for each checkout of each active member, on every machine, the rules files
+Amoeba reads there, as that machine's last `report-machine` said. A member with no
+checkout has one row, whose `checkout_id`, `machine` and `path` are null. The rows are in
+the order of `list members`, then by when the checkout was added. The files are the
+committed ones on `target`, the branch work merges into, at `commit`, in the order they
+are read, imports included; `chars` is the length of the whole file in characters and
+`changed_at` the time of the last commit that changed it. `reported_at` is when the hub
+stored the report. No file's text is in it. `state` is the first of these that fits:
+
+| `state` | When | In the text, in place of the files |
+|---|---|---|
+| `no_checkout` | the member has no checkout | `no checkout on any machine` |
+| `no_rules` | the member is set to read no rules | `reads no rules` |
+| `not_reported` | no report says what is read there: none has come yet, or the member read no rules at the last one and does now. `reported_at`, `target` and `commit` are null | `not reported yet` |
+| `unreadable` | the files could not be read, or the machine's stored report cannot be; `problem` says why (null for every other state). Amoeba declines questions there for the same reason | `problem` |
+| `listed` | `files` has the files (empty for every other state) | |
+
+A change to a member's rules is in `list members` at once and here with the machine's
+next report. The table is `Member`, `Machine`, `Branch`, `Commit`, `Characters`,
+`Changed` and `File`: one line for each file, with the checkout's own columns on its first
+line only, and the file last and never cut. Under it: that these are the committed files,
+how old each machine's report is (or that it has reported none of these yet), and a line
+naming `amoeba list rules -j`, which has the paths of the checkouts. `No members.` when
+there are no rows. `--program` keeps the members in that program. A hub older than this
+machine rejects the subject as it does `sessions`.
+
+`--all` with `members`, `dependencies`, `machines`, `sessions` or `rules` is a usage
+error, exit 2 (as an operation it is `rejected`, `malformed`). The registered views read the store and run no `cf`. An unknown `--program` is `rejected` with
 `unknown_program`.
 
 ## The request document
@@ -527,22 +558,39 @@ used) with one `error:` line on stderr.
 ## `amoeba report-machine CLAIM_ID`
 
 Internal (slice 383): the after-step starts it, detached, when this machine's report of
-its Squadron runs is due, so the hub knows what is paused here though nobody runs
-`status`. It is due `machine_report_seconds` after the newer of the last report and the
-last claim, and at a machine's first call. It is not meant for people. It reads what
-`status` reads of the machine's runs (`sq runs list`, each run's directory's project,
-the paused runs' files and the calls log) and sends them in one step. The hub stores
-them, then closes the questions they show are over, as `status` does; a question recorded
+its Squadron runs and its rules files is due, so the hub knows what is paused here though
+nobody runs `status`, and which rules Amoeba reads here (`list rules`). It is due when
+`machine_report_seconds` have passed since the last claim, and since the runs or the
+rules were last stored, and at a machine's first call. `status` stores the runs and not
+the rules, so it never holds the rules off. The command is not meant for people. It has
+two parts, which run at the same time and never stop each other.
+
+**The runs.** It reads what `status` reads of the machine's runs (`sq runs list`, each
+run's directory's project, the paused runs' files and the calls log) and sends them in
+one step. The hub stores them, then closes the questions they show are over, as `status` does; a question recorded
 after `CLAIM_ID` was claimed is left alone. When `status` or a later claim came first,
 nothing is stored. When `sq` gives no listing, the hub keeps the last good report and
 records the problem.
 
+**The rules** (slice 385). It asks which checkouts this machine has and which rules
+entries their members name, reads each one as an answering run does (the committed files
+on the branch work merges into, imports included), and sends the branch, the commit and
+each file's path, length in characters and time of its last commit, or why a checkout
+could not be read. It never sends a file's text; a reason may name an import that was not
+found, as the file writes it. All the checkouts share 60 seconds: the one being read when
+they run out says which call timed out, and those after it that they were not read. The
+report holds at most 512 KiB: a checkout whose files do not fit is sent with that as its
+reason. When a later claim came first, nothing is stored.
+
 It runs no after-step of its own and prints nothing on stdout. Its output goes to one
 fixed pair of files, `<state home>/logs/report-machine/report-machine.{stdout,stderr}.log`,
 removed before each start. A CLI command only: no MCP tool, and it takes no `-j`. Exit
-codes: 0 when the report was stored or came too late; 3 for an operational failure (the
-store could not be used, the hub gave no reply) with one `error:` line on stderr, after
-which the report is due again one interval after its claim.
+codes: 0 when each part was stored or came too late; 3 when either had an operational
+failure (the store could not be used, the hub gave no reply or refused the call), with one
+line on stderr for each part that failed, `error: the runs were not reported: ...` or
+`error: the rules were not reported: ...`, after which the report is due again one
+interval after its claim; 1 for a bug, with Python's traceback on stderr. A hub older than
+this machine takes the runs and refuses the rules.
 
 ## `amoeba record-said`
 
@@ -1878,8 +1926,8 @@ the attempt, and 153 s with the retry and connect times. A command that needs th
 store meanwhile waits the store's busy time (5 s) and then fails with `StoreBusyError`,
 exit 3; one that gets the lock after the mark fails with `LocalStoreClosedError`.
 Only the `local` machine's records are carried: a store that holds any other machine is
-`AdoptStoreError`. The laptop's own `sessions`, `machine_runs` and `call_results` are
-not carried, and the machine on the hub is the name given with `--id`.
+`AdoptStoreError`. The laptop's own `sessions`, `machine_runs`, `machine_rules` and
+`call_results` are not carried, and the machine on the hub is the name given with `--id`.
 
 The handed-over store stays at the store path with the mark; `amoeba leave` puts the
 machine back on it. Text: `adopted: ...`, the table counts, `the hub's config.yaml:
@@ -1990,9 +2038,10 @@ seconds is `hub_error` saying the hub is busy. The cookie is `amoeba_view_<port>
 `HttpOnly`, `SameSite=Strict`, `Path=/view`, `Max-Age` the sign-in's length
 (`view_sign_in_hours`), and `Secure` on a hub (not on the loopback server, which is
 plain HTTP). Done and refused replies to `/view/call/` carry `Amoeba-Hub-Time`, the
-hub's clock. `/view/call/` serves the reads `list` of `machines`, of `sessions` and of
-`programs` (with no other key), `session`, `needs_you` and `activity`, and the writes
-`answer`, `dismiss` and `mark_read`; any other call is `not_served`. An `answer` or a
+hub's clock. `/view/call/` serves the reads `list` of `machines`, `sessions`, `programs`,
+`members`, `standing` and `rules` (with no other key, but for `programs` `all` true),
+`session`, `needs_you` and `activity`, and the writes `answer`, `dismiss` and
+`mark_read`; any other call is `not_served`. An `answer` or a
 `dismiss` must hold the `paused_at` of its question, and one without it is
 `malformed_call`. A `mark_read` is what it is from a terminal: `beyond_last_record` is a
 done reply whose result is `rejected`. A call returns the operation's own result: `answer`'s is `result` and

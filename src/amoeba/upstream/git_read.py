@@ -18,9 +18,10 @@ from pathlib import Path
 from typing import Final
 
 from amoeba.upstream.context_forge.cli_call import (
+    OUTPUT_HEAD_CHARS,
     CfCallFailed,
     CfRun,
-    output_head,
+    reads_as_option,
     run_cf,
 )
 
@@ -45,12 +46,15 @@ class GitReadResult:
 
     exit_code: int
     stdout: str
+    #: The start of stderr only: stdout may hold a file's text, which no failure
+    #: detail may quote (385 D4).
     stderr_head: str
 
 
 @dataclass(frozen=True)
 class GitReadFailure:
-    """``git`` timed out or could not run; ``detail`` names the command and why."""
+    """``git`` timed out, could not run or printed no UTF-8; ``detail`` names the
+    command and why."""
 
     detail: str
 
@@ -58,7 +62,7 @@ class GitReadFailure:
 def _refuse_option(*values: str) -> None:
     """Raise when a commit or branch name could be read by git as an option."""
     for value in values:
-        if value.startswith("-"):
+        if reads_as_option(value):
             raise ValueError(f"not a commit or branch name: {value!r}")
 
 
@@ -121,8 +125,8 @@ def git_read(
     """Run one allowlisted ``git`` command in ``cwd``.
 
     Returns:
-        A :class:`GitReadFailure` for a timeout or a missing executable, else the
-        completed command.
+        A :class:`GitReadFailure` for a timeout, a missing executable or output that is
+        not UTF-8, else the completed command.
 
     Raises:
         ValueError: ``args`` names a subcommand outside :data:`GIT_SUBCOMMANDS`, or
@@ -146,7 +150,7 @@ def _result(completed: subprocess.CompletedProcess[str]) -> GitReadResult:
     return GitReadResult(
         exit_code=completed.returncode,
         stdout=completed.stdout,
-        stderr_head=output_head(completed),
+        stderr_head=completed.stderr[:OUTPUT_HEAD_CHARS],
     )
 
 

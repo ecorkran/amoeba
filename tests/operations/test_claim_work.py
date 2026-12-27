@@ -8,15 +8,23 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
+from report_hold import let_reports_be_due
 from store_open import open_local_store
 
 from amoeba.answering.values import DeclineReason
+from amoeba.operations.runs_document import RunsDocument
+from amoeba.operations.status_machines import store_calling_runs
 from amoeba.operations.steps.dispatch import StepEdges, run_step
 from amoeba.operations.steps.limits import MAX_AUTOMATIC_STARTS, MAX_WORK_PER_CLAIM
-from amoeba.operations.steps.models import CLAIM_WORK
+from amoeba.operations.steps.models import CLAIM_WORK, MACHINE_RULES
+from amoeba.operations.steps.models_rules import (
+    MachineRulesOutcome,
+    MachineRulesRequest,
+)
 from amoeba.operations.steps.models_work import (
     ClaimWorkReply,
     HandlePauseItem,
+    ReportMachineItem,
     ResumeItem,
     WakeItem,
 )
@@ -294,3 +302,18 @@ def test_a_finished_wake_for_the_mark_is_not_handed_out_again(rig: Rig) -> None:
     rig.advance(timedelta(days=1))
 
     assert rig.claim().items == ()
+
+
+def test_runs_status_stores_after_the_claim_leave_the_rules_their_claim(
+    rig: Rig,
+) -> None:
+    let_reports_be_due(rig.store)
+    (item,) = rig.claim().items
+    assert isinstance(item, ReportMachineItem)
+    assert store_calling_runs(rig.store, RunsDocument(), rig.now) is None
+
+    reply = rig.steps().run(
+        MACHINE_RULES, MachineRulesRequest(claim_id=item.claim_id, checkouts=())
+    )
+
+    assert reply.outcome is MachineRulesOutcome.STORED

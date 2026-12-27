@@ -6,11 +6,14 @@ import subprocess
 from datetime import datetime
 from functools import partial
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from git_repo import commit_file, git, head_of, make_repo
 
+from amoeba.answering.passages import SourcesProblem
+from amoeba.answering.settings import RulesChoice
+from amoeba.answering.source_reads import read_committed_sources
 from amoeba.upstream.git_read import (
     GIT_SUBCOMMANDS,
     GitReadFailure,
@@ -26,6 +29,7 @@ from amoeba.upstream.git_read import (
 )
 
 TIMEOUT = 8.0
+FILE_TEXT = "The rules nobody may quote.\n"
 
 
 @pytest.mark.parametrize("subcommand", ["commit", "checkout", "push", "merge"])
@@ -75,6 +79,38 @@ def test_a_timeout_and_a_missing_executable_are_failures_not_exceptions(
 
     assert isinstance(result, GitReadFailure)
     assert "log" in result.detail
+
+
+@pytest.mark.parametrize("stderr", ["fatal: unable to read blob", ""])
+def test_a_failed_read_quotes_stderr_and_never_the_file(
+    stderr: str, tmp_path: Path
+) -> None:
+    """385 D4: ``git show`` can print part of a file and then fail."""
+
+    def run(argv: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[str]:
+        return subprocess.CompletedProcess(argv, 128, FILE_TEXT, stderr)
+
+    answer = git_read(show_object_args("abc123", "a.md"), tmp_path, run, TIMEOUT)
+
+    assert isinstance(answer, GitReadResult)
+    assert answer.stderr_head == stderr
+
+
+def test_the_problem_of_a_failed_show_holds_none_of_the_file(tmp_path: Path) -> None:
+    repo = make_repo(tmp_path / "repo")
+    commit_file(repo, "CLAUDE.md", FILE_TEXT, "rules")
+
+    def run(argv: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        if argv[1] == "show" and argv[-1].endswith(":CLAUDE.md"):
+            return subprocess.CompletedProcess(argv, 128, FILE_TEXT, "fatal: injected")
+        return cast("subprocess.CompletedProcess[str]", subprocess.run(argv, **kwargs))
+
+    rules = RulesChoice(entries=("CLAUDE.md",), optional=False)
+    problem = read_committed_sources(repo, "main", None, rules, 1000, run, TIMEOUT)
+
+    assert isinstance(problem, SourcesProblem)
+    assert "fatal: injected" in problem.detail
+    assert FILE_TEXT.strip() not in problem.detail
 
 
 # Slice 143, D2: show and log read objects at a pinned commit.

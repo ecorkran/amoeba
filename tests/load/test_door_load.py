@@ -153,6 +153,8 @@ def test_fifty_ticking_sessions_beside_the_sixteen_clients(tmp_path: Path) -> No
     ``REPORT_PERIOD_SECONDS`` (slice 383). The store holds 20,000 answers, and each
     reader also reads, as often as a page does, the unread ones and the activity of a
     member with no rows, which one machine reads through the door every second (384).
+    Each reader also makes the five reads of how Amoeba is set up, as often as a page
+    does, with both machines' rules reports stored at their size limit (385).
     Every tick is answered within ``MAX_TICK_SECONDS``, no session goes
     ``MAX_GAP_SECONDS`` between replies, every row stays live, and the sixteen clients
     and the recorders keep 260's bound."""

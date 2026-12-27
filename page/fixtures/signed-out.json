@@ -73,6 +73,38 @@
       "message": "sign in with amoeba view"
     }
   },
+  "allPrograms": {
+    "status": 401,
+    "body": {
+      "outcome": "refused",
+      "code": "signed_out",
+      "message": "sign in with amoeba view"
+    }
+  },
+  "members": {
+    "status": 401,
+    "body": {
+      "outcome": "refused",
+      "code": "signed_out",
+      "message": "sign in with amoeba view"
+    }
+  },
+  "standing": {
+    "status": 401,
+    "body": {
+      "outcome": "refused",
+      "code": "signed_out",
+      "message": "sign in with amoeba view"
+    }
+  },
+  "rules": {
+    "status": 401,
+    "body": {
+      "outcome": "refused",
+      "code": "signed_out",
+      "message": "sign in with amoeba view"
+    }
+  },
   "activity": {
     "status": 401,
     "body": {

@@ -3,7 +3,8 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 
 import { hrefOf } from "../address/addresses";
 import { READ_INTERVAL_MS } from "../data/constants";
-import { fullActivity, fullList, rejectedActivityBody } from "../testing/activity";
+import { fullActivity, rejectedActivityBody } from "../testing/activity";
+import { fullList } from "../testing/full-lists";
 import { done } from "../testing/fake-hub";
 import { HREF, openActivity } from "../testing/open-activity";
 import { elapse, follow, resetPage, settle, startClock } from "../testing/open-page";

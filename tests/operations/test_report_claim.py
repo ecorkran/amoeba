@@ -1,4 +1,5 @@
-"""When a machine's report is due, and who claims it (slice 383, D6)."""
+"""When a machine's report is due, for its runs or its rules, and who claims it (slice
+383, D6; slice 385, D3)."""
 
 from __future__ import annotations
 
@@ -8,7 +9,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
-from report_hold import let_reports_be_due
+from report_hold import let_reports_be_due, store_whole_report
 from store_open import open_local_store
 
 from amoeba.operations.runs_document import RunsDocument
@@ -39,6 +40,7 @@ def _claim(rig: Rig) -> ReportClaim | None:
 
 
 def _store_runs(rig: Rig) -> None:
+    """What ``status`` stores: the runs, and no rules."""
     assert store_calling_runs(rig.store, RunsDocument(), rig.now) is None
 
 
@@ -68,7 +70,7 @@ def test_a_claim_holds_the_next_off_for_one_interval_and_a_killed_child_is_repla
 
 
 def test_a_stored_report_is_due_again_one_interval_later(rig: Rig) -> None:
-    _store_runs(rig)
+    store_whole_report(rig.store, rig.now)
 
     rig.advance(INTERVAL - SECOND)
     assert not rig.waiting()
@@ -80,7 +82,7 @@ def test_a_stored_report_is_due_again_one_interval_later(rig: Rig) -> None:
 def test_the_newer_of_the_report_and_the_claim_counts(rig: Rig) -> None:
     rig.claim()
     rig.advance(INTERVAL - SECOND)
-    _store_runs(rig)
+    store_whole_report(rig.store, rig.now)
     rig.advance(SECOND)
 
     assert not rig.waiting(), "the claim is old but the report is not"
@@ -96,7 +98,7 @@ def test_status_storing_the_runs_ends_the_claim(rig: Rig) -> None:
 
 
 def test_another_machines_report_does_not_count(rig: Rig) -> None:
-    _store_runs(rig)
+    store_whole_report(rig.store, rig.now)
 
     assert not rig.waiting()
     assert rig.waiting(rig.beta)

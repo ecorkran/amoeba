@@ -148,8 +148,16 @@ def test_the_page_lists_the_programs_and_their_members(
     assert all(program["members"] for program in listed["programs"])
 
 
-@pytest.mark.parametrize("extra", [{"all": True}, {"program": "tools"}, {"all": False}])
-def test_list_programs_takes_no_other_key(
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"program": "tools"},
+        {"all": False},
+        {"all": 1},
+        {"all": True, "program": "tools"},
+    ],
+)
+def test_list_programs_takes_no_other_key_than_all_true(
     page: ActivityPage, extra: dict[str, object]
 ) -> None:
     answer = page.browser.read("list", {"subject": "programs", **extra}, page.cookie)

@@ -284,8 +284,9 @@ def machine_id_by_name(transaction: Transaction, name: str) -> int | None:
 
 
 def remove_machine(transaction: Transaction, name: str) -> bool:
-    """Delete the machine, its session rows, stored runs, checkouts and kept results,
-    in the caller's one transaction. Returns ``False`` when there is no such machine.
+    """Delete the machine, its session rows, stored runs and rules, checkouts and kept
+    results, in the caller's one transaction. Returns ``False`` when there is no such
+    machine.
 
     Members stay; one left with no checkout is shown that way (261 D14). What else
     the machine owns is closed first by ``machine_removal.close_machine_work``
@@ -297,6 +298,7 @@ def remove_machine(transaction: Transaction, name: str) -> bool:
     delete_checkouts_on_machine(transaction, int(found[0]))
     transaction.execute(sql_machines.DELETE_MACHINE_SESSIONS, (name,))
     transaction.execute(sql_machines.DELETE_MACHINE_RUNS, (name,))
+    transaction.execute(sql_machines.DELETE_MACHINE_RULES, (name,))
     transaction.execute(sql_machines.DELETE_MACHINE_RESULTS, (name,))
     transaction.execute(sql_machines.DELETE_MACHINE, (name,))
     return True

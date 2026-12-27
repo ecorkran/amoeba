@@ -3,8 +3,9 @@
 One runner for the two cases of ``test_door_load.py``: the sessions tick (slice 263),
 and the sessions tick and report what they are doing (slice 381). In both the two
 machines report their runs (slice 383) and the store holds 20,000 answers, which the
-page readers and one machine read as activity (slice 384). The bounds are the
-same for both, because no call a session makes may starve its tick.
+page readers and one machine read as activity (slice 384). The page readers also read
+how Amoeba is set up, with both rules reports at their limit (slice 385). The bounds are
+the same for both, because no call a session makes may starve its tick.
 """
 
 from __future__ import annotations
@@ -52,6 +53,7 @@ from load.door_load_support import (
     sixteen_bodies,
     worker,
 )
+from load.known_load import KNOWN_READS_PER_CYCLE, seed_rules_reports
 from load.machine_reports import machine_report_body
 from load.page_readers import (
     ACTIVITY_READS_PER_CYCLE,
@@ -95,6 +97,8 @@ class Measured:
     #: The page readers' reads of the activity, and one machine's through the door.
     activity: list[float] = field(default_factory=lambda: list[float]())
     door_activity: list[float] = field(default_factory=lambda: list[float]())
+    #: The page readers' reads of how Amoeba is set up.
+    known: list[float] = field(default_factory=lambda: list[float]())
     reports: list[float] = field(default_factory=lambda: list[float]())
     #: Each machine's own reports of its runs.
     machine_reports: dict[str, list[float]] = field(
@@ -143,15 +147,17 @@ def _threads(
     seqs: list[int],
     codes: list[str],
     stop_at: float,
+    rules_files: int,
     seen: Measured,
 ) -> list[threading.Thread]:
     work = [
         (body, seen.calls) for body in sixteen_bodies(hub, seqs) + recorder_bodies(hub)
     ]
-    readers = reader_bodies(hub, codes, stop_at)
+    readers = reader_bodies(hub, codes, stop_at, rules_files)
     work += [(body, seen.pages) for body in readers.pages]
     work += [(body, seen.needs_you) for body in readers.needs_you]
     work += [(body, seen.activity) for body in readers.activity]
+    work += [(body, seen.known) for body in readers.known]
     work.append((quiet_reader_body(hub, stop_at), seen.door_activity))
     for machine, stored in seen.machine_reports.items():
         work.append((machine_report_body(hub, machine, stop_at), stored))
@@ -182,6 +188,7 @@ def hold_the_bounds(tmp_path: Path, load: SessionLoad) -> None:
             seed_read_session(store)
 
         hub.seed(seed)
+        rules_files = seed_rules_reports(hub)
         hub.start()
         set_hub_timings(hub, **load_timings(load.tick_period))
         seen = Measured(runs=[SessionRun() for _ in range(SESSIONS)])
@@ -189,7 +196,7 @@ def hold_the_bounds(tmp_path: Path, load: SessionLoad) -> None:
         # The rig holds both off; from here each machine claims its own.
         let_reports_be_due_in(hub.layout.store_path)
         stop_at = time.monotonic() + SESSION_LOAD_SECONDS
-        threads = _threads(hub, load, seqs, codes, stop_at, seen)
+        threads = _threads(hub, load, seqs, codes, stop_at, rules_files, seen)
         for thread in threads:
             thread.start()
             time.sleep(START_SPREAD_SECONDS)
@@ -216,7 +223,8 @@ def _check(load: SessionLoad, seen: Measured) -> None:
         f"{max(seen.reports, default=0.0):.3f}s; {len(seen.needs_you)} needs_you "
         f"reads, slowest {max(seen.needs_you):.3f}s; {len(seen.activity)} activity "
         f"reads, slowest {max(seen.activity):.3f}s, {len(seen.door_activity)} through "
-        f"the door, slowest {max(seen.door_activity):.3f}s; machine reports "
+        f"the door, slowest {max(seen.door_activity):.3f}s; {len(seen.known)} setup "
+        f"reads, slowest {max(seen.known):.3f}s; machine reports "
         f"{ {name: len(took) for name, took in seen.machine_reports.items()} }, "
         f"slowest {max(max(took) for took in seen.machine_reports.values()):.3f}s"
     )
@@ -245,6 +253,11 @@ def _check(load: SessionLoad, seen: Measured) -> None:
         ACTIVITY_READS_PER_CYCLE,
     )
     assert len(seen.activity) >= floor
+    assert max(seen.known) < MAX_CALL_SECONDS
+    floor = fewest_reads(
+        SESSION_LOAD_SECONDS - 5, MAX_CALL_SECONDS, KNOWN_READS_PER_CYCLE
+    )
+    assert len(seen.known) >= floor
     assert seen.door_activity
     assert max(seen.door_activity) < MAX_CALL_SECONDS
     # Every report counted here was answered ``stored``.

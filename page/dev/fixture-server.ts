@@ -95,6 +95,22 @@ function byIdOr(routes: Record<string, FixtureRoute>, id: string | undefined, ot
   return (id === undefined ? undefined : routes[id]) ?? other;
 }
 
+/** What the set holds for a `list`, or `undefined` for a subject it has none of. */
+function listRouteOf(fixture: Fixture, document: Record<string, unknown> | undefined): FixtureRoute | undefined {
+  switch (document?.subject) {
+    case "programs":
+      return document.all === true ? fixture.allPrograms : fixture.programs;
+    case "machines":
+    case "sessions":
+    case "members":
+    case "standing":
+    case "rules":
+      return fixture[document.subject];
+    default:
+      return undefined;
+  }
+}
+
 /**
  * What the set holds for a call, or `undefined` for a subject it has none of. `marker` is
  * the last answer marked read since the server started; none was when it is absent.
@@ -121,10 +137,8 @@ export function callRouteOf(
     }
     case MARK_READ_PATH:
       return fixture.markRead;
-    default: {
-      const subject = documentText(body, "subject");
-      return subject === "machines" || subject === "sessions" || subject === "programs" ? fixture[subject] : undefined;
-    }
+    default:
+      return listRouteOf(fixture, documentOf(body));
   }
 }
 

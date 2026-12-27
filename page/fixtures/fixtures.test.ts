@@ -3,8 +3,9 @@ import { expect, test } from "vitest";
 import { boardStateOf } from "../src/board/layout";
 import type { Fixture, FixtureRoute } from "../dev/fixture-schema.ts";
 import { fixtureNames, loadFixture, callRouteOf } from "../dev/fixture-server.ts";
-import { ActivityEvent, ActivityKind, NeedsYouKind } from "../src/data/constants";
+import { ActivityEvent, ActivityKind, NeedsYouKind, RulesState, StandingReach } from "../src/data/constants";
 import { machinesViewSchema, programsViewSchema, replyEnvelopeSchema, sessionsViewSchema } from "../src/data/schemas";
+import { membersViewSchema, rulesViewSchema, standingViewSchema } from "../src/data/known-schemas";
 import { needsYouViewSchema } from "../src/data/needs-you-schemas";
 import { sessionViewSchema } from "../src/data/session-schemas";
 import { EVENTS } from "../src/activity/events";
@@ -32,7 +33,8 @@ test("the five sets are there", () => {
 test.each(fixtureNames())("every route of %s is a hub reply or a dropped connection", (name) => {
   const fixture = loadFixture(name);
   const reads = [fixture.machines, fixture.sessions, ...sessionRoutes(fixture), fixture.needsYou];
-  reads.push(fixture.programs, activityOf(name, {}), fixture.markRead);
+  reads.push(fixture.programs, fixture.allPrograms, fixture.members, fixture.standing, fixture.rules);
+  reads.push(activityOf(name, {}), fixture.markRead);
   for (const route of [fixture.signIn, ...reads, ...writeRoutes(fixture.answer), ...writeRoutes(fixture.dismiss)]) {
     if ("drop" in route) continue;
     expect(replyEnvelopeSchema.safeParse(route.body).success).toBe(true);
@@ -47,6 +49,10 @@ test.each(fixtureNames())("a done body of %s parses with the app's schemas", (na
     ...sessionRoutes(fixture).map((route) => [route, sessionViewSchema] as const),
     [fixture.needsYou, needsYouViewSchema],
     [fixture.programs, programsViewSchema],
+    [fixture.allPrograms, programsViewSchema],
+    [fixture.members, membersViewSchema],
+    [fixture.standing, standingViewSchema],
+    [fixture.rules, rulesViewSchema],
     [activityOf(name, {}), activityPageSchema],
     [activityOf(name, { unread: true }), activityPageSchema],
     [activityOf(name, { record: "said:0" }), activityRecordSchema],
@@ -111,6 +117,28 @@ test("full has a page for each card and for an ended session, and none for anoth
   }
   expect(sessionOf("full", "session-9")).toMatchObject({ outcome: "ended" });
   expect(sessionOf("full", "nobody")).toMatchObject({ outcome: "rejected", rejection: "no_such_session" });
+});
+
+function listOf(name: string, document: Record<string, unknown>): unknown {
+  const route = callRouteOf(loadFixture(name), "/view/call/list", { document });
+  if (route === undefined) throw new Error("the set has no such list");
+  return resultOf(route);
+}
+
+test("full has a checkout in every state, on two machines, and a standing answer of every reach", () => {
+  const { rules } = rulesViewSchema.parse(listOf("full", { subject: "rules" }));
+  expect(new Set(rules.map((row) => row.state))).toEqual(new Set(Object.values(RulesState)));
+  expect(new Set(rules.flatMap((row) => ("machine" in row ? [row.machine] : []))).size).toBe(2);
+  const { standing } = standingViewSchema.parse(listOf("full", { subject: "standing" }));
+  expect(new Set(standing.map((row) => row.reach))).toEqual(new Set(Object.values(StandingReach)));
+});
+
+test("full gives a program with no members only when all are asked for", () => {
+  const some = programsViewSchema.parse(listOf("full", { subject: "programs" }));
+  const every = programsViewSchema.parse(listOf("full", { subject: "programs", all: true }));
+  expect(some.programs.every(({ members }) => members.length > 0)).toBe(true);
+  expect(every.programs.filter(({ members }) => members.length > 0)).toEqual(some.programs);
+  expect(every.programs.length).toBeGreaterThan(some.programs.length);
 });
 
 test("older-hub serves the lists and refuses a session", () => {

@@ -47,6 +47,11 @@ export const fixtureSchema = z.object({
   answer: writeSchema,
   dismiss: writeSchema,
   programs: routeSchema,
+  /** `list programs` with `all`, and the other lists of how Amoeba is set up. */
+  allPrograms: routeSchema,
+  members: routeSchema,
+  standing: routeSchema,
+  rules: routeSchema,
   activity: z.union([activitySchema, routeSchema]),
   markRead: routeSchema,
 });

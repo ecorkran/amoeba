@@ -129,7 +129,7 @@ def test_a_load_replaces_the_hub_store_and_keeps_the_machines(
     assert beta is not None
     assert beta.owner_id == copy.owner_id
     # What describes programs on the laptop is gone; the copy's work stays.
-    for table in ("sessions", "machine_runs", "call_results"):
+    for table in ("sessions", "machine_runs", "machine_rules", "call_results"):
         assert rig.rows(f"SELECT COUNT(*) FROM {table}") == [(0,)], table
     assert rig.rows("SELECT loaded_sha256, loaded_at FROM adoption") == [
         (SHA256, encode_timestamp(rig.clock()))

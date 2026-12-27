@@ -44,6 +44,7 @@ TABLES = {
     "closed_mark",
     "checkouts",
     "machine_runs",
+    "machine_rules",
     "adoption",
     "said_records",
     "view_codes",

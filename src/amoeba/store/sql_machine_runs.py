@@ -22,21 +22,27 @@ DELETE_MACHINE_RUNS_BY_ID: Final = "DELETE FROM machine_runs WHERE machine_id = 
 
 # --- the claim on a machine's next report (383 D6) --------------------------------
 
-# Parameters: the cutoff twice. True when neither the last claim nor the last report is
-# newer than the cutoff.
+# Parameters: the cutoff three times. True when the last claim is not newer than the
+# cutoff, and the last runs or the last rules are not either: ``status`` stores runs and
+# never rules, so fresh runs do not hold the rules off (385 D3).
 _REPORT_DUE: Final = (
     "(machines.report_claimed_at IS NULL OR machines.report_claimed_at <= ?) "
-    "AND NOT EXISTS (SELECT 1 FROM machine_runs "
+    "AND (NOT EXISTS (SELECT 1 FROM machine_runs "
     "WHERE machine_runs.machine_id = machines.machine_id "
-    "AND machine_runs.reported_at > ?)"
+    "AND machine_runs.reported_at > ?) "
+    "OR NOT EXISTS (SELECT 1 FROM machine_rules "
+    "WHERE machine_rules.machine_id = machines.machine_id "
+    "AND machine_rules.reported_at > ?))"
 )
-# Parameters: machine id, the cutoff twice.
+# Parameters: machine id, the cutoff three times.
 SELECT_REPORT_DUE: Final = (
     f"SELECT 1 FROM machines WHERE machines.machine_id = ? AND {_REPORT_DUE}"
 )
-# Parameters: claim id, time, machine id, the cutoff twice.
+# Parameters: claim id twice, time, machine id, the cutoff three times. One claim
+# covers the runs and the rules (385 D3); each part ends its own.
 CLAIM_REPORT: Final = (
-    "UPDATE machines SET report_claim_id = ?, report_claimed_at = ? "
+    "UPDATE machines SET report_claim_id = ?, rules_claim_id = ?, "
+    "report_claimed_at = ? "
     f"WHERE machines.machine_id = ? AND {_REPORT_DUE}"
 )
 SELECT_REPORT_CLAIM: Final = (

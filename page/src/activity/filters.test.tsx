@@ -2,8 +2,9 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test } from "vitest";
 
 import { READ_INTERVAL_MS } from "../data/constants";
-import { fullActivity, fullList, lineBody, listedBody, onlyList, rejectedActivityBody } from "../testing/activity";
+import { fullActivity, lineBody, listedBody, onlyList, rejectedActivityBody } from "../testing/activity";
 import { everything, HREF, listReads, openActivity } from "../testing/open-activity";
+import { fullList } from "../testing/full-lists";
 import { elapse, follow, resetPage, settle, startClock } from "../testing/open-page";
 import { documentsOf, type PageHub } from "../testing/page-hub";
 import { KIND_NAMES } from "./events";

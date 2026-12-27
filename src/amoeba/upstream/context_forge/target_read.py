@@ -8,6 +8,7 @@ worktree by working directory, so the read runs in the checkout.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import partial
@@ -19,6 +20,7 @@ from amoeba.upstream.context_forge.cli_call import (
     CfCallFailed,
     CfRun,
     output_head,
+    reads_as_option,
     run_cf,
 )
 
@@ -40,6 +42,10 @@ CF_KEY_INTEGRATION_BRANCH: Final = "git.integration_branch"
 DEFAULT_TARGET_BRANCH: Final = "main"
 
 _VALUE_KEY: Final = "value"
+
+#: Control characters, which git allows in no branch name, and lone surrogates, which
+#: JSON can hold but no command and no report can.
+_NEVER_IN_A_BRANCH: Final = re.compile(r"[\x00-\x1f\x7f\ud800-\udfff]")
 
 
 def config_get_command(key: str) -> tuple[str, ...]:
@@ -111,10 +117,20 @@ def read_config(
 def read_target(
     checkout: Path, cf_project_id: str, run: CfRun, timeout_seconds: float
 ) -> str | ReadFailure:
-    """The target branch: ``git.integration_branch``, or the default when empty."""
+    """The target branch: ``git.integration_branch``, or the default when empty.
+
+    A value ``git`` would read as an option, or that no branch name can hold, is a
+    failure.
+    """
     value = read_config(
         CF_KEY_INTEGRATION_BRANCH, checkout, cf_project_id, run, timeout_seconds
     )
     if isinstance(value, str) and value.strip() == "":
         return DEFAULT_TARGET_BRANCH
+    if isinstance(value, str) and (
+        reads_as_option(value) or _NEVER_IN_A_BRANCH.search(value)
+    ):
+        return ReadFailure(
+            f"{CF_KEY_INTEGRATION_BRANCH} is not a branch name: {value!r}"
+        )
     return value

@@ -5,8 +5,8 @@ record table (``store/seed_all.py``) and on top of it a second standing answer, 
 and one member with no name, so the local opener calls ``cf`` to name it. It copies the
 starter ``config.yaml`` into the config home, writes no client file, and puts a ``cf``
 stub first on ``PATH`` that logs each call with whether the store's write lock was held
-at that moment. The store's rows the laptop holds in `sessions`, `machine_runs` and
-`call_results` are the ones the load must not carry to the hub.
+at that moment. The store's rows the laptop holds in `sessions`, `machine_runs`,
+`machine_rules` and `call_results` are the ones the load must not carry to the hub.
 """
 
 from __future__ import annotations
@@ -34,8 +34,8 @@ UNNAMED_MEMBER = CONSUMER
 NAME_THE_STUB_GIVES = "consumer-named"
 LOCK_HELD = "held"
 LOCK_FREE = "free"
-#: The laptop's records that its sessions, runs and kept results hang on.
-RUNTIME_TABLES = ("sessions", "machine_runs", "call_results")
+#: The laptop's records that its sessions, reports and kept results hang on.
+RUNTIME_TABLES = ("sessions", "machine_runs", "machine_rules", "call_results")
 
 _STUB = textwrap.dedent(
     """\

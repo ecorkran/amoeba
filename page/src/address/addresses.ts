@@ -8,7 +8,8 @@ export type Address =
   | { kind: "needs_you" }
   | { kind: "activity"; filters: ActivityFilters }
   /** One record of what happened, by its name: `<kind>:<id>`. */
-  | { kind: "activity_record"; record: string };
+  | { kind: "activity_record"; record: string }
+  | { kind: "known" };
 export type BoardAddress = Extract<Address, { kind: "board" }>;
 export type ActivityAddress = Extract<Address, { kind: "activity" }>;
 
@@ -25,6 +26,8 @@ export const BOARD_BY_PROGRAM: BoardAddress = { kind: "board", layout: "program"
 const BOARD_BY_STATE: BoardAddress = { kind: "board", layout: "state" };
 
 export const NEEDS_YOU: Address = { kind: "needs_you" };
+/** How Amoeba is set up. */
+export const KNOWN: Address = { kind: "known" };
 /** The whole list of what happened. */
 export const ACTIVITY: ActivityAddress = { kind: "activity", filters: {} };
 
@@ -50,6 +53,7 @@ export const ADDRESSES: readonly AddressForm[] = [
     shows: (query) => ({ kind: "activity", filters: parseFilters(query) }),
   },
   { pattern: /^#\/activity\/([^/?]+)$/, shows: recordAddress },
+  { pattern: /^#\/known\/?$/, shows: () => KNOWN },
 ];
 
 /** What `location.hash` says to show. Anything that is no address shows the board by program. */
@@ -71,6 +75,8 @@ export function hrefOf(address: Address): string {
       return `#/session/${address.sessionId}`;
     case "needs_you":
       return "#/needs-you";
+    case "known":
+      return "#/known";
     case "activity":
       return `#/activity${filterQuery(address.filters)}`;
     case "activity_record": {

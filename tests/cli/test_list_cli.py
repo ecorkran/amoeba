@@ -254,7 +254,8 @@ def test_all_with_programs_is_accepted_and_with_members_is_a_usage_error(
 
     assert accepted.returncode == EXIT_OK, accepted.stderr
     assert accepted.stdout == NO_PROGRAMS + "\n"
-    for subject in ("members", "dependencies", "member", "dependency", "sessions"):
+    refused = ("members", "dependencies", "member", "dependency", "sessions", "rules")
+    for subject in refused:
         with pytest.raises(SystemExit) as raised:
             main(["list", subject, "--all"])
         assert raised.value.code == EXIT_USAGE
@@ -281,7 +282,9 @@ def test_list_help_says_the_default_view_is_the_members_in_scope(
     assert "what needs you" not in shown
 
 
-@pytest.mark.parametrize("subject", ["programs", "members", "dependencies", "standing"])
+@pytest.mark.parametrize(
+    "subject", ["programs", "members", "dependencies", "standing", "rules"]
+)
 def test_the_registered_views_make_no_cf_call(tmp_path: Path, subject: str) -> None:
     _registered(tmp_path)
 
