@@ -88,6 +88,19 @@ test("marking takes the part away, and reads both lists again", async () => {
   expect(unreadReads(hub)).toHaveLength(unread + 1);
 });
 
+test("marking leaves the list below alone while its older lines are open", async () => {
+  const hub = await openActivity((document) => fullActivity(document));
+  const older = screen.getAllByRole("button", { name: "Show older" }).filter((button) => !part().contains(button));
+  expect(older).toHaveLength(1);
+  await press(older[0] as HTMLElement);
+  const listed = listReads(hub).length;
+  hub.activity = (document) => fullActivity(document, 60);
+  await press(markButton());
+  expect(screen.queryByRole("region", { name: PART })).toBeNull();
+  expect(listReads(hub)).toHaveLength(listed);
+  expect(screen.getByText(/It is not read again while older lines are open/)).toBeInTheDocument();
+});
+
 test("an answer recorded after the read is not marked, and shows at the next read", async () => {
   const hub = await openActivity(unreadUpTo(7, 2));
   hub.activity = unreadUpTo(8, 1);

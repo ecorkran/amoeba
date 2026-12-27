@@ -68,7 +68,8 @@ export function ActivityPage({ reads, filters, failed, board }: ActivityPageProp
       <UnreadPart
         read={unread}
         filters={filters}
-        onMarked={() => Promise.all([unread.older.newest(), activity.refetch()])}
+        // Marking changes no line of the list below, so one held open at older lines stays as it is.
+        onMarked={() => Promise.all([unread.older.newest(), activity.older.open ? null : activity.refetch()])}
       />
       <Section title="Everything">
         <Filters
