@@ -98,8 +98,15 @@ def _sweep(
             if row.key.paused_at != run_fate.current_paused_at
         ]
         swept = judge_in(transaction, config, judged, context.now)
-    if sweep_due(transaction, context.now, config.prune_after_days):
-        sweep(transaction, context.now, config.prune_after_days)
+    if sweep_due(
+        transaction, context.now, config.prune_after_days, config.session_stale_seconds
+    ):
+        sweep(
+            transaction,
+            context.now,
+            config.prune_after_days,
+            config.session_stale_seconds,
+        )
     return swept
 
 

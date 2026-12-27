@@ -37,17 +37,17 @@ SELECT_MESSAGE: Final = (
 )
 
 
-def _quoted(values: AbstractSet[StrEnum]) -> str:
+def quoted(values: AbstractSet[StrEnum]) -> str:
     """``'a', 'b'`` for an ``IN`` list, in a fixed order."""
     return ", ".join(f"'{value.value}'" for value in sorted(values))
 
 
 #: The requests' states a request never leaves; the one place the SQL spells them.
-TERMINAL: Final = _quoted(RequestState.terminal())
+TERMINAL: Final = quoted(RequestState.terminal())
 #: The condition of the index ``messages_ended``, on every kind: SQLite uses that index
 #: only for a query that repeats it, so each reads its own rows by a kind beside it.
 ENDED_MESSAGE: Final = (
-    f"state IN ({_quoted(RequestState.terminal() | UserMessageState.ended())})"
+    f"state IN ({quoted(RequestState.terminal() | UserMessageState.ended())})"
 )
 #: A request that can still change. A note has no state and never matches.
 LIVE_REQUEST: Final = f"kind = 'request' AND state NOT IN ({TERMINAL})"

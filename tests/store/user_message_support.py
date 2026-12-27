@@ -24,6 +24,7 @@ from store.message_support import ADDRESSEE, NOW, TTL
 SESSION: Final = "session-1"
 OTHER_SESSION: Final = "session-2"
 STALE: Final = timedelta(seconds=30)
+STALE_SECONDS: Final = STALE.total_seconds()
 #: How long the record of the words lasts.
 KEPT: Final = timedelta(days=30)
 QUESTION: Final = "now or Friday?"
@@ -87,7 +88,7 @@ def write_message(
 def read_message(
     transaction: Transaction, message_id: str, now: datetime = NOW
 ) -> UserMessage:
-    message = user_message(transaction, message_id, now, STALE.total_seconds())
+    message = user_message(transaction, message_id, now, STALE_SECONDS)
     assert message is not None
     return message
 

@@ -31,6 +31,7 @@ from amoeba.store.sessions import (
     upsert_session,
 )
 from amoeba.store.store import Transaction
+from amoeba.store.user_message_ends import close_undelivered, close_undelivered_of
 from amoeba.wire.protocol import CHANNEL_EVENT_MAX_ENTRIES
 
 
@@ -59,7 +60,9 @@ def _refresh(
     request: SessionTickRequest,
     member_id: str,
 ) -> None:
-    """One write: stale rows of every member go, and this row is upserted."""
+    """One write: stale rows of every member go, this row is upserted, and the open
+    messages of the sessions that are gone are closed. This row comes first, so a
+    session that wakes after a sleep does not close its own (386 D4)."""
     transaction, now = context.transaction, context.now
     prune_stale_sessions(transaction, now, config.session_stale_seconds)
     kept = get_session(transaction, request.session_id)
@@ -81,6 +84,7 @@ def _refresh(
             client_process=request.client_process,
         ),
     )
+    close_undelivered(transaction, now)
 
 
 def session_tick(context: StepContext, request: SessionTickRequest) -> SessionTickReply:
@@ -94,6 +98,7 @@ def session_tick(context: StepContext, request: SessionTickRequest) -> SessionTi
     found = find_caller(transaction, acting_machine_id(transaction), request.here)
     if not isinstance(found, Member):
         delete_session(transaction, request.session_id)
+        close_undelivered(transaction, context.now)
         return SessionTickReply(
             member_id=None,
             member_name=None,
@@ -153,8 +158,10 @@ def _reply(
 
 
 def session_end(context: StepContext, request: SessionEndRequest) -> SessionEndReply:
-    """The step ``session_end``: delete the calling machine's row; no row is done."""
+    """The step ``session_end``: delete the calling machine's row and close the user's
+    open messages to the session; no row is done."""
     delete_session(context.transaction, request.session_id)
+    close_undelivered(context.transaction, context.now)
     return SessionEndReply()
 
 
@@ -170,7 +177,8 @@ def write_behind_session(
 ) -> None:
     """Keep or make the row of a session whose tick was refused for its door version,
     with the versions the caller sent (D6). The row's start and push confirmation stay;
-    its client process is cleared, because a refused call names none (381 D10).
+    its client process is cleared, because a refused call names none (381 D10). It
+    will never read a message of the user's, so the open ones are closed (386 D4).
 
     Raises:
         StoreError: The session id belongs to another machine.
@@ -190,3 +198,4 @@ def write_behind_session(
             door_version=door_version,
         ),
     )
+    close_undelivered_of(transaction, session_id, now)

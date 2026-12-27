@@ -8,8 +8,9 @@ from __future__ import annotations
 
 from typing import Final
 
+from amoeba.store.sql_messages import ENDED_MESSAGE, quoted
 from amoeba.store.sql_sessions import LIVE_SESSION
-from amoeba.store.vocabulary import MessageKind
+from amoeba.store.vocabulary import MessageKind, UserMessageState
 
 _USER_ROW: Final = f"message.kind = '{MessageKind.USER.value}'"
 #: Whether the session the message names is live for the member it names (D4).
@@ -17,8 +18,8 @@ _USER_ROW: Final = f"message.kind = '{MessageKind.USER.value}'"
 _SESSION_LIVE: Final = (
     f"COALESCE(session.member_id = message.to_member AND {LIVE_SESSION}, 0)"
 )
-#: Select order: ``store.user_messages._message`` reads these positionally. The first
-#: parameter of every select is the oldest heartbeat that still counts.
+#: Select order: ``store.user_messages.message_from_row`` reads these positionally. The
+#: first parameter of every select is the oldest heartbeat that still counts.
 _SELECT: Final = (
     "SELECT message.message_id, message.said_id, message.said_entry_uuid, "
     "message.to_member, message.to_session, message.to_machine, message.body, "
@@ -52,4 +53,59 @@ CHANGE_USER_MESSAGE: Final = (
     "UPDATE messages SET state = ?, result = COALESCE(?, result), "
     "reason = COALESCE(?, reason), state_changed_at = ? "
     f"WHERE kind = '{MessageKind.USER.value}' AND message_id = ? AND state = ?"
+)
+
+# --- how they end without the user or the agent (store.user_message_ends) ---
+
+_USER_MESSAGE: Final = f"messages.kind = '{MessageKind.USER.value}'"
+_OPEN: Final = f"{_USER_MESSAGE} AND messages.state = '{UserMessageState.OPEN.value}'"
+_CLOSE: Final = (
+    f"UPDATE messages SET state = '{UserMessageState.UNDELIVERED.value}', "
+    f"state_changed_at = ? WHERE {_OPEN}"
+)
+#: The row of the session a message names, for the member it names.
+_SESSION_ROW: Final = (
+    "SELECT 1 FROM sessions WHERE sessions.session_id = messages.to_session "
+    "AND sessions.member_id = messages.to_member"
+)
+#: Parameter: the oldest heartbeat that still counts.
+_NOT_LIVE: Final = f"NOT EXISTS ({_SESSION_ROW} AND {LIVE_SESSION})"
+
+#: Parameter: now.
+CLOSE_WITHOUT_ROW: Final = f"{_CLOSE} AND NOT EXISTS ({_SESSION_ROW})"
+#: Parameters: now, session.
+CLOSE_OF_SESSION: Final = f"{_CLOSE} AND messages.to_session = ?"
+#: Parameters: now, the oldest heartbeat that still counts.
+CLOSE_NOT_LIVE: Final = f"{_CLOSE} AND {_NOT_LIVE}"
+
+#: Parameters: reason, now, member.
+CANCEL_TO_MEMBER: Final = (
+    f"UPDATE messages SET state = '{UserMessageState.CANCELLED.value}', reason = ?, "
+    f"state_changed_at = ? WHERE {_USER_MESSAGE} AND messages.state IN "
+    f"({quoted({UserMessageState.OPEN, UserMessageState.UNDELIVERED})}) "
+    "AND messages.to_member = ?"
+)
+
+#: Parameters: oldest heartbeat, now.
+SELECT_DUE_USER_MESSAGES: Final = (
+    f"{_SELECT} AND message.state = '{UserMessageState.OPEN.value}' "
+    "AND message.expires_at <= ? ORDER BY message.expires_at, message.said_id"
+)
+#: Old enough to prune. An undelivered message never is: it waits for the user. The
+#: first condition is the index's own, so that SQLite may use it.
+_PRUNABLE: Final = (
+    f"{_USER_MESSAGE} AND {ENDED_MESSAGE} "
+    f"AND messages.state IN ({quoted(UserMessageState.final())}) "
+    "AND messages.state_changed_at < ?"
+)
+DELETE_PRUNABLE_DELIVERIES: Final = (
+    "DELETE FROM deliveries WHERE message_id IN "
+    f"(SELECT message_id FROM messages WHERE {_PRUNABLE})"
+)
+DELETE_PRUNABLE_MESSAGES: Final = f"DELETE FROM messages WHERE {_PRUNABLE}"
+#: Parameters: oldest heartbeat, now, cutoff. Answers "is anything due".
+SELECT_SWEEP_DUE: Final = (
+    f"SELECT EXISTS (SELECT 1 FROM messages WHERE {_OPEN} AND {_NOT_LIVE}) "
+    f"OR EXISTS (SELECT 1 FROM messages WHERE {_OPEN} AND messages.expires_at <= ?) "
+    f"OR EXISTS (SELECT 1 FROM messages WHERE {_PRUNABLE})"
 )

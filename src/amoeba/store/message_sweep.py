@@ -6,7 +6,8 @@ are deleted, and so are notes (with their deliveries) older than the retention, 
 not (243 D6), and so are ``wakes`` rows started before it, ended or not (244 D10), and
 sessions' reports, all but the newest of a session that still has its row (381 D9). Open
 and accepted requests are never pruned: each leaves through expiry,
-``done``, ``decline`` or ``cancel``.
+``done``, ``decline`` or ``cancel``. The user's messages have steps of their own
+(``user_message_ends``, 386 D4), which need to know which sessions are live.
 """
 
 from __future__ import annotations
@@ -20,11 +21,17 @@ from amoeba.store.notes import prune_notes
 from amoeba.store.row_values import encode_timestamp, integer
 from amoeba.store.session_reports import prune_reports, reports_due
 from amoeba.store.store import Transaction
+from amoeba.store.user_message_ends import sweep_user_messages, user_messages_due
 from amoeba.store.vocabulary import DeliveryEvent, RequestState
 from amoeba.store.wakes import prune_wakes, wakes_due
 
 
-def sweep(transaction: Transaction, now: datetime, prune_after_days: int) -> None:
+def sweep(
+    transaction: Transaction,
+    now: datetime,
+    prune_after_days: int,
+    stale_seconds: float,
+) -> None:
     """Expire what is due, then prune what is old. Tests read the rows."""
     due = transaction.execute(
         sql_messages.SELECT_DUE_REQUESTS, (encode_timestamp(now),)
@@ -46,9 +53,15 @@ def sweep(transaction: Transaction, now: datetime, prune_after_days: int) -> Non
     prune_notes(transaction, cutoff)
     prune_wakes(transaction, cutoff)
     prune_reports(transaction, cutoff)
+    sweep_user_messages(transaction, now, stale_seconds, cutoff)
 
 
-def sweep_due(transaction: Transaction, now: datetime, prune_after_days: int) -> bool:
+def sweep_due(
+    transaction: Transaction,
+    now: datetime,
+    prune_after_days: int,
+    stale_seconds: float,
+) -> bool:
     """Whether ``sweep`` has anything to do; reads only."""
     cutoff = _cutoff(now, prune_after_days)
     row = transaction.execute(
@@ -60,6 +73,7 @@ def sweep_due(transaction: Transaction, now: datetime, prune_after_days: int) ->
         integer(row[0], "sweep due") == 1
         or wakes_due(transaction, cutoff)
         or reports_due(transaction, cutoff)
+        or user_messages_due(transaction, now, stale_seconds, cutoff)
     )
 
 

@@ -181,7 +181,7 @@ def user_messages_of_session(
             _NO_LIMIT if limit is None else limit,
         ),
     ).fetchall()
-    return tuple(_message(row) for row in rows)
+    return tuple(message_from_row(row) for row in rows)
 
 
 def change_user_message(
@@ -226,10 +226,11 @@ def _one(
     transaction: Transaction, statement: str, key: str, oldest: str
 ) -> UserMessage | None:
     row = transaction.execute(statement, (oldest, key)).fetchone()
-    return None if row is None else _message(row)
+    return None if row is None else message_from_row(row)
 
 
-def _message(row: tuple[object, ...]) -> UserMessage:
+def message_from_row(row: tuple[object, ...]) -> UserMessage:
+    """One row of a select of ``sql_user_messages``."""
     return UserMessage(
         message_id=text(row[0], "messages.message_id"),
         said_id=integer(row[1], "messages.said_id"),

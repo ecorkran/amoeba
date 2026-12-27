@@ -102,7 +102,7 @@ def _apply(
     now: datetime,
 ) -> ReplyResult:
     with store.write() as transaction:
-        sweep(transaction, now, config.prune_after_days)
+        sweep(transaction, now, config.prune_after_days, config.session_stale_seconds)
         message = get_message(transaction, request.id)
         problem = _problem(message, request, caller, now)
         if problem is not None:

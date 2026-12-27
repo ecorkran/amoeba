@@ -164,18 +164,19 @@ Code facts checked on 20261221 against `main` and the 380 to 385 task files. Sou
 
 ## 5. Closing, expiry, pruning and removal (D4; effort 4)
 
-- [ ] **5.1 The functions** (`store/user_messages.py`, their SQL in `sql_user_messages.py`): `close_undelivered(transaction, now)` for every open message whose session and member have no row in `sessions`; `close_undelivered_of(transaction, session_id, now)` for every message stored as open to that session id, whether or not the session has a row, since `LIVE_SESSION` still counts a behind row as live; and the sweep's three of D4's table, in its order. None but the expiry writes a delivery, and that one names the session
-- [ ] **5.2 The sweep** (`store/message_sweep.py`): `sweep` and `sweep_due` gain `stale_seconds` and run them; every caller passes `config.session_stale_seconds`, the tests that call them too (`tests/live/waking/test_waking_live.py` is not in the default run)
-- [ ] **5.3 Tests of the sweep** (`tests/store/test_message_sweep.py`)
-  - [ ] Past expiry with the session live: `expired`, one delivery that names the session. Past expiry with it ended: `undelivered`, no delivery (Test Cases)
-  - [ ] `undelivered` and older than `prune_after_days`: kept with its text and question, though its `said` record is gone (Test Case, first half). `answered`, `cancelled` and `expired` that old: deleted, deliveries first
-  - [ ] `sweep_due` is true for each of the three alone, and false for an open message whose session is live
-- [ ] **5.4 Where a session's row goes** (D4's list): `session_end` and the tick that finds no member, after the delete; `_refresh`, after the upsert; `write_behind_session`, with `close_undelivered_of` as its last statement, after `upsert_session`. That raises for a session id of another machine, so nothing is closed then
-- [ ] **5.5 Tests of it** (`tests/operations/test_session_steps.py` or beside it, `tests/hub/test_session_calls.py`)
-  - [ ] The exit call; a tick with no member; a session that moves to another member; a refresh that prunes another session: each closes the right messages and no other
-  - [ ] With no hub, past `session_stale_seconds`: the session's own tick first, and the message is open; another command's sweep first, and it is undelivered, and stays so after the next tick (Test Case)
-  - [ ] The hub is on a newer door version: the session's first refused tick makes the message undelivered (Test Case). A refused tick from another machine with the same session id: the row is unchanged and the message stays open
-  - [ ] Success: checks pass
+- [x] **5.1 The functions** (`store/user_messages.py`, their SQL in `sql_user_messages.py`): `close_undelivered(transaction, now)` for every open message whose session and member have no row in `sessions`; `close_undelivered_of(transaction, session_id, now)` for every message stored as open to that session id, whether or not the session has a row, since `LIVE_SESSION` still counts a behind row as live; and the sweep's three of D4's table, in its order. None but the expiry writes a delivery, and that one names the session
+  - Decided: they are in a module of their own, `store/user_message_ends.py`, which keeps `user_messages.py` under 300 lines. Their tests are in `tests/store/test_user_message_sweep.py` and `tests/operations/test_session_closes_messages.py`, for the same reason
+- [x] **5.2 The sweep** (`store/message_sweep.py`): `sweep` and `sweep_due` gain `stale_seconds` and run them; every caller passes `config.session_stale_seconds`, the tests that call them too (`tests/live/waking/test_waking_live.py` is not in the default run)
+- [x] **5.3 Tests of the sweep** (`tests/store/test_message_sweep.py`)
+  - [x] Past expiry with the session live: `expired`, one delivery that names the session. Past expiry with it ended: `undelivered`, no delivery (Test Cases)
+  - [x] `undelivered` and older than `prune_after_days`: kept with its text and question, though its `said` record is gone (Test Case, first half). `answered`, `cancelled` and `expired` that old: deleted, deliveries first
+  - [x] `sweep_due` is true for each of the three alone, and false for an open message whose session is live
+- [x] **5.4 Where a session's row goes** (D4's list): `session_end` and the tick that finds no member, after the delete; `_refresh`, after the upsert; `write_behind_session`, with `close_undelivered_of` as its last statement, after `upsert_session`. That raises for a session id of another machine, so nothing is closed then
+- [x] **5.5 Tests of it** (`tests/operations/test_session_steps.py` or beside it, `tests/hub/test_session_calls.py`)
+  - [x] The exit call; a tick with no member; a session that moves to another member; a refresh that prunes another session: each closes the right messages and no other
+  - [x] With no hub, past `session_stale_seconds`: the session's own tick first, and the message is open; another command's sweep first, and it is undelivered, and stays so after the next tick (Test Case)
+  - [x] The hub is on a newer door version: the session's first refused tick makes the message undelivered (Test Case). A refused tick from another machine with the same session id: the row is unchanged and the message stays open
+  - [x] Success: checks pass
 
 **Commit**: `feat: close a user message when its session ends`
 

@@ -70,7 +70,7 @@ def write_send(
         StoreError: The store cannot be used.
     """
     with store.write() as transaction:
-        sweep(transaction, now, config.prune_after_days)
+        sweep(transaction, now, config.prune_after_days, config.session_stale_seconds)
         existing = get_message(transaction, request.id)
         if existing is not None:
             return _resend(

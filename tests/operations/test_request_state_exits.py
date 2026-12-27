@@ -181,7 +181,12 @@ def test_every_terminal_state_is_pruned_after_the_retention(
     clock.now += RETENTION + timedelta(days=1)
 
     with store.write() as transaction:
-        sweep(transaction, clock.now, CONFIG.prune_after_days)
+        sweep(
+            transaction,
+            clock.now,
+            CONFIG.prune_after_days,
+            CONFIG.session_stale_seconds,
+        )
 
     assert _state(store) is None
     with store.read() as transaction:
@@ -238,7 +243,7 @@ def test_accepted_never_expires_but_still_exits(
     _accept(store, addressee_deps)
     clock.now += TTL * 10
     with store.write() as transaction:
-        sweep(transaction, clock.now, 10_000)
+        sweep(transaction, clock.now, 10_000, CONFIG.session_stale_seconds)
 
     assert _state(store) is RequestState.ACCEPTED
 

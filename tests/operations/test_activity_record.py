@@ -28,6 +28,7 @@ from store.activity_world import (
     TWO,
     at,
 )
+from store.user_message_support import STALE_SECONDS
 
 from amoeba.operations.activity_models import (
     VIEW_OF_KIND,
@@ -251,7 +252,7 @@ def test_words_past_their_time_are_no_longer_kept(seeded: Store) -> None:
 def test_what_was_withdrawn_or_pruned_is_no_longer_kept(seeded: Store) -> None:
     with seeded.write() as transaction:
         assert delete_release(transaction, GONE, commit_of(1))
-        sweep(transaction, READ_AT + timedelta(days=60), 30)
+        sweep(transaction, READ_AT + timedelta(days=60), 30, STALE_SECONDS)
 
     for record in ("release:1", "request:ask-1", "note:note-1", "wake:wake-1"):
         assert_rejected(

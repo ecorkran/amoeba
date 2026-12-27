@@ -52,7 +52,7 @@ def write_note(
         StoreError: The store cannot be used.
     """
     with store.write() as transaction:
-        sweep(transaction, now, config.prune_after_days)
+        sweep(transaction, now, config.prune_after_days, config.session_stale_seconds)
         note = NewNote(
             message_id=request.id,
             from_member=sender,
