@@ -2,7 +2,8 @@
 
 One runner for the two cases of ``test_door_load.py``: the sessions tick (slice 263),
 and the sessions tick and report what they are doing (slice 381). In both the two
-machines report their runs (slice 383). The bounds are the
+machines report their runs (slice 383) and the store holds 20,000 answers, which the
+page readers and one machine read as activity (slice 384). The bounds are the
 same for both, because no call a session makes may starve its tick.
 """
 
@@ -24,6 +25,11 @@ from amoeba.operations.steps.models_report import SessionReportRequest
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import SessionState
 from amoeba.wire.times import TICK_TIMES
+from load.activity_load import (
+    ACTIVITY_PERIOD_SECONDS,
+    quiet_reader_body,
+    seed_old_answers,
+)
 from load.door_load_support import (
     MAX_CALL_SECONDS,
     MAX_GAP_SECONDS,
@@ -49,6 +55,7 @@ from load.door_load_support import (
 )
 from load.machine_reports import machine_report_body
 from load.page_readers import (
+    ACTIVITY_READS_PER_CYCLE,
     NEEDS_YOU_PERIOD_SECONDS,
     fewest_reads,
     make_codes,
@@ -87,6 +94,9 @@ class Measured:
     calls: list[float] = field(default_factory=lambda: list[float]())
     pages: list[float] = field(default_factory=lambda: list[float]())
     needs_you: list[float] = field(default_factory=lambda: list[float]())
+    #: The page readers' reads of the activity, and one machine's through the door.
+    activity: list[float] = field(default_factory=lambda: list[float]())
+    door_activity: list[float] = field(default_factory=lambda: list[float]())
     reports: list[float] = field(default_factory=lambda: list[float]())
     #: Each machine's own reports of its runs.
     machine_reports: dict[str, list[float]] = field(
@@ -143,6 +153,8 @@ def _threads(
     readers = reader_bodies(hub, codes, stop_at)
     work += [(body, seen.pages) for body in readers.pages]
     work += [(body, seen.needs_you) for body in readers.needs_you]
+    work += [(body, seen.activity) for body in readers.activity]
+    work.append((quiet_reader_body(hub, stop_at), seen.door_activity))
     for machine, stored in seen.machine_reports.items():
         work.append((machine_report_body(hub, machine, stop_at), stored))
     for number, run in enumerate(seen.runs):
@@ -167,6 +179,7 @@ def hold_the_bounds(tmp_path: Path, load: SessionLoad) -> None:
         def seed(store: Store) -> None:
             seqs.append(seed_answers(store))
             seed_resumed(store, seqs[0])
+            seed_old_answers(store)
             seed_session_members(store)
             seed_read_session(store)
 
@@ -203,7 +216,9 @@ def _check(load: SessionLoad, seen: Measured) -> None:
         f"{max(seen.calls):.3f}s; {len(seen.pages)} page reads, slowest "
         f"{max(seen.pages):.3f}s; {len(seen.reports)} reports, slowest "
         f"{max(seen.reports, default=0.0):.3f}s; {len(seen.needs_you)} needs_you "
-        f"reads, slowest {max(seen.needs_you):.3f}s; machine reports "
+        f"reads, slowest {max(seen.needs_you):.3f}s; {len(seen.activity)} activity "
+        f"reads, slowest {max(seen.activity):.3f}s, {len(seen.door_activity)} through "
+        f"the door, slowest {max(seen.door_activity):.3f}s; machine reports "
         f"{ {name: len(took) for name, took in seen.machine_reports.items()} }, "
         f"slowest {max(max(took) for took in seen.machine_reports.values()):.3f}s"
     )
@@ -227,6 +242,16 @@ def _check(load: SessionLoad, seen: Measured) -> None:
         SESSION_LOAD_SECONDS - 5, MAX_CALL_SECONDS, NEEDS_YOU_PERIOD_SECONDS, 1
     )
     assert len(seen.needs_you) >= floor
+    assert max(seen.activity) < MAX_CALL_SECONDS
+    floor = fewest_reads(
+        SESSION_LOAD_SECONDS - 5,
+        MAX_CALL_SECONDS,
+        ACTIVITY_PERIOD_SECONDS,
+        ACTIVITY_READS_PER_CYCLE,
+    )
+    assert len(seen.activity) >= floor
+    assert seen.door_activity
+    assert max(seen.door_activity) < MAX_CALL_SECONDS
     # Every report counted here was answered ``stored``.
     for machine, took in seen.machine_reports.items():
         assert len(took) >= MIN_STORED_REPORTS, machine

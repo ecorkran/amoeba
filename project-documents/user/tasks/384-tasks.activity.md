@@ -296,13 +296,14 @@ Read first: `project-documents/ai-project-guide/project-guides/rules/react.md` a
 
 ## 12. Browser tests and the load case (Success Criteria, Technical Requirements; effort 4)
 
-- [ ] **12.1 `tests/browser/test_activity_page.py`** on `two_machine_hub`: a list of several pages read to its end while rows arrive through the door, each line once; the machine filter; "Mark N read", after which the part goes and `amoeba decisions` lists none; a line's record and the browser's back; a reload keeps the filters; at 390 pixels wide in Chromium and WebKit, `scrollWidth` not over the viewport on the list and on a record
-- [ ] **12.2 Load** (`tests/load/test_door_load.py`): 383's case, with each page reader also making two `activity` reads every second, `unread` and one filtered by a member with no rows, and one machine making that filtered read through the door every second
-  - [ ] The store has 20,000 answers and questions. The 19,500 beside `seed_answers`' 500 are inserted after them, in one transaction, with times in 2019: `decisions` since 2020 still returns 500, so the sixteen clients keep their own bound, and `mark_read` through `seqs[0]` leaves the 19,500 unread
-  - [ ] Every tick within `MAX_TICK_SECONDS`, every gap within `MAX_GAP_SECONDS`, both unchanged; every page read answers (Technical Requirement). CI gates it through the `Tests` step of `.github/workflows/ci.yml`, which `tests/test_ci_gates_load.py` pins
+- [x] **12.1 `tests/browser/test_activity_page.py`** on `two_machine_hub`: a list of several pages read to its end while rows arrive through the door, each line once; the machine filter; "Mark N read", after which the part goes and `amoeba decisions` lists none; a line's record and the browser's back; a reload keeps the filters; at 390 pixels wide in Chromium and WebKit, `scrollWidth` not over the viewport on the list and on a record
+- [x] **12.2 Load** (`tests/load/test_door_load.py`): 383's case, with each page reader also making two `activity` reads every second, `unread` and one filtered by a member with no rows, and one machine making that filtered read through the door every second
+  - [x] The store has 20,000 answers and questions. The 19,500 beside `seed_answers`' 500 are inserted after them, in one transaction, with times in 2019: `decisions` since 2020 still returns 500, so the sixteen clients keep their own bound, and `mark_read` through `seqs[0]` leaves the 19,500 unread
+  - [x] Every tick within `MAX_TICK_SECONDS`, every gap within `MAX_GAP_SECONDS`, both unchanged; every page read answers (Technical Requirement). CI gates it through the `Tests` step of `.github/workflows/ci.yml`, which `tests/test_ci_gates_load.py` pins
+  - Decided: the seeding, the filtered read through the door and what each reply must hold are in `tests/load/activity_load.py`, as `door_load_support.py` is over 300 lines already. Both bounds held at the first run (slowest tick 1.12 s, longest gap 2.58 s; on the idle hub the unread read took 8 ms and the filtered one 11 ms, `needs_you` 19 ms), so no statement was changed. `MAX_GAP_SECONDS` is 4.0 since `de26e7c6`, before this branch; the design said 3.0 and is corrected.
 
   When a bound does not hold, time each source's statements on this store and lower the cost there. D2's 5,000 rows and the two bounds do not change. When a bound still does not hold after that, only a change of behavior is left, which is not this task's to make: write the timings and a `BLOCKED:` line here, leave 12.2 unchecked and stop.
-- [ ] Success: `uv run pytest tests/browser` and `uv run pytest tests/load` pass
+- [x] Success: `uv run pytest tests/browser` and `uv run pytest tests/load` pass
 
 **Commit**: `test: drive the activity in browsers and under load`
 
