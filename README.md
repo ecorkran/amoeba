@@ -101,8 +101,10 @@ Joining machines, backups, going back a version, moving the hub and what to chec
 uv run ruff format --check .
 uv run ruff check .
 uv run pyright
-uv run pytest
+uv run python scripts/run_tests.py all
 ```
+
+The last runs the whole suite in groups side by side, in about a third of the time of a bare `uv run pytest`, which runs the same tests. CI gives each group its own machine.
 
 The live tier runs the real shipped pipeline through `sq` with real models, so it spends money and is never part of a bare `uv run pytest`. It needs `sq` and `cf` on `PATH`, a provider key in the shell, and these variables, which have no defaults:
 
