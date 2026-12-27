@@ -37,12 +37,12 @@ def _quoted(values: frozenset[RequestState]) -> str:
 
 
 #: The requests' states a request never leaves; the one place the SQL spells them.
-_TERMINAL: Final = _quoted(RequestState.terminal())
+TERMINAL: Final = _quoted(RequestState.terminal())
 #: A request that can still change. A note has no state and never matches.
-LIVE_REQUEST: Final = f"kind = 'request' AND state NOT IN ({_TERMINAL})"
+LIVE_REQUEST: Final = f"kind = 'request' AND state NOT IN ({TERMINAL})"
 #: A request old enough to prune; keyed on the terminal states, so a note never matches.
 PRUNABLE_REQUEST: Final = (
-    f"kind = 'request' AND state IN ({_TERMINAL}) AND state_changed_at < ?"
+    f"kind = 'request' AND state IN ({TERMINAL}) AND state_changed_at < ?"
 )
 
 #: A note, and a note old enough to prune (243 D6). Notes have no state, so the prune
@@ -109,8 +109,8 @@ SELECT_LIVE_REQUESTS_OF: Final = (
 SELECT_LIVE_CHILDREN_OF_MEMBER: Final = (
     "SELECT child.parent_id, child.message_id FROM messages AS child "
     "JOIN messages AS parent ON child.parent_id = parent.message_id "
-    f"WHERE child.kind = 'request' AND child.state NOT IN ({_TERMINAL}) "
-    f"AND parent.kind = 'request' AND parent.state NOT IN ({_TERMINAL}) "
+    f"WHERE child.kind = 'request' AND child.state NOT IN ({TERMINAL}) "
+    f"AND parent.kind = 'request' AND parent.state NOT IN ({TERMINAL}) "
     "AND (parent.from_member = ? OR parent.to_member = ?) "
     "ORDER BY child.created_at, child.message_id"
 )
@@ -184,13 +184,13 @@ TRIM_REJECTIONS: Final = (
 #: ``(requests the member sent, of them how many can still change)``.
 COUNT_REQUESTS_FROM: Final = (
     "SELECT count(*), COALESCE(SUM(CASE WHEN state NOT IN "
-    f"({_TERMINAL}) THEN 1 ELSE 0 END), 0) "
+    f"({TERMINAL}) THEN 1 ELSE 0 END), 0) "
     "FROM messages WHERE kind = 'request' AND from_member = ?"
 )
 #: The member's finished requests, oldest first. Parameters: member, how many.
 SELECT_OLDEST_TERMINAL_FROM: Final = (
     "SELECT message_id FROM messages WHERE kind = 'request' AND from_member = ? "
-    f"AND state IN ({_TERMINAL}) ORDER BY state_changed_at, message_id LIMIT ?"
+    f"AND state IN ({TERMINAL}) ORDER BY state_changed_at, message_id LIMIT ?"
 )
 DELETE_DELIVERIES_OF: Final = "DELETE FROM deliveries WHERE message_id = ?"
 DELETE_MESSAGE: Final = "DELETE FROM messages WHERE message_id = ?"

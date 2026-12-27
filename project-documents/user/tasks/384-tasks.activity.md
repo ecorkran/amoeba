@@ -78,15 +78,16 @@ Code facts checked on 20261220 against `main` and the 380 to 383 task files. Sou
 
 **Commit**: `test: add the schema-22 fixture`
 
-- [ ] **1.2 `store/schema/023_activity_indexes.sql`**
-  - [ ] `ls src/amoeba/store/schema`: the last file is `022_*`. If `023` is taken, use the next number everywhere the design names it, and update the design
-  - [ ] The twelve indexes of the design's table and nothing else, each named `<table>_<what it is for>`. The partial index on `messages` lists its states exactly as `_TERMINAL` spells them (code facts); a comment says so. `EXPECTED_SCHEMA_VERSION` 23
-  - [ ] `wakes_started` stays: the wake prune searches it, and this migration only adds
-- [ ] **1.3 Tests**
-  - [ ] `tests/store/test_migration_023.py`: the schema-22 store opens at 23 with every row of every table unchanged (compare a dump of each), `foreign_key_check` empty, and the twelve indexes in `sqlite_master` with their columns and conditions
-  - [ ] `tests/hub/test_schema_22_start.py`, modeled on 383's `test_schema_21_start.py`: a hub on a schema-22 store starts, with a backup for 22 under `pre-migration/`
-  - [ ] `docs/store-contract.md`: each index in its table's section, with a sentence that `activity` reads by it and that a later rebuild of the table must make it again; `023` in the migration list and 23 as the highest. The sentence on `008` that no index exists on `questions` stays, as it speaks of that time
-  - [ ] Success: checks pass
+- [x] **1.2 `store/schema/023_activity_indexes.sql`**
+  - [x] `ls src/amoeba/store/schema`: the last file is `022_*`. If `023` is taken, use the next number everywhere the design names it, and update the design
+  - [x] The twelve indexes of the design's table and nothing else, each named `<table>_<what it is for>`. The partial index on `messages` lists its states exactly as `_TERMINAL` spells them (code facts); a comment says so. `EXPECTED_SCHEMA_VERSION` 23
+  - [x] `wakes_started` stays: the wake prune searches it, and this migration only adds
+- [x] **1.3 Tests**
+  - [x] `tests/store/test_migration_023.py`: the schema-22 store opens at 23 with every row of every table unchanged (compare a dump of each), `foreign_key_check` empty, and the twelve indexes in `sqlite_master` with their columns and conditions
+  - [x] `tests/hub/test_schema_22_start.py`, modeled on 383's `test_schema_21_start.py`: a hub on a schema-22 store starts, with a backup for 22 under `pre-migration/`
+  - [x] `docs/store-contract.md`: each index in its table's section, with a sentence that `activity` reads by it and that a later rebuild of the table must make it again; `023` in the migration list and 23 as the highest. The sentence on `008` that no index exists on `questions` stays, as it speaks of that time
+  - [x] Success: checks pass
+  - Decided: `_TERMINAL` became public (`TERMINAL`) here and not in 3.1, so the migration's test can hold the partial index to it. `tests/store/test_migration_013.py` pins the indexes of `questions` and `wakes` at the latest schema and gained the three new names.
 
 **Commit**: `feat: add migration 023, the activity indexes`
 

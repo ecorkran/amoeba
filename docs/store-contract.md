@@ -63,7 +63,7 @@ waits.
 ## Migrations
 
 - Numbered files in `src/amoeba/store/schema/` (`001_baseline.sql`, `002_pause_handling.sql`,
-  `003_question_lifecycle.sql`, `004_answer_via.sql`, `005_member_rules_from.sql`, `006_messages.sql`, `007_sessions.sql`, `008_waiting_on_request.sql`, `009_wakes.sql`, `010_standing_answers.sql`, `011_hub_and_door.sql`, `012_members_by_name.sql`, `013_local_work.sql`, `014_sessions_across_machines.sql`, `015_adoption.sql`, `016_join_by_code.sql`, `017_memberships.sql`, `018_said_records.sql`, `019_view_sign_ins.sql`, `020_session_reports.sql`, `021_report_conversation.sql`, `022_page_answers_and_reports.sql`), shipped in the wheel. `EXPECTED_SCHEMA_VERSION` equals the highest number (22).
+  `003_question_lifecycle.sql`, `004_answer_via.sql`, `005_member_rules_from.sql`, `006_messages.sql`, `007_sessions.sql`, `008_waiting_on_request.sql`, `009_wakes.sql`, `010_standing_answers.sql`, `011_hub_and_door.sql`, `012_members_by_name.sql`, `013_local_work.sql`, `014_sessions_across_machines.sql`, `015_adoption.sql`, `016_join_by_code.sql`, `017_memberships.sql`, `018_said_records.sql`, `019_view_sign_ins.sql`, `020_session_reports.sql`, `021_report_conversation.sql`, `022_page_answers_and_reports.sql`, `023_activity_indexes.sql`), shipped in the wheel. `EXPECTED_SCHEMA_VERSION` equals the highest number (23).
 - Opening applies the missing files in order inside one write transaction and stamps
   `schema_meta.version`. A store stamped higher than the code expects is refused
   (`StoreSchemaError`) and left untouched.
@@ -93,6 +93,10 @@ waits.
   fact in two. `022` rebuilds `answers` by the same procedure, its owner trigger last. It
   also carries the table's `sqlite_sequence` value over, so an answer's number is never
   given twice, even after `amoeba hub empty`.
+- **`023` only adds indexes and changes no row (slice 384, D2).** `activity` reads each
+  table by one of them and names it (`INDEXED BY`), so a missing index makes that read
+  fail. A later migration that rebuilds one of these tables must make its indexes again,
+  the partial ones with the same condition word for word.
 - Times are UTC ISO-8601 text. A member's id is an opaque key, never parsed (a member made before slice 261 keeps the Context Forge project id it was registered under; a later one gets `uuid4().hex`). Every closed
   vocabulary is a `StrEnum` (`store/vocabulary.py`, `answering/values.py`), and a test
   pins each `CHECK` list to its enum.
@@ -192,10 +196,11 @@ only reads. A report is identified by its member and commit:
   bounded by what agents report: one small row per commit a member reported, written by
   an explicit call, never by a loop.
 
-The only index is the one behind `UNIQUE (member_id, commit_sha)`. Both reads filter by
-`member_id` first, which that index serves, and then by time within one member's rows,
-which is one small row per reported commit; adding a time index would need a migration
-for no measured need.
+Both reads filter by `member_id` first, which the index behind
+`UNIQUE (member_id, commit_sha)` serves, and then by time within one member's rows, which
+is one small row per reported commit. Migration `023` adds `(reported_at)` and
+`(versioned_at)`: `activity` reads every member's releases by them, and a later rebuild
+of the table must make them again.
 
 What a consumer sees follows its pair's `consumed`: `from_source` reads `reported_at`,
 `from_release` reads `versioned_at` and only rows with a `version`.
@@ -226,6 +231,10 @@ What a consumer sees follows its pair's `consumed`: `from_source` reads `reporte
 | `machine_id` | Migration `013`. The machine the run paused on, references `machines`. Bound from the store's acting machine at insert and never changed; set to null by `hub rm`, which closes the row. A `BEFORE INSERT` trigger (`questions_machine_required`) refuses a null. The local opener gives a row from before `013` the machine `local`. Index `(machine_id, state)`. |
 | `start_count` | Migration `013`. How many automatic starts `claim_work` has handed out for the row; at the cap the row moves to `waiting_on_pm` with the reason `starts_exhausted`. Never reset. |
 
+Migration `023` adds two indexes `activity` reads by, which a later rebuild of the table
+must make again: `(claimed_at, run_id, paused_at)`, and `(closed_at, run_id, paused_at)`
+for the rows whose `state` is `closed`.
+
 ### `answers` (written by slice 223; counted by slice 224)
 
 Append-only, so an automatic answer and a later PM answer are both kept.
@@ -248,6 +257,10 @@ Append-only, so an automatic answer and a later PM answer are both kept.
 | `resume_claim_id` | Migration `013`. The id of the attempt that holds the resume claim; null when free. Set with `resume_started_at` by the one claim statement; cleared by `record_resume` only when it is the caller's. |
 | `resume_start_count` | Migration `013`. How many resumes `claim_work` has handed out for the answer; at the cap the outcome is recorded `refused`. |
 | `via` | Migration `004`; `022` adds `page`. `cli`, `mcp` or `page` (`Door`, a `CHECK`): the door that carried a PM answer. `page` is a signed-in browser: only the hub's page handler sets it, and a machine that sends it is refused. Null for an answer from before `004` and for the answerer's automatic answers, which no door carries; read as "no door", never a guessed one. Written with the `pm` row by `answer`. |
+
+Migration `023` adds two indexes `activity` reads by, which a later rebuild of the table
+must make again: `(recorded_at)`, and `(run_id, paused_at)`, by which it asks whether
+Amoeba answered a question.
 
 ### `messages` (migration `006`, slice 240)
 
@@ -280,7 +293,10 @@ a note has exactly one of `to_member` and `to_program`, and no state or `expires
 A note's id is the sender's, or `release:` and a random hex string for a release note
 (a sender's id cannot hold a colon, so it cannot start with `release:`).
 `depth` is at least 1. Indexes: `(to_member, state)`, `(from_member, state)`,
-`(parent_id)` and `(state, expires_at)`.
+`(parent_id)` and `(state, expires_at)`. Migration `023` adds two that `activity` reads
+by, which a later rebuild of the table must make again: `(created_at, message_id)`, and
+`(state_changed_at, message_id)` for the rows whose `state` is `cancelled`, `declined`,
+`done` or `expired`, listed in that order as the query lists them.
 
 ### `deliveries` (migration `006`)
 
@@ -336,7 +352,9 @@ read treats a row whose `expires_at` is not after the read's time as not there.
 | `expires_at` | `written_at` plus `said_keep_days`, fixed at the write. |
 | `owner_id` | The owner; references `owners`; a `BEFORE INSERT` trigger (`said_records_owner_required`) aborts when it is null, as on the other record tables. |
 
-Indexes: `(expires_at)` and `(machine, project_id, id)`.
+Indexes: `(expires_at)` and `(machine, project_id, id)`. Migration `023` adds
+`(written_at)`, by which `activity` reads; a later rebuild of the table must make it
+again.
 
 ### `sessions` (migration `007`, slice 241)
 
@@ -383,7 +401,9 @@ writes them" below.
 | `conversation_id` | Migration `021`. Claude Code's id of the conversation the hook ran in, the one `said_records.session_id` holds; it ties the user's recorded words to the session. Null in the agent's reports, when the hook's input named no usable id, and in every row from before the migration. |
 | `owner_id` | The owner; references `owners`; a `BEFORE INSERT` trigger (`session_reports_owner_required`) aborts when it is null, as on the other tables. |
 
-Indexes: `(session_id, report_id)` and `(reported_at)`.
+Indexes: `(session_id, report_id)` and `(reported_at)`. `activity` reads by the second,
+and by `(conversation_id, report_id)`, which migration `023` adds to find the session of
+recorded words. A later rebuild of the table must make both again.
 
 ### `wakes` (migration `009`, slice 244)
 
@@ -410,7 +430,9 @@ retention.
 | `detail` | Why, for a failure, never the wake command's text: from the wrapper an exception class and its OS message (`wake_detail`, the one place it makes one); for a start failure `wake_after_send` sees, the launch error's or missing-script error's own text, which names a path. |
 
 `ended_at` and `outcome` are both null or both set, and `exit_code` is set only for
-`exited` (table `CHECK`s). Indexes: `(member_id, started_at)` and `(started_at)`.
+`exited` (table `CHECK`s). Indexes: `(member_id, started_at)` and `(started_at)`, which
+the prune searches. Migration `023` adds `(started_at, wake_id)`, by which `activity`
+reads; a later rebuild of the table must make it again.
 
 ### `standing_answers` (migration `010`, slice 230)
 
@@ -430,8 +452,9 @@ never deleted. See "Standing answers and who writes them" below.
 | `withdraw_reason` | Why: the text given to `withdraw`, or `member_removed` when `rm` withdrew it. Null while active. |
 
 The reach `CHECK`s tie `program_id` and `member_id` to the reach, and `withdrawn_at` and
-`withdraw_reason` are both null or both set. No index: the table grows only with the
-PM's rulings.
+`withdraw_reason` are both null or both set. The table grows only with the PM's rulings.
+Its one index is `(given_at)`, from migration `023`: `activity` reads by it, and a later
+rebuild of the table must make it again.
 
 ### `owners` (migration `011`, slice 260)
 

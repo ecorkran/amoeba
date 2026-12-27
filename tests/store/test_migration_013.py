@@ -26,6 +26,11 @@ from store.schema_12 import (
 )
 
 REBUILT = ("questions", "wakes")
+#: The indexes a later migration adds: the test migrates to the latest schema.
+ADDED_BY_023 = {
+    "questions": ("questions_asked", "questions_closed"),
+    "wakes": ("wakes_started_order",),
+}
 INSERT_QUESTION = (
     "INSERT INTO questions (run_id, paused_at, member_id, question, checkout, state, "
     "claimed_at, updated_at, closed_reason, owner_id, machine_id) "
@@ -96,11 +101,13 @@ def test_rows_survive_and_every_column_index_and_trigger_is_carried(
         "start_count",
         "questions_machine_state",
         "questions_machine_required",
+        *ADDED_BY_023["questions"],
     }
     assert after["wakes"] - before["wakes"] == {
         "machine_id",
         "wakes_machine",
         "wakes_machine_required",
+        *ADDED_BY_023["wakes"],
     }
 
 
