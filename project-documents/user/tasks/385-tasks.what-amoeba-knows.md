@@ -222,13 +222,14 @@ Sections 3 to 5 commit together at section 5's marker.
 
 ## 9. The page calls (UI Specifications; effort 1)
 
-- [ ] **9.1 `operations/page_calls.py`**: `list` also for `members`, `standing` and `rules` and their aliases, with no other key; for `programs`, `all` true is now also accepted (the page shows programs with no members). Every other key stays refused
-- [ ] **9.2 Tests** (`tests/hub/test_view_calls.py`, `tests/hub/test_view_routes.py`)
-  - [ ] 380's walk: the three subjects leave the refused set; `dependencies` stays in it. 384's case of `list programs` with `all` as refused is reversed (UI Specifications; note it); with `program` it is still refused, as is `standing` with `all`
-  - [ ] Signed in, `/view/call/list` for `rules` gives the document of `amoeba list rules -j` (Success Criterion), and all five reads run on the connection that cannot write (Technical Requirement)
-  - [ ] A standing answer given, then withdrawn, in the CLI: in the next read, then out of it (Success Criterion)
-  - [ ] `list members` through the page holds neither wake command of 8.2
-  - [ ] Success: checks pass
+- [x] **9.1 `operations/page_calls.py`**: `list` also for `members`, `standing` and `rules` and their aliases, with no other key; for `programs`, `all` true is now also accepted (the page shows programs with no members). Every other key stays refused
+- [x] **9.2 Tests** (`tests/hub/test_view_calls.py`, `tests/hub/test_view_routes.py`)
+  - [x] 380's walk: the three subjects leave the refused set; `dependencies` stays in it. 384's case of `list programs` with `all` as refused is reversed (UI Specifications; note it); with `program` it is still refused, as is `standing` with `all`
+    - Done in `tests/hub/test_view_activity.py`, where 384's case is. The new reads beside the CLI are in `tests/hub/test_view_known.py`, and what it shares with 380's joined-machine tests moved to `tests/hub/view_joined_support.py`
+  - [x] Signed in, `/view/call/list` for `rules` gives the document of `amoeba list rules -j` (Success Criterion), and all five reads run on the connection that cannot write (Technical Requirement)
+  - [x] A standing answer given, then withdrawn, in the CLI: in the next read, then out of it (Success Criterion)
+  - [x] `list members` through the page holds neither wake command of 8.2
+  - [x] Success: checks pass
 
 **Commit**: `feat: serve the registered lists and the rules to the page`
 

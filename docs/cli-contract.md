@@ -2038,9 +2038,10 @@ seconds is `hub_error` saying the hub is busy. The cookie is `amoeba_view_<port>
 `HttpOnly`, `SameSite=Strict`, `Path=/view`, `Max-Age` the sign-in's length
 (`view_sign_in_hours`), and `Secure` on a hub (not on the loopback server, which is
 plain HTTP). Done and refused replies to `/view/call/` carry `Amoeba-Hub-Time`, the
-hub's clock. `/view/call/` serves the reads `list` of `machines`, of `sessions` and of
-`programs` (with no other key), `session`, `needs_you` and `activity`, and the writes
-`answer`, `dismiss` and `mark_read`; any other call is `not_served`. An `answer` or a
+hub's clock. `/view/call/` serves the reads `list` of `machines`, `sessions`, `programs`,
+`members`, `standing` and `rules` (with no other key, but for `programs` `all` true),
+`session`, `needs_you` and `activity`, and the writes `answer`, `dismiss` and
+`mark_read`; any other call is `not_served`. An `answer` or a
 `dismiss` must hold the `paused_at` of its question, and one without it is
 `malformed_call`. A `mark_read` is what it is from a terminal: `beyond_last_record` is a
 done reply whose result is `rejected`. A call returns the operation's own result: `answer`'s is `result` and
