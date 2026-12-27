@@ -119,6 +119,31 @@ def test_a_name_that_is_not_utf_8_and_a_bad_branch_leave_the_other_checkouts(
     assert paths(here) == ["CLAUDE.md"]
 
 
+@pytest.mark.parametrize(
+    ("text", "branch", "named"),
+    [
+        ("# Rules\n\n@d\0x/style.md\n", "", "import @d\0x/style.md in CLAUDE.md"),
+        ("# Rules\n", "a\0b", r"'a\x00b'"),
+        ("# Rules\n", "\ud800", r"'\ud800'"),
+    ],
+    ids=["import with a NUL", "branch with a NUL", "branch with a lone surrogate"],
+)
+def test_a_value_no_command_can_take_leaves_the_other_checkouts(
+    text: str, branch: str, named: str, tmp_path: Path, repo: Path
+) -> None:
+    bad = build_repo(tmp_path / "bad", {"CLAUDE.md": text})
+
+    def run(argv: list[str], **options: Any) -> subprocess.CompletedProcess[str]:
+        return MachineRun(branch if options["cwd"] == bad else "")(argv, **options)
+
+    refused, here = gathered(
+        asked(bad, "CLAUDE.md"), asked(repo, "CLAUDE.md", checkout_id=2), run=run
+    ).checkouts
+
+    assert named in _reason(refused)
+    assert paths(here) == ["CLAUDE.md"]
+
+
 class _Hanging:
     """A machine where one command hangs until its timeout, on a fake clock."""
 

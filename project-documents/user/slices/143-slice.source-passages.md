@@ -8,7 +8,7 @@ dependencies:
 interfaces:
 - 144
 dateCreated: 20261101
-dateUpdated: 20261102
+dateUpdated: 20261226
 status: complete
 turns: 30
 promptTokens: 3070203
@@ -231,7 +231,7 @@ Status: decided
 | `sources_unreadable` | No checkout, a failed target read, a target that does not resolve, a git timeout or failure, a file that is not UTF-8, or a date that cannot be read |
 
 - `SourcesProblem(kind, detail)` names the path or command in `detail`.
-- **A file that is not UTF-8.** `run_cf` decodes output as text, so a binary file raises `UnicodeDecodeError` out of the `show` call. `source_reads` catches that one exception around the file read, with a comment saying why swallowing it is correct, and returns `sources_unreadable` naming the path.
+- **A file that is not UTF-8.** `run_cf` decodes output as text and gives a binary file's `UnicodeDecodeError` back as a failed call, so `source_reads` returns `sources_unreadable` naming the path.
 - 144 adds the `DeclineReason` members for these kinds and maps them, as it maps 140's `ArtifactProblem`. A problem is never retried: the question is declined and the PM sees it (arch, "Failures decline; nothing retries"). Only `None` leaves the question pending for the next tick.
 - **Rejected:** adding the decline reasons here. Nothing in 143 declines, and a store vocabulary member with no writer has no test that reaches it.
 

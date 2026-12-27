@@ -1,10 +1,11 @@
 """The one place ``cf`` (and ``git``) is run: a bounded call that never raises for the
-three failures an external command is expected to have.
+failures an external command is expected to have.
 
-A timeout, a missing or unrunnable executable and output that is not UTF-8 come back
-as a :class:`CfCallFailed` answer, not an exception. Everything else the caller sees is
-the completed process, stdout and stderr both: CF prints some error documents on
-stderr, so a caller classifying a non-zero exit needs both streams.
+A timeout, a missing or unrunnable executable, an argument no command can take and
+output that is not UTF-8 come back as a :class:`CfCallFailed` answer, not an exception.
+Everything else the caller sees is the completed process, stdout and stderr both: CF
+prints some error documents on stderr, so a caller classifying a non-zero exit needs
+both streams.
 """
 
 from __future__ import annotations
@@ -61,6 +62,7 @@ def run_cf(
         # The repository caused it, not a bug here: ``git`` prints a file's bytes, and
         # a listing's names, as they are. None of the output is quoted (385 D4).
         return CfCallFailed(f"`{shown}` printed text that is not UTF-8")
-    except OSError as error:
-        # An expected external failure: cf missing or not runnable.
+    except (OSError, ValueError) as error:
+        # Expected external failures: cf missing or not runnable, or an argument with
+        # a NUL in it, which a path written in a repository's file can hold.
         return CfCallFailed(f"`{shown}` could not run: {error}")
