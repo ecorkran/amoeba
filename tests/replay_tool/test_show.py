@@ -14,6 +14,7 @@ from .invented import entry, judge_input, label
 pytestmark = pytest.mark.usefixtures("bare_home")
 
 type Printed = pytest.CaptureFixture[str]
+type Bytes = pytest.CaptureFixture[bytes]
 
 
 def _add(*entries: Entry) -> None:
@@ -59,6 +60,14 @@ def test_show_prints_an_entry_that_is_left_out(capsys: Printed) -> None:
     out = capsys.readouterr().out
     assert out.startswith("entry e1: left out, no_transcript\n")
     assert "The review passed. Shall I push?" in out
+
+
+def test_show_prints_half_a_character_by_its_code(capfdbinary: Bytes) -> None:
+    _add(entry("e1", known=judge_input(message="Shall I push? \ud83d")))
+
+    assert main(["show", "e1"]) == EXIT_DONE
+
+    assert rb"Shall I push? \ud83d" in capfdbinary.readouterr().out
 
 
 def test_show_of_an_unknown_id_fails(capsys: Printed) -> None:

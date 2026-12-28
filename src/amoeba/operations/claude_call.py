@@ -10,6 +10,9 @@ from __future__ import annotations
 
 import os
 import subprocess
+from collections.abc import Generator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Final
 
@@ -21,6 +24,19 @@ NO_TOOLS: Final = ""
 #: Keeps the user's own settings, hooks, plugins and rules files out of a call, and
 #: its file tools inside its directory (checked on 2.1.357, 2026-12-28).
 _ISOLATED: Final = ("--restricted", "--safe-mode", "--setting-sources", "")
+_apart: Final = ContextVar("_apart", default=False)
+
+
+@contextmanager
+def apart_from_the_terminal() -> Generator[None]:
+    """Calls made in the block, by this thread, run in a session of their own, so a
+    Ctrl-C at the terminal does not end them. They end by their limits. The hook does
+    not use this: its call is to end with the hook."""
+    token = _apart.set(True)
+    try:
+        yield
+    finally:
+        _apart.reset(token)
 
 
 def call_claude(  # noqa: PLR0913 - what a call may differ in
@@ -66,6 +82,7 @@ def call_claude(  # noqa: PLR0913 - what a call may differ in
             env={**os.environ, CHILD_ENV_VAR: "1"},
             timeout=seconds,
             check=False,
+            start_new_session=_apart.get(),
         )
     except (OSError, subprocess.TimeoutExpired, UnicodeError) as error:
         # UnicodeError: half a character in the prompt, or a reply that is no UTF-8.

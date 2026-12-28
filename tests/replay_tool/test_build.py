@@ -173,7 +173,9 @@ def test_a_hand_off_git_failed_for_is_tried_again(
     with monkeypatch.context() as patched:
         patched.setattr(build_module, "repo_then", fails_in_the_repo)
         assert main(["build"]) == EXIT_DONE
-    assert "not added, because git failed: 4" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "not added, because git failed: 4" in out
+    assert "the last failure: git rev-parse took more than 60 seconds" in out
     assert set(_entries()) == {"chooses", "untold", "reworded", "moved"}
     assert len(_day_logs()) == 2
 

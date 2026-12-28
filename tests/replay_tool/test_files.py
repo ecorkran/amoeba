@@ -134,6 +134,27 @@ def test_one_command_at_a_time_and_a_killed_one_leaves_nothing(
         assert not opened.work.exists()
 
 
+def test_a_run_killed_before_it_was_written_down_is_removed() -> None:
+    with open_set() as files:
+        _fill(files)
+        begun = files.run_ids()
+        (files.runs / "r9").mkdir()
+
+    with open_set() as files:
+        assert files.run_ids() == begun
+
+
+def test_a_run_that_cannot_be_read_names_how_to_delete_it_alone(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with open_set() as files:
+        _fill(files)
+        files.run_info("r1").write_text("{")
+
+    assert main(["run", "--continue", "r1", "--max-cost", "1"]) == 1
+    assert "`clear --run r1 --yes` deletes this run alone" in capsys.readouterr().err
+
+
 def test_the_set_is_private() -> None:
     with open_set() as files:
         _fill(files)

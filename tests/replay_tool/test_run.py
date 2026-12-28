@@ -213,6 +213,27 @@ def test_a_killed_run_goes_on_with_what_is_missing(claude: ClaudeStub) -> None:
     assert call.option("--model") == "sonnet"
 
 
+def test_calls_under_way_at_a_ctrl_c_are_kept(claude: ClaudeStub) -> None:
+    claude.answer([_verdict("for_pm", sleep=2)])
+    for name in ("e1", "e2"):
+        _add(name, label())
+
+    with contained_popen(
+        [sys.executable, "-m", "replay", "run", "--all", *MODEL],
+        env=process_environment(os.environ, AMOEBA_HOME=os.environ["AMOEBA_HOME"]),
+        process_group=0,
+    ) as running:
+        deadline = time.monotonic() + 30
+        while len(claude.calls) < 2:
+            assert time.monotonic() < deadline
+            time.sleep(0.05)
+        os.killpg(running.pid, signal.SIGINT)  # as a terminal does
+        assert running.wait(timeout=30) == EXIT_STOPPED
+
+    results = _results(_only_run())
+    assert [result.failure for result in results.values()] == [None, None]
+
+
 @pytest.mark.parametrize("changed", ["instructions", "build_prompt", "guarded"])
 def test_a_run_does_not_go_on_with_other_prompts(
     claude: ClaudeStub, monkeypatch: pytest.MonkeyPatch, capsys: Printed, changed: str

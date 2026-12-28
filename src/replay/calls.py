@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from enum import Enum, auto
 from types import FrameType
 
+from amoeba.operations.claude_call import apart_from_the_terminal
 from replay.settings import CALLS_AT_A_TIME, FAILURES_IN_A_ROW
 
 
@@ -70,7 +71,7 @@ def run_calls[J, R](
                 if spent + (len(under_way) + 1) * limit_usd > cap_usd:
                     break
                 job = left.pop()
-                under_way[pool.submit(do, job)] = job
+                under_way[pool.submit(_apart, do, job)] = job
             if not under_way:
                 break
             for future in wait(under_way, return_when=FIRST_COMPLETED).done:
@@ -91,6 +92,11 @@ def run_calls[J, R](
     if left and stop is None:
         stop = Stop.COST
     return CallsMade(spent, stop, last_failure)
+
+
+def _apart[J, R](do: Callable[[J], Outcome[R]], job: J) -> Outcome[R]:
+    with apart_from_the_terminal():
+        return do(job)
 
 
 def _keep_all[J, R](row: list[tuple[J, R]], keep: Callable[[J, R], None]) -> None:

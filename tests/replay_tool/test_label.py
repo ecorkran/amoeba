@@ -163,6 +163,15 @@ def test_a_reply_that_cannot_be_read_three_times_leaves_the_entry_out(
     assert claude.calls == []
 
 
+def test_half_a_character_does_not_fail_the_call(claude: ClaudeStub) -> None:
+    _add(entry("e1", known=judge_input(message="Shall I push? \ud83d")))
+
+    assert _label() == EXIT_DONE
+
+    assert "Shall I push? ?" in claude.calls[0].prompt
+    assert _kept("e1").reply == label_reply()
+
+
 def test_a_right_reply_after_a_failure_is_the_label(claude: ClaudeStub) -> None:
     claude.answer([UNREADABLE])
     _add(entry("e1"))
@@ -209,7 +218,10 @@ def test_a_commit_that_is_gone_leaves_the_entry_out(
 
 
 def test_git_that_fails_is_a_failed_call(
-    claude: ClaudeStub, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    claude: ClaudeStub,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: Printed,
 ) -> None:
     repo = repo_then(make_repo(tmp_path / "repo"), AT.replace(year=2030))
     assert isinstance(repo, RepoThen)
@@ -219,6 +231,9 @@ def test_git_that_fails_is_a_failed_call(
     assert _label() == EXIT_DONE
 
     assert (_kept("e1").failures, _kept("e1").reply) == (1, None)
+    assert "the last failure: git init took more than 0.0001 sec" in (
+        capsys.readouterr().out
+    )
     assert claude.calls == []
     assert not the_set().work.exists()
 

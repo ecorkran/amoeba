@@ -24,7 +24,7 @@ from amoeba.config.home import (
     installed_state_home,
     layout_under,
 )
-from amoeba.store.case_values import CaseEntryPoint, CaseReason
+from amoeba.store.case_values import CaseEntryPoint
 from amoeba.store.machines import LOCAL_MACHINE_NAME
 from amoeba.store.vocabulary import StandingReach
 from replay.errors import ReplayError
@@ -39,8 +39,6 @@ _MALFORMED: Final = "malformed"
 _KIND_PROBLEM: Final = "kind:"
 #: How much of a failed call's own words is shown.
 _REASON_CHARS: Final = 300
-#: The hook asks no model for these.
-_UNJUDGED: Final = frozenset({CaseReason.TURN_LIMIT, CaseReason.OTHER_HOOK})
 
 
 class _Read(BaseModel):
@@ -111,7 +109,9 @@ class _Case(_Read):
     conversation: str
     opened_at: datetime
     message: str
-    reason: str | None
+    #: The one that was to judge it; ``None`` when the hook asked none, for whatever
+    #: reason.
+    model: str | None
 
 
 class _CaseRecord(_Read):
@@ -282,7 +282,7 @@ def _case_record(amoeba: _Program, number: int, machine: str) -> HandOffRecord |
     if (
         case.machine != machine
         or case.entry_point != CaseEntryPoint.TURN_END
-        or case.reason in _UNJUDGED
+        or case.model is None
     ):
         return None
     return HandOffRecord(

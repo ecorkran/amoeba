@@ -164,7 +164,9 @@ def _run(files: SetFiles, given: argparse.Namespace) -> int:
 
 
 def _show(files: SetFiles, given: argparse.Namespace) -> int:
-    print(entry_text(files, given.id))
+    # A transcript may hold half a character, which no output can: shown by its code.
+    text = entry_text(files, given.id).encode("utf-8", errors="backslashreplace")
+    print(text.decode("utf-8"))
     return EXIT_DONE
 
 

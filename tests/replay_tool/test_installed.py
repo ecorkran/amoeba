@@ -108,10 +108,14 @@ def test_cases_the_judge_never_saw_here_are_not_used(amoeba: AmoebaStub) -> None
     other_door = case_view(4)
     answers = case_answers(
         case_view(1, machine="manta9000"),
-        case_view(2, reason=CaseReason.TURN_LIMIT),
-        case_view(3, reason=CaseReason.OTHER_HOOK),
+        case_view(2, reason=CaseReason.TURN_LIMIT, model=None),
+        case_view(3, reason=CaseReason.OTHER_HOOK, model=None),
         other_door,
         case_view(5, reason=CaseReason.MODEL_FAILED),
+        case_view(6, reason=CaseReason.MEMBER_UNKNOWN, model=None),
+        case_view(7, reason=CaseReason.DECISIONS_STOPPED, model=None),
+        # Stopped only after the model had been asked.
+        case_view(8, reason=CaseReason.DECISIONS_STOPPED),
     )
     shown = answers[show_case(4)].output.replace('"turn_end"', '"a_later_door"')
     answers[show_case(4)] = Answer(shown)
@@ -119,7 +123,7 @@ def test_cases_the_judge_never_saw_here_are_not_used(amoeba: AmoebaStub) -> None
 
     found = read_installed(()).cases or ()
 
-    assert [record.fields["case"] for record in found] == [5]
+    assert [record.fields["case"] for record in found] == [5, 8]
 
 
 @pytest.mark.parametrize(

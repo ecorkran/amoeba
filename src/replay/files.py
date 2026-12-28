@@ -147,10 +147,20 @@ def open_set() -> Generator[SetFiles]:
         _remove(files.work)
         for unfinished in files.root.rglob(f"*{TEMPORARY_SUFFIX}"):
             unfinished.unlink()
+        _remove_runs_not_begun(files)
         yield files
     finally:
         _remove(files.work)
         os.close(descriptor)
+
+
+def _remove_runs_not_begun(files: SetFiles) -> None:
+    """Remove the directory of a run whose command was killed before it wrote what is
+    run: nothing is in it."""
+    for run_id in files.run_ids():
+        directory = files.runs / run_id
+        if not any(directory.iterdir()):
+            directory.rmdir()
 
 
 def _take_lock(files: SetFiles) -> int:

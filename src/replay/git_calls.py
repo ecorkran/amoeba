@@ -46,6 +46,8 @@ def git(directory: Path, *arguments: str, given: str = "") -> str:
             timeout=GIT_SECONDS,
             check=False,
             env=environment,
+            # A Ctrl-C at the terminal is for the replay, which ends what it started.
+            start_new_session=True,
         )
     except subprocess.TimeoutExpired as error:
         raise GitFailed(f"{named} took more than {GIT_SECONDS} seconds") from error

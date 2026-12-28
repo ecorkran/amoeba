@@ -65,6 +65,8 @@ class Labelled:
             f"labelled: {self.labelled}, on average ${average:.2f}; "
             f"spent: ${self.made.spent_usd:.2f}"
         )
+        if self.made.last_failure is not None:
+            yield f"the last failure: {self.made.last_failure}"
         yield from self.standings.lines()
         yield "the sample:"
         yield from sample_lines(self.sample)
@@ -116,8 +118,8 @@ def _asked(files: SetFiles, standing: Standing) -> Outcome[Label]:
             )
     except CommitGone:
         return Outcome(Label(model=LABEL_MODEL, left_out=LeftOut.REPO_GONE), 0)
-    except GitFailed:
-        return _failed(standing.label, "git failed", 0)
+    except GitFailed as error:
+        return _failed(standing.label, str(error), 0)
     except CallFailed as error:
         return _failed(standing.label, str(error), error.cost_usd)
     given = Label(

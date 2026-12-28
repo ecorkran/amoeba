@@ -25,13 +25,15 @@ def _parsed[M: BaseModel](text: bytes, model: type[M]) -> M:
     return model.model_validate(json.loads(text))
 
 
-def _read[M: BaseModel](path: Path, model: type[M]) -> M:
+def _read[M: BaseModel](path: Path, model: type[M], way_out: str = "") -> M:
+    """``way_out`` is what else can be done about a file that cannot be read."""
     try:
         return _parsed(path.read_bytes(), model)
     except (OSError, ValueError):
         # The error's own text could hold the entry's.
         raise ReplayError(
-            f"{path} cannot be read; `clear --yes` deletes the set without reading it"
+            f"{path} cannot be read; {way_out}`clear --yes` deletes the set without "
+            "reading it"
         ) from None
 
 
@@ -73,7 +75,8 @@ def write_sample(files: SetFiles, sample: Sample) -> None:
 
 
 def read_run(files: SetFiles, run_id: str) -> RunInfo:
-    return _read(files.run_info(run_id), RunInfo)
+    way_out = f"`clear --run {run_id} --yes` deletes this run alone, and "
+    return _read(files.run_info(run_id), RunInfo, way_out)
 
 
 def write_run(files: SetFiles, info: RunInfo) -> None:

@@ -39,6 +39,8 @@ class Built:
     added: int = 0
     #: Hand-offs for which git failed: the next ``build`` tries them again.
     not_added: int = 0
+    #: What git said the last time it failed.
+    git_failure: str | None = None
     aged: int = 0
     #: The day files with lines that cannot be read, and how many.
     unreadable: dict[Path, int] = field(default_factory=dict[Path, int])
@@ -51,6 +53,7 @@ class Built:
         yield f"added: {self.added}"
         if self.not_added:
             yield f"not added, because git failed: {self.not_added}; run build again"
+            yield f"  the last failure: {self.git_failure}"
         if self.aged:
             yield f"deleted, older than {ENTRY_AGE_DAYS} days: {self.aged}"
         for path, count in self.unreadable.items():
@@ -121,8 +124,9 @@ def _made(
         for entry_id in new_of[session]:
             try:
                 yield _new_entry(entry_id, new[entry_id], transcripts, installed)
-            except GitFailed:
+            except GitFailed as error:
                 built.not_added += 1  # said, and the next `build` tries again
+                built.git_failure = str(error)
         for entry in waiting_of[session]:
             looked_again = _looked_again(entry, transcripts)
             if looked_again != entry:
