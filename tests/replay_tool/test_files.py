@@ -27,7 +27,12 @@ from replay.records import RunInfo, RunResult, Sample
 from .invented import entry, label, the_set
 
 #: A right command line for each command, without what a test adds.
-COMMAND_LINES = {"build": ["build"], "clear": ["clear", "--yes"]}
+COMMAND_LINES = {
+    "build": ["build"],
+    "clear": ["clear", "--yes"],
+    "label": ["label", "--max-cost", "1"],
+    "show": ["show", "e1"],
+}
 
 #: Takes the set, leaves something in ``work/`` and holds on.
 _HOLDER = """

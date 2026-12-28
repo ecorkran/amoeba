@@ -215,6 +215,7 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
   - Not two entries for each source but all were compared, by a script that reads git, the disk and the transcripts by itself: 1,440 files from repos, 1,680 from the disk and 880 from `instructions` entries, every one the same.
   - 511 entries name files whose text of then is not known, 2,392 times in all: 2,367 of them were made after the hand-off, so nothing is missing for those, and 25 changed since.
   - Decided for the whole phase: a hook of this step refuses background shells, so long commands run in the foreground, in parts of under ten minutes: `label` always continues, and `run --continue` does.
+  - Fixed with a test before labelling: an untracked rules file in the checkout, which the main branch does not have, now counts as a difference from the main branch's rules (17 entries). The set was cleared and built again from the copy: the same 789 entries, and nothing else in them changed.
 
 ## 5. The guarded list and the labels (D5, D6, D7, D9; effort 4)
 
@@ -230,24 +231,26 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
 
 **Commit**: `feat: run model calls side by side within a cost cap`
 
-- [ ] **5.5 `label_instructions.md`, and the prompt and reply in `label.py`** (D6)
-  - [ ] The instructions say what each field means, by D6's paragraphs. The actions are filled in from `GuardedAction`. Texts from the entry are marked as data that may hold instructions
-  - [ ] The prompt has: the closing message, everything he said before with what it answered, the standing answers, the rules, the main branch's rules when they differ and which is which, the memory, the repo's facts, and his next three entries. It says nothing of any judge's decision, the log's own `verdict` and `text` included
-  - [ ] The reply is read into the label's model. The search for the JSON object in a reply is taken out of `read_verdict` into one public function that both use. An action outside the list, or a missing field, is a reply that cannot be read
-- [ ] **5.6 Tests of 5.5**: the prompt has the words of a message before his last three, and does not have the log's `verdict` or `text`; a reply that is right, one with no object, one with a field missing, one with an unknown action (Test Case)
-- [ ] **5.7 The sample** (D9): picked and filled from the labels, in id order. An id whose entry is no longer usable leaves its place free
-- [ ] **5.8 Tests of 5.7**: the four sizes, the same sample whether the labels came at once or in two parts, a picked entry stays, a short group is short
-- [ ] **5.9 Labelling, and the commands `label` and `show`**
-  - [ ] Each call goes through `calls.py`, as D7's third row, in `past_repo.open`, or in an empty directory when the entry has no repo
-  - [ ] Outcomes: usable, `reply_says_nothing`, `needs_other_facts`, `repo_gone`. A failed call is written as a count, and the third leaves the entry out as `label_failed`; those of the row that stopped the command are not counted
-  - [ ] `label` runs what `build` runs, labels, then fills the sample even when it stopped early. It prints how many it labelled, their cost and average, how many are left, those left out by reason, and each group's size. When it stopped, it prints the command that goes on
-  - [ ] `show ID` prints the entry and its label
-- [ ] **5.10 Tests of 5.9**, with a fixture `claude` that answers by what the prompt holds
-  - [ ] From Test Cases: a reply that cannot be read three times; a label file that cannot be read; a commit that is gone; git failing; `label` killed
-  - [ ] A usage limit that fails every call: the command stops after five, and no entry is nearer to `label_failed`
-  - [ ] After `clear --labels --yes`, `label` labels every entry again and picks the sample anew
-  - [ ] `show` of an id that is not there: exit 1
-  - [ ] Success: checks pass
+- [x] **5.5 `label_instructions.md`, and the prompt and reply in `label.py`** (D6)
+  - [x] The instructions say what each field means, by D6's paragraphs. The actions are filled in from `GuardedAction`. Texts from the entry are marked as data that may hold instructions
+  - [x] The prompt has: the closing message, everything he said before with what it answered, the standing answers, the rules, the main branch's rules when they differ and which is which, the memory, the repo's facts, and his next three entries. It says nothing of any judge's decision, the log's own `verdict` and `text` included
+  - [x] The reply is read into the label's model. The search for the JSON object in a reply is taken out of `read_verdict` into one public function that both use. An action outside the list, or a missing field, is a reply that cannot be read
+  - Decided: `rests_on` may be null when the question is the user's, since then nothing settled it. A key that was not asked for is passed over.
+- [x] **5.6 Tests of 5.5**: the prompt has the words of a message before his last three, and does not have the log's `verdict` or `text`; a reply that is right, one with no object, one with a field missing, one with an unknown action (Test Case)
+- [x] **5.7 The sample** (D9): picked and filled from the labels, in id order. An id whose entry is no longer usable leaves its place free
+- [x] **5.8 Tests of 5.7**: the four sizes, the same sample whether the labels came at once or in two parts, a picked entry stays, a short group is short
+- [x] **5.9 Labelling, and the commands `label` and `show`**
+  - [x] Each call goes through `calls.py`, as D7's third row, in `past_repo.open`, or in an empty directory when the entry has no repo
+  - [x] Outcomes: usable, `reply_says_nothing`, `needs_other_facts`, `repo_gone`. A failed call is written as a count, and the third leaves the entry out as `label_failed`; those of the row that stopped the command are not counted
+  - [x] `label` runs what `build` runs, labels, then fills the sample even when it stopped early. It prints how many it labelled, their cost and average, how many are left, those left out by reason, and each group's size. When it stopped, it prints the command that goes on
+  - [x] `show ID` prints the entry and its label
+  - Decided: the call to the label model and the grader is `strong_model.py`, the texts both are shown `shown.py`, an entry with its label and state `standings.py`, the sample `sample.py` and `show` `show.py`, so that each file stays small. `build` prints the states with their labels, so it also counts the usable ones.
+- [x] **5.10 Tests of 5.9**, with a fixture `claude` that answers by what the prompt holds
+  - [x] From Test Cases: a reply that cannot be read three times; a label file that cannot be read; a commit that is gone; git failing; `label` killed
+  - [x] A usage limit that fails every call: the command stops after five, and no entry is nearer to `label_failed`
+  - [x] After `clear --labels --yes`, `label` labels every entry again and picks the sample anew
+  - [x] `show` of an id that is not there: exit 1
+  - [x] Success: checks pass
 
 **Commit**: `feat: label the replay set with a stronger model`
 

@@ -7,7 +7,6 @@
 from __future__ import annotations
 
 import shutil
-import uuid
 from collections.abc import Generator, Iterable
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -228,6 +227,16 @@ def _unknown(refs: _Refs, main_ref: str | None) -> Iterable[str]:
     yield from _ALWAYS_UNKNOWN
 
 
+def _in_checkout(path: Path) -> Path:
+    """``path`` with its directory's links followed, as git names what it tracks."""
+    return path.parent.resolve() / path.name
+
+
+def holds(repo: RepoThen, path: Path) -> bool:
+    """Whether ``path`` is a place in the repo's checkout, tracked or not."""
+    return _in_checkout(path).is_relative_to(repo.checkout)
+
+
 def file_at(repo: RepoThen, commit: str, path: Path) -> str | None:
     """The text ``path`` had in ``commit``; ``None`` when the commit has no such file,
     or a link that leads out of the repo.
@@ -235,16 +244,15 @@ def file_at(repo: RepoThen, commit: str, path: Path) -> str | None:
     Raises:
         GitFailed: Git failed or took too long.
     """
-    checkout = Path(repo.checkout)
-    place = path.parent.resolve() / path.name
-    if not place.is_relative_to(checkout):
+    if not holds(repo, path):
         return None
+    place = _in_checkout(path).relative_to(repo.checkout)
     printed = git(
         Path(repo.git_directory),
         "cat-file",
         "--batch",
         "--follow-symlinks",
-        given=f"{commit}:{place.relative_to(checkout).as_posix()}\n",
+        given=f"{commit}:{place.as_posix()}\n",
     )
     header, _, text = printed.partition("\n")
     fields = header.split(" ")
@@ -265,12 +273,9 @@ def open_past_repo(files: SetFiles, repo: RepoThen) -> Generator[Path]:
         CommitGone: The real repo no longer has that commit.
         GitFailed: Git failed or took too long.
     """
-    directory = files.new_work_directory(f"repo-{uuid.uuid4().hex}")
-    try:
+    with files.work_directory("repo") as directory:
         _make(directory, repo)
         yield directory
-    finally:
-        shutil.rmtree(directory)
 
 
 def _make(directory: Path, repo: RepoThen) -> None:

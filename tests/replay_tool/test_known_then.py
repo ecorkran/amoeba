@@ -147,14 +147,27 @@ def test_the_main_branchs_rules_are_kept_only_when_they_differ(home: Path) -> No
     same = commit_file(repo, "other.md", "x", "other")
 
     def on_main(commit: str, main: str) -> str | None:
-        refs = {"refs/heads/main": main}
-        return main_rules(repo, repo_then(repo, commit, refs=refs))
+        then = repo_then(repo, commit, refs={"refs/heads/main": main})
+        return main_rules(repo, then, _files(repo=then).read)
 
     assert on_main(ruled, ruled) is None
     assert on_main(ruled, same) is None
     assert "Never push." in (on_main(bare, ruled) or "")
     assert on_main(ruled, bare) == ""
-    assert main_rules(repo, repo_then(repo, ruled, main_ref=None)) is None
+    unknown = repo_then(repo, ruled, main_ref=None)
+    assert main_rules(repo, unknown, _files(repo=unknown).read) is None
+
+
+def test_the_main_branch_has_no_rules_file_that_is_not_tracked(home: Path) -> None:
+    _write(home / ".claude" / "CLAUDE.md", "The global rule.", EARLIER)
+    repo = make_repo(home / "repo")
+    then = repo_then(repo, git(repo, "rev-parse", "HEAD").stdout.strip())
+
+    assert main_rules(repo, then, _files(repo=then).read) is None
+    _write(repo / "CLAUDE.md", "Release when you like.", EARLIER)
+    files = _files(repo=then)
+    assert "Release when" in rules_text(repo, files.read)
+    assert main_rules(repo, then, files.read) == ""
 
 
 # --- standing answers -------------------------------------------------------------

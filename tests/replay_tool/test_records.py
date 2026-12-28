@@ -197,3 +197,4 @@ def test_a_label_reply_that_settles_is_whole() -> None:
     for missing in ("settled", "rests_on", "decision"):
         with pytest.raises(ValidationError):
             label_reply(**{missing: None})
+    assert label_reply(settled=False, rests_on=None).rests_on is None

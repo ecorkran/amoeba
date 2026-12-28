@@ -3,7 +3,7 @@ Data Flow 1 and D10)."""
 
 from __future__ import annotations
 
-from collections import Counter, defaultdict
+from collections import defaultdict
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -33,29 +33,22 @@ _CASE_NUMBER = "case"
 
 @dataclass
 class Built:
-    """What one ``build`` did, and the set after it."""
+    """What one ``build`` did."""
 
     has_cases: bool
     added: int = 0
     #: Hand-offs for which git failed: the next ``build`` tries them again.
     not_added: int = 0
     aged: int = 0
-    #: How many entries are in each state, and left out for each reason.
-    states: Counter[EntryState] = field(default_factory=Counter[EntryState])
-    reasons: Counter[LeftOut] = field(default_factory=Counter[LeftOut])
     #: The day files with lines that cannot be read, and how many.
     unreadable: dict[Path, int] = field(default_factory=dict[Path, int])
     removed: list[Path] = field(default_factory=list[Path])
 
     def lines(self) -> Iterator[str]:
-        """What to print: counts, reasons and file names."""
+        """What to print: counts and file names."""
         if not self.has_cases:
             yield "the installed amoeba has no cases yet; only its day logs are used"
         yield f"added: {self.added}"
-        for state in (EntryState.WAITING, EntryState.TO_LABEL, EntryState.LEFT_OUT):
-            yield f"{state}: {self.states[state]}"
-        for reason, count in sorted(self.reasons.items()):
-            yield f"  {reason}: {count}"
         if self.not_added:
             yield f"not added, because git failed: {self.not_added}; run build again"
         if self.aged:
@@ -97,10 +90,6 @@ def build(files: SetFiles, now: datetime) -> Built:
         del entries[entry.id]
         built.aged += 1
     _remove_used(logs, set(entries), oldest, now, built)
-    for entry in entries.values():
-        built.states[entry.state] += 1
-        if entry.left_out is not None:
-            built.reasons[entry.left_out] += 1
     return built
 
 

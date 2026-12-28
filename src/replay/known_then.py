@@ -27,10 +27,10 @@ from amoeba.operations.said_models import (
     SaidRecordView,
 )
 from amoeba.operations.stand_in import StandingAnswer
-from amoeba.operations.stand_in_files import memory_text, rules_text
+from amoeba.operations.stand_in_files import FileReader, memory_text, rules_text
 from amoeba.store.vocabulary import SaidSource, StandingReach
 from replay.installed import Installed, Member, StandingGiven
-from replay.past_repo import file_at
+from replay.past_repo import file_at, holds
 from replay.records import HandOffRecord, RepoThen
 from replay.sources import EVER, FoundHandOff
 
@@ -82,7 +82,7 @@ def known_then(
     return Known(
         judge=judge,
         said=said,
-        main_rules=None if repo is None else main_rules(cwd, repo),
+        main_rules=None if repo is None else main_rules(cwd, repo, files.read),
         files_unknown=tuple(files.unknown),
     )
 
@@ -133,18 +133,24 @@ class FilesThen:
     repo: RepoThen | None
     #: The files there are now whose text of then is not known.
     unknown: list[str] = field(default_factory=list[str])
+    _read: dict[Path, str | None] = field(default_factory=dict[Path, str | None])
 
     @cached_property
     def _given(self) -> dict[str, str]:
         return given_files(self.before)
 
     def read(self, path: Path) -> str | None:
-        """The text of then: as the commit had it, else as it is on the disk when it
-        has not changed since, else as the session was last given it.
+        """The text of then, found once: as the commit had it, else as it is on the
+        disk when it has not changed since, else as the session was last given it.
 
         Raises:
             GitFailed: Git failed or took too long.
         """
+        if path not in self._read:
+            self._read[path] = self._text(path)
+        return self._read[path]
+
+    def _text(self, path: Path) -> str | None:
         if self.repo is not None:
             tracked = file_at(self.repo, self.repo.commit, path)
             if tracked is not None:
@@ -167,9 +173,10 @@ class FilesThen:
             return None  # the hook would have failed on it: named as unknown
 
 
-def main_rules(cwd: Path, repo: RepoThen) -> str | None:
+def main_rules(cwd: Path, repo: RepoThen, then: FileReader) -> str | None:
     """The repo's rules files as its main branch had them, empty when it had none;
-    ``None`` when they are those of the commit, or no main branch is known.
+    ``None`` when they are those the session had by ``then``, or no main branch is
+    known.
 
     Raises:
         GitFailed: Git failed or took too long.
@@ -177,11 +184,9 @@ def main_rules(cwd: Path, repo: RepoThen) -> str | None:
     if repo.main_ref is None:
         return None
     on_main = repo.refs[repo.main_ref]
-    if on_main == repo.commit:
-        return None
-    checked_out = rules_text(cwd, lambda path: file_at(repo, repo.commit, path))
+    had = rules_text(cwd, lambda path: then(path) if holds(repo, path) else None)
     text = rules_text(cwd, lambda path: file_at(repo, on_main, path))
-    return None if text == checked_out else text
+    return None if text == had else text
 
 
 # --- standing answers -------------------------------------------------------------

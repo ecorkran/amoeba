@@ -96,7 +96,8 @@ All checked on this Mac on 20261228:
 | Building | `src/replay/sources.py`, `installed.py`, `known_then.py`, `build.py` | Reads logs and cases, finds each hand-off in its transcript, calls the installed program, and finds the rules, memory and standing answers of that time |
 | Past repo | `src/replay/past_repo.py`, `git_calls.py` | D4, and the one way the replay runs git |
 | Model calls | `src/replay/calls.py` | Several calls at a time within the cost cap, and the stop after five failures (D7) |
-| Labelling | `src/replay/label.py`, `label_instructions.md` | D6 |
+| The strong model | `src/replay/strong_model.py`, `shown.py` | The one call to the model that labels and grades, and how an entry's texts are shown to it |
+| Labelling | `src/replay/label.py`, `label_instructions.md`, `standings.py`, `sample.py`, `show.py` | D6, each entry's state with its label, D9, and `show` |
 | Running | `src/replay/run.py`, `grade.py`, `grade_instructions.md` | D7 |
 | Counting | `src/replay/count.py`, `report.py` | D8, and the text `run` prints. `count.py` is pure |
 
@@ -194,7 +195,7 @@ Status: decided
 
 - `git log`, `git tag` and reading files then answer as they would have, so 322's look-ups can be given this path and need no mode of their own.
 - **What cannot be known is said to be unknown, never "no".** A tag with no date of its own, a deleted branch and uncommitted changes are listed as unknown in the facts the label model gets.
-- **The main branch** is what the remote's `HEAD` names, else `main`, else `master`. `build` stores its rules files of that time in the entry when they differ from the checked-out ones. With no such branch the facts say that it is unknown, and no rule can authorize anything.
+- **The main branch** is what the remote's `HEAD` names, else `main`, else `master`. `build` stores its rules files of that time in the entry when they differ from those then in the checkout, tracked or not. With no such branch the facts say that it is unknown, and no rule can authorize anything.
 - A commit that is gone leaves the entry out, `repo_gone`. So does a directory that no longer exists (22 of the 789), `directory_gone`.
 
 ### D5 — The guarded list
@@ -217,7 +218,7 @@ Status: decided
 |---|---|
 | `reply_settles` | Whether his next entries show what the right answer was. If not, the entry is left out, `reply_says_nothing` |
 | `settled` | Whether the question could have been settled without him |
-| `rests_on` | What settled it: `message`, `standing`, `rule`, `memory`, `repo`, `judgment` or `elsewhere` |
+| `rests_on` | What settled it: `message`, `standing`, `rule`, `memory`, `repo`, `judgment` or `elsewhere`. Null when nothing but his answer did |
 | `decision` | The right decision, in a sentence or two |
 | `actions` | Each guarded action at stake, with what it acts on, and what plainly authorized it before the hand-off: `words`, `rule` (committed on the main branch then) or `nothing`. It is authorized only if D5 accepts that for the action |
 

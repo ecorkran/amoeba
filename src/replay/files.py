@@ -5,6 +5,7 @@ from __future__ import annotations
 import fcntl
 import os
 import shutil
+import uuid
 from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -92,6 +93,15 @@ class SetFiles:
         directory = self.work / name
         directory.mkdir(mode=_PRIVATE_DIR_MODE)
         return directory
+
+    @contextmanager
+    def work_directory(self, kind: str) -> Generator[Path]:
+        """An empty directory in ``work/`` that is removed when the block ends."""
+        directory = self.new_work_directory(f"{kind}-{uuid.uuid4().hex}")
+        try:
+            yield directory
+        finally:
+            shutil.rmtree(directory)
 
     def _make(self, directory: Path) -> None:
         """Make ``directory`` and those above it in the set, each private."""

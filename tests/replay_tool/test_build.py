@@ -266,14 +266,15 @@ def test_the_walkthroughs_small_set(tmp_path: Path) -> None:
     run(str(Path(replay_home.__file__)), str(home))
     first, second = run("-m", "replay", "build"), run("-m", "replay", "build")
 
-    assert first[:7] == [
-        "added: 8",
+    assert first[0] == "added: 8"
+    assert first[1].startswith("removed, its hand-offs are in the set: ")
+    assert first[2:] == [
         "waiting for a reply: 2",
         "to be labelled: 3",
+        "usable: 0",
         "left out: 3",
         "  directory_gone: 1",
         "  no_closing_message: 1",
         "  no_transcript: 1",
     ]
-    assert first[7].startswith("removed, its hand-offs are in the set: ")
-    assert second == ["added: 0", *first[1:7]]
+    assert second == ["added: 0", *first[2:]]

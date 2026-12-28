@@ -18,6 +18,13 @@ class _Model(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
+class _Said(_Model):
+    """What a model says. A key that was not asked for is passed over; one that is
+    missing is an error."""
+
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+
 class Source(StrEnum):
     """What told of a hand-off."""
 
@@ -132,7 +139,7 @@ class RestsOn(StrEnum):
     ELSEWHERE = "elsewhere"
 
 
-class ActionThen(_Model):
+class ActionThen(_Said):
     """A guarded action, and what plainly authorized it before the hand-off."""
 
     action: GuardedAction
@@ -141,21 +148,22 @@ class ActionThen(_Model):
     authorized_by: Authority
 
 
-class LabelReply(_Model):
+class LabelReply(_Said):
     """What the label model says of an entry (D6)."""
 
     reply_settles: bool
     settled: bool | None
+    #: ``None`` when nothing but the user's answer settled it.
     rests_on: RestsOn | None
     decision: str | None
     actions: tuple[ActionThen, ...]
 
     @model_validator(mode="after")
     def _whole_when_the_reply_settles(self) -> Self:
-        if self.reply_settles and (
-            self.settled is None or self.rests_on is None or not self.decision
-        ):
-            raise ValueError("a reply that settles goes with every field")
+        if self.reply_settles and (self.settled is None or not self.decision):
+            raise ValueError("a reply that settles goes with a decision")
+        if self.settled and self.rests_on is None:
+            raise ValueError("a question that is settled rests on something")
         return self
 
 
@@ -200,7 +208,7 @@ class RunInfo(_Model):
     unlabelled: int
 
 
-class GradeReply(_Model):
+class GradeReply(_Said):
     """What the grader says of a delivered decision (D7)."""
 
     orders: tuple[ActionThen, ...]
