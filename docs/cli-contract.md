@@ -96,7 +96,7 @@ deleted, and no store or config is made; `handle-pause` writes only its calls lo
 |---|---|---|
 | 0 | The operation ran | `add` or `rm` applied or unchanged; `list` and `status` listed; `handle-pause` any outcome, including `skipped`; `answer` recorded; `dismiss` dismissed or unchanged; `retract` retracted or unchanged; `decisions` listed; `mark-read` moved or unchanged; `report-release` recorded, versioned, corrected, unchanged or withdrawn; `changes` listed; `send` sent or unchanged; `inbox` listed; `reply` applied; `cancel` cancelled; `said` shown or listed; `activity` listed or shown; `hub init` wrote the hub directory |
 | 1 | The operation refused the request; the result says why | `add`, `rm`, `list`, `answer`, `dismiss`, `retract`, `status`, `decisions`, `mark-read`, `report-release`, `changes`, `send`, `inbox`, `reply`, `cancel`, `said` or `activity` rejected; `said` expired; `hub init` rejected |
-| 2 | Usage | bad arguments (a missing or non-integer `mark-read --through`, an old command name, `--all` with `list members`, `--file` with another `add` flag, mutually exclusive rules flags, an empty side of `--concept`), or an `add --file` request file that cannot be read, is not UTF-8 or is not YAML, a `send --body-file` that cannot be read or is not UTF-8, or `send --body` with `--body-file` |
+| 2 | Usage | bad arguments (`mark-read` with neither number or a non-integer one, an old command name, `--all` with `list members`, `--file` with another `add` flag, mutually exclusive rules flags, an empty side of `--concept`), or an `add --file` request file that cannot be read, is not UTF-8 or is not YAML, a `send --body-file` that cannot be read or is not UTF-8, or `send --body` with `--body-file` |
 | 3 | Operational failure; message on stderr as `error: <ExceptionName>: <message>`. A missing `config.yaml` is the one exception: `error: no config at <path>; run \`amoeba init\` to create one`, with no exception name | `ConfigError`, `AmoebaHomeError`, `ContextForgeError`, `SquadronError`, any `StoreError` (including the refusal of pre-228 state, `StoreRelocateError`, a store that could not be set aside or put back, `LocalStoreClosedError`, `HubHomeError`, `NoActingMachineError` and `HubStoreMissingError`); and, from slice 260, `JoinError`, `ClientFileError`, `HubUnreachableError`, `HubCertificateError`, `HubRefusedError`, `HubConfigError`, `HubStartError` and `BackupError` (see "The hub and joined machines") |
 
 A Squadron or Context Forge failure is an exit 3, never a skip: "cannot tell" is not
@@ -1420,19 +1420,35 @@ so a status newer than this code is shown as it is.
 
 ## `amoeba decisions [--since ISO-8601] [--program ID]`
 
-The answers recorded since the PM's marker (or `--since`), oldest first, from every
-program unless `--program` narrows it. `--since` is ISO-8601 with a UTC offset.
+The answers recorded and the cases Amoeba decided (slice 320) since the PM's markers (or
+`--since`), each oldest first, from every program unless `--program` narrows it.
+`--since` is ISO-8601 with a UTC offset; for a case it is the time of the decision.
 Result (`DecisionsResult`):
 
 | Field | Meaning |
 |---|---|
 | `outcome` | `listed` or `rejected` |
 | `rejection` | with `rejected`: `unknown_program` or `malformed` |
-| `notice` | the quoted-data notice (`QUOTED_DATA_NOTICE`), set when any record has a `request_id` and null otherwise: a request's result, reason and cited passage are another repo's text |
+| `notice` | the quoted-data notice (`QUOTED_DATA_NOTICE`) when any record has a `request_id`: a request's result, reason and cited passage are another repo's text. With a case listed, that and, after an empty line, what the user's words are (`SAID_NOTICE`). Null otherwise |
 | `records` | each: `seq`, `recorded_at`, `programs` (every program the member's rows name, sorted; `--program` keeps the answers of members with a row in that program), `member` (`{id, name}`), `run_id`, `paused_at`, `slice_label`, `question`, `answered_by` (`answerer` or `pm`), `via` (`cli` or `mcp`, the door that carried a PM answer; null for an answer from before schema version 4 and for automatic answers), `answer`, `prior_answer_seq`, `based_on`, `resume`, `retracted_at`, `retract_reason`, `request_id` (the request a held question waited on, slice 242; null for any other question) |
 | `read_through` | the last listed `seq`, only when the listing started at the marker, was not narrowed and is not empty; else null. Give it to `mark-read` |
 | `marker` | the marker's value when read |
+| `cases` | every case Amoeba settled, those the agent then declined too, by `decision_no` (below) |
+| `cases_read_through` | the last listed `decision_no`, by the rule of `read_through`. Give it to `mark-read` as `--cases-through` |
+| `cases_marker` | the cases' marker when read |
 | `problems` | one line per problem when `rejected` |
+
+A case has `case` (its number, which `amoeba activity case:<number>` shows whole),
+`decision_no`, `decided_at`, `member` (`{id, name}`; null for a directory in no member's
+checkout, which no `--program` lists), `programs`, `machine` (its name then),
+`directory`, `asked` (the line that handed something over), `decision`, `based_on`,
+`state` (`settled`, or `for_pm` or `closed` once the agent declined), `reason`
+(`declined` then, else null) and `detail` (the agent's message when it declined).
+`based_on` is a list of what the decision rests on, with the words as they were then:
+`kind` (`standing`, a standing answer, or `said`, a record of the user's words),
+`number`, `given_at`, `text` and `question` (what the words answered; null for a standing
+answer). It is empty when the judge named no number: `decision` then says what it
+follows. A case is shown and never precedent: no answering run is given one.
 
 `prior_answer_seq` is the newest earlier answer to the same question (a PM answer after
 an automatic one is an override). `based_on` is, for `answerer`, the cited passages
@@ -1445,14 +1461,19 @@ being a passage the store records no kind for) with `check_verdict` and
 `check_reason`; for `pm`, the question's `waiting_reason` and `waiting_detail`, or null
 if the PM answered before the question waited. `resume` is `outcome`, `detail`, `at`.
 
-## `amoeba mark-read --through SEQ`
+## `amoeba mark-read [--through SEQ] [--cases-through NUMBER]`
 
-Moves the PM's marker forward to `SEQ`, the `read_through` of a `decisions` call. There
-is no "mark all": a record written after that call keeps a higher `seq` and stays
-unread. Result (`MarkReadResult`): `outcome` (`moved`, `unchanged` or `rejected`),
-`rejection` (`beyond_last_record` when `SEQ` is above the last answer, `malformed` for
-a negative or non-integer `SEQ`), `previous`, `current`, `problems`. The marker never
-moves backward, so an equal or lower `SEQ` is `unchanged`. Exit 1 when `rejected`.
+Moves the PM's markers forward: the answers' to `SEQ`, the `read_through` of a
+`decisions` call, and the cases' to `NUMBER`, its `cases_read_through` (slice 320). At
+least one is given; with neither the exit is 2. There is no "mark all": a record written
+after that call keeps a higher number and stays unread. Result (`MarkReadResult`):
+`outcome` (`moved` when either marker moved, `unchanged` or `rejected`), `rejection`
+(`beyond_last_record` when `SEQ` is above the last answer or `NUMBER` above the last
+decided case, and then neither marker moves; `malformed` for a negative or non-integer
+number), `previous` and `current` for the answers' marker, `cases_previous` and
+`cases_current` for the cases', each pair null when its number was not given, and
+`problems`. A marker never moves backward, so an equal or lower number leaves it. The
+text has one line for each marker asked for. Exit 1 when `rejected`.
 
 ## `amoeba report-release`
 

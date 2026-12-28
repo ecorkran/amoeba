@@ -1,4 +1,5 @@
-"""The values ``decisions`` returns (slice 224, D5): one record per recorded answer.
+"""The values ``decisions`` returns (slice 224, D5): one record per recorded answer,
+and the cases Amoeba decided (320 D6).
 
 Pydantic models, so the CLI prints them with ``model_dump_json``. ``decisions``
 re-exports the public ones, so the design's import path holds.
@@ -11,6 +12,8 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict
 
+from amoeba.operations.case_models import DecidedCase
+from amoeba.operations.member_name import MemberName
 from amoeba.operations.reject_codes import RejectCode
 from amoeba.store.answer_values import AnsweredBy, DeclineReason
 from amoeba.store.vocabulary import Door, ResumeOutcome
@@ -18,13 +21,6 @@ from amoeba.store.vocabulary import Door, ResumeOutcome
 
 class _Model(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
-
-
-class MemberName(_Model):
-    """A member as shown: its Context Forge project id and name."""
-
-    id: str
-    name: str
 
 
 class CitedPassage(_Model):
@@ -104,7 +100,8 @@ class DecisionsResult(_Model):
     outcome: DecisionsOutcome
     rejection: RejectCode | None = None
     #: The quoted-data notice when any record came from a request, whose result,
-    #: reason and cited passage are another repo's text (240 D11, 242 D9); else null.
+    #: reason and cited passage are another repo's text (240 D11, 242 D9). With a case,
+    #: that and what the user's words in it are (320 D6). Else null.
     notice: str | None = None
     records: tuple[DecisionsRecord, ...] = ()
     #: The last listed ``seq``, only when the listing started at the marker, was not
@@ -112,4 +109,11 @@ class DecisionsResult(_Model):
     read_through: int | None = None
     #: The marker when read; null when the request was rejected.
     marker: int | None = None
+    #: Every case Amoeba settled, those the agent then declined too, by ``decision_no``.
+    cases: tuple[DecidedCase, ...] = ()
+    #: The last listed ``decision_no``, by the rule of ``read_through``: what
+    #: ``mark_read`` may be given as ``cases_through``.
+    cases_read_through: int | None = None
+    #: The cases' marker when read; null when the request was rejected.
+    cases_marker: int | None = None
     problems: tuple[str, ...] = ()

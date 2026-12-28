@@ -403,7 +403,8 @@ case 12   2026-12-27 21:20 UTC   squadron   on macbook   settled
   Amoeba decided:  Yes. Run the review, fix the real findings and commit.
   rests on:        standing answer #4, given 2026-12-20: "Always review before you commit."
 
-mark these read: amoeba mark-read --through 48 --cases-through 9
+when you have read them:
+  amoeba mark-read --through 48 --cases-through 9
 ```
 
 ## Integration Points

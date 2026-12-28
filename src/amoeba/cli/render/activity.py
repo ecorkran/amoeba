@@ -129,7 +129,7 @@ def _unread(result: ActivityResult, paint: Painter) -> list[str]:
     lines = [paint(head, Tone.HEADING)]
     if result.read_through is not None:
         lines.append("when you have read them:")
-        lines.append(command_line(mark_read_command(result.read_through), 1))
+        lines.append(command_line(mark_read_command(result.read_through, None), 1))
     return lines
 
 

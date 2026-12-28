@@ -1892,6 +1892,8 @@
         "rejection": null,
         "previous": 2,
         "current": 60,
+        "cases_previous": 0,
+        "cases_current": 0,
         "problems": []
       }
     }

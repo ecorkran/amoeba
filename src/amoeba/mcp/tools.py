@@ -123,10 +123,12 @@ TOOLS: Final = (
         takes_directory=False,
         mode=RunMode.IN_PROCESS,
         description=(
-            "What was decided while the PM was away: answers recorded since the "
-            "PM's read marker (the point they last marked as read), or since a "
-            "time, with who gave each and through which door. Give its "
-            "`read_through` to `mark_read`."
+            "What was decided while the PM was away: answers recorded, and `cases` "
+            "Amoeba decided at the end of an agent's turn, since the PM's read "
+            "markers (the points they last marked as read), or since a time, with "
+            "who gave each and what it rests on. Give its `read_through` to "
+            f"`mark_read` as `through` and its `cases_read_through` as "
+            f"`cases_through`. {QUOTED_DATA_NOTICE}"
         ),
         timeout_advice=READ_ADVICE,
     ),
@@ -136,7 +138,9 @@ TOOLS: Final = (
         takes_directory=False,
         mode=RunMode.IN_PROCESS,
         description=(
-            "Move the PM's marker forward to the `read_through` of a `decisions` call."
+            "Move the PM's markers forward: `through` to the `read_through` and "
+            "`cases_through` to the `cases_read_through` of a `decisions` call. Give "
+            "either or both."
         ),
         timeout_advice=WRITE_ADVICE,
     ),

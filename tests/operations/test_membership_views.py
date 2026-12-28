@@ -248,6 +248,6 @@ def test_decisions_of_either_program_list_the_answer_with_both(
         with store.write() as transaction:
             remove_member(transaction, CORE, NOW)
 
-    result = decisions(store, {"program": program})
+    result = decisions(store, {"program": program}, now=NOW)
 
     assert [record.programs for record in result.records] == [BOTH]

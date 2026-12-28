@@ -16,6 +16,7 @@ from collections.abc import Callable
 from typing import Any, Final
 
 from amoeba.cli.help_format import add_command
+from amoeba.cli.render.commands import CASES_THROUGH_FLAG, THROUGH_FLAG
 from amoeba.operations.list_view import ALL_NOT_ACCEPTED, SUBJECT_ALIASES, ListSubject
 from amoeba.operations.names import OperationName
 from amoeba.store.vocabulary import ConsumedMode
@@ -265,6 +266,10 @@ def check_usage(parser: argparse.ArgumentParser, arguments: argparse.Namespace) 
         )
         if subject in ALL_NOT_ACCEPTED:
             parser.error(f"--all does not apply to {arguments.subject}")
+    if operation is OperationName.MARK_READ and (
+        arguments.through is None and arguments.cases_through is None
+    ):
+        parser.error(f"give {THROUGH_FLAG}, {CASES_THROUGH_FLAG} or both")
 
 
 def add_document(

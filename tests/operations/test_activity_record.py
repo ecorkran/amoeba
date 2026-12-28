@@ -121,7 +121,7 @@ def test_every_line_opens_its_record(seeded: Store) -> None:
 
 
 def test_an_answer_is_the_record_decisions_gives(seeded: Store) -> None:
-    first, second = decisions(seeded, {}).records
+    first, second = decisions(seeded, {}, now=at(0)).records
 
     assert _shown(seeded, "amoeba_answer:1").answer == first
     assert _shown(seeded, "pm_answer:2").answer == second

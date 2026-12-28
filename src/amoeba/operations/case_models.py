@@ -1,0 +1,178 @@
+"""A case of the stand-in as it is shown (slice 320, D6, D7): the decided ones in
+``decisions`` and the whole of one in ``activity``.
+
+Each is made from a case read at a time, so its state is what it is at that time, and
+from its member's name and programs, which the caller reads.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Self
+
+from pydantic import BaseModel, ConfigDict
+
+from amoeba.operations.member_name import MemberName
+from amoeba.store.case_values import (
+    NOT_JUDGED_REASONS,
+    BasisKind,
+    CaseClosedReason,
+    CaseEntryPoint,
+    CaseReason,
+    CaseState,
+)
+from amoeba.store.cases import Case
+
+
+class _Model(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class BasisView(_Model):
+    """One thing a decision rests on, with its words as they were then."""
+
+    kind: BasisKind
+    #: The standing answer's or the record's number.
+    number: int
+    given_at: datetime
+    text: str
+    #: The agent's text the words answered; only for a record of the user's words.
+    question: str | None
+
+
+class DecidedCase(_Model):
+    """A question an agent handed to the user and Amoeba decided."""
+
+    case: int
+    #: What ``cases_through`` of ``mark_read`` takes; the order of the listing.
+    decision_no: int
+    decided_at: datetime
+    #: Null for a directory in no member's checkout.
+    member: MemberName | None
+    #: Every program the member's rows name, sorted.
+    programs: tuple[str, ...]
+    #: The machine's name when the case opened.
+    machine: str
+    directory: str
+    #: The line that handed something over.
+    asked: str
+    decision: str
+    #: Empty when the judge named no number: ``decision`` says what it follows.
+    based_on: tuple[BasisView, ...]
+    #: ``settled``, or what became of it once the agent declined.
+    state: CaseState
+    reason: CaseReason | None
+    #: The agent's message when it declined.
+    detail: str | None
+
+    @classmethod
+    def from_case(
+        cls, case: Case, member: MemberName | None, programs: tuple[str, ...]
+    ) -> Self:
+        """Raises ``ValueError`` for a case that was never settled."""
+        if case.decision_no is None or case.judged_at is None or case.decision is None:
+            raise ValueError(f"case {case.case_id} was never settled")
+        return cls(
+            case=case.case_id,
+            decision_no=case.decision_no,
+            decided_at=case.judged_at,
+            member=member,
+            programs=programs,
+            machine=case.machine,
+            directory=case.opening.directory,
+            asked=case.opening.asked,
+            decision=case.decision,
+            based_on=_basis(case),
+            state=case.status.state,
+            reason=case.status.reason,
+            detail=case.detail,
+        )
+
+
+class CaseClosing(_Model):
+    """How the wait of a case for the user ended."""
+
+    reason: CaseClosedReason
+    at: datetime
+    #: The record of the words that closed it, and those words; null when it aged.
+    said: int | None
+    words: str | None
+
+
+class CaseView(_Model):
+    """A case whole, but for what only the judge and the sweep use."""
+
+    case: int
+    entry_point: CaseEntryPoint
+    member: MemberName | None
+    programs: tuple[str, ...]
+    machine: str
+    directory: str
+    conversation: str
+    opened_at: datetime
+    asked: str
+    #: The agent's closing message, as the judge was shown it.
+    message: str
+    message_cut: bool
+    state: CaseState
+    reason: CaseReason | None
+    #: Whether no model gave a verdict on it.
+    not_judged: bool
+    detail: str | None
+    #: The judge's text: what it decided, or why it left the case to the user.
+    decision: str | None
+    #: Null, as ``decided_at`` is, for a case that was never settled.
+    decision_no: int | None
+    decided_at: datetime | None
+    based_on: tuple[BasisView, ...]
+    model: str | None
+    cost_usd: float | None
+    seconds: float | None
+    closed: CaseClosing | None
+
+    @classmethod
+    def from_case(
+        cls, case: Case, member: MemberName | None, programs: tuple[str, ...]
+    ) -> Self:
+        opening, status = case.opening, case.status
+        return cls(
+            case=case.case_id,
+            entry_point=opening.entry_point,
+            member=member,
+            programs=programs,
+            machine=case.machine,
+            directory=opening.directory,
+            conversation=opening.conversation_id,
+            opened_at=case.opened_at,
+            asked=opening.asked,
+            message=opening.message,
+            message_cut=opening.message_cut,
+            state=status.state,
+            reason=status.reason,
+            not_judged=status.reason in NOT_JUDGED_REASONS,
+            detail=case.detail,
+            decision=case.decision,
+            decision_no=case.decision_no,
+            # A case left to the user was judged too, but decided nothing.
+            decided_at=None if case.decision_no is None else case.judged_at,
+            based_on=_basis(case),
+            model=case.model,
+            cost_usd=case.cost_usd,
+            seconds=case.seconds,
+            closed=(
+                None
+                if status.closed_reason is None
+                else CaseClosing(
+                    reason=status.closed_reason,
+                    at=status.changed_at,
+                    said=case.closed_said,
+                    words=case.closed_words,
+                )
+            ),
+        )
+
+
+def _basis(case: Case) -> tuple[BasisView, ...]:
+    return tuple(
+        BasisView.model_validate(item, from_attributes=True) for item in case.based_on
+    )

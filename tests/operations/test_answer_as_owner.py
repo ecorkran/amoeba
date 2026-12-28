@@ -110,7 +110,7 @@ def test_an_answer_waits_for_the_runs_machine_and_claims_nothing(
             (row,) = answers_of(transaction, KEY)
         assert (row.resume_claim_id, row.resume_outcome) == (None, None)
         assert w.spawned.argvs == []
-        (record,) = decisions(w.store, {}).records
+        (record,) = decisions(w.store, {}, now=NOW).records
         assert record.via is Door.PAGE
 
 

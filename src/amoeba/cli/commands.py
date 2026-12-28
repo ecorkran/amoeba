@@ -159,7 +159,9 @@ def _document_for(name: OperationName, arguments: argparse.Namespace) -> object:
         case OperationName.DECISIONS:
             return _with_optional({}, since=arguments.since, program=arguments.program)
         case OperationName.MARK_READ:
-            return {"through": arguments.through}
+            return _with_optional(
+                {}, through=arguments.through, cases_through=arguments.cases_through
+            )
         case OperationName.DISMISS:
             return _with_optional(
                 {"run_id": arguments.run_id, "reason": arguments.reason},

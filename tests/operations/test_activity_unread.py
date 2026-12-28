@@ -54,7 +54,7 @@ def test_the_unread_lines_are_the_records_decisions_lists(world: Store) -> None:
 
     result = _unread(world)
 
-    known = decisions(world, {})
+    known = decisions(world, {}, now=at(0))
     assert ids(result) == [str(record.seq) for record in reversed(known.records)]
     assert result.unread_count == len(known.records) == 4
     assert result.read_through == known.read_through == seqs[-1]

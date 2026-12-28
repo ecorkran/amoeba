@@ -25,6 +25,7 @@ from amoeba.cli.registration_arguments import (
     register_rm,
 )
 from amoeba.cli.registration_messages import register_messages
+from amoeba.cli.render.commands import CASES_THROUGH_FLAG, THROUGH_FLAG
 from amoeba.cli.report_machine_command import register_report_machine
 from amoeba.cli.report_turn_command import register_report_turn
 from amoeba.cli.resume_command import register_resume_run
@@ -114,26 +115,31 @@ def build_parser() -> argparse.ArgumentParser:
         commands,
         parent,
         OperationName.DECISIONS,
-        "answers recorded since the PM's marker, or since a time",
+        "answers recorded and cases decided since the PM's markers, or since a time",
     )
     decisions_parser.add_argument(
         "--since",
         metavar="ISO-8601",
-        help="start at this time, with a UTC offset (default: after the marker)",
+        help="start at this time, with a UTC offset (default: after the markers)",
     )
     decisions_parser.add_argument("--program", metavar="ID", help="only this program")
     mark_read_parser = _command(
         commands,
         parent,
         OperationName.MARK_READ,
-        "move the PM's marker forward to the last record seen",
+        "move the PM's markers forward to the last answer and the last case seen",
     )
     mark_read_parser.add_argument(
-        "--through",
-        required=True,
+        THROUGH_FLAG,
         type=int,
         metavar="SEQ",
-        help="the read_through of a decisions call",
+        help="answers: the read_through of a decisions call",
+    )
+    mark_read_parser.add_argument(
+        CASES_THROUGH_FLAG,
+        type=int,
+        metavar="NUMBER",
+        help="decided cases: the cases_read_through of a decisions call",
     )
     dismiss_parser = _command(
         commands,

@@ -1,5 +1,8 @@
-"""``decisions``: the answers recorded since the PM's marker or a given time
-(slice 224, D5).
+"""``decisions``: the answers recorded and the cases decided since the PM's markers or
+a given time (slice 224, D5; slice 320, D6).
+
+A case shows the user's words it rests on. It is shown to whoever asks and is never
+precedent: no answering run is given one.
 
 The request is validated here from a raw document, so the CLI and the MCP layer pass
 their input through unchanged.
@@ -8,6 +11,7 @@ their input through unchanged.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from datetime import datetime
 
 from pydantic import (
     BaseModel,
@@ -18,17 +22,18 @@ from pydantic import (
 )
 
 from amoeba.config.user_config import NonBlank
+from amoeba.operations.case_models import DecidedCase
 from amoeba.operations.decisions_models import (
     AnswererBasis,
     CitedPassage,
     DecisionsOutcome,
     DecisionsRecord,
     DecisionsResult,
-    MemberName,
     PmBasis,
     ResumeRecord,
 )
-from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
+from amoeba.operations.member_name import MemberName
+from amoeba.operations.quoted_data import notice_of
 from amoeba.operations.reject_codes import (
     RejectCode,
     unknown_program_problem,
@@ -42,8 +47,15 @@ from amoeba.store.answer_values import (
     is_standing_source,
     normalized_citations,
 )
-from amoeba.store.decisions import DecisionRow, answers_since, read_marker
+from amoeba.store.cases import Case, decided_cases
+from amoeba.store.decisions import (
+    DecisionRow,
+    answers_since,
+    read_cases_marker,
+    read_marker,
+)
 from amoeba.store.errors import StoreRowError
+from amoeba.store.memberships import programs_of
 from amoeba.store.programs import get_member_any
 from amoeba.store.store import Store, Transaction
 
@@ -60,7 +72,7 @@ __all__ = [
 
 class DecisionsRequest(BaseModel):
     """What ``decisions`` is asked. Without ``since`` the listing starts after the
-    marker; ``program`` narrows it."""
+    markers; ``program`` narrows it."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -76,8 +88,9 @@ class DecisionsRequest(BaseModel):
         return parse_since(value)
 
 
-def decisions(store: Store, document: object) -> DecisionsResult:
-    """The recorded answers ``document`` asks for, oldest first.
+def decisions(store: Store, document: object, *, now: datetime) -> DecisionsResult:
+    """The recorded answers and decided cases ``document`` asks for, each oldest first,
+    a case in the state it has at ``now``.
 
     Raises:
         StoreError: The store cannot be used.
@@ -100,18 +113,32 @@ def decisions(store: Store, document: object) -> DecisionsResult:
             program=request.program,
         )
         named = names_of(transaction, rows)
+        cases_marker = read_cases_marker(transaction)
+        decided = decided_cases(
+            transaction,
+            now,
+            after_no=cases_marker if request.since is None else None,
+            since=request.since,
+            program=request.program,
+        )
+        cases = tuple(_decided_case(transaction, case) for case in decided)
     records = tuple(decisions_record(row, named) for row in rows)
     started_at_marker = request.since is None and request.program is None
     return DecisionsResult(
         outcome=DecisionsOutcome.LISTED,
-        notice=(
-            QUOTED_DATA_NOTICE
-            if any(record.request_id is not None for record in records)
-            else None
+        notice=notice_of(
+            agents_text=bool(cases)
+            or any(record.request_id is not None for record in records),
+            users_words=bool(cases),
         ),
         records=records,
         read_through=records[-1].seq if records and started_at_marker else None,
         marker=marker,
+        cases=cases,
+        cases_read_through=(
+            cases[-1].decision_no if cases and started_at_marker else None
+        ),
+        cases_marker=cases_marker,
     )
 
 
@@ -130,14 +157,26 @@ def names_of(
     for row in rows:
         member_id = row.question.member_id
         if member_id not in named:
-            member = get_member_any(transaction, member_id)
-            if member is None:
-                raise StoreRowError(
-                    f"the member {member_id!r} of run {row.question.key.run_id} "
-                    "is not in the store"
-                )
-            named[member_id] = member.name
+            named[member_id] = _member_name(transaction, member_id)
     return named
+
+
+def _member_name(transaction: Transaction, member_id: str) -> str:
+    member = get_member_any(transaction, member_id)
+    if member is None:
+        raise StoreRowError(f"the member {member_id!r} is not in the store")
+    return member.name
+
+
+def _decided_case(transaction: Transaction, case: Case) -> DecidedCase:
+    member_id = case.opening.member_id
+    if member_id is None:
+        return DecidedCase.from_case(case, None, ())
+    return DecidedCase.from_case(
+        case,
+        MemberName(id=member_id, name=_member_name(transaction, member_id)),
+        programs_of(transaction, member_id),
+    )
 
 
 def decisions_record(row: DecisionRow, names: Mapping[str, str]) -> DecisionsRecord:

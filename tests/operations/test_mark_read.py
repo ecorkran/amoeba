@@ -17,6 +17,7 @@ from store.decision_support import (
     seed_programs,
     waiting_then_pm,
 )
+from store.question_support import NOW
 from store_open import open_local_store
 
 from amoeba.operations.decisions import decisions
@@ -99,6 +100,9 @@ def test_one_on_an_empty_store_is_beyond_the_last_record(store: Store) -> None:
         {"through": 1.5},
         {"through": True},
         {},
+        {"through": None, "cases_through": None},
+        {"cases_through": -1},
+        {"cases_through": "3"},
         {"through": 1, "x": 2},
     ],
 )
@@ -111,6 +115,7 @@ def test_a_negative_or_non_integer_through_is_malformed(
     assert result.rejection is RejectCode.MALFORMED
     assert result.problems
     assert result.previous is None
+    assert result.cases_previous is None
     assert _marker(store) == 0
 
 
@@ -141,11 +146,11 @@ def test_two_threads_advancing_to_different_values_leave_the_higher(
 def test_a_record_written_after_a_decisions_call_stays_unread(
     store: Store, seqs: list[int], tmp_path: Path
 ) -> None:
-    listed = decisions(store, {})
+    listed = decisions(store, {}, now=NOW)
     assert listed.read_through == seqs[1]
     late = waiting_then_pm(store, replace(FIRST, run_id="late-run"), CORE, 9)
 
     mark_read(store, {"through": listed.read_through})
-    after = decisions(store, {})
+    after = decisions(store, {}, now=NOW)
 
     assert [record.seq for record in after.records] == [late]

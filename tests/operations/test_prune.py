@@ -244,7 +244,7 @@ def test_a_pruned_resume_log_stays_named_in_the_answer_and_decisions_still_lists
     with store.read() as transaction:
         (answer,) = answers_of(transaction, SETTLED_KEY)
     assert answer.resume_log == str(log)
-    result = decisions(store, {})
+    result = decisions(store, {}, now=NOW)
     assert result.outcome is DecisionsOutcome.LISTED
     assert [record.seq for record in result.records] == [seq]
 

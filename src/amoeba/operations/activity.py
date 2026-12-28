@@ -22,9 +22,8 @@ from amoeba.operations.activity_models import (
 )
 from amoeba.operations.activity_record import record_of, shows_attached_words
 from amoeba.operations.caller import find_member_for_removal
-from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
+from amoeba.operations.quoted_data import notice_of
 from amoeba.operations.reject_codes import unknown_program_problem, validation_problems
-from amoeba.operations.said_models import SAID_NOTICE
 from amoeba.store.activity import (
     ACTIVITY_SCAN_LIMIT,
     ActivityFilter,
@@ -87,11 +86,9 @@ def notice_for(kinds: Iterable[ActivityKind]) -> str | None:
     """What a reader is told of the texts of records of these kinds (240 D11, 271
     D8)."""
     shown = set(kinds)
-    notices = [
-        *([QUOTED_DATA_NOTICE] if shown - _NOT_QUOTED else []),
-        *([SAID_NOTICE] if shown & _SAID_KINDS else []),
-    ]
-    return "\n\n".join(notices) or None
+    return notice_of(
+        agents_text=bool(shown - _NOT_QUOTED), users_words=bool(shown & _SAID_KINDS)
+    )
 
 
 def _rejected(rejection: ActivityRejection, *problems: str) -> ActivityResult:

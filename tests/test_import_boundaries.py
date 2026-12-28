@@ -521,6 +521,21 @@ def test_precedent_modules_read_no_record_of_the_users_words(pattern: str) -> No
         assert not found, f"{path.relative_to(SRC)} imports {found}"
 
 
+#: What gathers precedent reads no case either (320 D6): a case quotes the user's
+#: words. A rule of its own, because ``decisions.py`` must read cases.
+CASE_READERS = ("amoeba.store.cases", "amoeba.store.sql_cases")
+CASELESS_MODULES = ("standing*.py", "pause_context.py")
+
+
+@pytest.mark.parametrize("pattern", CASELESS_MODULES)
+def test_modules_that_gather_precedent_read_no_case(pattern: str) -> None:
+    files = sorted((SRC / "operations").glob(pattern))
+    assert files, f"no operations module matches {pattern}"
+    for path in files:
+        found = forbidden_imports(path.read_text(encoding="utf-8"), CASE_READERS)
+        assert not found, f"{path.relative_to(SRC)} imports {found}"
+
+
 def _step_sources() -> list[Path]:
     return sorted((SRC / "operations" / "steps").glob("*.py"))
 

@@ -59,7 +59,7 @@ export function stubPageHub(initial: Partial<Omit<PageHub, "requests">> = {}): P
     activity: () => done(listedBody()),
     answer: done(answerRecordedBody()),
     dismiss: done(dismissResultBody()),
-    markRead: done({ outcome: "moved", rejection: null, previous: 0, current: 1, problems: [] }),
+    markRead: done({ outcome: "moved", rejection: null, previous: 0, current: 1, cases_previous: 0, cases_current: 0, problems: [] }),
     writeToSession: done(sentBody()),
     cancelMessage: done(cancelledBody()),
     requests: [],

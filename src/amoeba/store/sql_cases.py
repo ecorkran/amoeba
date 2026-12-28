@@ -41,19 +41,39 @@ _THIS_CASE: Final = "case_id = ? AND conversation_id = ? AND machine = ?"
 #: An open judgement whose time has not passed. Parameter: the time.
 _STILL_JUDGING: Final = f"{_THIS_CASE} AND {IS_JUDGING} AND judge_by > ?"
 
-#: One above the highest number there is, or above the marker when the highest cases
-#: were deleted: a new decision is never one the user has read already.
-_NEXT_DECISION_NO: Final = (
-    "1 + MAX("
+#: The highest number given, or the marker when the highest cases were deleted.
+_HIGHEST_DECISION_NO: Final = (
+    "MAX("
     f"(SELECT COALESCE(MAX(decision_no), 0) FROM cases WHERE {IS_DECIDED}), "
     "(SELECT last_seen_decision FROM pm_marker WHERE id = 1))"
 )
-#: Parameters: time, time, decision, basis, cost, seconds; case, conversation,
-#: machine, time.
+SELECT_HIGHEST_DECISION_NO: Final = f"SELECT {_HIGHEST_DECISION_NO}"
+SELECT_CASES_MARKER: Final = "SELECT last_seen_decision FROM pm_marker WHERE id = 1"
+#: Parameter: number.
+RAISE_CASES_MARKER: Final = """
+UPDATE pm_marker SET last_seen_decision = MAX(last_seen_decision, ?) WHERE id = 1
+"""
+
+#: The decided cases above a number, or decided at or after a time. Parameter: that.
+SELECT_DECIDED_AFTER: Final = (
+    f"SELECT {CASE_COLUMNS} FROM cases WHERE {IS_DECIDED} AND decision_no > ?"
+)
+SELECT_DECIDED_SINCE: Final = (
+    f"SELECT {CASE_COLUMNS} FROM cases WHERE {IS_DECIDED} AND judged_at >= ?"
+)
+#: Keeps the cases of members with a row in the program. Parameter: program id.
+DECIDED_PROGRAM_CLAUSE: Final = (
+    " AND EXISTS (SELECT 1 FROM memberships WHERE "
+    "memberships.member_id = cases.member_id AND memberships.program_id = ?)"
+)
+DECIDED_ORDER: Final = " ORDER BY decision_no"
+
+#: The number is one no decision had and none the user has read. Parameters: time,
+#: time, decision, basis, cost, seconds; case, conversation, machine, time.
 SETTLE_CASE: Final = f"""
 UPDATE cases SET state = '{CaseState.SETTLED.value}', state_changed_at = ?,
     judged_at = ?, decision = ?, based_on = ?, cost_usd = ?, seconds = ?,
-    decision_no = {_NEXT_DECISION_NO}
+    decision_no = 1 + {_HIGHEST_DECISION_NO}
 WHERE {_STILL_JUDGING}
 """
 #: Parameters: reason, time, time, closes at, decision, detail, basis, cost, seconds;

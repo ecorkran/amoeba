@@ -213,14 +213,16 @@ def test_a_long_answer_is_cut_and_a_retraction_is_shown() -> None:
 
 
 def test_decisions_with_nothing_and_rejected() -> None:
-    empty = DecisionsResult(outcome=DecisionsOutcome.LISTED, marker=3)
+    empty = DecisionsResult(outcome=DecisionsOutcome.LISTED, marker=3, cases_marker=2)
     rejected = DecisionsResult(
         outcome=DecisionsOutcome.REJECTED,
         rejection=RejectCode.UNKNOWN_PROGRAM,
         problems=("unknown program 'x'",),
     )
 
-    assert render_decisions(empty) == "no answers to show (marker at 3)\n"
+    assert render_decisions(empty) == (
+        "no answers and no cases to show (marker at 3, cases marker at 2)\n"
+    )
     assert render_decisions(rejected) == (
         "rejected: unknown_program: unknown program 'x'\n"
     )

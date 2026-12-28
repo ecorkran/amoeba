@@ -22,6 +22,7 @@ from store.decision_support import (
 )
 from store.question_support import (
     ANSWERING_RUN,
+    NOW,
     PASSAGE,
     claimed_question,
     insert_held_row,
@@ -45,7 +46,7 @@ from amoeba.store.answer_values import (
     PassageRef,
 )
 from amoeba.store.answers import Settled, add_pm_answer, record_resume, settle_answered
-from amoeba.store.decisions import advance_marker
+from amoeba.store.decisions import advance_markers
 from amoeba.store.held_questions import claim_held
 from amoeba.store.models import QuestionKey
 from amoeba.store.programs import remove_member
@@ -72,13 +73,13 @@ def seqs(store: Store) -> list[int]:
 
 
 def _run(store: Store, document: object = None) -> DecisionsResult:
-    return decisions(store, {} if document is None else document)
+    return decisions(store, {} if document is None else document, now=NOW)
 
 
 def test_the_default_start_is_after_the_marker(
     store: Store, tmp_path: Path, seqs: list[int]
 ) -> None:
-    advance_marker(store, seqs[0])
+    advance_markers(store, through=seqs[0])
 
     result = _run(store)
 
@@ -109,7 +110,7 @@ def test_program_narrows_the_listing_and_gives_no_read_through(
 
 
 def test_an_empty_listing_has_no_read_through(store: Store) -> None:
-    result = decisions(store, {})
+    result = decisions(store, {}, now=NOW)
 
     assert result.records == ()
     assert result.read_through is None

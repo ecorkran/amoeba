@@ -7,12 +7,17 @@ import logging
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import anyio
 import mcp_types as types
 import pytest
+from store.case_support import OPENED, case_row, insert_case_row
+from store.message_support import seed_members
+from store_open import open_local_store
 
 from amoeba import wiring
+from amoeba.config.home import store_path
 from amoeba.config.user_config import ConfigError
 from amoeba.mcp import server
 from amoeba.mcp.detached import (
@@ -24,6 +29,7 @@ from amoeba.mcp.in_process import CallTimedOut
 from amoeba.mcp.tools import TOOLS, RunMode, ToolSpec
 from amoeba.operations.errors import ContextForgeError
 from amoeba.operations.names import OperationName
+from amoeba.store.case_values import CaseState
 from amoeba.store.errors import StoreBusyError
 from amoeba.upstream.squadron.errors import SquadronError
 from amoeba.wire.protocol import is_session_id
@@ -278,3 +284,37 @@ def test_no_argument_of_the_two_tools_names_a_session(name: str) -> None:
     (tool,) = (tool for tool in server.published_tools() if tool.name == name)
 
     assert not [key for key in tool.input_schema["properties"] if "session" in key]
+
+
+def test_a_decided_case_is_listed_until_it_is_marked_read() -> None:
+    """On the real in-process runner and a real store (slice 320, D6)."""
+    basis = {
+        "kind": "standing",
+        "number": 4,
+        "given_at": OPENED,
+        "text": "Review first.",
+        "question": None,
+    }
+    with open_local_store(store_path()) as store, store.write() as transaction:
+        seed_members(transaction, "consumer")
+        insert_case_row(
+            transaction,
+            case_row(CaseState.SETTLED, based_on=json.dumps([basis])),
+        )
+
+    listed = _structured(_call("decisions", {}))
+    marked = _structured(
+        _call("mark_read", {"cases_through": listed["cases_read_through"]})
+    )
+    after = _structured(_call("decisions", {}))
+
+    (case,) = listed["cases"]
+    assert (case["decision"], case["based_on"]) == ("Use the second.", [basis])
+    assert (marked["outcome"], marked["cases_current"]) == ("moved", 1)
+    assert (after["cases"], after["cases_marker"]) == ([], 1)
+
+
+def _structured(result: types.CallToolResult) -> dict[str, Any]:
+    assert not result.is_error, _text(result)
+    assert result.structured_content is not None
+    return dict(result.structured_content)

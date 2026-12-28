@@ -257,27 +257,30 @@ Code facts, checked on 20261227. Source paths are under `src/amoeba/`.
 
 ## 8. Cases in `decisions` and `mark_read` (D6; effort 4)
 
-- [ ] **8.1 `operations/case_models.py`**: a decided case, the whole case and an entry of `based_on`, with the fields in the design's API Contracts, and the functions that make them from a row, a time and the member's name and programs
-- [ ] **8.2 `store/decisions.py` and `store/cases.py`**: the decided cases after a number or since a time (`judged_at`), oldest first, narrowed by a program; the cases' marker; both markers raised in one transaction, and neither when either number is above what there is
-- [ ] **8.3 `operations/decisions.py`**: `cases`, `cases_read_through` and `cases_marker`
-  - [ ] It takes a clock, passed by `run_decisions`; every caller and test follows
-  - [ ] With a case listed, the notice says both that agents' text is data and what the user's words are. The two notices are joined in one place, which `activity` uses too
-  - [ ] `cases_read_through` follows the rule of `read_through`: from the marker, not narrowed, not empty
-- [ ] **8.4 `operations/mark_read.py`**: `through` and `cases_through`, at least one, and the result's `cases_previous` and `cases_current`. `moved` when either marker moved. A field not asked for is null
-- [ ] **8.5 Tests of the operations** (`test_decisions_cases.py`, `test_mark_read.py`)
-  - [ ] Settled and later declined are both listed; one that was never settled is not. `since`, `program`, and a removed member's cases under its name (Test Case)
-  - [ ] Case 7 settled after case 8 was marked read is unread; a number too high moves neither marker (Test Cases); each field alone, both, neither
-  - [ ] `test_said_not_precedent.py`: a case that rests on his words is in the store, and the answering run's files and the standing list do not hold them
-  - [ ] `tests/test_import_boundaries.py`: `pause_context.py` and `standing*.py` import neither `store.cases` nor `store.sql_cases` (D6). This is a rule of its own: added to `SAID_READERS` it would also refuse `operations/decisions.py`, which must read cases
-- [ ] **8.6 The CLI**
-  - [ ] `cli/render/case.py`: a decided case as the UI Specifications show it. `render_decisions` prints the cases after the answers and one `mark-read` command with the numbers there are. Nothing to show means neither kind
-  - [ ] `mark-read` takes `--through` and `--cases-through`; with neither, a usage error. `mark_read_command` (`render/commands.py`) takes either or both
-  - [ ] `render_mark_read` (`render/simple.py`) prints one line for each marker asked for: the answers' as today, the cases' as `moved: cases marker 3 -> 5` or `unchanged: cases marker at 5`, each by its own two numbers
-  - [ ] Tests, for `decisions` and for `mark-read`: only answers, only cases, both; one marker moved and the other not; markup and control characters shown as text (Test Case), the usage error
-- [ ] **8.7 MCP and the contracts**: the descriptions of `decisions` and `mark_read` in `mcp/tools.py`, and the sentence on them in `mcp/instructions.py`; `docs/cli-contract.md` and `docs/mcp-server.md`
-  - [ ] The `markRead` body in `page/fixtures/*.json` and in `page/src/testing/page-hub.ts` gains the two new keys. `markReadResultSchema` holds neither marker today and does not change
-  - [ ] `tests/mcp_server/test_call_tool.py`, on a real store and not `_InProcess`: the tool `decisions` lists a settled case with what it rested on, and after `mark_read` with `cases_through` it does not
-  - [ ] Success: checks pass
+- [x] **8.1 `operations/case_models.py`**: a decided case, the whole case and an entry of `based_on`, with the fields in the design's API Contracts, and the functions that make them from a row, a time and the member's name and programs
+  - `MemberName` moved to `operations/member_name.py`: `decisions_models` needs the cases and a case needs a member. Its importers keep their path.
+- [x] **8.2 `store/decisions.py` and `store/cases.py`**: the decided cases after a number or since a time (`judged_at`), oldest first, narrowed by a program; the cases' marker; both markers raised in one transaction, and neither when either number is above what there is
+  - A number up to the marker is never too high, so marking read again works after the highest cases expired.
+- [x] **8.3 `operations/decisions.py`**: `cases`, `cases_read_through` and `cases_marker`
+  - [x] It takes a clock, passed by `run_decisions`; every caller and test follows
+  - [x] With a case listed, the notice says both that agents' text is data and what the user's words are. The two notices are joined in one place, which `activity` uses too
+  - [x] `cases_read_through` follows the rule of `read_through`: from the marker, not narrowed, not empty
+- [x] **8.4 `operations/mark_read.py`**: `through` and `cases_through`, at least one, and the result's `cases_previous` and `cases_current`. `moved` when either marker moved. A field not asked for is null
+- [x] **8.5 Tests of the operations** (`test_decisions_cases.py`, `test_mark_read.py`)
+  - [x] Settled and later declined are both listed; one that was never settled is not. `since`, `program`, and a removed member's cases under its name (Test Case)
+  - [x] Case 7 settled after case 8 was marked read is unread; a number too high moves neither marker (Test Cases); each field alone, both, neither
+  - [x] `test_said_not_precedent.py`: a case that rests on his words is in the store, and the answering run's files and the standing list do not hold them
+  - [x] `tests/test_import_boundaries.py`: `pause_context.py` and `standing*.py` import neither `store.cases` nor `store.sql_cases` (D6). This is a rule of its own: added to `SAID_READERS` it would also refuse `operations/decisions.py`, which must read cases
+- [x] **8.6 The CLI**
+  - [x] `cli/render/case.py`: a decided case as the UI Specifications show it. `render_decisions` prints the cases after the answers and one `mark-read` command with the numbers there are. Nothing to show means neither kind
+  - [x] `mark-read` takes `--through` and `--cases-through`; with neither, a usage error. `mark_read_command` (`render/commands.py`) takes either or both
+  - [x] `render_mark_read` (`render/simple.py`) prints one line for each marker asked for: the answers' as today, the cases' as `moved: cases marker 3 -> 5` or `unchanged: cases marker at 5`, each by its own two numbers
+  - [x] Tests, for `decisions` and for `mark-read`: only answers, only cases, both; one marker moved and the other not; markup and control characters shown as text (Test Case), the usage error
+  - The line above the command stays "when you have read them:", as `activity` has it too; the design is updated. "no answers to show" becomes "no answers and no cases to show", with both markers.
+- [x] **8.7 MCP and the contracts**: the descriptions of `decisions` and `mark_read` in `mcp/tools.py`, and the sentence on them in `mcp/instructions.py`; `docs/cli-contract.md` and `docs/mcp-server.md`
+  - [x] The `markRead` body in `page/fixtures/*.json` and in `page/src/testing/page-hub.ts` gains the two new keys. `markReadResultSchema` holds neither marker today and does not change
+  - [x] `tests/mcp_server/test_call_tool.py`, on a real store and not `_InProcess`: the tool `decisions` lists a settled case with what it rested on, and after `mark_read` with `cases_through` it does not
+  - [x] Success: checks pass
 
 **Commit**: `feat: list decided cases in decisions and mark them read`
 

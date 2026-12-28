@@ -66,8 +66,8 @@ def test_instructions_send_what_needs_the_pm_to_needs_you() -> None:
 def test_instructions_tell_activity_from_decisions() -> None:
     assert (
         "What was decided while the PM was away: `decisions`, then `mark_read` with "
-        "its `read_through`. What happened across every repo, decisions or not: "
-        "`activity`."
+        "its `read_through` and `cases_read_through`. What happened across every repo, "
+        "decisions or not: `activity`."
     ) in INSTRUCTIONS
 
 

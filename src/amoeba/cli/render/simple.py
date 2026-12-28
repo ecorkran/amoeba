@@ -9,7 +9,9 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from amoeba.cli.render.case import CASES_HEADING, decided_case_lines
 from amoeba.cli.render.commands import mark_read_command
+from amoeba.cli.render.printable import printable_model
 from amoeba.cli.render.text import (
     SEPARATOR,
     TIME_FORMAT,
@@ -18,6 +20,7 @@ from amoeba.cli.render.text import (
     prose_line,
 )
 from amoeba.operations.answer import AnswerOutcome, AnswerResult
+from amoeba.operations.case_models import DecidedCase
 from amoeba.operations.decisions_models import (
     DecisionsOutcome,
     DecisionsRecord,
@@ -91,28 +94,54 @@ def render_mark_read(result: MarkReadResult) -> str:
     if result.outcome is MarkReadOutcome.REJECTED:
         code = None if result.rejection is None else result.rejection.value
         return rejected_text(code, result.problems)
-    if result.outcome is MarkReadOutcome.MOVED:
-        return f"moved: marker {result.previous} -> {result.current}\n"
-    return f"unchanged: marker at {result.current}\n"
+    markers = (
+        ("marker", result.previous, result.current),
+        ("cases marker", result.cases_previous, result.cases_current),
+    )
+    # One line for each marker asked for, by its own two numbers.
+    lines = [
+        f"unchanged: {name} at {current}"
+        if current == previous
+        else f"moved: {name} {previous} -> {current}"
+        for name, previous, current in markers
+        if current is not None
+    ]
+    return "\n".join(lines) + "\n"
 
 
 def render_decisions(result: DecisionsResult) -> str:
     if result.outcome is DecisionsOutcome.REJECTED:
         code = None if result.rejection is None else result.rejection.value
         return rejected_text(code, result.problems)
-    if not result.records:
-        return f"no answers to show (marker at {result.marker})\n"
-    count = len(result.records)
+    if not result.records and not result.cases:
+        return (
+            f"no answers and no cases to show (marker at {result.marker}, "
+            f"cases marker at {result.cases_marker})\n"
+        )
+    result = printable_model(result)
     lines = [] if result.notice is None else [result.notice]
-    lines.append(
-        f"{count} answer{'s' if count != 1 else ''} (marker at {result.marker})"
-    )
-    for record in result.records:
-        lines.extend(_record(record))
-    if result.read_through is not None:
+    if result.records:
+        count = len(result.records)
+        lines.append(
+            f"{count} answer{'s' if count != 1 else ''} (marker at {result.marker})"
+        )
+        for record in result.records:
+            lines.extend(_record(record))
+    if result.cases:
+        lines.extend(_decided_cases(result.cases, first=not lines))
+    if result.read_through is not None or result.cases_read_through is not None:
+        command = mark_read_command(result.read_through, result.cases_read_through)
         lines.append("when you have read them:")
-        lines.append(command_line(mark_read_command(result.read_through), 1))
+        lines.append(command_line(command, 1))
     return "\n".join(lines) + "\n"
+
+
+def _decided_cases(cases: Sequence[DecidedCase], *, first: bool) -> list[str]:
+    """The cases under their heading, each block after an empty line."""
+    lines = [*([] if first else [""]), CASES_HEADING, ""]
+    for case in cases:
+        lines.extend((*decided_case_lines(case), ""))
+    return lines
 
 
 def _record(record: DecisionsRecord) -> list[str]:

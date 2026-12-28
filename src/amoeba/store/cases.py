@@ -179,6 +179,38 @@ def get_case(transaction: Transaction, case_id: int, now: datetime) -> Case | No
     return None if row is None else case_from_row(row, now)
 
 
+def decided_cases(
+    transaction: Transaction,
+    now: datetime,
+    *,
+    after_no: int | None = None,
+    since: str | None = None,
+    program: str | None = None,
+) -> tuple[Case, ...]:
+    """The cases that were settled, those declined since too, by ``decision_no``: above
+    ``after_no`` or decided at or after ``since`` (UTC text). ``program`` narrows to
+    that program's members, a removed one by the rows it kept.
+
+    Raises:
+        ValueError: Not exactly one of ``after_no`` and ``since`` was given.
+    """
+    if (after_no is None) == (since is None):
+        raise ValueError("give exactly one of after_no and since")
+    statement = (
+        sql_cases.SELECT_DECIDED_AFTER
+        if after_no is not None
+        else sql_cases.SELECT_DECIDED_SINCE
+    )
+    parameters: list[object] = [after_no if after_no is not None else since]
+    if program is not None:
+        statement += sql_cases.DECIDED_PROGRAM_CLAUSE
+        parameters.append(program)
+    rows = transaction.execute(
+        statement + sql_cases.DECIDED_ORDER, parameters
+    ).fetchall()
+    return tuple(case_from_row(row, now) for row in rows)
+
+
 def _insert(
     transaction: Transaction,
     new: NewCase,

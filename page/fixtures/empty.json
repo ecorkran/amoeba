@@ -198,6 +198,8 @@
         "rejection": null,
         "previous": 0,
         "current": 0,
+        "cases_previous": 0,
+        "cases_current": 0,
         "problems": []
       }
     }
