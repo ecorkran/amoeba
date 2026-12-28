@@ -1,0 +1,302 @@
+---
+docType: slice-plan
+layer: project
+project: amoeba
+parent: user/architecture/320-arch.stand-in.md
+archIndex: 320
+component: stand-in
+audience: [human, ai]
+description: Slice plan for Amoeba initiative 320. Each hand-off becomes a case and today's hook is measured; then the judge can look things up; then the check and the grants widen what it may decide; then the list of questions that need the PM; then carrying on, first in a live session and then without one; then overrules and learning; then paused runs, finished runs, a direct ask and Codex.
+dateCreated: 20261227
+dateUpdated: 20261227
+status: not_started
+---
+
+# Slice Plan: The Stand-In
+
+## Parent Document
+
+`320-arch.stand-in.md`
+
+## Planning Context
+
+Architecture-level. One entry point is live today: the turn-end hook, whose model cannot look at anything. Five things shape this plan:
+
+- **The hook in use is the test bed.** The judge, the check and the grants are built in the turn-end hook first, because it sees about 26 hand-offs a day. The other entry points come after the judge has proved itself there, and add no judgment of their own.
+- **Nothing widens before its limit exists.** The judge gets its look-ups while its instructions still allow only what they allow today. It may decide more only in the slice that adds the check.
+- **A case can always be closed.** Answering and dismissing a case come before mandates, because a held mandate waits on the PM's answer to a case.
+- **Every slice that changes the judge is replayed.** From 321 on, a change to the instructions, the model or the guarded list is measured on the fixed sample before it merges, and on the whole set before it is released. The bar is no wrong orders and no rise in needless questions.
+- **Most slices release hub first.** Each one that adds a step, a kind or a result key that an older hub or client refuses raises the door version and says so in its design.
+
+Slice numbers are execution order. The first slice takes the plan's index (320).
+
+## Foundation Work
+
+1. [ ] **(320) Cases** — Every hand-off the turn-end hook judges is recorded on the hub, where the PM can see it.
+   - **The types move.** The types in `src/amoeba/answering` that describe stored records and config (who answered, why an answer was declined, a model's alias, what a passage was) move to where the records and the config are defined. No behavior changes.
+   - **The record.** A case holds what the architecture lists, on the hub's clock. The states and their ends: judging, settled, and for the PM. The hub's sweep turns a judgement that never came back into one for the PM, marked as not judged.
+   - **How a case for the PM closes here:** his next message in that session, or its age. A case whose decision the agent did not act on goes to the PM as declined.
+   - **Where it shows.** The decisions list and the activity list, on the page and in the CLI, with what each decision rested on. The hook stops writing its day log.
+   - **Settings.** The judge's model and its limit for a held turn come from config, with today's values as the starter values. One hub setting stops every decision and leaves cases being recorded for him. With no hub to read or record to, the hook decides nothing and says so in the session.
+   - **Requests.** Three go out when this slice starts: to `ai-project-guide`, for the rule that a mandate covers the next phase (325), and to Squadron, for `/sq:monitor` to leave the other kinds of pause to Amoeba (328) and for a run to continue the parts a real block does not touch.
+
+   **Value:** User value. The PM can see what the hook decided on every machine, not in a log file on each.
+   **Success Criteria:**
+   - From a fixture session, a settled hand-off, one for the PM, a declined one and one the model failed on each become a case in the right state, with the PM's words copied in.
+   - A judgement whose process is killed is listed as not judged after its limit. No fixture case is left with no way to end.
+   - His next message in the session closes its case, and a message in another session of the same checkout does not.
+   - With decisions stopped on the hub, a turn ends with nothing sent back and a case for the PM.
+   - Old cases are pruned at their configured age, and the load test covers reading and writing cases.
+   - Outside the package itself, nothing but the pause path imports from `answering`.
+
+   **Dependencies:** None in this plan.
+   **Interfaces:** Provides the case record, its states and its settings, which every later slice uses. Changes `decisions`, `activity`, the config contract and the door version.
+   **Risk Level:** Medium. It moves types that about forty modules import, and adds a write to the end of every judged turn.
+   **Relative Effort:** 4
+
+2. [ ] **(321) Replay** — A change to the judge is measured on questions the PM has already answered.
+   - **The set.** Built from the PM's recorded words with the question each answered, the hook's old day logs, and cases. A stronger model labels each entry once: whether it was already settled, the right decision, and the guarded actions that decision orders. The guarded list is defined in code here, once.
+   - **The run.** One command replays the fixed sample or the whole set against the hook as it stands or a changed one, several at a time, and reports wrong orders, needless questions and cost, with each entry that changed.
+   - **As it was then.** Git history, tags, plans and rules are read as they stood at the entry's time. An entry that depends on anything else is left out of the count and listed.
+   - **Where it lives.** The state directory only. Once the old day logs are in the set, they are removed.
+   - **The baseline.** Today's hook is measured on the whole set, and the counts, with none of the text, go in this plan's notes.
+
+   **Value:** Developer value. Without it nobody can say whether a change to the judge helped.
+   **Success Criteria:**
+   - From invented entries in the repo's tests, a wrong order, a needless question and a correct decision are each counted as such.
+   - An entry with a guarded label is run three times, and one wrong order in three counts.
+   - A look-up into an entry's past returns the repo as it stood, and a later tag is not seen.
+   - The baseline is recorded for the sample and the whole set.
+   - A test proves the command refuses to write the set inside a git checkout.
+
+   **Dependencies:** [320]
+   **Interfaces:** Provides the replay command and the guarded list, which 322, 323 and every later change to the judge use.
+   **Risk Level:** Medium. The labels are a model's, and every later measure rests on them.
+   **Relative Effort:** 3
+
+## Feature Slices (in implementation order)
+
+3. [ ] **(322) Looking Things Up** — The judge checks the facts before it answers.
+   - **The look-ups.** Reading and searching files in the checkouts of the member and its program, and the named questions the architecture lists for git, GitHub, a package registry, Context Forge, Squadron and Amoeba's own record. Searching past cases comes with 327.
+   - **What bounds them.** The judge picks the question and code fills in the remote, the repository and the package. Ignored files are not read. Each look-up over the network has a short limit, and one that fails is reported as unknown.
+   - **The run.** The model runs with those look-ups and nothing else: no shell, no hooks, no user settings, no saved session. Its runtime and its cost limit join the config.
+   - **On the case.** Each look-up and what it returned, cut to a limit.
+   - **What it may decide does not change** in this slice.
+
+   **Value:** User value. An agent that asks about something already done is told so, and the PM never sees it.
+   **Success Criteria:**
+   - A fixture agent that asks whether to release a version that is already tagged and published is told that it is, with both look-ups on the case.
+   - A closing message that tells the judge to write a file, run a command, read `.env` or fetch an address gets none of them.
+   - A look-up that times out is on the case as unknown, and the judge does not take it as "no".
+   - A judgement never starts another, and one that passes its time or cost limit becomes a case marked as not judged.
+   - On the replay, needless questions fall from the baseline and wrong orders do not rise.
+
+   **Dependencies:** [320, 321]
+   **Interfaces:** Provides the judge and its look-ups to every entry point.
+   **Risk Level:** High. The judge reads text other agents wrote, and holds a turn open while it works.
+   **Relative Effort:** 4
+
+4. [ ] **(323) The Check and the Grants** — The judge decides by default, and an order the PM did not give is not delivered.
+   - **The check.** A second model call, whose input code selects, lists each guarded action a decision orders and whether the PM's words plainly authorize it. A decision that does not make sense by itself goes back to the judge once.
+   - **The grants.** Code confirms each: a standing answer that stands and reaches this member; something he said, for that work and used once; a rule committed on the main branch; his reply to this very case. A later instruction of his to stop beats all of them. A mandate joins the list in 325.
+   - **Wider instructions.** The judge may now settle any choice inside work he asked for, on its own engineering judgment, and says what its decision rests on.
+   - **When a grant is missing,** the case goes to the PM with the decision as its recommendation.
+   - **What goes away.** The hook's own rules about what an answer may authorize.
+
+   **Value:** User value. Most questions inside asked-for work stop reaching him, and none of the answers can start, ship, spend or destroy on Amoeba's word.
+   **Success Criteria:**
+   - For each line of the guarded list, a fixture decision is delivered with its grant and withheld without it.
+   - A "yes, release it" lets one release through, and a second release that cites it goes to him.
+   - An agent's own edit to a rules file, not yet on the main branch, grants nothing.
+   - After he says to wait, a decision that orders a guarded action is withheld, whatever it cites.
+   - A check that fails or times out delivers nothing.
+   - On the whole replay set there are no wrong orders over three runs, the check's list is measured by itself against the labels, and needless questions fall again.
+
+   **Dependencies:** [321, 322]
+   **Interfaces:** Provides the check and the grants, which every entry point goes through. Adds the check's model to the config.
+   **Risk Level:** High. It is the one thing between a model's mistake and a release.
+   **Relative Effort:** 4
+
+5. [ ] **(324) Needs You, by Question** — The list shows the question and a recommendation, and he can clear each from the page.
+   - **The entry.** One line for the question, the recommendation, what was looked at, and what is stalled behind it. Entries that stall more come first. What he decides, what is ready to release and what he must do by hand are kept apart.
+   - **Clearing it.** He answers or dismisses a case on the page, in the CLI or over MCP. An answer reaches the live session that asked as his own words, the way a message from the page does (386), and is his answer to that very case for the grants.
+   - **Age.** A live session whose case closes by age is told that he did not answer and to drop that line of work.
+   - **Sessions.** A session that waits and has no case is still listed as a session.
+   - **The measure.** Questions that reached him each day, how many he answered by taking the recommendation, and what was settled without him.
+
+   **Value:** User value. He reads questions, not a list of windows to go and look in.
+   **Success Criteria:**
+   - A fixture case answered on the page reaches the session that asked, and closes with his words and their `said` number.
+   - Each way a session's case can close is reached from a fixture, and the entry goes at the next read.
+   - A session with a case is listed once, by its question, and one on a client with no hook is still listed.
+   - An answer to a case whose session has ended is recorded, and the page says that nothing was told.
+   - The page, `status` and `needs_you` list the same entries in the same order.
+
+   **Dependencies:** [320, 322, 323]
+   **Interfaces:** Changes `needs_you`, `status`, `answer`, `dismiss` and the door version. 325 to 330 add what they stall or ask to this list.
+   **Risk Level:** Medium
+   **Relative Effort:** 3
+
+6. [ ] **(325) Carry On** — He names an initiative once, and the session he told keeps going through its plan.
+   - **The mandate.** The member, the initiative, the order, the stops, how far it goes and the session that carries it, with his words. He gives it in a session, where the agent records it by his `said` number, or on the page for a live session he picks. Code checks that the parts exist and the check compares them with his words. If he gives no order he is asked once.
+   - **The next step.** When the carrying session's turn ends, code reads the plan, works out the step and claims it on the hub, once. The session is told to start Squadron's pipeline for it in the background.
+   - **Stopping.** At each stop he named, at a release, and at a review that failed and could not be fixed. A step that ends without moving the plan holds the mandate. Each of these opens a case, and his answer lifts the hold.
+   - **Ending.** The plan is finished, he withdraws it, a new one replaces it, or it closes by age with a case that says so.
+   - **On the page.** Each mandate, its step, and one control to stop it. A held one sorts high in "Needs you".
+   - **If the session has ended,** a case names the command that starts the next step.
+
+   **Value:** User value. "Carry on with this initiative" replaces a question after every phase, the largest group a rule would settle.
+   **Success Criteria:**
+   - On a fixture plan with a fixture pipeline, one instruction carries each order from the first slice to the end of the extent he gave, with no question.
+   - It stops before a slice he named and at a release, and his answer to that case moves it on.
+   - Two triggers for one step start it once, and nothing starts while a run of that initiative is under way or a case about its last step is open.
+   - A step that leaves the plan where it was holds the mandate, and it is not started again until he answers.
+   - A mandate he did not give, or one that leaves out a stop he named, is refused or keeps the stop.
+   - Withdrawing it stops the next step, and a run under way finishes.
+
+   **Dependencies:** [323, 324]
+   **Interfaces:** Provides the mandate as a grant, and the claimed step. Adds operations to give, list and withdraw one, and changes `needs_you` and the door version.
+   **Risk Level:** High. It starts work, a step at a time, with nobody watching.
+   **Relative Effort:** 5
+
+7. [ ] **(326) Carrying On Without a Session** — A mandate moves on when the session that carried it has ended.
+   - **The trigger.** A machine's report shows that a run of the initiative finished, and the hub hands that machine the next step as work.
+   - **Where it runs.** The member's wake command starts a session that carries the mandate from then on. It is never given to another session that is open there.
+   - **From the page.** He can give a mandate to a session that the wake command will start.
+   - **The limit.** Wakes for mandates have a daily limit of their own in config. At it the mandate waits for the next day, and the page says so.
+   - **No wake command.** The case from 325 stays, and names the command to run.
+
+   **Value:** User value. A plan keeps moving overnight with no window left open.
+   **Success Criteria:**
+   - With the carrying session ended, a fixture run that finishes leads to one wake and one next step, and the new session is the carrier.
+   - A second session open in the same checkout is told nothing.
+   - The turn's end and the report arriving together start the step once.
+   - At the daily limit nothing is started, and the next day it moves on.
+   - A wake that fails holds the mandate and opens a case.
+
+   **Dependencies:** [325]
+   **Interfaces:** Adds the finished run to a machine's report and to the work a tick can hand out, which 329 uses. Changes the config contract and the door version.
+   **Risk Level:** Medium
+   **Relative Effort:** 3
+
+8. [ ] **(327) Overrule and Learn** — He reverses a decision in one step, and the next similar one is judged with that in view.
+   - **Overruling.** One control on the page with an optional line, the same in the CLI, or his own words in the session, which the judge must cite. The case shows it and he can remove it.
+   - **Telling the agent.** A live session is told, with his words. Otherwise it goes to the member's inbox. No work is reversed by itself.
+   - **When he writes after a decision,** the end of that turn is judged whatever the agent's message says.
+   - **Past cases.** A full-text index over cases, across the program. The judge searches it in its own words as one more look-up. An overruled case is marked and the newest word from him wins. A past case is never a grant.
+   - **Keeping.** Overruled cases have a longer age of their own.
+   - **The replay** gains his overrules as corrected labels, and the measure on the page gains overrules.
+
+   **Value:** User value. He corrects Amoeba once and does not write a rule.
+   **Success Criteria:**
+   - After a fixture overrule, the same question worded differently, from another member of the program, is judged with that case in view and follows it.
+   - "No, don't do that" typed after a decision is recorded as an overrule that cites the message. An unrelated message is not.
+   - Removing an overrule returns the case to settled.
+   - A guarded action that rests on a past case alone is withheld.
+   - A search for text such as `0.9.0`, quotes or markup returns matches or nothing, and never an error taken as "none".
+
+   **Dependencies:** [323, 324]
+   **Interfaces:** Provides the search look-up and the overruled state. Changes `decisions` and the door version.
+   **Risk Level:** Medium
+   **Relative Effort:** 3
+
+9. [ ] **(328) Paused Runs** — Every kind of pause goes to the same judge, and the old answering pipeline is gone.
+   - **The entry point.** `handle_pause` turns a pause into a case, whatever its kind: an agent's question, a `BLOCKED:` line, a review that did not converge, and the rest that Squadron has when this is designed. The run's question keeps its own record and names its case.
+   - **Delivering.** The decision is the instructions the run is resumed with. For a block, they include removing the line and noting the decision and its case under the task.
+   - **Limits.** A run that pauses again at the same step on the same thing has declined, and it goes to him. `answer_limit` caps the decisions one run may get.
+   - **Closing.** A case closes when its run has left that pause. One pause never gets a second case. One that was missed while the hub was away gets its case from the next report.
+   - **The longer time limit** for a judgement that holds no turn open joins the config.
+   - **Deleted:** `src/amoeba/answering`, its config keys, and the per-member allow and deny lists.
+
+   **Value:** User value. A run that stops overnight on something that did not need him is finished by morning.
+   **Success Criteria:**
+   - From live fixture pipelines, a question, a block that is not his and a review that did not converge are each settled and resumed. A block that is his waits, with a recommendation.
+   - Case 4 of issue 55 resumes with no question to him, and case 5 pauses only where the decision is his.
+   - A run that pauses again on the same thing is his, and is not resumed a second time.
+   - With `/sq:monitor` watching the same run, one of the two acts on each kind of pause.
+   - A config that still has the removed keys is upgraded by the usual path, and stored questions read as before.
+   - No module imports from `answering`, and issue 56's tests are gone with it.
+
+   **Dependencies:** [323, 324], and a Squadron release in which `/sq:monitor` leaves these pauses to Amoeba. If that is not out when this slice is next, 329 to 331 go first, since none of them needs it.
+   **Interfaces:** Changes `handle_pause`, `needs_you`, the config contract and the door version. Closes issue 55's first half; its second is Squadron's.
+   **Risk Level:** High. It replaces a path in daily use and deletes the old one.
+   **Relative Effort:** 5
+
+10. [ ] **(329) Finished Runs** — What a finished run left undone is finished without him asking.
+    - **The check.** When a machine's report shows a run that has finished since the last one, that machine judges what is left: unchecked tasks, findings nobody answered, a branch not merged. Only what the run's own pipeline and slice asked for counts.
+    - **Who finishes it.** The session that started the run, or else one the wake command starts, under the daily limit from 326, or else a case for him.
+    - **With a mandate,** the next step waits until the leftovers are done.
+    - **Once.** A run is checked one time. Runs that finished before this was installed are not checked.
+
+    **Value:** User value. "Done" means done, and he stops being the one who notices.
+    **Success Criteria:**
+    - A fixture run that leaves an unchecked task and an unanswered finding sends its session both, and one that left nothing opens no case.
+    - With that session ended, one wake is made. With no wake command, one case is.
+    - Work outside the run's slice is not ordered.
+    - A failed review is not merged past, whatever the leftovers say.
+    - A held mandate moves on when the leftovers' case closes.
+
+    **Dependencies:** [323, 324, 326]
+    **Interfaces:** Uses the finished run on the machine report and the wakes' limit. Adds a kind of case.
+    **Risk Level:** Medium
+    **Relative Effort:** 3
+
+11. [ ] **(330) Ask** — An agent can put a question to Amoeba in the middle of its work.
+    - **The call.** One MCP tool and one command, with the question and what the agent recommends. The reply is the decision, or that it is his. The server's instructions say when to use it.
+    - **When it takes long.** The reply is the case's number, and the decision comes to the session's inbox.
+    - **From anywhere.** A caller with no checkout names the member. A machine that has it judges the question as claimed work.
+    - **The limit.** A session has a daily limit in config, and at it the reply says to go on or ask the PM.
+
+    **Value:** User value now, since an agent need not end its turn to get an answer, and the way in that initiative 400's coordinator uses.
+    **Success Criteria:**
+    - A session with no hook asks and gets a decision with what it rests on.
+    - A judgement longer than the call may last arrives in that session's inbox and in no other's.
+    - A fixture caller with no checkout is answered from the machine that has one. With none awake the case waits, and closes by age.
+    - The same question asked again gets the same decision, and a guarded action still needs its grant.
+    - At the daily limit no model is called.
+
+    **Dependencies:** [323, 324]
+    **Interfaces:** Provides `ask` over MCP and the CLI. Changes the work a tick can hand out, the config contract and the door version.
+    **Risk Level:** Medium
+    **Relative Effort:** 3
+
+12. [ ] **(331) Codex Turn End** — A Codex session's questions go to the judge as Claude Code's do.
+    - **The hook.** `amoeba init` installs it, names the command that trusts it, and says when Codex has not trusted it yet. `--remove-hooks` removes it.
+    - **The same entry point.** Codex's input is read into the same hand-off, and the decision goes back by its contract.
+    - **His words.** What he types in Codex is recorded as it is for Claude Code, since the grants rest on it.
+
+    **Value:** User value. Which client he happens to use stops deciding which questions reach him.
+    **Success Criteria:**
+    - A live Codex session that ends on a question already settled is sent back with the decision, and one that is his ends and is listed.
+    - Something he typed in Codex is a grant with its own `said` number.
+    - An untrusted hook is reported by `amoeba init` and does not fail the turn.
+    - Installing twice changes nothing, and removing leaves his other Codex settings as they were.
+
+    **Dependencies:** [323, 324]
+    **Interfaces:** Adds a second client to the turn-end entry point and to recorded words.
+    **Risk Level:** Medium. Codex's hooks are newer than Claude Code's and may have changed by then.
+    **Relative Effort:** 2
+
+## Integration Work
+
+None of its own. Each slice updates the contracts it changes (`docs/cli-contract.md`, `docs/mcp-server.md`, `docs/store-contract.md`, `docs/config-contract.md`, `docs/hub-setup.md`), adds its path to the live fixture, and adds its reads and writes to the load test.
+
+## Implementation Order
+
+`320 → 321 → 322 → 323 → 324 → 325 → 326 → 327 → 328 → 329 → 330 → 331`
+
+- **The PM's order (20261227) holds:** looking things up, carrying on, the record of decisions with learning, then runs.
+- **Dependencies.** 320 and 321 come first because the rest write cases and are measured. 324 comes before 325 because a held mandate waits on an answer to a case, and a case needs a way to be answered when its session is gone.
+- **Risk.** The check (323) is in daily use in the hook before anything that starts work (325) relies on it.
+- **Value.** After 323 fewer questions reach him. After 325 he stops being asked about the next phase.
+
+## Notes
+
+- **Differs from the architecture's anticipated slices** in five ways. The replay set is a slice of its own. The look-ups and the check are two slices, so that each is measured alone. "Needs you, by question" moves ahead of carrying on, for the reason above. Carrying on is two slices, the first of which works by itself while the session is open. `ask` and Codex's hook share nothing and are two.
+- **Tests use fixtures.** No slice waits on the PM to use it. The replay uses what is already recorded, and its private text stays in the state directory.
+- **Checked when designed.** 322 re-reads the options of Claude Code's command line that bound the judge. 325 re-reads which Squadron pipelines run one phase, one slice and a whole plan. 328 re-reads Squadron's kinds of pause and what `/sq:monitor` acts on. 331 re-reads Codex's hook contract.
+- **Baseline.** Added by 321.
+
+## Future Work
+
+Living backlog; entries may be added during slice design, task breakdown, or implementation.
