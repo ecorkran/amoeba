@@ -10,7 +10,7 @@ projectState: Initiatives 200 to 380 are complete and merged to main (slices up 
   No code of this slice exists.
 dateCreated: 20261227
 dateUpdated: 20261228
-status: in_progress
+status: complete
 turns: 62
 promptTokens: 4110076
 cachedTokens: 3712993
@@ -373,14 +373,20 @@ Code facts, checked on 20261227. Source paths are under `src/amoeba/`.
 
 **Commit**: `docs: describe cases for the hub's operator`
 
-- [ ] **12.4 Run the Verification Walkthrough** of the design, steps 1 to 11, in order, in a throwaway home. Never on the live hub
-  - [ ] Note each step's result here. A step that fails is diagnosed and fixed; the steps that do not depend on it still run
-  - [ ] Correct the design's walkthrough where what is printed differs in form, and take out the word "Draft"
-  - [ ] Step 11's clean-up is done: `cf project list` has no `case-fixture`, the two directories are gone, and `sq runs list --all` shows no run this started
-- [ ] **12.5 Final checks**
-  - [ ] Each success criterion of the design names a test or walkthrough step that passed
-  - [ ] `uv run ruff format --check .`, `uv run ruff check .`, `uv run pyright`, `uv run pytest`, `uv run pytest tests/browser`, and the page's four commands pass
-  - [ ] No new file is over 300 lines without a reason noted here
-  - [ ] Success: the slice design's and this file's `status` are `complete`, and all boxes above are checked
+- [x] **12.4 Run the Verification Walkthrough** of the design, steps 1 to 11, in order, in a throwaway home. Never on the live hub
+  - [x] Note each step's result here. A step that fails is diagnosed and fixed; the steps that do not depend on it still run
+  - [x] Correct the design's walkthrough where what is printed differs in form, and take out the word "Draft"
+  - [x] Step 11's clean-up is done: `cf project list` has no `case-fixture`, the two directories are gone, and `sq runs list --all` shows no run this started
+  - All eleven steps passed on 2026-12-28 (UTC) in a throwaway home, none needing a fix. 1: 58 passed. 2: the five keys, `~/.claude/settings.json` unchanged. 3: case 1 settled on standing answer #1. 4: case 1 declined with no model asked; cases 2 and 3. 5: case 1 closed by his words in `one`, case 4 only by `Green.` (`said` 5). 6: case 5 `model_failed`, case 6 judging and then `no_reply`. 7: case 7 `decisions_stopped`, no model asked. 8: the cases marker moved 0 to 2 and the list was empty; 3 browser tests passed. 9: 13 passed. 10: 1 passed. 11: the project and both directories are gone, and the run list is as it was.
+  - The design's walkthrough now has what is printed, and shows cases 1 to 4 by command where it only described them.
+- [x] **12.5 Final checks**
+  - [x] Each success criterion of the design names a test or walkthrough step that passed
+  - [x] `uv run ruff format --check .`, `uv run ruff check .`, `uv run pyright`, `uv run pytest`, `uv run pytest tests/browser`, and the page's four commands pass
+  - [x] No new file is over 300 lines without a reason noted here
+  - [x] Success: the slice design's and this file's `status` are `complete`, and all boxes above are checked
+  - Functional criteria: the four outcomes, walkthrough 3 to 6 and `test_case_steps.py`; a killed judgement, 6; his next message, 5 and `test_his_next_message_closes_the_case_of_that_conversation_only`; the switch, 7 and `test_with_the_hubs_switch_off_neither_machine_is_sent_back`; the hub away, 9 and `test_with_the_hub_down_a_case_is_not_decided_within_the_bound`; the same cases everywhere and marking read, 8, `test_decisions_cases.py` and `test_cases_page.py`; expiry, `test_the_sweep_deletes_only_cases_that_ended` and `test_the_sweep_stores_what_a_read_says`; every state and reason, `test_every_case_exits.py`.
+  - Technical and integration criteria: versions, `test_migration_027.py` and the contract tests; imports, `test_only_the_pause_path_imports_answering`; the old logs, `test_the_old_stand_in_logs_stay_and_a_file_beside_them_goes` and walkthrough 8; load, 11.3; the indexes, `test_a_source_searches_its_index`; the captured files of 269 are not edited; the live turn, 10; the pause path's own tests changed in their imports only.
+  - Results: 9,570 tests outside `tests/load` and 28 in it (together what `uv run pytest` collects, run in parts), 47 in `tests/browser`, ruff and pyright clean, and the page's lint, typecheck, tests and build passed.
+  - New files over 300 lines, blank lines left out as the project counts them: `store/cases.py` (306: the types of a case and their one reader and writer), `tests/operations/test_case_steps.py` (343: the three steps on one rig) and `tests/store/test_cases_ends.py` (314: every end on one fixture). Splitting each would put what is read together in two places.
 
 **Commit**: `docs: record the walkthrough of slice 320`

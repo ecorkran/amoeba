@@ -18,7 +18,7 @@ interfaces:
 - 331
 dateCreated: 20261227
 dateUpdated: 20261228
-status: in_progress
+status: complete
 turns: 54
 promptTokens: 3488143
 cachedTokens: 3153710
@@ -465,7 +465,7 @@ A later slice that adds a state or an entry point widens a `CHECK`, which in SQL
 
 ### Verification Walkthrough
 
-Draft; refined in Phase 6. It uses a throwaway home on one computer and never the live hub. Steps 1 to 8 call no model: `tests/stand_in_turn.py`, which this slice adds, stands in for a Claude Code session. It keeps one transcript for each session name, prints what the hook printed and its exit code, and has two forms:
+Run in full on 2026-12-28 (UTC); each step gave what it expects. It uses a throwaway home on one computer and never the live hub: with `AMOEBA_HOME` set, `amoeba init` writes its hooks to `claude-settings.json` in that home, and `~/.claude/settings.json` was byte-identical before and after. Steps 1 to 8 call no model: `tests/stand_in_turn.py`, which this slice adds, stands in for a Claude Code session. It keeps one transcript for each session name and has two forms. Both print what the command printed (`stdout: …`, `stderr: …`) and then `exit N`. `end` adds `model asked: N`, how many times the fixture `claude` was run. Without `AMOEBA_HOME` it refuses to run.
 
 - `end SESSION MESSAGE [--reply settled|for_pm|fail|hang] [--standing N] [--worked] [--kill-after SECONDS]` runs `amoeba stand-in` as Claude Code would, with a `claude` on `PATH` that gives that reply in the real envelope. When the hook blocks, it adds the feedback entry Claude Code would write (`hook_feedback` in `tests/transcript_entries.py`), and the next `end` says a hook sent the turn back. `--standing N` makes the reply name that standing answer. `--worked` first adds a tool use to the transcript. `--kill-after SECONDS` kills the hook's process group with `SIGKILL`.
 - `say SESSION TEXT` adds a message of the user's and runs `amoeba record-said`'s child for it to its end, about ten seconds.
@@ -478,7 +478,7 @@ It keeps the transcripts and the fixture `claude` in `.stand-in-turn/` of the wo
    uv run pytest tests/test_import_boundaries.py -q
    ```
 
-   Expected: all pass.
+   Expected: all pass (58 on 2026-12-28).
 
 2. **Set up.**
 
@@ -491,22 +491,36 @@ It keeps the transcripts and the fixture `claude` in `.stand-in-turn/` of the wo
    turn say one "Design slice 9."
    ```
 
-   Expected: `config.yaml` in the throwaway home has the five new keys with D8's starter values.
+   Expected: `config.yaml` in the throwaway home has the five new keys with D8's starter values. `add` creates the program and the member `case-fixture`, `standing` prints `given: standing answer #1`, and the last command prints `exit 0` after about ten seconds.
 
 3. **A settled one.** `turn end one "The design is written. Want me to run the review?" --reply settled --standing 1`
 
-   Expected: a `block` decision whose reason ends with "This is case 1" and the command that shows it, exit 0. `"$A" decisions` lists case 1 as settled, resting on standing answer #1 with its words.
+   Expected: one `stdout:` line with a `block` decision, whose reason quotes the standing answer and ends "This is case 1; `amoeba activity case:1` shows it.", then `exit 0` and `model asked: 1`. `"$A" decisions` prints, below its two notices:
+
+   ```text
+   Decided at the end of a turn
+
+   case 1   2026-12-28 06:54 UTC   case-fixture   on local   settled
+     the agent asked: The design is written. Want me to run the review?
+     Amoeba decided:  Run the review.
+     rests on:        standing answer #1, given 2026-12-28: "Always review before you commit."
+
+   when you have read them:
+     amoeba mark-read --cases-through 1
+   ```
 
 4. **Declined, and acted on.**
 
    ```bash
    turn end one "I did not run it. Do you want it?"
+   "$A" activity case:1
    turn say three "Design slice 11."
    turn end three "Want me to run the review?" --reply settled
    turn end three "Reviewed. Which name do you prefer?" --worked --reply for_pm
+   "$A" activity case:2; "$A" activity case:3
    ```
 
-   Expected: the first prints nothing, exit 0, and `"$A" activity case:1` says it is for the PM, declined, with that message. In `three` the agent worked, so case 2 stays settled and its second question is case 3, for the PM.
+   Expected: the hook prints nothing for the first: only `exit 0` and `model asked: 0`. Case 1 has `state: for_pm`, `reason: declined`, that message as its `detail`, and still its decision and what it rested on. In `three` the agent worked, so case 2 stays `settled` and its second question is case 3, `for_pm` with `left_to_pm`. Both have `cost usd: 0.000921` and `seconds: 1.587`, read from the saved envelope.
 
 5. **One for the PM, and what closes it.**
 
@@ -516,12 +530,12 @@ It keeps the transcripts and the fixture `claude` in `.stand-in-turn/` of the wo
    turn say one "Never mind the review."
    "$A" activity --kind case
    turn say two "Green."
-   "$A" activity --kind case
+   "$A" activity --kind case; "$A" activity case:4
    ```
 
-   Expected: after his message in `one`, case 1 is closed with those words and case 4, from `two`, is still for him. After `Green.`, case 4 is closed with `Green.` and its `said` number.
+   Expected: after his message in `one`, case 1 has a line `case closed`, `closed (you wrote in that session)`, with those words, and case 4, from `two`, is still `for you (Amoeba left it to you)`. After `Green.`, case 4 is closed with `Green.`, and its record gives the `said` number (5).
 
-6. **The model fails, and a judgement is killed.** Set `judge_turn_seconds: 10` in the config.
+6. **The model fails, and a judgement is killed.** Set `judge_turn_seconds: 10` in `$AMOEBA_HOME/config.yaml`.
 
    ```bash
    turn end two "Which name?" --reply fail
@@ -529,13 +543,13 @@ It keeps the transcripts and the fixture `claude` in `.stand-in-turn/` of the wo
    "$A" activity --kind case; sleep 36; "$A" activity --kind case
    ```
 
-   Expected: the first prints one stderr line and exits 1, and its case is for the PM, not judged, `model_failed`. The second reads `judging` before the wait and, after it, for the PM, not judged, `no_reply`. The 36 seconds are 10 and two call bounds of 13.
+   Expected: the first prints `stderr: amoeba stand-in: the model call exited 1: API Error: overloaded` and `exit 1`, and case 5 is `for you (not judged: the model call failed)`. The second prints `exit -9`, the kill. Case 6 is `being judged` before the wait and, after it, `for you (not judged: no judgement came back)`. `activity case:5` and `case:6` give the reasons `model_failed` and `no_reply`. The 36 seconds are 10 and two call bounds of 13.
 
 7. **Decisions stopped.** Set `stand_in_decides: false`, then `turn end two "Should I continue?" --reply settled`.
 
-   Expected: nothing printed, exit 0, the fixture `claude` was not run, and a case for the PM with `decisions_stopped`.
+   Expected: only `exit 0` and `model asked: 0`, so the fixture `claude` was not run. `"$A" activity case:7` is `for_pm`, `decisions_stopped`, not judged.
 
-8. **Mark read, and the page.** `"$A" decisions` ends with a `mark-read` command. Run it, and `decisions` lists nothing. `uv run pytest tests/browser -k case` shows a case under "While you were away", opens its record, and marks it read.
+8. **Mark read, and the page.** `"$A" decisions` lists cases 1 (closed, with an `agent declined:` line) and 2, and ends with `amoeba mark-read --cases-through 2`. Run it with `"$A"`: it prints `moved: cases marker 0 -> 2`, and `decisions` then prints `no answers and no cases to show (marker at 0, cases marker at 2)`. `$AMOEBA_HOME/logs` has no `stand-in` directory. In `$REPO`, `uv run pytest tests/browser -k case` (3 tests) shows a case under "While you were away", opens its record, and marks it read.
 
 9. **Two machines, and a hub that is down.**
 
@@ -543,9 +557,9 @@ It keeps the transcripts and the fixture `claude` in `.stand-in-turn/` of the wo
    cd "$REPO" && uv run pytest tests/hub -k case
    ```
 
-   Expected: all pass. A case from each fixture machine is on the hub, the hub's switch stops both, and with the hub stopped the hook says that it decided nothing.
+   Expected: all pass (13). A case from each fixture machine is on the hub, the hub's switch stops both, and with the hub stopped the hook says that it decided nothing.
 
-10. **A real turn.** `uv run pytest tests/live/stand_in -k case`, with the live tier's variables set. A few cheap model calls. Expected: a Claude Code session that ends on a settled question is sent back, and its case has the model, a cost and a time.
+10. **A real turn.** `uv run pytest tests/live/stand_in -k case`, with the live tier's four variables set (`AMOEBA_LIVE_ANSWER_MODEL`, `AMOEBA_LIVE_CHECK_MODEL`, `AMOEBA_LIVE_CHANNEL_MODEL`, `AMOEBA_LIVE_MAX_COST_USD`; run with `sonnet` as the channel model). A few cheap model calls, about 20 seconds. Expected: one test passes. In it a Claude Code session that ends on a settled question is sent back, and its case has the model, a cost and a time.
 
 11. **Clean up.**
 
