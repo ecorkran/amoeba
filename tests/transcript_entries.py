@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from amoeba.operations.stand_in import reason_for
+from amoeba.operations.stand_in import REASON_PREFIX, REASON_SUFFIX, reason_for
 
 
 def stamp(when: datetime) -> str:
@@ -148,9 +148,15 @@ HOOK_FEEDBACK: dict[str, Any] = {
 }
 
 
-def stand_in_feedback(decision: str) -> dict[str, Any]:
-    """The stand-in's decision as Claude Code gave it to the agent on 2026-12-07."""
-    content = f"Stop hook feedback:\n{reason_for(decision)}"
+def stand_in_feedback(decision: str, case_id: int | None = None) -> dict[str, Any]:
+    """The stand-in's decision as Claude Code gave it to the agent on 2026-12-07.
+    With no ``case_id`` it is one of the release before cases (320)."""
+    reason = (
+        f"{REASON_PREFIX}{decision}{REASON_SUFFIX}"
+        if case_id is None
+        else reason_for(decision, case_id)
+    )
+    content = f"Stop hook feedback:\n{reason}"
     return {
         "type": "user",
         "isMeta": True,

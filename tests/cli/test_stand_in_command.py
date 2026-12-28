@@ -23,6 +23,7 @@ from amoeba.cli.stand_in_command import (
     closing_message,
 )
 from amoeba.operations.stand_in import CHILD_ENV_VAR, Judgement, Verdict, reason_for
+from amoeba.operations.stand_in_reply import ModelReply
 from cli.stand_in_support import (
     HANDOFF,
     asked,
@@ -48,7 +49,10 @@ def test_a_settled_handoff_blocks_the_stop_with_the_instruction(
         {**asked(tmp_path), "last_assistant_message": HANDOFF},
     )
     assert code == 0
-    assert json.loads(out) == {"decision": "block", "reason": reason_for("Run it.")}
+    assert json.loads(out) == {
+        "decision": "block",
+        "reason": reason_for("Run it.", None),
+    }
 
 
 def test_a_question_for_the_pm_lets_the_turn_end(
@@ -102,7 +106,7 @@ def test_a_second_handoff_after_more_work_is_judged_with_the_first_decision_show
     }
     _, out, _ = run_stop(monkeypatch, capsys, hook_input)
 
-    assert json.loads(out)["reason"] == reason_for("Fix both.")
+    assert json.loads(out)["reason"] == reason_for("Fix both.", None)
     [prompt] = prompts
     assert (
         "earlier decisions in this turn, oldest first ===\n- Run the review." in prompt
@@ -151,7 +155,7 @@ def test_a_failed_model_call_is_one_stderr_line_and_exit_1(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
-    def fail(prompt: str) -> Judgement:
+    def fail(prompt: str, model: str, seconds: float) -> ModelReply:
         raise StandInError("the model call timed out")
 
     monkeypatch.setattr(stand_in_command, "ask_model", fail)
@@ -253,7 +257,7 @@ def test_a_home_that_cannot_be_found_is_one_stderr_line(
     tmp_path: Path,
     broken: str,
 ) -> None:
-    def never(prompt: str) -> Judgement:
+    def never(prompt: str, model: str, seconds: float) -> ModelReply:
         raise AssertionError("the home fails before the model is asked")
 
     monkeypatch.setattr(stand_in_command, "ask_model", never)

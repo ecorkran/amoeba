@@ -96,7 +96,7 @@ Excluded, each in the slice that has it:
 | Vocabulary | `store/case_values.py`; `store/vocabulary.py` for the activity kind and events | `CaseEntryPoint`, `CaseState`, `CaseReason`, `CaseClosedReason`, `BasisKind` |
 | Store | `store/cases.py`, `store/case_ends.py`, `store/sql_cases.py` | Insert and read, where every read applies D4; settle, decline, close and sweep |
 | Steps | `operations/steps/cases.py`, `operations/steps/models_cases.py`, and the lists in `steps/models.py`, `steps/dispatch.py` and `wire/protocol.py` | The three steps |
-| Hook | `cli/stand_in_command.py`, `cli/stand_in_case.py` (new), `cli/stand_in_said.py`, `operations/stand_in.py`, `operations/turn_decisions.py` | The flow below |
+| Hook | `cli/stand_in_command.py`, `cli/stand_in_case.py` (new), `cli/stand_in_said.py`, `operations/stand_in.py`, `operations/stand_in_reply.py` (new), `operations/turn_decisions.py` | The flow below |
 | Closing | `operations/steps/said.py`, `store/message_sweep.py` | D4, D5 |
 | Lists | `operations/case_models.py`, `operations/decisions.py`, `operations/decisions_models.py`, `operations/mark_read.py`, `operations/activity*.py`, `store/decisions.py`, `store/sql_activity_cases.py` (new) | D6, D7 |
 | Text | `cli/render/case.py` (new), `simple.py`, `activity.py`, `activity_record.py`, `commands.py`, and `cli/registration_arguments.py` | The CLI's side |

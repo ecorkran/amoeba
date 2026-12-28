@@ -20,7 +20,16 @@ reality is a reason to recapture it and revisit the reader — a version bump on
 its own is not.
 
 **No secrets are present.** The files were scanned before being committed. Nothing was
-redacted, so every file has the exact shape the reader meets in production.
+redacted, so every file has the exact shape the reader meets in production. The one
+exception is `claude/`, whose section says what was taken out.
+
+## `claude/` — Claude Code's reply to the judge
+
+Captured **20261227** from Claude Code 2.1.357 (a dated observation, not a pin) with the
+options `ask_model` gives and a prompt that asked for one verdict:
+`claude -p --model sonnet --tools "" --strict-mcp-config --no-session-persistence
+--output-format json`. In `print_result.json` the session id and the message id are
+replaced with zeros, and `credential_expires_at` is removed. It held no path.
 
 ## `cf/` — Context Forge plan reads and config
 

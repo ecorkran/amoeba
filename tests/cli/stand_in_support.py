@@ -15,6 +15,7 @@ from transcript_entries import TEXT, pm_prompt, transcript_lines
 from amoeba.cli import stand_in_command
 from amoeba.cli.stand_in_command import run_stand_in
 from amoeba.operations.stand_in import Judgement
+from amoeba.operations.stand_in_reply import ModelReply
 from cli.report_turn_support import SpawnedReports
 
 SESSION = "3f2a9c1e-0000-4000-8000-000000000001"
@@ -58,9 +59,9 @@ def run_stop(
 def stub_model(monkeypatch: pytest.MonkeyPatch, judgement: Judgement) -> list[str]:
     prompts: list[str] = []
 
-    def fake(prompt: str) -> Judgement:
+    def fake(prompt: str, model: str, seconds: float) -> ModelReply:
         prompts.append(prompt)
-        return judgement
+        return ModelReply(judgement, None, None)
 
     monkeypatch.setattr(stand_in_command, "ask_model", fake)
     monkeypatch.setattr(stand_in_command, "gather_standing", no_standing)

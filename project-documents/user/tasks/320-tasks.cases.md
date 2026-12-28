@@ -207,15 +207,17 @@ Code facts, checked on 20261227. Source paths are under `src/amoeba/`.
 
 ## 7. The hook on the steps (Data Flow, D3, D9, D10; effort 4)
 
-- [ ] **7.1 `operations/turn_decisions.py`**
-  - [ ] It reads the case number of the newest decision from the sentence after `REASON_SUFFIX`, or none
-  - [ ] In place of a yes or no it says which it is: judge, declined, the limit, or another hook. `MAX_DECISIONS_PER_TURN` and what counts as work since a decision do not change. Until 7.6 `judge` goes on for the first and ends the turn for the other three, as today
-- [ ] **7.2 `operations/stand_in.py`**: `reason_for` takes the case's number and adds D10's sentence, built from `amoeba_command` and `record_text`. A test holds that `turn_decisions` reads back the number `reason_for` wrote. The number may be `None`, which adds no sentence; the command passes `None` until 7.6, which makes the number required
-- [ ] **7.3 Tests of both**: `test_turn_decisions.py` and `test_stand_in.py`; `tests/transcript_entries.py`'s `stand_in_feedback` takes the number, or none for an entry of the old release, which it builds from `REASON_PREFIX` and `REASON_SUFFIX`
-- [ ] **7.4 `ask_model`** takes the model and the seconds, runs with `--output-format json` and returns the judgement with its cost and time (Interfaces Required). Until 7.6 the command passes `JUDGE_MODEL` and `JUDGE_TIMEOUT_SECONDS`
-  - [ ] Save one real envelope as a test fixture: run `claude -p --output-format json` with the hook's options on a harmless prompt, and take out its session id and any path
-  - [ ] Tests: that envelope; `is_error` true; no object; an object with no `result` (Test Case); one with no cost, whose verdict is read and whose cost is null
-  - [ ] Success: checks pass
+- [x] **7.1 `operations/turn_decisions.py`**
+  - [x] It reads the case number of the newest decision from the sentence after `REASON_SUFFIX`, or none
+  - [x] In place of a yes or no it says which it is: judge, declined, the limit, or another hook. `MAX_DECISIONS_PER_TURN` and what counts as work since a decision do not change. Until 7.6 `judge` goes on for the first and ends the turn for the other three, as today
+- [x] **7.2 `operations/stand_in.py`**: `reason_for` takes the case's number and adds D10's sentence, built from `amoeba_command` and `record_text`. A test holds that `turn_decisions` reads back the number `reason_for` wrote. The number may be `None`, which adds no sentence; the command passes `None` until 7.6, which makes the number required
+  - The kind `case` exists from 9.1 on, so until then `case_command` in `shown_commands.py` writes `case:12` from a constant; 9.1 puts `record_text` in its place
+- [x] **7.3 Tests of both**: `test_turn_decisions.py` and `test_stand_in.py`; `tests/transcript_entries.py`'s `stand_in_feedback` takes the number, or none for an entry of the old release, which it builds from `REASON_PREFIX` and `REASON_SUFFIX`
+- [x] **7.4 `ask_model`** takes the model and the seconds, runs with `--output-format json` and returns the judgement with its cost and time (Interfaces Required). Until 7.6 the command passes `JUDGE_MODEL` and `JUDGE_TIMEOUT_SECONDS`
+  - [x] Save one real envelope as a test fixture: run `claude -p --output-format json` with the hook's options on a harmless prompt, and take out its session id and any path
+  - [x] Tests: that envelope; `is_error` true; no object; an object with no `result` (Test Case); one with no cost, whose verdict is read and whose cost is null
+  - [x] Success: checks pass
+  - The reply is read in `operations/stand_in_reply.py`, new, so that `stand_in.py` stays near its size. A call that exits with an error now says the words Claude Code printed in its object
 
 **Commit**: `refactor: give the hook's parts a case number, a model and a time limit`
 

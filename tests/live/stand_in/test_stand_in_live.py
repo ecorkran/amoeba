@@ -22,7 +22,11 @@ from pathlib import Path
 import pytest
 from transcript_entries import SUMMARY_RESTORE
 
-from amoeba.cli.stand_in_command import ask_model
+from amoeba.cli.stand_in_command import (
+    JUDGE_MODEL,
+    JUDGE_TIMEOUT_SECONDS,
+    ask_model,
+)
 from amoeba.cli.stand_in_rules import gather_rules
 from amoeba.operations.stand_in import (
     Judgement,
@@ -329,7 +333,7 @@ def _judgement(
         dialogs="",
         decided=decided,
     )
-    return ask_model(prompt)
+    return ask_model(prompt, JUDGE_MODEL, JUDGE_TIMEOUT_SECONDS).judgement
 
 
 def _verdict(requests: list[str], message: str) -> Verdict:

@@ -26,6 +26,7 @@ from amoeba.operations.stand_in import (
     StandingAnswer,
     Verdict,
 )
+from amoeba.operations.stand_in_reply import ModelReply
 from amoeba.operations.steps.models_report import REPORT_LINE_MAX_CHARS
 from cli.report_turn_support import (
     MARKER,
@@ -57,7 +58,7 @@ def run(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> 
 
 
 def _model_fails(monkeypatch: pytest.MonkeyPatch) -> None:
-    def fail(_prompt: str) -> Judgement:
+    def fail(_prompt: str, _model: str, _seconds: float) -> ModelReply:
         raise StandInError("the model call timed out")
 
     monkeypatch.setattr(stand_in_command, "ask_model", fail)

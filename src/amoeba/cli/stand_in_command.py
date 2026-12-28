@@ -64,13 +64,13 @@ from amoeba.operations.stand_in import (
     VerdictError,
     build_prompt,
     hands_off,
-    read_verdict,
     reason_for,
     standing_lines,
     standing_quote,
 )
+from amoeba.operations.stand_in_reply import ModelReply, failure_words, read_reply
 from amoeba.operations.status_models import HereEntry, StatusResult
-from amoeba.operations.turn_decisions import turn_decisions
+from amoeba.operations.turn_decisions import TurnStanding, turn_decisions
 from amoeba.store.vocabulary import Door, StandingReach
 from amoeba.wire.times import TICK_TIMES
 from amoeba.wiring import OPERATIONAL_ERRORS, invoke
@@ -199,8 +199,8 @@ def gather_standing(cwd: Path) -> tuple[StandingAnswer, ...] | str:
     return f"(the standing answers could not be read: {problems})"
 
 
-def ask_model(prompt: str) -> Judgement:
-    """One tool-less model call in an empty directory; its verdict.
+def ask_model(prompt: str, model: str, seconds: float) -> ModelReply:
+    """One tool-less call to ``model`` in an empty directory, for at most ``seconds``.
 
     Raises:
         StandInError: The call failed, timed out, or gave no readable verdict.
@@ -210,13 +210,13 @@ def ask_model(prompt: str) -> Judgement:
         "claude",
         "-p",
         "--model",
-        JUDGE_MODEL,
+        model,
         "--tools",
         "",
         "--strict-mcp-config",
         "--no-session-persistence",
         "--output-format",
-        "text",
+        "json",
     ]
     with tempfile.TemporaryDirectory() as empty:
         try:
@@ -227,17 +227,16 @@ def ask_model(prompt: str) -> Judgement:
                 text=True,
                 cwd=empty,
                 env=environment,
-                timeout=JUDGE_TIMEOUT_SECONDS,
+                timeout=seconds,
                 check=False,
             )
         except (OSError, subprocess.TimeoutExpired) as error:
             raise StandInError(f"the model call failed: {error}") from error
     if completed.returncode != 0:
-        raise StandInError(
-            f"the model call exited {completed.returncode}: {completed.stderr[-500:]}"
-        )
+        why = failure_words(completed.stdout, completed.stderr)
+        raise StandInError(f"the model call exited {completed.returncode}: {why}")
     try:
-        return read_verdict(completed.stdout)
+        return read_reply(completed.stdout)
     except VerdictError as error:
         raise StandInError(str(error)) from error
 
@@ -247,7 +246,8 @@ def judge(hook_input: dict[str, Any]) -> Judgement | None:
     path = transcript_path(hook_input)
     newest_first = [] if path is None else transcript_newest_first(path)
     earlier = turn_decisions(newest_first)
-    if not earlier.may_decide(continuing=bool(hook_input.get("stop_hook_active"))):
+    continuing = bool(hook_input.get("stop_hook_active"))
+    if earlier.standing(continuing=continuing) is not TurnStanding.JUDGE:
         return None  # declined, at the limit, or not countable: the user sees it
     message = closing_message(hook_input)
     if not hands_off(message):
@@ -271,7 +271,7 @@ def judge(hook_input: dict[str, Any]) -> Judgement | None:
         dialogs=said.dialogs,
         decided=earlier.texts,
     )
-    judgement = ask_model(prompt)
+    judgement = ask_model(prompt, JUDGE_MODEL, JUDGE_TIMEOUT_SECONDS).judgement
     for answer in answers:
         if answer.number == judgement.standing:
             # Quoted by the code, word for word, so the agent can check it (not the
@@ -336,6 +336,6 @@ def run_stand_in(
         return _failed(failure)
     if judgement is None or judgement.verdict is not Verdict.SETTLED:
         return EXIT_OK
-    decision = {"decision": "block", "reason": reason_for(judgement.decision)}
+    decision = {"decision": "block", "reason": reason_for(judgement.decision, None)}
     sys.stdout.write(json.dumps(decision))
     return EXIT_OK

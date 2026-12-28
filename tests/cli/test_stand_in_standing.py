@@ -25,6 +25,7 @@ from amoeba.config.starter import starter_text
 from amoeba.operations.list_registry import StandingRow, StandingView
 from amoeba.operations.list_view import DefaultListView
 from amoeba.operations.stand_in import Judgement, StandingAnswer, Verdict
+from amoeba.operations.stand_in_reply import ModelReply
 from amoeba.operations.status_models import HereEntry, HereKind, StatusOutcome
 from amoeba.store.machines import hash_token, machine_for_token
 from amoeba.store.standing import give_standing, withdraw_standing
@@ -200,9 +201,9 @@ def test_a_decision_resting_on_a_standing_answer_quotes_it_in_full(
     _give_locally(ruling)
     prompts: list[str] = []
 
-    def fake_model(prompt: str) -> Judgement:
+    def fake_model(prompt: str, _model: str, _seconds: float) -> ModelReply:
         prompts.append(prompt)
-        return Judgement(Verdict.SETTLED, "Fix F001 and commit.", standing=1)
+        return _reply(Judgement(Verdict.SETTLED, "Fix F001 and commit.", standing=1))
 
     monkeypatch.setattr(stand_in_command, "ask_model", fake_model)
 
@@ -221,8 +222,8 @@ def test_a_standing_number_that_matches_no_answer_adds_no_quote(
 ) -> None:
     _give_locally("Prefer small files.")
 
-    def fake_model(_prompt: str) -> Judgement:
-        return Judgement(Verdict.SETTLED, "Run it.", standing=99)
+    def fake_model(_prompt: str, _model: str, _seconds: float) -> ModelReply:
+        return _reply(Judgement(Verdict.SETTLED, "Run it.", standing=99))
 
     monkeypatch.setattr(stand_in_command, "ask_model", fake_model)
 
@@ -230,6 +231,10 @@ def test_a_standing_number_that_matches_no_answer_adds_no_quote(
 
     assert judgement is not None
     assert judgement.decision == "Run it."
+
+
+def _reply(judgement: Judgement) -> ModelReply:
+    return ModelReply(judgement, None, None)
 
 
 def _hook_input(tmp_path: Path) -> dict[str, Any]:
@@ -257,9 +262,9 @@ def test_with_the_hub_stopped_the_line_says_so_quickly_and_the_hook_goes_on(
     hub.stop()
     prompts: list[str] = []
 
-    def fake_model(prompt: str) -> Judgement:
+    def fake_model(prompt: str, _model: str, _seconds: float) -> ModelReply:
         prompts.append(prompt)
-        return Judgement(Verdict.FOR_PM, "Nothing standing could be read.")
+        return _reply(Judgement(Verdict.FOR_PM, "Nothing standing could be read."))
 
     monkeypatch.setattr(stand_in_command, "ask_model", fake_model)
 

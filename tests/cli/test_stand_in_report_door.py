@@ -12,6 +12,7 @@ from cf_fixtures import DEFAULT_WORKTREE, fake_cf_run
 from amoeba.cli import stand_in_command
 from amoeba.cli.report_turn_command import REPORT_ENV_VAR, run_report_turn
 from amoeba.operations.stand_in import Judgement, Verdict
+from amoeba.operations.stand_in_reply import ModelReply
 from cli.report_turn_support import (
     SpawnedReports,
     conversation_on,
@@ -86,9 +87,11 @@ def test_a_prompt_sent_while_the_model_is_asked_stays_working(
         list_session(hub)
         monkeypatch.setattr(stand_in_command, "gather_standing", no_standing)
 
-        def prompted_meanwhile(_prompt_text: str) -> Judgement:
+        def prompted_meanwhile(
+            _prompt_text: str, _model: str, _seconds: float
+        ) -> ModelReply:
             _send(monkeypatch, _prompt(monkeypatch, tmp_path, "UserPromptSubmit"))
-            return Judgement(Verdict.FOR_PM, "His.")
+            return ModelReply(Judgement(Verdict.FOR_PM, "His."), None, None)
 
         monkeypatch.setattr(stand_in_command, "ask_model", prompted_meanwhile)
         spawned = SpawnedReports()

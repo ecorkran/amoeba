@@ -30,6 +30,7 @@ from amoeba.cli.record_said_command import run_record_said
 from amoeba.operations.client_process import PS_TIMEOUT_SECONDS
 from amoeba.operations.said_models import SAID_LIST_LIMIT
 from amoeba.operations.stand_in import Judgement, Verdict
+from amoeba.operations.stand_in_reply import ModelReply
 from amoeba.wire.times import TICK_BOUND_SECONDS
 from cli.record_said_support import MARKER, SESSION, FakeClock, records, write_config
 from cli.report_turn_support import SpawnedReports
@@ -85,9 +86,10 @@ def _stop(
     printed, and the prompt the model was given."""
     prompts: list[str] = []
 
-    def model(prompt: str) -> Judgement:
+    def model(prompt: str, model: str, seconds: float) -> ModelReply:
         prompts.append(prompt)
-        return Judgement(Verdict.SETTLED, "Go on.", standing=standing, said=said)
+        judgement = Judgement(Verdict.SETTLED, "Go on.", standing=standing, said=said)
+        return ModelReply(judgement, None, None)
 
     monkeypatch.setattr(stand_in_command, "ask_model", model)
     hook_input = {

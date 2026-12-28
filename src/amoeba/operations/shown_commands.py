@@ -18,6 +18,8 @@ from amoeba.upstream.squadron.run_outcome import SQ_EXECUTABLE
 
 ANSWER_PLACEHOLDER: Final = '"<your answer>"'
 REASON_PLACEHOLDER: Final = '"<why it is closed>"'
+#: The word before a case's number in an activity record's id.
+CASE_RECORD: Final = "case"
 JSON_FLAG: Final = "-j"
 ALL_FLAG: Final = "--all"
 
@@ -32,6 +34,11 @@ SQ_RUNS_PRUNE_WORDS: Final = ("runs", "prune")
 def amoeba_command(name: OperationName, *words: str) -> str:
     """``amoeba <operation> <words>``: the words are quoted by the caller."""
     return " ".join((PROGRAM_NAME, name.cli_name, *words))
+
+
+def case_command(case_id: int) -> str:
+    """``amoeba activity case:<number>``: the case in full (320)."""
+    return amoeba_command(OperationName.ACTIVITY, f"{CASE_RECORD}:{case_id}")
 
 
 def answer_command(key: QuestionKey) -> str:
