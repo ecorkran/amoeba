@@ -14,10 +14,13 @@ from user_configs import example_config_text
 from amoeba.config.user_config import (
     MACHINE_REPORT_SECONDS_MAX,
     MACHINE_REPORT_SECONDS_MIN,
+    MAX_CASE_DAYS,
+    MAX_JUDGE_TURN_SECONDS,
     MAX_REQUEST_OPEN_TTL_HOURS,
     MAX_SAID_KEEP_DAYS,
     MAX_SESSION_SILENT_SECONDS,
     MAX_VIEW_SIGN_IN_HOURS,
+    MIN_JUDGE_TURN_SECONDS,
     MIN_SESSION_SILENT_SECONDS,
     ConfigError,
     load_user_config,
@@ -43,6 +46,11 @@ TOP_LEVEL_KEYS = [
     "machine_report_seconds",
     "wake_timeout_seconds",
     "max_wakes_per_day",
+    "judge_model",
+    "judge_turn_seconds",
+    "stand_in_decides",
+    "case_open_days",
+    "case_keep_days",
     "default_rules_paths",
     "default_consumed",
     "authorize_items",
@@ -350,6 +358,65 @@ def test_a_bad_wake_value_names_its_key(
 
     with pytest.raises(ConfigError, match=key):
         load_user_config(_write(tmp_path, document))
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("judge_model", ""),
+        ("judge_model", "  "),
+        ("judge_model", None),
+        ("judge_turn_seconds", MIN_JUDGE_TURN_SECONDS - 1),
+        ("judge_turn_seconds", MAX_JUDGE_TURN_SECONDS + 1),
+        ("judge_turn_seconds", 30.5),
+        ("stand_in_decides", "no"),
+        ("stand_in_decides", 0),
+        ("case_open_days", 0),
+        ("case_open_days", MAX_CASE_DAYS + 1),
+        ("case_keep_days", 0),
+        ("case_keep_days", MAX_CASE_DAYS + 1),
+    ],
+)
+def test_a_bad_value_of_the_judge_names_its_key(
+    tmp_path: Path, key: str, value: object
+) -> None:
+    document = _example()
+    document[key] = value
+
+    with pytest.raises(ConfigError, match=key):
+        load_user_config(_write(tmp_path, document))
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        {"judge_turn_seconds": MIN_JUDGE_TURN_SECONDS, "stand_in_decides": False},
+        {"judge_turn_seconds": MAX_JUDGE_TURN_SECONDS, "judge_model": "any-model"},
+        {"case_open_days": 1, "case_keep_days": 2},
+        {"case_open_days": MAX_CASE_DAYS - 1, "case_keep_days": MAX_CASE_DAYS},
+    ],
+)
+def test_the_judges_bounds_are_accepted(
+    tmp_path: Path, values: dict[str, object]
+) -> None:
+    config = load_user_config(_write(tmp_path, _example() | values))
+
+    assert {key: getattr(config, key) for key in values} == values
+
+
+@pytest.mark.parametrize("keep", [6, 7])
+def test_a_case_must_be_kept_longer_than_it_waits(tmp_path: Path, keep: int) -> None:
+    document = _example() | {"case_open_days": 7, "case_keep_days": keep}
+
+    with pytest.raises(ConfigError, match=r"case_keep_days .*case_open_days"):
+        load_user_config(_write(tmp_path, document))
+
+
+def test_the_judges_bounds_are_stated_in_the_contract() -> None:
+    contract = CONTRACT.read_text(encoding="utf-8")
+
+    assert f"{MIN_JUDGE_TURN_SECONDS} to {MAX_JUDGE_TURN_SECONDS} |" in contract
+    assert f"1 to {MAX_CASE_DAYS} (ten years), above `case_open_days`" in contract
 
 
 def test_the_example_loads_with_both_wake_keys(tmp_path: Path) -> None:

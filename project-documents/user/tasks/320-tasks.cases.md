@@ -168,12 +168,12 @@ Code facts, checked on 20261227. Source paths are under `src/amoeba/`.
 
 ## 5. The config keys (D8; effort 2)
 
-- [ ] **5.1 `config/user_config.py` and `starter_config.yaml`**: the five keys, their bounds as named constants, and the check that `case_keep_days` is above `case_open_days`, whose message names both. The comment on `judge_model` says it is Claude Code's name and no Squadron alias
-- [ ] **5.2 Tests and the contract**
-  - [ ] `tests/config/test_user_config.py`: each bound, a blank model, and the two keys compared (Test Case)
-  - [ ] `docs/config-contract.md`: the key table and the example. `tests/user_configs.py` and every config a test writes out
-  - [ ] `amoeba init`, `amoeba hub init` and `scripts/update_live.py` add the five keys to a config without them and change no other line
-  - [ ] Success: checks pass
+- [x] **5.1 `config/user_config.py` and `starter_config.yaml`**: the five keys, their bounds as named constants, and the check that `case_keep_days` is above `case_open_days`, whose message names both. The comment on `judge_model` says it is Claude Code's name and no Squadron alias
+- [x] **5.2 Tests and the contract**
+  - [x] `tests/config/test_user_config.py`: each bound, a blank model, and the two keys compared (Test Case)
+  - [x] `docs/config-contract.md`: the key table and the example. `tests/user_configs.py` and every config a test writes out
+  - [x] `amoeba init`, `amoeba hub init` and `scripts/update_live.py` add the five keys to a config without them and change no other line
+  - [x] Success: checks pass
 
 **Commit**: `feat: add the config keys of the judge and its cases`
 

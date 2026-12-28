@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from user_configs import example_config_text
+from user_configs import CASE_KEYS, example_config_text
 
 from amoeba.cli.main import EXIT_ERROR, EXIT_OK, main
 from amoeba.config.home import client_file_path, config_path, store_path
@@ -112,7 +112,9 @@ def test_init_adds_view_sign_in_hours_and_changes_nothing_else(
     assert "view_sign_in_hours" in out
 
 
-@pytest.mark.parametrize("key", ["session_silent_seconds", "machine_report_seconds"])
+@pytest.mark.parametrize(
+    "key", ["session_silent_seconds", "machine_report_seconds", *CASE_KEYS]
+)
 def test_init_adds_a_newer_key_and_changes_nothing_else(
     capsys: pytest.CaptureFixture[str], key: str
 ) -> None:
@@ -127,6 +129,27 @@ def test_init_adds_a_newer_key_and_changes_nothing_else(
     added = yaml.safe_load(after[len(before) :])
     assert added == {key: starter_values()[key]}
     assert key in out
+
+
+def test_init_adds_the_five_keys_of_the_judge_together(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    before = _hand_edited_without(CASE_KEYS[0])
+    for key in CASE_KEYS[1:]:
+        before = "\n".join(
+            line for line in before.splitlines() if not line.startswith(f"{key}:")
+        )
+    _place(before)
+
+    code, _, _ = _run(capsys)
+
+    assert code == EXIT_OK
+    after = config_path().read_text(encoding="utf-8")
+    assert after.startswith(before)
+    starter = starter_values()
+    assert yaml.safe_load(after[len(before) :]) == {
+        key: starter[key] for key in CASE_KEYS
+    }
 
 
 def test_init_reports_a_config_it_cannot_fix_and_leaves_it_alone(

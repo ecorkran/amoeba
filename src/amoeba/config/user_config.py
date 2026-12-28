@@ -56,6 +56,14 @@ MAX_SESSION_SILENT_SECONDS: Final = 60 * 60 * 24 * 7
 #: which ``tests/operations/test_report_bound.py`` works out.
 MACHINE_REPORT_SECONDS_MIN: Final = 180
 MACHINE_REPORT_SECONDS_MAX: Final = 60 * 60 * 24
+#: How long a judgement may hold an agent's turn open, in seconds (slice 320, D8).
+#: ``tests/cli/test_stand_in_case.py`` holds that the longest leaves room, in the time
+#: Claude Code gives the hook, for the two calls to the hub around it.
+MIN_JUDGE_TURN_SECONDS: Final = 10
+MAX_JUDGE_TURN_SECONDS: Final = 90
+#: The longest a case waits for the user, and the longest one is kept: ten years, in
+#: days (slice 320, D8). Bounded as ``MAX_SAID_KEEP_DAYS`` is.
+MAX_CASE_DAYS: Final = 3650
 
 #: A stripped, non-empty string.
 NonBlank = Annotated[StrictStr, StringConstraints(strip_whitespace=True, min_length=1)]
@@ -145,6 +153,20 @@ class UserConfig(BaseModel):
     #: Most wakes started for one member in any rolling 24 hours, failed starts
     #: included (slice 244, D7, D8).
     max_wakes_per_day: Annotated[StrictInt, Field(ge=1)]
+    #: The model that judges what an agent hands to the user at the end of its turn, as
+    #: Claude Code's ``--model`` takes it: no Squadron alias (slice 320, D8). Read on
+    #: the hub for a joined machine, as the four below are.
+    judge_model: NonBlank
+    #: Longest a judgement holds a turn open, in seconds.
+    judge_turn_seconds: Annotated[
+        StrictInt, Field(ge=MIN_JUDGE_TURN_SECONDS, le=MAX_JUDGE_TURN_SECONDS)
+    ]
+    #: Whether anything is judged. When false each hand-off is recorded for the user.
+    stand_in_decides: StrictBool
+    #: Days a case waits for the user before it closes; fixed into each case.
+    case_open_days: Annotated[StrictInt, Field(ge=1, le=MAX_CASE_DAYS)]
+    #: Days a case is kept, from when it opened; fixed into each case.
+    case_keep_days: Annotated[StrictInt, Field(ge=1, le=MAX_CASE_DAYS)]
     #: Rules files a member that names none reads, each skipped when absent
     #: (slice 229, D7, D8). Not empty: a default of no rules is ``--no-rules``.
     default_rules_paths: Annotated[tuple[RulesPath, ...], Field(min_length=1)]
@@ -190,6 +212,13 @@ class UserConfig(BaseModel):
                 "session_stale_seconds must be at least session_heartbeat_seconds "
                 "plus 2 times notify_poll_seconds"
             )
+        return self
+
+    @model_validator(mode="after")
+    def _a_case_outlives_its_wait(self) -> UserConfig:
+        """A case is kept longer than it may wait, so none is deleted as it closes."""
+        if self.case_keep_days <= self.case_open_days:
+            raise ValueError("case_keep_days must be above case_open_days")
         return self
 
 

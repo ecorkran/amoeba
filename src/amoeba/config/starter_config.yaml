@@ -21,6 +21,12 @@ session_silent_seconds: 3600
 machine_report_seconds: 180
 wake_timeout_seconds: 1800
 max_wakes_per_day: 6
+# judge_model is the name Claude Code's --model takes, not a Squadron alias.
+judge_model: sonnet
+judge_turn_seconds: 90
+stand_in_decides: true
+case_open_days: 7
+case_keep_days: 180
 default_rules_paths: [CLAUDE.md, AGENTS.md]
 default_consumed: from_source
 authorize_items:
