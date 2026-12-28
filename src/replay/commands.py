@@ -6,8 +6,10 @@ from __future__ import annotations
 import argparse
 import sys
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from typing import Final
 
+from replay.build import build
 from replay.errors import ReplayError
 from replay.files import SetFiles, clear_all, clear_labels, clear_run, open_set
 
@@ -23,6 +25,11 @@ def build_parser() -> argparse.ArgumentParser:
         description="Replay past hand-offs through the stand-in's judge.",
     )
     commands = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
+
+    building = commands.add_parser(
+        "build", help="add new hand-offs, and look again at those with no reply"
+    )
+    building.set_defaults(act=_build)
 
     clear = commands.add_parser(
         "clear", help="delete the set, or only its labels, or one run"
@@ -53,6 +60,12 @@ def main(arguments: Sequence[str]) -> int:
     except KeyboardInterrupt:
         sys.stderr.write("replay: interrupted\n")
     return EXIT_STOPPED
+
+
+def _build(files: SetFiles, _given: argparse.Namespace) -> int:
+    for line in build(files, datetime.now(UTC)).lines():
+        print(line)
+    return EXIT_DONE
 
 
 def _clear(files: SetFiles, given: argparse.Namespace) -> int:

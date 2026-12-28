@@ -189,20 +189,20 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
 
 **Commit**: `feat: gather what was known at a hand-off`
 
-- [ ] **4.10 `build.py` and the command `build`** (Data Flow 1, State Management, D10)
-  - [ ] Order: the installed program is read; new entries are written; waiting ones are looked at again; entries past 365 days go with their labels; then used day files are deleted, and the directory when it is empty
-  - [ ] An entry whose transcript is there and has no reply waits. When the transcript is gone it is left out, `no_transcript`, and keeps its `JudgeInput`
-  - [ ] A hand-off for which git failed is not written, is counted, and its day file stays
-  - [ ] It prints counts: added, waiting, left out by reason, not added, unreadable lines by file, and the day files removed
-- [ ] **4.11 `tests/replay_home.py DIR`**: walkthrough step 3's home, made with the helpers of 4.4 to 4.9: `logs/stand-in/`, `.claude/projects/`, a repo and `bin/amoeba`. Run as a script like `tests/stand_in_turn.py`, and used by the tests below
-- [ ] **4.12 Tests of `build`**
-  - [ ] **The prompt.** The hook runs on a fixture session, with its model replaced and its records in the test's store, and `build` then makes the entry from a log line and the same transcript. The two prompts are equal once each `said` number is taken out of both. The session has a standing answer, a dialog answer, an earlier decision in the turn, a memory file and a rules file in the repo
-  - [ ] Built twice: nothing is added, also for a line with no transcript (Test Case). Killed between two entries: the next one makes the rest, and no day file went before its entries can be read (Test Case)
-  - [ ] Git fails or takes too long for one hand-off: it is not added, the count is printed, its day file stays, and the next `build` adds it (Test Case)
-  - [ ] Today's day file stays; one with an unreadable line stays and is named; a full one goes
-  - [ ] A waiting entry finds its reply in a later build, and one whose transcript goes is left out
-  - [ ] Walkthrough steps 2 and 3 as they are written
-  - [ ] Success: checks pass
+- [x] **4.10 `build.py` and the command `build`** (Data Flow 1, State Management, D10)
+  - [x] Order: the installed program is read; new entries are written; waiting ones are looked at again; entries past 365 days go with their labels; then used day files are deleted, and the directory when it is empty
+  - [x] An entry whose transcript is there and has no reply waits. When the transcript is gone it is left out, `no_transcript`, and keeps its `JudgeInput`
+  - [x] A hand-off for which git failed is not written, is counted, and its day file stays
+  - [x] It prints counts: added, waiting, left out by reason, not added, unreadable lines by file, and the day files removed
+- [x] **4.11 `tests/replay_home.py DIR`**: walkthrough step 3's home, made with the helpers of 4.4 to 4.9: `logs/stand-in/`, `.claude/projects/`, a repo and `bin/amoeba`. Run as a script like `tests/stand_in_turn.py`, and used by the tests below
+- [x] **4.12 Tests of `build`**
+  - [x] **The prompt.** The hook runs on a fixture session, with its model replaced and its records in the test's store, and `build` then makes the entry from a log line and the same transcript. The two prompts are equal once each `said` number is taken out of both. The session has a standing answer, a dialog answer, an earlier decision in the turn, a memory file and a rules file in the repo
+  - [x] Built twice: nothing is added, also for a line with no transcript (Test Case). Killed between two entries: the next one makes the rest, and no day file went before its entries can be read (Test Case)
+  - [x] Git fails or takes too long for one hand-off: it is not added, the count is printed, its day file stays, and the next `build` adds it (Test Case)
+  - [x] Today's day file stays; one with an unreadable line stays and is named; a full one goes
+  - [x] A waiting entry finds its reply in a later build, and one whose transcript goes is left out
+  - [x] Walkthrough steps 2 and 3 as they are written
+  - [x] Success: checks pass
 
 **Commit**: `feat: build the replay set from logs, cases and transcripts`
 
