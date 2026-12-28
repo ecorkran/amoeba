@@ -217,7 +217,9 @@ Slice numbers are execution order. The first slice takes the plan's index (320).
    - A config that still has the removed keys is upgraded by the usual path, and stored questions read as before.
    - No module imports from `answering`, and issue 56's tests are gone with it.
 
-   **Dependencies:** [323, 324], and a Squadron release in which `/sq:monitor` leaves these pauses to Amoeba. If that is not out when this slice is next, 329 to 331 go first, since none of them needs it.
+   - **Who owns a pause.** Squadron's `pipeline.on_pause_kinds` lists the kinds Amoeba takes, and this slice sets it when Amoeba is upgraded. `usage_limit` stays off the list. The pause command still starts on every pause, so `handle_pause` decides from `checkpoint.has_pause_command`, never from a list of its own: true, Amoeba acts and nothing else does; false, Amoeba does not act; `null`, an older run whose owner is not known.
+
+   **Dependencies:** [323, 324], and Squadron 0.26.10 or later (squadron#451), in which `/sq:monitor` leaves a pause to Amoeba wherever `has_pause_command` is true.
    **Interfaces:** Changes `handle_pause`, `needs_you`, the config contract and the door version. Closes issue 55's first half; its second is Squadron's.
    **Risk Level:** High. It replaces a path in daily use and deletes the old one.
    **Relative Effort:** 5
