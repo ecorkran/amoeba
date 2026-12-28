@@ -367,8 +367,9 @@ Code facts, checked on 20261227. Source paths are under `src/amoeba/`.
 
 **Commit**: `test: add the script that stands in for a session`
 
-- [ ] **12.2 `docs/hub-setup.md`**: what is stored about you gains cases and how long they are kept; under Update, a paragraph for this release: the hub first, then each machine at once, what an older machine does in between (D2), `amoeba init` for the new keys, the sessions restarted, and that going back loses the cases since
-- [ ] **12.3 `CHANGELOG.md`**, under Unreleased: cases, the two lists, the five keys, that the hook decides nothing without the hub, and that its day log stops
+- [x] **12.2 `docs/hub-setup.md`**: what is stored about you gains cases and how long they are kept; under Update, a paragraph for this release: the hub first, then each machine at once, what an older machine does in between (D2), `amoeba init` for the new keys, the sessions restarted, and that going back loses the cases since
+  - The "Activity" paragraph and "Go back a version" name cases too: the second lists the config keys an older hub refuses, and these five are among them.
+- [x] **12.3 `CHANGELOG.md`**, under Unreleased: cases, the two lists, the five keys, that the hook decides nothing without the hub, and that its day log stops
 
 **Commit**: `docs: describe cases for the hub's operator`
 
