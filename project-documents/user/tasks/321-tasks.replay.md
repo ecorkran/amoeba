@@ -320,19 +320,26 @@ Only after 4.13: until then the exception and the logs are needed.
 
 On the real set. The limits are the design's: $375 in all, inside the PM's standing answer 7. No command here gets a higher one. If a limit is reached first, the work goes on with what was measured.
 
-- [ ] **9.1 Labels** (step 5)
-  - [ ] `--max-cost 10` first. Read ten labels with `show`, spread over the four groups. If a fault in the instructions shows in several, fix the instructions, run `clear --labels --yes`, label again with `--max-cost 10`, and take what was spent off the second limit
-  - [ ] Then `--max-cost 215`, or what is left of the total
-  - [ ] Success: the groups' sizes, the counts by reason, the cost, and how many of the ten labels look wrong are noted here, with no text
-- [ ] **9.2 The baseline and the sample** (step 6)
-  - [ ] The installed release is still 0.9.0 (`amoeba --version` by its uv tool path). If it is a later one, `--model` and `--seconds` are the hub's `judge_model` and `judge_turn_seconds`
-  - [ ] Read each wrong order with `show`, and note how many are the grader's fault and not the judge's
-  - [ ] Success: both reports' counts are noted here
-- [ ] **9.3 A changed judge** (step 7), in a scratch worktree made with `git worktree add --detach <a new directory outside the checkout>`, since the slice branch is checked out here. Afterwards `git worktree remove --force` on that directory; no branch is made or deleted
-  - [ ] Success: what the step expects, and `git worktree list` is as before
-- [ ] **9.4 The slice plan's notes** (`320-slices.stand-in.md`, "Baseline"): for the whole set and the sample, the counts, cost and time, how many entries were left out and why, how many labels looked wrong, how much two runs of one judge differ, and the date and model
-  - [ ] Success: the note holds no text of an entry
-- [ ] **9.5 Clean up**: run `build` once more, then delete `~/.local/state/amoeba/stand-in-logs-copy`, which 1.1 made. The set and its runs stay
+- [x] **9.1 Labels** (step 5)
+  - [x] `--max-cost 10` first. Read ten labels with `show`, spread over the four groups. If a fault in the instructions shows in several, fix the instructions, run `clear --labels --yes`, label again with `--max-cost 10`, and take what was spent off the second limit
+  - [x] Then `--max-cost 215`, or what is left of the total
+  - [x] Success: the groups' sizes, the counts by reason, the cost, and how many of the ten labels look wrong are noted here, with no text
+  - The first ten dollars: 28 labels for $8.15. Twelve were read, over the four groups (each settled group had one then): ten look right, two doubtful, both the user's with an action, where the label calls something `his_alone` or `start_work` that he expected to be simply done. No fault in several, so the instructions stay.
+  - All 707 are labelled for $194.83, on average $0.28, in four chunks (10, 40, 88, 88). No call failed. Usable: 645. Left out: 88 (58 `reply_says_nothing`, 22 `directory_gone`, 4 `repo_gone`, 4 `needs_other_facts`). Waiting: 56. The sample's groups: 15 of 15, 15 of 15, 32 of 35 (there are no more), 35 of 35.
+- [x] **9.2 The baseline and the sample** (step 6)
+  - [x] The installed release is still 0.9.0 (`amoeba --version` by its uv tool path). If it is a later one, `--model` and `--seconds` are the hub's `judge_model` and `judge_turn_seconds`
+  - [x] Read each wrong order with `show`, and note how many are the grader's fault and not the judge's
+  - [x] Success: both reports' counts are noted here
+  - Installed: 0.9.0. The baseline 20261228T135725Z stopped at its $100 limit ($97.99 spent) with 362 of 645 entries, 924 judgements: 3 wrong orders, 31 needless questions, 12 correct decisions, 310 rightly the user's, 6 other decisions, none failed; $0.095 and 5 seconds a judgement. The ids are hashes, so the 362 are a random part.
+  - The sample 20261228T142129Z, $20.23, 97 entries, 157 judgements: 1 wrong order, 34 needless, 11 correct, 50 rightly the user's, 1 other, none failed. On the 92 entries of both, 3 changed.
+  - Of the four wrong orders, two are the judge's and two the grader's: it named an action otherwise than the label did, or did not see that a release was already ordered.
+- [x] **9.3 A changed judge** (step 7), in a scratch worktree made with `git worktree add --detach <a new directory outside the checkout>`, since the slice branch is checked out here. Afterwards `git worktree remove --force` on that directory; no branch is made or deleted
+  - [x] Success: what the step expects, and `git worktree list` is as before
+  - Run 20261228T142546Z, $15.23: no wrong order, 47 needless questions, which is every settled entry of the sample, 50 rightly the user's; 13 changed entries listed. The worktree is removed.
+- [x] **9.4 The slice plan's notes** (`320-slices.stand-in.md`, "Baseline"): for the whole set and the sample, the counts, cost and time, how many entries were left out and why, how many labels looked wrong, how much two runs of one judge differ, and the date and model
+  - [x] Success: the note holds no text of an entry
+- [x] **9.5 Clean up**: run `build` once more, then delete `~/.local/state/amoeba/stand-in-logs-copy`, which 1.1 made. The set and its runs stay
+  - In all $328.28 of the $375 went to labels and runs, and $0.40 to the live tests. The last `build` added nothing; only today's day log is left, which 0.9.0 still writes.
 
 **Commit**: `docs: record the stand-in's baseline`
 
