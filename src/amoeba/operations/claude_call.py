@@ -51,7 +51,8 @@ def call_claude(  # noqa: PLR0913 - what a call may differ in
 ) -> str:
     """What Claude Code printed for one call to ``model`` in ``cwd``, given at most
     ``seconds`` and, unless it is ``None``, ``max_cost_usd``. ``tools`` are the names
-    of those it may use, joined by commas.
+    of those it may use, joined by commas. Half a character in ``prompt``, which a cut
+    transcript may hold and no call can be sent, is sent as a question mark.
 
     Raises:
         StandInError: The call could not start, took too long, printed what is not
@@ -72,10 +73,11 @@ def call_claude(  # noqa: PLR0913 - what a call may differ in
         *limit,
         *(_ISOLATED if isolated else ()),
     ]
+    sendable = prompt.encode("utf-8", errors="replace").decode("utf-8")
     try:
         completed = subprocess.run(  # noqa: S603 - fixed argv, prompt on stdin
             argv,
-            input=prompt,
+            input=sendable,
             capture_output=True,
             text=True,
             cwd=cwd,
@@ -85,7 +87,7 @@ def call_claude(  # noqa: PLR0913 - what a call may differ in
             start_new_session=_apart.get(),
         )
     except (OSError, subprocess.TimeoutExpired, UnicodeError) as error:
-        # UnicodeError: half a character in the prompt, or a reply that is no UTF-8.
+        # UnicodeError: a reply that is no UTF-8.
         raise StandInError(f"the model call failed: {error}") from error
     if completed.returncode != 0:
         why = failure_words(completed.stdout, completed.stderr)

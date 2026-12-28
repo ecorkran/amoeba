@@ -18,6 +18,7 @@ from process_containment import contained_popen
 
 from amoeba.operations import stand_in, stand_in_judge
 from amoeba.operations.stand_in import Verdict
+from amoeba.wire.atomic_file import TEMPORARY_SUFFIX
 from replay.commands import EXIT_DONE, EXIT_STOPPED, main
 from replay.files import open_set
 from replay.kept import (
@@ -232,6 +233,34 @@ def test_calls_under_way_at_a_ctrl_c_are_kept(claude: ClaudeStub) -> None:
 
     results = _results(_only_run())
     assert [result.failure for result in results.values()] == [None, None]
+
+
+def test_half_a_character_does_not_fail_a_judgement(claude: ClaudeStub) -> None:
+    with open_set() as files:
+        known = judge_input(message="Shall I push? \ud83d")
+        write_entry(files, entry("e1", known=known))
+        write_label(files, "e1", label())
+
+    assert main(["run", "--all", *MODEL]) == EXIT_DONE
+
+    [result] = _results(_only_run()).values()
+    assert (result.failure, result.verdict) == (None, Verdict.SETTLED)
+    assert "Shall I push? ?" in claude.calls[0].prompt
+
+
+@pytest.mark.usefixtures("claude")
+def test_a_run_killed_while_it_was_created_breaks_no_later_report(
+    capsys: Printed,
+) -> None:
+    _add("e1", label())
+    killed = the_set().runs / "99991231T235959Z"  # newer than any baseline
+    killed.mkdir(parents=True)
+    (killed / f"run.json{TEMPORARY_SUFFIX}").write_text("{")
+
+    assert main(["run", "--all", *MODEL]) == EXIT_DONE
+
+    assert "entries: 1, judged 1 times" in capsys.readouterr().out
+    assert _only_run() != killed.name
 
 
 @pytest.mark.parametrize("changed", ["instructions", "build_prompt", "guarded"])

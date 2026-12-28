@@ -36,11 +36,9 @@ def ask_strong_model[M: BaseModel](
     Raises:
         CallFailed: The call failed, or its reply is no such answer.
     """
-    # An entry's text may hold half a character, which cannot be sent.
-    sendable = prompt.encode("utf-8", errors="replace").decode("utf-8")
     try:
         output = call_claude(
-            sendable,
+            prompt,
             LABEL_MODEL,
             seconds,
             cwd=cwd,
