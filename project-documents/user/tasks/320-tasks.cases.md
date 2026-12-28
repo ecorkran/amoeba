@@ -358,11 +358,12 @@ Code facts, checked on 20261227. Source paths are under `src/amoeba/`.
 
 ## 12. The walkthrough and the documents (effort 3)
 
-- [ ] **12.1 `tests/stand_in_turn.py`**: the two forms the design describes, with its files in `.stand-in-turn/` of the working directory
-  - [ ] The fixture `claude` gives its reply in the envelope saved in 7.4 and writes a line for each time it was run, so that "not run" can be seen
-  - [ ] `say` runs the child form of `record-said` to its end. `--kill-after` starts the hook in a process group of its own and kills the group
-  - [ ] Test (`tests/test_stand_in_turn.py`): a settled turn, then a declined one, in a throwaway home; a hung reply that is killed leaves no process
-  - [ ] Success: checks pass
+- [x] **12.1 `tests/stand_in_turn.py`**: the two forms the design describes, with its files in `.stand-in-turn/` of the working directory
+  - [x] The fixture `claude` gives its reply in the envelope saved in 7.4 and writes a line for each time it was run, so that "not run" can be seen
+  - [x] `say` runs the child form of `record-said` to its end. `--kill-after` starts the hook in a process group of its own and kills the group
+  - [x] Test (`tests/test_stand_in_turn.py`): a settled turn, then a declined one, in a throwaway home; a hung reply that is killed leaves no process
+  - [x] Success: checks pass
+  - `transcript_entries.py` gains `hook_feedback(reason)`, which `stand_in_feedback` now uses: the script adds the reason the hook printed, word for word. The script refuses to run without `AMOEBA_HOME`, and with no `--reply` a judge that is asked anyway fails. The suite without `tests/load` passed.
 
 **Commit**: `test: add the script that stands in for a session`
 
