@@ -28,7 +28,7 @@ from replay.settings import MATCH_SECONDS, REPLIES_KEPT
 #: Where the hook wrote its decisions until the release with cases.
 OLD_LOG_DIR_NAME: Final = "stand-in"
 #: Before every entry: all of the user's are asked for.
-_EVER: Final = datetime(2000, 1, 1, tzinfo=UTC)
+EVER: Final = datetime(2000, 1, 1, tzinfo=UTC)
 _ID_CHARS: Final = 16
 
 
@@ -184,7 +184,7 @@ def find_hand_off(
         return LeftOut.NO_CLOSING_MESSAGE if looked else LeftOut.NO_TRANSCRIPT
     transcript, message = nearest
     lines = transcript.newest_first
-    after = fresh_user_entries(lines[: message.index + 1], _EVER)
+    after = fresh_user_entries(lines[: message.index + 1], EVER)
     return FoundHandOff(
         message=message.words,
         before=lines[message.index + 1 :],

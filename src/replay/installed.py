@@ -26,6 +26,7 @@ from amoeba.config.home import (
 )
 from amoeba.store.case_values import CaseEntryPoint, CaseReason
 from amoeba.store.machines import LOCAL_MACHINE_NAME
+from amoeba.store.vocabulary import StandingReach
 from replay.errors import ReplayError
 from replay.records import HandOffRecord, Source
 from replay.settings import INSTALLED_SECONDS
@@ -53,7 +54,7 @@ class StandingGiven(_Read):
     """One standing answer, withdrawn or not."""
 
     standing_id: int
-    reach: str
+    reach: StandingReach
     program: str | None
     #: The id of the member it reaches.
     member: str | None

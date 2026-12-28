@@ -175,17 +175,17 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
 
 **Commit**: `feat: open a repo as it stood at a past time`
 
-- [ ] **4.8 `known_then.py`: what was known**
-  - [ ] The reader for `rules_text` and `memory_text`: the tracked file at the commit, else the disk by its modification time, else the newest `instructions` entry before the hand-off that holds the path, else left out and named
-  - [ ] The reader of `instructions` entries, by the structure in the design's Interfaces Required. An entry that also has `changed`, `reason` or `removed` is read the same way
-  - [ ] The main branch's rules files, when they differ from those at the commit
-  - [ ] `standing_then(…)`: D3's filter by time, member and program, in id order, as the hub gives them
-  - [ ] `said_records(…)`, with its fields as D3 lists them
-- [ ] **4.9 Tests of 4.8**
-  - [ ] First take one real `instructions` line's structure (keys and types only) and build the fixture's helper in `tests/transcript_entries.py` from it, with invented text
-  - [ ] From Test Cases: a directory in no repo; a memory file changed since; the newest entry with only the memory index; a standing answer withdrawn later
-  - [ ] An untracked `CLAUDE.md` in a repo; the global `CLAUDE.md` in an entry with the type `Project`; reach by program, by member, and with no member; a worktree's member; more than `SAID_LIST_LIMIT` records: the judge's are the newest, the entry has all
-  - [ ] Success: checks pass
+- [x] **4.8 `known_then.py`: what was known**
+  - [x] The reader for `rules_text` and `memory_text`: the tracked file at the commit, else the disk by its modification time, else the newest `instructions` entry before the hand-off that holds the path, else left out and named
+  - [x] The reader of `instructions` entries, by the structure in the design's Interfaces Required. An entry that also has `changed`, `reason` or `removed` is read the same way
+  - [x] The main branch's rules files, when they differ from those at the commit
+  - [x] `standing_then(…)`: D3's filter by time, member and program, in id order, as the hub gives them
+  - [x] `said_records(…)`, with its fields as D3 lists them
+- [x] **4.9 Tests of 4.8**
+  - [x] First take one real `instructions` line's structure (keys and types only) and build the fixture's helper in `tests/transcript_entries.py` from it, with invented text
+  - [x] From Test Cases: a directory in no repo; a memory file changed since; the newest entry with only the memory index; a standing answer withdrawn later
+  - [x] An untracked `CLAUDE.md` in a repo; the global `CLAUDE.md` in an entry with the type `Project`; reach by program, by member, and with no member; a worktree's member; more than `SAID_LIST_LIMIT` records: the judge's are the newest, the entry has all
+  - [x] Success: checks pass
 
 **Commit**: `feat: gather what was known at a hand-off`
 
