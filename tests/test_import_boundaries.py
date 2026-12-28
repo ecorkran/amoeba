@@ -110,6 +110,10 @@ PAUSE_PATH = frozenset(
 )
 
 
+#: The development package beside ``amoeba``.
+REPLAY = ("replay",)
+
+
 def _imported_names(source: str) -> set[str]:
     """Every module path and every ``module.name`` an import statement mentions."""
     names: set[str] = set()
@@ -197,6 +201,21 @@ def test_package_takes_only_these_modules_of_another(
     for path in _modules(package):
         found = stray_imports(path.read_text(encoding="utf-8"), source_package, allowed)
         assert not found, f"{path.relative_to(SRC)} imports {found}"
+
+
+def test_nothing_that_ships_imports_the_replay() -> None:
+    """``src/replay`` is a development tool and not in the wheel (321, D1)."""
+    for path in sorted(SRC.rglob("*.py")):
+        found = forbidden_imports(path.read_text(encoding="utf-8"), REPLAY)
+        assert not found, f"{path.relative_to(SRC)} imports {found}"
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import replay", "from replay import files", "import replay.count as count"],
+)
+def test_the_replay_rule_catches_an_import(source: str) -> None:
+    assert forbidden_imports(source, REPLAY) == ["replay"]
 
 
 def test_only_the_pause_path_imports_answering() -> None:

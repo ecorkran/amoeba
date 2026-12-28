@@ -92,7 +92,7 @@ All checked on this Mac on 20261228:
 | Judging | `src/amoeba/operations/stand_in_judge.py`, `src/amoeba/operations/claude_call.py` | `judge_hand_off` and `ask_model`, and `call_claude`, the one place that starts `claude -p` (D7). In `operations`, so that the later entry points can use them. The hub runs no model, so both modules join `RUNS_EXTERNAL_TOOLS` in `tests/test_import_boundaries.py`, which no hub step may import |
 | Commands | `src/replay/__main__.py`, `commands.py` | The five commands |
 | Settings | `src/replay/settings.py` | The label model, the workers, the sample's size and every limit, once |
-| Files | `src/replay/files.py`, `records.py` | Where the set is, its models, the lock, and the refusal in D2 |
+| Files | `src/replay/files.py`, `records.py`, `kept.py`, `errors.py` | Where the set is, its models, reading and writing them, the lock, and the refusal in D2 |
 | Building | `src/replay/sources.py`, `installed.py`, `known_then.py`, `build.py` | Reads logs and cases, finds each hand-off in its transcript, calls the installed program, and finds the rules, memory and standing answers of that time |
 | Past repo | `src/replay/past_repo.py` | D4 |
 | Model calls | `src/replay/calls.py` | Several calls at a time within the cost cap, and the stop after five failures (D7) |

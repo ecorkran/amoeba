@@ -114,25 +114,26 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
 
 ## 3. The command and its files (D1, D2, State Management; effort 3)
 
-- [ ] **3.1 The package `src/replay/`**: `__init__.py`, `settings.py`, and `__main__.py` with `commands.py`, which parse the API Contracts' table and give its exit codes. Each command is added to the parser by the task that builds it
-  - [ ] Expected failures are one line on stderr and exit 1, through one exception type of the package. No traceback, and no private text in a message
-- [ ] **3.2 Tests of 3.1**: `tests/test_import_boundaries.py`, no file under `src/amoeba` imports `replay`, with a test that the rule catches one; `tests/test_wheel_contents.py`, no name in the wheel begins with `replay/`; in `tests/replay_tool/` (with `__init__.py`), no command and an unknown one: exit 2
-- [ ] **3.3 `files.py` and the command `clear`**
-  - [ ] The refusal of D2, before anything is created, for every command
-  - [ ] The directory with mode 0700 and files 0600, written with `write_through_rename`
-  - [ ] The lock, with `fcntl.flock` on the `lock` file; `work/` emptied when a command starts and when it ends
-  - [ ] `clear` in its three forms (State Management, API Contracts). None reads what it deletes. Without `--yes`: exit 2
-- [ ] **3.4 Tests of 3.3**
-  - [ ] The state home in a git checkout, or in a linked worktree where `.git` is a file: each command exits 1, names it and creates nothing (Test Case). The test takes the commands from the parser, so that those added later are covered
-  - [ ] A second command while one holds the lock: exit 1 (Test Case). The lock of a killed process is free, and its `work/` is emptied
-  - [ ] The modes of the directory and the files; nothing is left of a write that is killed before its rename
-  - [ ] `clear --labels --yes` keeps the entries and nothing else; `clear --run RUN --yes` deletes that run alone, and exits 1 for one that is not there
-- [ ] **3.5 `records.py`: the models** of an entry, a label, the sample, `run.json` and a line of `results.jsonl`, all Pydantic
-  - [ ] An entry holds: its id, the source line's or case's own fields, its state and reason, the `JudgeInput`, everything he said before the hand-off, his next three entries, the repo's refs and facts, the main branch's rules when they differ, and the files left out. What a left-out entry does not have is null. What labelling decides, its reasons included, is in the label and never in the entry, so that `clear --labels` undoes it
-  - [ ] The states (the design's table) and the reasons are enums. The reasons: `no_transcript`, `no_closing_message`, `repo_gone`, `directory_gone`, `label_failed`, `reply_says_nothing`, `needs_other_facts`
-  - [ ] Reading: an unreadable file raises an error that names it; an unreadable label counts as not there, and the caller is told
-- [ ] **3.6 Tests of 3.5**: each model written and read back; an entry, `sample.json` or `run.json` that cannot be read: exit 1 with its name, and `clear --yes` still works (Test Case)
-  - [ ] Success: checks pass
+- [x] **3.1 The package `src/replay/`**: `__init__.py`, `settings.py`, and `__main__.py` with `commands.py`, which parse the API Contracts' table and give its exit codes. Each command is added to the parser by the task that builds it
+  - [x] Expected failures are one line on stderr and exit 1, through one exception type of the package. No traceback, and no private text in a message
+- [x] **3.2 Tests of 3.1**: `tests/test_import_boundaries.py`, no file under `src/amoeba` imports `replay`, with a test that the rule catches one; `tests/test_wheel_contents.py`, no name in the wheel begins with `replay/`; in `tests/replay_tool/` (with `__init__.py`), no command and an unknown one: exit 2
+- [x] **3.3 `files.py` and the command `clear`**
+  - [x] The refusal of D2, before anything is created, for every command
+  - [x] The directory with mode 0700 and files 0600, written with `write_through_rename`
+  - [x] The lock, with `fcntl.flock` on the `lock` file; `work/` emptied when a command starts and when it ends
+  - [x] `clear` in its three forms (State Management, API Contracts). None reads what it deletes. Without `--yes`: exit 2
+- [x] **3.4 Tests of 3.3**
+  - [x] The state home in a git checkout, or in a linked worktree where `.git` is a file: each command exits 1, names it and creates nothing (Test Case). The test takes the commands from the parser, so that those added later are covered
+  - [x] A second command while one holds the lock: exit 1 (Test Case). The lock of a killed process is free, and its `work/` is emptied
+  - [x] The modes of the directory and the files; nothing is left of a write that is killed before its rename
+  - [x] `clear --labels --yes` keeps the entries and nothing else; `clear --run RUN --yes` deletes that run alone, and exits 1 for one that is not there
+- [x] **3.5 `records.py`: the models** of an entry, a label, the sample, `run.json` and a line of `results.jsonl`, all Pydantic
+  - [x] An entry holds: its id, the source line's or case's own fields, its state and reason, the `JudgeInput`, everything he said before the hand-off, his next three entries, the repo's refs and facts, the main branch's rules when they differ, and the files left out. What a left-out entry does not have is null. What labelling decides, its reasons included, is in the label and never in the entry, so that `clear --labels` undoes it
+  - [x] The states (the design's table) and the reasons are enums. The reasons: `no_transcript`, `no_closing_message`, `repo_gone`, `directory_gone`, `label_failed`, `reply_says_nothing`, `needs_other_facts`
+  - [x] Reading: an unreadable file raises an error that names it; an unreadable label counts as not there, and the caller is told
+  - Decided: reading and writing the files is `kept.py`, apart from the models, so that both stay small. An entry stores `waiting`, `to be labelled` or `left out`; `standing_of(entry, label)` gives the state with its label. The design's table of parts has the new file.
+- [x] **3.6 Tests of 3.5**: each model written and read back; an entry, `sample.json` or `run.json` that cannot be read: exit 1 with its name, and `clear --yes` still works (Test Case)
+  - [x] Success: checks pass
 
 **Commit**: `feat: add the replay command and its files`
 
