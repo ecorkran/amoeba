@@ -76,7 +76,8 @@ def entry(entry_id: str = "e1", **changed: Any) -> Entry:
         "record": HandOffRecord(
             source=Source.LOG,
             session="s1",
-            at=AT,
+            # Of today, as the commands delete an entry by its age.
+            at=datetime.now(UTC),
             cwd="/repo",
             message=known.message,
             fields={"verdict": "for_pm", "text": "The judge had said so."},

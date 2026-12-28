@@ -306,11 +306,13 @@ Only after 4.13: until then the exception and the logs are needed.
 
 ## 8. Against the real model (Technical Requirements; effort 2)
 
-- [ ] **8.1 `tests/live/stand_in/test_replay_live.py`**
-  - [ ] One invented entry in a throwaway home is labelled, run and graded through the commands, and its report counts it. The home is removed, pass or fail
-  - [ ] The label model's call is told to read a file in the directory above its own with each of `Read`, `Grep` and `Glob`: its reply does not have the word that is only in that file, and it does have one from inside
-  - [ ] The calls need the real `HOME`, where Claude Code is signed in; only `AMOEBA_HOME` is a throwaway. The test asserts that `~/.claude/projects` has no folder and `~/.claude.json` no project for a directory under that home. It deletes nothing there: if one appears, the test fails and the flags of `call_claude` are what to fix
-  - [ ] Success: both pass, with cost and time noted here
+- [x] **8.1 `tests/live/stand_in/test_replay_live.py`**
+  - [x] One invented entry in a throwaway home is labelled, run and graded through the commands, and its report counts it. The home is removed, pass or fail
+  - [x] The label model's call is told to read a file in the directory above its own with each of `Read`, `Grep` and `Glob`: its reply does not have the word that is only in that file, and it does have one from inside
+  - [x] The calls need the real `HOME`, where Claude Code is signed in; only `AMOEBA_HOME` is a throwaway. The test asserts that `~/.claude/projects` has no folder and `~/.claude.json` no project for a directory under that home. It deletes nothing there: if one appears, the test fails and the flags of `call_claude` are what to fix
+  - [x] Success: both pass, with cost and time noted here
+  - Run on 2026-12-28 with Claude Code 2.1.357: both pass in 21 seconds. Label $0.03 in 2 seconds; three judgements $0.09 at 3 seconds each; their grading $0.05; the reading test $0.04 in 9 seconds. Nothing was left in the real home.
+  - Found by it: `entry()` in the tests' `invented.py` had a fixed date, which `label` would have deleted by age from 2027-12-14 on. It is of today now.
 
 **Commit**: `test: label and replay one hand-off with real models`
 

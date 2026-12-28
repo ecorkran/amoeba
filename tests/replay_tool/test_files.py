@@ -172,12 +172,13 @@ def test_clear_deletes_the_set() -> None:
 def test_clear_labels_keeps_the_entries_and_nothing_else() -> None:
     with open_set() as files:
         _fill(files)
+        filled = read_entry(files, "e1")
 
     assert main(["clear", "--labels", "--yes"]) == 0
 
     kept = {path.name for path in files.root.iterdir()}
     assert kept == {"entries", "lock"}
-    assert read_entry(files, "e1") == entry("e1")
+    assert read_entry(files, "e1") == filled
 
 
 def test_clear_run_deletes_that_run_alone(capsys: pytest.CaptureFixture[str]) -> None:
