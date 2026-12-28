@@ -347,6 +347,7 @@ On the real set. The limits are the design's: $375 in all, inside the PM's stand
 
 - [x] **10.1 The walkthrough**: steps 1 to 3 run again as they are written; steps 4 to 7 have their results under 4.13 and section 9. The design's walkthrough is corrected where what is printed differs in form, and loses the word "draft"
   - Steps 1 to 3 ran as written: 312 tests passed; exit 1 and no directory; 8 added, then none.
+  - `test_an_interrupt_starts_no_new_call_and_keeps_what_there_is` fails when pytest is started with `&` from a script, because the shell then has it ignore SIGINT. In the foreground it passes.
 - [x] **10.2 Criteria**: each success criterion of the design names a test or a walkthrough step that passed, listed here
   - Each result counted: `test_count.py` and `test_report.py::test_a_report_counts_each_result`. Three runs: `test_run.py::test_an_entry_with_an_action_is_run_three_times` and `test_count.py::test_an_entry_that_is_run_three_times`. The past repo: `test_past_repo.py::test_what_came_later_is_not_in_the_past_repo`.
   - The hook's own prompt: `test_same_prompt.py`; a second build: `test_build.py::test_built_twice_adds_nothing` and step 3. Day files: `test_build.py::test_only_a_day_that_is_over_and_all_in_the_set_goes`. A checkout: `test_files.py::test_a_command_refuses_a_checkout_and_makes_nothing`, for every command, and step 2. The baseline: the slice plan's notes, steps 5 to 7.
@@ -359,5 +360,7 @@ On the real set. The limits are the design's: $375 in all, inside the PM's stand
   - Over 300 lines: `test_label.py` (316), `test_run.py` (309) and `test_known_then.py` (331), each the tests of one module with their shared helpers; `show`'s tests were moved out of the first into `test_show.py`.
   - Every sentence of the set's entries and labels was searched for in `git diff main`: only phrases that anyone would write were found, and no directory of an entry.
   - Format, lint, typecheck and the whole suite passed on the content of the closing commit.
+  - Close-out, 20261228: each item was compared with `git diff main...HEAD`, by the task-checker agent and by reading. Run again: format, lint and typecheck clean; `scripts/run_tests.py all` exit 0, seven groups; steps 1 to 3 of the walkthrough as written; `build` on the real set adds 0 and prints the states of 9.1; the reports of the three runs have the counts of 9.2 and 9.3; the hook's tests have no diff.
+  - Not run again, and rest on the results noted when they ran: the live tests (2.9, 8.1) and the comparison with the log copy (1.1, 4.13), since 9.5 deleted the copy.
 
 **Commit**: `docs: complete slice 321`
