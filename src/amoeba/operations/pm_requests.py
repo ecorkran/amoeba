@@ -222,7 +222,7 @@ def recent_pm_requests(newest_first: Iterable[str], limit: int) -> list[str]:
     return [message.words for message in recent_pm_messages(newest_first, limit)]
 
 
-def _agent_words(entry: dict[str, Any]) -> str | None:
+def agent_words(entry: dict[str, Any]) -> str | None:
     """The text the agent wrote in this entry; ``None`` when it holds none."""
     if entry.get("type") != ENTRY_ASSISTANT:
         return None
@@ -233,7 +233,7 @@ def _agent_words(entry: dict[str, Any]) -> str | None:
 
 def _newest_agent_words(entries: Iterable[dict[str, Any]]) -> str | None:
     """The text of the first entry in ``entries`` in which the agent wrote any."""
-    return next(filter(None, map(_agent_words, entries)), None)
+    return next(filter(None, map(agent_words, entries)), None)
 
 
 def last_agent_words(newest_first: Iterable[str]) -> str | None:
@@ -262,9 +262,10 @@ class UserEntry:
     #: The agent's text before a message, or the dialog's questions; ``None`` when
     #: the agent had said nothing.
     question: str | None
+    written_at: datetime
 
 
-def _written_at(entry: dict[str, Any]) -> datetime | None:
+def written_at(entry: dict[str, Any]) -> datetime | None:
     """When the entry was written; ``None`` when it says no readable time."""
     value = entry.get("timestamp")
     if not isinstance(value, str):
@@ -293,12 +294,12 @@ def fresh_user_entries(
     asking: list[int] = []
     searching = True
     for entry in session_entries(newest_first):
-        said = _agent_words(entry)
+        said = agent_words(entry)
         if said is not None:
             for index in asking:
                 found[index] = replace(found[index], question=said)
             asking.clear()
-        written = _written_at(entry)
+        written = written_at(entry)
         if written is not None and written < stop_before:
             searching = False
         if not searching:
@@ -317,8 +318,8 @@ def fresh_user_entries(
                 on_unreadable()
         elif words is not None:
             asking.append(len(found))
-            found.append(UserEntry(uuid, words, None))
+            found.append(UserEntry(uuid, words, None, written))
         elif answer is not None:
-            found.append(UserEntry(uuid, answer.words, answer.question))
+            found.append(UserEntry(uuid, answer.words, answer.question, written))
     found.reverse()
     return found

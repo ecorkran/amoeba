@@ -71,7 +71,9 @@ def test_a_slash_command_is_the_users() -> None:
 
 
 def test_the_first_message_has_no_question() -> None:
-    assert _fresh(pm_prompt("hello", "p1", NOW)) == [UserEntry("p1", "hello", None)]
+    assert _fresh(pm_prompt("hello", "p1", NOW)) == [
+        UserEntry("p1", "hello", None, NOW)
+    ]
 
 
 def test_two_messages_with_the_same_words_are_two_entries() -> None:
@@ -257,5 +259,5 @@ def test_only_the_end_of_a_long_transcript_is_read(
 
     found = fresh_user_entries(newest_lines(path, block_bytes=1024), SINCE)
 
-    assert found == [UserEntry("p1", "yes", "Shall I?")]
+    assert found == [UserEntry("p1", "yes", "Shall I?", NOW)]
     assert 0 < opened.bytes_read < size / 10

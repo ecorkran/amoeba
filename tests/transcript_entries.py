@@ -131,6 +131,12 @@ def agent(block: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def agent_said(text: str, uuid: str, timestamp: datetime) -> dict[str, Any]:
+    """Text the agent wrote, with its time, as a written entry has it."""
+    said = agent({"type": "text", "text": text})
+    return {**said, "uuid": uuid, "timestamp": stamp(timestamp)}
+
+
 TEXT = agent({"type": "text", "text": "Here is the answer."})
 TOOL_USE = agent({"type": "tool_use", "id": "t1", "name": "Bash", "input": {}})
 TOOL_RESULT: dict[str, Any] = {

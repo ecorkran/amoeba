@@ -139,23 +139,23 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
 
 ## 4. Building the set (D2, D3, D4, D10; effort 5)
 
-- [ ] **4.1 `operations/pm_requests.py`**: `UserEntry` gains `written_at`; the readers of an agent entry's words and of an entry's time become public, for the match of D3
-- [ ] **4.2 `installed.py`: the installed program**
-  - [ ] Its path from `uv tool dir --bin`, as `tool_command` in `scripts/update_live.py` finds it. 60 seconds for each call
-  - [ ] The standing answers, the members, and the cases: `activity --kind case -j`, repeated with `--before` and the `next` it gave until that is null, then `activity case:N -j` for each case that has no entry yet
-  - [ ] 0.9.0's refusal of the kind `case` means no cases, and is said once. Any other failure ends the command before anything is written
-  - [ ] This machine's name, from the client file of the installed homes (`layout_under` with `installed_state_home()` and `installed_config_home()`). With no such file it is `LOCAL_MACHINE_NAME`. One that is there and does not load stops the command, as `machine_name()` in `wiring_presence.py` does for the current home
-- [ ] **4.3 `sources.py`: the hand-offs**
-  - [ ] Each line of each day log, and each case that D3 uses, as one shape with the entry's id. A line that cannot be read is counted with its file. A line's keys are `at`, `cwd`, `session`, `verdict`, `text`, `request` and `message`, and in later lines `said`; 0.9.0 writes them in its own `cli/stand_in_command.py`, under `uv tool dir`
-  - [ ] The session's transcript, and the closing message in it by D3's rule. Texts are compared without the spaces around them, as the hook's readers strip them. A transcript is read once for all its hand-offs
-  - [ ] The lines before the closing message, and his next three entries after it
-- [ ] **4.4 Tests of 4.1 to 4.3**
-  - [ ] Fixture day logs with the keys and types of real lines, one from before `said` and one with it, and invented text
-  - [ ] A fixture `bin/amoeba` whose JSON has the keys of the real program's: copy each document's structure from the installed 0.9.0 (`list standing --all -j`, `list members -j`) and, for cases, from `CaseView` and the activity result of this checkout, with invented values
-  - [ ] From Test Cases: the same text twice in one session; a transcript line cut in the middle; no transcript; no message that matches; a message over 2,000 characters; more than 50 cases; the installed program failing in each way; a reply only in a dialog; a hand-off with no reply yet
-  - [ ] A case with `message_cut`, one of another machine, one with the reason `turn_limit`, one with `other_hook`, and one whose `entry_point` is not a turn's end: the last four are not used
-  - [ ] No client file: the machine is `local`. One that does not load: exit 1, and nothing is written
-  - [ ] Success: checks pass
+- [x] **4.1 `operations/pm_requests.py`**: `UserEntry` gains `written_at`; the readers of an agent entry's words and of an entry's time become public, for the match of D3
+- [x] **4.2 `installed.py`: the installed program**
+  - [x] Its path from `uv tool dir --bin`, as `tool_command` in `scripts/update_live.py` finds it. 60 seconds for each call
+  - [x] The standing answers, the members, and the cases: `activity --kind case -j`, repeated with `--before` and the `next` it gave until that is null, then `activity case:N -j` for each case that has no entry yet
+  - [x] 0.9.0's refusal of the kind `case` means no cases, and is said once. Any other failure ends the command before anything is written
+  - [x] This machine's name, from the client file of the installed homes (`layout_under` with `installed_state_home()` and `installed_config_home()`). With no such file it is `LOCAL_MACHINE_NAME`. One that is there and does not load stops the command, as `machine_name()` in `wiring_presence.py` does for the current home
+- [x] **4.3 `sources.py`: the hand-offs**
+  - [x] Each line of each day log, and each case that D3 uses, as one shape with the entry's id. A line that cannot be read is counted with its file. A line's keys are `at`, `cwd`, `session`, `verdict`, `text`, `request` and `message`, and in later lines `said`; 0.9.0 writes them in its own `cli/stand_in_command.py`, under `uv tool dir`
+  - [x] The session's transcript, and the closing message in it by D3's rule. Texts are compared without the spaces around them, as the hook's readers strip them. A transcript is read once for all its hand-offs
+  - [x] The lines before the closing message, and his next three entries after it
+- [x] **4.4 Tests of 4.1 to 4.3**
+  - [x] Fixture day logs with the keys and types of real lines, one from before `said` and one with it, and invented text
+  - [x] A fixture `bin/amoeba` whose JSON has the keys of the real program's: copy each document's structure from the installed 0.9.0 (`list standing --all -j`, `list members -j`) and, for cases, from `CaseView` and the activity result of this checkout, with invented values
+  - [x] From Test Cases: the same text twice in one session; a transcript line cut in the middle; no transcript; no message that matches; a message over 2,000 characters; more than 50 cases; the installed program failing in each way; a reply only in a dialog; a hand-off with no reply yet
+  - [x] A case with `message_cut`, one of another machine, one with the reason `turn_limit`, one with `other_hook`, and one whose `entry_point` is not a turn's end: the last four are not used
+  - [x] No client file: the machine is `local`. One that does not load: exit 1, and nothing is written
+  - [x] Success: checks pass
 
 **Commit**: `feat: find each hand-off in its transcript`
 
