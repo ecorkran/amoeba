@@ -209,7 +209,7 @@ The shared project rules say that the next phase is not asked for unless a pipel
 
 ### The entry points
 
-- **The end of a turn,** on Claude Code, and on Codex with the same contract. The judge runs when the closing message may hand something over, by today's pattern test, or when the PM has written since a decision was delivered in that session. The next step of a mandate needs no model. `amoeba init` installs both and says when Codex has not yet trusted its hook. The turn is held while the judge works, up to its limit. One turn can be sent back a limited number of times (five today); at the limit the question goes to the PM. An agent that ends its turn again without having done anything since the decision has declined it.
+- **The end of a turn,** on Claude Code, and on Codex with the same contract. The judge runs when the closing message may hand something over, by today's pattern test, or when the PM has written since a decision was delivered in that session. The next step of a mandate needs no model. `amoeba init` installs both and says when Codex has not yet trusted its hook. The turn is held while the judge works, up to its limit. One turn can be sent back a limited number of times (five today); at the limit the question goes to the PM. An agent that hands something over again without having done anything since the decision has declined it. One that only acknowledges the decision has accepted it.
 - **A paused run.** Every kind of pause becomes a case, and the decision reaches the run as the instructions it is resumed with. Amoeba edits nothing in the repo.
   - An agent's question is answered.
   - A `BLOCKED:` line is judged like any hand-off. When it is settled, the resumed agent is told the decision, and to remove the line and note the decision and its case number under the task. Squadron runs the stopped step again after such a pause, and pauses again if the line is still there.
@@ -246,7 +246,7 @@ The replay set is built from what is already recorded: his recorded words with t
 - The config keys only it reads (`passages_max_chars`, `authorize_items`) and the per-member allow and deny lists. `answer_model` and `check_model`, which hold Squadron model names, go with it; the judge has keys of its own from the start, so the two never need different values in one key. `answer_limit` stays as the most decisions one run may get.
 - The hook's day log, once cases hold the same.
 
-About forty modules outside that package import types from it: who answered, why an answer was declined, a model's alias, what a passage was. Those types describe stored records and config that stay. The first slice moves them to where the records and the config are defined, with no change in behavior, so that the later deletion touches only the pipeline.
+About forty modules outside that package import types from it: who answered, why an answer was declined, a model's alias, what a passage was. Those types describe stored records and config that stay. The first slice moves them to where the records and the config are defined, and moves the reader of committed rules files, which `list rules` also uses, to a package of its own. Neither changes behavior, and the later deletion then touches only the pipeline.
 
 ## Where 320 ends and 400 begins
 

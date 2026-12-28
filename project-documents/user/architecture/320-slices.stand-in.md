@@ -33,9 +33,9 @@ Slice numbers are execution order. The first slice takes the plan's index (320).
 ## Foundation Work
 
 1. [ ] **(320) Cases** — Every hand-off the turn-end hook judges is recorded on the hub, where the PM can see it.
-   - **The types move.** The types in `src/amoeba/answering` that describe stored records and config (who answered, why an answer was declined, a model's alias, what a passage was) move to where the records and the config are defined. No behavior changes.
+   - **The types move.** The types in `src/amoeba/answering` that describe stored records and config (who answered, why an answer was declined, a model's alias, what a passage was) move to where the records and the config are defined. So does the reader of committed rules files, which `list rules` also uses, to a package of its own. No behavior changes.
    - **The record.** A case holds what the architecture lists, on the hub's clock. The states and their ends: judging, settled, and for the PM. The hub's sweep turns a judgement that never came back into one for the PM, marked as not judged.
-   - **How a case for the PM closes here:** his next message in that session, or its age. A case whose decision the agent did not act on goes to the PM as declined.
+   - **How a case for the PM closes here:** his next message in that session, or its age. A case whose decision the agent did not act on, and asks about again, goes to the PM as declined.
    - **Where it shows.** The decisions list and the activity list, on the page and in the CLI, with what each decision rested on. The hook stops writing its day log.
    - **Settings.** The judge's model and its limit for a held turn come from config, with today's values as the starter values. One hub setting stops every decision and leaves cases being recorded for him. With no hub to read or record to, the hook decides nothing and says so in the session.
    - **Request.** One goes out when this slice starts: to `ai-project-guide`, for the rule that a mandate covers the next phase (325). The two to Squadron were sent on 20261227 and are not sent again: `/sq:monitor` leaving the other kinds of pause to Amoeba (328), and a run continuing the parts a real block does not touch.
@@ -50,7 +50,7 @@ Slice numbers are execution order. The first slice takes the plan's index (320).
    - Outside the package itself, nothing but the pause path imports from `answering`.
 
    **Dependencies:** None in this plan.
-   **Interfaces:** Provides the case record, its states and its settings, which every later slice uses. Changes `decisions`, `activity`, the config contract and the door version.
+   **Interfaces:** Provides the case record, its states and its settings, which every later slice uses. Changes `decisions`, `mark_read`, `activity`, the config contract and the door version.
    **Risk Level:** Medium. It moves types that about forty modules import, and adds a write to the end of every judged turn.
    **Relative Effort:** 4
 
