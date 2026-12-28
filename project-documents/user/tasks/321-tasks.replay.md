@@ -212,8 +212,9 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
 
 ## 5. The guarded list and the labels (D5, D6, D7, D9; effort 4)
 
-- [ ] **5.1 `operations/guarded_actions.py`**: `GuardedAction`, one line of description for each value by D5, what can authorize each (`words`, `rule` or nothing), and `is_authorized(action, by)`. Pure, and imported by nothing in `amoeba` yet
-- [ ] **5.2 Tests** (`tests/operations/test_guarded_actions.py`): every value has a description and a rule; each row of D5's table, `destroy` and `his_alone` authorized by nothing; `merge` and `release` say what D5 adds
+- [x] **5.1 `operations/guarded_actions.py`**: `GuardedAction`, one line of description for each value by D5, what can authorize each (`words`, `rule` or nothing), and `is_authorized(action, by)`. Pure, and imported by nothing in `amoeba` yet
+  - Decided: done and committed before section 3, because the models of 3.5 name its values. The words that authorize are a second enum, `Authority`, beside it.
+- [x] **5.2 Tests** (`tests/operations/test_guarded_actions.py`): every value has a description and a rule; each row of D5's table, `destroy` and `his_alone` authorized by nothing; `merge` and `release` say what D5 adds
 
 **Commit**: `feat: define the guarded actions`
 
