@@ -11,7 +11,7 @@ interfaces:
 - 327
 dateCreated: 20261228
 dateUpdated: 20261228
-status: not_started
+status: in_progress
 turns: 72
 promptTokens: 5419445
 cachedTokens: 5016452

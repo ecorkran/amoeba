@@ -162,6 +162,10 @@ class VerdictError(ValueError):
     """The model's reply held no verdict this module can read."""
 
 
+class StandInError(Exception):
+    """The judgement could not be made; the turn ends as it would have."""
+
+
 def reason_for(text: str, case_id: int) -> str:
     """The reason the hook gives the agent for a settled hand-off, which is recorded
     as the case ``case_id``."""

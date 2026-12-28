@@ -17,11 +17,11 @@ from amoeba.cli.report_turn_command import (
     session_named,
     start_report_child,
 )
-from amoeba.cli.stand_in_input import StandInError, closing_message
+from amoeba.cli.stand_in_input import closing_message
 from amoeba.cli.turn_events import turn_end
 from amoeba.operations.client_process import ClientProcessMissing
 from amoeba.operations.processes import Spawner
-from amoeba.operations.stand_in import Judgement
+from amoeba.operations.stand_in import Judgement, StandInError
 
 
 @dataclass(frozen=True)

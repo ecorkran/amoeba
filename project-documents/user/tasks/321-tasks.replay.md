@@ -11,7 +11,7 @@ projectState: Slice 320 (cases) is merged to main and not released. The installe
   exists.
 dateCreated: 20261228
 dateUpdated: 20261228
-status: not_started
+status: in_progress
 turns: 16
 promptTokens: 2288637
 cachedTokens: 2201344
@@ -69,20 +69,21 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
 
 ## 1. Keep the day logs (D10; effort 1)
 
-- [ ] **1.1 Copy the logs, before anything else**: the first line of walkthrough step 4, on the real state home
-  - [ ] Success: `diff -rq` of the two directories prints nothing. The number of files and lines is noted here, with the oldest day
+- [x] **1.1 Copy the logs, before anything else**: the first line of walkthrough step 4, on the real state home
+  - [x] Success: `diff -rq` of the two directories prints nothing. The number of files and lines is noted here, with the oldest day
   - It changes nothing in the repo, so it has no commit; the note goes in the next one. Running it again only adds.
+  - Done 20261228: 29 files, 789 lines, the oldest day 2026-11-29. `diff -rq` printed nothing.
 
 ## 2. One judging function for the hook and the replay (D3, D7, Migration Plan; effort 3)
 
-- [ ] **2.1 The error and the `said` helpers move**
-  - [ ] `StandInError` from `cli/stand_in_input.py` to `operations/stand_in.py`. The modules that name it import it from there; `cli/stand_in_command.py` still has the name, which three test files import
-  - [ ] `SessionSaid`, `SaidQuote`, `session_said` and `choose_quote` from `cli/stand_in_said.py` to the existing `operations/stand_in_said.py`; the old file is deleted
-- [ ] **2.2 `operations/stand_in_files.py`**: `rules_text(cwd, read)` and `memory_text(cwd, read)`, with what `gather_rules` and `gather_memory` do now
-  - [ ] `read` takes a path and returns the file's text, or `None` when it is not there. The order, headings and paths in the text do not change. An empty rules file is left out and an empty memory file keeps its heading, as now
-  - [ ] `gather_rules(cwd)` and `gather_memory(cwd)` in `cli/stand_in_rules.py` keep their signatures and pass a reader of the disk, which raises `StandInError` for a file that is not UTF-8
-- [ ] **2.3 Tests** (`tests/operations/test_stand_in_files.py`): the order from the directory up to the home, the global file first, `MEMORY.md` first; a file the reader does not have; a reader's text is used and not the disk's
-  - [ ] Success: checks pass, and no test of the hook changed
+- [x] **2.1 The error and the `said` helpers move**
+  - [x] `StandInError` from `cli/stand_in_input.py` to `operations/stand_in.py`. The modules that name it import it from there; `cli/stand_in_command.py` still has the name, which three test files import
+  - [x] `SessionSaid`, `SaidQuote`, `session_said` and `choose_quote` from `cli/stand_in_said.py` to the existing `operations/stand_in_said.py`; the old file is deleted
+- [x] **2.2 `operations/stand_in_files.py`**: `rules_text(cwd, read)` and `memory_text(cwd, read)`, with what `gather_rules` and `gather_memory` do now
+  - [x] `read` takes a path and returns the file's text, or `None` when it is not there. The order, headings and paths in the text do not change. An empty rules file is left out and an empty memory file keeps its heading, as now
+  - [x] `gather_rules(cwd)` and `gather_memory(cwd)` in `cli/stand_in_rules.py` keep their signatures and pass a reader of the disk, which raises `StandInError` for a file that is not UTF-8
+- [x] **2.3 Tests** (`tests/operations/test_stand_in_files.py`): the order from the directory up to the home, the global file first, `MEMORY.md` first; a file the reader does not have; a reader's text is used and not the disk's
+  - [x] Success: checks pass, and no test of the hook changed
 
 **Commit**: `refactor: move the stand-in's rules and said helpers into operations`
 

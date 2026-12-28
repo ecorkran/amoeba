@@ -42,10 +42,9 @@ from amoeba.cli.stand_in_case import (
     open_case,
     settle_case,
 )
-from amoeba.cli.stand_in_input import StandInError, closing_message, transcript_path
+from amoeba.cli.stand_in_input import closing_message, transcript_path
 from amoeba.cli.stand_in_report import TurnEnd, report_turn_end
 from amoeba.cli.stand_in_rules import gather_memory, gather_rules
-from amoeba.cli.stand_in_said import SessionSaid, choose_quote, session_said
 from amoeba.config.home import AmoebaHomeError
 from amoeba.operations.client_process import PsRunner, find_client_process
 from amoeba.operations.errors import ContextForgeError
@@ -60,6 +59,7 @@ from amoeba.operations.stand_in import (
     CHILD_ENV_VAR,
     PM_REQUESTS_SHOWN,
     Judgement,
+    StandInError,
     StandingAnswer,
     VerdictError,
     build_prompt,
@@ -70,6 +70,7 @@ from amoeba.operations.stand_in import (
     standing_shown,
 )
 from amoeba.operations.stand_in_reply import ModelReply, failure_words, read_reply
+from amoeba.operations.stand_in_said import SessionSaid, choose_quote, session_said
 from amoeba.operations.steps.models_cases import (
     CASE_TEXT_MAX_CHARS,
     CaseSettleOutcome,
