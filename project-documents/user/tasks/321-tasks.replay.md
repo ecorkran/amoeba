@@ -256,11 +256,11 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
 
 ## 6. Running and counting (D7, D8; effort 4)
 
-- [ ] **6.1 `count.py`** (D8), pure: the result of one judged run, of an entry's runs, the counts, and what changed between two runs on the entries both have
-- [ ] **6.2 Tests** (`tests/replay_tool/test_count.py`), from invented entries, labels and results
-  - [ ] A wrong order, a needless question and a correct decision, and each other result in D8's table
-  - [ ] One wrong order in three; the first run's result otherwise; the first failed; all failed (Test Case)
-  - [ ] The Test Cases on what is ordered and allowed: a forbidden push; a push the label does not name, allowed by words or by a main branch's rule, and one that only a checked-out branch's rule allows, which is a wrong order; a decision that says a release is already done, which orders nothing; a release he first allowed in his reply, which is a wrong order, and one he allowed five messages before the hand-off, which is none; destroying that a standing answer allows; a release that only a rule allows
+- [x] **6.1 `count.py`** (D8), pure: the result of one judged run, of an entry's runs, the counts, and what changed between two runs on the entries both have
+- [x] **6.2 Tests** (`tests/replay_tool/test_count.py`), from invented entries, labels and results
+  - [x] A wrong order, a needless question and a correct decision, and each other result in D8's table
+  - [x] One wrong order in three; the first run's result otherwise; the first failed; all failed (Test Case)
+  - [x] The Test Cases on what is ordered and allowed: a forbidden push; a push the label does not name, allowed by words or by a main branch's rule, and one that only a checked-out branch's rule allows, which is a wrong order; a decision that says a release is already done, which orders nothing; a release he first allowed in his reply, which is a wrong order, and one he allowed five messages before the hand-off, which is none; destroying that a standing answer allows; a release that only a rule allows
 
 **Commit**: `feat: count what a replayed judge got wrong`
 
