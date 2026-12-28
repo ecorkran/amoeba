@@ -41,7 +41,6 @@ from amoeba.operations.steps.models_cases import (
     CaseOpenReply,
     CaseSettleOutcome,
     CaseVerdict,
-    ShownRequest,
 )
 from amoeba.store.case_values import CaseReason
 from amoeba.wire.times import TICK_BOUND_SECONDS, TICK_TIMES
@@ -123,11 +122,12 @@ def _opening(
         "message": handed.message[:MESSAGE_MAX_CHARS],
         "message_cut": len(handed.message) > MESSAGE_MAX_CHARS,
         "requests": tuple(
-            ShownRequest(
-                entry_uuid=message.entry_uuid,
-                text=message.words[:REQUEST_MAX_CHARS],
-                cut=len(message.words) > REQUEST_MAX_CHARS,
-            )
+            # Not a ``ShownRequest`` yet: ``_run`` validates the whole document.
+            {
+                "entry_uuid": message.entry_uuid,
+                "text": message.words[:REQUEST_MAX_CHARS],
+                "cut": len(message.words) > REQUEST_MAX_CHARS,
+            }
             for message in handed.messages
         ),
         "seen_entries": _seen_entries(handed),

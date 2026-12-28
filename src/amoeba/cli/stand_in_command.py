@@ -134,7 +134,8 @@ def ask_model(prompt: str, model: str, seconds: float) -> ModelReply:
                 timeout=seconds,
                 check=False,
             )
-        except (OSError, subprocess.TimeoutExpired) as error:
+        except (OSError, subprocess.TimeoutExpired, UnicodeError) as error:
+            # UnicodeError: half a character in the prompt, or a reply that is no UTF-8.
             raise StandInError(f"the model call failed: {error}") from error
     if completed.returncode != 0:
         why = failure_words(completed.stdout, completed.stderr)
@@ -273,6 +274,7 @@ _JUDGING_FAILURES: Final = (
     PackageNotFoundError,  # no install record to choose the default home by
     OSError,
     json.JSONDecodeError,
+    UnicodeDecodeError,  # the hook's input is not UTF-8
 )
 
 

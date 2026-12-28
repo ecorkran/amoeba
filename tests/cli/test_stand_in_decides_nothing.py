@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 from collections.abc import Sequence
 from pathlib import Path
@@ -12,9 +13,7 @@ import pytest
 from cf_fixtures import fake_cf_run
 from hub.in_process_hub import InProcessHub
 from hub.session_door_support import join, serving_hub
-from transcript_entries import (
-    TEXT,
-)
+from transcript_entries import TEXT, pm_prompt
 
 from amoeba.cli import stand_in_command
 from amoeba.cli.stand_in_case import SPARE_SECONDS, STAND_IN_TIMEOUT
@@ -23,13 +22,9 @@ from amoeba.client.errors import HubUnreachableError
 from amoeba.config.home import state_layout
 from amoeba.config.user_config import MAX_JUDGE_TURN_SECONDS
 from amoeba.operations.local_store import open_state_store
-from amoeba.operations.stand_in import (
-    reason_for,
-)
+from amoeba.operations.stand_in import reason_for
 from amoeba.operations.stand_in_reply import ModelReply
-from amoeba.operations.steps.models_cases import (
-    CASE_SETTLE,
-)
+from amoeba.operations.steps.models_cases import CASE_SETTLE
 from amoeba.operations.store_steps import LocalSteps
 from amoeba.store.case_values import CaseReason, CaseState
 from amoeba.wire.times import TICK_BOUND_SECONDS
@@ -46,6 +41,7 @@ from cli.stand_in_support import (
     configure,
     reason_in,
     sent_back,
+    session_input,
     stub_model,
 )
 
@@ -206,6 +202,58 @@ def test_a_model_that_failed_leaves_the_case_to_him_and_says_why(
         CaseReason.MODEL_FAILED,
         "the model call timed out",
     )
+
+
+def test_a_rules_file_that_is_not_utf_8_settles_the_case_as_failed(
+    stop: Stop, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    model = stub_model(monkeypatch, SETTLES)
+    session = asked(tmp_path)
+    rules = tmp_path / "CLAUDE.md"
+    rules.write_bytes(b"caf\xe9")
+
+    ended = stop(session)
+
+    assert ended == (1, "", f"amoeba stand-in: {rules} is not UTF-8 text\n")
+    assert model.prompts == []
+    (case,) = cases()
+    assert (case.status.reason, case.detail) == (
+        CaseReason.MODEL_FAILED,
+        f"{rules} is not UTF-8 text",
+    )
+
+
+def test_a_reply_that_is_not_utf_8_settles_the_case_as_failed(
+    stop: Stop, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    programs = tmp_path / "bin"
+    programs.mkdir()
+    claude = programs / "claude"
+    claude.write_text("#!/bin/sh\ncat >/dev/null\nprintf '\\351'\n", encoding="utf-8")
+    claude.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{programs}{os.pathsep}{os.environ['PATH']}")
+
+    code, out, err = stop(asked(tmp_path))
+
+    assert (code, out) == (1, "")
+    assert err.startswith("amoeba stand-in: the model call failed: 'utf-8' codec")
+    assert len(err.splitlines()) == 1
+    assert [case.status.reason for case in cases()] == [CaseReason.MODEL_FAILED]
+
+
+def test_a_transcript_entry_with_a_malformed_id_decides_nothing(
+    stop: Stop, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    model = stub_model(monkeypatch, SETTLES)
+    session = session_input(tmp_path, pm_prompt("Implement it.", "zebra 7"), TEXT)
+
+    ended = stop(session, HANDOFF)
+
+    assert _decided_nothing(ended)
+    assert "Implement it." not in ended[2]
+    assert "zebra 7" not in ended[2]
+    assert model.prompts == []
+    assert cases() == []
 
 
 @pytest.mark.parametrize("session_id", [None, "", 7, "two words"])
