@@ -31,7 +31,7 @@ from amoeba.store.activity import (
     read_activity,
 )
 from amoeba.store.activity_position import ActivityKey, record_text
-from amoeba.store.decisions import read_marker, unread_answers
+from amoeba.store.decisions import unread_records
 from amoeba.store.store import Store, Transaction
 from amoeba.store.vocabulary import ActivityKind
 
@@ -140,16 +140,18 @@ def _list(
     )
     people = People(transaction)
     unread = narrowed.unread
+    # Only of a list that leaves none out.
+    whole = unread if request.is_all_unread else None
     return ActivityResult(
         outcome=ActivityOutcome.LISTED,
         notice=notice_for(line.kind for line in page.lines),
         lines=tuple(line_view(line, people, now) for line in page.lines),
         next=None if page.next is None else page.next.to_text(),
-        marker=None if unread is None else unread.marker,
+        marker=None if unread is None else unread.answers.marker,
+        cases_marker=None if unread is None else unread.cases.marker,
         unread_count=None if unread is None else unread.count,
-        read_through=(
-            unread.highest if unread is not None and request.is_all_unread else None
-        ),
+        read_through=None if whole is None else whole.answers.highest,
+        cases_read_through=None if whole is None else whole.cases.highest,
     )
 
 
@@ -183,9 +185,5 @@ def _filter(
         program=request.program,
         member=member_id,
         machine=request.machine,
-        unread=(
-            None
-            if request.unread is None
-            else unread_answers(transaction, read_marker(transaction))
-        ),
+        unread=None if request.unread is None else unread_records(transaction),
     )

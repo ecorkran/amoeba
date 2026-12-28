@@ -247,7 +247,7 @@ def test_full_has_a_case_in_every_state_with_a_reason_of_every_sort() -> None:
             assert line.text == case.closed.words
 
 
-def test_full_has_more_than_a_page_of_unread_answers() -> None:
+def test_full_has_more_than_a_page_of_unread_answers_and_some_cases() -> None:
     fixture = _fixture(FIXTURE_DIRECTORY / "full.json")
     activity = _activity(fixture)
     assert activity is not None
@@ -258,8 +258,23 @@ def test_full_has_more_than_a_page_of_unread_answers() -> None:
         and int(line.id) > activity["marker"]
     ]
     assert len(unread) > ACTIVITY_PAGE_SIZE
+    decided = [
+        record["record"]["case"]["decision_no"]
+        for record in activity["records"].values()
+        if record["record"]["case"] is not None
+    ]
+    unread_cases = [
+        number
+        for number in decided
+        if number is not None and number > activity["cases_marker"]
+    ]
+    assert 0 < len(unread_cases) < len([each for each in decided if each is not None])
     marked = MarkReadResult.model_validate(fixture["markRead"]["body"]["result"])
     assert (marked.previous, marked.current) == (activity["marker"], max(unread))
+    assert (marked.cases_previous, marked.cases_current) == (
+        activity["cases_marker"],
+        max(unread_cases),
+    )
 
 
 def test_full_is_the_design_sample() -> None:

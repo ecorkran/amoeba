@@ -858,7 +858,7 @@ of it, messages between other repos included.
 | `member` | a member's name or id; a removed one's id |
 | `machine` | a machine's name: a wake's, a report's, recorded words', a message's or a case's. No other kind has one |
 | `kind` | one kind, below |
-| `unread` | `true`: only the answers above the PM's marker. With `kind`, only `amoeba_answer` or `pm_answer`; not with `machine` |
+| `unread` | `true`: only the answers and the decided cases above the PM's markers, a case by its `case_opened` line. With `kind`, only `amoeba_answer`, `pm_answer` or `case`; not with `machine` |
 | `before` | the `next` of an earlier result: the lines after it |
 
 A line must match every filter given. A line is one event:
@@ -908,8 +908,10 @@ The result (`-j`) holds:
 | `notice` | the quoted-data notice when another agent's text is shown, `said`'s notice when recorded words or a message are, or both; a case has both |
 | `lines` | at most 50, newest first; empty for `shown` |
 | `next` | what to give as `before` for older lines, `<time>,<event>,<id>`; null only when nothing older is left to look at |
-| `marker`, `unread_count` | with `unread`: the PM's marker, and how many answers are above it, over every page and whatever other filter is given. Otherwise null |
+| `marker`, `cases_marker` | with `unread`: the PM's marker for answers and the one for cases. Otherwise null |
+| `unread_count` | with `unread`: how many answers and cases are above their markers, together, over every page and whatever other filter is given. Otherwise null |
 | `read_through` | the highest unread answer's number, for `mark-read`. Null without `unread`, with another filter, with `before` and with none unread |
+| `cases_read_through` | the highest unread case's `decision_no`, by the rule of `read_through`. Give it to `mark-read` as `--cases-through` |
 | `record` | for `shown`, below; otherwise null |
 
 A read looks at no more than 5,000 rows of each event, so that its cost does not grow

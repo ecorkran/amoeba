@@ -128,16 +128,21 @@ def _rejected(result: ActivityResult) -> str:
 
 
 def _unread(result: ActivityResult, paint: Painter) -> list[str]:
-    """How many answers are unread, and what marks them read when that is safe."""
+    """How many answers and cases are unread, and what marks them read when that is
+    safe."""
     count = result.unread_count
     if count is None:
         return []
-    answers = "answer is" if count == 1 else "answers are"
-    head = f"{count} {answers} not marked read (marker at {result.marker})"
+    what = "answer or case is" if count == 1 else "answers and cases are"
+    head = (
+        f"{count} {what} not marked read (marker at {result.marker}, "
+        f"cases marker at {result.cases_marker})"
+    )
     lines = [paint(head, Tone.HEADING)]
-    if result.read_through is not None:
+    through = (result.read_through, result.cases_read_through)
+    if through != (None, None):
         lines.append("when you have read them:")
-        lines.append(command_line(mark_read_command(result.read_through, None), 1))
+        lines.append(command_line(mark_read_command(*through), 1))
     return lines
 
 

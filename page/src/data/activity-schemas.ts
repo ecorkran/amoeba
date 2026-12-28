@@ -41,9 +41,10 @@ const listedSchema = z.object({
   lines: z.array(activityLineSchema),
   /** Where older lines go on; null only when there is nothing older to look at. */
   next: z.string().nullable(),
-  /** These two are set only for the unread answers. */
+  /** These three are set only for the unread answers and cases. */
   unread_count: z.number().int().nullable(),
   read_through: z.number().int().nullable(),
+  cases_read_through: z.number().int().nullable(),
 });
 
 /** `operations/activity_models.py: ActivityResult`, for a list. */

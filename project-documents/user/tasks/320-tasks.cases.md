@@ -312,16 +312,17 @@ Code facts, checked on 20261227. Source paths are under `src/amoeba/`.
 
 ## 10. Unread cases and the page's button (D6; effort 3)
 
-- [ ] **10.1 `store/activity.py`, `sql_activity.py`, `sql_activity_cases.py`, `store/decisions.py`**: `case_opened` gets its unread clause, on `decision_no`. The filter holds the unread answers and the unread cases, and each source with an unread clause says which of the two it uses
-  - [ ] A source is left out when its own count is 0. The oldest time looked at is the earlier of the two; for cases it is the earliest `opened_at` of an unread one, which can be long before the case was settled
-- [ ] **10.2 `operations/activity*.py`**: `unread` lists both and also takes the kind `case`; `unread_count` counts both; `cases_read_through` and `cases_marker` stand beside today's fields
-- [ ] **10.3 Tests** (`test_activity_unread.py`, `tests/store/test_activity_filters.py`): answers only, cases only, both over several pages; a case opened before every unread answer and settled after them is listed; a narrowed list gives neither `read_through`; `decisions` and `activity` agree on what is unread
-- [ ] **10.4 The CLI**: the count's words name what is unread, and one command marks both. The help of `--unread`
-- [ ] **10.5 The page**
-  - [ ] The list schema and `activity-list.ts` take the new fields. The button shows when there is either number, and `sendMarkRead` sends those there are in one call
-  - [ ] `page/dev/fixture-activity.ts` and the fixtures give the new fields; `unread.test.tsx` covers answers only, cases only and both, and what is sent
-- [ ] **10.6 The contracts**: `docs/cli-contract.md` and `docs/mcp-server.md` say that `unread` and `unread_count` take in cases, and have `cases_read_through` and `cases_marker`
-  - [ ] Success: checks pass
+- [x] **10.1 `store/activity.py`, `sql_activity.py`, `sql_activity_cases.py`, `store/decisions.py`**: `case_opened` gets its unread clause, on `decision_no`. The filter holds the unread answers and the unread cases, and each source with an unread clause says which of the two it uses
+  - [x] A source is left out when its own count is 0. The oldest time looked at is the earlier of the two; for cases it is the earliest `opened_at` of an unread one, which can be long before the case was settled
+- [x] **10.2 `operations/activity*.py`**: `unread` lists both and also takes the kind `case`; `unread_count` counts both; `cases_read_through` and `cases_marker` stand beside today's fields
+- [x] **10.3 Tests** (`test_activity_unread.py`, `tests/store/test_activity_filters.py`): answers only, cases only, both over several pages; a case opened before every unread answer and settled after them is listed; a narrowed list gives neither `read_through`; `decisions` and `activity` agree on what is unread
+- [x] **10.4 The CLI**: the count's words name what is unread, and one command marks both. The help of `--unread`
+  - The result has one count for both sorts, so the words are "4 answers and cases are not marked read (marker at 0, cases marker at 0)", and "1 answer or case is" for one.
+- [x] **10.5 The page**
+  - [x] The list schema and `activity-list.ts` take the new fields. The button shows when there is either number, and `sendMarkRead` sends those there are in one call
+  - [x] `page/dev/fixture-activity.ts` and the fixtures give the new fields; `unread.test.tsx` covers answers only, cases only and both, and what is sent
+- [x] **10.6 The contracts**: `docs/cli-contract.md` and `docs/mcp-server.md` say that `unread` and `unread_count` take in cases, and have `cases_read_through` and `cases_marker`
+  - [x] Success: checks pass
 
 **Commit**: `feat: count cases as unread and mark them read from the page`
 

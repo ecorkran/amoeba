@@ -10,7 +10,7 @@ from typing import Final
 
 from amoeba.store.sql_activity import Source
 from amoeba.store.sql_activity_columns import columns, session_of, start_of
-from amoeba.store.sql_activity_filters import in_program, is_one_of
+from amoeba.store.sql_activity_filters import UnreadClause, in_program, is_one_of
 from amoeba.store.sql_cases import IS_CLOSED
 from amoeba.store.vocabulary import ActivityEvent
 
@@ -27,6 +27,7 @@ def _source(
     time: str,
     text: str,
     index_condition: str = "TRUE",
+    unread_clause: UnreadClause | None = None,
 ) -> Source:
     return Source(
         event=event,
@@ -46,6 +47,7 @@ def _source(
         ),
         facts=_FACTS,
         index_condition=index_condition,
+        unread_clause=unread_clause,
     )
 
 
@@ -55,6 +57,7 @@ CASE_OPENED: Final = _source(
     index="cases_opened",
     time="r.opened_at",
     text="COALESCE(r.decision, r.detail)",
+    unread_clause=UnreadClause.CASE,
 )
 #: At the time its wait ended; one that aged, at its ``closes_at``.
 CASE_CLOSED: Final = _source(

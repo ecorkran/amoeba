@@ -54,6 +54,13 @@ RAISE_CASES_MARKER: Final = """
 UPDATE pm_marker SET last_seen_decision = MAX(last_seen_decision, ?) WHERE id = 1
 """
 
+#: How many decided cases are above the marker, the highest of them and when the
+#: earliest opened, which can be long before it was decided. Parameter: the marker.
+SELECT_UNREAD_CASES: Final = (
+    "SELECT COUNT(*), MAX(decision_no), MIN(opened_at) FROM cases "
+    f"WHERE {IS_DECIDED} AND decision_no > ?"
+)
+
 #: The decided cases above a number, or decided at or after a time. Parameter: that.
 SELECT_DECIDED_AFTER: Final = (
     f"SELECT {CASE_COLUMNS} FROM cases WHERE {IS_DECIDED} AND decision_no > ?"

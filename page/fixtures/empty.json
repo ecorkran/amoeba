@@ -185,6 +185,7 @@
   },
   "activity": {
     "marker": 0,
+    "cases_marker": 0,
     "notice": null,
     "lines": [],
     "records": {}

@@ -37,7 +37,11 @@ from amoeba.store.vocabulary import (
 )
 
 #: The kinds that ``unread`` lists.
-ANSWER_KINDS: Final = (ActivityKind.AMOEBA_ANSWER, ActivityKind.PM_ANSWER)
+UNREAD_KINDS: Final = (
+    ActivityKind.AMOEBA_ANSWER,
+    ActivityKind.PM_ANSWER,
+    ActivityKind.CASE,
+)
 
 
 class ActivityRequest(FrozenModel):
@@ -49,7 +53,8 @@ class ActivityRequest(FrozenModel):
     #: A machine's name.
     machine: NonBlank | None = None
     kind: ActivityKind | None = None
-    #: Only the answers above the PM's marker; absent means every line.
+    #: Only the answers and the decided cases above the PM's markers; absent means
+    #: every line.
     unread: Literal[True] | None = None
     #: The ``next`` of an earlier result, its time in the store's form once validated.
     before: StrictStr | None = None
@@ -83,20 +88,20 @@ class ActivityRequest(FrozenModel):
         return self
 
     @model_validator(mode="after")
-    def _unread_is_of_answers(self) -> Self:
+    def _unread_is_of_what_is_marked_read(self) -> Self:
         if self.unread is None:
             return self
-        if self.kind is not None and self.kind not in ANSWER_KINDS:
+        if self.kind is not None and self.kind not in UNREAD_KINDS:
             raise ValueError(
-                f"unread takes the kind {' or '.join(ANSWER_KINDS)}, not {self.kind}"
+                f"unread takes the kind {' or '.join(UNREAD_KINDS)}, not {self.kind}"
             )
         if self.machine is not None:
-            raise ValueError("unread takes no machine: no answer is of one")
+            raise ValueError("unread takes no machine: an answer is of none")
         return self
 
     @property
     def is_all_unread(self) -> bool:
-        """Whether it starts at the newest unread answer and leaves none out: then
+        """Whether it starts at the newest unread line and leaves none out: then
         marking them read passes none the caller was not told of (D4)."""
         return self.unread is not None and all(
             value is None
@@ -273,12 +278,18 @@ class ActivityResult(FrozenModel):
     #: What to give as ``before`` to go on; null only when nothing older is left to
     #: look at, so a result with few lines or none can have one.
     next: str | None = None
-    #: The PM's marker when read; this and the two below only with ``unread``.
+    #: The PM's marker for answers when read; this and the four below only with
+    #: ``unread``.
     marker: int | None = None
-    #: How many answers are unread, over every page and whatever else is asked for.
+    #: The PM's marker for cases when read.
+    cases_marker: int | None = None
+    #: How many answers and cases are unread, over every page and whatever else is asked
+    #: for.
     unread_count: int | None = None
     #: The highest unread answer's number, which ``mark_read`` may safely be given.
     #: Null with none, with another filter or with ``before``.
     read_through: int | None = None
+    #: The same for the cases: the highest ``decision_no``, for ``cases_through``.
+    cases_read_through: int | None = None
     #: Set only when ``shown``.
     record: ActivityRecord | None = None

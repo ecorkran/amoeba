@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import type { ActivityFilters } from "../address/filters";
-import type { ActivityListed } from "../data/activity-list";
+import type { ActivityListed, ReadThrough } from "../data/activity-list";
 import { ActivityOutcome } from "../data/constants";
 import type { ActivityRead } from "../data/use-activity";
 import { sendMarkRead, type WriteFailure } from "../data/writes";
@@ -22,13 +22,13 @@ function failureWords(failure: WriteFailure): string {
 
 interface MarkReadProps {
   count: number;
-  /** The last answer to mark: the newest one when the list was read. */
-  through: number;
+  /** The last answer and the last case to mark: the newest when the list was read. */
+  through: ReadThrough;
   /** Read again what marking changed. */
   onMarked: () => Promise<unknown>;
 }
 
-/** Marks every unread answer of the read on screen, those on later pages too (384 D4). */
+/** Marks every unread answer and case of the read on screen, those on later pages too (384 D4). */
 function MarkRead({ count, through, onMarked }: MarkReadProps): React.JSX.Element {
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<WriteFailure | null>(null);
@@ -80,14 +80,14 @@ function Listed({ list, read, filters, onMarked }: UnreadPartProps & { list: Act
   );
 }
 
-/** The answers recorded since the PM last marked them read; nothing when there are none. */
+/** The answers recorded and the cases decided since the PM last marked them read; nothing when there are none. */
 export function UnreadPart(props: UnreadPartProps): React.JSX.Element | null {
   const list = props.read.result?.data;
   if (list === undefined) return null;
   if (list.outcome === ActivityOutcome.Rejected) {
     return (
       <p role="alert" className="m-0 wrap-anywhere">
-        The unread answers could not be listed: {list.problems.join(" ")}
+        The unread answers and cases could not be listed: {list.problems.join(" ")}
       </p>
     );
   }

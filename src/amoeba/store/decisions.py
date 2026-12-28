@@ -57,26 +57,57 @@ def _number(transaction: Transaction, statement: str) -> int:
 
 
 @dataclass(frozen=True)
-class UnreadAnswers:
-    """The answers above the marker, all of them."""
+class UnreadRecords:
+    """The records of one sort above its marker, all of them."""
 
     marker: int
     count: int
-    #: The highest ``seq``; ``None`` with no unread answer, as ``earliest`` is.
+    #: The highest ``seq`` or ``decision_no``; ``None`` with none, as ``earliest`` is.
     highest: int | None
-    #: The earliest ``recorded_at``, as the store writes it.
+    #: When the activity list shows the earliest: an answer's ``recorded_at``, a case's
+    #: ``opened_at``, as the store writes it.
     earliest: str | None
 
 
-def unread_answers(transaction: Transaction, marker: int) -> UnreadAnswers:
-    row = transaction.execute(sql.SELECT_UNREAD_ANSWERS, (marker,)).fetchone()
+@dataclass(frozen=True)
+class Unread:
+    """What the PM has not marked read."""
+
+    answers: UnreadRecords
+    cases: UnreadRecords
+
+    @property
+    def count(self) -> int:
+        return self.answers.count + self.cases.count
+
+    @property
+    def earliest(self) -> str | None:
+        times = (self.answers.earliest, self.cases.earliest)
+        return min((time for time in times if time is not None), default=None)
+
+
+def unread_records(transaction: Transaction) -> Unread:
+    return Unread(
+        answers=_unread(
+            transaction, read_marker(transaction), sql.SELECT_UNREAD_ANSWERS
+        ),
+        cases=_unread(
+            transaction,
+            read_cases_marker(transaction),
+            sql_cases.SELECT_UNREAD_CASES,
+        ),
+    )
+
+
+def _unread(transaction: Transaction, marker: int, statement: str) -> UnreadRecords:
+    row = transaction.execute(statement, (marker,)).fetchone()
     if row is None:
         raise StoreRowError("COUNT(*) returned no row")
-    return UnreadAnswers(
+    return UnreadRecords(
         marker=marker,
-        count=integer(row[0], "the unread answers"),
-        highest=optional_integer(row[1], "answers.seq"),
-        earliest=optional_text(row[2], "answers.recorded_at"),
+        count=integer(row[0], "the unread records"),
+        highest=optional_integer(row[1], "the highest unread record"),
+        earliest=optional_text(row[2], "the time of the earliest unread record"),
     )
 
 

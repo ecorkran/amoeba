@@ -9,6 +9,10 @@ import { elapse, resetPage, settle, startClock } from "../testing/open-page";
 import { documentsOf, type PageHub } from "../testing/page-hub";
 
 const PART = "While you were away";
+/** The highest answer and the highest `decision_no` of the `full` set. */
+const ALL_READ = { answers: 60, cases: 9 };
+const ONLY_CASES_UNREAD = { answers: ALL_READ.answers };
+const ONLY_ANSWERS_UNREAD = { cases: ALL_READ.cases };
 
 beforeEach(startClock);
 afterEach(resetPage);
@@ -30,6 +34,14 @@ async function press(button: HTMLElement): Promise<void> {
   await settle();
 }
 
+/** The cases the part lists, by number. */
+function casesListed(): (string | undefined)[] {
+  const hrefs = within(part())
+    .getAllByRole("link")
+    .map((link) => decodeURIComponent(link.getAttribute("href") ?? ""));
+  return hrefs.flatMap((href) => /case:(\d+)/.exec(href)?.[1] ?? []);
+}
+
 /** A hub with `count` unread answers up to number `through`, and those alone in its list. */
 function unreadUpTo(through: number, count: number): PageHub["activity"] {
   const answer = lineBody({ event: "amoeba_answered", kind: "amoeba_answer", id: through.toString(), text: "Yes" });
@@ -37,29 +49,47 @@ function unreadUpTo(through: number, count: number): PageHub["activity"] {
     done(listedBody([answer], unread === true ? { marker: 0, unread_count: count, read_through: through } : {}));
 }
 
-test("the unread answers stand apart, above the list, which has them too", async () => {
+test("the unread answers and cases stand apart, above the list, which has them too", async () => {
   const hub = await openActivity((document) => fullActivity(document));
   expect(unreadReads(hub)).toEqual([{ unread: true }]);
   const headings = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
   expect(headings).toEqual([PART, "Everything"]);
   const links = within(part()).getAllByRole("link", { name: /answered$/ });
-  expect(links).toHaveLength(50);
+  expect(links).toHaveLength(48);
+  expect(casesListed()).toEqual(["13", "11"]);
   const [first] = links;
   const everywhere = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
   expect(everywhere.filter((href) => href === first?.getAttribute("href"))).toHaveLength(2);
 });
 
 test("with nothing unread the part is not on the page", async () => {
-  await openActivity((document) => fullActivity(document, 60));
+  await openActivity((document) => fullActivity(document, ALL_READ));
   expect(screen.queryByRole("region", { name: PART })).toBeNull();
   expect(screen.queryByRole("button", { name: /^Mark/ })).toBeNull();
 });
 
-test("the button counts every unread answer and marks through the newest, with older pages open too", async () => {
+test("the button counts every unread answer and case and marks both through the newest in one call, with older pages open too", async () => {
   const hub = await openActivity((document) => fullActivity(document));
-  expect(markButton()).toHaveTextContent("Mark 58 read");
+  expect(markButton()).toHaveTextContent("Mark 60 read");
   await press(within(part()).getByRole("button", { name: "Show older" }));
   expect(within(part()).getAllByRole("link", { name: /answered$/ })).toHaveLength(58);
+  expect(markButton()).toHaveTextContent("Mark 60 read");
+  await press(markButton());
+  expect(documentsOf(hub, "mark_read")).toEqual([{ through: 60, cases_through: 9 }]);
+});
+
+test("cases alone are counted and marked, and no number is sent for answers", async () => {
+  const hub = await openActivity((document) => fullActivity(document, ONLY_CASES_UNREAD));
+  expect(casesListed()).toEqual(["13", "11"]);
+  expect(within(part()).queryByRole("link", { name: /answered$/ })).toBeNull();
+  expect(markButton()).toHaveTextContent("Mark 2 read");
+  await press(markButton());
+  expect(documentsOf(hub, "mark_read")).toEqual([{ cases_through: 9 }]);
+});
+
+test("answers alone are counted and marked, and no number is sent for cases", async () => {
+  const hub = await openActivity((document) => fullActivity(document, ONLY_ANSWERS_UNREAD));
+  expect(casesListed()).toEqual([]);
   expect(markButton()).toHaveTextContent("Mark 58 read");
   await press(markButton());
   expect(documentsOf(hub, "mark_read")).toEqual([{ through: 60 }]);
@@ -75,13 +105,13 @@ test("the part has its own older pages: they stop its timer and not the list's",
   expect(listReads(hub).length).toBe(before + 2);
   await press(within(part()).getByRole("button", { name: "Newest" }));
   expect(unreadReads(hub)).toHaveLength(3);
-  expect(within(part()).getAllByRole("link", { name: /answered$/ })).toHaveLength(50);
+  expect(within(part()).getAllByRole("link", { name: /answered$/ })).toHaveLength(48);
 });
 
 test("marking takes the part away, and reads both lists again", async () => {
   const hub = await openActivity((document) => fullActivity(document));
   const [listed, unread] = [listReads(hub).length, unreadReads(hub).length];
-  hub.activity = (document) => fullActivity(document, 60);
+  hub.activity = (document) => fullActivity(document, ALL_READ);
   await press(markButton());
   expect(screen.queryByRole("region", { name: PART })).toBeNull();
   expect(listReads(hub)).toHaveLength(listed + 1);
@@ -94,7 +124,7 @@ test("marking leaves the list below alone while its older lines are open", async
   expect(older).toHaveLength(1);
   await press(older[0] as HTMLElement);
   const listed = listReads(hub).length;
-  hub.activity = (document) => fullActivity(document, 60);
+  hub.activity = (document) => fullActivity(document, ALL_READ);
   await press(markButton());
   expect(screen.queryByRole("region", { name: PART })).toBeNull();
   expect(listReads(hub)).toHaveLength(listed);

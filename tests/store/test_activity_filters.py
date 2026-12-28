@@ -11,8 +11,10 @@ from store_open import open_local_store
 
 from amoeba.store.activity import ActivityFilter, machine_is_known
 from amoeba.store.case_values import CaseState
+from amoeba.store.decisions import advance_markers, unread_records
+from amoeba.store.sql_activity_sources import SOURCES
 from amoeba.store.store import Store
-from amoeba.store.vocabulary import KIND_OF_EVENT, ActivityKind
+from amoeba.store.vocabulary import KIND_OF_EVENT, ActivityEvent, ActivityKind
 from store.activity_cases import add_case
 from store.activity_messages import message_to
 from store.activity_random import RandomRows
@@ -121,6 +123,41 @@ def test_a_filter_keeps_the_same_of_random_rows(
             )
 
             assert lines_of(pages) == kept, (narrowed, scan_limit)
+
+
+ANSWERED = {ActivityEvent.AMOEBA_ANSWERED, ActivityEvent.PM_ANSWERED}
+
+
+@pytest.mark.parametrize(
+    ("through", "cases_through", "read", "count"),
+    [
+        (None, None, ANSWERED | {ActivityEvent.CASE_OPENED}, 4),
+        (None, 2, ANSWERED, 2),
+        (2, None, {ActivityEvent.CASE_OPENED}, 2),
+        (2, 2, set[ActivityEvent](), 0),
+    ],
+    ids=["both", "answers", "cases", "neither"],
+)
+def test_unread_reads_only_the_sources_that_have_some(
+    store: Store,
+    through: int | None,
+    cases_through: int | None,
+    read: set[ActivityEvent],
+    count: int,
+) -> None:
+    """Of the cases it keeps the two that were decided, the declined one too."""
+    lines = seed_every_event(store)
+    advance_markers(store, through=through, cases_through=cases_through)
+    with store.read() as transaction:
+        narrowed = ActivityFilter(unread=unread_records(transaction))
+
+    pages = read_to_the_end(store, narrowed=narrowed, page_size=2)
+
+    assert {each.event for each in SOURCES if not narrowed.rules_out(each)} == read
+    found = lines_of(pages)
+    assert {event for event, *_ in found} == read
+    assert len(found) == count
+    assert found == [each for each in expected(lines) if each in found]
 
 
 def test_a_match_behind_the_scan_limit_is_on_a_later_page(world: Store) -> None:
