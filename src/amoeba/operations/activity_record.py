@@ -18,6 +18,7 @@ from amoeba.operations.activity_models import (
     ActivityRecord,
     ActivityWake,
 )
+from amoeba.operations.case_models import CaseView
 from amoeba.operations.decisions import decisions_record, names_of
 from amoeba.operations.decisions_models import DecisionsRecord
 from amoeba.operations.list_registry import standing_row
@@ -31,6 +32,7 @@ from amoeba.store.activity import record_place
 from amoeba.store.activity_position import ActivityKey, key_text, record_text
 from amoeba.store.answer_values import AnsweredBy
 from amoeba.store.answers import answers_of
+from amoeba.store.cases import get_case
 from amoeba.store.decisions import decision_of
 from amoeba.store.messages import get_message
 from amoeba.store.models import QuestionKey
@@ -144,6 +146,8 @@ def _numbered(
         case ActivityKind.SAID:
             words = get_said(transaction, number, now)
             return None if words is None else SaidRecordView.from_record(words)
+        case ActivityKind.CASE:
+            return _case(transaction, number, now)
         case _:
             raise AssertionError(f"a {kind} has no number")
 
@@ -155,6 +159,14 @@ def _answer(
     if row is None or _KIND_OF_ANSWERER[row.answer.answered_by] is not kind:
         return None
     return decisions_record(row, names_of(transaction, (row,)))
+
+
+def _case(transaction: Transaction, number: int, now: datetime) -> CaseView | None:
+    case = get_case(transaction, number, now)
+    if case is None:
+        return None
+    people, member_id = People(transaction), case.opening.member_id
+    return CaseView.from_case(case, people.name(member_id), people.programs(member_id))
 
 
 def _question(transaction: Transaction, key: QuestionKey) -> ActivityQuestion | None:

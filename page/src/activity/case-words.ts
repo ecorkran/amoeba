@@ -1,0 +1,60 @@
+import type { ActivityLineView } from "../data/activity-schemas";
+import { ActivityEvent, CaseClosedReason, CaseReason, CaseState } from "../data/constants";
+import { EVENTS, plainWords } from "./events";
+
+/** What a case is, as in cli/render/case.py: STATE_WORDS. */
+export const STATE_WORDS: Record<CaseState, string> = {
+  [CaseState.Judging]: "being judged",
+  [CaseState.Settled]: "settled",
+  [CaseState.ForPm]: "for you",
+  [CaseState.Closed]: "closed",
+};
+
+/** Why a case is the PM's, as in cli/render/case.py: REASON_WORDS. */
+export const REASON_WORDS: Record<CaseReason, string> = {
+  [CaseReason.LeftToPm]: "Amoeba left it to you",
+  [CaseReason.Declined]: "the agent did not act on the decision",
+  [CaseReason.ModelFailed]: "the model call failed",
+  [CaseReason.NoReply]: "no judgement came back",
+  [CaseReason.TurnLimit]: "the turn was sent back as often as it may be",
+  [CaseReason.OtherHook]: "another hook sent the turn back",
+  [CaseReason.MemberUnknown]: "cf failed, so its member is not known",
+  [CaseReason.DecisionsStopped]: "decisions are switched off",
+};
+
+/** How a case closed, as in cli/render/case.py: CLOSED_WORDS. */
+export const CLOSED_WORDS: Record<CaseClosedReason, string> = {
+  [CaseClosedReason.HeWrote]: "you wrote in that session",
+  [CaseClosedReason.Aged]: "it waited too long",
+};
+
+/** The reasons that a model gave a verdict before (store/case_values.py: all but NOT_JUDGED_REASONS). */
+const JUDGED_REASONS: readonly string[] = [CaseReason.LeftToPm, CaseReason.Declined];
+
+/** An opened case that is settled, said as the decision it is (cli/render/activity.py: DECIDED_WORDS). */
+export const DECIDED_WORDS = "Amoeba decided";
+
+/** The words of a value the hub sent; one this page does not know shows as it is. */
+function wordsOf(words: Readonly<Record<string, string>>, value: string): string {
+  return words[value] ?? plainWords(value);
+}
+
+/** Why a case is the PM's, and that it was not judged if so. */
+export function reasonWords(reason: string): string {
+  const words = wordsOf(REASON_WORDS, reason);
+  return JUDGED_REASONS.includes(reason) ? words : `not judged: ${words}`;
+}
+
+/** What a line says happened. */
+export function lineWords({ event, state }: Pick<ActivityLineView, "event" | "state">): string {
+  if (event === ActivityEvent.CaseOpened && state === CaseState.Settled) return DECIDED_WORDS;
+  return EVENTS[event].words;
+}
+
+/** The state of a case's line and why: its closing line says how it closed. */
+export function caseStateWords(event: ActivityEvent, state: string, detail: string | null): string {
+  const words = wordsOf(STATE_WORDS, state);
+  if (detail === null) return words;
+  const why = event === ActivityEvent.CaseClosed ? wordsOf(CLOSED_WORDS, detail) : reasonWords(detail);
+  return `${words} (${why})`;
+}

@@ -6,6 +6,7 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
+from store.activity_cases import add_case
 from store.activity_messages import message_to
 from store.activity_rows import WakeTimes, give, note, say, send, start_wake
 from store.activity_support import seed_every_event
@@ -26,6 +27,7 @@ from amoeba.operations.activity import ACTIVITY_PAGE_SIZE
 from amoeba.operations.activity_models import ActivityOutcome, ActivityRejection
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
 from amoeba.operations.said_models import SAID_NOTICE
+from amoeba.store.case_values import CaseState
 from amoeba.store.store import Store, Transaction
 from amoeba.store.vocabulary import ActivityKind
 from operations.activity_rig import (
@@ -180,6 +182,10 @@ def _message(transaction: Transaction) -> None:
     message_to(transaction, "Friday", at(5))
 
 
+def _case(transaction: Transaction) -> None:
+    add_case(transaction, CaseState.SETTLED, at(6))
+
+
 def _own(transaction: Transaction) -> None:
     give(transaction, "Use tabs", at(3))
     start_wake(transaction, "wake-1", ONE, WakeTimes(at(4), READ_AT))
@@ -192,9 +198,10 @@ def _own(transaction: Transaction) -> None:
         ([_words], SAID_NOTICE),
         ([_note, _words], f"{QUOTED_DATA_NOTICE}\n\n{SAID_NOTICE}"),
         ([_message], f"{QUOTED_DATA_NOTICE}\n\n{SAID_NOTICE}"),
+        ([_case], f"{QUOTED_DATA_NOTICE}\n\n{SAID_NOTICE}"),
         ([_own], None),
     ],
-    ids=["agents", "words", "both", "message", "neither"],
+    ids=["agents", "words", "both", "message", "case", "neither"],
 )
 def test_the_notice_says_whose_text_is_shown(
     world: Store,

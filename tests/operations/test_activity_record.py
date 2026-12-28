@@ -316,7 +316,7 @@ def test_what_was_withdrawn_or_pruned_is_no_longer_kept(seeded: Store) -> None:
         "wake:never",
         *(
             f"{kind}:999"
-            for kind in ("pm_answer", "standing", "release", "report", "said")
+            for kind in ("pm_answer", "standing", "release", "report", "said", "case")
         ),
     ],
 )

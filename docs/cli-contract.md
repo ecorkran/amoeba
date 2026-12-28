@@ -856,7 +856,7 @@ of it, messages between other repos included.
 | `record` | `<kind>:<id>`: that record in full. Not with any other field |
 | `program` | a program's id: lines of its members, and its own notes and standing answers |
 | `member` | a member's name or id; a removed one's id |
-| `machine` | a machine's name: a wake's, a report's, recorded words' or a message's. No other kind has one |
+| `machine` | a machine's name: a wake's, a report's, recorded words', a message's or a case's. No other kind has one |
 | `kind` | one kind, below |
 | `unread` | `true`: only the answers above the PM's marker. With `kind`, only `amoeba_answer` or `pm_answer`; not with `machine` |
 | `before` | the `next` of an earlier result: the lines after it |
@@ -876,6 +876,7 @@ A line must match every filter given. A line is one event:
 | `report` | `session_reported` | the session reported | the report's number |
 | `said` | `user_said` | the user typed or chose it in a session | its number |
 | `message` | `message_sent`, `message_ended` | the user sent it to a session from the page (slice 386); it was answered, cancelled, expired or undelivered | `user:<n>`, so its record is `message:user:<n>` |
+| `case` | `case_opened`, `case_closed` | an agent ended its turn by handing something to the user (slice 320); a case left to the user was closed | its number |
 
 Lines of one time are in the order of this table, the highest id first.
 
@@ -884,13 +885,19 @@ lines are of the member it was sent to, on its session's machine. `message_ended
 there once the end is recorded; until then `message_sent` has the state a read works out.
 Dropping an undelivered message moves its `message_ended` to that time.
 
+A case's lines are of the member whose checkout the agent worked in, on that session's
+machine; one in no member's checkout has no member. What became of it is the state of
+its `case_opened` line, at every read, so a case that comes to wait for the user has no
+line of its own. `case_closed` is there once the closing is recorded, at the time the
+wait ended.
+
 | Outcome | When | Exit |
 |---|---|---|
 | `listed` | the list was read, empty or not | 0 |
 | `shown` | the record was found | 0 |
 | `rejected`, `malformed` | a field is not of its form, or is given with one it does not go with | 1 |
 | `rejected`, `unknown_program`, `unknown_member` | no such program; no member of that name or id | 1 |
-| `rejected`, `unknown_machine` | no machine is registered by that name, and no kept report, word or message names it | 1 |
+| `rejected`, `unknown_machine` | no machine is registered by that name, and no kept report, word, message or case names it | 1 |
 | `rejected`, `no_such_record` | never given, or pruned, expired or withdrawn since | 1 |
 
 The result (`-j`) holds:
@@ -898,7 +905,7 @@ The result (`-j`) holds:
 | Key | Value |
 |---|---|
 | `outcome`, `rejection`, `problems` | as above; `problems` has a line for each reason |
-| `notice` | the quoted-data notice when another agent's text is shown, `said`'s notice when recorded words or a message are, or both |
+| `notice` | the quoted-data notice when another agent's text is shown, `said`'s notice when recorded words or a message are, or both; a case has both |
 | `lines` | at most 50, newest first; empty for `shown` |
 | `next` | what to give as `before` for older lines, `<time>,<event>,<id>`; null only when nothing older is left to look at |
 | `marker`, `unread_count` | with `unread`: the PM's marker, and how many answers are above it, over every page and whatever other filter is given. Otherwise null |
@@ -923,18 +930,46 @@ Each line holds:
 | `detail` | why, when the state has a reason; cut as a text is |
 
 `text` is a message's subject, a request's result or reason, a question, an answer, a
-ruling, what a release changed, a session's line, the user's words, or for
-`message_ended` the session's answer. `about` is what it answers or ends: the subject,
+ruling, what a release changed, a session's line, the user's words, for
+`message_ended` the session's answer, or for `case_opened` what Amoeba decided or why it
+left the case to the user, and with neither what failed. For `case_closed` it is the words
+that closed it, null when it waited too long. `about` is what it answers or ends: the subject,
 the question, the agent's text before the user's words, whose end is kept, the agent's
-line a message answers, or for `message_ended` the user's words. Only the `text` of
-`user_said` and `message_sent` and the `about` of `message_ended` are the user's own
-words as typed.
+line a message answers, the agent's line of a case, or for `message_ended` the user's
+words. Only the `text` of `user_said`, `message_sent` and `case_closed` and the `about` of
+`message_ended` are the user's own words as typed.
 
 A request, a question, a resume, a wake, a session and a message show the state they
 have. Besides
 those, `state` is `retracted` or `not_handed_back` for an answer, `active` or
 `withdrawn` for a standing answer, `versioned` or `unversioned` for a release (`detail`
 is the version), and `running` or `overdue` for a wake with no end.
+
+A case's `state` is one of these, and `detail` its reason; for `case_closed`, `detail` is
+how it closed. In the text the state and the reason are the words beside them:
+
+| `state` | In the text |
+|---|---|
+| `judging` | being judged |
+| `settled` | settled; its line says "Amoeba decided" in place of "case opened" |
+| `for_pm` | for you |
+| `closed` | closed |
+
+| `detail` of `case_opened` | In the text |
+|---|---|
+| `left_to_pm` | Amoeba left it to you |
+| `declined` | the agent did not act on the decision |
+| `model_failed` | not judged: the model call failed |
+| `no_reply` | not judged: no judgement came back |
+| `turn_limit` | not judged: the turn was sent back as often as it may be |
+| `other_hook` | not judged: another hook sent the turn back |
+| `member_unknown` | not judged: cf failed, so its member is not known |
+| `decisions_stopped` | not judged: decisions are switched off |
+
+| `detail` of `case_closed` | In the text |
+|---|---|
+| `he_wrote` | you wrote in that session |
+| `aged` | it waited too long |
 
 `record` holds `kind`, `id`, `member`, `machine` and `session`, as the line has them, and
 the view of its kind; the others are null:
@@ -949,7 +984,24 @@ the view of its kind; the others are null:
 | `report` | a report of `session` |
 | `question` | `run_id`, `paused_at`, `slice_label`, `question`, `state`, `waiting_reason`, `waiting_detail`, `closed_reason`, `closed_detail`, `closed_at`, `asked_at`, `request_id` and `answers`, each `<kind>:<id>` |
 | `message` | a message, as `session` gives it |
+| `case` | a case whole, below |
 | `wake` | `directory`, `started_at`, `deadline_at`, `ended_at`, `outcome`, `exit_code` and `detail` |
+
+A `case` view holds what a case of `decisions` does: `case`, `member`, `programs`,
+`machine`, `directory`, `asked`, `state`, `reason`, `detail` (what failed, or the agent's
+message when it declined), `decision` (what Amoeba decided, or why it left the case to the
+user), `decision_no`, `decided_at` and `based_on`. `decision_no` and `decided_at` are null for a
+case that was never settled. It also has:
+
+| Key | Value |
+|---|---|
+| `entry_point` | where the question came from: `turn_end` |
+| `conversation` | the client's name of the conversation |
+| `opened_at` | when the agent's turn ended |
+| `message`, `message_cut` | the agent's closing message as the judge was shown it, and whether that is only a part |
+| `not_judged` | whether no model gave a verdict: true for the reasons marked so above |
+| `model`, `cost_usd`, `seconds` | what judged it, what that cost and how long it took; null where not known |
+| `closed` | null, or `reason` (`he_wrote` or `aged`), `at`, and `said` and `words`: the number of the user's record that closed it, and those words; both null when it aged |
 
 The text has a line for each event, then its texts, each after whose words it is
 (`agent`, `Amoeba` or `PM`), then `<kind>:<id>` to give as `RECORD`. A record's text is

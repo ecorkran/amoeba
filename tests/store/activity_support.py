@@ -31,6 +31,7 @@ from amoeba.store.vocabulary import (
     WakeOutcome,
 )
 from amoeba.store.wakes import finish_wake
+from store.activity_cases import seed_cases
 from store.activity_expected import ExpectedLine, Identity, line
 from store.activity_messages import seed_messages
 from store.activity_rows import (
@@ -153,9 +154,11 @@ def seed_every_event(store: Store) -> list[ExpectedLine]:
         said_on_old = say(transaction, "entry-4", at(24))
     remove_old_machine(store, at(25))
     of_messages = seed_messages(store)
+    of_cases = seed_cases(store)
 
     event = ActivityEvent
     return [
+        *of_cases,
         *of_messages,
         line(event.USER_SAID, said_on_old, at(24), NOBODY, NOBODY, OLD),
         line(event.USER_SAID, said_there, at(23), [TWO], [BETA], DESKTOP),

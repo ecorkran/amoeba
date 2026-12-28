@@ -1,0 +1,103 @@
+import type { ActivityRecord } from "../data/activity-schemas";
+import { type ActivityKind, BasisKind, CaseReason } from "../data/constants";
+import { CLOSED_WORDS, reasonWords, STATE_WORDS } from "./case-words";
+import { Speaker } from "./events";
+import { Fact, Facts, Program, RecordLink, Text, When } from "./record-parts";
+
+type Case = Extract<ActivityRecord, { kind: typeof ActivityKind.Case }>["case"];
+type Basis = Case["based_on"][number];
+
+/** One thing the decision rests on: its record, by its number, and its words as they were then. */
+function RestsOn({ basis }: { basis: Basis }): React.JSX.Element {
+  const number = basis.number.toString();
+  const [record, name] =
+    basis.kind === BasisKind.Standing
+      ? [`standing:${number}`, `standing answer ${number}`]
+      : [`said:${number}`, `the PM's words number ${number}`];
+  return (
+    <li className="border-border flex flex-col gap-2 border-l-2 pl-3">
+      <Facts>
+        <Fact label="Rests on">
+          <RecordLink record={record}>{name}</RecordLink>
+        </Fact>
+        <When label="Given" at={basis.given_at} />
+      </Facts>
+      <Text label="Before those words" speaker={Speaker.Agent}>
+        {basis.question}
+      </Text>
+      <Text label="Those words" speaker={Speaker.Pm}>
+        {basis.text}
+      </Text>
+    </li>
+  );
+}
+
+/** What was asked, what Amoeba decided and on what, and what became of it (320 UI Specifications). */
+function Judgement({ shown }: { shown: Case }): React.JSX.Element {
+  const declined = shown.reason === CaseReason.Declined;
+  return (
+    <>
+      <Text label="Asked" speaker={Speaker.Agent}>
+        {shown.asked}
+      </Text>
+      <Text label={shown.decision_no === null ? "Why it was left" : "Decided"} speaker={Speaker.Amoeba}>
+        {shown.decision}
+      </Text>
+      {shown.based_on.length === 0 ? null : (
+        <ul aria-label="What it rests on" className="m-0 flex list-none flex-col gap-3 p-0">
+          {shown.based_on.map((basis) => (
+            <RestsOn key={`${basis.kind}:${basis.number.toString()}`} basis={basis} />
+          ))}
+        </ul>
+      )}
+      <Text label={declined ? "Why it was declined" : "What failed"} speaker={declined ? Speaker.Agent : Speaker.Amoeba}>
+        {shown.detail}
+      </Text>
+      <Text label="What closed it" speaker={Speaker.Pm}>
+        {shown.closed?.words ?? null}
+      </Text>
+    </>
+  );
+}
+
+/** A question an agent handed to the PM: the case whole, the agent's message folded. */
+export function CaseRecord({ shown }: { shown: Case }): React.JSX.Element {
+  const { closed } = shown;
+  return (
+    <>
+      <Facts>
+        <Fact label="State">{STATE_WORDS[shown.state]}</Fact>
+        <Fact label="Why">{shown.reason === null ? null : reasonWords(shown.reason)}</Fact>
+        <When label="Opened" at={shown.opened_at} />
+        <When label="Decided at" at={shown.decided_at} />
+        <When label="Closed" at={closed === null ? null : closed.at} />
+        <Fact label="Closed because">{closed === null ? null : CLOSED_WORDS[closed.reason]}</Fact>
+        <Fact label="By the words">
+          {closed === null || closed.said === null ? null : <RecordLink record={`said:${closed.said.toString()}`} />}
+        </Fact>
+        <Fact label="Programs">
+          {shown.programs.length === 0
+            ? null
+            : shown.programs.map((program) => (
+                <span key={program} className="mr-3">
+                  <Program program={program} />
+                </span>
+              ))}
+        </Fact>
+        <Fact label="Directory">{shown.directory}</Fact>
+        <Fact label="Model">{shown.model}</Fact>
+        <Fact label="Cost">{shown.cost_usd === null ? null : `$${shown.cost_usd.toFixed(3)}`}</Fact>
+        <Fact label="Took">{shown.seconds === null ? null : `${shown.seconds.toFixed(1)} s`}</Fact>
+      </Facts>
+      <Judgement shown={shown} />
+      <details>
+        <summary className="cursor-pointer">The agent's message</summary>
+        <div className="border-border mt-1 border-l-2 pl-3">
+          <Text label="Message" speaker={Speaker.Agent} cut={shown.message_cut}>
+            {shown.message}
+          </Text>
+        </div>
+      </details>
+    </>
+  );
+}

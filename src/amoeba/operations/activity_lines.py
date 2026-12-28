@@ -11,6 +11,7 @@ from amoeba.operations.decisions_models import MemberName
 from amoeba.store.activity_lines import (
     ActivityLine,
     AnswerFacts,
+    CaseFacts,
     MessageFacts,
     QuestionFacts,
     ReleaseFacts,
@@ -20,6 +21,7 @@ from amoeba.store.activity_lines import (
     WakeFacts,
 )
 from amoeba.store.activity_position import key_text
+from amoeba.store.cases import status_at
 from amoeba.store.errors import StoreRowError
 from amoeba.store.memberships import programs_of
 from amoeba.store.messages import state_at
@@ -28,7 +30,7 @@ from amoeba.store.row_values import decode_timestamp
 from amoeba.store.sql_activity_columns import LINE_TEXT_MAX_CHARS
 from amoeba.store.store import Transaction
 from amoeba.store.user_messages import state_of
-from amoeba.store.vocabulary import ActivityKind
+from amoeba.store.vocabulary import ActivityEvent, ActivityKind
 
 #: Where the rest of a cut text was.
 CUT_MARK: Final = "…"
@@ -132,6 +134,8 @@ def _state(line: ActivityLine, now: datetime) -> _State:
                 now=now,
             )
             return state.value, reason
+        case CaseFacts() as case:
+            return _case_state(line.event, case, now)
         case None:
             return None, None
 
@@ -142,6 +146,15 @@ def _answer_state(answer: AnswerFacts) -> _State:
     if answer.resume_outcome is None:
         return LineState.NOT_HANDED_BACK.value, answer.resume_detail
     return answer.resume_outcome.value, answer.resume_detail
+
+
+def _case_state(event: ActivityEvent, case: CaseFacts, now: datetime) -> _State:
+    """The state now and why the case is the user's; its closing line says how it
+    closed (320 D7)."""
+    status = status_at(case.stored, case.judge_by, case.closes_at, now)
+    closing = event is ActivityEvent.CASE_CLOSED
+    why = status.closed_reason if closing else status.reason
+    return status.state.value, None if why is None else why.value
 
 
 def _wake_state(wake: WakeFacts, now: datetime) -> _State:

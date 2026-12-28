@@ -286,24 +286,27 @@ Code facts, checked on 20261227. Source paths are under `src/amoeba/`.
 
 ## 9. The kind `case` in `activity` (D7, UI Specifications; effort 4)
 
-- [ ] **9.1 The enum and the sources**
-  - [ ] `ActivityKind.CASE`; `case_opened` and `case_closed` last in `ActivityEvent`, and in `KIND_OF_EVENT`
-  - [ ] `store/sql_activity_cases.py`: two sources as D7 and the indexes give them. The session is found by the expression recorded words use, made a function of the column and shared. Neither source has an unread clause yet, so `unread` lists answers only until section 10
-  - [ ] Both are imported into `store/sql_activity_sources.py` and put last in `SOURCES`, `case_opened` first, as `MESSAGE_SENT` and `MESSAGE_ENDED` are
-  - [ ] `CaseFacts` in `store/activity_lines.py`; `machine_is_known` also asks `cases`
-- [ ] **9.2 The operation**: a line's state from the one function of 4.1; the view `case` on a record; both notices for the kind
-- [ ] **9.3 The CLI's text**: `event_text` for both events, whose words each text is (Amoeba's and the PM's), the state "for you", and "not judged" with the reason in words. The record prints every field, `based_on` as blocks
-- [ ] **9.4 The page's constants and record**, needed by the pins in the same commit
-  - [ ] `constants.ts`, `events.ts` (words and the menu's "Case") and the record schema in `activity-schemas.ts`
-  - [ ] A new `activity/case-view.tsx`: the whole case as the UI Specifications say, the message folded, each quote with its number and whose it is
-  - [ ] The `full` fixture set and `page/dev/`: one case in each state, with a reason of each sort, and the record of each
-- [ ] **9.5 Tests**
-  - [ ] Store: `seed_every_event` and `activity_random.py` make cases; `test_activity_plans.py` covers both sources, and `cases_opened` and `cases_closed` are among the needed indexes
-  - [ ] Operation: a case in each state as a line and as a record; a lapsed one with nothing written; the closing line of an aged case at its `closes_at` once the sweep has run; each filter; a case with no member; a machine only a case names
-  - [ ] CLI and page: the words for each state and reason, markup shown as text, and `tests/test_page_vocabulary.py` and `test_page_fixtures.py`
-- [ ] **9.6 The contracts**: the kind, its events and its view in `docs/cli-contract.md` and `docs/mcp-server.md`, and the tool's description
-  - [ ] `tests/mcp_server/test_call_tool.py`, on a real store: the tool `activity` lists a case and gives its record
-  - [ ] Success: checks pass
+- [x] **9.1 The enum and the sources**
+  - [x] `ActivityKind.CASE`; `case_opened` and `case_closed` last in `ActivityEvent`, and in `KIND_OF_EVENT`
+  - [x] `store/sql_activity_cases.py`: two sources as D7 and the indexes give them. The session is found by the expression recorded words use, made a function of the column and shared. Neither source has an unread clause yet, so `unread` lists answers only until section 10
+  - [x] Both are imported into `store/sql_activity_sources.py` and put last in `SOURCES`, `case_opened` first, as `MESSAGE_SENT` and `MESSAGE_ENDED` are
+  - [x] `CaseFacts` in `store/activity_lines.py`; `machine_is_known` also asks `cases`
+  - `case_command` of 7.2 now uses `record_text`, and its constant is gone.
+- [x] **9.2 The operation**: a line's state from the one function of 4.1; the view `case` on a record; both notices for the kind
+- [x] **9.3 The CLI's text**: `event_text` for both events, whose words each text is (Amoeba's and the PM's), the state "for you", and "not judged" with the reason in words. The record prints every field, `based_on` as blocks
+  - A line says "Amoeba decided" for a settled case only, and "case opened" for any other, whose texts keep the speakers every line has (`agent`, `Amoeba`, `PM`) in place of "Asked" and "Decided". A closed case's opening line keeps the reason it was the user's; its closing line says how it closed. The design is updated.
+- [x] **9.4 The page's constants and record**, needed by the pins in the same commit
+  - [x] `constants.ts`, `events.ts` (words and the menu's "Case") and the record schema in `activity-schemas.ts`
+  - [x] A new `activity/case-view.tsx`: the whole case as the UI Specifications say, the message folded, each quote with its number and whose it is
+  - [x] The `full` fixture set and `page/dev/`: one case in each state, with a reason of each sort, and the record of each
+- [x] **9.5 Tests**
+  - [x] Store: `seed_every_event` and `activity_random.py` make cases; `test_activity_plans.py` covers both sources, and `cases_opened` and `cases_closed` are among the needed indexes
+  - [x] Operation: a case in each state as a line and as a record; a lapsed one with nothing written; the closing line of an aged case at its `closes_at` once the sweep has run; each filter; a case with no member; a machine only a case names
+  - [x] CLI and page: the words for each state and reason, markup shown as text, and `tests/test_page_vocabulary.py` and `test_page_fixtures.py`
+  - `RandomRows` ends its questions in seven ways in turn, no longer five: with ten kinds, five would always give the same one.
+- [x] **9.6 The contracts**: the kind, its events and its view in `docs/cli-contract.md` and `docs/mcp-server.md`, and the tool's description
+  - [x] `tests/mcp_server/test_call_tool.py`, on a real store: the tool `activity` lists a case and gives its record
+  - [x] Success: checks pass
 
 **Commit**: `feat: show cases in the activity list`
 

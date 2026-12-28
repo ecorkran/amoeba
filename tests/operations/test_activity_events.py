@@ -32,6 +32,7 @@ from amoeba.store.vocabulary import (
 from operations.activity_rig import empty_store, listed
 
 EVENT = ActivityEvent
+ASKED = "Which one should I take?"
 M_BOTH = MemberName(id=BOTH, name="both")
 M_ONE = MemberName(id=ONE, name="one")
 M_TWO = MemberName(id=TWO, name="two")
@@ -253,6 +254,83 @@ FIELDS: dict[tuple[ActivityEvent, str], dict[str, object]] = {
         "session": GONE_SESSION,
         "about": "undelivered",
         "state": "undelivered",
+    },
+    (EVENT.CASE_OPENED, "1"): {
+        "member": M_ONE,
+        "programs": (ALPHA,),
+        "machine": LOCAL,
+        "about": ASKED,
+        "state": "judging",
+    },
+    # The session whose report names the case's conversation.
+    (EVENT.CASE_OPENED, "2"): {
+        "member": M_TWO,
+        "programs": (BETA,),
+        "machine": DESKTOP,
+        "session": "s-1",
+        "text": "Use the second.",
+        "about": ASKED,
+        "state": "settled",
+    },
+    (EVENT.CASE_OPENED, "3"): {
+        "member": M_BOTH,
+        "programs": (ALPHA, BETA),
+        "machine": LOCAL,
+        "text": "Only the PM can say.",
+        "about": ASKED,
+        "state": "for_pm",
+        "detail": "left_to_pm",
+    },
+    # Its judgement never came back, and nothing has recorded that.
+    (EVENT.CASE_OPENED, "4"): {
+        "machine": DESKTOP,
+        "about": ASKED,
+        "state": "for_pm",
+        "detail": "no_reply",
+    },
+    (EVENT.CASE_OPENED, "5"): {
+        "member": M_TWO,
+        "programs": (BETA,),
+        "machine": DESKTOP,
+        "text": "Take the first.",
+        "about": ASKED,
+        "state": "for_pm",
+        "detail": "declined",
+    },
+    (EVENT.CASE_OPENED, "6"): {
+        "member": M_HEIR,
+        "programs": (BETA,),
+        "machine": OLD,
+        "about": ASKED,
+        "state": "closed",
+        "detail": "left_to_pm",
+    },
+    (EVENT.CASE_CLOSED, "6"): {
+        "member": M_HEIR,
+        "programs": (BETA,),
+        "machine": OLD,
+        "text": "Take the second.",
+        "about": ASKED,
+        "state": "closed",
+        "detail": "he_wrote",
+    },
+    # With no text of the judge's, what failed.
+    (EVENT.CASE_OPENED, "7"): {
+        "member": M_TWO,
+        "programs": (BETA,),
+        "machine": DESKTOP,
+        "text": "the call ran out of time",
+        "about": ASKED,
+        "state": "closed",
+        "detail": "model_failed",
+    },
+    (EVENT.CASE_CLOSED, "7"): {
+        "member": M_TWO,
+        "programs": (BETA,),
+        "machine": DESKTOP,
+        "about": ASKED,
+        "state": "closed",
+        "detail": "aged",
     },
 }
 SHARED = set(ActivityLineView.model_fields) - {"event", "kind", "id", "at"}

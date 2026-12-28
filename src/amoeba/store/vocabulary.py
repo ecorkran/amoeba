@@ -216,6 +216,8 @@ class ActivityKind(StrEnum):
     SAID = "said"
     #: What the user wrote to a session on the page (386 D7).
     MESSAGE = "message"
+    #: A question an agent handed to the user, which Amoeba judged or left (320 D7).
+    CASE = "case"
 
 
 class ActivityEvent(StrEnum):
@@ -241,6 +243,8 @@ class ActivityEvent(StrEnum):
     USER_SAID = "user_said"
     MESSAGE_SENT = "message_sent"
     MESSAGE_ENDED = "message_ended"
+    CASE_OPENED = "case_opened"
+    CASE_CLOSED = "case_closed"
 
 
 #: The kind each event is listed under.
@@ -260,6 +264,8 @@ KIND_OF_EVENT: Final[Mapping[ActivityEvent, ActivityKind]] = {
     ActivityEvent.USER_SAID: ActivityKind.SAID,
     ActivityEvent.MESSAGE_SENT: ActivityKind.MESSAGE,
     ActivityEvent.MESSAGE_ENDED: ActivityKind.MESSAGE,
+    ActivityEvent.CASE_OPENED: ActivityKind.CASE,
+    ActivityEvent.CASE_CLOSED: ActivityKind.CASE,
 }
 
 

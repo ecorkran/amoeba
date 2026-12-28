@@ -8,7 +8,13 @@ from typing import Final
 
 from amoeba.cli.render.text import TIME_FORMAT, indented, prose_line
 from amoeba.operations.case_models import BasisView, DecidedCase
-from amoeba.store.case_values import BasisKind, CaseReason, CaseState
+from amoeba.store.case_values import (
+    NOT_JUDGED_REASONS,
+    BasisKind,
+    CaseClosedReason,
+    CaseReason,
+    CaseState,
+)
 
 CASES_HEADING: Final = "Decided at the end of a turn"
 #: What a person reads for a state.
@@ -18,6 +24,23 @@ STATE_WORDS: Final = {
     CaseState.FOR_PM: "for you",
     CaseState.CLOSED: "closed",
 }
+#: Why a case is the user's.
+REASON_WORDS: Final = {
+    CaseReason.LEFT_TO_PM: "Amoeba left it to you",
+    CaseReason.DECLINED: "the agent did not act on the decision",
+    CaseReason.MODEL_FAILED: "the model call failed",
+    CaseReason.NO_REPLY: "no judgement came back",
+    CaseReason.TURN_LIMIT: "the turn was sent back as often as it may be",
+    CaseReason.OTHER_HOOK: "another hook sent the turn back",
+    CaseReason.MEMBER_UNKNOWN: "cf failed, so its member is not known",
+    CaseReason.DECISIONS_STOPPED: "decisions are switched off",
+}
+CLOSED_WORDS: Final = {
+    CaseClosedReason.HE_WROTE: "you wrote in that session",
+    CaseClosedReason.AGED: "it waited too long",
+}
+#: Before the reason of a case no model gave a verdict on.
+NOT_JUDGED: Final = "not judged"
 _BASIS_WORDS: Final = {
     BasisKind.STANDING: "standing answer",
     BasisKind.SAID: "your words in said",
@@ -51,6 +74,12 @@ def decided_case_lines(case: DecidedCase) -> list[str]:
     if case.reason is CaseReason.DECLINED:
         lines.append(prose_line(indented(_DECLINED), case.detail or ""))
     return lines
+
+
+def reason_text(reason: CaseReason) -> str:
+    """Why a case is the user's, in words, and that it was not judged if so."""
+    words = REASON_WORDS[reason]
+    return f"{NOT_JUDGED}: {words}" if reason in NOT_JUDGED_REASONS else words
 
 
 def _basis(item: BasisView) -> str:

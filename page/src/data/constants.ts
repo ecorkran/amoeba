@@ -215,6 +215,7 @@ export const ActivityKind = {
   Report: "report",
   Said: "said",
   Message: "message",
+  Case: "case",
 } as const;
 export type ActivityKind = (typeof ActivityKind)[keyof typeof ActivityKind];
 
@@ -235,11 +236,48 @@ export const ActivityEvent = {
   UserSaid: "user_said",
   MessageSent: "message_sent",
   MessageEnded: "message_ended",
+  CaseOpened: "case_opened",
+  CaseClosed: "case_closed",
 } as const;
 export type ActivityEvent = (typeof ActivityEvent)[keyof typeof ActivityEvent];
 
 /** The reason of a question the PM closed, whose text is then theirs (store/vocabulary.py: ClosedReason). */
 export const DISMISSED = "dismissed";
+
+/** Where a case stands: a question an agent handed to the PM (store/case_values.py: CaseState). */
+export const CaseState = {
+  Judging: "judging",
+  Settled: "settled",
+  ForPm: "for_pm",
+  Closed: "closed",
+} as const;
+export type CaseState = (typeof CaseState)[keyof typeof CaseState];
+
+/** Why a case is the PM's (store/case_values.py: CaseReason). */
+export const CaseReason = {
+  LeftToPm: "left_to_pm",
+  Declined: "declined",
+  ModelFailed: "model_failed",
+  NoReply: "no_reply",
+  TurnLimit: "turn_limit",
+  OtherHook: "other_hook",
+  MemberUnknown: "member_unknown",
+  DecisionsStopped: "decisions_stopped",
+} as const;
+export type CaseReason = (typeof CaseReason)[keyof typeof CaseReason];
+
+/** How a case that waited for the PM ended (store/case_values.py: CaseClosedReason). */
+export const CaseClosedReason = {
+  HeWrote: "he_wrote",
+  Aged: "aged",
+} as const;
+export type CaseClosedReason = (typeof CaseClosedReason)[keyof typeof CaseClosedReason];
+
+/** What a decision rests on (store/case_values.py: BasisKind). */
+export const BasisKind = {
+  Standing: "standing",
+  Said: "said",
+} as const;
 
 /** What `mark_read` came to (operations/mark_read.py: MarkReadOutcome). */
 export const MarkReadOutcome = {

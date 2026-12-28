@@ -1,0 +1,146 @@
+import { screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test } from "vitest";
+
+import { hrefOf } from "../address/addresses";
+import { CaseReason, CaseState } from "../data/constants";
+import { fullActivity, lineBody, listedBody, onlyList } from "../testing/activity";
+import { fullList } from "../testing/full-lists";
+import { done } from "../testing/fake-hub";
+import { everything, openActivity } from "../testing/open-activity";
+import { follow, resetPage, settle, startClock } from "../testing/open-page";
+import type { PageHub } from "../testing/page-hub";
+import { REASON_WORDS, reasonWords, STATE_WORDS } from "./case-words";
+
+const LISTS = { programs: fullList("programs"), machines: fullList("machines") };
+
+beforeEach(startClock);
+afterEach(resetPage);
+
+function hrefTo(record: string): string {
+  return hrefOf({ kind: "activity_record", record });
+}
+
+function openCase(number: number): Promise<PageHub> {
+  return openActivity((document) => fullActivity(document), hrefTo(`case:${number.toString()}`), LISTS);
+}
+
+/** What the fact with this label says; null when the record has none. */
+function fact(label: string): string | null {
+  return screen.queryByText(label, { selector: "dt" })?.nextElementSibling?.textContent ?? null;
+}
+
+/** The text under a label, with whose words it is. */
+function text(label: string): HTMLElement {
+  const block = screen.getByText(label, { selector: "span" }).closest("div");
+  if (block === null) throw new Error(`${label} is not over a text`);
+  return block;
+}
+
+/** The line of the list that links to this case and says this. */
+function line(number: number, words: string): HTMLElement {
+  const links = within(everything()).getAllByRole("link", { name: new RegExp(` ${words}$`) });
+  const item = links.find((link) => link.getAttribute("href") === hrefTo(`case:${number.toString()}`))?.closest("li");
+  if (item === null || item === undefined) throw new Error(`no line says "${words}" of case ${number.toString()}`);
+  return item;
+}
+
+test("each case of the list says what became of it in words, and whose each text is", async () => {
+  await openActivity((document) => fullActivity(document), "#/activity?kind=case", LISTS);
+  const decided = line(13, "Amoeba decided");
+  expect(decided).toHaveTextContent("on desktop");
+  expect(decided).toHaveTextContent(/settled/);
+  expect(decided).toHaveTextContent("agent: Want me to run the review?");
+  expect(decided).toHaveTextContent("Amoeba: Yes. Run the review, fix the real findings and commit.");
+  expect(line(14, "case opened")).toHaveTextContent("being judged");
+  expect(line(12, "case opened")).toHaveTextContent("for you (Amoeba left it to you)");
+  expect(line(11, "case opened")).toHaveTextContent("for you (the agent did not act on the decision)");
+  expect(line(10, "case opened")).toHaveTextContent("for you (not judged: no judgement came back)");
+  expect(line(9, "case opened")).toHaveTextContent("closed (not judged: the model call failed)");
+  expect(line(9, "case closed")).toHaveTextContent("closed (you wrote in that session)");
+  expect(line(9, "case closed")).toHaveTextContent("PM: yes, start on it");
+  expect(line(2, "case closed")).toHaveTextContent("closed (it waited too long)");
+});
+
+test("every state and reason has words, and six reasons say that nothing judged it", () => {
+  expect(Object.keys(STATE_WORDS)).toEqual(Object.values(CaseState));
+  expect(Object.keys(REASON_WORDS)).toEqual(Object.values(CaseReason));
+  expect(Object.values(CaseReason).filter((reason) => reasonWords(reason).startsWith("not judged: "))).toHaveLength(6);
+});
+
+test("a decided case is shown whole, with what it rests on by number and the message folded", async () => {
+  await openCase(13);
+  expect(screen.getByRole("region", { name: "Case" })).toHaveTextContent("case:13");
+  expect(fact("State")).toBe("settled");
+  expect(fact("Why")).toBeNull();
+  expect(fact("Model")).toBe("sonnet");
+  expect(fact("Cost")).toBe("$0.021");
+  expect(fact("Took")).toBe("8.4 s");
+  expect(text("Asked")).toHaveTextContent("(agent)Want me to run the review?");
+  expect(text("Decided")).toHaveTextContent("(Amoeba)Yes. Run the review");
+  const [standing, said] = within(screen.getByRole("list", { name: "What it rests on" })).getAllByRole("listitem");
+  if (standing === undefined || said === undefined) throw new Error("it rests on two things");
+  expect(within(standing).getByRole("link", { name: "standing answer 8" })).toHaveAttribute("href", hrefTo("standing:8"));
+  expect(standing).toHaveTextContent("(PM)Prefer the smaller change");
+  expect(within(said).getByRole("link", { name: "the PM's words number 391" })).toHaveAttribute("href", hrefTo("said:391"));
+  expect(said).toHaveTextContent("(agent)The slice is done. Shall I commit it?");
+  expect(said).toHaveTextContent("(PM)always review before you commit, <b>as text</b>");
+  expect(document.querySelector("b")).toBeNull();
+  const message = screen.getByText("The agent's message", { selector: "summary" }).closest("details");
+  expect(message).not.toHaveAttribute("open");
+  expect(message).toHaveTextContent("The work is done and the checks pass.");
+});
+
+test("a case left to the PM says why, and a declined one has the decision and the agent's reply", async () => {
+  await openCase(12);
+  expect(fact("State")).toBe("for you");
+  expect(fact("Why")).toBe("Amoeba left it to you");
+  expect(text("Why it was left")).toHaveTextContent("(Amoeba)Only the PM can allow");
+  expect(text("Message")).toHaveTextContent("(the record holds only this much)");
+  follow(hrefTo("case:11"));
+  await settle();
+  expect(text("Decided")).toHaveTextContent("(Amoeba)Keep the old name.");
+  expect(text("Why it was declined")).toHaveTextContent("(agent)That name is taken");
+});
+
+test("a closed case has the words that closed it, or that it waited too long", async () => {
+  await openCase(9);
+  expect(fact("Why")).toBe("not judged: the model call failed");
+  expect(text("What failed")).toHaveTextContent("(Amoeba)the model gave no reply within 90 seconds");
+  expect(fact("Closed because")).toBe("you wrote in that session");
+  expect(screen.getByRole("link", { name: "said:404" })).toHaveAttribute("href", hrefTo("said:404"));
+  expect(text("What closed it")).toHaveTextContent("(PM)yes, start on it");
+  follow(hrefTo("case:2"));
+  await settle();
+  expect(fact("Closed because")).toBe("it waited too long");
+  expect(fact("By the words")).toBeNull();
+});
+
+test("a case in no member's checkout has its directory and machine", async () => {
+  await openCase(8);
+  expect(fact("Member")).toBeNull();
+  expect(fact("Programs")).toBeNull();
+  expect(fact("Machine")).toBe("laptop");
+  expect(fact("Directory")).toBe("/home/manta/scratch");
+});
+
+test("markup in a case is text, in its line and its record", async () => {
+  const markup = "<img src=x onerror=alert(1)> **bold**";
+  await openActivity(
+    onlyList(
+      listedBody([lineBody({ event: "case_opened", kind: "case", id: "1", about: markup, text: markup, state: "settled" })]),
+    ),
+  );
+  expect(within(everything()).getAllByText(markup, { exact: false }).length).toBeGreaterThanOrEqual(2);
+  expect(document.querySelector("img")).toBeNull();
+  resetPage();
+  startClock();
+  await openActivity(() => {
+    const route = fullActivity({ record: "case:13" });
+    if (route.kind !== "reply") return route;
+    const { result } = route.body as { result: { record: { case: object } } }; // the fixture's own reply
+    const shown = { ...result.record.case, asked: markup, decision: markup, message: markup, detail: markup };
+    return done({ ...result, record: { ...result.record, case: shown } });
+  }, hrefTo("case:13"));
+  expect(screen.getAllByText(markup, { exact: false }).length).toBeGreaterThanOrEqual(4);
+  expect(document.querySelector("img")).toBeNull();
+});

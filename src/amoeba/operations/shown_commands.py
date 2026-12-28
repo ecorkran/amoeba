@@ -12,14 +12,14 @@ from pathlib import Path
 from typing import Final
 
 from amoeba.operations.names import PROGRAM_NAME, OperationName
+from amoeba.store.activity_position import record_text
 from amoeba.store.models import QuestionKey
+from amoeba.store.vocabulary import ActivityKind
 from amoeba.upstream.squadron.resume_argv import resume_argv
 from amoeba.upstream.squadron.run_outcome import SQ_EXECUTABLE
 
 ANSWER_PLACEHOLDER: Final = '"<your answer>"'
 REASON_PLACEHOLDER: Final = '"<why it is closed>"'
-#: The word before a case's number in an activity record's id.
-CASE_RECORD: Final = "case"
 JSON_FLAG: Final = "-j"
 ALL_FLAG: Final = "--all"
 
@@ -38,7 +38,9 @@ def amoeba_command(name: OperationName, *words: str) -> str:
 
 def case_command(case_id: int) -> str:
     """``amoeba activity case:<number>``: the case in full (320)."""
-    return amoeba_command(OperationName.ACTIVITY, f"{CASE_RECORD}:{case_id}")
+    return amoeba_command(
+        OperationName.ACTIVITY, record_text(ActivityKind.CASE, case_id)
+    )
 
 
 def answer_command(key: QuestionKey) -> str:

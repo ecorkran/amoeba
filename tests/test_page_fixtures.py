@@ -51,6 +51,12 @@ from amoeba.operations.user_message_models import (
     WriteToSessionRejection,
     WriteToSessionResult,
 )
+from amoeba.store.case_values import (
+    BasisKind,
+    CaseClosedReason,
+    CaseReason,
+    CaseState,
+)
 from amoeba.store.vocabulary import (
     KIND_OF_EVENT,
     ActivityEvent,
@@ -209,6 +215,36 @@ def test_full_has_a_record_of_every_kind_that_says_what_its_lines_say() -> None:
         assert (record.kind, record.id) == (line.kind, line.id)
         assert (record.member, record.machine) == (line.member, line.machine)
         assert record.session == line.session
+
+
+def test_full_has_a_case_in_every_state_with_a_reason_of_every_sort() -> None:
+    fixture = _fixture(FIXTURE_DIRECTORY / "full.json")
+    activity = _activity(fixture)
+    assert activity is not None
+    records = [
+        ActivityRecord.model_validate(shown["record"])
+        for shown in activity["records"].values()
+    ]
+    cases = {each.id: each.case for each in records if each.case is not None}
+    assert {case.state for case in cases.values()} == set(CaseState)
+    assert {case.reason for case in cases.values()} == {*CaseReason, None}
+    assert {case.closed.reason for case in cases.values() if case.closed} == set(
+        CaseClosedReason
+    )
+    basis = [item.kind for case in cases.values() for item in case.based_on]
+    assert set(basis) == set(BasisKind)
+    lines = [line for line in _lines(fixture) if line.kind is ActivityKind.CASE]
+    assert {line.id for line in lines} == set(cases)
+    for line in lines:
+        case = cases[line.id]
+        assert (line.about, line.state) == (case.asked, case.state)
+        if line.event is ActivityEvent.CASE_OPENED:
+            assert (line.at, line.detail) == (case.opened_at, case.reason)
+            assert line.text == (case.decision or case.detail)
+        else:
+            assert case.closed is not None
+            assert (line.at, line.detail) == (case.closed.at, case.closed.reason)
+            assert line.text == case.closed.words
 
 
 def test_full_has_more_than_a_page_of_unread_answers() -> None:

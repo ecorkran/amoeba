@@ -9,7 +9,8 @@ from typing import Final
 
 from amoeba.store.answer_values import AnsweredBy
 from amoeba.store.sql_activity import Source
-from amoeba.store.sql_activity_columns import columns, end_of, start_of
+from amoeba.store.sql_activity_cases import CASE_CLOSED, CASE_OPENED
+from amoeba.store.sql_activity_columns import columns, end_of, session_of, start_of
 from amoeba.store.sql_activity_filters import (
     NOTE_MEMBER,
     NOTE_PROGRAM,
@@ -55,13 +56,6 @@ _ANSWER_FACTS: Final = (
 )
 _RELEASE_COLUMNS: Final = columns(member="r.member_id", text=start_of("r.changed"))
 
-#: The session whose newest kept report names the words' conversation. The record's own
-#: ``session_id`` is the client's conversation and never a session of Amoeba's.
-_SESSION_OF_WORDS: Final = (
-    "(SELECT told.session_id FROM session_reports AS told "
-    "INDEXED BY session_reports_conversation WHERE told.conversation_id = r.session_id "
-    "ORDER BY told.report_id DESC LIMIT 1)"
-)
 #: Whose checkout, on the machine the words were typed on, is the project they were
 #: typed in (D3).
 _HOME_OF_WORDS: Final = (
@@ -259,7 +253,7 @@ SOURCES: Final[tuple[Source, ...]] = (
         columns=columns(
             member="home.member_id",
             machine="r.machine",
-            session=_SESSION_OF_WORDS,
+            session=session_of("r.session_id"),
             text=start_of("r.text"),
             about=end_of("r.question"),
         ),
@@ -271,4 +265,6 @@ SOURCES: Final[tuple[Source, ...]] = (
     ),
     MESSAGE_SENT,
     MESSAGE_ENDED,
+    CASE_OPENED,
+    CASE_CLOSED,
 )

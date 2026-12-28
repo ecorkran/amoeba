@@ -11,6 +11,7 @@ from typing import Final, Literal, Self
 from pydantic import StrictStr, field_validator, model_validator
 
 from amoeba.config.user_config import NonBlank
+from amoeba.operations.case_models import CaseView
 from amoeba.operations.decisions_models import DecisionsRecord, MemberName
 from amoeba.operations.list_registry import StandingRow
 from amoeba.operations.message_results import NoteView, RequestView
@@ -123,7 +124,7 @@ class ActivityRejection(StrEnum):
     MALFORMED = "malformed"
     UNKNOWN_PROGRAM = "unknown_program"
     UNKNOWN_MEMBER = "unknown_member"
-    #: Neither registered nor named by a kept report, word or message.
+    #: Neither registered nor named by a kept report, word, message or case.
     UNKNOWN_MACHINE = "unknown_machine"
     #: Never given, or no longer kept.
     NO_SUCH_RECORD = "no_such_record"
@@ -132,7 +133,7 @@ class ActivityRejection(StrEnum):
 class LineState(StrEnum):
     """What a line says of its record where the store has no word for it. Any other
     state is the stored one: a request's, a question's, a resume's, a wake's outcome, a
-    session's or a message's."""
+    session's, a message's or a case's."""
 
     #: The PM took the answer back.
     RETRACTED = "retracted"
@@ -225,6 +226,7 @@ VIEW_OF_KIND: Final[dict[ActivityKind, str]] = {
     ActivityKind.REPORT: "report",
     ActivityKind.SAID: "said",
     ActivityKind.MESSAGE: "message",
+    ActivityKind.CASE: "case",
 }
 
 
@@ -247,6 +249,7 @@ class ActivityRecord(FrozenModel):
     question: ActivityQuestion | None = None
     wake: ActivityWake | None = None
     message: UserMessageView | None = None
+    case: CaseView | None = None
 
     @model_validator(mode="after")
     def _has_the_view_of_its_kind(self) -> Self:

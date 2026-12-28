@@ -45,6 +45,7 @@ from amoeba.operations.activity_models import (
 from amoeba.operations.add import AddRequest
 from amoeba.operations.adopt_local import AdoptRejectCode
 from amoeba.operations.answer import AnswerRejection
+from amoeba.operations.case_models import CaseClosing, CaseView
 from amoeba.operations.changes_models import ChangesOutcome, ChangesWarningCode
 from amoeba.operations.decisions import DecisionsOutcome
 from amoeba.operations.dismiss import DismissOutcome, DismissRejection
@@ -129,6 +130,7 @@ from amoeba.operations.user_message_models import (
 )
 from amoeba.store.activity import ACTIVITY_SCAN_LIMIT
 from amoeba.store.answer_values import DeclineReason
+from amoeba.store.case_values import CaseClosedReason, CaseReason, CaseState
 from amoeba.store.sql_activity_columns import LINE_TEXT_MAX_CHARS
 from amoeba.store.vocabulary import (
     ActivityEvent,
@@ -477,6 +479,11 @@ def test_the_cli_contract_names_every_field_event_and_code_of_the_activity() -> 
         *ActivityRecord.model_fields,
         *ActivityQuestion.model_fields,
         *ActivityWake.model_fields,
+        *CaseView.model_fields,
+        *CaseClosing.model_fields,
+        *CaseState,
+        *CaseReason,
+        *CaseClosedReason,
         *ActivityOutcome,
         *ActivityRejection,
         *ActivityKind,

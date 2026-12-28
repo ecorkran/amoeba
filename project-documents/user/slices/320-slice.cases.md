@@ -382,9 +382,11 @@ A decided case, in "While you were away" and in the activity list:
 
 ```
 14:20 · Amoeba decided · squadron · on macbook · settled
-  Asked:    Want me to run the review?
-  Decided:  Yes. Run the review, fix the real findings and commit.
+  agent: Want me to run the review?
+  Amoeba: Yes. Run the review, fix the real findings and commit.
 ```
+
+The labels are the speakers every other line of the list has. Any other case's line says "case opened", since "Amoeba decided" is true of a settled one only, and its closing line "case closed".
 
 A case left to the PM has "for you" as its state, with "not judged" and the reason in words when it was not judged. The record page shows the case whole: what was asked, the decision, what it rests on, each quote with its number, what became of it, and the message folded.
 

@@ -142,8 +142,8 @@ def place_statement(source: Source) -> str:
 
 
 #: Whether anything Amoeba keeps names a machine, asked in this order: a registered
-#: one, recorded words, a session's report, a message of the user's. The last two read
-#: their whole table, whose rows end by age. Parameter of each: the name.
+#: one, recorded words, a session's report, a message of the user's, a case. The last
+#: three read their whole table, whose rows end by age. Parameter of each: the name.
 SELECT_MACHINE_IS_KNOWN: Final[tuple[str, ...]] = tuple(
     f"SELECT EXISTS (SELECT 1 FROM {table} WHERE {column} = ?)"
     for table, column in (
@@ -151,5 +151,6 @@ SELECT_MACHINE_IS_KNOWN: Final[tuple[str, ...]] = tuple(
         ("said_records", "machine"),
         ("session_reports", "machine"),
         ("messages", "to_machine"),
+        ("cases", "machine"),
     )
 )

@@ -38,10 +38,12 @@ from amoeba.store.vocabulary import ActivityKind
 #: How many lines a result holds.
 ACTIVITY_PAGE_SIZE: Final = 50
 #: The kinds that show the user's words, which have a notice of their own.
-_SAID_KINDS: Final = frozenset({ActivityKind.SAID, ActivityKind.MESSAGE})
+_SAID_KINDS: Final = frozenset(
+    {ActivityKind.SAID, ActivityKind.MESSAGE, ActivityKind.CASE}
+)
 #: The kinds that show no text another agent wrote: the PM's rulings, a wake's outcome,
 #: and recorded words, whose own notice covers the question. A message has the agent's
-#: answer too, so it is not one.
+#: answer too and a case the agent's question, so they are not among them.
 _NOT_QUOTED: Final = frozenset(
     {ActivityKind.STANDING, ActivityKind.WAKE, ActivityKind.SAID}
 )

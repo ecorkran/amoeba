@@ -1,8 +1,9 @@
 import { hrefOf } from "../address/addresses";
 import type { ActivityFilters } from "../address/filters";
 import type { ActivityLineView } from "../data/activity-schemas";
-import { ActivityEvent } from "../data/constants";
+import { ActivityEvent, ActivityKind } from "../data/constants";
 import { formatClock } from "../look/format-clock";
+import { caseStateWords, lineWords } from "./case-words";
 import { EVENTS, plainWords, speakerOf, type Speaker } from "./events";
 import { FilterLink, MemberLink } from "./FilterLink";
 
@@ -40,8 +41,9 @@ function Parties({ line, filters }: ActivityLineProps): React.JSX.Element | null
   );
 }
 
-function stateWords({ state, detail }: ActivityLineView): string | null {
+function stateWords({ event, kind, state, detail }: ActivityLineView): string | null {
   if (state === null) return null;
+  if (kind === ActivityKind.Case) return caseStateWords(event, state, detail);
   const words = plainWords(state);
   return detail === null ? words : `${words} (${detail})`;
 }
@@ -83,7 +85,7 @@ function Spoken({ speaker, text }: { speaker: Speaker | null; text: string | nul
 
 /** One event: when, what, who, where and how it stands, then its texts, each after whose words it is. */
 export function ActivityLine({ line, filters }: ActivityLineProps): React.JSX.Element {
-  const { words, about } = EVENTS[line.event];
+  const { about } = EVENTS[line.event];
   const state = stateWords(line);
   return (
     <li className="border-border flex flex-col gap-1 border-t py-2">
@@ -92,7 +94,7 @@ export function ActivityLine({ line, filters }: ActivityLineProps): React.JSX.El
           <time dateTime={line.at.toISOString()} className="mr-3">
             {formatClock(line.at)}
           </time>{" "}
-          {words}
+          {lineWords(line)}
         </a>
         <div className="flex flex-wrap items-baseline gap-x-4">
           <Parties line={line} filters={filters} />

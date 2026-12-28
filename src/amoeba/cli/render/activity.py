@@ -14,6 +14,7 @@ from enum import StrEnum
 from typing import Final
 
 from amoeba.cli.render.activity_record import record_lines
+from amoeba.cli.render.case import CLOSED_WORDS, STATE_WORDS, reason_text
 from amoeba.cli.render.commands import mark_read_command
 from amoeba.cli.render.printable import printable_model
 from amoeba.cli.render.standing import EVERYTHING
@@ -35,14 +36,17 @@ from amoeba.operations.activity_models import (
 from amoeba.operations.names import OperationName
 from amoeba.operations.shown_commands import amoeba_command
 from amoeba.store.activity_position import position_from_text
+from amoeba.store.case_values import CaseClosedReason, CaseReason, CaseState
 from amoeba.store.row_values import decode_timestamp
-from amoeba.store.vocabulary import ActivityEvent, ClosedReason
+from amoeba.store.vocabulary import ActivityEvent, ActivityKind, ClosedReason
 
 NOTHING_TO_LIST: Final = "Nothing to list."
 NO_LINE_SO_FAR: Final = "Nothing to list so far."
 CUT_NOTE: Final = (
     f"Cut text is whole in: {amoeba_command(OperationName.ACTIVITY, '<kind>:<id>')}"
 )
+#: For an opened case that Amoeba decided and the agent did not decline.
+DECIDED_WORDS: Final = "Amoeba decided"
 BEFORE_FLAG: Final = "--before"
 
 
@@ -97,6 +101,10 @@ def event_text(event: ActivityEvent) -> EventText:
             return EventText("message sent", Speaker.PM, Speaker.AGENT)
         case ActivityEvent.MESSAGE_ENDED:
             return EventText("message ended", Speaker.AGENT, Speaker.PM)
+        case ActivityEvent.CASE_OPENED:
+            return EventText("case opened", Speaker.AMOEBA, Speaker.AGENT)
+        case ActivityEvent.CASE_CLOSED:
+            return EventText("case closed", Speaker.PM, Speaker.AGENT)
 
 
 def render_activity(result: ActivityResult, *, paint: Painter = PLAIN) -> str:
@@ -161,11 +169,10 @@ def _moment(at: datetime) -> str:
 
 
 def _line(line: ActivityLineView, paint: Painter) -> list[str]:
-    words = paint(event_text(line.event).words, Tone.TABLE_HEADER)
+    words = paint(_words(line), Tone.TABLE_HEADER)
+    now, why = _state(line)
     state = " ".join(
-        part
-        for part in (line.state, None if line.detail is None else f"({line.detail})")
-        if part is not None
+        part for part in (now, None if why is None else f"({why})") if part is not None
     )
     facts = (
         _who(line),
@@ -179,6 +186,25 @@ def _line(line: ActivityLineView, paint: Painter) -> list[str]:
         *(prose_line(prefix, text) for prefix, text in _texts(line)),
         command_line(record),
     ]
+
+
+def _words(line: ActivityLineView) -> str:
+    """What happened; an opened case that is settled says it as the decision it is."""
+    if line.event is ActivityEvent.CASE_OPENED and line.state == CaseState.SETTLED:
+        return DECIDED_WORDS
+    return event_text(line.event).words
+
+
+def _state(line: ActivityLineView) -> tuple[str | None, str | None]:
+    """The line's state and why, as they are given, but a case's in words."""
+    if line.kind is not ActivityKind.CASE:
+        return line.state, line.detail
+    state = STATE_WORDS[CaseState(line.state)]
+    if line.detail is None:
+        return state, None
+    if line.event is ActivityEvent.CASE_CLOSED:
+        return state, CLOSED_WORDS[CaseClosedReason(line.detail)]
+    return state, reason_text(CaseReason(line.detail))
 
 
 def _who(line: ActivityLineView) -> str:

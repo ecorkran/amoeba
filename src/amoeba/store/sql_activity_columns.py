@@ -32,3 +32,14 @@ def start_of(column: str) -> str:
 def end_of(column: str) -> str:
     """The agent's text before recorded words, whose question comes last."""
     return f"substr({column}, -{_READ_CHARS})"
+
+
+def session_of(conversation: str) -> str:
+    """The session whose newest kept report names the client's conversation, which is
+    never itself a session of Amoeba's."""
+    return (
+        "(SELECT told.session_id FROM session_reports AS told "
+        "INDEXED BY session_reports_conversation "
+        f"WHERE told.conversation_id = {conversation} "
+        "ORDER BY told.report_id DESC LIMIT 1)"
+    )

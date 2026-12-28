@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { ActivityEvent, ActivityKind, ActivityOutcome } from "./constants";
+import { caseSchema } from "./case-schemas";
 import { userMessageSchema } from "./message-schemas";
 import { hubTimestamp, memberNameSchema, standingRowSchema } from "./schemas";
 import { saidRecordSchema, sessionReportLineSchema } from "./session-schemas";
@@ -189,6 +190,7 @@ const recordSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal(ActivityKind.Report), report: sessionReportLineSchema, ...everyKind }),
   z.object({ kind: z.literal(ActivityKind.Said), said: wordsSchema, ...everyKind }),
   z.object({ kind: z.literal(ActivityKind.Message), message: userMessageSchema, ...everyKind }),
+  z.object({ kind: z.literal(ActivityKind.Case), case: caseSchema, ...everyKind }),
 ]);
 
 /** `operations/activity_models.py: ActivityResult`, for one record. */

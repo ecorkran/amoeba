@@ -240,18 +240,26 @@ def _insert(
     return integer(cursor.lastrowid, "cases.case_id")
 
 
-def case_from_row(row: Sequence[object], now: datetime) -> Case:
-    """The case of a row selected as ``sql_cases.CASE_COLUMNS``, as it is at ``now``."""
-    closed_reason = row[26]
-    stored = CaseStatus(
-        state=vocabulary(row[11], CaseState, "cases.state"),
+def status_from(
+    *, state: object, reason: object, closed_reason: object, changed_at: object
+) -> CaseStatus:
+    """The stored status, from the four columns that hold it."""
+    return CaseStatus(
+        state=vocabulary(state, CaseState, "cases.state"),
         reason=None
-        if row[12] is None
-        else vocabulary(row[12], CaseReason, "cases.reason"),
+        if reason is None
+        else vocabulary(reason, CaseReason, "cases.reason"),
         closed_reason=None
         if closed_reason is None
         else vocabulary(closed_reason, CaseClosedReason, "cases.closed_reason"),
-        changed_at=decode_timestamp(row[14], "cases.state_changed_at"),
+        changed_at=decode_timestamp(changed_at, "cases.state_changed_at"),
+    )
+
+
+def case_from_row(row: Sequence[object], now: datetime) -> Case:
+    """The case of a row selected as ``sql_cases.CASE_COLUMNS``, as it is at ``now``."""
+    stored = status_from(
+        state=row[11], reason=row[12], closed_reason=row[26], changed_at=row[14]
     )
     judge_by = optional_timestamp(row[16], "cases.judge_by")
     closes_at = decode_timestamp(row[18], "cases.closes_at")

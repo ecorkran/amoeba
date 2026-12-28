@@ -12,11 +12,13 @@ from typing import Final
 
 from amoeba.store.activity_position import ActivityKey, ActivityPosition
 from amoeba.store.answer_values import DeclineReason
+from amoeba.store.cases import CaseStatus, status_from
 from amoeba.store.row_values import (
     decode_timestamp,
     integer,
     optional_integer,
     optional_text,
+    optional_timestamp,
     text,
     vocabulary,
 )
@@ -90,6 +92,15 @@ class MessageFacts:
     session_live: bool
 
 
+@dataclass(frozen=True)
+class CaseFacts:
+    """What ``store.cases.status_at`` works out a case's state from (320 D4)."""
+
+    stored: CaseStatus
+    judge_by: datetime | None
+    closes_at: datetime
+
+
 type LineFacts = (
     RequestFacts
     | QuestionFacts
@@ -99,6 +110,7 @@ type LineFacts = (
     | WakeFacts
     | ReportFacts
     | MessageFacts
+    | CaseFacts
     | None
 )
 
@@ -246,6 +258,14 @@ def _facts(event: ActivityEvent, row: tuple[object, ...]) -> LineFacts:
                 reason=optional_text(row[1], "messages.reason"),
                 expires_at=decode_timestamp(row[2], "messages.expires_at"),
                 session_live=_flag(row[3], "whether the session is live"),
+            )
+        case ActivityKind.CASE:
+            return CaseFacts(
+                stored=status_from(
+                    state=row[0], reason=row[1], closed_reason=row[2], changed_at=row[3]
+                ),
+                judge_by=optional_timestamp(row[4], "cases.judge_by"),
+                closes_at=decode_timestamp(row[5], "cases.closes_at"),
             )
         case ActivityKind.NOTE | ActivityKind.SAID:
             return None

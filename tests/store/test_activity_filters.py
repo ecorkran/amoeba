@@ -10,8 +10,10 @@ import pytest
 from store_open import open_local_store
 
 from amoeba.store.activity import ActivityFilter, machine_is_known
+from amoeba.store.case_values import CaseState
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import KIND_OF_EVENT, ActivityKind
+from store.activity_cases import add_case
 from store.activity_messages import message_to
 from store.activity_random import RandomRows
 from store.activity_rows import give, note, report_session, say
@@ -155,7 +157,7 @@ def test_a_source_the_filter_rules_out_never_stops_the_read(world: Store) -> Non
 # --- which machines are known -----------------------------------------------------
 
 
-@pytest.mark.parametrize("left", ["report", "words", "message"])
+@pytest.mark.parametrize("left", ["report", "words", "message", "case"])
 def test_a_machine_is_known_while_it_is_registered_or_something_names_it(
     world: Store, left: str
 ) -> None:
@@ -164,8 +166,10 @@ def test_a_machine_is_known_while_it_is_registered_or_something_names_it(
             report_session(transaction, "s-1", ONE, START)
         elif left == "words":
             say(transaction, "entry-1", START)
-        else:
+        elif left == "message":
             message_to(transaction, "Friday", START, machine=OLD)
+        else:
+            add_case(transaction, CaseState.SETTLED, START, machine=OLD)
     remove_old_machine(world, at(1))
 
     with world.read() as transaction:
