@@ -17,6 +17,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from hub_fixture import FIRST, SECOND, FixtureHub, two_machine_hub
+from store.case_support import OPENED_AT, judging_case
 from store.decision_support import CORE, LINT, at, automatic_answer, seed_programs
 from store.question_support import (
     ANSWERING_RUN,
@@ -30,6 +31,7 @@ from amoeba.client.call import call
 from amoeba.client.client_file import ClientFile, load_client_file
 from amoeba.hub.store_open import open_hub_store
 from amoeba.operations.runs_document import runs_to_document
+from amoeba.store.case_ends import Judgement, settle_case
 from amoeba.store.models import QuestionKey
 from amoeba.store.questions import insert_question
 from amoeba.store.row_values import encode_timestamp
@@ -60,6 +62,13 @@ REPORT_CLAIM = "load-report-claim"
 ANSWERED = QuestionKey("load-answered", "2026-11-10T08:03:00+00:00")
 WAKE_ID = "load-wake"
 SEEDED_AT = at(0)
+#: The two cases of ``_seed_step_rows``: one being judged, one settled.
+CASE_CONVERSATION = "load-conversation"
+JUDGING_CASE = 1
+SETTLED_CASE = 2
+#: Each found its seeded case, so its whole work is timed.
+CASE_OUTCOMES = {"case_settle": "settled", "case_decline": "declined"}
+_FAR_OFF = "2099-01-01T00:00:00+00:00"
 
 
 def _key(machine: str, number: int) -> QuestionKey:
@@ -125,6 +134,14 @@ def _seed_step_rows(store: Store) -> None:
             f"{LOGS}/wake/{WAKE_ID}",
         )
         assert claimed is not None
+        for settled in (False, True):
+            name = judging_case(transaction, CASE_CONVERSATION)
+            if settled:
+                assert settle_case(transaction, name, Judgement("Yes."), OPENED_AT)
+        transaction.execute(
+            "UPDATE cases SET judge_by = ?, closes_at = ?, expires_at = ?",
+            (_FAR_OFF,) * 3,
+        )
     automatic_answer(store, ANSWERED, CORE, 1)
 
 
@@ -342,6 +359,44 @@ def _step_documents() -> list[tuple[str, object]]:
                 },
             },
         ),
+        (
+            "case_open",
+            {
+                "conversation": "load-case-open",
+                "here": {"project_id": LINT},
+                "directory": "/alpha",
+                "asked": "Want me to run it?",
+                "message": "m" * 12_000,
+                "message_cut": True,
+                "requests": [
+                    {"entry_uuid": f"load-{n}", "text": "r" * 4_000, "cut": True}
+                    for n in range(3)
+                ],
+                "seen_entries": ["load-0", "load-1", "load-2"],
+                "unjudged": None,
+            },
+        ),
+        (
+            "case_settle",
+            {
+                "case": JUDGING_CASE,
+                "conversation": CASE_CONVERSATION,
+                "verdict": "settled",
+                "text": "d" * 4_000,
+                "standing": None,
+                "said": None,
+                "cost_usd": 0.01,
+                "seconds": 5.0,
+            },
+        ),
+        (
+            "case_decline",
+            {
+                "case": SETTLED_CASE,
+                "conversation": CASE_CONVERSATION,
+                "message": "Which one?",
+            },
+        ),
         ("machine_report", {"claim_id": REPORT_CLAIM, "runs": _finished_runs()}),
         ("rules_to_read", {}),
         (
@@ -371,7 +426,9 @@ def test_each_step_once_on_the_idle_hub_has_a_median_under_the_bound(
         timings: dict[str, float] = {}
 
         for name, document in _step_documents():
-            timings[name], _ = _timed(client, cert, name, document)
+            timings[name], result = _timed(client, cert, name, document)
+            if name in CASE_OUTCOMES:
+                assert result["outcome"] == CASE_OUTCOMES[name]
         answer_seq = _answer_seq(hub)
         took, claimed = _timed(client, cert, "resume_claim", {"answer_seq": answer_seq})
         timings["resume_claim"] = took

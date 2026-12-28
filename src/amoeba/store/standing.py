@@ -120,9 +120,11 @@ def get_standing(
 
 
 def standing_reaching(
-    transaction: Transaction, project_id: str
+    transaction: Transaction, project_id: str | None
 ) -> tuple[StandingAnswerRow, ...]:
-    """The active rows that reach this member, in id order (D5)."""
+    """The active rows that reach this member, in id order (D5). With ``None``, a
+    directory that is no member's, only those that reach everything: SQL finds nothing
+    equal to a null."""
     rows = transaction.execute(
         sql_standing.SELECT_STANDING_REACHING,
         (

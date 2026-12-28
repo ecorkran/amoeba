@@ -11,6 +11,7 @@ from pydantic import ValidationError
 
 from amoeba.config.user_config import UserConfig
 from amoeba.operations.steps.begin import pause_begin
+from amoeba.operations.steps.cases import case_decline, case_open, case_settle
 from amoeba.operations.steps.context import StepContext
 from amoeba.operations.steps.models import STEP_MODELS, StepModel
 from amoeba.operations.steps.open_runs import open_runs
@@ -62,6 +63,9 @@ STEP_FUNCTIONS: Final[dict[str, StepFunction]] = {
     "rules_to_read": rules_to_read,
     "machine_rules": machine_rules,
     "said_record": said_record,
+    "case_open": case_open,
+    "case_settle": case_settle,
+    "case_decline": case_decline,
     "view_code": view_code,
     "view_sign_out_all": view_sign_out_all,
 }

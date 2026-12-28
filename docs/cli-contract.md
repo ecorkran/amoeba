@@ -1849,9 +1849,9 @@ check is made on every call, before anything local is read or written.
 | `amoeba adopt` | Rejected as `already_joined` (below) |
 
 A hub serves, and a client speaks, one **door version**, raised when the call format
-or a time changes, or a result gains a key; it is 10 since slice 386, which
-added the user's messages to `inbox`, `reply`, `needs_you`, `status`, `session` and
-`activity`.
+or a time changes, or a result gains a key; it is 11 since slice 320, which
+added the steps `case_open`, `case_settle` and `case_decline`, and cases to `decisions`,
+`mark_read` and `activity`.
 Neither accepts a call or a reply of another version, so a hub and its machines are
 upgraded together.
 

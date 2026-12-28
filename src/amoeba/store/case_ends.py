@@ -19,6 +19,7 @@ from amoeba.store.machines import acting_machine_name
 from amoeba.store.row_values import encode_timestamp, integer
 
 if TYPE_CHECKING:
+    from amoeba.store.said import SaidRecord
     from amoeba.store.store import Transaction
 
 
@@ -118,21 +119,28 @@ def decline_case(
     return cursor.rowcount == 1
 
 
-def close_cases(  # noqa: PLR0913 - the conversation, and what the user wrote there
-    transaction: Transaction,
-    conversation_id: str,
-    entry_uuid: str,
-    said: int,
-    words: str,
-    now: datetime,
-) -> None:
-    """Close every case of the conversation that is the user's, with what they wrote
-    there (D5). One whose transcript already held the entry stays. The caller has
+def close_cases(transaction: Transaction, record: SaidRecord, now: datetime) -> None:
+    """Close with the user's recorded words every case of that conversation that is
+    theirs (D5). One whose transcript already held the entry stays, and so does one
+    opened after the record: a repeated recording closes nothing new. The caller has
     swept, so a case that aged is not closed by words that came too late."""
     transaction.execute(
         sql_cases.CLOSE_CASES,
-        (said, words, encode_timestamp(now), conversation_id, entry_uuid),
+        (
+            *_closing(record, now),
+            record.session_id,
+            encode_timestamp(record.written_at),
+            record.entry_uuid,
+        ),
     )
+
+
+def close_case(
+    transaction: Transaction, case_id: int, record: SaidRecord, now: datetime
+) -> None:
+    """Close this one case, which is the user's, with words they had already written
+    when its judgement ended."""
+    transaction.execute(sql_cases.CLOSE_CASE, (*_closing(record, now), case_id))
 
 
 def sweep_cases(transaction: Transaction, now: datetime) -> None:
@@ -153,6 +161,10 @@ def cases_due(transaction: Transaction, now: datetime) -> bool:
     if row is None:
         raise AssertionError("the due check of the cases returned no row")
     return integer(row[0], "sweep due") == 1
+
+
+def _closing(record: SaidRecord, now: datetime) -> tuple[object, ...]:
+    return (record.id, record.text, encode_timestamp(now))
 
 
 def _this_case(transaction: Transaction, name: CaseName) -> tuple[object, ...]:

@@ -1003,6 +1003,23 @@ deletes a machine's sessions and leaves their reports to retention.
   quiet store is not write-locked by a poll. `logs/wake/` files are removed by
   `prune`'s rule for old logs. Removing a member leaves its rows to retention.
 
+## Cases and who writes them (slice 320)
+
+A case is one end of an agent's turn that handed something to the user. The machine and
+the owner are the caller's, and every time is the hub's clock.
+
+| Writer | What it does |
+|---|---|
+| `case_open` | Sweeps the cases, then inserts one row: `judging`, or `for_pm` with its reason when nothing is to be judged. `judge_by`, `closes_at` and `expires_at` are fixed here |
+| `case_settle` | Only an open judgement of the calling machine and conversation, before its `judge_by`: `judging` → `settled` with the next `decision_no`, or `for_pm` with its reason and a new `closes_at`. When the user wrote in that conversation since the opening, a case that ends `for_pm` is `closed` at once with the first such record |
+| `case_decline` | Only a settled case of the calling machine and conversation: `settled` → `for_pm`, reason `declined`, with the agent's message in `detail` and a new `closes_at`. The decision stays |
+| `said_record` | Sweeps the cases, records the entry, then closes every `for_pm` case of that conversation that opened no later than the record and does not hold its entry in `seen_entries`: `closed`, `he_wrote`, with the record's number and words |
+| the message sweep, `case_open` and `said_record` | `judging` past `judge_by` → `for_pm`, `no_reply`; `for_pm` past `closes_at` → `closed`, `aged`; each with `state_changed_at` at the time it fell due. Then it deletes `settled` and `closed` rows past `expires_at` |
+| the adoption's load | The laptop's `local` in `machine` becomes its name on the hub |
+
+Every read works out the first two rules of the sweep itself, so a stale `judging` or
+`for_pm` is never shown. A `for_pm` row is never deleted: it is closed first.
+
 ## Derivations the schema deliberately has no column for
 
 - **An answering run's scratch directory.** It is `answering_dir() / <answering_run_id>`

@@ -14,6 +14,7 @@ from amoeba.store import sql_cases
 from amoeba.store.case_ends import (
     CaseName,
     Judgement,
+    close_case,
     close_cases,
     decline_case,
     leave_case,
@@ -24,7 +25,7 @@ from amoeba.store.case_values import CaseClosedReason, CaseReason, CaseState
 from amoeba.store.cases import CaseStatus, get_case
 from amoeba.store.message_sweep import sweep, sweep_due
 from amoeba.store.programs import remove_member
-from amoeba.store.said import NewSaid, first_said_since, record_said
+from amoeba.store.said import NewSaid, first_said_since, get_said, record_said
 from amoeba.store.store import Store, Transaction
 from store.activity_world import DESKTOP, ONE, build_world, write_on
 from store.case_support import (
@@ -75,10 +76,32 @@ def _settled(transaction: Transaction, conversation_id: str = CONVERSATION) -> C
     return name
 
 
-def _write(
-    transaction: Transaction, entry_uuid: str, conversation_id: str = CONVERSATION
-) -> None:
-    close_cases(transaction, conversation_id, entry_uuid, 5, "Take the first.", LATER)
+def _say(
+    transaction: Transaction,
+    entry_uuid: str,
+    now: datetime,
+    conversation_id: str = CONVERSATION,
+) -> int:
+    new = NewSaid(
+        session_id=conversation_id,
+        entry_uuid=entry_uuid,
+        project_id=None,
+        directory="/work/consumer",
+        text=f"words of {entry_uuid}",
+        text_cut=False,
+        question=None,
+        question_cut=False,
+    )
+    return record_said(transaction, new, now=now, expires_at=now + timedelta(days=30))
+
+
+def _write(transaction: Transaction, entry_uuid: str, now: datetime = LATER) -> int:
+    """He writes the entry in ``CONVERSATION``; the record's number."""
+    number = _say(transaction, entry_uuid, now)
+    record = get_said(transaction, number, now)
+    assert record is not None
+    close_cases(transaction, record, LATER)
+    return number
 
 
 # --- settling and leaving ----------------------------------------------------
@@ -195,14 +218,14 @@ def test_his_words_close_every_case_of_the_conversation(store: Store) -> None:
         mine = [for_pm_case(transaction), for_pm_case(transaction)]
         other = for_pm_case(transaction, OTHER_CONVERSATION)
         settled, judging = _settled(transaction), judging_case(transaction)
-        _write(transaction, "entry-new")
+        number = _write(transaction, "entry-new")
 
     for name in mine:
         case = case_at(store, name, LATER)
         assert case.status == CaseStatus(
             CaseState.CLOSED, CaseReason.TURN_LIMIT, CaseClosedReason.HE_WROTE, LATER
         )
-        assert (case.closed_said, case.closed_words) == (5, "Take the first.")
+        assert (case.closed_said, case.closed_words) == (number, "words of entry-new")
     assert case_at(store, other, SOON).status.state is CaseState.FOR_PM
     assert case_at(store, settled, SOON).status.state is CaseState.SETTLED
     assert case_at(store, judging, SOON).status.state is CaseState.JUDGING
@@ -218,23 +241,24 @@ def test_an_entry_the_transcript_held_leaves_that_case_open(store: Store) -> Non
     assert case_at(store, older, LATER).status.state is CaseState.CLOSED
 
 
-def _say(
-    transaction: Transaction,
-    entry_uuid: str,
-    now: datetime,
-    conversation_id: str = CONVERSATION,
-) -> int:
-    new = NewSaid(
-        session_id=conversation_id,
-        entry_uuid=entry_uuid,
-        project_id=None,
-        directory="/work/consumer",
-        text=f"words of {entry_uuid}",
-        text_cut=False,
-        question=None,
-        question_cut=False,
-    )
-    return record_said(transaction, new, now=now, expires_at=now + timedelta(days=30))
+def test_words_recorded_before_a_case_opened_leave_it_open(store: Store) -> None:
+    with store.write() as transaction:
+        name = for_pm_case(transaction)
+        _write(transaction, "entry-repeated", OPENED_AT - TICK)
+
+    assert case_at(store, name, LATER).status.state is CaseState.FOR_PM
+
+
+def test_one_case_is_closed_with_words_already_there(store: Store) -> None:
+    with store.write() as transaction:
+        name, other = for_pm_case(transaction), for_pm_case(transaction)
+        number = _say(transaction, "entry-1", SOON)
+        record = get_said(transaction, number, LATER)
+        assert record is not None
+        close_case(transaction, name.case_id, record, LATER)
+
+    assert case_at(store, name, LATER).closed_words == "words of entry-1"
+    assert case_at(store, other, LATER).status.state is CaseState.FOR_PM
 
 
 def test_the_first_words_since_an_opening(store: Store) -> None:

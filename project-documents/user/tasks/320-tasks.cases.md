@@ -179,27 +179,29 @@ Code facts, checked on 20261227. Source paths are under `src/amoeba/`.
 
 ## 6. The three steps (D2, D3, D5, D11, API Contracts; effort 4)
 
-- [ ] **6.1 `operations/steps/models_cases.py`**: the requests, replies and `Step` handles of `case_open`, `case_settle` and `case_decline`, as the design's tables. All three write, keep no result and need the config
-  - [ ] `here` is null exactly with `unjudged: member_unknown`; the model refuses any other pairing. `conversation` and entry ids use `is_entry_id`, `directory` uses `is_session_directory`, `asked` uses `clean_line`. The text bounds are the constants that already hold those numbers
-- [ ] **6.2 `operations/steps/cases.py`: `case_open`**
-  - [ ] Sweep the cases, find the member (`find_caller`), insert. With `stand_in_decides` off the reason is `decisions_stopped`, whatever `unjudged` says
-  - [ ] `judge_by` is now plus `judge_turn_seconds` plus twice `TICK_BOUND_SECONDS`; `closes_at` as State Management says and `expires_at` as D8 does
-  - [ ] `terms` from the same transaction: the standing answers from `standing_reaching` (for a directory that is no member's, only those that reach everything) and the records from `said_of_session` at `SAID_LIST_LIMIT`
-- [ ] **6.3 The same file: `case_settle` and `case_decline`**
-  - [ ] `based_on` is made from the hub's own rows (`get_standing`, `get_said`), with the question for recorded words. A record of another conversation, or a number that is not there, adds nothing
-  - [ ] The switch, read again at the settling: off means `for_pm`, `decisions_stopped`, with nothing of what the judge said stored (D3)
-  - [ ] A judgement that ends as the PM's looks for what he wrote since the opening and closes with it (D5)
-- [ ] **6.4 `said_record` closes cases**: in its transaction, sweep the cases, record the entry, then close the conversation's cases with it. Its reply does not change
-- [ ] **6.5 On the door**: `STEP_MODELS`, `STEP_FUNCTIONS`, `STEP_CALLS`, and `DOOR_VERSION` 11. `docs/cli-contract.md` says 11 since slice 320 and why
-- [ ] **6.6 Tests of the steps** (`tests/operations/test_case_steps.py`, `test_case_steps_closing.py`)
-  - [ ] Opening: a judged case with its terms; each `unjudged` reason with no terms; the setting off; a directory that is no member's; `cf` failed. The standing answers of the member's own program and name, and no other's, by the cases of `tests/cli/test_stand_in_standing.py`
-  - [ ] Settling: each verdict; cost and time given and null; both kinds of basis; a basis that stays when its answer is withdrawn and its record expires; a number not held; the setting turned off meanwhile (Test Cases, D3)
-  - [ ] His words, each Test Case of D5: recorded while the judge works, for each verdict; the message that began the turn recorded late; a late dialog answer; two cases at once; a case past `closes_at` that no sweep has seen
-  - [ ] `case_open_days` lowered: a waiting case keeps its end (Test Case)
-  - [ ] A refused document's error and the hub's log hold none of a marker put in every text field
-- [ ] **6.7 The pins**: 28 steps in `tests/wire/test_protocol.py`, the version in `tests/wire/test_times.py`, and the three steps in `tests/load/test_door_steps_load.py`
-- [ ] **6.8 Every state has an end** (`tests/operations/test_every_case_exits.py`): for each `CaseState` and each `CaseReason`, a case is brought there by the steps and then to its end by his next message or by time. The test fails for a member of either enum it has no walk for
-  - [ ] Success: checks pass
+- [x] **6.1 `operations/steps/models_cases.py`**: the requests, replies and `Step` handles of `case_open`, `case_settle` and `case_decline`, as the design's tables. All three write, keep no result and need the config
+  - [x] `here` is null exactly with `unjudged: member_unknown`; the model refuses any other pairing. `conversation` and entry ids use `is_entry_id`, `directory` uses `is_session_directory`, `asked` uses `clean_line`. The text bounds are the constants that already hold those numbers
+  - `seen_entries` holds at most 50 ids (`SEEN_ENTRIES_MAX`), so a request has a bound; the hook sends the newest.
+- [x] **6.2 `operations/steps/cases.py`: `case_open`**
+  - [x] Sweep the cases, find the member (`find_caller`), insert. With `stand_in_decides` off the reason is `decisions_stopped`, whatever `unjudged` says
+  - [x] `judge_by` is now plus `judge_turn_seconds` plus twice `TICK_BOUND_SECONDS`; `closes_at` as State Management says and `expires_at` as D8 does
+  - [x] `terms` from the same transaction: the standing answers from `standing_reaching` (for a directory that is no member's, only those that reach everything) and the records from `said_of_session` at `SAID_LIST_LIMIT`
+- [x] **6.3 The same file: `case_settle` and `case_decline`**
+  - [x] `based_on` is made from the hub's own rows (`get_standing`, `get_said`), with the question for recorded words. A record of another conversation, or a number that is not there, adds nothing
+  - [x] The switch, read again at the settling: off means `for_pm`, `decisions_stopped`, with nothing of what the judge said stored (D3)
+  - [x] A judgement that ends as the PM's looks for what he wrote since the opening and closes with it (D5)
+- [x] **6.4 `said_record` closes cases**: in its transaction, sweep the cases, record the entry, then close the conversation's cases with it. Its reply does not change
+  - A record closes only cases opened no later than it, so an entry recorded again closes no case opened since.
+- [x] **6.5 On the door**: `STEP_MODELS`, `STEP_FUNCTIONS`, `STEP_CALLS`, and `DOOR_VERSION` 11. `docs/cli-contract.md` says 11 since slice 320 and why
+- [x] **6.6 Tests of the steps** (`tests/operations/test_case_steps.py`, `test_case_steps_closing.py`)
+  - [x] Opening: a judged case with its terms; each `unjudged` reason with no terms; the setting off; a directory that is no member's; `cf` failed. The standing answers of the member's own program and name, and no other's, by the cases of `tests/cli/test_stand_in_standing.py`
+  - [x] Settling: each verdict; cost and time given and null; both kinds of basis; a basis that stays when its answer is withdrawn and its record expires; a number not held; the setting turned off meanwhile (Test Cases, D3)
+  - [x] His words, each Test Case of D5: recorded while the judge works, for each verdict; the message that began the turn recorded late; a late dialog answer; two cases at once; a case past `closes_at` that no sweep has seen
+  - [x] `case_open_days` lowered: a waiting case keeps its end (Test Case)
+  - [x] A refused document's error and the hub's log hold none of a marker put in every text field
+- [x] **6.7 The pins**: 28 steps in `tests/wire/test_protocol.py`, the version in `tests/wire/test_times.py`, and the three steps in `tests/load/test_door_steps_load.py`
+- [x] **6.8 Every state has an end** (`tests/operations/test_every_case_exits.py`): for each `CaseState` and each `CaseReason`, a case is brought there by the steps and then to its end by his next message or by time. The test fails for a member of either enum it has no walk for
+  - [x] Success: checks pass
 
 **Commit**: `feat: add the steps that open, settle and decline a case`
 
