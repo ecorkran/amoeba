@@ -14,10 +14,10 @@ recipeComplete: true
 status: complete
 dateCreated: 20261228
 dateUpdated: 20261228
-reviewedSha: f84343c22952db3f022e3a6d4621bf926ebf7db0
+reviewedSha: fa2471c779fe48ff1bad828a32d8bdaacfb3a868
 reviewedBlob: 03ee3b077f7b888d64e02d6ba6286ce1e3b80c29
 reviewedBlobCurrent: true
-revision_number: 1
+revision_number: 2
 injected:
   - key: conventions
     path: "AGENTS.md"
@@ -26,39 +26,29 @@ injected:
     whole: true
 filesRead:
   - "src/amoeba/operations/claude_call.py"
-  - "src/replay/calls.py"
-  - "src/replay/files.py"
-  - "src/replay/label.py"
-  - "src/replay/run.py"
-  - "src/replay/commands.py"
-  - "src/replay/git_calls.py"
-  - "src/replay/installed.py"
-  - "src/amoeba/operations/case_models.py"
+  - "tests/replay_tool/test_run.py"
+  - "src/replay/report.py"
+  - "tests/operations/test_claude_call.py"
+  - "tests/replay_tool/test_label_prompt.py"
   - "src/amoeba/operations/stand_in_judge.py"
   - "src/replay/strong_model.py"
-  - "src/replay/settings.py"
-  - "src/replay/grade.py"
-  - "src/replay/past_repo.py"
+  - "src/amoeba/cli/stand_in_command.py"
   - "tests/operations/test_stand_in_judge.py"
-  - "tests/replay_tool/test_run.py"
+  - "src/replay/run.py"
 searches:
-  - "grep run_ids|read_run\\(|model=None|model: str \\| None|CaseReason\\.|apart_from_the_terminal|call_claude|run_calls|ask_strong_model|SIGINT|EXIT_STOPPED in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep model in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/steps/cases.py"
-  - "grep runs|run_info|results\\( in /Users/manta/source/repos/manta/amoeba/src/replay"
-  - "grep surrogate|half a character|\\\\ud8|errors=\"replace\"|errors=\"backslashreplace\"|errors=\"surrogate in /Users/manta/source/repos/manta/amoeba"
-  - "grep def build_prompt in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/stand_in.py"
-  - "grep def open_judging|def open_left|def open_for_pm|def open_unjudged|model=|None, *# model|\\.model\\b in /Users/manta/source/repos/manta/amoeba/src/amoeba/store/cases.py"
-  - "grep TEMPORARY_SUFFIX|def write_through_rename in /Users/manta/source/repos/manta/amoeba/src/amoeba/wire/atomic_file.py"
-  - "grep def contained_popen in /Users/manta/source/repos/manta/amoeba/tests"
-  - "grep SIGHUP|SIGTERM|SIGQUIT|killpg|start_new_session in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep interrupt|Ctrl-C|SIGINT|killed|half a character in /Users/manta/source/repos/manta/amoeba/project-documents/user/slices/321-slice.replay.md"
-turns: 27
-promptTokens: 505483
-cachedTokens: 430207
-cacheWriteTokens: 75262
-completionTokens: 11423
-durationSeconds: 80.2
-costUsd: 0.460361
+  - "grep call_claude|ask_strong_model|errors=\"replace\"|UnicodeError in /Users/manta/source/repos/manta/amoeba"
+  - "grep def run_ids|TEMPORARY_SUFFIX|def read_run|def write_run|run_ids\\( in /Users/manta/source/repos/manta/amoeba/src"
+  - "grep judge_hand_off|ask_model\\(|\\\\ud[89a-f]|surrogate|half a character in /Users/manta/source/repos/manta/amoeba"
+  - "grep \\\\ud83d|ud800|surrogate|half a char|UnicodeError|UnicodeEncodeError|errors=\"replace\"|ensure_ascii in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+  - "grep ^ in /Users/manta/source/repos/manta/amoeba/tests/replay_tool/test_run.py"
+  - "grep half a character|half_a_character|\\\\ud83d in /Users/manta/source/repos/manta/amoeba/project-documents/user"
+turns: 17
+promptTokens: 323976
+cachedTokens: 271482
+cacheWriteTokens: 52482
+completionTokens: 5163
+durationSeconds: 39.8
+costUsd: 0.290194
 runId: run-20261228-p456-75a0f271
 squadronVersion: 0.26.10
 findings:
@@ -68,17 +58,22 @@ findings:
     summary: "A run killed while being created breaks every later report"
     location: "src/replay/report.py:74-78"
   - id: F002
-    severity: concern
+    severity: pass
     category: correctness
-    summary: "Entries with half a character can now be labelled but never judged"
-    location: "src/replay/strong_model.py:39-40"
+    summary: "Half-character replacement now covers every model call"
+    location: "src/amoeba/operations/claude_call.py:76"
+  - id: F003
+    severity: pass
+    category: test-debt
+    summary: "Both added tests exercise the behaviour they name"
+    location: "tests/replay_tool/test_run.py:238-263"
 ---
 
 # Review: code — slice 321
 
 **Verdict:** CONCERNS
 **Model:** sonnet-high-behavior
-**Earlier findings:** carried 1, new 1, closed 4
+**Earlier findings:** carried 1, new 2, closed 1
 
 ## Recipe
 
@@ -86,25 +81,16 @@ Recipe `sonnet-high-behavior`; complete: yes.
 
 | Stage | Kind | Alias | Answering model | Outcome | Findings | Cost |
 |---|---|---|---|---|---|---|
-| review sonnet-high | review | sonnet-high | claude-sonnet-5-6 | ok | 2 findings | $0.4604 |
-
-### Not gating
-
-| Reviewer | Category | Severity | Location | Title |
-|---|---|---|---|---|
-| sonnet-high | performance-resource | CONCERN | src/amoeba/operations/claude_call.py:85 | Calls in their own session outlive a killed replay with no time limit |
+| review sonnet-high | review | sonnet-high | claude-sonnet-5-6 | ok | 2 findings | $0.2902 |
 
 ## Earlier findings
 
-Round diff: b62b3bcce91bb27344556150f741153d1aebd1f0..f84343c22952db3f022e3a6d4621bf926ebf7db0.
+Round diff: f84343c22952db3f022e3a6d4621bf926ebf7db0..fa2471c779fe48ff1bad828a32d8bdaacfb3a868.
 
 | Id | Severity | Location | Title | Result | Decided by | Note |
 |---|---|---|---|---|---|---|
-| F001 | CONCERN | src/replay/calls.py:103-116 | Ctrl-C kills the calls the replay says it lets finish | closed | judge | — |
-| F002 | CONCERN | src/replay/installed.py:43 | Cases that no model judged enter the replay set | closed | judge | — |
-| F003 | CONCERN | src/replay/report.py:74-78 | A run killed while being created breaks every later report | open | judge | claimed addressed over untouched src/replay/report.py:74-78 |
-| F004 | CONCERN | src/replay/build.py:124-125 | The reason for a git failure is thrown away | closed | judge | — |
-| F005 | CONCERN | src/replay/commands.py:167 | `show` crashes on text with half a character | closed | judge | — |
+| F001 | CONCERN | src/replay/report.py:74-78 | A run killed while being created breaks every later report | open | judge | claimed addressed over untouched src/replay/report.py:74-78 |
+| F002 | CONCERN | src/replay/strong_model.py:39-40 | Entries with half a character can now be labelled but never judged | closed | judge | — |
 
 ## Findings
 
@@ -119,23 +105,26 @@ The error text (`src/replay/kept.py`, `_read`) recommends `clear --yes`. That de
 
 Reviewer: sonnet-high
 
-### [CONCERN] Entries with half a character can now be labelled but never judged
+### [PASS] Half-character replacement now covers every model call
 
-The replacement of lone surrogates was added only to `ask_strong_model`, which labels and grades. `run` judges through `judge_hand_off` and then `ask_model` (`src/replay/run.py:145-146`, `src/amoeba/operations/stand_in_judge.py:49`), which passes the raw prompt to `call_claude`. Encoding that prompt raises `UnicodeError`, which becomes `StandInError`.
+The replacement moved from `ask_strong_model` into `call_claude`, so there is one copy of it. The label model and grader still get it, through `src/replay/strong_model.py:40`. The judge now gets it through `ask_model` (`src/amoeba/operations/stand_in_judge.py:49`), which both the hook (`src/amoeba/cli/stand_in_command.py:180`) and `run` (`src/replay/run.py:146`) use.
 
-Before this change, such an entry failed labelling and was left out after `LABEL_ATTEMPTS`. Now it gets a paid label and becomes usable, with these results:
-- Every judgement of it fails, in every run.
-- Each failure is counted against the cost cap at `JUDGE_COST_USD`, because no cost is reported.
-- `run --continue` can never finish it.
-- With `FAILURES_IN_A_ROW` or more such judgements left, the run can stop on them.
+The `call_claude` docstring and the narrowed `UnicodeError` comment describe the new behaviour. No existing test in the searches I ran expects a half character to fail a call.
 
-The fix is to do the replacement once in `call_claude`, which both paths share. That would also let the hook judge such a message, which `tests/operations/test_stand_in_judge.py:68` treats as realistic input. Add a `run` test with `\ud83d` in the message; the new test in `test_label.py` covers labelling only.
+Reviewer: sonnet-high
+
+### [PASS] Both added tests exercise the behaviour they name
+
+- **Half a character:** the test goes through `run` end to end. It checks that the judgement did not fail and that the judge's prompt holds `?` where the half character was.
+- **Killed run:** the test makes a run directory holding only `run.json.tmp`, with a name that sorts after any real run. The leftover-file and empty-run cleanup in `src/replay/files.py:148-163` should remove it before the report reads any run.
+
+I did not run the tests; this review comes from reading the code.
 
 Reviewer: sonnet-high
 
 ### Run Digest
 
-- Response length: 1738 chars
+- Response length: 1492 chars
 - Response is newline-free: no
 - Tool calls made: not offered
 - Tool calls failed: not computed
@@ -145,10 +134,10 @@ Reviewer: sonnet-high
 - Settings sources: not computed
 - Reasoning characters: not computed
 - Effort: backend default
-- Turns: 27
-- Tokens — prompt / cached / cache write / completion / reasoning: 505483 / 430207 / 75262 / 11423 / not computed
-- Duration: 80.2 s
-- Cost: $0.46
+- Turns: 17
+- Tokens — prompt / cached / cache write / completion / reasoning: 323976 / 271482 / 52482 / 5163 / not computed
+- Duration: 39.8 s
+- Cost: $0.29
 - `## Summary` located: not computed
 - `## Findings` located: not computed
 - Finding-shaped matches — whole response: not computed
