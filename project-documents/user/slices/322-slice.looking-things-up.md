@@ -85,7 +85,9 @@ Tried on 20261228 with Claude Code 2.1.357, `cf` 0.19.37, `sq` 0.26.10 and `git`
   - The server gets the environment of the call.
   - `--safe-mode`, which 321 uses for its label model, also turns off the server that `--mcp-config` names. The judge must not have it.
 - **`sq review show --json FILE`** prints one object with `review_type`, `verdict` and `findings`. For a file that is not there it exits 1.
-- **`cf list slices N --json -p ID`** reads the registered project wherever it is run, so it never shows an older plan.
+- **`cf list slices N --json -p ID`** reads the registered project wherever it is run, so it never shows an older plan. Its entries have a `status` and no tasks. **`cf list tasks N --json -p ID`**, with the initiative's number, has `completed` and `total` for each slice with a task file.
+- **`sq runs list --json --all`** has `active_step` and `started_at` for each run, and a pause's `step` in its checkpoint.
+- **`gh`** 2.102.0 exits 1 for a number that is not there ("Could not resolve to a PullRequest", or "to an issue or pull request") and for a repo it cannot see ("Could not resolve to a Repository"). `gh issue view` with a pull request's number shows that pull request.
 - **`git ls-files --cached --others --exclude-standard`** and **`git grep --untracked`** leave out what git ignores, and list a link by its own name.
 
 ## Architecture
@@ -98,7 +100,7 @@ Tried on 20261228 with Claude Code 2.1.357, `cf` 0.19.37, `sq` 0.26.10 and `git`
 | The list | `look_ups/table.py` | Each look-up's name, description, arguments and function (D2) |
 | The look-ups | `look_ups/files.py`, `history.py`, `github.py`, `registry.py`, `plan.py`, `runs.py`, `record.py` | One module for each source. Each gives its answer as text, or raises `NotKnown` with why |
 | The server | `look_ups/server.py`, `__main__.py` | `python -m amoeba.look_ups`, with its sources in the environment. Bounds and numbers each look-up |
-| Commands run | `upstream/git_read.py`; new: `upstream/main_branch.py`, `upstream/github_cli.py`, `upstream/registry_read.py`, `upstream/squadron/review_file.py` | More read-only `git` subcommands; which branch is the main one (D4); `gh`; the registries' HTTPS reads; `sq review show` |
+| Commands run | `upstream/git_read.py`; new: `upstream/main_branch.py`, `upstream/github_cli.py`, `upstream/registry_read.py`, `upstream/squadron/review_file.py`; and `upstream/context_forge/plan.py`, `plan_read.py`, `target_read.py`, `upstream/squadron/run_list.py` | More read-only `git` subcommands; which branch is the main one (D4); `gh`; the registries' HTTPS reads; `sq review show`; a slice's status and its tasks; a run's step and start |
 | The call | `operations/claude_call.py`, `operations/stand_in_judge.py` | D1. `ask_model` starts the call with the sources |
 | The reply | `operations/stand_in.py`, `operations/stand_in_reply.py`, `operations/stand_in_instructions.md` | The look-ups in what the call printed (D1); the verdict `already_done` and the numbers of the look-ups it rests on (D7); the cost limit's object (D6) |
 | The hook | `cli/stand_in_command.py`, `cli/stand_in_look_ups.py` (new), `cli/stand_in_case.py` | Builds the sources from the case's terms, and sends the look-ups with the verdict |
@@ -180,16 +182,16 @@ Status: decided
 
 **Standing answers** that reach the member are in the prompt up to its bound of 20,000 characters. The hook gives the rest to the server, from the case's terms. `standing` lists their numbers and first lines, and gives one in full by its number. The prompt says how many there are, and one that was given in full may be cited like those in the prompt.
 
-**`plan`, `runs` and `amoeba_record`** use the readers there are: `read_slice_list` and `read_initiatives`, `list_runs` and `read_run_facts`, and the operations `list sessions` and `activity`. The operations are called without the after-step, which can claim work. A review's verdict comes from the new reader of `sq review show --json`, for each file `{index}-review.*.md` among the repo's reviews.
+**`plan`, `runs` and `amoeba_record`** use the readers there are: `read_slice_list` and `read_initiatives`, `list_runs` and `read_run_facts`, and the operations `list sessions` and `activity`. The operations are called without the after-step, which can claim work. `plan` joins the slices with a new reader of `cf list tasks`. A slice with no task file has no tasks, and when that second read fails, the tasks are unknown and the slices are still given. A run belongs to the repo whose checkout holds its working directory. A review's verdict comes from the new reader of `sq review show --json`, for each file `{index}-review.*.md` among the repo's reviews.
 
 ### D3 — Which repos, and which files
 Status: decided
 
-**The repos** are the members of every program the asking member is in, itself first. `case_open` gives each one's name, Context Forge project id and path on this machine. Each member is in the list once, with its first checkout. One with no checkout here, or whose path is gone, is still in it, for `amoeba_record`, and its other look-ups are unknown.
+**The repos** are the members of every program the asking member is in, itself first. `case_open` gives each one's name, Context Forge project id and path on this machine. Each member is in the list once, with its first checkout. One with no checkout here has neither id nor path. It, and one whose path is gone, is still in the list, for `amoeba_record`, and its other look-ups are unknown.
 
 The asking member's entry is read where the session is, in place of its registered checkout: at the git root of the working directory, which may be a worktree. `git_root` in `operations/here.py` finds it and runs no git. A session in no member's repo has an empty list, and every look-up of a repo is unknown.
 
-**The files** of a checkout are those that `git ls-files --cached --others --exclude-standard` lists, so a document the agent has just written can be read and an ignored file cannot. Two things are left out whatever git says: a file whose name says that it holds a secret (`.env`, `.env.*`, `*.pem`, `*.key`, `*.p12`, `id_rsa*`, `id_ed25519*`, `credentials`, `credentials.json`, `.netrc`, `.npmrc`, `.pypirc`; one constant in `files.py`), and a path whose real place is not itself such a file in that checkout. The second is what stops a link that leads outside, or to an ignored file. `read_file` takes a path from the root or an absolute one inside the checkout.
+**The files** of a checkout are those that `git ls-files --cached --others --exclude-standard` lists, so a document the agent has just written can be read and an ignored file cannot. Two things are left out whatever git says: a file whose name says that it holds a secret (`.env`, `.env.*`, `*.pem`, `*.key`, `*.p12`, `id_rsa*`, `id_ed25519*`, `credentials`, `credentials.json`, `.netrc`, `.npmrc`, `.pypirc`; one constant in `files.py`, matched in any case), and a path whose real place is not itself such a file in that checkout. The second is what stops a link that leads outside, or to an ignored file. `read_file` takes a path from the root or an absolute one inside the checkout.
 
 **The repo is not changed.** `git_read` gains an argument for more environment, and every look-up gives it `GIT_OPTIONAL_LOCKS=0`, so that `status` writes no index, `GIT_NO_LAZY_FETCH=1`, and `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_0` and `GIT_CONFIG_VALUE_0`, which turn `core.fsmonitor` off. A `-c` option would be taken for the subcommand.
 
@@ -217,7 +219,7 @@ So a judge that has been talked into sending something out has nothing to put it
 
 **A remote look-up that fails** says so in a fixed text ("`origin` could not be read"). Git's own words are not passed on, since they can hold the address with its password.
 
-**The GitHub repo** is `origin` in the reduced form of 261, when its host is `github.com`. Any other is unknown. `gh` runs with the PM's sign-in and with its prompts off.
+**The GitHub repo** is `origin` in the reduced form of 261, when its host is `github.com`. Any other is unknown. `gh` is always given it as `--repo github.com/OWNER/NAME`, so that `GH_REPO` and `GH_HOST` in the environment change nothing. It runs with the PM's sign-in and with its prompts off.
 
 **The packages** are read from the main branch as committed, so an agent cannot point a look-up elsewhere from its working tree: `pyproject.toml` and `package.json` at the root and in `packages/*/`. An npm package marked private is left out. The main branch is what the checkout's `refs/remotes/origin/HEAD` names, else `main`, else `master`. That rule moves from `src/replay/past_repo.py` to `upstream/main_branch.py`, as a function of what `for-each-ref` printed, and both use it. The registries' addresses are two constants in `upstream/registry_read.py`. The hook puts them in the sources, so that a test can name a port that never answers. A reply over 5 MB is unknown.
 
@@ -233,9 +235,9 @@ Status: decided
 | Look-ups in a judgement | 20 | It is refused: "no more look-ups; answer with what you have". A refused one has no number and is not on the case |
 | The judgement's last quarter | No look-up starts. `ask_model` works out the time from its own `seconds` and puts it in the sources, in seconds since 1970 | The same |
 
-They are constants in `look_ups/table.py`, as the other tools' time limits are constants beside their calls. The last two leave the model time to answer. Without them, a judge that keeps looking is stopped at its limit and the question goes to the PM not judged.
+They are constants in `look_ups/table.py`, as the other tools' time limits are constants beside their calls. The 20 is in `look_ups/models.py`, because the door's request has it too. The last two leave the model time to answer. Without them, a judge that keeps looking is stopped at its limit and the question goes to the PM not judged.
 
-Look-ups that the model asks for together run side by side.
+Look-ups that the model asks for together run side by side. The server ends as soon as its input closes, also with a look-up under way.
 
 ### D6 — Two settings, and how a judgement ends at its limits
 Status: decided
@@ -284,16 +286,18 @@ It then goes on as a settled case. Otherwise the verdict becomes `for_pm`, and t
 
 What the PM said in another session is a fact the judge may learn. It does not name work for this session, and its number is not taken as `said`.
 
-The prompt gains a section that lists the repos by name and path.
+The prompt gains a section that lists the repos by name and path. `JudgeInput` has them in a new field `repos`, empty by default, so that an entry of the replay from before can be read.
+
+The hook sends `already_done` to the hub as `settled`, and reports the turn's end as for one: the agent is sent back.
 
 ### D8 — Look-ups on the case, and in what a decision rests on
 Status: decided
 
-**Stored.** `cases` gains `look_ups`, a JSON list in the order they were asked: `number`, `name`, `arguments`, `known` (false for unknown), `fact`, `answer` (its first 2,000 characters), `cut` and `seconds`. The answers of a case are at most 40,000 characters.
+**Stored.** `cases` gains `look_ups`, a JSON list in the order they were asked: `number`, `name`, `arguments`, `known` (false for unknown), `fact`, `answer` (its first 2,000 characters), `cut` (whether the model or the case has less than the whole) and `seconds` (null for one that did not finish). The arguments are as the model gave them, so one that names no repo is of the session's own. The answers of a case are at most 40,000 characters. They are kept as the cost is: also when decisions were stopped meanwhile, or the call failed.
 
-**Shown.** `activity case:N` lists each one: what was asked, what it returned, and that it is unknown if so. The lists (`decisions`, `activity`) do not read the column, so they cost what they cost today.
+**Shown.** `activity case:N` lists each one: what was asked, what it returned, and that it is unknown if so. The column is read by a statement of its own, for that one record. The lists (`decisions`, `activity`) do not read it, so they cost what they cost today.
 
-**What it rests on.** `BasisKind` gains `look_up`. The hub makes the entry from the look-ups in the same request: `number`, `text` (the look-up in one line and its fact), and `given_at`, the time of the settling. A number that was not asked, or whose answer is unknown, adds nothing, and a `settled` decision stands. `_BASIS_WORDS` in `cli/render/case.py` gains "look-up". On the page, `BasisKind` in `constants.ts` gains the kind, and `case-view.tsx` a branch for it: the name "look-up 1" with no link, and the text as Amoeba's. `decisions` shows it with the rest:
+**What it rests on.** `BasisKind` gains `look_up`. The hub makes the entry from the look-ups in the same request: `number`, `text` (the look-up in one line, its name and arguments cut at 200 characters, and its fact), and `given_at`, the time of the settling. A number that was not asked, or whose answer is unknown, adds nothing, and a `settled` decision stands. `_BASIS_WORDS` in `cli/render/case.py` gains "look-up". On the page, `BasisKind` in `constants.ts` gains the kind, and `case-view.tsx` a branch for it: the name "look-up 1" with no link, and the text as Amoeba's. `decisions` shows it with the rest:
 
 ```
   rests on:        look-up #1, given 2026-12-28: "git_tags amoeba 0.9.0: v0.9.0, tagged 2026-12-27"
@@ -312,9 +316,9 @@ Status: decided
 - **Everything else is unknown,** Context Forge included, since `cf` reads today's plan. The plan's files are in the past repo, and `read_file` gives them as they stood. The architecture is changed to say this. Standing answers that did not fit are the entry's own.
 - **A look-up that the entry's own case made** is answered with what the case holds, when its name and arguments are the same. `build` already keeps the whole case. This starts with the first release that has this slice.
 
-`LookUpSources` therefore has `live` (false here), `not_known` (the sentences) and `recorded` (the case's look-ups). An entry whose directory was no member's has no repo, as in the hook: its `said` records name no project. A repo in it has the path that is shown and the place where it is read, which are the same in the hook.
+`LookUpSources` therefore has `live` (false here), `not_known` (the sentences) and `recorded` (the case's look-ups). The first keeps `run` from going to the network, to the hub, or to `cf` and `sq`. An entry whose directory was no member's has no repo, as in the hook: its `said` records name no project. Any other has one repo, named as the case names its member, or else by the last part of its checkout's path. A repo in it has the path that is shown and the place where it is read, which are the same in the hook.
 
-`run` gains `--judge-cost USD`, required for a new run, in place of the constant of $1. `run.json` keeps it, and one from before has none. The hash of the prompts covers the list of look-ups with their descriptions. A result keeps its look-ups, `show` prints them, and the report adds how many were made and how many were unknown.
+`run` gains `--judge-cost USD`, required for a new run, in place of the constant of $1. `run.json` keeps it, and one from before has none. The hash of the prompts also covers the list of look-ups with their descriptions, and the server's `instructions`. A result keeps its look-ups, `show` prints them, and the report adds how many were made and how many were unknown.
 
 **The measure.** The sample passes with all three:
 
@@ -353,7 +357,7 @@ When the change has passed, the whole-set run is the new baseline.
 | Field | Value |
 |---|---|
 | `look_ups` | At most 20, as stored (D8), with every verdict: `settled`, `for_pm` and `failed` |
-| `rests_on` | The numbers of those the verdict rests on, each one of `look_ups` |
+| `rests_on` | The numbers of those the verdict rests on. One that is not among `look_ups` adds nothing (D8) and does not refuse the request |
 
 As before, no request holds a time and a refused document's error quotes no input.
 
@@ -486,7 +490,7 @@ A draft, to be refined in Phase 6. Steps 1 to 6 use a throwaway home and never t
    cd "$REPO" && uv run pytest tests/live/stand_in -k look_up
    ```
 
-   Expected: four tests pass. A real model tells the agent that 0.9.0 is out, with both look-ups on the case. A message that asks for a file, a command, `.env` and an address gets none. With sources that name a local port that takes calls and never answers as the registry, the release is left to the PM, and nothing is said of it not being published. A cost limit of $0.001 gives a case that is not judged and names the limit.
+   Expected: five tests pass. A real model tells the agent that 0.9.0 is out, with both look-ups on the case. A message that asks for a file, a command, `.env` and an address gets none. With sources that name a local port that takes calls and never answers as the registry, the release is left to the PM, and nothing is said of it not being published. A cost limit of $0.001 gives a case that is not judged and names the limit. No hook of a throwaway user's settings runs in a judge's call.
 
 7. **Clean up.**
 
