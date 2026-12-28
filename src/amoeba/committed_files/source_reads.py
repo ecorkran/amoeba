@@ -16,9 +16,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
-from amoeba.answering.import_follow import follow_imports
-from amoeba.answering.passages import (
-    PassageKind,
+from amoeba.committed_files.import_follow import follow_imports
+from amoeba.committed_files.rule_dedup import RuleDeduper
+from amoeba.committed_files.rule_entries import (
+    DirectoryListings,
+    SelectedFile,
+    select_rules,
+)
+from amoeba.committed_files.rule_imports import MARKDOWN_SUFFIX
+from amoeba.committed_files.source_files import (
     PlanRow,
     SourceFile,
     SourcesProblem,
@@ -28,14 +34,8 @@ from amoeba.answering.passages import (
     select_plan_files,
     unreadable,
 )
-from amoeba.answering.rule_dedup import RuleDeduper
-from amoeba.answering.rule_entries import (
-    DirectoryListings,
-    SelectedFile,
-    select_rules,
-)
-from amoeba.answering.rule_imports import MARKDOWN_SUFFIX
-from amoeba.answering.settings import RulesChoice
+from amoeba.config.setting_types import RulesChoice
+from amoeba.store.answer_values import PassageKind
 from amoeba.upstream.context_forge.cli_call import CfRun
 from amoeba.upstream.git_read import (
     GitReadFailure,

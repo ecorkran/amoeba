@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Final
 
+from amoeba.store.sql_activity_filters import UnreadClause
 from amoeba.store.vocabulary import ActivityEvent
 
 #: Above and below every stored time, compared as text.
@@ -59,9 +60,8 @@ class Source:
     joins: str = ""
     #: Whether the line is of the machine named ``?``; ``None`` when it is of none.
     machine_clause: str | None = None
-    #: Whether the answer's number is above the marker ``?``; ``None`` when the event is
-    #: no answer.
-    unread_clause: str | None = None
+    #: Which marker says whether a row is unread; ``None`` when the event has none.
+    unread_clause: UnreadClause | None = None
     #: Whether ``condition`` ends with a ``?`` for the time of the read.
     condition_takes_now: bool = False
     #: Whether ``facts`` holds a ``?`` for the oldest heartbeat that still counts.
@@ -142,8 +142,8 @@ def place_statement(source: Source) -> str:
 
 
 #: Whether anything Amoeba keeps names a machine, asked in this order: a registered
-#: one, recorded words, a session's report, a message of the user's. The last two read
-#: their whole table, whose rows end by age. Parameter of each: the name.
+#: one, recorded words, a session's report, a message of the user's, a case. The last
+#: three read their whole table, whose rows end by age. Parameter of each: the name.
 SELECT_MACHINE_IS_KNOWN: Final[tuple[str, ...]] = tuple(
     f"SELECT EXISTS (SELECT 1 FROM {table} WHERE {column} = ?)"
     for table, column in (
@@ -151,5 +151,6 @@ SELECT_MACHINE_IS_KNOWN: Final[tuple[str, ...]] = tuple(
         ("said_records", "machine"),
         ("session_reports", "machine"),
         ("messages", "to_machine"),
+        ("cases", "machine"),
     )
 )

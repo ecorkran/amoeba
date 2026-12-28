@@ -27,6 +27,7 @@ from fake_sq import (
 )
 from live_environment import process_environment
 from process_containment import contained_popen
+from store.case_support import case_row, insert_case_row
 from store.decision_support import at, automatic_answer, seed_programs
 from store.seed import insert_checkout
 from store_open import open_local_store
@@ -35,6 +36,7 @@ from user_configs import example_config_text
 from amoeba.cli.main import EXIT_ERROR, EXIT_OK, EXIT_REJECTED, EXIT_USAGE
 from amoeba.config.home import config_path, store_path
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
+from amoeba.store.case_values import CaseState
 from amoeba.store.member_names import set_member_name
 from amoeba.store.models import QuestionKey
 
@@ -264,6 +266,25 @@ def test_mark_read_and_decisions_print_text_without_json(tmp_path: Path) -> None
     assert moved.stdout == f"moved: marker 0 -> {seq}\n"
 
 
+def test_a_decided_case_is_listed_and_marked_read(tmp_path: Path) -> None:
+    _seed_one_answer()
+    with open_local_store(store_path()) as store, store.write() as transaction:
+        insert_case_row(transaction, case_row(CaseState.SETTLED, member_id=PROJECT_ID))
+
+    listed = _run(tmp_path, "decisions", listing=None, as_json=False)
+    moved = _run(
+        tmp_path, "mark-read", "--cases-through", "1", listing=None, as_json=False
+    )
+    after = _run(tmp_path, "decisions", listing=None)
+
+    assert "  the agent asked: Which one should I take?\n" in listed.stdout
+    assert "  amoeba mark-read --through 1 --cases-through 1\n" in listed.stdout
+    assert moved.stdout == "moved: cases marker 0 -> 1\n"
+    result = _result(after)
+    assert (result["cases"], result["cases_marker"]) == ([], 1)
+    assert len(result["records"]) == 1
+
+
 def test_mark_read_beyond_the_last_record_exits_one(tmp_path: Path) -> None:
     completed = _run(tmp_path, "mark-read", "--through", "999999", listing=None)
 
@@ -278,11 +299,11 @@ def test_a_negative_through_exits_one_as_malformed(tmp_path: Path) -> None:
     assert _result(completed)["rejection"] == "malformed"
 
 
-def test_mark_read_without_through_exits_two(tmp_path: Path) -> None:
+def test_mark_read_without_a_number_exits_two(tmp_path: Path) -> None:
     completed = _run(tmp_path, "mark-read", listing=None)
 
     assert completed.returncode == EXIT_USAGE
-    assert "--through" in completed.stderr
+    assert "give --through, --cases-through or both" in completed.stderr
 
 
 def test_the_help_texts_print_usage(tmp_path: Path) -> None:

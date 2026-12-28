@@ -6,8 +6,8 @@ from pathlib import Path
 
 from cf_plan_run import plan_cf_run
 
-from amoeba.answering.passages import SourcesProblem, SourcesProblemKind
-from amoeba.answering.source_reads import SliceRef
+from amoeba.committed_files.source_files import SourcesProblem, SourcesProblemKind
+from amoeba.committed_files.source_reads import SliceRef
 from amoeba.operations.pause_context import (
     NO_SLICE_LABEL,
     SliceContext,

@@ -39,8 +39,26 @@ just before it are kept with it.
 - To stop recording on a machine, run `amoeba init --remove-hooks` there. This also
   removes the stand-in. The next `amoeba init` turns both back on.
 
-On a machine with no hub the records are in its local store, and one is deleted at the
-next record or `amoeba said` after its keep time.
+**Each question an agent ends its turn on is stored as a case.** It holds the agent's
+closing message, what Amoeba decided or why it left the question to you, the standing
+answer and the words of yours it rested on, the model, its cost and its time, and, when
+your next message in that session closed it, that message. `amoeba activity --kind case`
+lists them from any joined machine, and `amoeba decisions` the ones Amoeba decided.
+
+- The agent's closing message is cut to 12,000 characters, the judge's text and each of
+  your messages to 4,000.
+- A case waits for you `case_open_days` days (7 in the starter config), then closes by
+  itself. It is deleted `case_keep_days` days after it opened (180), at the next call
+  that sweeps. It stays in the hub's backups until they rotate.
+- The words of yours copied into a case stay as long as the case, also when
+  `said_keep_days` is shorter. Nothing deletes one case early.
+- `stand_in_decides: false` in the hub's `config.yaml` stops the deciding on every
+  machine: no model is called and no turn is sent back. The questions are still recorded,
+  for you. Taking the hooks out stops the recording too.
+
+On a machine with no hub the records and the cases are in its local store. A record is
+deleted at the next record or `amoeba said` after its keep time, and a case at the next
+record or case.
 
 ## Start a hub
 
@@ -172,10 +190,11 @@ terminal. A message of yours whose session ended before it answered is there too
 you send it to another session of that repo or drop it.
 
 **Activity**, at the top of the page, is what happened in every repo and on every machine,
-newest first: messages, answers, releases, sessions' reports, wakes and what you typed.
+newest first: messages, answers, releases, sessions' reports, wakes, what you typed and
+the cases: each question an agent ended its turn on, and what Amoeba decided.
 Narrow it by program, member, machine or kind, and open a line for its whole record. The
-answers recorded since you last marked them read are apart, above the list, until you mark
-them; that moves the marker `amoeba decisions` starts from. `amoeba activity` is the same
+answers and the decided cases since you last marked them read are apart, above the list,
+until you mark them; that moves the markers `amoeba decisions` starts from. `amoeba activity` is the same
 list in a terminal.
 
 **What Amoeba knows**, at the top of the page, is how Amoeba is set up: each program, its
@@ -320,6 +339,23 @@ from there. A machine upgraded before the hub is refused, and is told to upgrade
 When one release brings this together with "Activity" or "What Amoeba knows", go by this
 paragraph.
 
+**The release that added cases** changes the door version and adds five config keys:
+`judge_model`, `judge_turn_seconds`, `stand_in_decides`, `case_open_days` and
+`case_keep_days`. The hub goes first: `amoeba hub init` adds the keys, and the first start
+migrates the store. Then upgrade each machine **at once**, run `amoeba init` there, and
+restart the open sessions on it. Between the hub's upgrade and a machine's:
+
+- Every call from that machine is refused, as above.
+- Its stand-in still decides, without your standing answers, because it cannot read
+  them. It records no case: what it decided is only in `<logs>/stand-in/` on that machine.
+  That is why the machines should not wait.
+
+A machine upgraded before the hub is refused too, and its stand-in decides nothing. From
+this release on that holds whenever the hub cannot be reached: the agent's question
+comes to you, and the session shows `amoeba stand-in: decided nothing:` with the reason.
+On a machine with no hub `amoeba init` adds the keys; until then every command that reads
+the config fails and names them.
+
 Each rebuild leaves the previous image untagged. `docker image prune -f` removes it,
 **with every other untagged image on the machine**.
 
@@ -374,11 +410,15 @@ docker compose up -d
 What the newer hub recorded after that backup is not in it, **the answers you gave since
 then included**: a run that was already resumed with one goes on, and one that was not waits
 for its answer again. The messages you wrote to sessions since then are lost with their
-answers and the record of your words. An agent that has read one keeps what it read. When the newer release also
+answers and the record of your words. An agent that has read one keeps what it read. The
+cases since then are lost as well: an agent that was sent back with a decision goes on
+with it, and nothing lists it any more. When the newer release also
 added a config key, the older hub does not start and names the key: delete that line.
 The release that added the page added `view_sign_in_hours`, the one that added
-session reports added `session_silent_seconds`, and the one that added "Needs you" added
-`machine_report_seconds`: delete each that `<old>` does not know
+session reports added `session_silent_seconds`, the one that added "Needs you" added
+`machine_report_seconds`, and the one that added cases added `judge_model`,
+`judge_turn_seconds`, `stand_in_decides`, `case_open_days` and `case_keep_days`: delete
+each that `<old>` does not know
 from the hub's `config.yaml` (`~/amoeba-hub/config/config.yaml`). A joined machine's own config is not
 touched.
 

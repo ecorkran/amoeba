@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 import yaml
-from user_configs import example_config_text
+from user_configs import CASE_KEYS, example_config_text
 
 from amoeba.cli.main import main
 from amoeba.config.home import CLIENT_FILE_NAME, HOME_VARIABLE, HUB_FILE_NAME
@@ -405,7 +405,9 @@ def test_a_hub_config_without_view_sign_in_hours_gains_it(home: HubHome) -> None
     assert "config/config.yaml: added view_sign_in_hours" in done.out
 
 
-@pytest.mark.parametrize("key", ["session_silent_seconds", "machine_report_seconds"])
+@pytest.mark.parametrize(
+    "key", ["session_silent_seconds", "machine_report_seconds", *CASE_KEYS]
+)
 def test_a_hub_config_without_a_newer_key_gains_it(home: HubHome, key: str) -> None:
     before = _config_without(key)
     home.write("config/config.yaml", before)

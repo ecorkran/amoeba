@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from amoeba.answering.values import AnsweringEvidence
 from amoeba.operations.here_document import HereCaller
 from amoeba.operations.pause_results import PauseTarget
 from amoeba.operations.steps.dispatch import StepEdges
 from amoeba.operations.steps.models import PAUSE_BEGIN
 from amoeba.operations.steps.models_pause import PauseBeginReply, PauseBeginRequest
 from amoeba.operations.store_steps import LocalSteps
+from amoeba.store.answer_values import AnsweringEvidence
 from amoeba.store.answers import Settled, record_resume, settle_answered
 from amoeba.store.held_questions import HeldQuestion, insert_held
 from amoeba.store.message_transitions import StateFields, change_state

@@ -51,8 +51,20 @@ def list_command(subject: ListSubject | None = None, *, as_json: bool = False) -
     return amoeba_command(OperationName.LIST, *words)
 
 
-def mark_read_command(through: int) -> str:
-    return amoeba_command(OperationName.MARK_READ, "--through", str(through))
+THROUGH_FLAG: Final = "--through"
+CASES_THROUGH_FLAG: Final = "--cases-through"
+
+
+def mark_read_command(through: int | None, cases_through: int | None) -> str:
+    """``mark-read`` with the numbers there are; the caller has at least one."""
+    given = ((THROUGH_FLAG, through), (CASES_THROUGH_FLAG, cases_through))
+    words = [
+        word
+        for flag, number in given
+        if number is not None
+        for word in (flag, str(number))
+    ]
+    return amoeba_command(OperationName.MARK_READ, *words)
 
 
 #: The line under a ``status`` table that cut a cell short (269 D1).

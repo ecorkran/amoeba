@@ -13,7 +13,7 @@ from amoeba.store import migrations
 from amoeba.store.migrations import migrate, migration_files
 from amoeba.store.sql_local_work import SELECT_RESUME_WORK
 from store.schema_24 import build_schema_24_store
-from store.table_dump import dump_tables
+from store.table_dump import dump_tables, without_migration_027
 
 SCHEMA_TWENTY_FIVE: Final = 25
 
@@ -41,8 +41,11 @@ def test_it_adds_one_index_and_changes_no_row(tmp_path: Path) -> None:
 
         migrate(connection)
 
-        assert dump_tables(connection) == rows
-        assert _indexes(connection) - indexes == {"answers_without_outcome"}
+        assert without_migration_027(dump_tables(connection)) == rows
+        added = _indexes(connection) - indexes
+        assert {name for name in added if not name.startswith("cases_")} == {
+            "answers_without_outcome"
+        }
         assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
 
 

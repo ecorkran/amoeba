@@ -26,7 +26,6 @@ from ps_fakes import fake_ps
 from store.decision_support import CORE, LINT
 
 from amoeba import wiring
-from amoeba.answering.values import DeclineReason
 from amoeba.mcp.after_runner import AfterRunner
 from amoeba.mcp.in_process import run_in_process
 from amoeba.mcp.presence import PresenceDeps, PresenceState
@@ -36,6 +35,7 @@ from amoeba.operations.answer import AnswerOutcome, AnswerResult
 from amoeba.operations.decisions import DecisionsResult
 from amoeba.operations.names import Door, OperationName
 from amoeba.operations.resume_run import RESUME_RUN_COMMAND
+from amoeba.store.answer_values import DeclineReason
 from amoeba.store.questions import NewQuestion, insert_question
 from amoeba.wire.times import TICK_TIMES
 from amoeba.wiring_door import steps_for

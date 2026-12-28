@@ -37,6 +37,14 @@ def _example_integer(key: str) -> int:
     return value
 
 
+#: The keys slice 320 added: what an older config lacks all at once.
+CASE_KEYS = [
+    "judge_model",
+    "judge_turn_seconds",
+    "stand_in_decides",
+    "case_open_days",
+    "case_keep_days",
+]
 MERGE_TO_MAIN = NotAuthorizedItem(
     key="merge_to_main",
     description="Merging a branch into the main branch.",
@@ -81,6 +89,11 @@ def user_config(
         machine_report_seconds=_example_integer("machine_report_seconds"),
         wake_timeout_seconds=_example_number("wake_timeout_seconds"),
         max_wakes_per_day=_example_integer("max_wakes_per_day"),
+        judge_model="judge-model",
+        judge_turn_seconds=_example_integer("judge_turn_seconds"),
+        stand_in_decides=True,
+        case_open_days=_example_integer("case_open_days"),
+        case_keep_days=_example_integer("case_keep_days"),
         default_rules_paths=("CLAUDE.md", "AGENTS.md"),
         default_consumed=ConsumedMode.FROM_SOURCE,
         authorize_items=authorize_items,

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from typing import Any, Final
 
 from hub_fixture import SECOND, FixtureHub
@@ -21,14 +21,13 @@ from store.seed import insert_member
 from amoeba.store.answers import record_resume
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import ResumeOutcome
-from load.door_load_support import SEEDED_ANSWERS, client_of, timed
+from load.case_load import UNREAD_CASES
+from load.door_load_support import OLD_START, SEEDED_ANSWERS, client_of, timed
 
 #: How many answers the store holds, each to a question of its own.
 STORED_ANSWERS: Final = 20_000
 #: Those beside ``seed_answers``'.
 OLD_ANSWERS: Final = STORED_ANSWERS - SEEDED_ANSWERS
-#: Before 2020, from when the load's ``decisions`` readers read.
-OLD_START: Final = datetime(2019, 1, 1, tzinfo=UTC)
 #: A member with a name and no row in any source.
 QUIET_MEMBER: Final = "load-quiet-member"
 ACTIVITY_PERIOD_SECONDS: Final = 1.0
@@ -67,9 +66,9 @@ def seed_old_answers(store: Store) -> None:
 
 
 def check_unread(shown: dict[str, Any]) -> None:
-    """Every old answer was counted as unread."""
+    """Every old answer and every stored case above its marker was counted."""
     assert shown["outcome"] == "listed", shown
-    assert shown["unread_count"] >= OLD_ANSWERS, shown["unread_count"]
+    assert shown["unread_count"] >= OLD_ANSWERS + UNREAD_CASES, shown["unread_count"]
 
 
 def check_quiet(shown: dict[str, Any]) -> None:

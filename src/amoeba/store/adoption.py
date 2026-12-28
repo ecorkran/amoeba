@@ -51,6 +51,7 @@ STORE_TABLES: Final[tuple[tuple[str, TableKind], ...]] = (
     ("deliveries", TableKind.RECORD),
     ("message_rejections", TableKind.RECORD),
     ("said_records", TableKind.RECORD),
+    ("cases", TableKind.RECORD),
     ("wakes", TableKind.RECORD),
     ("machines", TableKind.HUB_KEPT),
     ("machine_runs", TableKind.HUB_KEPT),
@@ -93,6 +94,8 @@ RENAME_SAID_MACHINE: Final = "UPDATE said_records SET machine = ? WHERE machine 
 RENAME_MESSAGE_MACHINE: Final = (
     "UPDATE messages SET to_machine = ? WHERE to_machine = ?"
 )
+#: The same for the cases (320). Parameters: the calling machine's name, `local`.
+RENAME_CASE_MACHINE: Final = "UPDATE cases SET machine = ? WHERE machine = ?"
 
 SELECT_ADOPTION: Final = (
     "SELECT loaded_sha256, loaded_at, counts FROM adoption WHERE adoption_key = 1"

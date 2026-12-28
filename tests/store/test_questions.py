@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from store_open import open_local_store
 
-from amoeba.answering.values import AnsweringEvidence, DeclineReason
+from amoeba.store.answer_values import AnsweringEvidence, DeclineReason
 from amoeba.store.models import QuestionKey
 from amoeba.store.questions import (
     any_answering_run_id,

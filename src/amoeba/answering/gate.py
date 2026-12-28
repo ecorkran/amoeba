@@ -13,7 +13,7 @@ import re
 from typing import Final
 
 from amoeba.answering.settings import AnswererSettings
-from amoeba.answering.values import DeclineReason, GateRefusal
+from amoeba.store.answer_values import DeclineReason, GateRefusal
 
 _WHITESPACE_RUN: Final = re.compile(r"\s+")
 

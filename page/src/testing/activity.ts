@@ -1,3 +1,4 @@
+import type { Markers } from "../../dev/fixture-activity.ts";
 import { callRouteOf, loadFixture } from "../../dev/fixture-server.ts";
 import { done, type Route } from "./fake-hub";
 
@@ -36,8 +37,10 @@ export function listedBody(
     lines,
     next: null,
     marker: null,
+    cases_marker: null,
     unread_count: null,
     read_through: null,
+    cases_read_through: null,
     record: null,
     ...overrides,
   };
@@ -49,9 +52,9 @@ export function rejectedActivityBody(rejection: string, ...problems: string[]): 
 
 const FULL = loadFixture("full");
 
-/** What the `full` fixture set gives for this document, with the answers up to `marker` read. */
-export function fullActivity(document: unknown, marker?: number): Route {
-  const route = callRouteOf(FULL, "/view/call/activity", { document }, marker);
+/** What the `full` fixture set gives for this document, with what is up to `marked` read. */
+export function fullActivity(document: unknown, marked?: Partial<Markers>): Route {
+  const route = callRouteOf(FULL, "/view/call/activity", { document }, marked);
   if (route === undefined || "drop" in route) throw new Error("the full set has no activity");
   return { kind: "reply", status: route.status, body: route.body };
 }
@@ -59,5 +62,5 @@ export function fullActivity(document: unknown, marker?: number): Route {
 /** An `activity` that gives this for the list, and nothing for the unread answers. */
 export function onlyList(list: Record<string, unknown>): (document: Record<string, unknown>) => Route {
   return (document) =>
-    done(document.unread === true ? listedBody([], { marker: 0, unread_count: 0 }) : list);
+    done(document.unread === true ? listedBody([], { marker: 0, cases_marker: 0, unread_count: 0 }) : list);
 }

@@ -10,8 +10,8 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from amoeba.answering.values import AnsweredBy
 from amoeba.store import sql, sql_memberships
+from amoeba.store.answer_values import AnsweredBy
 from amoeba.store.checkouts import insert_checkout as store_insert_checkout
 from amoeba.store.messages import insert_request
 from amoeba.store.row_values import encode_string_list, encode_timestamp

@@ -17,7 +17,6 @@ from store.question_support import (
 )
 from store_open import open_local_store
 
-from amoeba.answering.values import AnsweringEvidence, DeclineReason
 from amoeba.operations.dismiss import (
     DismissOutcome,
     DismissRejection,
@@ -25,6 +24,7 @@ from amoeba.operations.dismiss import (
     dismiss,
 )
 from amoeba.operations.steps.resume import ResumeClaimed, claim_resume
+from amoeba.store.answer_values import AnsweringEvidence, DeclineReason
 from amoeba.store.answers import (
     Lost,
     add_pm_answer,

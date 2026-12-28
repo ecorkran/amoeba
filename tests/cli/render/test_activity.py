@@ -166,14 +166,31 @@ def test_nothing_to_list_and_nothing_so_far() -> None:
 def test_unread_starts_with_the_count_and_the_command_when_it_is_safe(
     seeded: Store,
 ) -> None:
-    head = "2 answers are not marked read (marker at 0)\n"
+    head = "4 answers and cases are not marked read (marker at 0, cases marker at 0)\n"
 
-    whole = _text(seeded, unread=True).removeprefix(f"{QUOTED_DATA_NOTICE}\n\n")
-    assert whole.startswith(head)
-    assert "  amoeba mark-read --through 2\n" in whole
+    whole = _text(seeded, unread=True)
+    assert f"\n\n{head}" in whole
+    assert "  amoeba mark-read --through 2 --cases-through 2\n" in whole
     narrowed = _text(seeded, unread=True, program="alpha")
     assert head in narrowed
     assert "mark-read" not in narrowed
+
+
+def test_one_unread_case_alone_names_its_marker_only() -> None:
+    result = ActivityResult(
+        outcome=ActivityOutcome.LISTED,
+        marker=2,
+        cases_marker=0,
+        unread_count=1,
+        cases_read_through=1,
+    )
+
+    text = render_activity(result)
+
+    assert text.startswith(
+        "1 answer or case is not marked read (marker at 2, cases marker at 0)\n"
+    )
+    assert "  amoeba mark-read --cases-through 1\n" in text
 
 
 def test_a_record_shows_every_field_that_is_set(seeded: Store) -> None:

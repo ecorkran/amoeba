@@ -29,7 +29,7 @@ from amoeba.operations.retract import (
     retract,
 )
 from amoeba.store.answers import add_pm_answer, pm_precedent
-from amoeba.store.decisions import advance_marker, read_marker
+from amoeba.store.decisions import advance_markers, read_marker
 from amoeba.store.models import QuestionKey
 from amoeba.store.questions import insert_question
 from amoeba.store.store import Store
@@ -50,7 +50,7 @@ def _retract(store: Store, seq: object, reason: object = REASON) -> RetractResul
 
 
 def _decisions(store: Store, tmp_path: Path) -> DecisionsResult:
-    return decisions(store, {})
+    return decisions(store, {}, now=NOW)
 
 
 def _precedent(store: Store, member: str = LINT) -> list[str]:
@@ -151,7 +151,7 @@ def test_closures_are_not_listed_and_the_marker_and_read_through_are_unchanged(
     other = QuestionKey("run-closed", "2026-11-10T12:00:00+00:00")
     with store.write() as transaction:
         insert_question(transaction, waiting_question(other, member_id=LINT), now=NOW)
-    advance_marker(store, first)
+    advance_markers(store, through=first)
     before = _decisions(store, tmp_path)
     assert before.outcome is DecisionsOutcome.LISTED
 

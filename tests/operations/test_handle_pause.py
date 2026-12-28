@@ -13,7 +13,6 @@ from cf_fixtures import DEFAULT_WORKTREE
 from store.question_support import NOW
 from user_configs import user_config
 
-from amoeba.answering.values import AnsweredBy, AnsweringEvidence, DeclineReason
 from amoeba.operations.answering_run import PAUSE_COMMAND_OPT_OUT_FLAG
 from amoeba.operations.deps import Deps
 from amoeba.operations.pause_models import (
@@ -25,6 +24,7 @@ from amoeba.operations.processes import Spawner, WaitableChild
 from amoeba.operations.set_up_models import SetUpOutcome
 from amoeba.operations.steps import sources
 from amoeba.operations.steps.limits import MAX_WORK_PER_CLAIM
+from amoeba.store.answer_values import AnsweredBy, AnsweringEvidence, DeclineReason
 from amoeba.store.answers import (
     Settled,
     add_pm_answer,

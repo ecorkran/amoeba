@@ -22,9 +22,8 @@ from amoeba.operations.activity_models import (
 )
 from amoeba.operations.activity_record import record_of, shows_attached_words
 from amoeba.operations.caller import find_member_for_removal
-from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
+from amoeba.operations.quoted_data import notice_of
 from amoeba.operations.reject_codes import unknown_program_problem, validation_problems
-from amoeba.operations.said_models import SAID_NOTICE
 from amoeba.store.activity import (
     ACTIVITY_SCAN_LIMIT,
     ActivityFilter,
@@ -32,17 +31,19 @@ from amoeba.store.activity import (
     read_activity,
 )
 from amoeba.store.activity_position import ActivityKey, record_text
-from amoeba.store.decisions import read_marker, unread_answers
+from amoeba.store.decisions import unread_records
 from amoeba.store.store import Store, Transaction
 from amoeba.store.vocabulary import ActivityKind
 
 #: How many lines a result holds.
 ACTIVITY_PAGE_SIZE: Final = 50
 #: The kinds that show the user's words, which have a notice of their own.
-_SAID_KINDS: Final = frozenset({ActivityKind.SAID, ActivityKind.MESSAGE})
+_SAID_KINDS: Final = frozenset(
+    {ActivityKind.SAID, ActivityKind.MESSAGE, ActivityKind.CASE}
+)
 #: The kinds that show no text another agent wrote: the PM's rulings, a wake's outcome,
 #: and recorded words, whose own notice covers the question. A message has the agent's
-#: answer too, so it is not one.
+#: answer too and a case the agent's question, so they are not among them.
 _NOT_QUOTED: Final = frozenset(
     {ActivityKind.STANDING, ActivityKind.WAKE, ActivityKind.SAID}
 )
@@ -87,11 +88,9 @@ def notice_for(kinds: Iterable[ActivityKind]) -> str | None:
     """What a reader is told of the texts of records of these kinds (240 D11, 271
     D8)."""
     shown = set(kinds)
-    notices = [
-        *([QUOTED_DATA_NOTICE] if shown - _NOT_QUOTED else []),
-        *([SAID_NOTICE] if shown & _SAID_KINDS else []),
-    ]
-    return "\n\n".join(notices) or None
+    return notice_of(
+        agents_text=bool(shown - _NOT_QUOTED), users_words=bool(shown & _SAID_KINDS)
+    )
 
 
 def _rejected(rejection: ActivityRejection, *problems: str) -> ActivityResult:
@@ -141,16 +140,18 @@ def _list(
     )
     people = People(transaction)
     unread = narrowed.unread
+    # Only of a list that leaves none out.
+    whole = unread if request.is_all_unread else None
     return ActivityResult(
         outcome=ActivityOutcome.LISTED,
         notice=notice_for(line.kind for line in page.lines),
         lines=tuple(line_view(line, people, now) for line in page.lines),
         next=None if page.next is None else page.next.to_text(),
-        marker=None if unread is None else unread.marker,
+        marker=None if unread is None else unread.answers.marker,
+        cases_marker=None if unread is None else unread.cases.marker,
         unread_count=None if unread is None else unread.count,
-        read_through=(
-            unread.highest if unread is not None and request.is_all_unread else None
-        ),
+        read_through=None if whole is None else whole.answers.highest,
+        cases_read_through=None if whole is None else whole.cases.highest,
     )
 
 
@@ -184,9 +185,5 @@ def _filter(
         program=request.program,
         member=member_id,
         machine=request.machine,
-        unread=(
-            None
-            if request.unread is None
-            else unread_answers(transaction, read_marker(transaction))
-        ),
+        unread=None if request.unread is None else unread_records(transaction),
     )

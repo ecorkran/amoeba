@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from store_open import open_local_store
 
-from amoeba.answering.values import AnsweredBy
+from amoeba.store.answer_values import AnsweredBy
 from amoeba.store.answers import add_pm_answer, record_resume
 from amoeba.store.models import QuestionKey
 from amoeba.store.question_closing import close_question

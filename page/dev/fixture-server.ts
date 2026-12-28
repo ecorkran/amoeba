@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { Plugin } from "vite";
 import { z } from "zod";
 
-import { activityReply } from "./fixture-activity.ts";
+import { activityReply, type Markers } from "./fixture-activity.ts";
 import { fixtureSchema, type Fixture, type FixtureRoute } from "./fixture-schema.ts";
 
 const FIXTURE_DIRECTORY = join(import.meta.dirname, "..", "fixtures");
@@ -116,14 +116,14 @@ function listRouteOf(fixture: Fixture, document: Record<string, unknown> | undef
 }
 
 /**
- * What the set holds for a call, or `undefined` for a subject it has none of. `marker` is
- * the last answer marked read since the server started; none was when it is absent.
+ * What the set holds for a call, or `undefined` for a subject it has none of. `marked` is
+ * what was marked read since the server started; the set's own marker stands for the rest.
  */
 export function callRouteOf(
   fixture: Fixture,
   path: string,
   body: unknown,
-  marker?: number,
+  marked: Partial<Markers> = {},
 ): FixtureRoute | undefined {
   switch (path) {
     case SESSION_PATH:
@@ -141,7 +141,11 @@ export function callRouteOf(
     case ACTIVITY_PATH: {
       const { activity } = fixture;
       if (!("lines" in activity)) return activity;
-      return activityReply(activity, documentOf(body), marker ?? activity.marker);
+      return activityReply(activity, documentOf(body), {
+        answers: activity.marker,
+        cases: activity.cases_marker,
+        ...marked,
+      });
     }
     case MARK_READ_PATH:
       return fixture.markRead;
@@ -150,14 +154,18 @@ export function callRouteOf(
   }
 }
 
-/** Each set's marker, moved by the `mark_read` calls since the server started. */
-const markers = new Map<string, number>();
+/** Each set's markers, moved by the `mark_read` calls since the server started. */
+const markers = new Map<string, Partial<Markers>>();
 
 /** Remember a `mark_read` that the set answers as done. */
-function keepMarker(name: string, path: string | undefined, route: FixtureRoute, body: unknown): void {
+function keepMarkers(name: string, path: string | undefined, route: FixtureRoute, body: unknown): void {
   if (path !== MARK_READ_PATH || "drop" in route || route.status !== 200) return;
-  const through = documentOf(body)?.through;
-  if (typeof through === "number") markers.set(name, through);
+  const { through, cases_through: casesThrough } = documentOf(body) ?? {};
+  markers.set(name, {
+    ...markers.get(name),
+    ...(typeof through === "number" && { answers: through }),
+    ...(typeof casesThrough === "number" && { cases: casesThrough }),
+  });
 }
 
 async function answer(request: IncomingMessage, response: ServerResponse): Promise<void> {
@@ -175,7 +183,7 @@ async function answer(request: IncomingMessage, response: ServerResponse): Promi
     send(response, 404, { outcome: "refused", code: "not_served", message: `no fixture for ${text}` });
     return;
   }
-  keepMarker(name, pathname, route, body);
+  keepMarkers(name, pathname, route, body);
   play(route, request, response, fixture.hub_time);
 }
 

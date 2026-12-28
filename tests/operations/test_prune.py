@@ -17,7 +17,6 @@ from store.question_support import (
 )
 from store_open import open_local_store
 
-from amoeba.answering.values import DeclineReason
 from amoeba.client.errors import HubUnreachableError
 from amoeba.config.home import StateLayout, layout_under
 from amoeba.operations.decisions import DecisionsOutcome, decisions
@@ -30,6 +29,7 @@ from amoeba.operations.prune import (
 from amoeba.operations.prune_models import PruneReport
 from amoeba.operations.steps.models_runs import OpenRunsReply
 from amoeba.operations.wake import WAKE_LOG_DIRECTORY
+from amoeba.store.answer_values import DeclineReason
 from amoeba.store.answers import add_pm_answer, answers_of, record_resume
 from amoeba.store.models import QuestionKey
 from amoeba.store.questions import insert_question, settle_waiting
@@ -244,7 +244,7 @@ def test_a_pruned_resume_log_stays_named_in_the_answer_and_decisions_still_lists
     with store.read() as transaction:
         (answer,) = answers_of(transaction, SETTLED_KEY)
     assert answer.resume_log == str(log)
-    result = decisions(store, {})
+    result = decisions(store, {}, now=NOW)
     assert result.outcome is DecisionsOutcome.LISTED
     assert [record.seq for record in result.records] == [seq]
 
@@ -291,6 +291,19 @@ def test_other_log_files_and_their_emptied_directory_are_pruned_when_old(
     assert young_dir_file.exists()
     assert not top_level_old.exists()
     assert layout.logs_dir.is_dir()
+
+
+def test_the_old_stand_in_logs_stay_and_a_file_beside_them_goes(
+    store: Store, layout: StateLayout
+) -> None:
+    kept = _file(layout.logs_dir / "stand-in" / "2026-01-01.jsonl", OLD)
+    beside = _file(layout.logs_dir / "stand-in.txt", OLD)
+
+    report = _prune(store, layout)
+
+    assert kept.is_file()
+    assert not beside.exists()
+    assert report.removed == 1
 
 
 def test_the_named_log_directories_stay_when_emptied(

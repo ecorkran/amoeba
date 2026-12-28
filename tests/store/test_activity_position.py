@@ -23,6 +23,7 @@ NUMBER_KINDS = (
     ActivityKind.RELEASE,
     ActivityKind.REPORT,
     ActivityKind.SAID,
+    ActivityKind.CASE,
 )
 KEYS: dict[ActivityKind, tuple[ActivityKey, str]] = {
     ActivityKind.REQUEST: ("ask-1", "ask-1"),

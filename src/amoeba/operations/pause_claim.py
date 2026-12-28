@@ -21,9 +21,8 @@ from pathlib import Path
 from amoeba.answering.decide import sources_reason
 from amoeba.answering.inputs import QuestionInput
 from amoeba.answering.launch import discard_scratch
-from amoeba.answering.passages import SourcesProblem
 from amoeba.answering.request_passage import request_passage
-from amoeba.answering.values import DeclineReason
+from amoeba.committed_files.source_files import SourcesProblem
 from amoeba.operations.answering_run import (
     Claim,
     ScratchFailure,
@@ -69,6 +68,7 @@ from amoeba.operations.steps.models_pause import (
     passages_to_models,
 )
 from amoeba.operations.store_steps import Steps
+from amoeba.store.answer_values import DeclineReason
 from amoeba.store.errors import StoreRowError
 from amoeba.upstream.bounded_text import cut_to_bound
 from amoeba.upstream.squadron.launch import mint_run_id

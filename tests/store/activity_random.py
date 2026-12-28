@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 from itertools import count
 from typing import Final
 
+from amoeba.store.case_values import CaseState
 from amoeba.store.releases import add_version
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import (
@@ -15,6 +16,7 @@ from amoeba.store.vocabulary import (
     RequestState,
     UserMessageState,
 )
+from store.activity_cases import add_case
 from store.activity_expected import ExpectedLine, line
 from store.activity_messages import message_to
 from store.activity_rows import (
@@ -65,8 +67,8 @@ class RandomRows:
         self._random = random.Random(seed)  # noqa: S311 - test data, not a secret
         self._numbers = count(1)
         self._prefix = f"seed{seed}"
-        #: How each question ends, in turn: five, so it is out of step with the kinds.
-        self._endings = ("open", "amoeba", "pm", "closed", "amoeba")
+        #: How each question ends, in turn: seven, so it is out of step with the kinds.
+        self._endings = ("open", "amoeba", "pm", "closed", "amoeba", "pm", "closed")
 
     def add(
         self, number: int, start: datetime, span: timedelta = HOUR
@@ -89,6 +91,7 @@ class RandomRows:
             self._report,
             self._said,
             self._message,
+            self._case,
         )
         lines: list[ExpectedLine] = []
         for index in range(number):
@@ -309,6 +312,31 @@ class RandomRows:
                 end_message(transaction, key, state, second)
                 lines.append(line(ended, key, second, [member], programs, machine))
         return lines
+
+    def _case(
+        self, _number: int, first: datetime, second: datetime
+    ) -> list[ExpectedLine]:
+        member, machine = self._member(), self._random.choice([LOCAL, DESKTOP])
+        programs = PROGRAMS_OF[member]
+        closes = self._random.random() < 0.7
+        with self._store.write() as transaction:
+            key = add_case(
+                transaction,
+                CaseState.CLOSED if closes else CaseState.FOR_PM,
+                first,
+                member=member,
+                machine=machine,
+                changed_at=second if closes else first,
+            )
+        opened = line(
+            ActivityEvent.CASE_OPENED, key, first, [member], programs, machine
+        )
+        if not closes:
+            return [opened]
+        return [
+            opened,
+            line(ActivityEvent.CASE_CLOSED, key, second, [member], programs, machine),
+        ]
 
 
 def _programs_of(members: Iterable[str]) -> set[str]:

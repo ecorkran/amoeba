@@ -112,7 +112,7 @@ def _runs(values: ClientValues) -> RunsDocument:
 def run_decisions(
     store: Store, document: object, edges: ServedEdges, values: ClientValues
 ) -> ServedResult:
-    return decisions(store, document)
+    return decisions(store, document, now=edges.clock())
 
 
 def run_mark_read(

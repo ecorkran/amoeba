@@ -11,7 +11,7 @@ import json
 from collections.abc import Mapping
 from typing import Final
 
-from amoeba.answering.values import AnsweringEvidence, PassageRef
+from amoeba.store.answer_values import AnsweringEvidence, PassageRef
 from amoeba.store.errors import StoreRowError
 from amoeba.store.row_values import (
     decode_mapping,

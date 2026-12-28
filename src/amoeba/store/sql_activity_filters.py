@@ -7,6 +7,7 @@ filter has.
 
 from __future__ import annotations
 
+from enum import StrEnum
 from typing import Final
 
 from amoeba.store.vocabulary import DeliveryEvent, StandingReach
@@ -54,5 +55,11 @@ STANDING_PROGRAM: Final = (
 #: A wake keeps its machine's id, which goes when the machine is removed.
 WAKE_MACHINE: Final = "r.machine_id = (SELECT machine_id FROM machines WHERE name = ?)"
 
-#: An answer the PM has not marked read (D4).
-UNREAD_ANSWER: Final = "r.seq > ?"
+
+class UnreadClause(StrEnum):
+    """Whether the PM has not marked the row read: its number is above the marker ``?``
+    of its sort (D4; 320 D6)."""
+
+    ANSWER = "r.seq > ?"
+    #: A case with no number was never decided, and is not unread.
+    CASE = "r.decision_no > ?"

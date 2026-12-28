@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from amoeba.answering.values import AnsweredBy
+from amoeba.cli.render import case as case_text
 from amoeba.cli.render import needs_you as needs_you_text
-from amoeba.cli.render.activity import event_text
+from amoeba.cli.render.activity import DECIDED_WORDS, event_text
 from amoeba.cli.render.session import QUESTION_WORDS
 from amoeba.operations.activity_models import ActivityOutcome, ActivityRejection
 from amoeba.operations.answer import AnswerOutcome
@@ -35,6 +35,14 @@ from amoeba.operations.user_message_models import (
     WriteToSessionOutcome,
     WriteToSessionRejection,
 )
+from amoeba.store.answer_values import AnsweredBy
+from amoeba.store.case_values import (
+    NOT_JUDGED_REASONS,
+    BasisKind,
+    CaseClosedReason,
+    CaseReason,
+    CaseState,
+)
 from amoeba.store.vocabulary import (
     KIND_OF_EVENT,
     ActivityEvent,
@@ -52,6 +60,7 @@ PAGE_SOURCE = Path(__file__).parent.parent / "page" / "src"
 CONSTANTS = PAGE_SOURCE / "data" / "constants.ts"
 NEEDS_YOU_WORDS = PAGE_SOURCE / "needs-you" / "words.ts"
 EVENTS = PAGE_SOURCE / "activity" / "events.ts"
+CASE_WORDS = PAGE_SOURCE / "activity" / "case-words.ts"
 CHECKOUT_PART = PAGE_SOURCE / "session" / "ThisCheckout.tsx"
 
 
@@ -91,6 +100,10 @@ def _page_enum(name: str) -> dict[str, str]:
         Writing,
         WriteToSessionOutcome,
         CancelMessageOutcome,
+        CaseState,
+        CaseReason,
+        CaseClosedReason,
+        BasisKind,
     ],
 )
 def test_the_page_has_every_value_the_hub_sends(enum: type[StrEnum]) -> None:
@@ -149,6 +162,9 @@ def test_the_page_says_each_event_and_whose_its_texts_are_as_the_cli_does() -> N
         (CHECKOUT_PART, "QUESTION_WORDS", QUESTION_WORDS),
         (NEEDS_YOU_WORDS, "KIND_WORDS", needs_you_text.KIND_WORDS),
         (NEEDS_YOU_WORDS, "WORK_WORDS", needs_you_text.WORK_WORDS),
+        (CASE_WORDS, "STATE_WORDS", case_text.STATE_WORDS),
+        (CASE_WORDS, "REASON_WORDS", case_text.REASON_WORDS),
+        (CASE_WORDS, "CLOSED_WORDS", case_text.CLOSED_WORDS),
     ],
 )
 def test_the_page_says_each_value_in_the_clis_words(
@@ -169,3 +185,15 @@ def test_the_page_says_what_an_entry_lacks_in_the_clis_words(name: str) -> None:
     found = re.search(rf'\bconst {name}\s*=\s*"([^"]*)"', source)
     assert found is not None
     assert found.group(1) == getattr(needs_you_text, name)
+
+
+def test_the_page_says_a_decided_case_and_one_not_judged_as_the_cli_does() -> None:
+    source = CASE_WORDS.read_text(encoding="utf-8")
+    judged = re.search(r"\bconst JUDGED_REASONS\b[^=]*=\s*\[(.*?)\]", source, re.S)
+    assert judged is not None
+    reasons = _page_enum("CaseReason")
+    assert {
+        reasons[name] for name in re.findall(r"CaseReason\.(\w+)", judged.group(1))
+    } == {reason.value for reason in set(CaseReason) - NOT_JUDGED_REASONS}
+    assert f'DECIDED_WORDS = "{DECIDED_WORDS}"' in source
+    assert f"{case_text.NOT_JUDGED}: ${{words}}" in source

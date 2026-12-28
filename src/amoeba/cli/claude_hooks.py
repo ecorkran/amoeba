@@ -24,6 +24,7 @@ from typing import Any, Final
 
 from amoeba.cli.record_said_command import RECORD_SAID_COMMAND
 from amoeba.cli.report_turn_command import REPORT_TURN_COMMAND
+from amoeba.cli.stand_in_case import STAND_IN_TIMEOUT
 from amoeba.cli.stand_in_command import STAND_IN_COMMAND
 from amoeba.cli.turn_events import (
     NOTIFICATION,
@@ -47,8 +48,7 @@ BACKUP_SUFFIX: Final = ".amoeba-backup"
 QUESTION_TOOL_MATCHER: Final = QUESTION_TOOL
 #: ``Notification`` is matched on its type: an idle prompt's runs nothing.
 PERMISSION_PROMPT_MATCHER: Final = PERMISSION_PROMPT
-#: The stand-in waits for a model; the other two only start a child.
-STAND_IN_TIMEOUT: Final = 120
+#: The two that only start a child; the stand-in, which waits for a model, has its own.
 RECORD_SAID_TIMEOUT: Final = 10
 REPORT_TURN_TIMEOUT: Final = 10
 

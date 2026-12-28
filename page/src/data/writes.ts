@@ -1,5 +1,6 @@
 import type { z } from "zod";
 
+import type { ReadThrough } from "./activity-list";
 import {
   ANSWER_OPERATION,
   AnswerOutcome,
@@ -103,11 +104,15 @@ export async function sendDismissal(pause: Pause, reason: string): Promise<Write
 }
 
 /**
- * `mark_read`: mark every answer up to number `through` read; `null` when that is done, now
- * or before. Never rejects, and never sends twice.
+ * `mark_read`: mark every answer and every case up to the numbers there are read, in one
+ * call; `null` when that is done, now or before. Never rejects, and never sends twice.
  */
-export async function sendMarkRead(through: number): Promise<WriteFailure | null> {
-  const reply = await write(MARK_READ_OPERATION, { through }, markReadResultSchema);
+export async function sendMarkRead({ answers, cases }: ReadThrough): Promise<WriteFailure | null> {
+  const document = {
+    ...(answers !== null && { through: answers }),
+    ...(cases !== null && { cases_through: cases }),
+  };
+  const reply = await write(MARK_READ_OPERATION, document, markReadResultSchema);
   if ("kind" in reply) return reply;
   const { result } = reply;
   return result.outcome === MarkReadOutcome.Rejected ? { kind: "not_taken", message: result.problems.join(" ") } : null;

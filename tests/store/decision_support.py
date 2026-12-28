@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from amoeba.answering.values import AnsweringEvidence
+from amoeba.store.answer_values import AnsweringEvidence
 from amoeba.store.answers import Settled, add_pm_answer, settle_answered
 from amoeba.store.models import QuestionKey
 from amoeba.store.questions import insert_question

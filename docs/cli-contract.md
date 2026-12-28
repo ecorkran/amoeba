@@ -96,7 +96,7 @@ deleted, and no store or config is made; `handle-pause` writes only its calls lo
 |---|---|---|
 | 0 | The operation ran | `add` or `rm` applied or unchanged; `list` and `status` listed; `handle-pause` any outcome, including `skipped`; `answer` recorded; `dismiss` dismissed or unchanged; `retract` retracted or unchanged; `decisions` listed; `mark-read` moved or unchanged; `report-release` recorded, versioned, corrected, unchanged or withdrawn; `changes` listed; `send` sent or unchanged; `inbox` listed; `reply` applied; `cancel` cancelled; `said` shown or listed; `activity` listed or shown; `hub init` wrote the hub directory |
 | 1 | The operation refused the request; the result says why | `add`, `rm`, `list`, `answer`, `dismiss`, `retract`, `status`, `decisions`, `mark-read`, `report-release`, `changes`, `send`, `inbox`, `reply`, `cancel`, `said` or `activity` rejected; `said` expired; `hub init` rejected |
-| 2 | Usage | bad arguments (a missing or non-integer `mark-read --through`, an old command name, `--all` with `list members`, `--file` with another `add` flag, mutually exclusive rules flags, an empty side of `--concept`), or an `add --file` request file that cannot be read, is not UTF-8 or is not YAML, a `send --body-file` that cannot be read or is not UTF-8, or `send --body` with `--body-file` |
+| 2 | Usage | bad arguments (`mark-read` with neither number or a non-integer one, an old command name, `--all` with `list members`, `--file` with another `add` flag, mutually exclusive rules flags, an empty side of `--concept`), or an `add --file` request file that cannot be read, is not UTF-8 or is not YAML, a `send --body-file` that cannot be read or is not UTF-8, or `send --body` with `--body-file` |
 | 3 | Operational failure; message on stderr as `error: <ExceptionName>: <message>`. A missing `config.yaml` is the one exception: `error: no config at <path>; run \`amoeba init\` to create one`, with no exception name | `ConfigError`, `AmoebaHomeError`, `ContextForgeError`, `SquadronError`, any `StoreError` (including the refusal of pre-228 state, `StoreRelocateError`, a store that could not be set aside or put back, `LocalStoreClosedError`, `HubHomeError`, `NoActingMachineError` and `HubStoreMissingError`); and, from slice 260, `JoinError`, `ClientFileError`, `HubUnreachableError`, `HubCertificateError`, `HubRefusedError`, `HubConfigError`, `HubStartError` and `BackupError` (see "The hub and joined machines") |
 
 A Squadron or Context Forge failure is an exit 3, never a skip: "cannot tell" is not
@@ -611,6 +611,49 @@ child's stdout and stderr are under `logs/said/children/`. Exit codes: 0, includ
 after a failure it could log; 1 when the failure could not be logged, with one line on
 stderr. It is a CLI command only: no MCP tool, and it takes no `-j`.
 
+## `amoeba stand-in`
+
+Internal: Claude Code runs it from the `Stop` hook `amoeba init` writes, at the end of
+every turn. It takes the hook's JSON on stdin. When the closing message hands something to
+the user and the user has asked this session for something, the question becomes a case
+(slice 320) and a model is asked whether the user's rules, standing answers and recorded
+words settle it.
+
+It calls the hub, or the machine's own store when it has none, with one attempt each and
+no retry:
+
+| Call | When | What for |
+|---|---|---|
+| `case_open` | Each hand-off, but one that declines a decision | Records the question. The reply has the case's number and, when there is something to judge, the model, its time limit, the standing answers that reach the member and the session's recorded words |
+| `case_settle` | Once the model replied or failed | Records the verdict, what it rests on, its cost and its time |
+| `case_decline` | The agent used no tool since the last decision and hands something over again | Records the agent's message on that decision's case |
+
+A turn that hands nothing over makes no call. `cf` is asked which project the directory is
+before each `case_open`. No model is asked, and the case is the user's, when the turn was
+already sent back 5 times, when another hook sent it back, when `cf` failed, or when the
+hub's `stand_in_decides` is false.
+
+**What it prints.** Only when the hub answered `settled`: `{"decision": "block",
+"reason": ...}`. The reason is the judge's instruction, the standing answer or recorded
+words it rests on, quoted from the store, and a last sentence with the case's number and
+`amoeba activity case:<number>`, which shows it. A case the hub answers `for_pm` or `late`
+for prints nothing. A decision given by a release before slice 320 has no number, and declining
+it makes no call.
+
+**Exit codes.** 0 when the turn was judged, or there was nothing to judge. 1 with one line
+on stderr, which Claude Code shows in the session, and nothing on stdout:
+`amoeba stand-in: decided nothing: <why>` when a call failed or the hook gave no usable
+session id; `amoeba stand-in: <why>` when the model call failed, whose case then says so.
+The first line never holds a text of the case.
+
+The hook has 120 seconds. The model gets `judge_turn_seconds`, or what is left after one
+more call and 2 seconds. It writes no log. It does nothing in its own model call. It is a
+CLI command only: no MCP tool, and it takes no `-j`.
+
+**The report of the turn's end** is sent by the child `report-turn` starts: `working` with
+the decision's first line only when the decision was printed; otherwise by the closing
+message, as the next section says. It never changes the output or the exit code.
+
 ## `amoeba report-turn`
 
 Internal (slice 381): Claude Code runs it from hooks, so that `amoeba list sessions`
@@ -626,7 +669,7 @@ state and, for some events, a line:
 | `StopFailure` | `idle` | `The turn ended on an API error` |
 
 Any other event reports nothing. The turn's end (`Stop`) is reported by `amoeba
-stand-in`, which starts the same child once it has judged the turn: `working` with the
+stand-in`, which starts the same child once the turn is judged: `working` with the
 first line of its decision when it sends the agent back to work; otherwise `waiting`
 with the last line of the closing message that hands something over, or `idle` with the
 message's first line. That report never changes the stand-in's output or exit code.
@@ -685,7 +728,8 @@ typed on Amoeba's page: those were typed in no session, machine or project, so
 shown. The text output prints one record's words and question in full, and cuts each
 list row to the line. Exit 0 for `shown` and `listed`, 1 for `expired` and `rejected`.
 
-**The stand-in** reads the session's records. When its decision rests on one, its message
+**The stand-in** is given the session's records when it opens a case. When its decision
+rests on one, its message
 quotes the record, built from the store and not from the model's text, with its number
 and `amoeba said <number>`.
 
@@ -812,9 +856,9 @@ of it, messages between other repos included.
 | `record` | `<kind>:<id>`: that record in full. Not with any other field |
 | `program` | a program's id: lines of its members, and its own notes and standing answers |
 | `member` | a member's name or id; a removed one's id |
-| `machine` | a machine's name: a wake's, a report's, recorded words' or a message's. No other kind has one |
+| `machine` | a machine's name: a wake's, a report's, recorded words', a message's or a case's. No other kind has one |
 | `kind` | one kind, below |
-| `unread` | `true`: only the answers above the PM's marker. With `kind`, only `amoeba_answer` or `pm_answer`; not with `machine` |
+| `unread` | `true`: only the answers and the decided cases above the PM's markers, a case by its `case_opened` line. With `kind`, only `amoeba_answer`, `pm_answer` or `case`; not with `machine` |
 | `before` | the `next` of an earlier result: the lines after it |
 
 A line must match every filter given. A line is one event:
@@ -832,6 +876,7 @@ A line must match every filter given. A line is one event:
 | `report` | `session_reported` | the session reported | the report's number |
 | `said` | `user_said` | the user typed or chose it in a session | its number |
 | `message` | `message_sent`, `message_ended` | the user sent it to a session from the page (slice 386); it was answered, cancelled, expired or undelivered | `user:<n>`, so its record is `message:user:<n>` |
+| `case` | `case_opened`, `case_closed` | an agent ended its turn by handing something to the user (slice 320); a case left to the user was closed | its number |
 
 Lines of one time are in the order of this table, the highest id first.
 
@@ -840,13 +885,19 @@ lines are of the member it was sent to, on its session's machine. `message_ended
 there once the end is recorded; until then `message_sent` has the state a read works out.
 Dropping an undelivered message moves its `message_ended` to that time.
 
+A case's lines are of the member whose checkout the agent worked in, on that session's
+machine; one in no member's checkout has no member. What became of it is the state of
+its `case_opened` line, at every read, so a case that comes to wait for the user has no
+line of its own. `case_closed` is there once the closing is recorded, at the time the
+wait ended.
+
 | Outcome | When | Exit |
 |---|---|---|
 | `listed` | the list was read, empty or not | 0 |
 | `shown` | the record was found | 0 |
 | `rejected`, `malformed` | a field is not of its form, or is given with one it does not go with | 1 |
 | `rejected`, `unknown_program`, `unknown_member` | no such program; no member of that name or id | 1 |
-| `rejected`, `unknown_machine` | no machine is registered by that name, and no kept report, word or message names it | 1 |
+| `rejected`, `unknown_machine` | no machine is registered by that name, and no kept report, word, message or case names it | 1 |
 | `rejected`, `no_such_record` | never given, or pruned, expired or withdrawn since | 1 |
 
 The result (`-j`) holds:
@@ -854,11 +905,13 @@ The result (`-j`) holds:
 | Key | Value |
 |---|---|
 | `outcome`, `rejection`, `problems` | as above; `problems` has a line for each reason |
-| `notice` | the quoted-data notice when another agent's text is shown, `said`'s notice when recorded words or a message are, or both |
+| `notice` | the quoted-data notice when another agent's text is shown, `said`'s notice when recorded words or a message are, or both; a case has both |
 | `lines` | at most 50, newest first; empty for `shown` |
 | `next` | what to give as `before` for older lines, `<time>,<event>,<id>`; null only when nothing older is left to look at |
-| `marker`, `unread_count` | with `unread`: the PM's marker, and how many answers are above it, over every page and whatever other filter is given. Otherwise null |
+| `marker`, `cases_marker` | with `unread`: the PM's marker for answers and the one for cases. Otherwise null |
+| `unread_count` | with `unread`: how many answers and cases are above their markers, together, over every page and whatever other filter is given. Otherwise null |
 | `read_through` | the highest unread answer's number, for `mark-read`. Null without `unread`, with another filter, with `before` and with none unread |
+| `cases_read_through` | the highest unread case's `decision_no`, by the rule of `read_through`. Give it to `mark-read` as `--cases-through` |
 | `record` | for `shown`, below; otherwise null |
 
 A read looks at no more than 5,000 rows of each event, so that its cost does not grow
@@ -879,18 +932,46 @@ Each line holds:
 | `detail` | why, when the state has a reason; cut as a text is |
 
 `text` is a message's subject, a request's result or reason, a question, an answer, a
-ruling, what a release changed, a session's line, the user's words, or for
-`message_ended` the session's answer. `about` is what it answers or ends: the subject,
+ruling, what a release changed, a session's line, the user's words, for
+`message_ended` the session's answer, or for `case_opened` what Amoeba decided or why it
+left the case to the user, and with neither what failed. For `case_closed` it is the words
+that closed it, null when it waited too long. `about` is what it answers or ends: the subject,
 the question, the agent's text before the user's words, whose end is kept, the agent's
-line a message answers, or for `message_ended` the user's words. Only the `text` of
-`user_said` and `message_sent` and the `about` of `message_ended` are the user's own
-words as typed.
+line a message answers, the agent's line of a case, or for `message_ended` the user's
+words. Only the `text` of `user_said`, `message_sent` and `case_closed` and the `about` of
+`message_ended` are the user's own words as typed.
 
 A request, a question, a resume, a wake, a session and a message show the state they
 have. Besides
 those, `state` is `retracted` or `not_handed_back` for an answer, `active` or
 `withdrawn` for a standing answer, `versioned` or `unversioned` for a release (`detail`
 is the version), and `running` or `overdue` for a wake with no end.
+
+A case's `state` is one of these, and `detail` its reason; for `case_closed`, `detail` is
+how it closed. In the text the state and the reason are the words beside them:
+
+| `state` | In the text |
+|---|---|
+| `judging` | being judged |
+| `settled` | settled; its line says "Amoeba decided" in place of "case opened" |
+| `for_pm` | for you |
+| `closed` | closed |
+
+| `detail` of `case_opened` | In the text |
+|---|---|
+| `left_to_pm` | Amoeba left it to you |
+| `declined` | the agent did not act on the decision |
+| `model_failed` | not judged: the model call failed |
+| `no_reply` | not judged: no judgement came back |
+| `turn_limit` | not judged: the turn was sent back as often as it may be |
+| `other_hook` | not judged: another hook sent the turn back |
+| `member_unknown` | not judged: cf failed, so its member is not known |
+| `decisions_stopped` | not judged: decisions are switched off |
+
+| `detail` of `case_closed` | In the text |
+|---|---|
+| `he_wrote` | you wrote in that session |
+| `aged` | it waited too long |
 
 `record` holds `kind`, `id`, `member`, `machine` and `session`, as the line has them, and
 the view of its kind; the others are null:
@@ -905,7 +986,24 @@ the view of its kind; the others are null:
 | `report` | a report of `session` |
 | `question` | `run_id`, `paused_at`, `slice_label`, `question`, `state`, `waiting_reason`, `waiting_detail`, `closed_reason`, `closed_detail`, `closed_at`, `asked_at`, `request_id` and `answers`, each `<kind>:<id>` |
 | `message` | a message, as `session` gives it |
+| `case` | a case whole, below |
 | `wake` | `directory`, `started_at`, `deadline_at`, `ended_at`, `outcome`, `exit_code` and `detail` |
+
+A `case` view holds what a case of `decisions` does: `case`, `member`, `programs`,
+`machine`, `directory`, `asked`, `state`, `reason`, `detail` (what failed, or the agent's
+message when it declined), `decision` (what Amoeba decided, or why it left the case to the
+user), `decision_no`, `decided_at` and `based_on`. `decision_no` and `decided_at` are null for a
+case that was never settled. It also has:
+
+| Key | Value |
+|---|---|
+| `entry_point` | where the question came from: `turn_end` |
+| `conversation` | the client's name of the conversation |
+| `opened_at` | when the agent's turn ended |
+| `message`, `message_cut` | the agent's closing message as the judge was shown it, and whether that is only a part |
+| `not_judged` | whether no model gave a verdict: true for the reasons marked so above |
+| `model`, `cost_usd`, `seconds` | what judged it, what that cost and how long it took; null where not known |
+| `closed` | null, or `reason` (`he_wrote` or `aged`), `at`, and `said` and `words`: the number of the user's record that closed it, and those words; both null when it aged |
 
 The text has a line for each event, then its texts, each after whose words it is
 (`agent`, `Amoeba` or `PM`), then `<kind>:<id>` to give as `RECORD`. A record's text is
@@ -1376,19 +1474,35 @@ so a status newer than this code is shown as it is.
 
 ## `amoeba decisions [--since ISO-8601] [--program ID]`
 
-The answers recorded since the PM's marker (or `--since`), oldest first, from every
-program unless `--program` narrows it. `--since` is ISO-8601 with a UTC offset.
+The answers recorded and the cases Amoeba decided (slice 320) since the PM's markers (or
+`--since`), each oldest first, from every program unless `--program` narrows it.
+`--since` is ISO-8601 with a UTC offset; for a case it is the time of the decision.
 Result (`DecisionsResult`):
 
 | Field | Meaning |
 |---|---|
 | `outcome` | `listed` or `rejected` |
 | `rejection` | with `rejected`: `unknown_program` or `malformed` |
-| `notice` | the quoted-data notice (`QUOTED_DATA_NOTICE`), set when any record has a `request_id` and null otherwise: a request's result, reason and cited passage are another repo's text |
+| `notice` | the quoted-data notice (`QUOTED_DATA_NOTICE`) when any record has a `request_id`: a request's result, reason and cited passage are another repo's text. With a case listed, that and, after an empty line, what the user's words are (`SAID_NOTICE`). Null otherwise |
 | `records` | each: `seq`, `recorded_at`, `programs` (every program the member's rows name, sorted; `--program` keeps the answers of members with a row in that program), `member` (`{id, name}`), `run_id`, `paused_at`, `slice_label`, `question`, `answered_by` (`answerer` or `pm`), `via` (`cli` or `mcp`, the door that carried a PM answer; null for an answer from before schema version 4 and for automatic answers), `answer`, `prior_answer_seq`, `based_on`, `resume`, `retracted_at`, `retract_reason`, `request_id` (the request a held question waited on, slice 242; null for any other question) |
 | `read_through` | the last listed `seq`, only when the listing started at the marker, was not narrowed and is not empty; else null. Give it to `mark-read` |
 | `marker` | the marker's value when read |
+| `cases` | every case Amoeba settled, those the agent then declined too, by `decision_no` (below) |
+| `cases_read_through` | the last listed `decision_no`, by the rule of `read_through`. Give it to `mark-read` as `--cases-through` |
+| `cases_marker` | the cases' marker when read |
 | `problems` | one line per problem when `rejected` |
+
+A case has `case` (its number, which `amoeba activity case:<number>` shows whole),
+`decision_no`, `decided_at`, `member` (`{id, name}`; null for a directory in no member's
+checkout, which no `--program` lists), `programs`, `machine` (its name then),
+`directory`, `asked` (the line that handed something over), `decision`, `based_on`,
+`state` (`settled`, or `for_pm` or `closed` once the agent declined), `reason`
+(`declined` then, else null) and `detail` (the agent's message when it declined).
+`based_on` is a list of what the decision rests on, with the words as they were then:
+`kind` (`standing`, a standing answer, or `said`, a record of the user's words),
+`number`, `given_at`, `text` and `question` (what the words answered; null for a standing
+answer). It is empty when the judge named no number: `decision` then says what it
+follows. A case is shown and never precedent: no answering run is given one.
 
 `prior_answer_seq` is the newest earlier answer to the same question (a PM answer after
 an automatic one is an override). `based_on` is, for `answerer`, the cited passages
@@ -1401,14 +1515,19 @@ being a passage the store records no kind for) with `check_verdict` and
 `check_reason`; for `pm`, the question's `waiting_reason` and `waiting_detail`, or null
 if the PM answered before the question waited. `resume` is `outcome`, `detail`, `at`.
 
-## `amoeba mark-read --through SEQ`
+## `amoeba mark-read [--through SEQ] [--cases-through NUMBER]`
 
-Moves the PM's marker forward to `SEQ`, the `read_through` of a `decisions` call. There
-is no "mark all": a record written after that call keeps a higher `seq` and stays
-unread. Result (`MarkReadResult`): `outcome` (`moved`, `unchanged` or `rejected`),
-`rejection` (`beyond_last_record` when `SEQ` is above the last answer, `malformed` for
-a negative or non-integer `SEQ`), `previous`, `current`, `problems`. The marker never
-moves backward, so an equal or lower `SEQ` is `unchanged`. Exit 1 when `rejected`.
+Moves the PM's markers forward: the answers' to `SEQ`, the `read_through` of a
+`decisions` call, and the cases' to `NUMBER`, its `cases_read_through` (slice 320). At
+least one is given; with neither the exit is 2. There is no "mark all": a record written
+after that call keeps a higher number and stays unread. Result (`MarkReadResult`):
+`outcome` (`moved` when either marker moved, `unchanged` or `rejected`), `rejection`
+(`beyond_last_record` when `SEQ` is above the last answer or `NUMBER` above the last
+decided case, and then neither marker moves; `malformed` for a negative or non-integer
+number), `previous` and `current` for the answers' marker, `cases_previous` and
+`cases_current` for the cases', each pair null when its number was not given, and
+`problems`. A marker never moves backward, so an equal or lower number leaves it. The
+text has one line for each marker asked for. Exit 1 when `rejected`.
 
 ## `amoeba report-release`
 
@@ -1849,9 +1968,9 @@ check is made on every call, before anything local is read or written.
 | `amoeba adopt` | Rejected as `already_joined` (below) |
 
 A hub serves, and a client speaks, one **door version**, raised when the call format
-or a time changes, or a result gains a key; it is 10 since slice 386, which
-added the user's messages to `inbox`, `reply`, `needs_you`, `status`, `session` and
-`activity`.
+or a time changes, or a result gains a key; it is 11 since slice 320, which
+added the steps `case_open`, `case_settle` and `case_decline`, and cases to `decisions`,
+`mark_read` and `activity`.
 Neither accepts a call or a reply of another version, so a hub and its machines are
 upgraded together.
 

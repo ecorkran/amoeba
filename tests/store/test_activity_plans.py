@@ -86,7 +86,8 @@ def test_a_source_searches_its_index(
             assert "AUTOMATIC" not in step
 
 
-#: The indexes of ``023``: each is named by a source, one way or another.
+#: The indexes of ``023`` and the cases': each is named by a source, one way or
+#: another.
 NEEDED = (
     "messages_sent",
     "messages_ended",
@@ -100,6 +101,8 @@ NEEDED = (
     "wakes_started_order",
     "said_records_written",
     "session_reports_conversation",
+    "cases_opened",
+    "cases_closed",
 )
 
 

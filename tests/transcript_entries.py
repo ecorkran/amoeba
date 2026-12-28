@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from amoeba.operations.stand_in import reason_for
+from amoeba.operations.stand_in import REASON_PREFIX, REASON_SUFFIX, reason_for
 
 
 def stamp(when: datetime) -> str:
@@ -148,16 +148,26 @@ HOOK_FEEDBACK: dict[str, Any] = {
 }
 
 
-def stand_in_feedback(decision: str) -> dict[str, Any]:
-    """The stand-in's decision as Claude Code gave it to the agent on 2026-12-07."""
-    content = f"Stop hook feedback:\n{reason_for(decision)}"
+def hook_feedback(reason: str) -> dict[str, Any]:
+    """A ``Stop`` hook's reason as Claude Code gave it to the agent on 2026-12-07."""
     return {
         "type": "user",
         "isMeta": True,
         "isSidechain": False,
         "rowSource": "hook",
-        "message": {"role": "user", "content": content},
+        "message": {"role": "user", "content": f"Stop hook feedback:\n{reason}"},
     }
+
+
+def stand_in_feedback(decision: str, case_id: int | None = None) -> dict[str, Any]:
+    """The stand-in's decision as the agent is given it. With no ``case_id`` it is one
+    of the release before cases (320)."""
+    reason = (
+        f"{REASON_PREFIX}{decision}{REASON_SUFFIX}"
+        if case_id is None
+        else reason_for(decision, case_id)
+    )
+    return hook_feedback(reason)
 
 
 PEER_MESSAGE: dict[str, Any] = {

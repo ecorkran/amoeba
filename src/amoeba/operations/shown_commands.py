@@ -12,7 +12,9 @@ from pathlib import Path
 from typing import Final
 
 from amoeba.operations.names import PROGRAM_NAME, OperationName
+from amoeba.store.activity_position import record_text
 from amoeba.store.models import QuestionKey
+from amoeba.store.vocabulary import ActivityKind
 from amoeba.upstream.squadron.resume_argv import resume_argv
 from amoeba.upstream.squadron.run_outcome import SQ_EXECUTABLE
 
@@ -32,6 +34,13 @@ SQ_RUNS_PRUNE_WORDS: Final = ("runs", "prune")
 def amoeba_command(name: OperationName, *words: str) -> str:
     """``amoeba <operation> <words>``: the words are quoted by the caller."""
     return " ".join((PROGRAM_NAME, name.cli_name, *words))
+
+
+def case_command(case_id: int) -> str:
+    """``amoeba activity case:<number>``: the case in full (320)."""
+    return amoeba_command(
+        OperationName.ACTIVITY, record_text(ActivityKind.CASE, case_id)
+    )
 
 
 def answer_command(key: QuestionKey) -> str:

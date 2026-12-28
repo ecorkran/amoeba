@@ -123,10 +123,12 @@ TOOLS: Final = (
         takes_directory=False,
         mode=RunMode.IN_PROCESS,
         description=(
-            "What was decided while the PM was away: answers recorded since the "
-            "PM's read marker (the point they last marked as read), or since a "
-            "time, with who gave each and through which door. Give its "
-            "`read_through` to `mark_read`."
+            "What was decided while the PM was away: answers recorded, and `cases` "
+            "Amoeba decided at the end of an agent's turn, since the PM's read "
+            "markers (the points they last marked as read), or since a time, with "
+            "who gave each and what it rests on. Give its `read_through` to "
+            f"`mark_read` as `through` and its `cases_read_through` as "
+            f"`cases_through`. {QUOTED_DATA_NOTICE}"
         ),
         timeout_advice=READ_ADVICE,
     ),
@@ -136,7 +138,9 @@ TOOLS: Final = (
         takes_directory=False,
         mode=RunMode.IN_PROCESS,
         description=(
-            "Move the PM's marker forward to the `read_through` of a `decisions` call."
+            "Move the PM's markers forward: `through` to the `read_through` and "
+            "`cases_through` to the `cases_read_through` of a `decisions` call. Give "
+            "either or both."
         ),
         timeout_advice=WRITE_ADVICE,
     ),
@@ -273,16 +277,19 @@ TOOLS: Final = (
         description=(
             "What happened across every repo and machine, newest first: requests and "
             "notes and how they ended, questions and their answers, standing answers, "
-            "releases, wakes, what sessions reported, the user's recorded words and "
-            "the messages the user wrote to a session. "
+            "releases, wakes, what sessions reported, the user's recorded words, "
+            "the messages the user wrote to a session, and the cases: what an agent "
+            "handed to the user at the end of a turn and what Amoeba decided. "
             "`program`, `member`, `machine` and `kind` narrow it, and `unread` keeps "
-            "the answers the PM has not marked read. Give a result's `next` as "
-            "`before` for older lines, with the same filters: a result can hold few "
-            "lines or none and still have a `next`. `record`, a line's "
+            "the answers and the decided cases the PM has not marked read. Give a "
+            "result's `next` as `before` for older lines, with the same filters: a "
+            "result can hold few lines or none and still have a `next`. `record`, a "
+            "line's "
             "`<kind>:<id>`, gives that record in full, with no other field. "
-            f"{QUOTED_DATA_NOTICE} Only the `text` of a `user_said` or "
-            "`message_sent` line and the `about` of a `message_ended` line are the "
-            "user's own. Same request and result as `amoeba activity -j`."
+            f"{QUOTED_DATA_NOTICE} Only the `text` of a `user_said`, "
+            "`message_sent` or `case_closed` line and the `about` of a "
+            "`message_ended` line are the user's own. Same request and "
+            "result as `amoeba activity -j`."
         ),
         timeout_advice=READ_ADVICE,
     ),

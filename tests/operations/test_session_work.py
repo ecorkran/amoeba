@@ -10,9 +10,9 @@ from store.decision_support import CORE
 from store.question_support import NOW
 from store.seed import insert_answer, insert_checkout
 
-from amoeba.answering.values import AnsweredBy
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
 from amoeba.operations.session_models import SESSION_LIST_LIMIT, SessionQuestion
+from amoeba.store.answer_values import AnsweredBy
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import QuestionState
 from operations.session_page_rig import (

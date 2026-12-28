@@ -2,6 +2,14 @@ import type { ActivityLineView, ActivityPage, ActivityRejected } from "./activit
 import { ActivityOutcome } from "./constants";
 import type { ReadResult } from "./reads";
 
+type ListedPage = Extract<ActivityPage, { outcome: typeof ActivityOutcome.Listed }>;
+
+/** The last answer and the last case to mark read; null for one with none unread. */
+export interface ReadThrough {
+  answers: number | null;
+  cases: number | null;
+}
+
 /** The pages read so far as one list; what is said of the whole is the first page's. */
 export interface ActivityListed {
   outcome: typeof ActivityOutcome.Listed;
@@ -14,7 +22,8 @@ export interface ActivityListed {
   /** How far back the hub looked when its last page had no line, else null. */
   lookedBackTo: Date | null;
   unreadCount: number | null;
-  readThrough: number | null;
+  /** Null when there is nothing to mark. */
+  readThrough: ReadThrough | null;
 }
 
 export type ActivityList = ActivityListed | ActivityRejected;
@@ -28,6 +37,10 @@ function noticesOf(pages: readonly { notice: string | null }[]): string[] {
 /** The time of a position, `<time>,<event>,<id>`. */
 function timeOf(position: string): Date {
   return new Date(position.slice(0, position.indexOf(",")));
+}
+
+function readThroughOf({ read_through: answers, cases_read_through: cases }: ListedPage): ReadThrough | null {
+  return answers === null && cases === null ? null : { answers, cases };
 }
 
 /** The pages of one list as one read, dated by its first page. */
@@ -46,7 +59,7 @@ export function joinPages(pages: readonly ReadResult<ActivityPage>[]): ReadResul
       more: last.next !== null,
       lookedBackTo: last.next !== null && last.lines.length === 0 ? timeOf(last.next) : null,
       unreadCount: first.data.unread_count,
-      readThrough: first.data.read_through,
+      readThrough: readThroughOf(first.data),
     },
   };
 }

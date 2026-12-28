@@ -7,7 +7,7 @@ newer, and runs stored meanwhile do not turn the rules away.
 
 from __future__ import annotations
 
-from amoeba.operations.member_answering import rules_choice
+from amoeba.operations.rules_choice import rules_choice
 from amoeba.operations.rules_document import RulesCheckout
 from amoeba.operations.steps.context import StepContext
 from amoeba.operations.steps.models_rules import (

@@ -10,6 +10,8 @@ from amoeba.operations.stand_in import (
     ANSWERED_MAX_CHARS,
     MESSAGE_MAX_CHARS,
     REQUEST_MAX_CHARS,
+    STANDING_MAX_CHARS,
+    StandingAnswer,
     Verdict,
     VerdictError,
     build_prompt,
@@ -18,6 +20,7 @@ from amoeba.operations.stand_in import (
     instructions,
     read_verdict,
     reason_for,
+    standing_shown,
 )
 
 
@@ -262,13 +265,19 @@ def test_a_first_message_is_shown_as_answering_nothing() -> None:
 
 
 def test_the_reason_is_the_stand_ins_own_word_and_never_the_pms() -> None:
-    reason = reason_for("Run it.")
+    reason = reason_for("Run it.", 12)
 
     assert reason.startswith("Amoeba's stand-in")
     assert "not a message from the user" in reason
     assert "standing in for the user" not in reason
     assert "Run it." in reason
     assert "work the user did not ask you for" in reason
+
+
+def test_the_reason_ends_with_its_case_and_the_command_that_shows_it() -> None:
+    assert reason_for("Run it.", 12).endswith(
+        " This is case 12; `amoeba activity case:12` shows it."
+    )
 
 
 def test_the_judge_is_told_to_speak_as_itself_and_name_what_settles_it() -> None:
@@ -304,7 +313,7 @@ def test_the_stand_ins_texts_say_the_user(answered: str | None) -> None:
         decided=(),
     )
 
-    for text in (prompt, reason_for("x")):
+    for text in (prompt, reason_for("x", 12)):
         # The phrase agents write stays: the instructions quote it.
         rest = text.replace("PM decision", "")
         assert re.findall(r"\b(pm|he|his|him)\b", rest, re.IGNORECASE) == []
@@ -336,4 +345,14 @@ def test_the_judge_is_told_a_short_reply_covers_only_what_it_answered() -> None:
 
 
 def test_the_agent_is_told_to_name_what_produced_the_work() -> None:
-    assert "name the pipeline or command" in reason_for("Run it.")
+    assert "name the pipeline or command" in reason_for("Run it.", 12)
+
+
+def test_an_answer_past_the_prompts_bound_is_not_shown() -> None:
+    long = "x" * (STANDING_MAX_CHARS // 2)
+    answers = tuple(
+        StandingAnswer(number=number, reach="all", given="2026-12-01", text=long)
+        for number in (4, 7, 9)
+    )
+
+    assert list(standing_shown(answers)) == [4, 7]

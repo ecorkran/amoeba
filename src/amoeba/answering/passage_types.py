@@ -5,21 +5,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
-from enum import StrEnum
 
-
-class PassageKind(StrEnum):
-    """The ``kind:`` words of 140's ``passages.md`` format."""
-
-    RULE = "rule"
-    PLAN = "plan"
-    PM_ANSWER = "pm_answer"
-    PROGRAM_CONCEPT = "program_concept"
-    PROGRAM_MEMBERS = "program_members"
-    #: The reply another project gave to a request this one sent (242 D5).
-    REQUEST_RESULT = "request_result"
-    #: A ruling the PM gave ahead of time, for every case it describes (230 D5).
-    STANDING_ANSWER = "standing_answer"
+from amoeba.store.answer_values import PassageKind
 
 
 @dataclass(frozen=True)

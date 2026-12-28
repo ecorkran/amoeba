@@ -8,8 +8,8 @@ component: stand-in
 audience: [human, ai]
 description: Slice plan for Amoeba initiative 320. Each hand-off becomes a case and today's hook is measured; then the judge can look things up; then the check and the grants widen what it may decide; then the list of questions that need the PM; then carrying on, first in a live session and then without one; then overrules and learning; then paused runs, finished runs, a direct ask and Codex.
 dateCreated: 20261227
-dateUpdated: 20261227
-status: not_started
+dateUpdated: 20261228
+status: in_progress
 ---
 
 # Slice Plan: The Stand-In
@@ -32,7 +32,7 @@ Slice numbers are execution order. The first slice takes the plan's index (320).
 
 ## Foundation Work
 
-1. [ ] **(320) Cases** — Every hand-off the turn-end hook judges is recorded on the hub, where the PM can see it.
+1. [x] **(320) Cases** — Every hand-off the turn-end hook judges is recorded on the hub, where the PM can see it.
    - **The types move.** The types in `src/amoeba/answering` that describe stored records and config (who answered, why an answer was declined, a model's alias, what a passage was) move to where the records and the config are defined. So does the reader of committed rules files, which `list rules` also uses, to a package of its own. No behavior changes.
    - **The record.** A case holds what the architecture lists, on the hub's clock. The states and their ends: judging, settled, and for the PM. The hub's sweep turns a judgement that never came back into one for the PM, marked as not judged.
    - **How a case for the PM closes here:** his next message in that session, or its age. A case whose decision the agent did not act on, and asks about again, goes to the PM as declined.

@@ -7,7 +7,8 @@ not (243 D6), and so are ``wakes`` rows started before it, ended or not (244 D10
 sessions' reports, all but the newest of a session that still has its row (381 D9). Open
 and accepted requests are never pruned: each leaves through expiry,
 ``done``, ``decline`` or ``cancel``. The user's messages have steps of their own
-(``user_message_ends``, 386 D4), which need to know which sessions are live.
+(``user_message_ends``, 386 D4), which need to know which sessions are live, and so do
+the cases of the stand-in (``case_ends``, 320 D4), which carry their own times.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from amoeba.store import sql_messages
+from amoeba.store.case_ends import cases_due, sweep_cases
 from amoeba.store.message_transitions import StateFields, change_state
 from amoeba.store.messages import message_from_row
 from amoeba.store.notes import prune_notes
@@ -54,6 +56,7 @@ def sweep(
     prune_wakes(transaction, cutoff)
     prune_reports(transaction, cutoff)
     sweep_user_messages(transaction, now, stale_seconds, cutoff)
+    sweep_cases(transaction, now)
 
 
 def sweep_due(
@@ -74,6 +77,7 @@ def sweep_due(
         or wakes_due(transaction, cutoff)
         or reports_due(transaction, cutoff)
         or user_messages_due(transaction, now, stale_seconds, cutoff)
+        or cases_due(transaction, now)
     )
 
 

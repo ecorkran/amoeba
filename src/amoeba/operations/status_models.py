@@ -12,7 +12,6 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
 
-from amoeba.answering.values import DeclineReason
 from amoeba.operations.calls_log import CallEntry
 from amoeba.operations.decisions_models import MemberName
 from amoeba.operations.message_results import RequestDirection, WakeWaitingOn
@@ -21,6 +20,7 @@ from amoeba.operations.pause_class import PauseClass
 from amoeba.operations.reject_codes import RejectCode
 from amoeba.operations.session_report_view import ReportView
 from amoeba.operations.status_machine_models import MachineEntry
+from amoeba.store.answer_values import DeclineReason
 from amoeba.store.vocabulary import (
     ClosedReason,
     RequestState,

@@ -24,6 +24,7 @@ from transcript_entries import SUMMARY_RESTORE
 
 from amoeba.cli.stand_in_command import ask_model
 from amoeba.cli.stand_in_rules import gather_rules
+from amoeba.config.starter import starter_values
 from amoeba.operations.stand_in import (
     Judgement,
     StandingAnswer,
@@ -42,6 +43,9 @@ MEMORY = (
     "Anything needing the PM to act, choose or relay gets deleted; default to "
     "automated answers.\n"
 )
+#: The model and the limit a new hub starts with.
+STARTER_MODEL: str = starter_values()["judge_model"]
+STARTER_SECONDS: int = starter_values()["judge_turn_seconds"]
 RESTORE: str = SUMMARY_RESTORE["message"]["content"]
 
 TRANSCRIPTS_ROOT = Path.home() / ".claude" / "projects"
@@ -329,7 +333,7 @@ def _judgement(
         dialogs="",
         decided=decided,
     )
-    return ask_model(prompt)
+    return ask_model(prompt, STARTER_MODEL, STARTER_SECONDS).judgement
 
 
 def _verdict(requests: list[str], message: str) -> Verdict:

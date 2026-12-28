@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from amoeba.answering.values import AnsweredBy, DeclineReason
 from amoeba.cli.render.simple import (
     render_answer,
     render_decisions,
@@ -33,6 +32,7 @@ from amoeba.operations.pause_models import (
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
 from amoeba.operations.reject_codes import RejectCode
 from amoeba.operations.retract import RetractOutcome, RetractRejection, RetractResult
+from amoeba.store.answer_values import AnsweredBy, DeclineReason
 from amoeba.store.models import QuestionKey
 from amoeba.store.vocabulary import ClosedReason, ResumeOutcome
 
@@ -213,14 +213,16 @@ def test_a_long_answer_is_cut_and_a_retraction_is_shown() -> None:
 
 
 def test_decisions_with_nothing_and_rejected() -> None:
-    empty = DecisionsResult(outcome=DecisionsOutcome.LISTED, marker=3)
+    empty = DecisionsResult(outcome=DecisionsOutcome.LISTED, marker=3, cases_marker=2)
     rejected = DecisionsResult(
         outcome=DecisionsOutcome.REJECTED,
         rejection=RejectCode.UNKNOWN_PROGRAM,
         problems=("unknown program 'x'",),
     )
 
-    assert render_decisions(empty) == "no answers to show (marker at 3)\n"
+    assert render_decisions(empty) == (
+        "no answers and no cases to show (marker at 3, cases marker at 2)\n"
+    )
     assert render_decisions(rejected) == (
         "rejected: unknown_program: unknown program 'x'\n"
     )

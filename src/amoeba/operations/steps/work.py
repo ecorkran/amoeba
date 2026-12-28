@@ -16,7 +16,6 @@ from datetime import datetime
 from pathlib import Path
 from uuid import uuid4
 
-from amoeba.answering.values import DeclineReason
 from amoeba.config.user_config import UserConfig
 from amoeba.operations.steps.context import StepContext
 from amoeba.operations.steps.limits import (
@@ -37,6 +36,7 @@ from amoeba.operations.steps.models_work import (
 )
 from amoeba.operations.steps.resume import ResumeClaimed, claim_resume
 from amoeba.store import sql_local_work
+from amoeba.store.answer_values import DeclineReason
 from amoeba.store.answers import record_resume
 from amoeba.store.held_questions import mark_start_attempted, settle_held_waiting
 from amoeba.store.machine_runs import claim_report, report_due

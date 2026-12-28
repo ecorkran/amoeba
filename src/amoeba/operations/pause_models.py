@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
-from amoeba.answering.values import DeclineReason
+from amoeba.store.answer_values import DeclineReason
 from amoeba.store.models import QuestionKey
 from amoeba.store.vocabulary import ResumeOutcome
 

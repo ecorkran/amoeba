@@ -10,9 +10,6 @@ from typing import cast
 import pytest
 from store_open import open_local_store
 
-from amoeba.answering.import_follow import IMPORT_DEPTH
-from amoeba.answering.passages import SourcesProblemKind
-from amoeba.answering.values import DeclineReason
 from amoeba.cli import main as cli
 from amoeba.cli.adopt_command import ADOPT_COMMAND
 from amoeba.cli.hub_commands import (
@@ -28,6 +25,8 @@ from amoeba.cli.join_command import BACK_ON_OWN_STORE_LINE
 from amoeba.cli.parser import build_parser
 from amoeba.cli.render.sessions import NO_REPORT, SILENT_WORD, STATE_WORDS
 from amoeba.client.client_file import ClientFile
+from amoeba.committed_files.import_follow import IMPORT_DEPTH
+from amoeba.committed_files.source_files import SourcesProblemKind
 from amoeba.config.user_config import NotAuthorizedItem, UserConfig
 from amoeba.hub.hub_config import HubConfig
 from amoeba.mcp.session_tools import REPORT_STATE, AgentState
@@ -46,6 +45,7 @@ from amoeba.operations.activity_models import (
 from amoeba.operations.add import AddRequest
 from amoeba.operations.adopt_local import AdoptRejectCode
 from amoeba.operations.answer import AnswerRejection
+from amoeba.operations.case_models import CaseClosing, CaseView
 from amoeba.operations.changes_models import ChangesOutcome, ChangesWarningCode
 from amoeba.operations.decisions import DecisionsOutcome
 from amoeba.operations.dismiss import DismissOutcome, DismissRejection
@@ -129,6 +129,8 @@ from amoeba.operations.user_message_models import (
     WriteToSessionResult,
 )
 from amoeba.store.activity import ACTIVITY_SCAN_LIMIT
+from amoeba.store.answer_values import DeclineReason
+from amoeba.store.case_values import CaseClosedReason, CaseReason, CaseState
 from amoeba.store.sql_activity_columns import LINE_TEXT_MAX_CHARS
 from amoeba.store.vocabulary import (
     ActivityEvent,
@@ -182,7 +184,7 @@ def _schema(tmp_path: Path) -> dict[str, list[str]]:
 def test_the_store_contract_names_every_table_and_column(tmp_path: Path) -> None:
     text = STORE_CONTRACT.read_text(encoding="utf-8")
     schema = _schema(tmp_path)
-    assert len(schema) == 27
+    assert len(schema) == 28
 
     missing = [
         f"{table}.{column}" if column else table
@@ -477,6 +479,11 @@ def test_the_cli_contract_names_every_field_event_and_code_of_the_activity() -> 
         *ActivityRecord.model_fields,
         *ActivityQuestion.model_fields,
         *ActivityWake.model_fields,
+        *CaseView.model_fields,
+        *CaseClosing.model_fields,
+        *CaseState,
+        *CaseReason,
+        *CaseClosedReason,
         *ActivityOutcome,
         *ActivityRejection,
         *ActivityKind,

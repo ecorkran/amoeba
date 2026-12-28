@@ -6,15 +6,18 @@ from datetime import UTC, datetime
 
 import pytest
 
-from amoeba.answering.passage_types import Passage, PassageKind
+from amoeba.answering.passage_types import Passage
 from amoeba.answering.passages import PassageSet, render_passages
 from amoeba.answering.standing_passages import (
-    STANDING_SOURCE_PREFIX,
     StandingAnswer,
     add_standing_passages,
-    is_standing_source,
     standing_passage,
     too_large_detail,
+)
+from amoeba.store.answer_values import (
+    STANDING_SOURCE_PREFIX,
+    PassageKind,
+    is_standing_source,
 )
 
 GIVEN = datetime(2026, 11, 20, 12, 0, tzinfo=UTC)

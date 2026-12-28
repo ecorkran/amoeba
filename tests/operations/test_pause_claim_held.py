@@ -8,7 +8,6 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from amoeba.answering.values import AnsweredBy, DeclineReason
 from amoeba.operations.answering_run import scratch_path
 from amoeba.operations.pause_claim import (
     HeldRequest,
@@ -23,6 +22,7 @@ from amoeba.operations.pause_models import (
 from amoeba.operations.processes import WaitableChild
 from amoeba.operations.steps.models_pause import PauseBeginReply
 from amoeba.operations.steps.pause import request_facts
+from amoeba.store.answer_values import AnsweredBy, DeclineReason
 from amoeba.store.answers import answers_of
 from amoeba.store.models import QuestionRecord
 from amoeba.store.question_closing import dismiss_question

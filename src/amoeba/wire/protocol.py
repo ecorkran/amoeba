@@ -88,6 +88,9 @@ STEP_CALLS: Final[tuple[str, ...]] = (
     "rules_to_read",
     "machine_rules",
     "said_record",
+    "case_open",
+    "case_settle",
+    "case_decline",
     "view_code",
     "view_sign_out_all",
 )

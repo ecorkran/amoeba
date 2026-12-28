@@ -1,0 +1,79 @@
+"""The closed vocabularies of a case: a question the stand-in was asked to judge
+(slice 320). A leaf module; ``027_cases.sql`` holds the same values as ``CHECK`` lists.
+"""
+
+from __future__ import annotations
+
+from enum import StrEnum
+from typing import Final
+
+
+class CaseEntryPoint(StrEnum):
+    """Where a question reached the stand-in."""
+
+    #: The end of an agent's turn, which handed something to the user.
+    TURN_END = "turn_end"
+
+
+class CaseState(StrEnum):
+    """Where a case stands."""
+
+    #: A model is judging it, until ``judge_by``.
+    JUDGING = "judging"
+    #: Amoeba decided it.
+    SETTLED = "settled"
+    #: It waits for the user, until ``closes_at``.
+    FOR_PM = "for_pm"
+    #: Its wait ended; final.
+    CLOSED = "closed"
+
+
+class CaseReason(StrEnum):
+    """Why a case is the user's."""
+
+    #: The judge left it to them.
+    LEFT_TO_PM = "left_to_pm"
+    #: The agent did not act on the decision.
+    DECLINED = "declined"
+    #: The model call failed, ran out of time, or gave no reply that could be read.
+    MODEL_FAILED = "model_failed"
+    #: The judgement never came back.
+    NO_REPLY = "no_reply"
+    #: The turn was already sent back as often as it may be.
+    TURN_LIMIT = "turn_limit"
+    #: A hook sent the turn back, and the transcript shows no decision of Amoeba's.
+    OTHER_HOOK = "other_hook"
+    #: ``cf`` failed, so which standing answers apply is not known.
+    MEMBER_UNKNOWN = "member_unknown"
+    #: Decisions are switched off on the hub.
+    DECISIONS_STOPPED = "decisions_stopped"
+
+
+#: The reasons of a case no model gave a verdict on: it is shown as not judged.
+NOT_JUDGED_REASONS: Final = frozenset(
+    {
+        CaseReason.MODEL_FAILED,
+        CaseReason.NO_REPLY,
+        CaseReason.TURN_LIMIT,
+        CaseReason.OTHER_HOOK,
+        CaseReason.MEMBER_UNKNOWN,
+        CaseReason.DECISIONS_STOPPED,
+    }
+)
+
+
+class CaseClosedReason(StrEnum):
+    """How a case that waited for the user ended."""
+
+    #: They wrote in that conversation.
+    HE_WROTE = "he_wrote"
+    #: ``closes_at`` passed.
+    AGED = "aged"
+
+
+class BasisKind(StrEnum):
+    """What a decision rests on."""
+
+    STANDING = "standing"
+    #: A record of the user's words.
+    SAID = "said"

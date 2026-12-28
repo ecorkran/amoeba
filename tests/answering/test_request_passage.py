@@ -8,8 +8,9 @@ from purity import io_use
 
 from amoeba.answering import request_passage as request_passage_module
 from amoeba.answering.launch import passage_refs
-from amoeba.answering.passages import PassageKind, PassageSet, render_passages
+from amoeba.answering.passages import PassageSet, render_passages
 from amoeba.answering.request_passage import add_request_passage, request_passage
+from amoeba.store.answer_values import PassageKind
 
 DONE_AT = datetime(2026, 11, 15, 9, 30, tzinfo=UTC)
 REQUEST_ID = "guide-change"

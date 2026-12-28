@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from amoeba.answering.values import DeclineReason
+from amoeba.store.answer_values import DeclineReason
 from amoeba.store.models import QuestionKey, QuestionRecord
 from amoeba.store.question_json import parse_evidence, parse_passages
 from amoeba.store.row_values import (

@@ -13,6 +13,11 @@ from __future__ import annotations
 from typing import Any, Final
 
 from amoeba.operations.steps.model_base import Step, StepModel
+from amoeba.operations.steps.models_cases import (
+    CASE_DECLINE,
+    CASE_OPEN,
+    CASE_SETTLE,
+)
 from amoeba.operations.steps.models_pause import (
     PAUSE_BEGIN,
     PAUSE_SOURCES,
@@ -47,6 +52,9 @@ from amoeba.operations.steps.models_wake import WAKE_FINISH, WAKE_READ, WAKE_SET
 from amoeba.operations.steps.models_work import CLAIM_WORK
 
 __all__ = [
+    "CASE_DECLINE",
+    "CASE_OPEN",
+    "CASE_SETTLE",
     "CLAIM_WORK",
     "MACHINE_REPORT",
     "MACHINE_RULES",
@@ -112,6 +120,9 @@ STEP_MODELS: Final[dict[str, Step[Any, Any]]] = {
         RULES_TO_READ,
         MACHINE_RULES,
         SAID_RECORD,
+        CASE_OPEN,
+        CASE_SETTLE,
+        CASE_DECLINE,
         VIEW_CODE,
         VIEW_SIGN_OUT_ALL,
     )

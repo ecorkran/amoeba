@@ -14,7 +14,6 @@ from __future__ import annotations
 from pathlib import Path
 
 from amoeba.answering.decide import Declined
-from amoeba.answering.values import AnsweringEvidence, DeclineReason
 from amoeba.operations.answering_run import Claim
 from amoeba.operations.answering_settle import settle
 from amoeba.operations.deps import Deps
@@ -30,6 +29,7 @@ from amoeba.operations.pause_results import (
 )
 from amoeba.operations.steps.models_pause import PauseBeginReply
 from amoeba.operations.store_steps import Steps
+from amoeba.store.answer_values import AnsweringEvidence, DeclineReason
 from amoeba.store.errors import StoreRowError
 from amoeba.store.models import AnswerRecord, QuestionRecord
 from amoeba.upstream.squadron.errors import SquadronError

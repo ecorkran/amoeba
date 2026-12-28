@@ -17,21 +17,21 @@ from datetime import datetime
 from pathlib import Path
 from typing import Final, Protocol
 
-from amoeba.answering.passages import (
-    PassageKind,
-    ProgramSources,
+from amoeba.answering.passages import ProgramSources
+from amoeba.committed_files.source_files import (
     SourceFile,
     SourcesProblem,
     SourcesProblemKind,
     unreadable,
 )
-from amoeba.answering.source_reads import (
+from amoeba.committed_files.source_reads import (
     GitReads,
     Listings,
     SelectedFile,
     in_context,
     read_file,
 )
+from amoeba.store.answer_values import PassageKind
 from amoeba.store.models import Member, Program
 from amoeba.upstream.context_forge.cli_call import CfRun
 from amoeba.upstream.context_forge.target_read import ReadFailure, read_target

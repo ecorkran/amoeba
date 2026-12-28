@@ -15,7 +15,7 @@ from __future__ import annotations
 import re
 from typing import Final
 
-from amoeba.answering.passages import fence_after
+from amoeba.committed_files.source_files import fence_after
 
 _TRAILING_PUNCTUATION: Final = ".,;:)"
 #: Rules files whose ``@path`` imports are read, and what an import must end in.

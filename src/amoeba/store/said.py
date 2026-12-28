@@ -15,6 +15,7 @@ from amoeba.store import sql_said
 from amoeba.store.machines import acting_machine_name
 from amoeba.store.row_values import (
     decode_timestamp,
+    encode_string_list,
     encode_timestamp,
     integer,
     optional_text,
@@ -144,6 +145,27 @@ def said_of_session(
         (session_id, encode_timestamp(now), limit),
     ).fetchall()
     return [_record(row) for row in rows]
+
+
+def first_said_since(
+    transaction: Transaction,
+    session_id: str,
+    since: datetime,
+    seen_entries: tuple[str, ...],
+    now: datetime,
+) -> SaidRecord | None:
+    """The first record of the session written at or after ``since`` whose entry is not
+    one of ``seen_entries`` (320, D5)."""
+    row = transaction.execute(
+        sql_said.SELECT_FIRST_SAID_SINCE,
+        (
+            session_id,
+            encode_timestamp(since),
+            encode_timestamp(now),
+            encode_string_list(seen_entries),
+        ),
+    ).fetchone()
+    return None if row is None else _record(row)
 
 
 def said_of_reported_conversations(

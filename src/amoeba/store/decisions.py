@@ -2,16 +2,18 @@
 
 ``answers_since`` joins each answer to its question and reads the member's programs,
 oldest first. The store takes ``since`` as the UTC text it stores; turning the PM's
-input into that text is the operation's job. ``advance_marker`` owns its one ``BEGIN
-IMMEDIATE`` transaction so the check against the last answer and the move are atomic.
+input into that text is the operation's job. ``advance_markers`` owns its one ``BEGIN
+IMMEDIATE`` transaction so the checks against the last records and the moves are atomic.
+Cases have a marker of their own (320 D6); ``store.cases`` reads them.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Final
 
-from amoeba.store import sql
+from amoeba.store import sql, sql_cases
 from amoeba.store.answers import answer_from_row
 from amoeba.store.errors import StoreRowError
 from amoeba.store.memberships import programs_of
@@ -38,33 +40,74 @@ class DecisionRow:
 
 def read_marker(transaction: Transaction) -> int:
     """The PM's marker: the last answer ``seq`` they have seen."""
-    row = transaction.execute(sql.SELECT_MARKER).fetchone()
+    return _number(transaction, sql.SELECT_MARKER)
+
+
+def read_cases_marker(transaction: Transaction) -> int:
+    """The last ``decision_no`` of a case the PM has seen."""
+    return _number(transaction, sql_cases.SELECT_CASES_MARKER)
+
+
+def _number(transaction: Transaction, statement: str) -> int:
+    """The one integer of a query that always has a row."""
+    row = transaction.execute(statement).fetchone()
     if row is None:
-        raise StoreRowError("pm_marker has no row")
-    return integer(row[0], "pm_marker.last_seen_seq")
+        raise StoreRowError("the PM's marker or its bound has no row")
+    return integer(row[0], "the PM's marker or its bound")
 
 
 @dataclass(frozen=True)
-class UnreadAnswers:
-    """The answers above the marker, all of them."""
+class UnreadRecords:
+    """The records of one sort above its marker, all of them."""
 
     marker: int
     count: int
-    #: The highest ``seq``; ``None`` with no unread answer, as ``earliest`` is.
+    #: The highest ``seq`` or ``decision_no``; ``None`` with none, as ``earliest`` is.
     highest: int | None
-    #: The earliest ``recorded_at``, as the store writes it.
+    #: When the activity list shows the earliest: an answer's ``recorded_at``, a case's
+    #: ``opened_at``, as the store writes it.
     earliest: str | None
 
 
-def unread_answers(transaction: Transaction, marker: int) -> UnreadAnswers:
-    row = transaction.execute(sql.SELECT_UNREAD_ANSWERS, (marker,)).fetchone()
+@dataclass(frozen=True)
+class Unread:
+    """What the PM has not marked read."""
+
+    answers: UnreadRecords
+    cases: UnreadRecords
+
+    @property
+    def count(self) -> int:
+        return self.answers.count + self.cases.count
+
+    @property
+    def earliest(self) -> str | None:
+        times = (self.answers.earliest, self.cases.earliest)
+        return min((time for time in times if time is not None), default=None)
+
+
+def unread_records(transaction: Transaction) -> Unread:
+    return Unread(
+        answers=_unread(
+            transaction, read_marker(transaction), sql.SELECT_UNREAD_ANSWERS
+        ),
+        cases=_unread(
+            transaction,
+            read_cases_marker(transaction),
+            sql_cases.SELECT_UNREAD_CASES,
+        ),
+    )
+
+
+def _unread(transaction: Transaction, marker: int, statement: str) -> UnreadRecords:
+    row = transaction.execute(statement, (marker,)).fetchone()
     if row is None:
         raise StoreRowError("COUNT(*) returned no row")
-    return UnreadAnswers(
+    return UnreadRecords(
         marker=marker,
-        count=integer(row[0], "the unread answers"),
-        highest=optional_integer(row[1], "answers.seq"),
-        earliest=optional_text(row[2], "answers.recorded_at"),
+        count=integer(row[0], "the unread records"),
+        highest=optional_integer(row[1], "the highest unread record"),
+        earliest=optional_text(row[2], "the time of the earliest unread record"),
     )
 
 
@@ -115,7 +158,7 @@ def _decision(transaction: Transaction, row: tuple[object, ...]) -> DecisionRow:
 
 
 class MarkerMove(StrEnum):
-    """How an attempt to advance the marker ended."""
+    """How an attempt to advance a marker ended."""
 
     MOVED = "moved"
     UNCHANGED = "unchanged"
@@ -124,27 +167,74 @@ class MarkerMove(StrEnum):
 
 @dataclass(frozen=True)
 class MarkerResult:
-    """The marker before and after an attempt; equal unless it ``moved``."""
+    """A marker before and after an attempt; equal unless it ``moved``."""
 
     move: MarkerMove
     previous: int
     current: int
 
 
-def advance_marker(store: Store, through: int) -> MarkerResult:
-    """Raise the marker to ``through``, never lower it.
+@dataclass(frozen=True)
+class MarkersResult:
+    """The result for each marker; ``None`` for one that was not asked for."""
 
-    One ``BEGIN IMMEDIATE`` transaction. ``through`` above the last answer's ``seq``
-    (0 when there are no answers) writes nothing: the caller has not seen it.
+    answers: MarkerResult | None
+    cases: MarkerResult | None
+
+
+@dataclass(frozen=True)
+class _Marker:
+    """The queries of one marker."""
+
+    read: str
+    #: The highest number it may take.
+    highest: str
+    raise_to: str
+
+
+_ANSWERS_MARKER: Final = _Marker(
+    sql.SELECT_MARKER, sql.SELECT_MAX_ANSWER_SEQ, sql.RAISE_MARKER
+)
+_CASES_MARKER: Final = _Marker(
+    sql_cases.SELECT_CASES_MARKER,
+    sql_cases.SELECT_HIGHEST_DECISION_NO,
+    sql_cases.RAISE_CASES_MARKER,
+)
+
+
+def advance_markers(
+    store: Store, *, through: int | None = None, cases_through: int | None = None
+) -> MarkersResult:
+    """Raise the answers' marker to ``through`` and the cases' to ``cases_through``,
+    never lower one.
+
+    One ``BEGIN IMMEDIATE`` transaction. When either number is above the last record's
+    (0 when there are none) nothing is written: the caller has not seen it.
     """
     with store.write() as transaction:
-        previous = read_marker(transaction)
-        last = transaction.execute(sql.SELECT_MAX_ANSWER_SEQ).fetchone()
-        if last is None:
-            raise StoreRowError("MAX(seq) returned no row")
-        if through > integer(last[0], "answers.seq"):
-            return MarkerResult(MarkerMove.BEYOND_LAST_RECORD, previous, previous)
-        transaction.execute(sql.RAISE_MARKER, (through,))
-        current = read_marker(transaction)
+        asked = ((_ANSWERS_MARKER, through), (_CASES_MARKER, cases_through))
+        beyond = [
+            number is not None and number > _number(transaction, marker.highest)
+            for marker, number in asked
+        ]
+        answers, cases = (
+            None
+            if number is None
+            else _advance(transaction, marker, number, beyond=above, held=any(beyond))
+            for (marker, number), above in zip(asked, beyond, strict=True)
+        )
+    return MarkersResult(answers, cases)
+
+
+def _advance(
+    transaction: Transaction, marker: _Marker, number: int, *, beyond: bool, held: bool
+) -> MarkerResult:
+    """``held`` when nothing may be written, because of this number or the other."""
+    previous = _number(transaction, marker.read)
+    if held:
+        move = MarkerMove.BEYOND_LAST_RECORD if beyond else MarkerMove.UNCHANGED
+        return MarkerResult(move, previous, previous)
+    transaction.execute(marker.raise_to, (number,))
+    current = _number(transaction, marker.read)
     move = MarkerMove.MOVED if current > previous else MarkerMove.UNCHANGED
     return MarkerResult(move, previous, current)

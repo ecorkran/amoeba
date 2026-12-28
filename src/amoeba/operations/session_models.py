@@ -9,12 +9,12 @@ from typing import Final, Self
 
 from pydantic import field_validator
 
-from amoeba.answering.values import AnsweredBy
 from amoeba.operations.list_sessions import SessionRow
 from amoeba.operations.said_models import SaidRecordView
 from amoeba.operations.set_up_models import FrozenModel
 from amoeba.operations.status_machine_models import MachineRunLine
 from amoeba.operations.user_message_models import UserMessageView
+from amoeba.store.answer_values import AnsweredBy
 from amoeba.store.models import AnswerRecord, QuestionRecord, SessionReport
 from amoeba.store.vocabulary import (
     QuestionState,

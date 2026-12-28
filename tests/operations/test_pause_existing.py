@@ -13,12 +13,12 @@ import pytest
 from fake_sq import PAUSED_INTERACTIVE, poll_result
 from store.question_support import PASSAGE
 
-from amoeba.answering.values import AnsweredBy, AnsweringEvidence, DeclineReason
 from amoeba.operations.answering_run import Claim, scratch_path
 from amoeba.operations.answering_settle import Superseded, settle
 from amoeba.operations.pause_models import HandlePauseOutcome, SkipReason
 from amoeba.operations.steps.dispatch import StepEdges
 from amoeba.operations.store_steps import LocalSteps
+from amoeba.store.answer_values import AnsweredBy, AnsweringEvidence, DeclineReason
 from amoeba.store.answers import Settled, add_pm_answer, answers_of, record_resume
 from amoeba.store.held_questions import claim_held
 from amoeba.store.models import AnswerRecord, QuestionRecord

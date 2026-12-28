@@ -26,7 +26,7 @@ from amoeba.store.activity_position import (
     ActivityKey,
     ActivityPosition,
 )
-from amoeba.store.decisions import UnreadAnswers
+from amoeba.store.decisions import Unread, UnreadRecords
 from amoeba.store.row_values import encode_timestamp
 from amoeba.store.sessions import oldest_live_heartbeat
 from amoeba.store.sql_activity import (
@@ -39,6 +39,7 @@ from amoeba.store.sql_activity import (
     place_statement,
     rows_statement,
 )
+from amoeba.store.sql_activity_filters import UnreadClause
 from amoeba.store.sql_activity_sources import SOURCES
 from amoeba.store.store import Transaction
 from amoeba.store.vocabulary import KIND_OF_EVENT, ActivityKind
@@ -66,13 +67,13 @@ class ActivityFilter:
     member: str | None = None
     #: A machine's name.
     machine: str | None = None
-    #: Only answers above the marker it holds.
-    unread: UnreadAnswers | None = None
+    #: Only the answers and the cases above the markers it holds.
+    unread: Unread | None = None
 
     @property
     def oldest(self) -> str:
         """The time no matching line is older than. With ``unread`` it keeps a source
-        from stopping among answers that were read long ago."""
+        from stopping among records that were read long ago."""
         if self.unread is None or self.unread.earliest is None:
             return BEFORE_EVERY_TIME
         return self.unread.earliest
@@ -81,19 +82,30 @@ class ActivityFilter:
         """Whether none of the source's rows can match, so it is not read at all."""
         if self.kind is not None and KIND_OF_EVENT[source.event] is not self.kind:
             return True
-        if self.unread is not None and (
-            source.unread_clause is None or self.unread.count == 0
-        ):
-            return True
+        if self.unread is not None:
+            records = self._unread_of(source)
+            if records is None or records.count == 0:
+                return True
         return self.machine is not None and source.machine_clause is None
+
+    def _unread_of(self, source: Source) -> UnreadRecords | None:
+        """The unread records the source's rows can be among."""
+        if self.unread is None or source.unread_clause is None:
+            return None
+        match source.unread_clause:
+            case UnreadClause.ANSWER:
+                return self.unread.answers
+            case UnreadClause.CASE:
+                return self.unread.cases
 
     def clauses(self, source: Source) -> list[tuple[str, object]]:
         """Each given filter's clause for the source, with the value it takes."""
+        unread = self._unread_of(source)
         pairs = (
             (source.member_clause, self.member),
             (source.program_clause, self.program),
             (source.machine_clause, self.machine),
-            (source.unread_clause, None if self.unread is None else self.unread.marker),
+            (source.unread_clause, None if unread is None else unread.marker),
         )
         return [
             (clause, value)

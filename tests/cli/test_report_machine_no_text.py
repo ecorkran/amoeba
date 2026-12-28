@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, Final, cast
 
 import pytest
-from answering.rules_reads_support import build_repo
+from committed_files.rules_reads_support import build_repo
 from store.table_dump import dump_tables
 
 from amoeba.cli import report_machine_command

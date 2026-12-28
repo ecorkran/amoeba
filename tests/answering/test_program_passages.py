@@ -7,26 +7,25 @@ import subprocess
 from datetime import UTC, datetime
 
 import pytest
+from committed_files.sources_repo import SourcesRepo, build_sources_repo
 
 from amoeba.answering.inputs import QuestionInput, render_question
 from amoeba.answering.passages import (
-    PassageKind,
     PassageSet,
     ProgramSources,
-    SourceFile,
-    SourcesProblem,
     assemble,
     render_passages,
 )
-from amoeba.answering.settings import RulesChoice
-from amoeba.answering.source_reads import (
+from amoeba.committed_files.source_files import SourceFile, SourcesProblem
+from amoeba.committed_files.source_reads import (
     CommittedSources,
     SliceRef,
     SourceSelection,
     locate_sources,
     read_committed_sources,
 )
-from answering.sources_repo import SourcesRepo, build_sources_repo
+from amoeba.config.setting_types import RulesChoice
+from amoeba.store.answer_values import PassageKind
 
 DATE = datetime(2026, 11, 5, tzinfo=UTC)
 CONCEPT = SourceFile(

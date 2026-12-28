@@ -14,13 +14,13 @@ from store.question_support import claimed_question, insert_held_row
 from store_open import open_local_store
 from user_configs import user_config
 
-from amoeba.answering.values import DeclineReason
 from amoeba.operations.calls_log import append_call, day_file, result_entry
 from amoeba.operations.pause_class import PauseClass
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
 from amoeba.operations.status import StatusResult
 from amoeba.operations.status_models import MemberStatus, RunEntry
 from amoeba.operations.work_start import START_FAILED_OUTCOME
+from amoeba.store.answer_values import DeclineReason
 from amoeba.store.held_questions import mark_start_attempted, settle_held_waiting
 from amoeba.store.models import QuestionKey
 from amoeba.store.questions import insert_question

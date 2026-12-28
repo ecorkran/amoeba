@@ -22,7 +22,6 @@ from store.question_support import (
 from store_open import open_local_store
 from user_configs import user_config
 
-from amoeba.answering.values import DeclineReason
 from amoeba.operations.steps.dispatch import StepEdges
 from amoeba.operations.steps.models import (
     QUESTION_CLAIM_HELD,
@@ -42,6 +41,7 @@ from amoeba.operations.steps.models_pause import (
     QuestionWaitRequest,
 )
 from amoeba.operations.store_steps import LocalSteps
+from amoeba.store.answer_values import DeclineReason
 from amoeba.store.messages import insert_request
 from amoeba.store.models import QuestionRecord
 from amoeba.store.questions import get_question, insert_question

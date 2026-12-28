@@ -13,13 +13,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Protocol
 
-from amoeba.answering.passages import (
-    PassageKind,
+from amoeba.committed_files.source_files import (
     SourcesProblem,
     SourcesProblemKind,
     match_rules_entry,
 )
-from amoeba.answering.settings import RulesChoice
+from amoeba.config.setting_types import RulesChoice
+from amoeba.store.answer_values import PassageKind
 
 
 @dataclass(frozen=True)

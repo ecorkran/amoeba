@@ -5,26 +5,25 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from pathlib import Path
 
-from amoeba.answering.passages import (
-    PassageKind,
-    PassageSet,
-    ProgramSources,
-    SourceFile,
-    SourcesProblem,
-    SourcesProblemKind,
-    assemble,
-    cut_passages,
-)
-from amoeba.answering.rule_dedup import RuleDeduper
-from amoeba.answering.source_reads import CommittedSources
-from answering.rules_reads_support import (
+from committed_files.rules_reads_support import (
     build_repo,
     default_choice,
     problem_of,
     read,
 )
 
-RULES_REPO = Path(__file__).parent / "fixtures" / "rules_repo"
+from amoeba.answering.passages import PassageSet, ProgramSources, assemble
+from amoeba.committed_files.rule_dedup import RuleDeduper
+from amoeba.committed_files.source_files import (
+    SourceFile,
+    SourcesProblem,
+    SourcesProblemKind,
+    cut_passages,
+)
+from amoeba.committed_files.source_reads import CommittedSources
+from amoeba.store.answer_values import PassageKind
+
+RULES_REPO = Path(__file__).parents[1] / "committed_files" / "fixtures" / "rules_repo"
 CLAUDE = (RULES_REPO / "CLAUDE.md").read_text(encoding="utf-8")
 AGENTS = (RULES_REPO / "AGENTS.md").read_text(encoding="utf-8")
 FIXED = datetime(2026, 4, 1, tzinfo=UTC)

@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from amoeba.answering.values import DeclineReason
 from amoeba.operations.runs_document import standings
 from amoeba.operations.status_models import NextOperation, WaitingEntry, WaitingRunState
 from amoeba.operations.status_waiting import waiting_entries
+from amoeba.store.answer_values import DeclineReason
 from amoeba.store.machines import MachineCalled
 from amoeba.store.models import QuestionKey, QuestionRecord
 from amoeba.store.vocabulary import QuestionState

@@ -37,6 +37,8 @@ export const EVENTS: Record<ActivityEvent, EventLook> = {
   [ActivityEvent.UserSaid]: { kind: ActivityKind.Said, words: "PM said", text: Pm, about: Agent },
   [ActivityEvent.MessageSent]: { kind: ActivityKind.Message, words: "message sent", text: Pm, about: Agent },
   [ActivityEvent.MessageEnded]: { kind: ActivityKind.Message, words: "message ended", text: Agent, about: Pm },
+  [ActivityEvent.CaseOpened]: { kind: ActivityKind.Case, words: "case opened", text: Amoeba, about: Agent },
+  [ActivityEvent.CaseClosed]: { kind: ActivityKind.Case, words: "case closed", text: Pm, about: Agent },
 };
 
 /** Whose a line's `text` is. A closed question's is the PM's only when they dismissed it. */
@@ -58,6 +60,7 @@ export const KIND_NAMES: Record<ActivityKind, string> = {
   [ActivityKind.Report]: "Session report",
   [ActivityKind.Said]: "PM's words",
   [ActivityKind.Message]: "Message to a session",
+  [ActivityKind.Case]: "Case",
 };
 
 /** One of the hub's values as words: `waiting_on_pm` is "waiting on pm". */

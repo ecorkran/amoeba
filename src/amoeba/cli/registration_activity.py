@@ -41,7 +41,7 @@ def register_activity(commands: Any, json_parent: argparse.ArgumentParser) -> No
     parser.add_argument(
         "--unread",
         action="store_true",
-        help="only the answers not marked read",
+        help="only the answers and the decided cases not marked read",
     )
     parser.add_argument(
         "--before",

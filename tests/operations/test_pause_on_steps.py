@@ -17,11 +17,11 @@ import pytest
 from fake_sq import COMPLETED, poll_result
 from store.question_support import PASSAGE
 
-from amoeba.answering.values import AnsweringEvidence
 from amoeba.operations.pause_claim import restart_dead_claim
 from amoeba.operations.pause_models import HandlePauseOutcome, SkipReason
 from amoeba.operations.steps.limits import pause_claim_seconds
 from amoeba.operations.steps.resume import ResumeClaimed, claim_resume
+from amoeba.store.answer_values import AnsweringEvidence
 from amoeba.store.answers import Settled, settle_answered
 from amoeba.store.models import QuestionRecord
 from amoeba.store.questions import NewQuestion, get_question, insert_question

@@ -19,7 +19,7 @@ from typing import Any, Final, Self
 from pydantic import ValidationError, model_validator
 from pydantic.json_schema import SkipJsonSchema
 
-from amoeba.answering.settings import RulesPath
+from amoeba.config.setting_types import RulesPath
 from amoeba.config.user_config import UserConfig
 from amoeba.operations.add_member import MemberPlan, plan_member
 from amoeba.operations.caller import find_member

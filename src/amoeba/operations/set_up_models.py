@@ -25,7 +25,7 @@ from pydantic import (
 )
 from pydantic.json_schema import SkipJsonSchema
 
-from amoeba.answering.settings import RulesPath, validate_repo_relative_path
+from amoeba.config.setting_types import RulesPath, validate_repo_relative_path
 from amoeba.store.vocabulary import ConsumedMode, RulesFrom
 
 NonBlankText = Annotated[

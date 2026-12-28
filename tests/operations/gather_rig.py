@@ -8,15 +8,16 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from answering.sources_repo import build_sources_repo
 from cf_plan_run import plan_cf_run
+from committed_files.sources_repo import build_sources_repo
 from git_repo import head_of
 from store.seed import insert_checkout
 from store_open import open_local_store
 from user_configs import user_config
 
-from amoeba.answering.passages import SourcesProblem
-from amoeba.answering.settings import AnswererSettings, RulesChoice
+from amoeba.answering.settings import AnswererSettings
+from amoeba.committed_files.source_files import SourcesProblem
+from amoeba.config.setting_types import RulesChoice
 from amoeba.operations.pause_context import PauseContext, gather
 from amoeba.operations.steps.dispatch import StepEdges
 from amoeba.operations.steps.models import PAUSE_SOURCES

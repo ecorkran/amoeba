@@ -155,6 +155,7 @@ def test_a_kind_with_no_machine_is_an_empty_list(store: Store) -> None:
         ActivityKind.REPORT,
         ActivityKind.SAID,
         ActivityKind.MESSAGE,
+        ActivityKind.CASE,
     }:
         page = read_page(store, narrowed=ActivityFilter(kind=kind, machine=LOCAL))
         assert page.lines == ()

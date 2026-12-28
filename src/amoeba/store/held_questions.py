@@ -11,8 +11,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-from amoeba.answering.values import DeclineReason, PassageRef
 from amoeba.store import sql_held
+from amoeba.store.answer_values import DeclineReason, PassageRef
 from amoeba.store.models import QuestionKey, QuestionRecord
 from amoeba.store.question_json import serialize_passages
 from amoeba.store.question_rows import question_from_row

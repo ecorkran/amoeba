@@ -1,18 +1,18 @@
-"""The vocabulary of answering: who answered, why not, what evidence, which passages.
+"""The stored vocabulary of an answer: who answered, why not, what evidence, which
+passages (slice 320, D1).
 
-Moved unchanged from the old store. The library owns these because they say what an
-answer is; whatever persists a question record imports them from here.
+The store's own types, beside ``vocabulary``. ``answering`` and everything above the
+store import them from here; this module imports nothing of ours.
 """
 
 from __future__ import annotations
 
+import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
 from typing import Final
-
-#: The only wildcard in a rules entry or a plan file pattern.
-GLOB_WILDCARD: Final = "*"
 
 
 class AnsweredBy(StrEnum):
@@ -99,3 +99,35 @@ class GateRefusal:
     reason: DeclineReason
     #: The term as configured; set only when ``reason`` is ``RESERVED_TERM``.
     reserved_term: str | None
+
+
+class PassageKind(StrEnum):
+    """The ``kind:`` words of 140's ``passages.md`` format."""
+
+    RULE = "rule"
+    PLAN = "plan"
+    PM_ANSWER = "pm_answer"
+    PROGRAM_CONCEPT = "program_concept"
+    PROGRAM_MEMBERS = "program_members"
+    #: The reply another project gave to a request this one sent (242 D5).
+    REQUEST_RESULT = "request_result"
+    #: A ruling the PM gave ahead of time, for every case it describes (230 D5).
+    STANDING_ANSWER = "standing_answer"
+
+
+#: A standing answer passage's ``source`` is this and the row's id. ``decisions``
+#: names a cited passage's kind from it, because the passage record keeps no kind.
+STANDING_SOURCE_PREFIX: Final = "standing:"
+#: The whole of such a source: the prefix and a positive id, nothing else.
+_STANDING_SOURCE: Final = re.compile(rf"{re.escape(STANDING_SOURCE_PREFIX)}[1-9]\d*")
+
+
+def is_standing_source(source: str) -> bool:
+    """Whether ``source`` is exactly a standing answer passage's ``standing:<id>``."""
+    return _STANDING_SOURCE.fullmatch(source) is not None
+
+
+def normalized_citations(cited: Sequence[str]) -> list[str]:
+    """Cited ids as ``check_citations`` reads them: trimmed, upper-cased, blanks
+    dropped. The one definition of what a stored citation means."""
+    return [item.strip().upper() for item in cited if item.strip()]

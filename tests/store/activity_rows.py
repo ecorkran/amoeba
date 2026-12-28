@@ -12,9 +12,9 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Final
 
-from amoeba.answering.values import AnsweringEvidence
 from amoeba.store import sql_wakes
 from amoeba.store.activity_position import ActivityKey
+from amoeba.store.answer_values import AnsweringEvidence
 from amoeba.store.answers import Settled, add_pm_answer, settle_answered_in
 from amoeba.store.message_transitions import StateFields, change_state
 from amoeba.store.messages import get_message, insert_request

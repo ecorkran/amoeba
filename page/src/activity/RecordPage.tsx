@@ -6,6 +6,7 @@ import { ActivityKind, ActivityOutcome, NO_SUCH_RECORD } from "../data/constants
 import type { Menus } from "../data/menus";
 import type { ReadResult } from "../data/reads";
 import { Section } from "../look/Section";
+import { CaseRecord } from "./case-view";
 import { KIND_NAMES } from "./events";
 import { FilterLink, NO_FILTERS } from "./FilterLink";
 import { MessageRecord, NoteRecord, RequestRecord } from "./message-views";
@@ -37,6 +38,8 @@ function View({ record }: { record: ActivityRecord }): React.JSX.Element {
       return <SaidRecordPart said={record.said} />;
     case ActivityKind.Message:
       return <MessageRecord message={record.message} />;
+    case ActivityKind.Case:
+      return <CaseRecord shown={record.case} />;
   }
 }
 

@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 
 import { boardStateOf } from "../src/board/layout";
 import type { Fixture, FixtureRoute } from "../dev/fixture-schema.ts";
+import type { Markers } from "../dev/fixture-activity.ts";
 import { fixtureNames, loadFixture, callRouteOf } from "../dev/fixture-server.ts";
 import {
   ActivityEvent,
@@ -34,8 +35,8 @@ function writeRoutes(write: Fixture["answer"]): FixtureRoute[] {
   return [...Object.values(write.byRun), write.other];
 }
 
-function activityOf(name: string, document: Record<string, unknown>, marker?: number): FixtureRoute {
-  const route = callRouteOf(loadFixture(name), "/view/call/activity", { document }, marker);
+function activityOf(name: string, document: Record<string, unknown>, marked?: Partial<Markers>): FixtureRoute {
+  const route = callRouteOf(loadFixture(name), "/view/call/activity", { document }, marked);
   if (route === undefined) throw new Error("the set has no activity");
   return route;
 }
@@ -223,13 +224,13 @@ test("full answers the writes for a session by the session and by the message", 
 });
 
 /** The lines `full` gives for a document, page after page to the end. */
-function everyLine(document: Record<string, unknown>, marker?: number) {
+function everyLine(document: Record<string, unknown>) {
   const lines = [];
   let before: string | null = null;
   let pages = 0;
   do {
     const asked: Record<string, unknown> = before === null ? document : { ...document, before };
-    const page = activityPageSchema.parse(resultOf(activityOf("full", asked, marker)));
+    const page = activityPageSchema.parse(resultOf(activityOf("full", asked)));
     if (page.outcome !== "listed") throw new Error(page.problems.join(" "));
     lines.push(...page.lines);
     before = page.next;
@@ -256,16 +257,29 @@ test("full has a record of every kind, and says of a line without one that it is
   expect(new Set(kept)).toEqual(new Set(Object.values(ActivityKind)));
 });
 
-test("full has more than a page of unread answers, and none once they are marked read", () => {
+test("full has more than a page of unread answers and cases, and none once both are marked read", () => {
   const { lines, pages } = everyLine({ unread: true });
   expect(pages).toBeGreaterThan(1);
   const first = activityPageSchema.parse(resultOf(activityOf("full", { unread: true })));
-  const highest = Math.max(...lines.map((line) => Number(line.id)));
-  expect(first).toMatchObject({ unread_count: lines.length, read_through: highest });
-  expect(resultOf(activityOf("full", { unread: true }, highest))).toMatchObject({
+  const answers = lines.filter(({ kind }) => kind !== ActivityKind.Case);
+  const cases = lines.length - answers.length;
+  expect(cases).toBeGreaterThan(0);
+  const through = { answers: Math.max(...answers.map((line) => Number(line.id))), cases: 9 };
+  expect(first).toMatchObject({
+    unread_count: lines.length,
+    read_through: through.answers,
+    cases_read_through: through.cases,
+  });
+  expect(resultOf(activityOf("full", { unread: true }, { answers: through.answers }))).toMatchObject({
+    unread_count: cases,
+    read_through: null,
+    cases_read_through: through.cases,
+  });
+  expect(resultOf(activityOf("full", { unread: true }, through))).toMatchObject({
     lines: [],
     unread_count: 0,
     read_through: null,
+    cases_read_through: null,
   });
 });
 

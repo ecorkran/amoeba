@@ -12,7 +12,6 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from amoeba.answering.values import REQUEST_DECLINE_REASONS
 from amoeba.operations.runs_document import RunStanding
 from amoeba.operations.status_models import (
     NextAction,
@@ -20,6 +19,7 @@ from amoeba.operations.status_models import (
     WaitingEntry,
     WaitingRunState,
 )
+from amoeba.store.answer_values import REQUEST_DECLINE_REASONS
 from amoeba.store.machines import MachineCalled
 from amoeba.store.models import QuestionRecord
 from amoeba.store.row_values import encode_timestamp

@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from answering.rules_reads_support import DEFAULT_ENTRIES, build_repo
+from committed_files.rules_reads_support import DEFAULT_ENTRIES, build_repo
 from git_repo import git
 
 from amoeba.operations.rules_document import CheckoutRules, RulesCheckout

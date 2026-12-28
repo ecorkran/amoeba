@@ -21,9 +21,9 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, cast
 
-from answering.sources_repo import build_sources_repo
 from cf_fixtures import DEFAULT_WORKTREE, fixture_document
 from cf_plan_run import PlanCfRun, plan_cf_run
+from committed_files.sources_repo import build_sources_repo
 from fake_sq import (
     COMPLETED,
     PAUSED_AGENT_QUESTION,

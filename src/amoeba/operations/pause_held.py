@@ -13,7 +13,6 @@ from __future__ import annotations
 
 from typing import Final
 
-from amoeba.answering.values import DeclineReason
 from amoeba.operations.claim_waiting import (
     ClaimFailed,
     record_waiting,
@@ -36,6 +35,7 @@ from amoeba.operations.steps.models_pause import (
     RequestFacts,
 )
 from amoeba.operations.store_steps import Steps
+from amoeba.store.answer_values import DeclineReason
 from amoeba.store.errors import StoreRowError
 from amoeba.store.models import QuestionRecord
 from amoeba.store.vocabulary import RequestState

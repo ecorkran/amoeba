@@ -19,6 +19,7 @@ from transcript_entries import (
 from amoeba.operations.turn_decisions import (
     MAX_DECISIONS_PER_TURN,
     TurnDecisions,
+    TurnStanding,
     turn_decisions,
 )
 
@@ -62,18 +63,43 @@ def test_another_hooks_feedback_is_no_decision() -> None:
 
 
 @pytest.mark.parametrize(
-    ("given", "worked", "continuing", "may"),
+    ("given", "worked", "continuing", "standing"),
     [
-        (0, True, False, True),
-        (0, True, True, False),  # another hook, or a shape this cannot read
-        (1, True, True, True),
-        (1, False, True, False),  # the agent declined, or asked again
-        (MAX_DECISIONS_PER_TURN - 1, True, True, True),
-        (MAX_DECISIONS_PER_TURN, True, True, False),
+        (0, True, False, TurnStanding.JUDGE),
+        (0, True, True, TurnStanding.OTHER_HOOK),  # or a shape this cannot read
+        (1, True, True, TurnStanding.JUDGE),
+        (1, False, True, TurnStanding.DECLINED),  # or it asked again
+        (MAX_DECISIONS_PER_TURN - 1, True, True, TurnStanding.JUDGE),
+        (MAX_DECISIONS_PER_TURN, True, True, TurnStanding.TURN_LIMIT),
+        (MAX_DECISIONS_PER_TURN, False, True, TurnStanding.DECLINED),
     ],
 )
-def test_when_the_stand_in_may_decide(
-    given: int, worked: bool, continuing: bool, may: bool
+def test_whether_the_stand_in_may_decide_or_why_not(
+    given: int, worked: bool, continuing: bool, standing: TurnStanding
 ) -> None:
     decisions = TurnDecisions(("Do it.",) * given, worked_since=worked)
-    assert decisions.may_decide(continuing=continuing) is may
+    assert decisions.standing(continuing=continuing) is standing
+
+
+def test_the_case_of_the_newest_decision_is_read_back() -> None:
+    lines = newest_first(
+        ASKED,
+        stand_in_feedback("Run the review.", 11),
+        *WORK,
+        stand_in_feedback("Fix both.", 12),
+        TEXT,
+    )
+    assert turn_decisions(lines) == TurnDecisions(
+        ("Run the review.", "Fix both."), worked_since=False, case_id=12
+    )
+
+
+def test_a_decision_of_the_release_before_cases_names_none() -> None:
+    older_first = newest_first(ASKED, stand_in_feedback("Run it.", 11), *WORK, FIRST)
+    assert turn_decisions(older_first).case_id is None
+
+
+def test_a_case_the_decisions_own_text_names_is_not_its_case() -> None:
+    decision = "This is case 3; `amoeba activity case:3` shows it."
+    lines = newest_first(ASKED, stand_in_feedback(decision))
+    assert turn_decisions(lines).case_id is None

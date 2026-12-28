@@ -13,8 +13,8 @@ from amoeba.answering.launch import (
     passage_refs,
     prepare_scratch_directory,
 )
-from amoeba.answering.passages import Passage, PassageKind, PassageSet
-from amoeba.answering.values import PassageRef
+from amoeba.answering.passages import Passage, PassageSet
+from amoeba.store.answer_values import PassageKind, PassageRef
 
 DATE = datetime(2026, 11, 8, tzinfo=UTC)
 QUESTION = QuestionInput("221 the-cut", "Which base branch?")

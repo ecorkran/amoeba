@@ -14,6 +14,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Each question an agent ends its turn on is recorded as a case on the hub, from every machine: what was asked, what Amoeba decided or why it left it to you, the standing answer or words of yours it rested on, the model, its cost and its time. Your next message in that session closes a case that waits for you, and so does `case_open_days`.
+- `amoeba decisions` (and the MCP tool) lists the cases Amoeba decided after your own answers, and one `mark-read` command clears both. The page shows them in "While you were away".
+- `amoeba activity --kind case` and the page's "Activity" list every case, with those left to you, and `amoeba activity case:12` shows one in full. An agent that is sent back is given its case's number.
+- Five config keys, read on the hub: `judge_model`, `judge_turn_seconds`, `stand_in_decides` (false stops the deciding on every machine), `case_open_days` and `case_keep_days`.
+
+### Changed
+
+- The door version is 11: upgrade the hub first (`amoeba hub init` adds the keys), then each machine at once, with `amoeba init`, and restart open agent sessions. Migration 027 adds the table of cases and a second read marker, and keeps every row.
+- The turn-end stand-in decides nothing when the hub cannot be reached, and says so in the session. It used to decide without your standing answers.
+- The turn-end stand-in writes no day log any more. The files already under `logs/stand-in/` stay, and pruning leaves them.
+
 ## [0.9.0] - 2026-12-27
 
 ### Added

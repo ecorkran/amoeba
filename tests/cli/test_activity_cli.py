@@ -125,7 +125,10 @@ def test_unread_gives_the_answers_and_what_marks_them_read(
     capsys.readouterr()
 
     after = _run(capsys, "--unread")[1]
-    assert "0 answers are not marked read (marker at 2)" in after
+    assert (
+        "0 answers and cases are not marked read (marker at 2, cases marker at 0)"
+        in after
+    )
     assert NOTHING_TO_LIST in after
 
 

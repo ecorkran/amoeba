@@ -33,6 +33,8 @@ const lineSchema = z.looseObject({
 const activitySchema = z.object({
   /** The number of the last answer marked read. */
   marker: z.number().int(),
+  /** The `decision_no` of the last case marked read. */
+  cases_marker: z.number().int(),
   notice: z.string().nullable(),
   lines: z.array(lineSchema),
   records: z.record(z.string(), z.object({ notice: z.string().nullable(), record: z.unknown() })),

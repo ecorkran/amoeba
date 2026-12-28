@@ -20,14 +20,8 @@ from store_open import open_local_store
 from user_configs import user_config
 
 from amoeba.answering.decide import Declined
-from amoeba.answering.settings import AnswererSettings, RulesChoice
-from amoeba.answering.standing_passages import STANDING_SOURCE_PREFIX
-from amoeba.answering.values import (
-    AnsweredBy,
-    AnsweringEvidence,
-    DeclineReason,
-    PassageRef,
-)
+from amoeba.answering.settings import AnswererSettings
+from amoeba.config.setting_types import RulesChoice
 from amoeba.operations.answering_run import Claim, scratch_path
 from amoeba.operations.answering_settle import (
     Answered,
@@ -38,6 +32,13 @@ from amoeba.operations.answering_settle import (
 )
 from amoeba.operations.steps.dispatch import StepEdges
 from amoeba.operations.store_steps import LocalSteps
+from amoeba.store.answer_values import (
+    STANDING_SOURCE_PREFIX,
+    AnsweredBy,
+    AnsweringEvidence,
+    DeclineReason,
+    PassageRef,
+)
 from amoeba.store.answers import add_pm_answer, answers_of, settle_answered
 from amoeba.store.models import QuestionKey
 from amoeba.store.questions import get_question, insert_question

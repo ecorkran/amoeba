@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { ActivityEvent, ActivityKind, ActivityOutcome } from "./constants";
+import { caseSchema } from "./case-schemas";
 import { userMessageSchema } from "./message-schemas";
 import { hubTimestamp, memberNameSchema, standingRowSchema } from "./schemas";
 import { saidRecordSchema, sessionReportLineSchema } from "./session-schemas";
@@ -40,9 +41,10 @@ const listedSchema = z.object({
   lines: z.array(activityLineSchema),
   /** Where older lines go on; null only when there is nothing older to look at. */
   next: z.string().nullable(),
-  /** These two are set only for the unread answers. */
+  /** These three are set only for the unread answers and cases. */
   unread_count: z.number().int().nullable(),
   read_through: z.number().int().nullable(),
+  cases_read_through: z.number().int().nullable(),
 });
 
 /** `operations/activity_models.py: ActivityResult`, for a list. */
@@ -189,6 +191,7 @@ const recordSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal(ActivityKind.Report), report: sessionReportLineSchema, ...everyKind }),
   z.object({ kind: z.literal(ActivityKind.Said), said: wordsSchema, ...everyKind }),
   z.object({ kind: z.literal(ActivityKind.Message), message: userMessageSchema, ...everyKind }),
+  z.object({ kind: z.literal(ActivityKind.Case), case: caseSchema, ...everyKind }),
 ]);
 
 /** `operations/activity_models.py: ActivityResult`, for one record. */

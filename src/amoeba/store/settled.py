@@ -10,8 +10,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-from amoeba.answering.values import AnsweredBy
 from amoeba.store import sql
+from amoeba.store.answer_values import AnsweredBy
 from amoeba.store.errors import StoreRowError
 from amoeba.store.memberships import programs_of
 from amoeba.store.models import QuestionKey

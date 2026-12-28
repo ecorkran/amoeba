@@ -153,7 +153,8 @@ def test_fifty_ticking_sessions_beside_the_sixteen_clients(tmp_path: Path) -> No
     reports stored at theirs (385). The store holds 20,000 answers, and one machine
     reads the activity of a member with no rows through the door every second (384).
     Each session holds an open message of the user's, and one page writes another every
-    second (386).
+    second (386). Each session also opens and settles a case every five seconds, beside
+    5,000 stored ones, which the activity's readers read (320).
     Every tick is answered within ``MAX_TICK_SECONDS``, no session goes
     ``MAX_GAP_SECONDS`` between replies, every row stays live, and the sixteen clients
     and the recorders keep 260's bound."""

@@ -32,7 +32,7 @@ from update_live_support import (
     status_document,
     update_live,
 )
-from user_configs import example_config_text
+from user_configs import CASE_KEYS, example_config_text
 
 from amoeba.client.hub_version import NotJoined
 from amoeba.config.home import config_path, store_path
@@ -114,7 +114,9 @@ def test_add_missing_keys_adds_view_sign_in_hours_and_nothing_else(live: Path) -
     assert yaml.safe_load(after)["view_sign_in_hours"] == examples["view_sign_in_hours"]
 
 
-@pytest.mark.parametrize("key", ["session_silent_seconds", "machine_report_seconds"])
+@pytest.mark.parametrize(
+    "key", ["session_silent_seconds", "machine_report_seconds", *CASE_KEYS]
+)
 def test_add_missing_keys_adds_a_newer_key_and_nothing_else(
     live: Path, key: str
 ) -> None:

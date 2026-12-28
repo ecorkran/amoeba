@@ -16,7 +16,6 @@ from hub_fixture import FIRST, SECOND, FixtureHub
 from store.decision_support import CORE, LINT, NAMES, seed_programs
 from store.question_support import ANSWERING_RUN, claimed_question
 
-from amoeba.answering.values import AnsweringEvidence
 from amoeba.client.call import call
 from amoeba.client.client_file import ClientFile, load_client_file
 from amoeba.operations.here_document import HereCaller
@@ -27,6 +26,7 @@ from amoeba.operations.runs_document import (
     build_runs_document,
 )
 from amoeba.operations.steps.models_session import SessionTickReply, SessionTickRequest
+from amoeba.store.answer_values import AnsweringEvidence
 from amoeba.store.answers import Settled, record_resume, settle_answered
 from amoeba.store.models import QuestionKey
 from amoeba.store.questions import insert_question
@@ -37,6 +37,9 @@ from amoeba.wire.protocol import WORK_REPLY_KEY, SessionIdentity
 from amoeba.wire.times import TICK_TIMES, DoorTimes
 
 SEEDED_ANSWERS = 500
+#: Before 2020, from when the ``decisions`` readers read: what is seeded from here on is
+#: read as activity and not by them.
+OLD_START = datetime(2019, 1, 1, tzinfo=UTC)
 THREADS = 16
 READERS, WRITERS, SENDERS, INBOX_READERS = 5, 5, 3, 3
 #: Clients beside the sixteen that each record a user's entry (slice 271).
@@ -325,6 +328,10 @@ def seed_session_members(store: Store) -> None:
             )
 
 
+#: How often a caller looks whether a session has ticked yet.
+FIRST_TICK_POLL_SECONDS = 0.05
+
+
 @dataclass
 class SessionRun:
     """One session's ticks: how long each took, and when each reply came."""
@@ -338,6 +345,12 @@ class SessionRun:
         return max(
             b - a for a, b in zip(self.replied_at, self.replied_at[1:], strict=False)
         )
+
+
+def wait_for_first_tick(run: SessionRun, stop_at: float) -> None:
+    """What a session does beside its ticks starts after the first reply to one."""
+    while not run.replied_at and time.monotonic() < stop_at:
+        time.sleep(FIRST_TICK_POLL_SECONDS)
 
 
 def load_session_id(number: int) -> str:

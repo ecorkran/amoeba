@@ -11,13 +11,9 @@ import pytest
 from store.question_support import KEY
 
 from amoeba.answering.launch import passage_refs
-from amoeba.answering.passages import (
-    PassageKind,
-    SourcesProblem,
-    SourcesProblemKind,
-)
-from amoeba.answering.values import AnsweringEvidence, DeclineReason
+from amoeba.committed_files.source_files import SourcesProblem, SourcesProblemKind
 from amoeba.operations.pause_context import NO_SLICE_LABEL, PauseContext, gather
+from amoeba.store.answer_values import AnsweringEvidence, DeclineReason, PassageKind
 from amoeba.store.answers import add_pm_answer, settle_answered
 from amoeba.store.models import QuestionKey
 from amoeba.store.programs import upsert_program

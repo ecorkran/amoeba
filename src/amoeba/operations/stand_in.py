@@ -27,6 +27,8 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Final, cast
 
+from amoeba.operations.shown_commands import case_command
+
 #: Set in the environment of the model call, so the child session's own Stop hook
 #: does nothing instead of judging the judge.
 CHILD_ENV_VAR: Final = "AMOEBA_STAND_IN_CHILD"
@@ -75,6 +77,10 @@ REASON_SUFFIX: Final = (
     "and say so when you end your turn. In your report, name the pipeline or command "
     "that produced the work, and its run id if it has one."
 )
+#: Opens the sentence after ``REASON_SUFFIX`` that names the decision's case. The next
+#: end of the turn reads the number back from it (320, D10).
+_CASE_OPENING: Final = "This is case"
+_CASE_NUMBER: Final = re.compile(rf"\s*{_CASE_OPENING}\s+(\d+)\b")
 
 
 #: The command an agent runs to read the standing answers itself.
@@ -91,12 +97,27 @@ class StandingAnswer:
     text: str
 
 
+def _standing_line(answer: StandingAnswer) -> str:
+    return f"- #{answer.number} [{answer.reach}] given {answer.given}: {answer.text}"
+
+
 def standing_lines(answers: tuple[StandingAnswer, ...]) -> str:
     """The standing answers as the prompt lists them, each with its number."""
-    return "\n".join(
-        f"- #{answer.number} [{answer.reach}] given {answer.given}: {answer.text}"
-        for answer in answers
-    )
+    return "\n".join(map(_standing_line, answers))
+
+
+def standing_shown(
+    answers: tuple[StandingAnswer, ...],
+) -> dict[int, StandingAnswer]:
+    """The answers, by number, that begin within the prompt's bound on their list."""
+    shown: dict[int, StandingAnswer] = {}
+    start = 0
+    for answer in answers:
+        if start >= STANDING_MAX_CHARS:
+            break
+        shown[answer.number] = answer
+        start += len(_standing_line(answer)) + 1
+    return shown
 
 
 def standing_quote(answer: StandingAnswer) -> str:
@@ -141,9 +162,20 @@ class VerdictError(ValueError):
     """The model's reply held no verdict this module can read."""
 
 
-def reason_for(text: str) -> str:
-    """The reason the hook gives the agent for a settled hand-off."""
-    return f"{REASON_PREFIX}{text}{REASON_SUFFIX}"
+def reason_for(text: str, case_id: int) -> str:
+    """The reason the hook gives the agent for a settled hand-off, which is recorded
+    as the case ``case_id``."""
+    return (
+        f"{REASON_PREFIX}{text}{REASON_SUFFIX} "
+        f"{_CASE_OPENING} {case_id}; `{case_command(case_id)}` shows it."
+    )
+
+
+def case_named(after_suffix: str) -> int | None:
+    """The case number in what follows ``REASON_SUFFIX`` in a reason; ``None`` for one
+    that an older release gave."""
+    found = _CASE_NUMBER.match(after_suffix)
+    return None if found is None else int(found.group(1))
 
 
 def hands_off(message: str) -> bool:

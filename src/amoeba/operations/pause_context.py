@@ -17,19 +17,20 @@ from amoeba.answering.passages import (
     Passage,
     PassageSet,
     PmAnswer,
-    SourcesProblem,
-    SourcesProblemKind,
     assemble,
     render_passages,
-    unreadable,
 )
 from amoeba.answering.settings import AnswererSettings
-from amoeba.answering.source_reads import (
+from amoeba.committed_files.source_files import (
+    SourcesProblem,
+    SourcesProblemKind,
+    unreadable,
+)
+from amoeba.committed_files.source_reads import (
     CommittedSources,
     SliceRef,
     read_committed_sources,
 )
-from amoeba.answering.values import PassageRef
 from amoeba.operations.program_sources import (
     AskerReads,
     ProgramRead,
@@ -38,6 +39,7 @@ from amoeba.operations.program_sources import (
 )
 from amoeba.operations.standing_sources import standing_answers_of
 from amoeba.operations.steps.models_pause import PauseSourcesReply
+from amoeba.store.answer_values import PassageRef
 from amoeba.store.models import Member, PmPrecedent
 from amoeba.upstream.context_forge.cli_call import CfRun
 from amoeba.upstream.context_forge.plan import (
