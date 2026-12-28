@@ -18,8 +18,8 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any, Final
 
-from amoeba.answering.passages import SourceFile, SourcesProblem
-from amoeba.answering.source_reads import read_committed_sources
+from amoeba.committed_files.source_files import SourceFile, SourcesProblem
+from amoeba.committed_files.source_reads import read_committed_sources
 from amoeba.config.setting_types import RulesChoice
 from amoeba.operations.pause_context import READ_TIMEOUT_SECONDS
 from amoeba.operations.rules_document import (

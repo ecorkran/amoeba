@@ -11,10 +11,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from amoeba.answering.settings import AnswererSettings
-from amoeba.config.setting_types import RulesChoice
 from amoeba.config.user_config import ConfigError, NotAuthorizedItem, UserConfig
+from amoeba.operations.rules_choice import rules_choice
 from amoeba.store.models import MemberSettings
-from amoeba.store.vocabulary import RulesFrom
 
 
 @dataclass(frozen=True)
@@ -32,17 +31,6 @@ def _require_known_keys(member: MemberSettings, config: UserConfig) -> None:
                 f"member {member.project_id}: authorize key {key!r} is not in the "
                 "config's authorize_items"
             )
-
-
-def rules_choice(member: MemberSettings, config: UserConfig) -> RulesChoice:
-    """The member's rules: its own entries, or the config's current default (D7).
-
-    The default is read here, at answering time, so a config edit changes every
-    member that is on it.
-    """
-    if member.rules_from is RulesFrom.CONFIG_DEFAULT:
-        return RulesChoice(entries=config.default_rules_paths, optional=True)
-    return RulesChoice(entries=member.rules_paths, optional=False)
 
 
 def answering_for(

@@ -2,17 +2,21 @@
 
 ```
 cli ──► operations ──► store, config, upstream
-             └────────► answering ──► store.answer_values, config.setting_types
-                                      and upstream
+             └────────► answering ──► committed_files ──► upstream
+                            └────────────────┴──► store.answer_values and
+                                                  config.setting_types
 ```
 
-``store`` imports nothing from ``config``, ``answering``, ``operations`` or ``cli``.
-``answering`` takes from ``store`` only the stored answer types (``answer_values``)
-and from ``config`` only the setting types (``setting_types``), and neither package
-imports it (slice 320, D1). ``upstream`` imports nothing from ``answering`` or the
-packages above it. ``config`` imports only ``store.vocabulary`` (the closed
-vocabularies, a leaf module: ``default_consumed`` is a ``ConsumedMode``) and
-``upstream.squadron.launch``, whose check a model alias must pass.
+``store`` imports nothing from ``config``, ``answering``, ``committed_files``,
+``operations`` or ``cli``. ``answering`` and ``committed_files`` take from ``store``
+only the stored answer types (``answer_values``) and from ``config`` only the setting
+types (``setting_types``), and neither of those packages imports them (slice 320, D1).
+``committed_files`` does not import ``answering``. Outside the package, only the pause
+path (``PAUSE_PATH``) imports ``answering``. ``upstream`` imports nothing from
+``answering``, ``committed_files`` or the packages above them. ``config`` imports only
+``store.vocabulary`` (the closed vocabularies, a leaf module:
+``default_consumed`` is a ``ConsumedMode``) and ``upstream.squadron.launch``, whose
+check a model alias must pass.
 ``operations`` does not import ``cli``.
 An import of a package that no longer exists is not checked here: it fails pyright.
 """
@@ -32,12 +36,14 @@ FORBIDDEN: dict[str, tuple[str, ...]] = {
     "answering": ("amoeba.operations", "amoeba.cli"),
     "store": (
         "amoeba.answering",
+        "amoeba.committed_files",
         "amoeba.config",
         "amoeba.operations",
         "amoeba.cli",
     ),
     "upstream": (
         "amoeba.answering",
+        "amoeba.committed_files",
         "amoeba.config",
         "amoeba.store",
         "amoeba.operations",
@@ -66,6 +72,11 @@ FORBIDDEN: dict[str, tuple[str, ...]] = {
 #: package -> the only ``amoeba`` modules outside itself it may import.
 ONLY_ALLOWED: dict[str, tuple[str, ...]] = {
     "config": ("amoeba.store.vocabulary", "amoeba.upstream.squadron.launch"),
+    "committed_files": (
+        "amoeba.store.answer_values",
+        "amoeba.config.setting_types",
+        "amoeba.upstream",
+    ),
     # The client and the hub's shared package depends on nothing of ours (slice 260).
     "wire": (),
 }
@@ -76,6 +87,27 @@ ONLY_THESE_OF: dict[str, dict[str, tuple[str, ...]]] = {
         "amoeba.config": ("amoeba.config.setting_types",),
     },
 }
+
+
+#: The modules that answer a paused run: the only ones outside ``answering`` that may
+#: import from it (slice 320, D1). The two for standing answers check the pipeline's
+#: own size limit, which ends with the pipeline.
+PAUSE_PATH = frozenset(
+    f"operations/{name}.py"
+    for name in (
+        "answering_run",
+        "answering_settle",
+        "member_answering",
+        "pause_claim",
+        "pause_context",
+        "pause_existing",
+        "program_sources",
+        "resume",
+        "standing_fit",
+        "standing_sources",
+        "steps/settle",
+    )
+)
 
 
 def _imported_names(source: str) -> set[str]:
@@ -165,6 +197,17 @@ def test_package_takes_only_these_modules_of_another(
     for path in _modules(package):
         found = stray_imports(path.read_text(encoding="utf-8"), source_package, allowed)
         assert not found, f"{path.relative_to(SRC)} imports {found}"
+
+
+def test_only_the_pause_path_imports_answering() -> None:
+    importers = {
+        path.relative_to(SRC).as_posix()
+        for path in sorted(SRC.rglob("*.py"))
+        if path.relative_to(SRC).parts[0] != "answering"
+        and forbidden_imports(path.read_text(encoding="utf-8"), ("amoeba.answering",))
+    }
+
+    assert importers == PAUSE_PATH
 
 
 def _module_file(name: str) -> Path | None:
@@ -292,14 +335,40 @@ def test_the_answering_rules_catch_a_stray_store_or_config_import() -> None:
     )
 
 
-@pytest.mark.parametrize("package", ["store", "config"])
-def test_store_and_config_may_not_import_answering(package: str) -> None:
-    source = "from amoeba.answering.gate import evaluate_gate\n"
-
+@pytest.mark.parametrize("package", ["store", "config", "upstream"])
+@pytest.mark.parametrize(
+    "source",
+    [
+        "from amoeba.answering.gate import evaluate_gate\n",
+        "from amoeba.committed_files.source_files import SourceFile\n",
+    ],
+)
+def test_a_lower_package_may_not_import_answering_or_the_reader(
+    package: str, source: str
+) -> None:
     assert (
         disallowed_imports(source, package, ONLY_ALLOWED[package])
         if package in ONLY_ALLOWED
         else forbidden_imports(source, FORBIDDEN[package])
+    )
+
+
+def test_the_reader_rule_catches_a_stray_import() -> None:
+    allowed = ONLY_ALLOWED["committed_files"]
+
+    for stray in (
+        "from amoeba.answering.passages import PassageSet\n",
+        "from amoeba.store.store import Store\n",
+        "from amoeba.config.user_config import UserConfig\n",
+        "from amoeba.operations.rules_choice import rules_choice\n",
+    ):
+        assert disallowed_imports(stray, "committed_files", allowed), stray
+    assert not disallowed_imports(
+        "from amoeba.store.answer_values import PassageKind\n"
+        "from amoeba.config.setting_types import RulesChoice\n"
+        "from amoeba.upstream.git_read import git_read\n",
+        "committed_files",
+        allowed,
     )
 
 
@@ -419,7 +488,8 @@ RUNS_EXTERNAL_TOOLS = (
 #: The one ``upstream`` module that runs nothing: it only cuts text to a bound.
 UPSTREAM_ALLOWED_TO_STEPS = ("amoeba.upstream.bounded_text",)
 #: The only ``answering`` module a step may reach: it reads no file. Others of
-#: ``answering`` read a scratch directory, which only the client has.
+#: ``answering`` read a scratch directory, and ``committed_files`` reads a checkout.
+#: Only the client has either.
 ANSWERING_ALLOWED_TO_STEPS = frozenset({"amoeba.answering.gate"})
 
 
@@ -455,11 +525,13 @@ def _step_sources() -> list[Path]:
     return sorted((SRC / "operations" / "steps").glob("*.py"))
 
 
-def _answering_modules_that_read_files() -> tuple[str, ...]:
-    """Every ``answering`` module a step may not import: all but the allowed ones."""
+def _modules_that_read_files() -> tuple[str, ...]:
+    """Every module of ``answering`` and ``committed_files`` a step may not import:
+    all but the allowed ones."""
     names = (
-        f"{ROOT}.answering.{path.stem}"
-        for path in sorted((SRC / "answering").glob("*.py"))
+        f"{ROOT}.{package}.{path.stem}"
+        for package in ("answering", "committed_files")
+        for path in _modules(package)
         if path.stem != "__init__"
     )
     return tuple(name for name in names if name not in ANSWERING_ALLOWED_TO_STEPS)
@@ -482,9 +554,10 @@ def test_steps_import_no_module_that_runs_cf_sq_or_git() -> None:
         assert not found, f"{path.relative_to(SRC)} imports {found}"
 
 
-def test_steps_import_nothing_from_answering_that_reads_a_file() -> None:
-    forbidden = _answering_modules_that_read_files()
-    assert forbidden
+def test_steps_import_no_module_that_reads_a_file_of_the_client() -> None:
+    forbidden = _modules_that_read_files()
+    assert "amoeba.answering.passages" in forbidden
+    assert "amoeba.committed_files.source_files" in forbidden
     for path in _step_sources():
         found = forbidden_imports(path.read_text(encoding="utf-8"), forbidden)
         assert not found, f"{path.relative_to(SRC)} imports {found}"

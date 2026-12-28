@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from amoeba.answering.import_follow import IMPORT_DEPTH
-from amoeba.answering.passages import SourcesProblemKind
-from amoeba.answering.source_reads import CommittedSources
-from answering.rules_reads_support import (
+from amoeba.committed_files.import_follow import IMPORT_DEPTH
+from amoeba.committed_files.source_files import SourcesProblemKind
+from amoeba.committed_files.source_reads import CommittedSources
+from committed_files.rules_reads_support import (
     build_repo,
     default_choice,
     named_choice,
@@ -15,7 +15,7 @@ from answering.rules_reads_support import (
     read,
     read_paths,
 )
-from answering.sources_repo import CountingRun
+from committed_files.sources_repo import CountingRun
 
 
 def _chain(length: int) -> dict[str, str]:

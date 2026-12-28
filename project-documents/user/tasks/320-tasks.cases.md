@@ -93,18 +93,19 @@ Code facts, checked on 20261227. Source paths are under `src/amoeba/`.
 
 **Commit**: `refactor: move the stored answer and setting types out of answering`
 
-- [ ] **2.6 The package `committed_files/`**: move `source_reads`, `import_follow`, `rule_dedup`, `rule_entries` and `rule_imports` whole, with `git mv`; add `__init__.py` with one line saying what the package is
-- [ ] **2.7 `committed_files/source_files.py`**: the names D1 lists from `passages`, with their private helpers and patterns. `answering/passages.py` imports what it still uses
-- [ ] **2.8 `operations/rules_choice.py`**: `rules_choice`, used by `member_answering.py` and `steps/rules.py`
-- [ ] **2.9 The tests move with it**: to `tests/committed_files/` (with `__init__.py`), `rules_reads_support.py` and the tests of the five modules, and out of `test_passages.py` those of the functions that moved. `test_passages.py` keeps the rest. A test that uses both packages stays where it is with its imports changed
-- [ ] **2.10 The boundary test, finished**
-  - [ ] `committed_files` may import `store.answer_values`, `config.setting_types` and `upstream` only; `answering` may import `committed_files`, and `upstream` and `store` may not import it
-  - [ ] D1's pause-path list is one constant, and a test finds that exactly those modules outside the package import from `answering`: one more, or one that no longer does, fails
-  - [ ] The steps' guard also forbids every module of `committed_files`
-- [ ] **2.11 Check it**
-  - [ ] `tests/operations/test_rules_gather.py`, `test_list_rules.py`, the tests of `handle-pause`, `answer` and `standing`, and `tests/test_wheel_contents.py` pass with only imports changed
-  - [ ] Docstrings and docs that name a moved module name its new place
-  - [ ] Success: checks pass; `git diff main --stat -M` shows the moved files as renames
+- [x] **2.6 The package `committed_files/`**: move `source_reads`, `import_follow`, `rule_dedup`, `rule_entries` and `rule_imports` whole, with `git mv`; add `__init__.py` with one line saying what the package is
+- [x] **2.7 `committed_files/source_files.py`**: the names D1 lists from `passages`, with their private helpers and patterns. `answering/passages.py` imports what it still uses
+- [x] **2.8 `operations/rules_choice.py`**: `rules_choice`, used by `member_answering.py` and `steps/rules.py`
+- [x] **2.9 The tests move with it**: to `tests/committed_files/` (with `__init__.py`), `rules_reads_support.py` and the tests of the five modules, and out of `test_passages.py` those of the functions that moved. `test_passages.py` keeps the rest. A test that uses both packages stays where it is with its imports changed
+  - `sources_repo.py` and the frozen repos `fixtures/sources` and `fixtures/rules_repo` moved too: they stand for committed files, and tests of both packages and of `operations` use them. `expected_passages.md` stays, as rendering does. `test_rule_dedup.py` and `test_program_passages.py` use both packages and stay
+- [x] **2.10 The boundary test, finished**
+  - [x] `committed_files` may import `store.answer_values`, `config.setting_types` and `upstream` only; `answering` may import `committed_files`, and `upstream` and `store` may not import it
+  - [x] D1's pause-path list is one constant, and a test finds that exactly those modules outside the package import from `answering`: one more, or one that no longer does, fails
+  - [x] The steps' guard also forbids every module of `committed_files`
+- [x] **2.11 Check it**
+  - [x] `tests/operations/test_rules_gather.py`, `test_list_rules.py`, the tests of `handle-pause`, `answer` and `standing`, and `tests/test_wheel_contents.py` pass with only imports changed
+  - [x] Docstrings and docs that name a moved module name its new place
+  - [x] Success: checks pass; `git diff main --stat -M` shows the moved files as renames
 
 **Commit**: `refactor: move the committed-file reader to a package of its own`
 

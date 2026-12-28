@@ -6,12 +6,12 @@ from pathlib import Path
 
 from user_configs import user_config
 
-from amoeba.answering.passages import SourcesProblemKind
-from amoeba.answering.source_reads import SourceSelection
+from amoeba.committed_files.source_files import SourcesProblemKind
+from amoeba.committed_files.source_reads import SourceSelection
 from amoeba.operations.member_answering import answering_for
 from amoeba.store.models import MemberSettings
 from amoeba.store.vocabulary import RulesFrom
-from answering.rules_reads_support import (
+from committed_files.rules_reads_support import (
     DEFAULT_ENTRIES,
     build_repo,
     default_choice,

@@ -25,12 +25,8 @@ from amoeba.answering.artifacts import (
     ProposedAnswer,
     Verdict,
 )
-from amoeba.answering.passages import (
-    CitationKind,
-    SourcesProblem,
-    SourcesProblemKind,
-    check_citations,
-)
+from amoeba.answering.passages import CitationKind, check_citations
+from amoeba.committed_files.source_files import SourcesProblem, SourcesProblemKind
 from amoeba.store.answer_values import AnsweringEvidence, DeclineReason
 from amoeba.upstream.bounded_text import cut_to_bound
 from amoeba.upstream.squadron.checkpoint_kind import (

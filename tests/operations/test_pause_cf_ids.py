@@ -14,7 +14,7 @@ from typing import Any
 
 from store.seed import insert_checkout
 
-from amoeba.answering.passages import SourcesProblem, SourcesProblemKind
+from amoeba.committed_files.source_files import SourcesProblem, SourcesProblemKind
 from amoeba.operations.pause_context import PauseContext
 from amoeba.store.answer_values import PassageKind
 from operations.gather_rig import NOW, SLICE_PARAM, GatherRig, gather_rig

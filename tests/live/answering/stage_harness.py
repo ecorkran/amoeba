@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from answering.sources_repo import build_sources_repo
+from committed_files.sources_repo import build_sources_repo
 from git_repo import commit_file, git
 from live_settings import LiveSettings
 from store_open import open_local_store

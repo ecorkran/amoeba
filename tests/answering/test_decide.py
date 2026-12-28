@@ -27,11 +27,8 @@ from amoeba.answering.decide import (
     decide_answer,
     sources_reason,
 )
-from amoeba.answering.passages import (
-    CitationKind,
-    SourcesProblem,
-    SourcesProblemKind,
-)
+from amoeba.answering.passages import CitationKind
+from amoeba.committed_files.source_files import SourcesProblem, SourcesProblemKind
 from amoeba.store.answer_values import AnsweringEvidence, DeclineReason
 from amoeba.upstream.bounded_text import cut_to_bound
 from amoeba.upstream.squadron.faults import LaunchFailure, ResumeFailure

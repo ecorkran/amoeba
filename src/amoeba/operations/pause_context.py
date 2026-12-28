@@ -17,14 +17,16 @@ from amoeba.answering.passages import (
     Passage,
     PassageSet,
     PmAnswer,
-    SourcesProblem,
-    SourcesProblemKind,
     assemble,
     render_passages,
-    unreadable,
 )
 from amoeba.answering.settings import AnswererSettings
-from amoeba.answering.source_reads import (
+from amoeba.committed_files.source_files import (
+    SourcesProblem,
+    SourcesProblemKind,
+    unreadable,
+)
+from amoeba.committed_files.source_reads import (
     CommittedSources,
     SliceRef,
     read_committed_sources,

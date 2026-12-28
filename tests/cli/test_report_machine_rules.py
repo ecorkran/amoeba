@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from answering.rules_reads_support import build_repo
+from committed_files.rules_reads_support import build_repo
 from hub_clients import BIN_DIRECTORY
 from hub_fixture import COMMAND_TIMEOUT_SECONDS
 from live_environment import process_environment

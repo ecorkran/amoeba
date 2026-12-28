@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from amoeba.answering.rule_imports import rule_imports
+from amoeba.committed_files.rule_imports import rule_imports
 
 RULES_REPO = Path(__file__).parent / "fixtures" / "rules_repo"
 

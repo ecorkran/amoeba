@@ -10,8 +10,6 @@ from typing import cast
 import pytest
 from store_open import open_local_store
 
-from amoeba.answering.import_follow import IMPORT_DEPTH
-from amoeba.answering.passages import SourcesProblemKind
 from amoeba.cli import main as cli
 from amoeba.cli.adopt_command import ADOPT_COMMAND
 from amoeba.cli.hub_commands import (
@@ -27,6 +25,8 @@ from amoeba.cli.join_command import BACK_ON_OWN_STORE_LINE
 from amoeba.cli.parser import build_parser
 from amoeba.cli.render.sessions import NO_REPORT, SILENT_WORD, STATE_WORDS
 from amoeba.client.client_file import ClientFile
+from amoeba.committed_files.import_follow import IMPORT_DEPTH
+from amoeba.committed_files.source_files import SourcesProblemKind
 from amoeba.config.user_config import NotAuthorizedItem, UserConfig
 from amoeba.hub.hub_config import HubConfig
 from amoeba.mcp.session_tools import REPORT_STATE, AgentState

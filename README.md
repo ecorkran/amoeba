@@ -10,7 +10,8 @@ If you are an agent session, use the `amoeba-mcp` server (`docs/mcp-server.md`) 
 
 The `amoeba` command, backed by one SQLite store. Its commands (`docs/cli-contract.md`) are `add`, `rm`, `list`, `handle-pause`, `answer`, `dismiss`, `retract`, `needs-you`, `status`, `decisions`, `mark-read`, `activity`, `report-release` and `changes`. Each prints text for a person and, with `-j`, the JSON result an agent reads. `amoeba add` registers a repo with no other flag; `amoeba needs-you` shows what waits on you everywhere, `amoeba status` one scope with its runs, `amoeba activity` what happened everywhere, and `amoeba list` the members in scope and what is registered. A member reads rules files with no setup (`docs/rules.md`). There is no resident process: each command is a short run, and Squadron never needs Amoeba.
 
-- `amoeba.answering`: the answering pipeline (`answering.yaml`), the passage cutting and citation check, the six-check decision on whether an answer stands, and the answer screen.
+- `amoeba.answering`: the answering pipeline (`answering.yaml`), the passages it reads and their citation check, the six-check decision on whether an answer stands, and the answer screen.
+- `amoeba.committed_files`: the rules, plan and program files of a checkout, read at a commit and cut into passages.
 - `amoeba.upstream`: bounded readers of what other tools say (`cf`, `git`, `sq`), and the argv for starting and resuming an `sq` run.
 - `amoeba.store`, `amoeba.operations`, `amoeba.cli`: the store and its migrations, the operations, and the command line.
 - `amoeba.mcp`: `amoeba-mcp`, the same operations as MCP tools for an agent session (`docs/mcp-server.md`: install, register, timeouts).

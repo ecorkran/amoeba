@@ -17,14 +17,14 @@ from datetime import datetime
 from pathlib import Path
 from typing import Final, Protocol
 
-from amoeba.answering.passages import (
-    ProgramSources,
+from amoeba.answering.passages import ProgramSources
+from amoeba.committed_files.source_files import (
     SourceFile,
     SourcesProblem,
     SourcesProblemKind,
     unreadable,
 )
-from amoeba.answering.source_reads import (
+from amoeba.committed_files.source_reads import (
     GitReads,
     Listings,
     SelectedFile,

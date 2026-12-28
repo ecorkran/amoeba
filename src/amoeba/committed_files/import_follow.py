@@ -20,14 +20,14 @@ from __future__ import annotations
 import posixpath
 from typing import Final, Protocol
 
-from amoeba.answering.passages import (
+from amoeba.committed_files.rule_entries import DirectoryListings, parent_and_name
+from amoeba.committed_files.rule_imports import rule_imports
+from amoeba.committed_files.source_files import (
     SourceFile,
     SourcesProblem,
     SourcesProblemKind,
     unreadable,
 )
-from amoeba.answering.rule_entries import DirectoryListings, parent_and_name
-from amoeba.answering.rule_imports import rule_imports
 
 #: Most imports deep a chain may go; the entry file itself is depth 0.
 IMPORT_DEPTH: Final = 3

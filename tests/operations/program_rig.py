@@ -17,7 +17,8 @@ from typing import Any, cast
 from cf_plan_run import PlanCfRun, plan_cf_run
 from git_repo import commit_file, git
 
-from amoeba.answering.passages import ProgramSources, SourceFile, SourcesProblem
+from amoeba.answering.passages import ProgramSources
+from amoeba.committed_files.source_files import SourceFile, SourcesProblem
 from amoeba.operations.program_sources import (
     AskerReads,
     ProgramRead,

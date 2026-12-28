@@ -9,8 +9,8 @@ from typing import Any, cast
 
 from git_repo import commit_file, git
 
-from amoeba.answering.passages import SourcesProblem, SourcesProblemKind
-from amoeba.answering.source_reads import (
+from amoeba.committed_files.source_files import SourcesProblem, SourcesProblemKind
+from amoeba.committed_files.source_reads import (
     CommittedSources,
     SourceSelection,
     locate_sources,

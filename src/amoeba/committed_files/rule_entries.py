@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Protocol
 
-from amoeba.answering.passages import (
+from amoeba.committed_files.source_files import (
     SourcesProblem,
     SourcesProblemKind,
     match_rules_entry,

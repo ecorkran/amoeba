@@ -6,7 +6,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from amoeba.answering.passages import Passage, SourcesProblem, SourcesProblemKind
+from amoeba.answering.passages import Passage
+from amoeba.committed_files.source_files import SourcesProblem, SourcesProblemKind
 from amoeba.operations.pause_context import PauseContext
 from amoeba.store.answer_values import PassageKind
 from operations.gather_rig import GatherRig, gather_rig

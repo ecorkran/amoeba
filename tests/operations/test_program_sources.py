@@ -15,8 +15,8 @@ from pathlib import Path
 import pytest
 from git_repo import commit_file, git
 
-from amoeba.answering.passages import (
-    ProgramSources,
+from amoeba.answering.passages import ProgramSources
+from amoeba.committed_files.source_files import (
     SourceFile,
     SourcesProblem,
     SourcesProblemKind,

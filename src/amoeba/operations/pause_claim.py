@@ -21,8 +21,8 @@ from pathlib import Path
 from amoeba.answering.decide import sources_reason
 from amoeba.answering.inputs import QuestionInput
 from amoeba.answering.launch import discard_scratch
-from amoeba.answering.passages import SourcesProblem
 from amoeba.answering.request_passage import request_passage
+from amoeba.committed_files.source_files import SourcesProblem
 from amoeba.operations.answering_run import (
     Claim,
     ScratchFailure,
