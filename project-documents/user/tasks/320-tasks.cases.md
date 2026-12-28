@@ -348,10 +348,11 @@ Code facts, checked on 20261227. Source paths are under `src/amoeba/`.
 
 **Commit**: `test: cover cases across machines, in the browser and under load`
 
-- [ ] **11.4 A real turn** (`tests/live/stand_in/test_case_live.py`, test name with `case`), on the harness of `tests/live/said/`
-  - [ ] A fixture checkout with every hook of `amoeba init`, one prompt that names a piece of work and makes the agent end on a question the prompt already settles. The session is sent back, and its case is settled with the model, a cost and a time
-  - [ ] It removes its session files, home and checkout, pass or fail
-  - [ ] Success: it passes with the live tier's variables set
+- [x] **11.4 A real turn** (`tests/live/stand_in/test_case_live.py`, test name with `case`), on the harness of `tests/live/said/`
+  - [x] A fixture checkout with every hook of `amoeba init`, one prompt that names a piece of work and makes the agent end on a question the prompt already settles. The session is sent back, and its case is settled with the model, a cost and a time
+  - [x] It removes its session files, home and checkout, pass or fail
+  - [x] Success: it passes with the live tier's variables set
+  - Passed twice (27 s and 20 s) with `AMOEBA_LIVE_CHANNEL_MODEL=sonnet`, and `~/.claude/projects` held as many test folders after as before. The file reads the live tier's variables when it is collected, as `tests/live/said` does, so `uv run pytest tests/live/stand_in` now needs them set. That the session went on is checked by the file being in the last commit.
 
 **Commit**: `test: add a live turn that ends in a case`
 
