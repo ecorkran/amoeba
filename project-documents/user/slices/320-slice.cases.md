@@ -145,7 +145,7 @@ Step 4 replaces up to three calls (`list standing`, `list`, `said`) with one, so
 | `member_unknown` | `cf` failed, so which standing answers apply is not known | yes |
 | `decisions_stopped` | The hub's setting is off | yes |
 
-Which reasons count as not judged is one constant beside the enum.
+Which reasons count as not judged is one constant beside the enum. With the setting off, the reason is `decisions_stopped` whatever `unjudged` says.
 
 ## Technical Decisions
 
@@ -217,7 +217,7 @@ What he chooses in a question dialog counts as well as what he types. He is at t
 
 **His earlier message must not close a later question.** `record-said` stores a message up to ten seconds after he sent it, and a quick turn can end sooner. So the opening request lists the entries of his that the transcript already held: those shown to the judge, and every one from the last 60 seconds, dialog answers included. An entry on that list does not close the case.
 
-**He may write while the judge works.** When a judgement ends as `for_pm`, the step looks for a record of that conversation written since the opening and not on the list. If there is one, the case is closed at once with it.
+**He may write while the judge works.** When a judgement ends as `for_pm`, the step looks for a record of that conversation written since the opening and not on the list. If there is one, the case is closed at once with the first of them.
 
 `/clear` starts another conversation, so its cases close by age.
 
@@ -241,10 +241,10 @@ Status: decided
 
 | Event | Time | `text` | `about` | `state`, `detail` |
 |---|---|---|---|---|
-| `case_opened` | `opened_at` | Amoeba's decision, or why it left it | The agent's line | The state now, and its reason |
+| `case_opened` | `opened_at` | The judge's text: Amoeba's decision, or why it left it. With none, `detail`: what failed, or null | The agent's line | The state now, and its reason |
 | `case_closed` | `state_changed_at`, once `closed` is stored; for an aged case that is its `closes_at` | The PM's words, or null when it aged | The agent's line | `closed`, and how |
 
-A case that goes to the PM has no line of its own: its first line shows that state at every read, with nothing written. `unread` applies to `case_opened` only.
+A case that goes to the PM has no line of its own: its first line shows that state at every read, with nothing written. `unread` applies to `case_opened` only, and still takes no machine. A machine that only a case names is a known one.
 
 `activity case:12` gives the case in full, since every kind in the list opens by its id (384, D5), and a case left to the PM is in no other list. A line's session is found from the conversation, as for recorded words, with the same expression.
 
@@ -297,7 +297,7 @@ Three new steps, two new events and new result keys: an older client refuses the
 | `directory` | The hook's working directory |
 | `asked` | The line that hands something over, one line of at most 200 characters, as the session's report has it |
 | `message`, `message_cut` | The closing message, its first 12,000 characters, which is what the judge is shown |
-| `requests` | What the judge is shown of his last messages, oldest first, at most 3: `entry_uuid`, `text` (at most 4,000 characters), `cut` |
+| `requests` | What the judge is shown of his last messages, oldest first, at most 3: `entry_uuid` (null when the entry has none), `text` (at most 4,000 characters), `cut` |
 | `seen_entries` | D5's list of entry ids |
 | `unjudged` | `turn_limit`, `other_hook`, `member_unknown`, or null |
 
@@ -315,7 +315,7 @@ A directory in no member's checkout gets the standing answers that reach everyth
 | `standing`, `said` | The number the judge named and was shown, or null |
 | `cost_usd`, `seconds` | From the model's reply; null when it gave none |
 
-It replies with `outcome`: `settled`, `for_pm` or `late`. The hub copies the words of the standing answer and of the record from its own rows, never from the request. The model's name is on the case from the opening.
+It replies with `outcome`: `settled`, `for_pm` or `late`. The hub copies the words of the standing answer and of the record from its own rows, never from the request. A number it holds nothing for by then adds no basis, and the decision stands. The model's name is on the case from the opening.
 
 **`case_decline`** (writes, needs the config, keeps no result): `case`, `conversation` and `message`. It replies `declined`, or `not_settled` when no settled case of that conversation and machine has the number.
 
@@ -465,7 +465,9 @@ A later slice that adds a state or an entry point widens a `CHECK`, which in SQL
 Draft; refined in Phase 6. It uses a throwaway home on one computer and never the live hub. Steps 1 to 8 call no model: `tests/stand_in_turn.py`, which this slice adds, stands in for a Claude Code session. It keeps one transcript for each session name, prints what the hook printed and its exit code, and has two forms:
 
 - `end SESSION MESSAGE [--reply settled|for_pm|fail|hang] [--standing N] [--worked] [--kill-after SECONDS]` runs `amoeba stand-in` as Claude Code would, with a `claude` on `PATH` that gives that reply in the real envelope. When the hook blocks, it adds the feedback entry Claude Code would write (`stand_in_feedback` in `tests/transcript_entries.py`), and the next `end` says a hook sent the turn back. `--standing N` makes the reply name that standing answer. `--worked` first adds a tool use to the transcript. `--kill-after SECONDS` kills the hook's process group with `SIGKILL`.
-- `say SESSION TEXT` adds a message of the user's and runs `amoeba record-said` for it.
+- `say SESSION TEXT` adds a message of the user's and runs `amoeba record-said`'s child for it to its end, about ten seconds.
+
+It keeps the transcripts and the fixture `claude` in `.stand-in-turn/` of the working directory, which step 11 removes with it.
 
 1. **Nothing outside the pause path uses the package.**
 
