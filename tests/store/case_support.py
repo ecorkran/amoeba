@@ -1,12 +1,28 @@
-"""Rows of ``cases`` by plain SQL, for the tests that need one as it is stored."""
+"""Cases for the tests: rows by plain SQL, as they are stored, and cases opened through
+the store."""
 
 from __future__ import annotations
 
 import sqlite3
+from datetime import UTC, datetime, timedelta
 from typing import Final
 
-from amoeba.store.case_values import CaseClosedReason, CaseReason, CaseState
-from amoeba.store.store import Transaction
+from amoeba.store.case_ends import CaseName
+from amoeba.store.case_values import (
+    CaseClosedReason,
+    CaseEntryPoint,
+    CaseReason,
+    CaseState,
+)
+from amoeba.store.cases import (
+    Case,
+    CaseRequest,
+    NewCase,
+    get_case,
+    open_for_pm,
+    open_judging,
+)
+from amoeba.store.store import Store, Transaction
 
 OPENED: Final = "2026-11-20T12:00:00Z"
 JUDGE_BY: Final = "2026-11-20T12:01:56Z"
@@ -70,3 +86,82 @@ def insert_case_row(
     )
     assert cursor.lastrowid is not None
     return cursor.lastrowid
+
+
+#: The clock of the tests that open cases through ``store.cases``.
+OPENED_AT: Final = datetime(2026, 11, 20, 12, 0, tzinfo=UTC)
+JUDGE_UNTIL: Final = OPENED_AT + timedelta(seconds=116)
+CLOSE_AT: Final = JUDGE_UNTIL + timedelta(days=7)
+KEEP_UNTIL: Final = OPENED_AT + timedelta(days=180)
+SEEN_ENTRY: Final = "entry-seen"
+
+
+def new_case(
+    conversation_id: str = CONVERSATION,
+    *,
+    member_id: str | None = "consumer",
+    seen_entries: tuple[str, ...] = (SEEN_ENTRY,),
+) -> NewCase:
+    return NewCase(
+        entry_point=CaseEntryPoint.TURN_END,
+        member_id=member_id,
+        directory="/work/consumer",
+        conversation_id=conversation_id,
+        asked="Which one should I take?",
+        message="There are two. Which one should I take?",
+        message_cut=True,
+        requests=(
+            CaseRequest(entry_uuid=None, text="Look at both.", cut=False),
+            CaseRequest(entry_uuid=SEEN_ENTRY, text="Then go on.", cut=True),
+        ),
+        seen_entries=seen_entries,
+    )
+
+
+def judging_case(
+    transaction: Transaction, conversation_id: str = CONVERSATION
+) -> CaseName:
+    """A new case a model is judging."""
+    number = open_judging(
+        transaction,
+        new_case(conversation_id),
+        "sonnet",
+        now=OPENED_AT,
+        judge_by=JUDGE_UNTIL,
+        closes_at=CLOSE_AT,
+        expires_at=KEEP_UNTIL,
+    )
+    return CaseName(number, conversation_id)
+
+
+def for_pm_case(
+    transaction: Transaction,
+    conversation_id: str = CONVERSATION,
+    *,
+    reason: CaseReason = CaseReason.TURN_LIMIT,
+    seen_entries: tuple[str, ...] = (SEEN_ENTRY,),
+) -> CaseName:
+    """A new case that is the user's from the start."""
+    number = open_for_pm(
+        transaction,
+        new_case(conversation_id, seen_entries=seen_entries),
+        reason,
+        now=OPENED_AT,
+        closes_at=CLOSE_AT,
+        expires_at=KEEP_UNTIL,
+    )
+    return CaseName(number, conversation_id)
+
+
+def case_at(store: Store, name: CaseName, now: datetime) -> Case:
+    """The case as a read at ``now`` gives it."""
+    with store.read() as transaction:
+        found = get_case(transaction, name.case_id, now)
+    assert found is not None
+    return found
+
+
+def stored_cases(store: Store) -> list[tuple[object, ...]]:
+    """Every column of every case, as stored."""
+    with store.read() as transaction:
+        return transaction.execute("SELECT * FROM cases ORDER BY case_id").fetchall()

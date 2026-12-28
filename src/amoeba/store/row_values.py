@@ -34,6 +34,13 @@ def optional_integer(value: object, column: str) -> int | None:
     return None if value is None else integer(value, column)
 
 
+def optional_real(value: object, column: str) -> float | None:
+    """A ``REAL`` column, which SQLite gives back as a float."""
+    if value is None or isinstance(value, float):
+        return value
+    raise StoreRowError(f"{column} is not a number: {value!r}")
+
+
 def vocabulary[EnumT: StrEnum](value: object, enum: type[EnumT], column: str) -> EnumT:
     """The member of ``enum`` the column holds."""
     try:

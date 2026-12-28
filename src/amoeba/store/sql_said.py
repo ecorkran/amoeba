@@ -45,6 +45,13 @@ SELECT_SAID_OF_SESSION: Final = (
     f"SELECT {_COLUMNS} FROM said_records WHERE session_id = ? AND {_LIVE} "
     f"{_NEWEST_FIRST}"
 )
+#: The first words of a session written since a time, but for the entries listed (320,
+#: D5). Parameters: session, since, time, the entries as a JSON list.
+SELECT_FIRST_SAID_SINCE: Final = (
+    f"SELECT {_COLUMNS} FROM said_records WHERE session_id = ? AND written_at >= ? "
+    f"AND {_LIVE} AND entry_uuid NOT IN (SELECT value FROM json_each(?)) "
+    "ORDER BY id LIMIT 1"
+)
 #: The records of every conversation a kept report of one session names (382, D1).
 #: Parameters: Amoeba's session, time, limit.
 SELECT_SAID_OF_REPORTED_CONVERSATIONS: Final = (

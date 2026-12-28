@@ -1,0 +1,105 @@
+"""SQL for the cases of the stand-in (slice 320, D4, D5, D6).
+
+SQLite uses a partial index only for a query that states the index's condition in the
+same words, so each condition of ``027_cases.sql`` is written here once.
+"""
+
+from __future__ import annotations
+
+from typing import Final
+
+from amoeba.store.case_values import CaseClosedReason, CaseReason, CaseState
+
+#: The conditions of the partial indexes.
+IS_JUDGING: Final = f"state = '{CaseState.JUDGING.value}'"
+IS_FOR_PM: Final = f"state = '{CaseState.FOR_PM.value}'"
+IS_CLOSED: Final = f"state = '{CaseState.CLOSED.value}'"
+IS_DECIDED: Final = "decision_no IS NOT NULL"
+
+#: Select order: ``store.cases.case_from_row`` reads these positionally.
+CASE_COLUMNS: Final = (
+    "case_id, entry_point, member_id, machine, directory, conversation_id, asked, "
+    "message, message_cut, requests, seen_entries, state, reason, detail, "
+    "state_changed_at, opened_at, judge_by, judged_at, closes_at, expires_at, "
+    "decision, based_on, decision_no, model, cost_usd, seconds, closed_reason, "
+    "closed_said, closed_words"
+)
+
+#: Parameters, in order: the columns named.
+INSERT_CASE: Final = """
+INSERT INTO cases (
+    entry_point, member_id, machine, directory, conversation_id, asked, message,
+    message_cut, requests, seen_entries, state, reason, model, state_changed_at,
+    opened_at, judge_by, closes_at, expires_at, based_on, owner_id
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?)
+"""
+#: Parameter: number.
+SELECT_CASE: Final = f"SELECT {CASE_COLUMNS} FROM cases WHERE case_id = ?"
+
+#: The one case a call may change: its number, conversation and machine all match.
+_THIS_CASE: Final = "case_id = ? AND conversation_id = ? AND machine = ?"
+#: An open judgement whose time has not passed. Parameter: the time.
+_STILL_JUDGING: Final = f"{_THIS_CASE} AND {IS_JUDGING} AND judge_by > ?"
+
+#: One above the highest number there is, or above the marker when the highest cases
+#: were deleted: a new decision is never one the user has read already.
+_NEXT_DECISION_NO: Final = (
+    "1 + MAX("
+    f"(SELECT COALESCE(MAX(decision_no), 0) FROM cases WHERE {IS_DECIDED}), "
+    "(SELECT last_seen_decision FROM pm_marker WHERE id = 1))"
+)
+#: Parameters: time, time, decision, basis, cost, seconds; case, conversation,
+#: machine, time.
+SETTLE_CASE: Final = f"""
+UPDATE cases SET state = '{CaseState.SETTLED.value}', state_changed_at = ?,
+    judged_at = ?, decision = ?, based_on = ?, cost_usd = ?, seconds = ?,
+    decision_no = {_NEXT_DECISION_NO}
+WHERE {_STILL_JUDGING}
+"""
+#: Parameters: reason, time, time, closes at, decision, detail, basis, cost, seconds;
+#: case, conversation, machine, time.
+LEAVE_CASE: Final = f"""
+UPDATE cases SET state = '{CaseState.FOR_PM.value}', reason = ?, state_changed_at = ?,
+    judged_at = ?, closes_at = ?, decision = ?, detail = ?, based_on = ?,
+    cost_usd = ?, seconds = ?
+WHERE {_STILL_JUDGING}
+"""
+#: Parameters: detail, time, closes at; case, conversation, machine.
+DECLINE_CASE: Final = f"""
+UPDATE cases SET state = '{CaseState.FOR_PM.value}',
+    reason = '{CaseReason.DECLINED.value}', detail = ?, state_changed_at = ?,
+    closes_at = ?
+WHERE {_THIS_CASE} AND state = '{CaseState.SETTLED.value}'
+"""
+
+#: Parameters: said number, words, time; conversation, entry.
+CLOSE_CASES: Final = f"""
+UPDATE cases SET state = '{CaseState.CLOSED.value}',
+    closed_reason = '{CaseClosedReason.HE_WROTE.value}', closed_said = ?,
+    closed_words = ?, state_changed_at = ?
+WHERE conversation_id = ? AND {IS_FOR_PM}
+    AND NOT EXISTS (SELECT 1 FROM json_each(cases.seen_entries) WHERE value = ?)
+"""
+
+#: The sweep. Each case takes the time it fell due. Parameter of each: the time.
+LAPSE_JUDGEMENTS: Final = f"""
+UPDATE cases SET state = '{CaseState.FOR_PM.value}',
+    reason = '{CaseReason.NO_REPLY.value}', state_changed_at = judge_by
+WHERE {IS_JUDGING} AND judge_by <= ?
+"""
+AGE_CASES: Final = f"""
+UPDATE cases SET state = '{CaseState.CLOSED.value}',
+    closed_reason = '{CaseClosedReason.AGED.value}', state_changed_at = closes_at
+WHERE {IS_FOR_PM} AND closes_at <= ?
+"""
+_EXPIRED: Final = (
+    f"state IN ('{CaseState.SETTLED.value}', '{CaseState.CLOSED.value}') "
+    "AND expires_at <= ?"
+)
+DELETE_EXPIRED_CASES: Final = f"DELETE FROM cases WHERE {_EXPIRED}"
+#: Parameters: the time, three times.
+SELECT_CASES_DUE: Final = (
+    f"SELECT EXISTS (SELECT 1 FROM cases WHERE {IS_JUDGING} AND judge_by <= ?) "
+    f"OR EXISTS (SELECT 1 FROM cases WHERE {IS_FOR_PM} AND closes_at <= ?) "
+    f"OR EXISTS (SELECT 1 FROM cases WHERE {_EXPIRED})"
+)

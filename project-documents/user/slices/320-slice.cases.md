@@ -94,7 +94,7 @@ Excluded, each in the slice that has it:
 | Moved reader | `src/amoeba/committed_files/` | D1 |
 | Schema | `store/schema/027_cases.sql`, `store/migrations.py` | The table, its indexes, a column on `pm_marker`; `EXPECTED_SCHEMA_VERSION` 27 |
 | Vocabulary | `store/case_values.py`; `store/vocabulary.py` for the activity kind and events | `CaseEntryPoint`, `CaseState`, `CaseReason`, `CaseClosedReason`, `BasisKind` |
-| Store | `store/cases.py`, `store/sql_cases.py` | Insert, settle, decline, close, sweep, read. Every read applies D4 |
+| Store | `store/cases.py`, `store/case_ends.py`, `store/sql_cases.py` | Insert and read, where every read applies D4; settle, decline, close and sweep |
 | Steps | `operations/steps/cases.py`, `operations/steps/models_cases.py`, and the lists in `steps/models.py`, `steps/dispatch.py` and `wire/protocol.py` | The three steps |
 | Hook | `cli/stand_in_command.py`, `cli/stand_in_case.py` (new), `cli/stand_in_said.py`, `operations/stand_in.py`, `operations/turn_decisions.py` | The flow below |
 | Closing | `operations/steps/said.py`, `store/message_sweep.py` | D4, D5 |

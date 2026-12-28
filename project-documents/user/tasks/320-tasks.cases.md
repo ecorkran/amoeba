@@ -138,30 +138,31 @@ Code facts, checked on 20261227. Source paths are under `src/amoeba/`.
 
 ## 4. Cases in the store (D4, D5, State Management; effort 4)
 
-- [ ] **4.1 `store/cases.py` and `store/sql_cases.py`: a case and its state**
-  - [ ] A frozen model of a row, and one function that gives the state, reason, close and time of change as they are at a moment (D4). Every read in the module applies it, and it is public for the activity lines
-  - [ ] Insert, for a case being judged and for one that is the PM's from the start. The machine is `acting_machine_name`, the owner `owner_for("cases")`
-  - [ ] `closes_at` and `expires_at` are given by the caller; nothing here reads a config or a clock
-- [ ] **4.2 Tests of it** (`tests/store/test_cases.py`)
-  - [ ] A row of each kind is read back whole. A judgement past `judge_by` reads as the PM's, `no_reply`, and past `closes_at` as closed, `aged`, each at the time it fell due, with nothing written
-  - [ ] At the very moment of `judge_by` and of `closes_at` the state is the later one
-- [ ] **4.3 Settling and declining**
-  - [ ] Settle: only an open judgement of this machine and conversation before its `judge_by`. `decision_no` is one above the highest there is or the marker, whichever is more. For the PM: the reason and a new `closes_at`
-  - [ ] Decline: only a settled case of this machine and conversation. The decision stays, `detail` is the message, the reason is `declined`, and `closes_at` is new
-  - [ ] Each says whether it found its case, and changes nothing when it did not
-- [ ] **4.4 Closing and the sweep**
-  - [ ] Close every case of a conversation that is the PM's and does not hold the entry in `seen_entries`, with the words and the record's number (D5)
-  - [ ] Add a read to `store/said.py` that gives the first record of a conversation written at or after a case's `opened_at` whose entry is not in its `seen_entries`, or none. 6.3 uses it when a judgement ends as the PM's (D5)
-  - [ ] `sweep_cases(transaction, now)`: record lapsed judgements, then aged cases, each at the time it fell due, then delete `settled` and `closed` cases past `expires_at`. One pass brings a long-dead judgement to its end. `cases_due` asks whether there is anything to do, reading only
-  - [ ] `message_sweep.sweep` and `sweep_due` include both
-- [ ] **4.5 Tests of both** (`tests/store/test_cases_ends.py`)
-  - [ ] Settled twice, too late, from another machine, from another conversation: nothing changes (Test Cases). A decline from another machine or conversation: nothing changes (Test Case)
-  - [ ] Two of his cases in one conversation close with one message; an entry on a case's list leaves that case open; a case of another conversation stays (Test Cases)
-  - [ ] Past `expires_at`, a settled and a closed case go with the next sweep and one still his does not (Test Case). `sweep_due` is false on a store with nothing due and true for each of the three
-  - [ ] `decision_no` after the highest case was deleted is above the marker
-  - [ ] A removed member's cases end as any other (Test Case)
-  - [ ] The query plan of the sweep, of closing and of pruning names the design's index for each
-  - [ ] Success: checks pass
+- [x] **4.1 `store/cases.py` and `store/sql_cases.py`: a case and its state**
+  - [x] A frozen model of a row, and one function that gives the state, reason, close and time of change as they are at a moment (D4). Every read in the module applies it, and it is public for the activity lines
+  - [x] Insert, for a case being judged and for one that is the PM's from the start. The machine is `acting_machine_name`, the owner `owner_for("cases")`
+  - [x] `closes_at` and `expires_at` are given by the caller; nothing here reads a config or a clock
+- [x] **4.2 Tests of it** (`tests/store/test_cases.py`)
+  - [x] A row of each kind is read back whole. A judgement past `judge_by` reads as the PM's, `no_reply`, and past `closes_at` as closed, `aged`, each at the time it fell due, with nothing written
+  - [x] At the very moment of `judge_by` and of `closes_at` the state is the later one
+- [x] **4.3 Settling and declining**
+  - [x] Settle: only an open judgement of this machine and conversation before its `judge_by`. `decision_no` is one above the highest there is or the marker, whichever is more. For the PM: the reason and a new `closes_at`
+  - [x] Decline: only a settled case of this machine and conversation. The decision stays, `detail` is the message, the reason is `declined`, and `closes_at` is new
+  - [x] Each says whether it found its case, and changes nothing when it did not
+  - Settling, declining, closing and the sweep are in `store/case_ends.py`, so that neither file passes 300 lines by much. The design's component table names it.
+- [x] **4.4 Closing and the sweep**
+  - [x] Close every case of a conversation that is the PM's and does not hold the entry in `seen_entries`, with the words and the record's number (D5)
+  - [x] Add a read to `store/said.py` that gives the first record of a conversation written at or after a case's `opened_at` whose entry is not in its `seen_entries`, or none. 6.3 uses it when a judgement ends as the PM's (D5)
+  - [x] `sweep_cases(transaction, now)`: record lapsed judgements, then aged cases, each at the time it fell due, then delete `settled` and `closed` cases past `expires_at`. One pass brings a long-dead judgement to its end. `cases_due` asks whether there is anything to do, reading only
+  - [x] `message_sweep.sweep` and `sweep_due` include both
+- [x] **4.5 Tests of both** (`tests/store/test_cases_ends.py`)
+  - [x] Settled twice, too late, from another machine, from another conversation: nothing changes (Test Cases). A decline from another machine or conversation: nothing changes (Test Case)
+  - [x] Two of his cases in one conversation close with one message; an entry on a case's list leaves that case open; a case of another conversation stays (Test Cases)
+  - [x] Past `expires_at`, a settled and a closed case go with the next sweep and one still his does not (Test Case). `sweep_due` is false on a store with nothing due and true for each of the three
+  - [x] `decision_no` after the highest case was deleted is above the marker
+  - [x] A removed member's cases end as any other (Test Case)
+  - [x] The query plan of the sweep, of closing and of pruning names the design's index for each
+  - [x] Success: checks pass
 
 **Commit**: `feat: store cases with their ends`
 
