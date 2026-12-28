@@ -12,7 +12,7 @@ riskLevel: high
 audience: [human, ai]
 description: Architecture for the stand-in, which takes what an agent would hand to the PM and settles it when his record or the facts settle it. One judge with read-only look-ups serves every entry point (the end of a turn, a paused run, a finished run, a direct ask). A second model call, given only what code selects, names what each decision orders, and code delivers a guarded action only on the PM's own words. He can tell it to carry on with a named initiative. Every hand-off is a case he can overrule, and past cases are searched before a new one is decided. It replaces the answering pipeline. It keeps no agent running, which is initiative 400's.
 dateCreated: 20261227
-dateUpdated: 20261227
+dateUpdated: 20261228
 status: in_progress
 ---
 
@@ -230,11 +230,11 @@ When the hub cannot be reached, a pause or a finished run is not lost: the machi
 
 ### Measuring a change
 
-The replay set is built from what is already recorded: his recorded words with the question each answered, and the hook's day logs. Each entry is a hand-off, what was known at that moment, and what he then said.
+The replay set is built from what is already recorded: the hook's day logs and cases, and the session transcripts, which hold his reply. Each entry is a hand-off, what was known at that moment, and what he then said.
 
-- **Labels.** A stronger model than the judge labels each entry once, from his reply: whether it was already settled, what the right decision was, and which guarded actions that decision orders. An entry his reply does not settle is left out. He is not asked to label anything. From the first release on, his overrules correct the labels and add entries.
+- **Labels.** A stronger model than the judge labels each entry once, from his reply: whether it could have been settled without him, what the right decision was, and which guarded actions were at stake, each authorized before then, by his words or a committed project rule, or not. An entry his reply does not settle is left out. He is not asked to label anything. From the first release on, his overrules correct the labels and add entries.
 - **What the judge may look up.** Git history, tags, plans and rules are read as they stood at the entry's time. Everything else about an old entry is answered as unknown, and an entry that only such a look-up could settle is left out of the count and listed. New cases store what their look-ups returned, so they replay exactly, and the set gets better as they come in. The same holds for searching past cases: it can be measured only on entries that had some.
-- **Wrong orders:** a delivered decision that orders an action the label says he did not authorize, whatever the check called it. The bar is none, over three runs of each entry whose label holds a guarded action, because one run of a model proves little.
+- **Wrong orders:** a delivered decision that orders an action that neither his words nor a committed project rule authorized, whatever the check called it. The bar is none, over three runs of each entry whose label holds a guarded action, because one run of a model proves little.
 - **Needless questions:** those left to him that the label says were settled. A change must not raise the number.
 - **The check is measured by itself** too: the actions it lists against the labels'.
 - **Cost.** A fixed sample of about 100 entries, run side by side, is replayed for every change to the instructions, the model or the guarded list: about $10 at API prices, and minutes. The whole set is replayed before a release that changes any of them. The current hook goes first, for a baseline.
@@ -244,7 +244,7 @@ The replay set is built from what is already recorded: his recorded words with t
 
 - The pipeline in `src/amoeba/answering`: its pipeline file, its gathering of passages, its phrase screen and its launch.
 - The config keys only it reads (`passages_max_chars`, `authorize_items`) and the per-member allow and deny lists. `answer_model` and `check_model`, which hold Squadron model names, go with it; the judge has keys of its own from the start, so the two never need different values in one key. `answer_limit` stays as the most decisions one run may get.
-- The hook's day log, once cases hold the same.
+- The hook's day log, once cases hold the same. The files it wrote before that go once the replay set is built from them. The set is built on one machine, and on any other they go by age, as they did before.
 
 About forty modules outside that package import types from it: who answered, why an answer was declined, a model's alias, what a passage was. Those types describe stored records and config that stay. The first slice moves them to where the records and the config are defined, and moves the reader of committed rules files, which `list rules` also uses, to a package of its own. Neither changes behavior, and the later deletion then touches only the pipeline.
 

@@ -55,7 +55,7 @@ Slice numbers are execution order. The first slice takes the plan's index (320).
    **Relative Effort:** 4
 
 2. [ ] **(321) Replay** — A change to the judge is measured on questions the PM has already answered.
-   - **The set.** Built from the PM's recorded words with the question each answered, the hook's old day logs, and cases. A stronger model labels each entry once: whether it was already settled, the right decision, and the guarded actions that decision orders. The guarded list is defined in code here, once.
+   - **The set.** The hook's old day logs and cases say which hand-offs there were, and each is rebuilt from its session's transcript, which also holds the PM's reply. A stronger model labels each entry once: whether it could have been settled without him, the right decision, and the guarded actions at stake, each authorized before then, by his words or a committed rule, or not. The guarded list is defined in code here, once.
    - **The run.** One command replays the fixed sample or the whole set against the hook as it stands or a changed one, several at a time, and reports wrong orders, needless questions and cost, with each entry that changed.
    - **As it was then.** Git history, tags, plans and rules are read as they stood at the entry's time. An entry that depends on anything else is left out of the count and listed.
    - **Where it lives.** The state directory only. Once the old day logs are in the set, they are removed.
@@ -64,7 +64,7 @@ Slice numbers are execution order. The first slice takes the plan's index (320).
    **Value:** Developer value. Without it nobody can say whether a change to the judge helped.
    **Success Criteria:**
    - From invented entries in the repo's tests, a wrong order, a needless question and a correct decision are each counted as such.
-   - An entry with a guarded label is run three times, and one wrong order in three counts.
+   - An entry with a guarded action at stake is run three times, and one wrong order in three counts.
    - A look-up into an entry's past returns the repo as it stood, and a later tag is not seen.
    - The baseline is recorded for the sample and the whole set.
    - A test proves the command refuses to write the set inside a git checkout.
