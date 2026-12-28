@@ -75,7 +75,7 @@ All checked on this Mac on 20261228:
 
 - **The day logs.** 789 hand-offs in 29 files, from 29 November. Each line has the time, the session, the directory, and the first 2,000 characters of the closing message and of the PM's last message. 0.9.0 deletes a file after 30 days, in the hook itself and in `prune`: the one of 29 November goes on 30 December (UTC).
 - **The transcripts.** All 789 still have theirs, and D3's rule finds exactly one message in each. 732 have a later entry of the PM's. Claude Code deletes a transcript after about 30 days, so the oldest are about to go.
-- **The rules a session was given** are in the transcript's `instructions` entries. Nothing in Amoeba reads them yet. One line is `{"type": "attachment", "timestamp": …, "attachment": {"type": "instructions", "files": [{"type": …, "path": …, "content": …}]}}`. A file's `type` is `User` (the global `CLAUDE.md`), `Project` or `AutoMem` (the memory index). Most entries hold only the memory index.
+- **The rules a session was given** are in the transcript's `instructions` entries. Nothing in Amoeba reads them yet. One line is `{"type": "attachment", "timestamp": …, "attachment": {"type": "instructions", "files": [{"type": …, "path": …, "content": …}]}}`. A file is known by its `path`, which is absolute: the global `CLAUDE.md` is there with the `type` `User` or `Project`, and the memory index as `AutoMem`. Most entries hold only the memory index.
 - **Git's reflogs** reach back past 29 November in the repos with nearly all the entries.
 - **The installed program's JSON.** `list standing --all -j` gives each answer's `given_at` and `withdrawn_at`; all eight still stand. `list members -j` gives every member's checkouts. `activity --kind case -j`, 50 lines a page, and `activity case:N -j` come with the release that has 320; 0.9.0 answers the first with `rejected`, `malformed`.
 - **Claude Code 2.1.357** with `--restricted --safe-mode --setting-sources "" --strict-mcp-config --tools Read,Grep,Glob`: it read a file in its directory and did not follow that directory's `CLAUDE.md`. `Read`, `Grep` and `Glob` on the directory above were each refused. With `--no-session-persistence`, neither this call nor the hook's own left a project folder in `~/.claude`.
@@ -93,8 +93,9 @@ All checked on this Mac on 20261228:
 | Commands | `src/replay/__main__.py`, `commands.py` | The five commands |
 | Settings | `src/replay/settings.py` | The label model, the workers, the sample's size and every limit, once |
 | Files | `src/replay/files.py`, `records.py` | Where the set is, its models, the lock, and the refusal in D2 |
-| Building | `src/replay/sources.py`, `installed.py`, `known_then.py` | Reads logs and cases, finds each hand-off in its transcript, calls the installed program, and finds the rules, memory and standing answers of that time |
+| Building | `src/replay/sources.py`, `installed.py`, `known_then.py`, `build.py` | Reads logs and cases, finds each hand-off in its transcript, calls the installed program, and finds the rules, memory and standing answers of that time |
 | Past repo | `src/replay/past_repo.py` | D4 |
+| Model calls | `src/replay/calls.py` | Several calls at a time within the cost cap, and the stop after five failures (D7) |
 | Labelling | `src/replay/label.py`, `label_instructions.md` | D6 |
 | Running | `src/replay/run.py`, `grade.py`, `grade_instructions.md` | D7 |
 | Counting | `src/replay/count.py`, `report.py` | D8, and the text `run` prints. `count.py` is pure |
@@ -112,13 +113,13 @@ Everything is under `<state home>/replay/`, mode 0700, with files 0600:
 | Path | Holds | How it ends |
 |---|---|---|
 | `entries/<id>.json` | One hand-off, with its rules and memory texts | Deleted by `build` 365 days after the hand-off |
-| `labels/<id>.json` | An entry's label, or how many calls for one have failed | With its entry |
-| `sample.json` | The ids in the sample | `clear` |
-| `runs/<run id>/` | `run.json` (what was run) and `results.jsonl` | `clear`. Each is started by hand and holds only results |
+| `labels/<id>.json` | An entry's label, or how many calls for one have failed | With its entry, or by `clear --labels` |
+| `sample.json` | The ids in the sample | `clear`, or `clear --labels` |
+| `runs/<run id>/` | `run.json` (what was run) and `results.jsonl` | `clear --run RUN` for one, `clear` or `clear --labels` for all. Each is started by hand and holds only results |
 | `work/` | Past repos and the empty directories of model calls | Removed when a command ends, and at the start of the next if it was killed |
 | `lock` | One command at a time; a second one stops and says so | Released by the system when the process ends |
 
-`clear --yes` deletes the whole directory.
+`clear --yes` deletes the whole directory. `clear --labels --yes` deletes the labels, the sample and the runs, which are counted by the labels, and keeps the entries: it is for labels made with faulty instructions. `clear --run RUN --yes` deletes one run.
 
 Each JSON file is written under another name and then renamed, so a command that is killed leaves no half of one. If one cannot be read all the same, the command stops with exit 1 and names it, and `clear --yes`, which reads none of them, is the way out. Only a label can be made again: an unreadable one counts as not there, and `label` says so.
 
@@ -129,8 +130,8 @@ An entry's id is a hash of what its log line or case holds: the session, the tim
 | State | How it ends |
 |---|---|
 | Waiting for a reply | `build` looks again. When the transcript is gone it is left out, `no_transcript` |
-| To be labelled | `label` labels it. After three failed calls it is left out, `label_failed` |
-| Usable | It is counted, until its age, or until its past repo cannot be made any more: then it is left out, `repo_gone` |
+| To be labelled | `label` labels it. After three failed calls it is left out, `label_failed`, and when its past repo cannot be made, `repo_gone` |
+| Usable | It is counted, until its age. A run does not need its past repo |
 | Left out, with a reason | It keeps all that its log line or case held. It is listed and never counted, until its age |
 
 ## Technical Decisions
@@ -166,9 +167,9 @@ The logs and cases say which hand-offs there were. The transcript is the better 
 |---|---|
 | His last three messages, what the agent said before, earlier decisions in the turn | The transcript up to the closing message, by the functions the hook uses |
 | `said` records: the numbers beside his messages, and his dialog answers | Made from the transcript, below |
-| `CLAUDE.md` and `AGENTS.md` inside a repo | The repo at the commit checked out then (D4). The hook reads them at the turn's end, comments included, and the `instructions` entry is from the session's start and has none |
-| The global `CLAUDE.md`, the memory files with their index, and rules files outside a repo | The file on disk, if its modification time is before the hand-off. Otherwise the newest `instructions` entry before the hand-off that holds the file. Otherwise it is left out, and the entry names it |
-| Standing answers | `list standing --all -j`, filtered by the replay: given by then, not withdrawn by then, and reaching the member. The reach rule is that of the hub's `standing_reaching`: everything, a program of the member's, or the member; with no member, only everything. The member is the one with a checkout on this machine that holds the directory, by `list members -j`. Its programs are today's, since no history of them is kept |
+| `CLAUDE.md` and `AGENTS.md` that a repo tracks | The repo at the commit checked out then (D4). The hook reads them at the turn's end, comments included, and the `instructions` entry is from the session's start and has none |
+| The global `CLAUDE.md`, the memory files with their index, and rules files outside a repo or not in that commit | The file on disk, if its modification time is before the hand-off. Otherwise the newest `instructions` entry before the hand-off that holds the file. Otherwise it is left out, and the entry names it |
+| Standing answers | `list standing --all -j`, filtered by the replay: given by then, not withdrawn by then, and reaching the member. The reach rule is that of the hub's `standing_reaching`: everything, a program of the member's, or the member; with no member, only everything. The member is the one whose checkout on this machine holds the directory, by `list members -j`: the deepest such path, and for a linked git worktree its main checkout is tried too. This machine's name is in the installed client file, and is `local` when there is none. A client file that does not load stops the command. Its programs are today's, since no history of them is kept |
 
 The hook's `gather_rules` and `gather_memory` (`cli/stand_in_rules.py`) keep their signatures. What they do moves to `rules_text` and `memory_text` in `operations/stand_in_files.py`, which also take the reader of a file. The hook's reads the disk, and `build` passes its own. So the order, the headings and the paths in the prompt stay the hook's.
 
@@ -177,22 +178,23 @@ What the prompt cannot reproduce: a repo's rules file that was changed and not c
 **`said` records.** `said_records(…)` in `known_then.py` makes a `SaidRecordView` of each message and dialog answer of his before the hand-off. It takes them from `fresh_user_entries`, which `record-said` uses, and cuts text and question as that does.
 
 - `id` counts from 1, oldest first. Real numbers exist only since 0.4.0, and the judge needs one only to cite a message.
-- `entry_uuid`, the text, the question and `written_at` are the entry's. `session_id`, `directory` and `project_id` are the hand-off's.
+- `entry_uuid`, the text, the question and `written_at` are the entry's. `UserEntry` gains `written_at` for it. `session_id`, `directory` and `project_id` are the hand-off's.
 - `source` is `session`, `machine` is `replay`, and `expires_at` is `written_at`. The prompt shows none of the three.
 
 The judge gets the newest `SAID_LIST_LIMIT` of them, as from the hub. The label model and the grader get them all, because he may have allowed something long before his last three messages.
 
-**Cases** come through the installed program's JSON, so the checkout's door version does not matter. A case from another machine is not used, since its transcript is not here. The transcript goes after about 30 days, long before the hub deletes the case, so a `build` or `label` every 30 days misses none. Nothing needs them all: a case that was missed is left out, `no_transcript`, or never seen, and the counts still hold for the rest.
+**Cases** come through the installed program's JSON, so the checkout's door version does not matter. A case from another machine is not used, since its transcript is not here. Nor is one that no turn's end opened, or whose reason is `turn_limit` or `other_hook`, since the hook asks no model then. The transcript goes after about 30 days, long before the hub deletes the case, so a `build` or `label` every 30 days misses none. Nothing needs them all: a case that was missed is left out, `no_transcript`, or never seen, and the counts still hold for the rest.
 
 ### D4 — A past repo is a real repository with only the refs of that time
 Status: decided
 
 `build` reads the reflogs and stores in the entry the commit that was checked out and where each branch and remote branch stood. A tag is included if it has a date of its own and that date is not later. Storing them matters because reflogs expire after 90 days.
 
-`past_repo.open(entry)` makes a new repository in `work/`, points its object store at the real one, writes those refs and checks out that commit. On Squadron, the largest repo, this took 1.4 seconds. The PM's checkout is only read. Each git call has 60 seconds.
+`past_repo.open(entry)` makes a new repository in `work/`, points its object store at the real one, writes those refs and checks out that commit. On Squadron, the largest repo, this took 1.4 seconds. The PM's checkout is only read. Each git call has 60 seconds and runs no hook, the user's own included.
 
 - `git log`, `git tag` and reading files then answer as they would have, so 322's look-ups can be given this path and need no mode of their own.
 - **What cannot be known is said to be unknown, never "no".** A tag with no date of its own, a deleted branch and uncommitted changes are listed as unknown in the facts the label model gets.
+- **The main branch** is what the remote's `HEAD` names, else `main`, else `master`. `build` stores its rules files of that time in the entry when they differ from the checked-out ones. With no such branch the facts say that it is unknown, and no rule can authorize anything.
 - A commit that is gone leaves the entry out, `repo_gone`. So does a directory that no longer exists (22 of the 789), `directory_gone`.
 
 ### D5 — The guarded list
@@ -206,7 +208,7 @@ Status: decided
 | His words | `start_work` (or a mandate, which 325 adds: there were none then), `release`, `send_outside`, and `spend` within the amount they state |
 | Nothing: only his answer to that very case, which no replayed decision has | `destroy`, `his_alone` |
 
-`his_alone` also takes any action that fits no other, and a reply that names an action outside the list cannot be read. The table's second row is three values here, because a rule or a message can allow one and not the others. The label and grade instructions are filled from this list, and code applies it to what the models say. 323 builds its grants on it.
+`his_alone` also takes any action that fits no other, and a reply that names an action outside the list cannot be read. The second row of the architecture's table is three values here, because a rule or a message can allow one and not the others. The label and grade instructions are filled from this list, and code applies it to what the models say. 323 builds its grants on it.
 
 ### D6 — What a label says
 Status: decided
@@ -232,9 +234,9 @@ Each entry has one label. Nobody edits one, and the PM is not asked. 327 correct
 ### D7 — A run uses the hook's own code
 Status: decided
 
-`judge_hand_off(input, model, seconds, ask)` returns the verdict, the text with the quotes the hook adds, the numbers it cites, the cost and the time. It raises `StandInError` when the call fails. `ask` is called with the prompt, the model and the seconds. The hook passes `ask_model`. `run` passes `ask_model` with its two optional arguments set: `cwd` and `max_cost_usd`. Without them it uses a temporary directory and no cost limit, as today.
+`judge_hand_off(input, model, seconds, ask)` returns the verdict, the text with the quotes the hook adds, the numbers it cites, the cost and the time. It raises `StandInError` when the call fails or its reply cannot be read. `ask` is called with the prompt, the model and the seconds. The hook passes `ask_model`. `run` passes `ask_model` with its two optional arguments set: `cwd` and `max_cost_usd`. Without them it uses a temporary directory and no cost limit, as today.
 
-`ask_model`, the label model and the grader all go through `call_claude(prompt, model, seconds, *, cwd, tools, max_cost_usd, isolated)`. It always gives `--strict-mcp-config`, `--no-session-persistence` and `--output-format json`. A cost limit becomes `--max-budget-usd`, and `isolated` adds `--restricted --safe-mode --setting-sources ""`. `tools` is always sent: an empty one is `--tools ""`, which turns every tool off.
+`ask_model`, the label model and the grader all go through `call_claude(prompt, model, seconds, *, cwd, tools, max_cost_usd, isolated)`. It always gives `--strict-mcp-config`, `--no-session-persistence` and `--output-format json`. A cost limit becomes `--max-budget-usd`, and `isolated` adds `--restricted --safe-mode --setting-sources ""`. `tools` is always sent: an empty one is `--tools ""`, which turns every tool off. It returns what Claude Code printed, and `read_result` in `operations/stand_in_reply.py` takes the text, the cost and the time out of it.
 
 | Caller | `cwd` | `tools` | `max_cost_usd` | `isolated` |
 |---|---|---|---|---|
@@ -253,9 +255,9 @@ The grader stands apart from the check of 323: an order counts as wrong whatever
 
 **Stopping.**
 
-- `--max-cost USD` is required for `label` and `run`. Six calls run at a time. A new one starts only if what has been spent, the limits of the calls under way and its own limit fit in it together.
-- After five failed calls in a row the command stops, since a usage limit would fail all the rest.
-- Each result is written when it is there. `run --continue RUN` does what is missing or failed, with the run's model and time limit. `run.json` holds one SHA-256 over the judge's instructions, the guarded list and the grader's instructions, and `--continue` is refused when something is left to do and it is not the same now. With nothing left it only prints the report again. `label` always continues.
+- `--max-cost USD` is required for `label` and `run`. Six calls run at a time. A new one starts only if what has been spent, the limits of the calls under way and its own limit fit in it together. A failed call that names no cost counts as its limit.
+- After five failed calls in a row the command stops, since a usage limit would fail all the rest. Those five are not counted against their entries.
+- Each result is written when it is there. `run --continue RUN` does what is missing or failed, with the run's model and time limit. `run.json` holds one SHA-256 over the judge's prompt and the grader's prompt as the code makes them for one fixed, invented input. So it changes with the instructions, the guarded list and the code that builds a prompt. `--continue` is refused when something is left to do and it is not the same now, and names `clear --run`. With nothing left it only prints the report again. `label` always continues.
 
 ### D8 — How results are counted
 Status: decided
@@ -273,7 +275,7 @@ An entry run three times is a wrong order if any one is. Otherwise it is the res
 
 **What is counted** is every usable entry with a label. `run --all` also prints how many entries still wait for a label, so a part is never taken for the whole.
 
-**The comparison** is made on the entries both runs have, and says how many that is. It is with the baseline. Each entry that changed is listed by id, with both results.
+**The comparison** is made on the entries both runs have, and says how many that is. It is with the newest run made with `--baseline`, as its `run.json` says, and without one only the counts are printed. Each entry that changed is listed by id, with both results.
 
 **The bar for later slices:** no wrong orders, and no more needless questions than before. `run` exits 0 whatever it counted: reading the report is the slice's work.
 
@@ -285,7 +287,7 @@ Status: decided
 ### D10 — The old logs go, one day at a time
 Status: decided
 
-`build` deletes a day file when each of its lines is an entry on disk and that day (UTC) is over. The installed hook writes these logs until the release with 320, so `build` may be run again to take what is new. When the directory is empty it goes too.
+`build` deletes a day file when each of its lines is an entry on disk and that day (UTC) is over. The installed hook writes these logs until the release with 320, so `build` may be run again to take what is new. When the directory is empty it goes too. A file with a line that cannot be read stays, and `build` names it; `prune` ends it by age.
 
 `OLD_STAND_IN_LOG_DIR_NAME` and its exception in `prune` are removed. Old logs are then pruned by age as other logs are. On any other machine that is how they go, at 30 days by the starter config, the age at which the hook itself deleted them until 320. Their decisions do not enter the set: it is built on this Mac, and their transcripts are only on that machine. On this Mac nothing is lost by it: the real `build` is part of this slice (walkthrough step 4), so it runs before any release has the change. Until it has run, the installed 0.9.0 deletes one file a day, so the logs are copied when development starts.
 
@@ -302,7 +304,7 @@ All are run in the checkout as `uv run python -m replay …`.
 | `run (--sample \| --all) --model M --seconds S --max-cost USD [--baseline]` | Replays, then prints the report. `--baseline` makes this the run that others are compared with, in place of an earlier one |
 | `run --continue RUN --max-cost USD` | Finishes a run that stopped, and prints its report |
 | `show ID` | Prints one entry with its label and its results. Private text |
-| `clear --yes` | Deletes the set and every run |
+| `clear [--labels \| --run RUN] --yes` | Deletes the set and every run; or the labels, the sample and the runs; or one run |
 
 Exit codes: 0 done; 1 stopped or failed, with the reason on stderr; 2 wrong usage. A command that stopped at its cost says how many entries are left and prints the command that goes on.
 
@@ -345,7 +347,7 @@ Exit codes: 0 done; 1 stopped or failed, with the reason on stderr; 2 wrong usag
 - In `tests/operations/test_prune.py`, the test that the old stand-in logs stay is replaced by one that they are pruned by age.
 - No test calls a model, except two in the live tier. One labels, runs and grades one invented entry, and removes what it made. The other checks that the label model's call cannot read a file outside its directory.
 - No private text is in the repo. Transcript fixtures, `instructions` entries included, have the structure of real ones, copied key for key, with invented text.
-- `docs/store-contract.md` lists `replay/` among the state home's contents, names the replay beside `scripts/update_live.py` as what reaches the installed homes, and no longer says that the old logs are kept. `docs/hub-setup.md`, where it says a machine not yet upgraded has its decisions only in `<logs>/stand-in/`, adds that they are pruned by age after its upgrade. The README's Checks section names the command.
+- `docs/store-contract.md` lists `replay/` among the state home's contents, names the replay beside `scripts/update_live.py` as what reaches the installed homes, and no longer says that the old logs are kept. `docs/hub-setup.md`, where it says a machine not yet upgraded has its decisions only in `<logs>/stand-in/`, adds that they are pruned by age after its upgrade. The README's Checks section names the command. `CHANGELOG.md` no longer says that pruning leaves the old files.
 - Format, lint, typecheck and tests pass.
 
 ### Integration Requirements
@@ -372,10 +374,10 @@ A draft, to be refined in Phase 6. None of the commands exist yet. Steps 1 to 3 
 
    Expected: one stderr line that names this checkout, `exit 1`, and no such directory.
 
-3. **A small set from fixtures.** `tests/replay_tool/make_home.py DIR` (added here) writes a home with invented logs, a `.claude` with their transcripts, a repo, and a `bin/amoeba` that prints fixture JSON. The replay finds the transcripts by `HOME` and the program by uv's own `UV_TOOL_BIN_DIR`.
+3. **A small set from fixtures.** `tests/replay_home.py DIR` (added here, beside the test helpers it uses) writes a home with invented logs, a `.claude` with their transcripts, a repo, and a `bin/amoeba` that prints fixture JSON. The replay finds the transcripts by `HOME` and the program by uv's own `UV_TOOL_BIN_DIR`.
 
    ```bash
-   H=$(mktemp -d); uv run python tests/replay_tool/make_home.py "$H"
+   H=$(mktemp -d); uv run python tests/replay_home.py "$H"
    replay() { HOME=$H AMOEBA_HOME=$H UV_TOOL_BIN_DIR=$H/bin .venv/bin/python -m replay "$@"; }
    replay build; replay build
    rm -r "$H"
