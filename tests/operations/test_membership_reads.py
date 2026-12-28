@@ -21,7 +21,6 @@ from store.seed import insert_member, insert_membership, insert_pair, insert_pro
 from store_open import open_local_store
 from user_configs import user_config
 
-from amoeba.answering.passages import PassageKind
 from amoeba.operations import standing_fit
 from amoeba.operations.deps import Deps
 from amoeba.operations.here import gather_caller
@@ -34,6 +33,7 @@ from amoeba.operations.set_up_models import (
     WorkingDirectoryMember,
 )
 from amoeba.operations.set_up_state import working_directory_of
+from amoeba.store.answer_values import PassageKind
 from amoeba.store.memberships import leave_program
 from amoeba.store.programs import upsert_program
 from amoeba.store.standing import give_standing

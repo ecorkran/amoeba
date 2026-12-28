@@ -14,11 +14,11 @@ import pytest
 from store.question_support import PASSAGE
 from user_configs import user_config
 
-from amoeba.answering.values import AnsweringEvidence, DeclineReason
 from amoeba.operations.pause_class import PauseClass
 from amoeba.operations.pause_models import HandlePauseOutcome, SkipReason
 from amoeba.operations.status_runs import HANDLED_BY_HANDLE_PAUSE
 from amoeba.operations.steps.limits import pause_claim_seconds
+from amoeba.store.answer_values import AnsweringEvidence, DeclineReason
 from amoeba.store.answers import Settled, answers_of, record_resume, settle_answered
 from amoeba.store.questions import (
     NewQuestion,

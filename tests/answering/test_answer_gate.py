@@ -9,7 +9,7 @@ from purity import io_use
 from amoeba.answering import gate
 from amoeba.answering.gate import compose_instructions, evaluate_gate
 from amoeba.answering.settings import AnswererSettings
-from amoeba.answering.values import DeclineReason, GateRefusal
+from amoeba.store.answer_values import DeclineReason, GateRefusal
 
 QUESTION = "Which branch should the release go on?"
 ANSWER = "Use main."

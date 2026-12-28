@@ -6,7 +6,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from amoeba.answering.passages import (
-    PassageKind,
     PassageSet,
     ProgramSources,
     SourceFile,
@@ -17,6 +16,7 @@ from amoeba.answering.passages import (
 )
 from amoeba.answering.rule_dedup import RuleDeduper
 from amoeba.answering.source_reads import CommittedSources
+from amoeba.store.answer_values import PassageKind
 from answering.rules_reads_support import (
     build_repo,
     default_choice,

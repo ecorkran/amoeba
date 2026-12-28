@@ -11,7 +11,6 @@ import pytest
 from report_hold import let_reports_be_due
 from store_open import open_local_store
 
-from amoeba.answering.values import DeclineReason
 from amoeba.operations.runs_document import RunsDocument
 from amoeba.operations.status_machines import store_calling_runs
 from amoeba.operations.steps.dispatch import StepEdges, run_step
@@ -28,6 +27,7 @@ from amoeba.operations.steps.models_work import (
     ResumeItem,
     WakeItem,
 )
+from amoeba.store.answer_values import DeclineReason
 from amoeba.store.answers import add_pm_answer, get_answer, record_resume
 from amoeba.store.questions import get_question
 from amoeba.store.vocabulary import QuestionState, ResumeOutcome, WakeOutcome

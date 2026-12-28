@@ -18,7 +18,6 @@ from typing import Final
 
 from amoeba.answering.import_follow import follow_imports
 from amoeba.answering.passages import (
-    PassageKind,
     PlanRow,
     SourceFile,
     SourcesProblem,
@@ -35,7 +34,8 @@ from amoeba.answering.rule_entries import (
     select_rules,
 )
 from amoeba.answering.rule_imports import MARKDOWN_SUFFIX
-from amoeba.answering.settings import RulesChoice
+from amoeba.config.setting_types import RulesChoice
+from amoeba.store.answer_values import PassageKind
 from amoeba.upstream.context_forge.cli_call import CfRun
 from amoeba.upstream.git_read import (
     GitReadFailure,

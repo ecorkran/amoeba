@@ -11,7 +11,6 @@ import pytest
 from report_hold import let_reports_be_due
 from store.question_support import MEMBER_ID, NOW, OTHER_MEMBER_ID
 
-from amoeba.answering.values import DeclineReason
 from amoeba.operations.answer import record_answer
 from amoeba.operations.dismiss import DismissOutcome, dismiss
 from amoeba.operations.needs_you import needs_you
@@ -30,6 +29,7 @@ from amoeba.operations.shown_commands import (
     handle_pause_command,
 )
 from amoeba.operations.steps.limits import MAX_AUTOMATIC_STARTS
+from amoeba.store.answer_values import DeclineReason
 from amoeba.store.answers import latest_answer
 from amoeba.store.machine_runs import record_report_problem
 from amoeba.store.machines import ActingMachine, acting_machine_id, the_owner

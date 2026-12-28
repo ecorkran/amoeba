@@ -12,9 +12,9 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from amoeba.answering.values import AnsweredBy
 from amoeba.store import sql_wakes
 from amoeba.store.adoption import INSERT_ADOPTION
+from amoeba.store.answer_values import AnsweredBy
 from amoeba.store.call_results import keep
 from amoeba.store.deliveries import write_delivery
 from amoeba.store.machine_rules import put_machine_rules

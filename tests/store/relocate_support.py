@@ -9,7 +9,7 @@ from pathlib import Path
 
 from store_open import open_local_store
 
-from amoeba.answering.values import AnsweredBy
+from amoeba.store.answer_values import AnsweredBy
 from amoeba.store.vocabulary import QuestionState, ResumeOutcome
 from store.seed import (
     insert_answer,

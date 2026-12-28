@@ -11,8 +11,8 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict
 
-from amoeba.answering.values import AnsweredBy, DeclineReason
 from amoeba.operations.reject_codes import RejectCode
+from amoeba.store.answer_values import AnsweredBy, DeclineReason
 from amoeba.store.vocabulary import Door, ResumeOutcome
 
 

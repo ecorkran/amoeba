@@ -17,7 +17,6 @@ from store.question_support import (
 )
 from store_open import open_local_store
 
-from amoeba.answering.values import DeclineReason
 from amoeba.client.errors import HubUnreachableError
 from amoeba.config.home import StateLayout, layout_under
 from amoeba.operations.decisions import DecisionsOutcome, decisions
@@ -30,6 +29,7 @@ from amoeba.operations.prune import (
 from amoeba.operations.prune_models import PruneReport
 from amoeba.operations.steps.models_runs import OpenRunsReply
 from amoeba.operations.wake import WAKE_LOG_DIRECTORY
+from amoeba.store.answer_values import DeclineReason
 from amoeba.store.answers import add_pm_answer, answers_of, record_resume
 from amoeba.store.models import QuestionKey
 from amoeba.store.questions import insert_question, settle_waiting

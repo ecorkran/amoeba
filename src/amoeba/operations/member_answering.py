@@ -10,7 +10,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from amoeba.answering.settings import AnswererSettings, RulesChoice
+from amoeba.answering.settings import AnswererSettings
+from amoeba.config.setting_types import RulesChoice
 from amoeba.config.user_config import ConfigError, NotAuthorizedItem, UserConfig
 from amoeba.store.models import MemberSettings
 from amoeba.store.vocabulary import RulesFrom

@@ -18,7 +18,6 @@ from pathlib import Path
 from typing import Final, Protocol
 
 from amoeba.answering.passages import (
-    PassageKind,
     ProgramSources,
     SourceFile,
     SourcesProblem,
@@ -32,6 +31,7 @@ from amoeba.answering.source_reads import (
     in_context,
     read_file,
 )
+from amoeba.store.answer_values import PassageKind
 from amoeba.store.models import Member, Program
 from amoeba.upstream.context_forge.cli_call import CfRun
 from amoeba.upstream.context_forge.target_read import ReadFailure, read_target

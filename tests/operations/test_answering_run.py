@@ -13,8 +13,8 @@ from process_containment import contained_popen
 from amoeba.answering.decide import Declined
 from amoeba.answering.inputs import NO_ITEM_BARRED_TEXT, QuestionInput
 from amoeba.answering.pipeline_file import answering_pipeline_path
-from amoeba.answering.settings import AnswererSettings, RulesChoice
-from amoeba.answering.values import DeclineReason
+from amoeba.answering.settings import AnswererSettings
+from amoeba.config.setting_types import RulesChoice
 from amoeba.operations.answering_run import (
     PAUSE_COMMAND_OPT_OUT_FLAG,
     ScratchFailure,
@@ -26,6 +26,7 @@ from amoeba.operations.answering_run import (
     wait,
 )
 from amoeba.operations.processes import start_child, terminate_group
+from amoeba.store.answer_values import DeclineReason
 from amoeba.upstream.squadron.faults import LaunchFailure
 from amoeba.upstream.squadron.launch import LaunchError, mint_run_id
 from amoeba.upstream.squadron.run_outcome import (

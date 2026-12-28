@@ -17,7 +17,6 @@ from store.decision_support import CORE, LINT, NAMES
 from store.seed import insert_checkout
 
 from amoeba import wiring
-from amoeba.answering.values import DeclineReason
 from amoeba.operations.answer import AnswerOutcome, AnswerResult
 from amoeba.operations.message_results import SendResult
 from amoeba.operations.names import Door, OperationName
@@ -25,6 +24,7 @@ from amoeba.operations.pause_models import ResumeResult
 from amoeba.operations.resume_run import RESUME_RUN_COMMAND, run_resume
 from amoeba.operations.steps.models import CLAIM_WORK
 from amoeba.operations.steps.models_work import ClaimWorkRequest, WakeItem
+from amoeba.store.answer_values import DeclineReason
 from amoeba.store.machines import acting_machine_id
 from amoeba.store.models import Session
 from amoeba.store.questions import NewQuestion, insert_question

@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from amoeba.answering.values import AnsweringEvidence, PassageRef
+from amoeba.store.answer_values import AnsweringEvidence, PassageRef
 from amoeba.store.errors import StoreRowError
 from amoeba.store.question_json import (
     CITED_COLUMN,

@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from store_open import open_local_store
 
-from amoeba.answering.values import AnsweringEvidence, DeclineReason
+from amoeba.store.answer_values import AnsweringEvidence, DeclineReason
 from amoeba.store.answers import Settled, add_pm_answer, settle_answered
 from amoeba.store.questions import get_question, insert_question
 from amoeba.store.store import Store

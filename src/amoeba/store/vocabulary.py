@@ -1,6 +1,6 @@
 """The store's closed vocabularies; a test pins each schema ``CHECK`` list to them.
 
-``AnsweredBy`` lives in ``answering.values``; the rest are here.
+``AnsweredBy`` lives in ``answer_values``; the rest are here.
 """
 
 from __future__ import annotations

@@ -8,7 +8,6 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Final
 
-from amoeba.answering.values import AnsweredBy
 from amoeba.cli.render.commands import SETTLED_JSON_COMMAND
 from amoeba.cli.render.here import here_line
 from amoeba.cli.render.registry import members_lines
@@ -21,6 +20,7 @@ from amoeba.cli.render.text import (
     section_title,
 )
 from amoeba.operations.list_view import DefaultListView, SettledEntry
+from amoeba.store.answer_values import AnsweredBy
 from amoeba.store.vocabulary import ClosedReason
 
 SETTLED_TITLE: Final = "Settled"

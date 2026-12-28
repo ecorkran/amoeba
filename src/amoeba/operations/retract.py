@@ -15,9 +15,9 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, StrictInt, ValidationError
 
-from amoeba.answering.values import AnsweredBy
 from amoeba.config.user_config import NonBlank
 from amoeba.operations.reject_codes import validation_problems
+from amoeba.store.answer_values import AnsweredBy
 from amoeba.store.models import QuestionKey
 from amoeba.store.questions import get_answer, retract_answer
 from amoeba.store.store import Store

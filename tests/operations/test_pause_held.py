@@ -14,7 +14,6 @@ import pytest
 from store.user_message_support import write_message
 from store_open import open_local_store
 
-from amoeba.answering.values import DeclineReason
 from amoeba.operations import pause_held
 from amoeba.operations.pause_models import (
     HandlePauseOutcome,
@@ -22,6 +21,7 @@ from amoeba.operations.pause_models import (
     SkipReason,
 )
 from amoeba.operations.steps import pause as pause_steps
+from amoeba.store.answer_values import DeclineReason
 from amoeba.store.errors import StoreBusyError
 from amoeba.store.models import QuestionRecord
 from amoeba.store.notes import NewNote, insert_note

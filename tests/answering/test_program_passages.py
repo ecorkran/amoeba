@@ -10,7 +10,6 @@ import pytest
 
 from amoeba.answering.inputs import QuestionInput, render_question
 from amoeba.answering.passages import (
-    PassageKind,
     PassageSet,
     ProgramSources,
     SourceFile,
@@ -18,7 +17,6 @@ from amoeba.answering.passages import (
     assemble,
     render_passages,
 )
-from amoeba.answering.settings import RulesChoice
 from amoeba.answering.source_reads import (
     CommittedSources,
     SliceRef,
@@ -26,6 +24,8 @@ from amoeba.answering.source_reads import (
     locate_sources,
     read_committed_sources,
 )
+from amoeba.config.setting_types import RulesChoice
+from amoeba.store.answer_values import PassageKind
 from answering.sources_repo import SourcesRepo, build_sources_repo
 
 DATE = datetime(2026, 11, 5, tzinfo=UTC)

@@ -23,7 +23,7 @@ from git_repo import commit_file, git
 from live_settings import LiveSettings
 from store_open import open_local_store
 
-from amoeba.answering.values import DeclineReason
+from amoeba.store.answer_values import DeclineReason
 from amoeba.store.answers import add_pm_answer
 from amoeba.store.models import QuestionKey
 from amoeba.store.question_json import parse_passages

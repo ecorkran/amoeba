@@ -10,7 +10,6 @@ import yaml
 
 from amoeba.answering import pipeline_resource
 from amoeba.answering.artifacts import AnswerKind, Verdict
-from amoeba.answering.passages import PassageKind
 from amoeba.answering.pipeline_file import (
     ANSWER_MODEL_PARAM,
     ANSWER_PROMPT_FILE,
@@ -26,6 +25,7 @@ from amoeba.answering.pipeline_file import (
     QUESTION_FILE,
     answering_pipeline_path,
 )
+from amoeba.store.answer_values import PassageKind
 
 
 def _load() -> dict[str, Any]:

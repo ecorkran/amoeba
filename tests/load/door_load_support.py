@@ -16,7 +16,6 @@ from hub_fixture import FIRST, SECOND, FixtureHub
 from store.decision_support import CORE, LINT, NAMES, seed_programs
 from store.question_support import ANSWERING_RUN, claimed_question
 
-from amoeba.answering.values import AnsweringEvidence
 from amoeba.client.call import call
 from amoeba.client.client_file import ClientFile, load_client_file
 from amoeba.operations.here_document import HereCaller
@@ -27,6 +26,7 @@ from amoeba.operations.runs_document import (
     build_runs_document,
 )
 from amoeba.operations.steps.models_session import SessionTickReply, SessionTickRequest
+from amoeba.store.answer_values import AnsweringEvidence
 from amoeba.store.answers import Settled, record_resume, settle_answered
 from amoeba.store.models import QuestionKey
 from amoeba.store.questions import insert_question

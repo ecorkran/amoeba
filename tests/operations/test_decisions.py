@@ -28,13 +28,6 @@ from store.question_support import (
 )
 from store_open import open_local_store
 
-from amoeba.answering.standing_passages import STANDING_SOURCE_PREFIX
-from amoeba.answering.values import (
-    AnsweredBy,
-    AnsweringEvidence,
-    DeclineReason,
-    PassageRef,
-)
 from amoeba.operations.decisions import (
     DecisionsOutcome,
     DecisionsResult,
@@ -44,6 +37,13 @@ from amoeba.operations.decisions_models import AnswererBasis, PmBasis
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
 from amoeba.operations.reject_codes import RejectCode
 from amoeba.operations.served import result_document
+from amoeba.store.answer_values import (
+    STANDING_SOURCE_PREFIX,
+    AnsweredBy,
+    AnsweringEvidence,
+    DeclineReason,
+    PassageRef,
+)
 from amoeba.store.answers import Settled, add_pm_answer, record_resume, settle_answered
 from amoeba.store.decisions import advance_marker
 from amoeba.store.held_questions import claim_held

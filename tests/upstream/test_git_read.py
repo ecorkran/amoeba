@@ -12,8 +12,8 @@ import pytest
 from git_repo import commit_file, git, head_of, make_repo
 
 from amoeba.answering.passages import SourcesProblem
-from amoeba.answering.settings import RulesChoice
 from amoeba.answering.source_reads import read_committed_sources
+from amoeba.config.setting_types import RulesChoice
 from amoeba.upstream.git_read import (
     GIT_SUBCOMMANDS,
     GitReadFailure,

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Final
 
-from amoeba.answering.values import AnsweredBy
+from amoeba.store.answer_values import AnsweredBy
 from amoeba.store.sql_activity import Source
 from amoeba.store.sql_activity_columns import columns, end_of, start_of
 from amoeba.store.sql_activity_filters import (

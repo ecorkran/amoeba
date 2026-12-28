@@ -7,12 +7,12 @@ from pathlib import Path
 import pytest
 
 from amoeba import wiring_steps
-from amoeba.answering.values import DeclineReason
 from amoeba.client.errors import HubRefusedError, HubUnreachableError
 from amoeba.operations.handle_pause import HandlePauseOutcome
 from amoeba.operations.steps.limits import MAX_AUTOMATIC_STARTS, pause_claim_seconds
 from amoeba.operations.steps.models import CLAIM_WORK
 from amoeba.operations.steps.models_work import ClaimWorkRequest, HandlePauseItem
+from amoeba.store.answer_values import DeclineReason
 from amoeba.store.questions import get_question
 from amoeba.store.vocabulary import QuestionState
 from amoeba.wire.protocol import MAX_CALL_BYTES, RefusalCode

@@ -12,8 +12,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
-from amoeba.answering.values import AnsweredBy, AnsweringEvidence, GateRefusal
 from amoeba.store import sql
+from amoeba.store.answer_values import AnsweredBy, AnsweringEvidence, GateRefusal
 from amoeba.store.models import AnswerRecord, PmPrecedent, QuestionKey
 from amoeba.store.question_json import (
     parse_cited,

@@ -16,7 +16,6 @@ from pathlib import Path
 from fake_sq import COMPLETED, poll_result
 from store.question_support import NOW, claimed_question, waiting_question
 
-from amoeba.answering.values import AnsweringEvidence, DeclineReason
 from amoeba.operations.answer import AnswerOutcome, answer
 from amoeba.operations.dismiss import (
     DismissOutcome,
@@ -31,6 +30,7 @@ from amoeba.operations.steps.limits import pause_claim_seconds, resume_claim_sec
 from amoeba.operations.steps.models import CLAIM_WORK
 from amoeba.operations.steps.models_work import ClaimWorkRequest, ResumeItem
 from amoeba.operations.store_steps import LocalSteps
+from amoeba.store.answer_values import AnsweringEvidence, DeclineReason
 from amoeba.store.answers import (
     Settled,
     add_pm_answer,

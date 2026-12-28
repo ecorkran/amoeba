@@ -10,13 +10,13 @@ from typing import Any, cast
 from git_repo import commit_file, git
 
 from amoeba.answering.passages import SourcesProblem, SourcesProblemKind
-from amoeba.answering.settings import RulesChoice
 from amoeba.answering.source_reads import (
     CommittedSources,
     SourceSelection,
     locate_sources,
     read_committed_sources,
 )
+from amoeba.config.setting_types import RulesChoice
 
 TIMEOUT = 8.0
 BIG = 10_000_000

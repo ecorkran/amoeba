@@ -8,14 +8,14 @@ from answering.rules_reads_support import build_repo
 from answering.sources_repo import build_sources_repo
 from git_repo import commit_file, head_of, make_branch, switch
 
-from amoeba.answering.passages import PassageKind
-from amoeba.answering.settings import RulesChoice
 from amoeba.answering.source_reads import (
     CommittedSources,
     SliceRef,
     read_committed_sources,
 )
+from amoeba.config.setting_types import RulesChoice
 from amoeba.operations.pause_context import READ_TIMEOUT_SECONDS
+from amoeba.store.answer_values import PassageKind
 from operations.rules_gather_support import (
     MAX_CHARS,
     MachineRun,

@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from amoeba.answering.settings import AnswererSettings, RulesChoice
+from amoeba.answering.settings import AnswererSettings
+from amoeba.config.setting_types import RulesChoice
 
 ANSWER_MODEL = "answer-alias"
 CHECK_MODEL = "check-alias"

@@ -11,7 +11,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from amoeba.answering.values import DeclineReason
 from amoeba.operations.answering_settle import (
     SettleResult,
     Superseded,
@@ -27,6 +26,7 @@ from amoeba.operations.pause_models import (
 from amoeba.operations.resume import resume
 from amoeba.operations.steps.models import RESUME_CLAIM, ResumeClaimRequest
 from amoeba.operations.store_steps import Steps
+from amoeba.store.answer_values import DeclineReason
 from amoeba.store.models import Member, QuestionKey
 from amoeba.store.vocabulary import ResumeOutcome
 from amoeba.upstream.squadron.run_file import RunFacts

@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
-from amoeba.answering.values import DeclineReason
 from amoeba.operations.pause_context import PauseContext
 from amoeba.operations.pause_models import HandlePauseResult, SkipReason
 from amoeba.operations.pause_results import (
@@ -26,6 +25,7 @@ from amoeba.operations.steps.models_pause import (
     passages_to_models,
 )
 from amoeba.operations.store_steps import Steps
+from amoeba.store.answer_values import DeclineReason
 
 
 @dataclass(frozen=True)

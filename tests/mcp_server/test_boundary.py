@@ -77,7 +77,7 @@ def test_no_mcp_module_imports_a_forbidden_package(path: Path) -> None:
         "import amoeba.store.store\n",
         "from amoeba.config.home import state_layout\n",
         "from amoeba import upstream\n",
-        "from amoeba.answering import values\n",
+        "from amoeba.answering import gate\n",
         "from amoeba.cli.main import main\n",
         "from ..store import Store\n",
         "from ..config import home\n",

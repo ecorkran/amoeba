@@ -8,13 +8,13 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Final
 
-from amoeba.answering.values import AnsweringEvidence, DeclineReason, PassageRef
 from amoeba.operations.here_document import HereCaller, HereNotAProject
 from amoeba.operations.member_answering import MemberAnswering
 from amoeba.operations.pause_models import SkipReason
 from amoeba.operations.question_judge import SweepResult
 from amoeba.operations.steps.model_base import Step, StepModel
 from amoeba.operations.steps.models_resume import ResumeClaimPayload
+from amoeba.store.answer_values import AnsweringEvidence, DeclineReason, PassageRef
 from amoeba.store.models import (
     AnswerRecord,
     Member,

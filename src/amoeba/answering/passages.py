@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Final
 
-from amoeba.answering.passage_types import Passage, PassageKind
+from amoeba.answering.passage_types import Passage
 from amoeba.answering.request_passage import add_request_passage
 from amoeba.answering.rule_dedup import RuleDeduper
 from amoeba.answering.standing_passages import (
@@ -22,7 +22,8 @@ from amoeba.answering.standing_passages import (
     add_standing_passages,
     too_large_detail,
 )
-from amoeba.answering.values import GLOB_WILDCARD
+from amoeba.config.setting_types import GLOB_WILDCARD
+from amoeba.store.answer_values import PassageKind, normalized_citations
 
 _FRONT_MATTER_MARK: Final = "---"
 #: ATX heading of level 1-3: up to three leading spaces, 1-3 ``#``, then a blank or EOL.
@@ -382,12 +383,6 @@ def standing_chars(answers: Sequence[StandingAnswer]) -> int:
 
 def _rendered_size(kept: Sequence[Passage]) -> int:
     return len(render_passages(PassageSet(tuple(kept), "", ())))
-
-
-def normalized_citations(cited: Sequence[str]) -> list[str]:
-    """Cited ids as ``check_citations`` reads them: trimmed, upper-cased, blanks
-    dropped. The one definition of what a stored citation means."""
-    return [item.strip().upper() for item in cited if item.strip()]
 
 
 def check_citations(

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from amoeba.answering.values import DeclineReason, PassageRef
+from amoeba.store.answer_values import DeclineReason, PassageRef
 from amoeba.store.held_questions import HeldQuestion, insert_held
 from amoeba.store.models import QuestionKey
 from amoeba.store.questions import NewQuestion

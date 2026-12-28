@@ -11,7 +11,6 @@ from typing import Final
 
 from pydantic import BaseModel
 
-from amoeba.answering.values import AnsweredBy
 from amoeba.operations.activity_lines import People
 from amoeba.operations.activity_models import (
     VIEW_OF_KIND,
@@ -30,6 +29,7 @@ from amoeba.operations.session_models import SessionReportLine
 from amoeba.operations.user_message_models import user_message_view
 from amoeba.store.activity import record_place
 from amoeba.store.activity_position import ActivityKey, key_text, record_text
+from amoeba.store.answer_values import AnsweredBy
 from amoeba.store.answers import answers_of
 from amoeba.store.decisions import decision_of
 from amoeba.store.messages import get_message

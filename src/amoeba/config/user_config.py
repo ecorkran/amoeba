@@ -29,7 +29,7 @@ from pydantic import (
     model_validator,
 )
 
-from amoeba.answering.settings import ModelAlias, RulesPath
+from amoeba.config.setting_types import ModelAlias, RulesPath
 from amoeba.store.vocabulary import ConsumedMode
 
 #: How the user config is named in a missing-file message, and the default ``kind``.

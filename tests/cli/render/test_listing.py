@@ -7,13 +7,13 @@ from pathlib import Path
 
 import pytest
 
-from amoeba.answering.values import AnsweredBy
 from amoeba.cli.render.listing import CUT_QUESTION_NOTE, render_default_list
 from amoeba.cli.render.registry import MEMBERS_IN_JSON_NOTE, NO_MEMBERS
 from amoeba.cli.render.text import COLUMNS, ELLIPSIS
 from amoeba.operations.list_registry import CheckoutRow, MemberRow
 from amoeba.operations.list_view import DefaultListView, SettledEntry
 from amoeba.operations.status_models import HereEntry, HereKind, StatusOutcome
+from amoeba.store.answer_values import AnsweredBy
 from amoeba.store.vocabulary import ClosedReason, RulesFrom
 
 HOME = Path("/home/nobody")

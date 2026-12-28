@@ -24,7 +24,6 @@ from store.question_support import MEMBER_ID, NOW, seed_members
 from store_open import open_local_store
 from user_configs import user_config
 
-from amoeba.answering.values import AnsweredBy
 from amoeba.operations.deps import RUN_POLL_TIMEOUT_SECONDS, Deps
 from amoeba.operations.pause_models import ResumeResult
 from amoeba.operations.pause_results import claim_and_resume
@@ -41,6 +40,7 @@ from amoeba.operations.resume_timing import (
 from amoeba.operations.steps.dispatch import StepEdges
 from amoeba.operations.steps.resume import ResumeClaimed, claim_resume
 from amoeba.operations.store_steps import LocalSteps
+from amoeba.store.answer_values import AnsweredBy
 from amoeba.store.answers import (
     add_pm_answer,
     answers_of,

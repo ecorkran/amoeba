@@ -10,8 +10,8 @@ from pathlib import Path
 import pytest
 from store_open import open_local_store
 
-from amoeba.answering.values import DeclineReason
 from amoeba.store.activity_lines import ActivityLine, WakeFacts
+from amoeba.store.answer_values import DeclineReason
 from amoeba.store.held_questions import (
     HeldQuestion,
     claim_held,

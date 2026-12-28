@@ -11,7 +11,6 @@ from pathlib import Path
 
 import pytest
 
-from amoeba.answering.values import AnsweredBy
 from amoeba.cli.render import needs_you as needs_you_text
 from amoeba.cli.render.activity import event_text
 from amoeba.cli.render.session import QUESTION_WORDS
@@ -35,6 +34,7 @@ from amoeba.operations.user_message_models import (
     WriteToSessionOutcome,
     WriteToSessionRejection,
 )
+from amoeba.store.answer_values import AnsweredBy
 from amoeba.store.vocabulary import (
     KIND_OF_EVENT,
     ActivityEvent,

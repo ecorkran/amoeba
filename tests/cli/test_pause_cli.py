@@ -32,10 +32,10 @@ from process_containment import contained_popen
 from store_open import open_local_store
 from user_configs import example_config_text
 
-from amoeba.answering.values import DeclineReason
 from amoeba.cli.main import EXIT_ERROR, EXIT_OK, EXIT_REJECTED, EXIT_USAGE, main
 from amoeba.config.home import calls_log_dir, config_path, store_path
 from amoeba.operations.caller import find_member
+from amoeba.store.answer_values import DeclineReason
 from amoeba.store.memberships import add_membership
 from amoeba.store.models import MemberSettings, QuestionKey
 from amoeba.store.programs import upsert_member, upsert_program

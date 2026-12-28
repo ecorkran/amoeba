@@ -24,8 +24,8 @@ from cf_fixtures import (
 )
 from fake_sq import LIST_MIXED, RUNS_LIST_FIXTURES
 
-from amoeba.answering.values import AnsweredBy
 from amoeba.operations.deps import Deps
+from amoeba.store.answer_values import AnsweredBy
 from amoeba.store.models import AnswerRecord, QuestionKey, QuestionRecord
 from amoeba.store.vocabulary import QuestionState, ResumeOutcome
 from amoeba.upstream.squadron.run_list import ListedRun, RunListProblem, parse_listing

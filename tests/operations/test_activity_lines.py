@@ -28,8 +28,8 @@ from store.activity_world import (
 from store.question_support import ANSWERING_RUN
 from store.user_message_support import STALE_SECONDS
 
-from amoeba.answering.values import DeclineReason
 from amoeba.operations.activity_lines import CUT_MARK
+from amoeba.store.answer_values import DeclineReason
 from amoeba.store.answers import record_resume, retract_answer
 from amoeba.store.message_sweep import sweep
 from amoeba.store.questions import settle_waiting

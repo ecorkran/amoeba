@@ -19,8 +19,8 @@ from pathlib import Path
 from typing import Any, Final
 
 from amoeba.answering.passages import SourceFile, SourcesProblem
-from amoeba.answering.settings import RulesChoice
 from amoeba.answering.source_reads import read_committed_sources
+from amoeba.config.setting_types import RulesChoice
 from amoeba.operations.pause_context import READ_TIMEOUT_SECONDS
 from amoeba.operations.rules_document import (
     CheckoutRules,

@@ -15,7 +15,8 @@ from dataclasses import replace
 from datetime import datetime
 from typing import Final
 
-from amoeba.answering.passage_types import Passage, PassageKind
+from amoeba.answering.passage_types import Passage
+from amoeba.store.answer_values import PassageKind
 
 #: The id ``request_passage`` gives; ``add_request_passage`` numbers it in its set.
 UNNUMBERED_ID: Final = "unnumbered"

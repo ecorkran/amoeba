@@ -9,24 +9,12 @@ large is ``sources_too_large``, and its detail gives both shares.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Final
 
-from amoeba.answering.passage_types import Passage, PassageKind
-
-#: A standing answer passage's ``source`` is this and the row's id. ``decisions``
-#: names a cited passage's kind from it, because the passage record keeps no kind.
-STANDING_SOURCE_PREFIX: Final = "standing:"
-#: The whole of such a source: the prefix and a positive id, nothing else.
-_STANDING_SOURCE: Final = re.compile(rf"{re.escape(STANDING_SOURCE_PREFIX)}[1-9]\d*")
-
-
-def is_standing_source(source: str) -> bool:
-    """Whether ``source`` is exactly a standing answer passage's ``standing:<id>``."""
-    return _STANDING_SOURCE.fullmatch(source) is not None
+from amoeba.answering.passage_types import Passage
+from amoeba.store.answer_values import STANDING_SOURCE_PREFIX, PassageKind
 
 
 @dataclass(frozen=True)

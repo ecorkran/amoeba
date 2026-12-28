@@ -16,7 +16,8 @@ from store_open import open_local_store
 from user_configs import user_config
 
 from amoeba.answering.passages import SourcesProblem
-from amoeba.answering.settings import AnswererSettings, RulesChoice
+from amoeba.answering.settings import AnswererSettings
+from amoeba.config.setting_types import RulesChoice
 from amoeba.operations.pause_context import PauseContext, gather
 from amoeba.operations.steps.dispatch import StepEdges
 from amoeba.operations.steps.models import PAUSE_SOURCES

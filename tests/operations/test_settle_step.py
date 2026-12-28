@@ -26,7 +26,6 @@ from store.seed import (
 from store_open import open_local_store
 from user_configs import user_config
 
-from amoeba.answering.values import DeclineReason
 from amoeba.operations.steps.dispatch import StepEdges, run_step
 from amoeba.operations.steps.models import PAUSE_SOURCES, QUESTION_SETTLE
 from amoeba.operations.steps.models_pause import (
@@ -38,6 +37,7 @@ from amoeba.operations.steps.models_pause import (
     SettleStatus,
 )
 from amoeba.operations.store_steps import LocalSteps
+from amoeba.store.answer_values import DeclineReason
 from amoeba.store.answers import answers_of
 from amoeba.store.machines import ActingMachine, the_owner
 from amoeba.store.models import QuestionKey

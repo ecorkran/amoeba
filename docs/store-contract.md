@@ -109,7 +109,7 @@ waits.
   given twice. Every existing record gets the source `session` and every new column is null.
   It also adds `deliveries.session_id`.
 - Times are UTC ISO-8601 text. A member's id is an opaque key, never parsed (a member made before slice 261 keeps the Context Forge project id it was registered under; a later one gets `uuid4().hex`). Every closed
-  vocabulary is a `StrEnum` (`store/vocabulary.py`, `answering/values.py`), and a test
+  vocabulary is a `StrEnum` (`store/vocabulary.py`, `store/answer_values.py`), and a test
   pins each `CHECK` list to its enum.
 
 ## Tables
@@ -735,7 +735,7 @@ A prune walks the trees at most once an hour: it records the walk in the mtime o
 empty file, `<state home>/.last-prune`, and a call within the hour does nothing.
 Deleting the file only makes the next call walk.
 
-`questions.waiting_reason` holds a `DeclineReason` (`answering/values.py`); SQL does not
+`questions.waiting_reason` holds a `DeclineReason` (`store/answer_values.py`); SQL does not
 constrain it. The values `handle_pause` writes: `answer_limit_reached`,
 `reserved_term`, `sources_too_large`, `sources_missing`, `sources_unreadable`,
 `answering_launch_failed`, `answering_run_failed`, `answering_run_stalled`,

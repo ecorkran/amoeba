@@ -17,9 +17,6 @@ from pydantic import (
     field_validator,
 )
 
-from amoeba.answering.passages import PassageKind, normalized_citations
-from amoeba.answering.standing_passages import is_standing_source
-from amoeba.answering.values import AnsweredBy, PassageRef
 from amoeba.config.user_config import NonBlank
 from amoeba.operations.decisions_models import (
     AnswererBasis,
@@ -38,6 +35,13 @@ from amoeba.operations.reject_codes import (
     validation_problems,
 )
 from amoeba.operations.since import parse_since
+from amoeba.store.answer_values import (
+    AnsweredBy,
+    PassageKind,
+    PassageRef,
+    is_standing_source,
+    normalized_citations,
+)
 from amoeba.store.decisions import DecisionRow, answers_since, read_marker
 from amoeba.store.errors import StoreRowError
 from amoeba.store.programs import get_member_any

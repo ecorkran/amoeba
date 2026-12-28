@@ -13,7 +13,6 @@ from amoeba.answering.passages import (
     CitationKind,
     CitationProblem,
     Passage,
-    PassageKind,
     PassageSet,
     PlanRow,
     PmAnswer,
@@ -32,6 +31,7 @@ from amoeba.answering.passages import (
 )
 from amoeba.answering.request_passage import request_passage
 from amoeba.answering.standing_passages import StandingAnswer
+from amoeba.store.answer_values import PassageKind
 
 SOURCES = Path(__file__).parent / "fixtures" / "sources"
 

@@ -13,7 +13,6 @@ from store.seed import insert_program
 from store_open import open_local_store
 from user_configs import user_config
 
-from amoeba.answering.values import AnsweredBy
 from amoeba.operations.deps import Deps
 from amoeba.operations.list_registry import MachinesView, ProgramsView
 from amoeba.operations.list_view import (
@@ -25,6 +24,7 @@ from amoeba.operations.list_view import (
 )
 from amoeba.operations.reject_codes import RejectCode
 from amoeba.operations.status_models import HereKind, StatusOutcome, StatusResult
+from amoeba.store.answer_values import AnsweredBy
 from amoeba.store.answers import add_pm_answer, record_resume
 from amoeba.store.models import QuestionKey
 from amoeba.store.notes import NewNote, insert_note

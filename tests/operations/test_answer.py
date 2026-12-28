@@ -9,7 +9,6 @@ import pytest
 from hub.call_support import machine_with_token
 from store.question_support import NOW
 
-from amoeba.answering.values import AnsweredBy, AnsweringEvidence, DeclineReason
 from amoeba.operations.answer import (
     MACHINE_REMOVED_DETAIL,
     AnswerOutcome,
@@ -19,6 +18,7 @@ from amoeba.operations.answer import (
     answer,
 )
 from amoeba.operations.resume_attempt import attempt_path, write_started
+from amoeba.store.answer_values import AnsweredBy, AnsweringEvidence, DeclineReason
 from amoeba.store.answers import answers_of, pm_precedent, settle_answered
 from amoeba.store.models import AnswerRecord, QuestionKey, QuestionRecord
 from amoeba.store.questions import (

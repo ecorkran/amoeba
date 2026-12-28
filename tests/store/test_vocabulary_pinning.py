@@ -15,7 +15,7 @@ from itertools import chain
 
 import pytest
 
-from amoeba.answering.values import AnsweredBy
+from amoeba.store.answer_values import AnsweredBy
 from amoeba.store.vocabulary import (
     ClosedMarkReason,
     ClosedReason,

@@ -10,7 +10,7 @@ projectState: Initiatives 200 to 380 are complete and merged to main (slices up 
   No code of this slice exists.
 dateCreated: 20261227
 dateUpdated: 20261228
-status: not_started
+status: in_progress
 turns: 62
 promptTokens: 4110076
 cachedTokens: 3712993
@@ -71,24 +71,25 @@ Code facts, checked on 20261227. Source paths are under `src/amoeba/`.
 
 ## 1. The request to `ai-project-guide` (Implementation Notes; effort 1)
 
-- [ ] **1.1 File the request**
-  - [ ] `gh issue list -R ecorkran/ai-project-guide --state all --search mandate` shows no earlier one. If one has this text, use its URL and file none
-  - [ ] `gh issue create -R ecorkran/ai-project-guide` with the subject and text in the design's Implementation Notes, unchanged. The repo is public
-  - [ ] Success: the URL `gh` printed is written under this task
+- [x] **1.1 File the request**
+  - [x] `gh issue list -R ecorkran/ai-project-guide --state all --search mandate` shows no earlier one. If one has this text, use its URL and file none
+  - [x] `gh issue create -R ecorkran/ai-project-guide` with the subject and text in the design's Implementation Notes, unchanged. The repo is public
+  - [x] Success: the URL `gh` printed is written under this task
+  - Filed 20261227: https://github.com/ecorkran/ai-project-guide/issues/57
 
 ## 2. The move out of `answering` (D1; effort 4)
 
-- [ ] **2.1 `store/answer_values.py`**: the first four rows of D1's table, each definition and comment unchanged. Delete `answering/values.py` once 2.2 has taken `GLOB_WILDCARD`. The new module imports nothing of ours
-- [ ] **2.2 `config/setting_types.py`**: `GLOB_WILDCARD`, `RulesPath`, `RulesChoice`, `ModelAlias` and `validate_repo_relative_path`, with their private helpers. `AnswererSettings` stays in `answering/settings.py`
-- [ ] **2.3 Every import** in `src` and `tests` of a name moved in 2.1 and 2.2 goes to the new place. Nothing is re-exported from the old one
-- [ ] **2.4 `tests/test_import_boundaries.py`: the direction turns round**
-  - [ ] `answering` may import `store.answer_values` and `config.setting_types` and nothing else of the two packages; neither imports `answering`
-  - [ ] `config` may import `store.vocabulary` and `upstream.squadron.launch`
-  - [ ] The steps' allowed `answering` modules follow the move. The docstring's diagram and text say the new direction
-  - [ ] A test for each new rule shows that it catches a stray import
-- [ ] **2.5 Check it**
-  - [ ] `grep -rnE "answering\.values|answering import values" src tests docs scripts` gives nothing
-  - [ ] Success: checks pass, and no assertion changed outside `test_import_boundaries.py`
+- [x] **2.1 `store/answer_values.py`**: the first four rows of D1's table, each definition and comment unchanged. Delete `answering/values.py` once 2.2 has taken `GLOB_WILDCARD`. The new module imports nothing of ours
+- [x] **2.2 `config/setting_types.py`**: `GLOB_WILDCARD`, `RulesPath`, `RulesChoice`, `ModelAlias` and `validate_repo_relative_path`, with their private helpers. `AnswererSettings` stays in `answering/settings.py`
+- [x] **2.3 Every import** in `src` and `tests` of a name moved in 2.1 and 2.2 goes to the new place. Nothing is re-exported from the old one
+- [x] **2.4 `tests/test_import_boundaries.py`: the direction turns round**
+  - [x] `answering` may import `store.answer_values` and `config.setting_types` and nothing else of the two packages; neither imports `answering`
+  - [x] `config` may import `store.vocabulary` and `upstream.squadron.launch`
+  - [x] The steps' allowed `answering` modules follow the move. The docstring's diagram and text say the new direction
+  - [x] A test for each new rule shows that it catches a stray import
+- [x] **2.5 Check it**
+  - [x] `grep -rnE "answering\.values|answering import values" src tests docs scripts` gives nothing
+  - [x] Success: checks pass, and no assertion changed outside `test_import_boundaries.py`
 
 **Commit**: `refactor: move the stored answer and setting types out of answering`
 

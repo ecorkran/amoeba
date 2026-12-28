@@ -22,7 +22,6 @@ from amoeba.answering.decide import (
     RunSummary,
     decide_answer,
 )
-from amoeba.answering.values import DeclineReason
 from amoeba.operations.answering_run import (
     Claim,
     scratch_path,
@@ -39,6 +38,7 @@ from amoeba.operations.steps.models_pause import (
 )
 from amoeba.operations.steps.models_resume import ResumeClaimPayload
 from amoeba.operations.store_steps import Steps
+from amoeba.store.answer_values import DeclineReason
 from amoeba.upstream.squadron.run_outcome import Finished
 
 

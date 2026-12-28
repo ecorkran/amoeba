@@ -10,8 +10,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Final
 
-from amoeba.answering.values import DeclineReason
 from amoeba.store.activity_position import ActivityKey, ActivityPosition
+from amoeba.store.answer_values import DeclineReason
 from amoeba.store.row_values import (
     decode_timestamp,
     integer,

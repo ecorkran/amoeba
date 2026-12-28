@@ -12,7 +12,6 @@ from store_open import open_local_store
 
 from amoeba.answering.import_follow import IMPORT_DEPTH
 from amoeba.answering.passages import SourcesProblemKind
-from amoeba.answering.values import DeclineReason
 from amoeba.cli import main as cli
 from amoeba.cli.adopt_command import ADOPT_COMMAND
 from amoeba.cli.hub_commands import (
@@ -129,6 +128,7 @@ from amoeba.operations.user_message_models import (
     WriteToSessionResult,
 )
 from amoeba.store.activity import ACTIVITY_SCAN_LIMIT
+from amoeba.store.answer_values import DeclineReason
 from amoeba.store.sql_activity_columns import LINE_TEXT_MAX_CHARS
 from amoeba.store.vocabulary import (
     ActivityEvent,

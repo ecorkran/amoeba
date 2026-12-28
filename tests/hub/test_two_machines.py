@@ -25,8 +25,11 @@ from store.decision_support import (
 )
 from store.question_support import ANSWERING_RUN, claimed_question
 
-from amoeba.answering.standing_passages import STANDING_SOURCE_PREFIX
-from amoeba.answering.values import AnsweringEvidence, PassageRef
+from amoeba.store.answer_values import (
+    STANDING_SOURCE_PREFIX,
+    AnsweringEvidence,
+    PassageRef,
+)
 from amoeba.store.answers import Settled, record_resume, settle_answered
 from amoeba.store.models import QuestionKey
 from amoeba.store.questions import insert_question

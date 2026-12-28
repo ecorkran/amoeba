@@ -26,9 +26,9 @@ from amoeba.answering.pipeline_file import (
     answering_pipeline_path,
 )
 from amoeba.answering.settings import AnswererSettings
-from amoeba.answering.values import AnsweringEvidence, DeclineReason
 from amoeba.operations.deps import Deps
 from amoeba.operations.processes import WaitableChild, terminate_group
+from amoeba.store.answer_values import AnsweringEvidence, DeclineReason
 from amoeba.store.models import QuestionKey
 from amoeba.upstream.bounded_text import cut_to_bound
 from amoeba.upstream.squadron.faults import LaunchFailure

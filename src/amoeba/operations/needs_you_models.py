@@ -9,11 +9,11 @@ from __future__ import annotations
 from datetime import datetime
 from enum import StrEnum
 
-from amoeba.answering.values import DeclineReason
 from amoeba.operations.decisions_models import MemberName
 from amoeba.operations.reject_codes import RejectCode
 from amoeba.operations.set_up_models import FrozenModel
 from amoeba.operations.user_message_models import UserMessageView
+from amoeba.store.answer_values import DeclineReason
 
 
 class NeedsYouKind(StrEnum):

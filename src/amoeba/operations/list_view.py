@@ -19,7 +19,6 @@ from typing import Any, Final, Literal
 
 from pydantic import ValidationError, field_validator
 
-from amoeba.answering.values import AnsweredBy
 from amoeba.config.user_config import NonBlank, UserConfig
 from amoeba.operations.here_document import HereCaller, HereNotAProject
 from amoeba.operations.list_registry import (
@@ -45,6 +44,7 @@ from amoeba.operations.reject_codes import (
 from amoeba.operations.set_up_models import FrozenModel
 from amoeba.operations.status import ScopeRejected, here_entry, resolve_scope
 from amoeba.operations.status_models import HereEntry, StatusOutcome, StatusResult
+from amoeba.store.answer_values import AnsweredBy
 from amoeba.store.errors import StoreRowError
 from amoeba.store.programs import get_member_any
 from amoeba.store.settled import SettledQuestion, settled_since

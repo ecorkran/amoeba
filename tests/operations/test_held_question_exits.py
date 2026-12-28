@@ -17,7 +17,6 @@ from pathlib import Path
 
 from fake_sq import COMPLETED, poll_not_found, poll_result
 
-from amoeba.answering.values import DeclineReason
 from amoeba.operations.answer import AnswerOutcome, answer
 from amoeba.operations.dismiss import DismissOutcome, dismiss
 from amoeba.operations.pause_class import PauseClass
@@ -25,6 +24,7 @@ from amoeba.operations.pause_models import HandlePauseOutcome
 from amoeba.operations.question_sweep import sweep_run
 from amoeba.operations.status import StatusResult
 from amoeba.operations.status_models import NextOperation, RunEntry
+from amoeba.store.answer_values import DeclineReason
 from amoeba.store.answers import answers_of
 from amoeba.store.messages import get_message
 from amoeba.store.models import QuestionRecord

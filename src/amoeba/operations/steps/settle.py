@@ -8,7 +8,6 @@ builds it from its own config and the member's settings, so no client config is 
 from __future__ import annotations
 
 from amoeba.answering.gate import evaluate_gate
-from amoeba.answering.values import DeclineReason, GateRefusal
 from amoeba.operations.member_answering import answering_for
 from amoeba.operations.steps.context import StepContext
 from amoeba.operations.steps.limits import resume_claim_seconds
@@ -18,6 +17,7 @@ from amoeba.operations.steps.models_pause import (
     SettleStatus,
 )
 from amoeba.operations.steps.resume import ResumeClaimed, claim_payload, claim_resume
+from amoeba.store.answer_values import DeclineReason, GateRefusal
 from amoeba.store.answers import Lost, Settled, settle_answered_in
 from amoeba.store.errors import StoreRowError
 from amoeba.store.models import QuestionKey

@@ -10,12 +10,7 @@ from typing import Any, cast
 import pytest
 from git_repo import commit_file, git, head_of
 
-from amoeba.answering.passages import (
-    PassageKind,
-    SourcesProblem,
-    SourcesProblemKind,
-)
-from amoeba.answering.settings import RulesChoice
+from amoeba.answering.passages import SourcesProblem, SourcesProblemKind
 from amoeba.answering.source_reads import (
     CommittedSources,
     SliceRef,
@@ -23,6 +18,8 @@ from amoeba.answering.source_reads import (
     locate_sources,
     read_committed_sources,
 )
+from amoeba.config.setting_types import RulesChoice
+from amoeba.store.answer_values import PassageKind
 from answering.sources_repo import (
     FIXTURE_ROOT,
     CountingRun,

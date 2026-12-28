@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from amoeba.answering.values import AnsweredBy
 from amoeba.cli.render.commands import mark_read_command
 from amoeba.cli.render.text import (
     SEPARATOR,
@@ -28,6 +27,7 @@ from amoeba.operations.dismiss import DismissOutcome, DismissResult
 from amoeba.operations.mark_read import MarkReadOutcome, MarkReadResult
 from amoeba.operations.pause_models import HandlePauseOutcome, HandlePauseResult
 from amoeba.operations.retract import RetractOutcome, RetractResult
+from amoeba.store.answer_values import AnsweredBy
 from amoeba.store.models import QuestionKey
 from amoeba.store.vocabulary import ResumeOutcome
 

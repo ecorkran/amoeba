@@ -10,7 +10,6 @@ from typing import Final, Literal, Self
 
 from pydantic import StrictStr, field_validator, model_validator
 
-from amoeba.answering.values import DeclineReason
 from amoeba.config.user_config import NonBlank
 from amoeba.operations.decisions_models import DecisionsRecord, MemberName
 from amoeba.operations.list_registry import StandingRow
@@ -27,6 +26,7 @@ from amoeba.store.activity_position import (
     position_from_text,
     record_from_text,
 )
+from amoeba.store.answer_values import DeclineReason
 from amoeba.store.vocabulary import (
     ActivityEvent,
     ActivityKind,

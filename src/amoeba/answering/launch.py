@@ -13,7 +13,7 @@ from pathlib import Path
 
 from amoeba.answering.inputs import BarredItem, QuestionInput, prepare_scratch
 from amoeba.answering.passages import PassageSet
-from amoeba.answering.values import PassageRef
+from amoeba.store.answer_values import PassageRef
 
 logger = logging.getLogger(__name__)
 

@@ -16,7 +16,6 @@ import pytest
 from git_repo import commit_file, git
 
 from amoeba.answering.passages import (
-    PassageKind,
     ProgramSources,
     SourceFile,
     SourcesProblem,
@@ -27,6 +26,7 @@ from amoeba.operations.program_sources import (
     member_list_text,
     without_path,
 )
+from amoeba.store.answer_values import PassageKind
 from operations.program_rig import (
     ASKING_MEMBER,
     CONCEPT_CF_ID,

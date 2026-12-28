@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from user_configs import DEPLOY, MERGE_TO_MAIN, PUSH, user_config
 
-from amoeba.answering.settings import RulesChoice
+from amoeba.config.setting_types import RulesChoice
 from amoeba.config.user_config import ConfigError
 from amoeba.operations.member_answering import answering_for
 from amoeba.store.models import MemberSettings
