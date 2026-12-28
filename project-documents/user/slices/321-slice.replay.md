@@ -98,7 +98,7 @@ All checked on this Mac on 20261228:
 | Model calls | `src/replay/calls.py` | Several calls at a time within the cost cap, and the stop after five failures (D7) |
 | The strong model | `src/replay/strong_model.py`, `shown.py` | The one call to the model that labels and grades, and how an entry's texts are shown to it |
 | Labelling | `src/replay/label.py`, `label_instructions.md`, `standings.py`, `sample.py`, `show.py` | D6, each entry's state with its label, D9, and `show` |
-| Running | `src/replay/run.py`, `grade.py`, `grade_instructions.md` | D7 |
+| Running | `src/replay/run.py`, `grade.py`, `grade_instructions.md`, `prompts_hash.py` | D7 |
 | Counting | `src/replay/count.py`, `report.py` | D8, and the text `run` prints. `count.py` is pure |
 
 ### Data Flow

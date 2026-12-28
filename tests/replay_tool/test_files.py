@@ -31,6 +31,7 @@ COMMAND_LINES = {
     "build": ["build"],
     "clear": ["clear", "--yes"],
     "label": ["label", "--max-cost", "1"],
+    "run": ["run", "--continue", "r1", "--max-cost", "1"],
     "show": ["show", "e1"],
 }
 

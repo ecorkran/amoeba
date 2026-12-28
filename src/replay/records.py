@@ -228,8 +228,11 @@ class RunResult(_Model):
     grade: GradeReply | None = None
     #: Why the judging or the grading failed.
     failure: str | None = None
+    #: What the judging cost and took, and what the grading cost; ``None`` when Claude
+    #: Code named none.
     cost_usd: float | None = None
     seconds: float | None = None
+    grade_cost_usd: float | None = None
 
 
 def standing_of(entry: Entry, label: Label | None) -> tuple[EntryState, LeftOut | None]:

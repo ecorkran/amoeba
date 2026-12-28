@@ -264,26 +264,29 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
 
 **Commit**: `feat: count what a replayed judge got wrong`
 
-- [ ] **6.3 `grade_instructions.md` and `grade.py`** (D7, The grader): its input is what that paragraph lists, and it never has the label's `actions`. The reply is read as a label's is
-- [ ] **6.4 Tests of 6.3**: the prompt has neither the label's `actions` nor their verdicts; it has the main branch's rules, which is which, and his words from five messages before the hand-off (Test Case); a reply that cannot be read
-- [ ] **6.5 `run.py`: the entries and their results** (D7, D8)
-  - [ ] The entries: usable ones with a label, of the sample or all; three runs when the label has an action, else one. Each goes through `calls.py` to `judge_hand_off`, with `ask_model` given a directory in `work/` and $1; a settled one goes on to the grader
-  - [ ] A result is one line, appended and flushed when it is there: the entry, which run of it, the verdict, the text, what the grader said, cost and time. A cut last line is read as not there
-- [ ] **6.6 Tests of 6.5**, with the fixture `claude`: one run and three; a verdict for the PM is not graded; the judge fails, and the grader fails; an entry whose repo is gone is run all the same; the arguments of both calls (Test Case); a cut last line (Test Case)
-- [ ] **6.7 `run.json` and going on** (D7, Stopping)
-  - [ ] The run's id is its start time. `run.json` has the arguments, D7's hash, the entries and whether it is the baseline
-  - [ ] Going on does what is missing or failed. With something left and another hash: exit 1, and it names `clear --run`. With nothing left: the report and no call
-- [ ] **6.8 Tests of 6.7**: killed and continued; the instructions changed since, and `build_prompt` changed with the same instructions: exit 1 for both; a finished run asks no model (Test Cases)
-- [ ] **6.9 `report.py`, and the commands `run` and `run --continue`**
-  - [ ] The report: the counts, cost, time, model and time limit; how many entries have no label; the comparison with the newest baseline, with each changed entry by id. No text of an entry
-  - [ ] The arguments and exit codes of API Contracts. `--continue` with `--sample`, `--all`, `--model` or `--seconds`: exit 2
-  - [ ] `show ID` also prints the entry's results in each run
-- [ ] **6.10 Tests of 6.9**
-  - [ ] From Test Cases: entries without a label; `run` before any label; a finished run printed again. Also `run --sample` before there is a sample: exit 1, and it names `label`
-  - [ ] A run stopped by its cap prints how many are left and the `--continue` command, which finishes it
-  - [ ] A second run against a baseline lists exactly the entries that changed
-  - [ ] What `run` and `label` print holds no text of an entry. `show` prints the results of two runs
-  - [ ] Success: checks pass
+- [x] **6.3 `grade_instructions.md` and `grade.py`** (D7, The grader): its input is what that paragraph lists, and it never has the label's `actions`. The reply is read as a label's is
+- [x] **6.4 Tests of 6.3**: the prompt has neither the label's `actions` nor their verdicts; it has the main branch's rules, which is which, and his words from five messages before the hand-off (Test Case); a reply that cannot be read
+- [x] **6.5 `run.py`: the entries and their results** (D7, D8)
+  - [x] The entries: usable ones with a label, of the sample or all; three runs when the label has an action, else one. Each goes through `calls.py` to `judge_hand_off`, with `ask_model` given a directory in `work/` and $1; a settled one goes on to the grader
+  - [x] A result is one line, appended and flushed when it is there: the entry, which run of it, the verdict, the text, what the grader said, cost and time. A cut last line is read as not there
+  - Decided: a result keeps the judge's cost apart from the grader's, so that the report shows what the judge itself costs. The cost of a failed call that named none counts as the call's limit.
+- [x] **6.6 Tests of 6.5**, with the fixture `claude`: one run and three; a verdict for the PM is not graded; the judge fails, and the grader fails; an entry whose repo is gone is run all the same; the arguments of both calls (Test Case); a cut last line (Test Case)
+- [x] **6.7 `run.json` and going on** (D7, Stopping)
+  - [x] The run's id is its start time. `run.json` has the arguments, D7's hash, the entries and whether it is the baseline
+  - [x] Going on does what is missing or failed. With something left and another hash: exit 1, and it names `clear --run`. With nothing left: the report and no call
+  - Decided: the hash is made in `prompts_hash.py`, over both prompts for one invented entry.
+- [x] **6.8 Tests of 6.7**: killed and continued; the instructions changed since, and `build_prompt` changed with the same instructions: exit 1 for both; a finished run asks no model (Test Cases)
+- [x] **6.9 `report.py`, and the commands `run` and `run --continue`**
+  - [x] The report: the counts, cost, time, model and time limit; how many entries have no label; the comparison with the newest baseline, with each changed entry by id. No text of an entry
+  - [x] The arguments and exit codes of API Contracts. `--continue` with `--sample`, `--all`, `--model` or `--seconds`: exit 2
+  - [x] `show ID` also prints the entry's results in each run
+  - Decided: an entry with only some of its runs is not counted, and the report says how many there are. A run is compared with the newest baseline other than itself.
+- [x] **6.10 Tests of 6.9**
+  - [x] From Test Cases: entries without a label; `run` before any label; a finished run printed again. Also `run --sample` before there is a sample: exit 1, and it names `label`
+  - [x] A run stopped by its cap prints how many are left and the `--continue` command, which finishes it
+  - [x] A second run against a baseline lists exactly the entries that changed
+  - [x] What `run` and `label` print holds no text of an entry. `show` prints the results of two runs
+  - [x] Success: checks pass
 
 **Commit**: `feat: replay the set through the hook's judge`
 
