@@ -38,7 +38,7 @@ Slice numbers are execution order. The first slice takes the plan's index (320).
    - **How a case for the PM closes here:** his next message in that session, or its age. A case whose decision the agent did not act on goes to the PM as declined.
    - **Where it shows.** The decisions list and the activity list, on the page and in the CLI, with what each decision rested on. The hook stops writing its day log.
    - **Settings.** The judge's model and its limit for a held turn come from config, with today's values as the starter values. One hub setting stops every decision and leaves cases being recorded for him. With no hub to read or record to, the hook decides nothing and says so in the session.
-   - **Requests.** Three go out when this slice starts: to `ai-project-guide`, for the rule that a mandate covers the next phase (325), and to Squadron, for `/sq:monitor` to leave the other kinds of pause to Amoeba (328) and for a run to continue the parts a real block does not touch.
+   - **Request.** One goes out when this slice starts: to `ai-project-guide`, for the rule that a mandate covers the next phase (325). The two to Squadron were sent on 20261227 and are not sent again: `/sq:monitor` leaving the other kinds of pause to Amoeba (328), and a run continuing the parts a real block does not touch.
 
    **Value:** User value. The PM can see what the hook decided on every machine, not in a log file on each.
    **Success Criteria:**
