@@ -20,13 +20,11 @@ from amoeba.operations.message_models import MAX_BODY_LENGTH
 from amoeba.operations.page_calls import WRITE_TO_SESSION
 from amoeba.operations.steps.models_report import REPORT_LINE_MAX_CHARS
 from amoeba.wire.protocol import VIEW_CALL_PATH_PREFIX
-from load.door_load_support import SessionRun, load_session_id
+from load.door_load_support import SessionRun, load_session_id, wait_for_first_tick
 from load.page_readers import READ_SESSION, PageReader
 
 WRITE_PATH: Final = f"{VIEW_CALL_PATH_PREFIX}{WRITE_TO_SESSION}"
 WRITE_PERIOD_SECONDS: Final = 1.0
-#: How often the writer looks whether a session has ticked yet.
-FIRST_TICK_POLL_SECONDS: Final = 0.05
 
 
 def _write(page: PageReader, number: int) -> float:
@@ -53,8 +51,7 @@ def writer_body(
         page.sign_in()
         seconds: list[float] = []
         for number, run in enumerate(runs):
-            while not run.replied_at and time.monotonic() < stop_at:
-                time.sleep(FIRST_TICK_POLL_SECONDS)
+            wait_for_first_tick(run, stop_at)
             seconds.append(_write(page, number))
         due = time.monotonic()
         while time.monotonic() < stop_at:

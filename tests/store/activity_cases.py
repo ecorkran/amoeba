@@ -29,6 +29,7 @@ from store.case_support import case_row, insert_case_row
 
 #: Past ``READ_AT``, for a time that has not come when the list is read.
 LATER: Final = READ_AT + timedelta(days=5)
+KEPT_UNTIL: Final = READ_AT + timedelta(days=100)
 #: No session's report names it.
 UNKNOWN_CONVERSATION: Final = "conversation-unknown"
 
@@ -44,6 +45,7 @@ def add_case(  # noqa: PLR0913 - whose, where, and what differs by state
     changed_at: datetime | None = None,
     judge_by: datetime = LATER,
     closes_at: datetime = LATER,
+    expires_at: datetime = KEPT_UNTIL,
     **changed: object,
 ) -> int:
     """A case with its times; the number it got."""
@@ -58,7 +60,7 @@ def add_case(  # noqa: PLR0913 - whose, where, and what differs by state
             state_changed_at=encode_timestamp(changed_at or opened),
             judge_by=encode_timestamp(judge_by),
             closes_at=encode_timestamp(closes_at),
-            expires_at=encode_timestamp(READ_AT + timedelta(days=100)),
+            expires_at=encode_timestamp(expires_at),
             **changed,
         ),
     )

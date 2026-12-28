@@ -139,8 +139,9 @@ def _seed_step_rows(store: Store) -> None:
             if settled:
                 assert settle_case(transaction, name, Judgement("Yes."), OPENED_AT)
         transaction.execute(
-            "UPDATE cases SET judge_by = ?, closes_at = ?, expires_at = ?",
-            (_FAR_OFF,) * 3,
+            "UPDATE cases SET member_id = ?, judge_by = ?, closes_at = ?, "
+            "expires_at = ?",
+            (CORE, *(_FAR_OFF,) * 3),
         )
     automatic_answer(store, ANSWERED, CORE, 1)
 

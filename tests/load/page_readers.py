@@ -7,10 +7,10 @@ cookie and its ``Origin``, as ``page/`` does.
 The page has five parts and reads only the one on screen, so each reader stays on one
 part, ``READERS_PER_PART`` on each: the board's two lists; one session with the most
 words it can hold; what needs the PM, which takes in both machines' reports; the
-activity's unread answers and its list narrowed by a member with no rows, the dearest
-filter there is; and the five reads of how Amoeba is set up, with both machines' rules
-reports at their size limit. A slice that adds a part adds its readers, and one that
-adds a read to a part adds it to that part's.
+activity's unread answers and cases, its list narrowed by a member with no rows, the
+dearest filter there is, and its list of cases; and the five reads of how Amoeba is set
+up, with both machines' rules reports at their size limit. A slice that adds a part adds
+its readers, and one that adds a read to a part adds it to that part's.
 
 More than a page asks for measured the CI runner and not the hub: calls queued when
 readers read every second (0.5.0, 0.5.3, #59), and were refused as too many at once
@@ -50,6 +50,7 @@ from load.activity_load import (
     check_quiet,
     check_unread,
 )
+from load.case_load import CASES_DOCUMENT, check_cases
 from load.door_load_support import SESSION_CLIENT, load_session_id, session_member
 from load.known_load import KNOWN_DOCUMENTS, check_known
 
@@ -64,8 +65,8 @@ LIST_PATH: Final = f"{VIEW_CALL_PATH_PREFIX}list"
 SESSION_PATH: Final = f"{VIEW_CALL_PATH_PREFIX}session"
 NEEDS_YOU_PATH: Final = f"{VIEW_CALL_PATH_PREFIX}needs_you"
 ACTIVITY_PATH: Final = f"{VIEW_CALL_PATH_PREFIX}activity"
-#: The unread answers and the quiet member's lines.
-ACTIVITY_READS_PER_CYCLE: Final = 2
+#: What is unread, the quiet member's lines and the cases.
+ACTIVITY_READS_PER_CYCLE: Final = 3
 SUBJECTS: Final = ("machines", "sessions")
 #: The number, among the load's sessions, of the one whose page is read.
 READ_SESSION: Final = 0
@@ -213,12 +214,15 @@ class PageReader:
         return [took]
 
     def read_activity(self) -> list[float]:
-        """The unread answers and a quiet member's lines; the seconds each took."""
+        """What is unread, a quiet member's lines and the cases; the seconds each
+        took."""
         unread_took, unread = self.call(ACTIVITY_PATH, UNREAD_DOCUMENT)
         check_unread(unread)
         quiet_took, quiet = self.call(ACTIVITY_PATH, QUIET_DOCUMENT)
         check_quiet(quiet)
-        return [unread_took, quiet_took]
+        cases_took, cases = self.call(ACTIVITY_PATH, CASES_DOCUMENT)
+        check_cases(cases)
+        return [unread_took, quiet_took, cases_took]
 
     def read_known(self, rules_files: int) -> list[float]:
         """How Amoeba is set up, ``rules_files`` files of rules in it; the seconds each

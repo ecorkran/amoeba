@@ -1,0 +1,182 @@
+"""The cases in the door load case (slice 320, 11.3): the ones the store holds, the
+page's read of them, and each session's hook, which opens and settles one every five
+seconds beside the session's ticks. Every text is of the greatest length.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+from typing import Any, Final
+
+from hub_fixture import FIRST, FixtureHub
+from store.activity_cases import add_case
+
+from amoeba.client.call import call
+from amoeba.operations.activity import ACTIVITY_PAGE_SIZE
+from amoeba.operations.stand_in import (
+    MESSAGE_MAX_CHARS,
+    PM_REQUESTS_SHOWN,
+    REQUEST_MAX_CHARS,
+)
+from amoeba.operations.steps.models_cases import (
+    CASE_OPEN,
+    CASE_SETTLE,
+    CASE_TEXT_MAX_CHARS,
+)
+from amoeba.store.case_values import CaseState
+from amoeba.store.decisions import advance_markers
+from amoeba.store.row_values import encode_timestamp
+from amoeba.store.store import Store
+from amoeba.store.vocabulary import ActivityKind
+from amoeba.wire.times import TICK_TIMES
+from load.door_load_support import (
+    MAX_CALL_SECONDS,
+    OLD_START,
+    SESSION_LOAD_SECONDS,
+    SESSIONS,
+    SessionRun,
+    client_of,
+    session_member,
+    wait_for_first_tick,
+)
+
+STORED_CASES: Final = 5_000
+#: The states of the stored ones, in turn: half were decided.
+STATES: Final = (
+    CaseState.SETTLED,
+    CaseState.FOR_PM,
+    CaseState.SETTLED,
+    CaseState.CLOSED,
+)
+DECIDED_CASES: Final = STORED_CASES // 2
+#: Those of them the user has marked read.
+READ_CASES: Final = 500
+UNREAD_CASES: Final = DECIDED_CASES - READ_CASES
+#: One case a session, as often as this.
+CASE_PERIOD_SECONDS: Final = 5.0
+CALLS_PER_CASE: Final = 2
+CASES_DOCUMENT: Final[dict[str, object]] = {"kind": ActivityKind.CASE.value}
+
+_MESSAGE: Final = "m" * MESSAGE_MAX_CHARS
+_TEXT: Final = "d" * CASE_TEXT_MAX_CHARS
+
+
+def seed_cases(store: Store) -> None:
+    """``STORED_CASES`` from ``OLD_START`` on, none of which ends or expires in the
+    load, and the marker with ``READ_CASES`` of the decided ones below it."""
+    now = datetime.now(UTC)
+    requests = json.dumps(_requests())
+    decided = 0
+    with store.write() as transaction:
+        for number in range(STORED_CASES):
+            state = STATES[number % len(STATES)]
+            opened = OLD_START + timedelta(minutes=number)
+            judged = opened + timedelta(seconds=20)
+            settled: dict[str, object] = {}
+            if state is CaseState.SETTLED:
+                decided += 1
+                settled = {"decision_no": decided}
+            add_case(
+                transaction,
+                state,
+                opened,
+                member=session_member(number),
+                machine=FIRST,
+                conversation=f"load-stored-{number}",
+                changed_at=judged,
+                judge_by=judged,
+                closes_at=now + timedelta(days=7),
+                expires_at=now + timedelta(days=30),
+                judged_at=encode_timestamp(judged),
+                message=_MESSAGE,
+                requests=requests,
+                decision=_TEXT,
+                **settled,
+            )
+    assert decided == DECIDED_CASES
+    advance_markers(store, cases_through=READ_CASES)
+
+
+def _requests() -> list[dict[str, object]]:
+    return [
+        {
+            "entry_uuid": f"load-request-{number}",
+            "text": "r" * REQUEST_MAX_CHARS,
+            "cut": True,
+        }
+        for number in range(PM_REQUESTS_SHOWN)
+    ]
+
+
+def check_cases(shown: dict[str, Any]) -> None:
+    """A whole page of cases, and more to read."""
+    assert shown["outcome"] == "listed", shown
+    assert {line["kind"] for line in shown["lines"]} == {ActivityKind.CASE.value}
+    assert len(shown["lines"]) == ACTIVITY_PAGE_SIZE
+    assert shown["next"] is not None
+
+
+def case_body(
+    hub: FixtureHub, number: int, run: SessionRun, stop_at: float
+) -> Callable[[], list[float]]:
+    """Session ``number``'s cases, one opened and settled every ``CASE_PERIOD_SECONDS``
+    from its first tick until ``stop_at``; the seconds each call took. The model takes
+    no time, so the two writes of a case come as close as they can."""
+    member = session_member(number)
+    conversation = f"load-conversation-{number}"
+    opening: dict[str, object] = {
+        "conversation": conversation,
+        "here": {"project_id": member},
+        "directory": f"/work/{member}",
+        "asked": "Want me to go on?",
+        "message": _MESSAGE,
+        "message_cut": True,
+        "requests": _requests(),
+        "seen_entries": [],
+        "unjudged": None,
+    }
+
+    def judging() -> list[float]:
+        client, cert = client_of(hub, FIRST)
+        times: list[float] = []
+
+        def timed_step(name: str, document: dict[str, object]) -> dict[str, Any]:
+            began = time.monotonic()
+            reply = call(client, cert, name, document, TICK_TIMES)
+            times.append(time.monotonic() - began)
+            return reply
+
+        wait_for_first_tick(run, stop_at)
+        due = time.monotonic()
+        while time.monotonic() < stop_at:
+            opened = timed_step(CASE_OPEN.name, opening)
+            assert opened["terms"] is not None, opened
+            settled = timed_step(
+                CASE_SETTLE.name,
+                {
+                    "case": opened["case"],
+                    "conversation": conversation,
+                    "verdict": "settled",
+                    "text": _TEXT,
+                    "standing": None,
+                    "said": None,
+                    "cost_usd": 0.02,
+                    "seconds": 7.5,
+                },
+            )
+            assert settled["outcome"] == "settled", settled
+            due += CASE_PERIOD_SECONDS
+            time.sleep(max(0.0, due - time.monotonic()))
+        return times
+
+    return judging
+
+
+def hold_case_bounds(took: list[float]) -> None:
+    """No case call was slow, and the sessions kept making them to the end."""
+    expected = CALLS_PER_CASE * SESSIONS * SESSION_LOAD_SECONDS / CASE_PERIOD_SECONDS
+    assert len(took) >= expected / 2
+    assert max(took) < MAX_CALL_SECONDS

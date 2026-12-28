@@ -5,8 +5,10 @@ and the sessions tick and report what they are doing (slice 381). In both the tw
 machines report their runs (slice 383) and the store holds 20,000 answers, which the
 page readers and one machine read as activity (slice 384). The page readers also read
 how Amoeba is set up, with both rules reports at their limit (slice 385). Each session
-holds an open message of the user's, who writes another every second (slice 386). The
-bounds are the same for both, because no call a session makes may starve its tick.
+holds an open message of the user's, who writes another every second (slice 386). Each
+session also opens and settles a case every five seconds, over 5,000 stored ones, which
+the page readers read (slice 320). The bounds are the same for both, because no call a
+session makes may starve its tick.
 """
 
 from __future__ import annotations
@@ -31,6 +33,7 @@ from load.activity_load import (
     quiet_reader_body,
     seed_old_answers,
 )
+from load.case_load import case_body, hold_case_bounds, seed_cases
 from load.door_load_support import (
     MAX_CALL_SECONDS,
     MAX_GAP_SECONDS,
@@ -52,6 +55,7 @@ from load.door_load_support import (
     seed_session_members,
     session_body,
     sixteen_bodies,
+    wait_for_first_tick,
     worker,
 )
 from load.known_load import KNOWN_READS_PER_CYCLE, seed_rules_reports
@@ -65,9 +69,6 @@ from load.page_readers import (
     reader_bodies,
     seed_read_session,
 )
-
-#: How often a session that has not ticked yet looks again before its first report.
-FIRST_TICK_POLL_SECONDS: Final = 0.05
 
 
 @dataclass(frozen=True)
@@ -105,6 +106,8 @@ class Measured:
     #: The messages the user writes on the page.
     writes: list[float] = field(default_factory=lambda: list[float]())
     reports: list[float] = field(default_factory=lambda: list[float]())
+    #: Each call that opens or settles a case.
+    cases: list[float] = field(default_factory=lambda: list[float]())
     #: Each machine's own reports of its runs.
     machine_reports: dict[str, list[float]] = field(
         default_factory=lambda: {FIRST: [], SECOND: []}
@@ -124,8 +127,7 @@ def report_body(
     def reporting() -> list[float]:
         client, cert = client_of(hub, FIRST)
         times: list[float] = []
-        while not run.replied_at and time.monotonic() < stop_at:
-            time.sleep(FIRST_TICK_POLL_SECONDS)
+        wait_for_first_tick(run, stop_at)
         due = time.monotonic()
         while time.monotonic() < stop_at:
             request = SessionReportRequest(
@@ -173,6 +175,7 @@ def _threads(
     for number, run in enumerate(seen.runs):
         ticks = session_body(hub, number, run, stop_at, load.tick_period)
         work.append((ticks, []))
+        work.append((case_body(hub, number, run, stop_at), seen.cases))
     if load.report_period is not None:
         for number, run in enumerate(seen.runs):
             reports = report_body(hub, number, run, stop_at, load.report_period)
@@ -194,6 +197,7 @@ def hold_the_bounds(tmp_path: Path, load: SessionLoad) -> None:
             seed_resumed(store, seqs[0])
             seed_old_answers(store)
             seed_session_members(store)
+            seed_cases(store)
             seed_read_session(store)
 
         hub.seed(seed)
@@ -232,7 +236,8 @@ def _check(load: SessionLoad, seen: Measured) -> None:
         f"live rows {min(seen.live)}..{max(seen.live)}; sixteen clients slowest "
         f"{max(seen.calls):.3f}s; {len(seen.pages)} page reads, slowest "
         f"{max(seen.pages):.3f}s; {len(seen.reports)} reports, slowest "
-        f"{max(seen.reports, default=0.0):.3f}s; {len(seen.needs_you)} needs_you "
+        f"{max(seen.reports, default=0.0):.3f}s; {len(seen.cases)} case "
+        f"calls, slowest {max(seen.cases):.3f}s; {len(seen.needs_you)} needs_you "
         f"reads, slowest {max(seen.needs_you):.3f}s; {len(seen.activity)} activity "
         f"reads, slowest {max(seen.activity):.3f}s, {len(seen.door_activity)} through "
         f"the door, slowest {max(seen.door_activity):.3f}s; {len(seen.known)} setup "
@@ -250,6 +255,7 @@ def _check(load: SessionLoad, seen: Measured) -> None:
         expected = SESSIONS * SESSION_LOAD_SECONDS / load.report_period
         assert len(seen.reports) >= expected / 2
         assert max(seen.reports) < MAX_CALL_SECONDS
+    hold_case_bounds(seen.cases)
     assert max(seen.calls) < MAX_CALL_SECONDS
     # No page read was slower than a call, and every reader kept reading: at least
     # as many reads as that bound allows in the time (a slow runner makes fewer).

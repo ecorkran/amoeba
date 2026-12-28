@@ -328,21 +328,23 @@ Code facts, checked on 20261227. Source paths are under `src/amoeba/`.
 
 ## 11. Across machines, in a browser and under load (effort 4)
 
-- [ ] **11.1 Two machines and a hub that is down** (`tests/hub/test_cases_across_machines.py`, test names with `case`)
-  - [ ] The hook run on each fixture machine: its case is on the hub under that machine's name, with the hub's model and time limit
-  - [ ] The hub's setting off: nothing sent back on either, no model called, a case for the PM each
-  - [ ] The hub stopped: the hook says that it decided nothing, calls no model and exits 1 within its bound
-  - [ ] His next message on one machine closes that conversation's case and no other's
-  - [ ] A machine removed during a judgement: the case reads as `no_reply` and later ends by age (Test Case)
-  - [ ] A client on door version 10 is refused with the text that says to upgrade it (Test Case)
-- [ ] **11.2 The browser** (`tests/browser/test_cases_page.py`, test names with `case`): a case under "While you were away" opens its record, going back returns, and marking read clears it with the answers; the kind menu lists cases
-  - [ ] Success: `uv run pytest tests/browser -k case` passes. A bare `uv run pytest` does not run these tests
-- [ ] **11.3 The load case** (Technical Requirements)
-  - [ ] A new `tests/load/case_load.py`: 5,000 seeded cases, and a body for each session that opens and settles one every 5 seconds from its first tick, on its own thread. `session_load.py` runs it in both profiles
-  - [ ] The page readers' `read_activity` already reads unread activity. Some of the seeded cases are settled and unread, and `check_unread` finds the unread answers and those cases in the count. A read of the kind `case` is added to it, so `ACTIVITY_READS_PER_CYCLE` is 3
-  - [ ] The bounds are those in the design, unchanged; the case calls are held under `MAX_CALL_SECONDS` and to at least half the expected number, as the reports are
-  - [ ] When a bound breaks, find which statement holds the lock or reads too much and fix that. Do not raise a bound or slow the load
-  - [ ] Success: `uv run pytest tests/load/test_door_load.py tests/load/test_door_steps_load.py` passes twice in a row; its figures are noted here
+- [x] **11.1 Two machines and a hub that is down** (`tests/hub/test_cases_across_machines.py`, test names with `case`)
+  - [x] The hook run on each fixture machine: its case is on the hub under that machine's name, with the hub's model and time limit
+  - [x] The hub's setting off: nothing sent back on either, no model called, a case for the PM each
+  - [x] The hub stopped: the hook says that it decided nothing, calls no model and exits 1 within its bound
+  - [x] His next message on one machine closes that conversation's case and no other's
+  - [x] A machine removed during a judgement: the case reads as `no_reply` and later ends by age (Test Case)
+  - [x] A client on door version 10 is refused with the text that says to upgrade it (Test Case)
+- [x] **11.2 The browser** (`tests/browser/test_cases_page.py`, test names with `case`): a case under "While you were away" opens its record, going back returns, and marking read clears it with the answers; the kind menu lists cases
+  - [x] Success: `uv run pytest tests/browser -k case` passes. A bare `uv run pytest` does not run these tests
+- [x] **11.3 The load case** (Technical Requirements)
+  - [x] A new `tests/load/case_load.py`: 5,000 seeded cases, and a body for each session that opens and settles one every 5 seconds from its first tick, on its own thread. `session_load.py` runs it in both profiles
+  - [x] The page readers' `read_activity` already reads unread activity. Some of the seeded cases are settled and unread, and `check_unread` finds the unread answers and those cases in the count. A read of the kind `case` is added to it, so `ACTIVITY_READS_PER_CYCLE` is 3
+  - [x] The bounds are those in the design, unchanged; the case calls are held under `MAX_CALL_SECONDS` and to at least half the expected number, as the reports are
+  - [x] When a bound breaks, find which statement holds the lock or reads too much and fix that. Do not raise a bound or slow the load
+  - [x] Success: `uv run pytest tests/load/test_door_load.py tests/load/test_door_steps_load.py` passes twice in a row; its figures are noted here
+  - Two runs in a row passed (7 tests each). TICKING: slowest tick 0.111 s and 0.114 s, longest gap 2.075 s and 2.039 s, 400 case calls, slowest 0.116 s and 0.118 s, activity reads slowest 0.043 s and 0.042 s. REPORTING: slowest tick 0.109 s and 0.095 s, longest gap 5.015 s and 5.035 s, 400 case calls, slowest 0.118 s and 0.103 s, activity reads slowest 0.085 s and 0.121 s.
+  - The seeded cases are from 2019, as the old answers are, so that the `decisions` readers, who read from 2020 on, do not each fetch 2,500 decisions. `test_door_steps_load.py` seeded its cases with a member its store does not have, which `decisions` refuses since 8.3; they now have `CORE`.
 
 **Commit**: `test: cover cases across machines, in the browser and under load`
 
