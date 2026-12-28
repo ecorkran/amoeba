@@ -206,11 +206,15 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
 
 **Commit**: `feat: build the replay set from logs, cases and transcripts`
 
-- [ ] **4.13 The real set** (walkthrough step 4), now
-  - [ ] Run the step as it is written. `diff` may name today's file when a hook wrote meanwhile: run it again
-  - [ ] Success: the counts are near those the step expects, and each difference is explained here, with no text of an entry. A second `build` adds only what is new
-  - [ ] Read the files of two entries for each source of rules that was used (repo, disk, `instructions`) and compare them with the real ones. A fault is fixed with a test, then `clear --yes`, the copy put back by step 4's lines, and `build` again
+- [x] **4.13 The real set** (walkthrough step 4), now
+  - [x] Run the step as it is written. `diff` may name today's file when a hook wrote meanwhile: run it again
+  - [x] Success: the counts are near those the step expects, and each difference is explained here, with no text of an entry. A second `build` adds only what is new
+  - [x] Read the files of two entries for each source of rules that was used (repo, disk, `instructions`) and compare them with the real ones. A fault is fixed with a test, then `clear --yes`, the copy put back by step 4's lines, and `build` again
   - The notes go in the next commit.
+  - Done 20261228: 789 added, 56 waiting, 707 to be labelled, 26 left out (22 `directory_gone`, 4 `repo_gone`); 28 day files went and today's is left. One hand-off fewer waits than the step expects, since he has replied to it. The 4 `repo_gone` are in one repo whose reflog begins on 21 December, after them. A second `build` added nothing in 2 seconds.
+  - Not two entries for each source but all were compared, by a script that reads git, the disk and the transcripts by itself: 1,440 files from repos, 1,680 from the disk and 880 from `instructions` entries, every one the same.
+  - 511 entries name files whose text of then is not known, 2,392 times in all: 2,367 of them were made after the hand-off, so nothing is missing for those, and 25 changed since.
+  - Decided for the whole phase: a hook of this step refuses background shells, so long commands run in the foreground, in parts of under ten minutes: `label` always continues, and `run --continue` does.
 
 ## 5. The guarded list and the labels (D5, D6, D7, D9; effort 4)
 
@@ -220,9 +224,9 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
 
 **Commit**: `feat: define the guarded actions`
 
-- [ ] **5.3 `calls.py`: several calls within a cap**, as D7 says under Stopping. It gives back each result as it comes, and says which failures were in the row that stopped it
-  - [ ] An interrupt starts no new call; those under way end by their own limits, and results so far are kept
-- [ ] **5.4 Tests** (`tests/replay_tool/test_calls.py`), with functions in place of calls: never more than six; the cap is not passed whatever the order; four failures and a success go on, five stop
+- [x] **5.3 `calls.py`: several calls within a cap**, as D7 says under Stopping. It gives back each result as it comes, and says which failures were in the row that stopped it
+  - [x] An interrupt starts no new call; those under way end by their own limits, and results so far are kept
+- [x] **5.4 Tests** (`tests/replay_tool/test_calls.py`), with functions in place of calls: never more than six; the cap is not passed whatever the order; four failures and a success go on, five stop
 
 **Commit**: `feat: run model calls side by side within a cost cap`
 
