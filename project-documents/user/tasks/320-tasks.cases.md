@@ -243,6 +243,7 @@ Code facts, checked on 20261227. Source paths are under `src/amoeba/`.
   - [x] The times: 90 + 2 × `TICK_BOUND_SECONDS` + 2 is at most `STAND_IN_TIMEOUT` for the highest value the config takes, and a slow `cf` shortens the model's time
   - [x] No file appears under `<logs>/stand-in/`
   - [x] `tests/live/stand_in/test_stand_in_live.py` passes the starter config's model and seconds
+  - Two names differ from the text above: every assertion of `test_a_decision_resting_on_a_standing_answer_quotes_it_in_full` is in `test_a_settled_hand_off_is_a_case_with_what_it_rests_on`, and the unreadable records' test is `test_records_that_cannot_be_read_decide_nothing_and_ask_no_model`
   - The cases of the design are in two files, `test_stand_in_case.py` and `test_stand_in_decides_nothing.py`, to stay near 300 lines; the fixture both use is in `tests/cli/conftest.py`. The home that cannot be found now fails at `case_open`, still before the model
 - [x] **7.8 `docs/cli-contract.md`**: a section on `amoeba stand-in` with what it calls, prints and exits with, and the report of the turn's end as it is now
   - [x] Success: checks pass
