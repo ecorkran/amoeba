@@ -352,7 +352,7 @@ Migration `027_cases.sql`. It only adds.
 | `member_id`, `machine`, `directory`, `conversation_id` | Kept as text, as in `session_reports`: a case outlives its session and machine. `member_id` may be null |
 | `asked`, `message`, `message_cut`, `requests`, `seen_entries` | The last two are JSON lists |
 | `state`, `reason`, `detail`, `state_changed_at` | A `CHECK` requires a reason for `for_pm`, and none for `judging` and `settled` |
-| `opened_at`, `judge_by`, `judged_at`, `closes_at`, `expires_at` | `judge_by` is null for a case that was never judged |
+| `opened_at`, `judge_by`, `judged_at`, `closes_at`, `expires_at` | `judge_by` is null for a case that was never judged. A `CHECK` requires it for `judging`, so no judgement is without an end |
 | `decision`, `based_on`, `decision_no` | `decision` is the judge's text for either verdict; `decision_no` is set once, when settled |
 | `model`, `cost_usd`, `seconds` | |
 | `closed_reason`, `closed_said`, `closed_words` | Set only when `closed` |

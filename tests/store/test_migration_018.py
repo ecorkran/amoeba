@@ -63,6 +63,9 @@ def test_it_only_adds(connection: sqlite3.Connection) -> None:
         if table == "machines":  # 022 adds three columns, 024 one
             assert all(row[-4:] == (None,) * 4 for row in after)
             after = [row[:-4] for row in after]
+        if table == "pm_marker":  # 027 adds one column
+            assert all(row[-1] == 0 for row in after)
+            after = [row[:-1] for row in after]
         if table == "sqlite_sequence":
             continue
         assert after == before[table], table

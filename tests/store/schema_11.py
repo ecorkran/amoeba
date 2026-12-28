@@ -124,6 +124,7 @@ TABLES: Final = (
     "deliveries",
     "dependency_pairs",
     "machine_rules",
+    "cases",
     "machine_runs",
     "machines",
     "members",

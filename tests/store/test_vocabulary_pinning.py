@@ -16,6 +16,12 @@ from itertools import chain
 import pytest
 
 from amoeba.store.answer_values import AnsweredBy
+from amoeba.store.case_values import (
+    CaseClosedReason,
+    CaseEntryPoint,
+    CaseReason,
+    CaseState,
+)
 from amoeba.store.vocabulary import (
     ClosedMarkReason,
     ClosedReason,
@@ -67,6 +73,10 @@ ENUMS_FOR_COLUMN: dict[str, tuple[type[StrEnum], ...]] = {
     "messages.state": (RequestState, UserMessageState),
     "deliveries.event": (DeliveryEvent,),
     "said_records.source": (SaidSource,),
+    "cases.entry_point": (CaseEntryPoint,),
+    "cases.state": (CaseState,),
+    "cases.reason": (CaseReason,),
+    "cases.closed_reason": (CaseClosedReason,),
     "wakes.outcome": (WakeOutcome,),
     "standing_answers.reach": (StandingReach,),
     "session_reports.state": (SessionState,),

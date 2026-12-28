@@ -11,6 +11,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
+from store.case_support import case_row, insert_case_row
 from store.seed_all import PROVIDER, seed_every_table
 from store.user_message_support import beat, end_message, write_message
 from store_open import open_local_store
@@ -23,6 +24,7 @@ from amoeba.hub.start import prepare_start
 from amoeba.hub.store_open import open_hub_store
 from amoeba.operations.errors import CallRefused
 from amoeba.store.adoption import RECORD_TABLES, non_empty, record_counts
+from amoeba.store.case_values import CaseState
 from amoeba.store.errors import LocalStoreClosedError
 from amoeba.store.machine_invites import (
     MachineInvite,
@@ -51,6 +53,10 @@ MESSAGES_KEPT = (
     "reason, said_id FROM messages WHERE kind = 'user' ORDER BY said_id"
 )
 WORDS_KEPT = "SELECT id, source, text, question FROM said_records ORDER BY id"
+CASES_KEPT = (
+    "SELECT machine, state, case_id, conversation_id, asked, message, judge_by, "
+    "closes_at, expires_at, decision, decision_no FROM cases ORDER BY case_id"
+)
 
 
 @dataclass
@@ -422,3 +428,25 @@ def test_the_users_messages_and_words_are_kept_under_the_laptops_new_name(
     assert rig.rows(
         "SELECT DISTINCT source, machine FROM said_records ORDER BY source"
     ) == [("page", None), ("session", "alpha")]
+
+
+def test_the_laptops_cases_are_kept_under_its_new_name(
+    rig: HubRig, tmp_path: Path
+) -> None:
+    """One still being judged too: it keeps its state, and ends by its own time."""
+    paths = adoption_paths(rig.layout)
+    laptop = tmp_path / "cases" / "amoeba.sqlite3"
+    with open_local_store(laptop) as store:
+        with store.write() as transaction:
+            for state in CaseState:
+                insert_case_row(transaction, case_row(state))
+        with store.read() as transaction:
+            counts = record_counts(transaction)
+            written = transaction.execute(CASES_KEPT).fetchall()
+    _upload(laptop, paths)
+
+    _load(rig, Copy(paths, counts, 1))
+
+    assert [row[0] for row in written] == ["local"] * len(CaseState)
+    assert [row[1] for row in written] == [state.value for state in CaseState]
+    assert rig.rows(CASES_KEPT) == [("alpha", *row[1:]) for row in written]

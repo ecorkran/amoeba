@@ -116,22 +116,23 @@ Code facts, checked on 20261227. Source paths are under `src/amoeba/`.
 
 **Commit**: `test: add the schema-26 fixture`
 
-- [ ] **3.2 `store/case_values.py`**: `CaseEntryPoint`, `CaseState`, `CaseReason`, `CaseClosedReason` and `BasisKind`, with the values in the design, and the constant set of the reasons that count as not judged
-- [ ] **3.3 `store/schema/027_cases.sql`** and `EXPECTED_SCHEMA_VERSION` 27
-  - [ ] `ls src/amoeba/store/schema`: the last file is `026_*`. If `027` is taken, use the next number everywhere the design names it, and update the design
-  - [ ] The table, its checks and indexes as the design gives them, the owner trigger last, and `pm_marker.last_seen_decision`. Each column with a vocabulary has a `CHECK` in the form `tests/store/test_vocabulary_pinning.py` reads
-  - [ ] The checks across columns: a reason for `for_pm` and `closed`, none for `judging` and `settled`; `closed_reason` set exactly when `closed`; `closed_said` and `closed_words` only when `he_wrote`
-  - [ ] The file only adds. Its head comment says what a row is and when it ends
-- [ ] **3.4 `store/adoption.py` and `hub/adoption_load.py`**: `cases` is a record table, and the load renames the copy's `local` in it as it does in `said_records`
-- [ ] **3.5 Tests of the migration**
-  - [ ] `tests/store/test_migration_027.py`: the schema-26 store opens at 27 with every row unchanged, no case, and the new marker 0. Plain inserts: each state accepted in its form, and one refused for each broken rule, no owner included
-  - [ ] `tests/hub/test_schema_26_start.py`, modeled on `test_schema_24_start.py`: the hub starts, with a backup for 26 under `pre-migration/`
-  - [ ] `table_dump.py` takes out what `027` adds, for the tests of older migrations
-- [ ] **3.6 The pins and the contract**
-  - [ ] `test_vocabulary_pinning.py`; `test_store_tables.py` (28 tables, 15 records) and `seed_all.py` with one case; `test_schema_holds_no_mirrored_state.py`, with every column of `cases` under `record` and the marker's under `marker`
-  - [ ] `docs/store-contract.md`: the table, the marker's column, `027` in the migration list, 27 as the highest, and the columns under their reasons
-  - [ ] `tests/hub/test_adoption_load.py`: a laptop's case is kept under its new name; one being judged has the new name too, and stays `judging` in the store (Test Case; what it reads as is in 4.2)
-  - [ ] Success: checks pass
+- [x] **3.2 `store/case_values.py`**: `CaseEntryPoint`, `CaseState`, `CaseReason`, `CaseClosedReason` and `BasisKind`, with the values in the design, and the constant set of the reasons that count as not judged
+- [x] **3.3 `store/schema/027_cases.sql`** and `EXPECTED_SCHEMA_VERSION` 27
+  - [x] `ls src/amoeba/store/schema`: the last file is `026_*`. If `027` is taken, use the next number everywhere the design names it, and update the design
+  - [x] The table, its checks and indexes as the design gives them, the owner trigger last, and `pm_marker.last_seen_decision`. Each column with a vocabulary has a `CHECK` in the form `tests/store/test_vocabulary_pinning.py` reads
+  - [x] The checks across columns: a reason for `for_pm` and `closed`, none for `judging` and `settled`; `closed_reason` set exactly when `closed`; `closed_said` and `closed_words` only when `he_wrote`
+  - [x] The file only adds. Its head comment says what a row is and when it ends
+  - One check more than the design had: a `judging` row needs `judge_by`. The design says so now
+- [x] **3.4 `store/adoption.py` and `hub/adoption_load.py`**: `cases` is a record table, and the load renames the copy's `local` in it as it does in `said_records`
+- [x] **3.5 Tests of the migration**
+  - [x] `tests/store/test_migration_027.py`: the schema-26 store opens at 27 with every row unchanged, no case, and the new marker 0. Plain inserts: each state accepted in its form, and one refused for each broken rule, no owner included
+  - [x] `tests/hub/test_schema_26_start.py`, modeled on `test_schema_24_start.py`: the hub starts, with a backup for 26 under `pre-migration/`
+  - [x] `table_dump.py` takes out what `027` adds, for the tests of older migrations
+- [x] **3.6 The pins and the contract**
+  - [x] `test_vocabulary_pinning.py`; `test_store_tables.py` (28 tables, 15 records) and `seed_all.py` with one case; `test_schema_holds_no_mirrored_state.py`, with every column of `cases` under `record` and the marker's under `marker`
+  - [x] `docs/store-contract.md`: the table, the marker's column, `027` in the migration list, 27 as the highest, and the columns under their reasons
+  - [x] `tests/hub/test_adoption_load.py`: a laptop's case is kept under its new name; one being judged has the new name too, and stays `judging` in the store (Test Case; what it reads as is in 4.2)
+  - [x] Success: checks pass
 
 **Commit**: `feat: add migration 027 for cases`
 

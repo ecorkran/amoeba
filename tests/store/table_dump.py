@@ -44,12 +44,25 @@ def dump_tables(connection: sqlite3.Connection) -> dict[str, list[dict[str, obje
     return dump
 
 
+def without_migration_027(
+    dump: dict[str, list[dict[str, object]]],
+) -> dict[str, list[dict[str, object]]]:
+    """``dump`` as it was before migration 027 added the cases, whose table must be
+    empty, and the marker of the decisions, which must be 0."""
+    earlier = {table: [dict(row) for row in rows] for table, rows in dump.items()}
+    assert earlier.pop("cases") == []
+    for marker in earlier["pm_marker"]:
+        assert marker.pop("last_seen_decision") == 0
+    return earlier
+
+
 def without_migration_025(
     dump: dict[str, list[dict[str, object]]],
 ) -> dict[str, list[dict[str, object]]]:
     """``dump`` as it was before migration 025: its columns null in every row, and every
-    recorded word from a session. A table the store did not have yet is empty."""
-    earlier = {table: [dict(row) for row in rows] for table, rows in dump.items()}
+    recorded word from a session, and before the later ones. A table the store did not
+    have yet is empty."""
+    earlier = without_migration_027(dump)
     for table, columns in USER_MESSAGE_COLUMNS.items():
         for row in earlier[table]:
             assert [row.pop(column) for column in columns] == [None] * len(columns)

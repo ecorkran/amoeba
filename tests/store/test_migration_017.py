@@ -185,6 +185,8 @@ def test_every_member_has_exactly_the_membership_it_had(
     assert after.pop("session_reports") == 0
     # Added by migration 024, empty.
     assert after.pop("machine_rules") == 0
+    # Added by migration 027, empty.
+    assert after.pop("cases") == 0
     # Migration 025's rebuild gives said_records its row there.
     after["sqlite_sequence"] -= 1
     assert after == before

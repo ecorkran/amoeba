@@ -16,6 +16,7 @@ from amoeba.store import sql_wakes
 from amoeba.store.adoption import INSERT_ADOPTION
 from amoeba.store.answer_values import AnsweredBy
 from amoeba.store.call_results import keep
+from amoeba.store.case_values import CaseState
 from amoeba.store.deliveries import write_delivery
 from amoeba.store.machine_rules import put_machine_rules
 from amoeba.store.machine_runs import put_machine_runs
@@ -38,6 +39,7 @@ from amoeba.store.vocabulary import (
     SessionState,
     StandingReach,
 )
+from store.case_support import case_row, insert_case_row
 from store.seed import (
     insert_answer,
     insert_checkout,
@@ -191,6 +193,10 @@ def _said(transaction: Transaction) -> None:
     )
 
 
+def _case(transaction: Transaction) -> None:
+    insert_case_row(transaction, case_row(CaseState.JUDGING, member_id=CONSUMER))
+
+
 def _hub_side(transaction: Transaction) -> None:
     session = Session(
         session_id="session-1",
@@ -228,4 +234,5 @@ def seed_every_table(store: Store) -> None:
         _registry(transaction)
         _work(transaction)
         _said(transaction)
+        _case(transaction)
         _hub_side(transaction)
