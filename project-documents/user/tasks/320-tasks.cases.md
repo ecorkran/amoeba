@@ -221,29 +221,31 @@ Code facts, checked on 20261227. Source paths are under `src/amoeba/`.
 
 **Commit**: `refactor: give the hook's parts a case number, a model and a time limit`
 
-- [ ] **7.5 `cli/stand_in_case.py`**: the three calls through `steps_for` with `TICK_TIMES`, each one attempt
-  - [ ] What the opening sends: the shown requests with their entries, and `seen_entries` from those and `fresh_user_entries` of the last 60 seconds
-  - [ ] A failure is one error that says why: `OPERATIONAL_ERRORS`, `StepDocumentError`, a request that does not validate, or a hook input with no session id. Its text holds no text of the case
-  - [ ] `STAND_IN_TIMEOUT` moves here, and `claude_hooks.py` imports it. The model's time is the smaller of the terms' seconds and what is left of it since the hook started, after one `TICK_BOUND_SECONDS` and 2 seconds
-- [ ] **7.6 `cli/stand_in_command.py` in the order of the Data Flow**
-  - [ ] Hands nothing over, or no request of his: no call. Declined with a number: `case_decline`; with none: nothing. The limit or another hook: `case_open` with that reason and no model call
-  - [ ] `here` comes from `gather_caller(Path(cwd), cf_run)` (`operations/here.py`), asked before every `case_open`. `run_stand_in` takes `cf_run`, `subprocess.run` unless given, as `record-said` does. `ContextForgeError` becomes `here` null with `unjudged: member_unknown`, whatever the reason would have been
-  - [ ] Otherwise open, build the prompt, ask, settle. The number of a standing answer or record is sent only when it was shown. A failed model call is settled as `failed`, then reported as today
-  - [ ] It prints only after `settled`. The report of the turn's end gets the judgement only then, so it says `working` only when the decision was printed
-  - [ ] A failed call: one line, `amoeba stand-in: decided nothing: <why>`, exit 1
-  - [ ] The text the agent gets keeps its quotes: `standing_quote` of the answer in the terms that the judge named, then `choose_quote`. A number that was not shown adds neither
-  - [ ] `cli/stand_in_said.py` takes the records from the terms, and its `_session_records` goes. From `stand_in_command.py` go `gather_standing`, `_reaching`, `_place`, `JUDGE_MODEL`, `JUDGE_TIMEOUT_SECONDS`, `LOG_DIR_NAME` and the day log's line
-- [ ] **7.7 The hook's tests**, as the design's Technical Requirements list them, file by file
-  - [ ] `stand_in_support.py` gives a store and a config in place of the patched `gather_standing`, and its `ask_model` takes a model and seconds. `test_stand_in_command.py`, `test_stand_in_report.py` and `test_stand_in_report_door.py` follow
-  - [ ] `test_stand_in_said.py` reads the case where it read the day log (D9). `test_records_that_cannot_be_read_are_a_line_and_the_judgement_is_made` now asserts that nothing is decided and no model is called (D2). Its test of the hook's times is replaced by the one below
-  - [ ] `test_stand_in_standing.py` is deleted. Its reach cases are in 6.6. `test_a_decision_resting_on_a_standing_answer_quotes_it_in_full` and `test_a_standing_number_that_matches_no_answer_adds_no_quote` move to `test_stand_in_case.py`
-  - [ ] A number that was not shown (Test Case), for a standing answer that does not reach the member and for a record of the session past `DIALOGS_MAX_CHARS`: both are on the hub, `case_settle` is sent null for them, the case is settled with an empty `based_on`, and the agent gets the decision with no quote
-  - [ ] New (`tests/cli/test_stand_in_case.py`), each from the Test Cases: no case and no call for a message that hands nothing over and for a session he asked nothing; acknowledged with no tool; worked, then another question; the sixth hand-off; declined with no number; the hub away at each of the three calls; the settling's reply lost, then asked again; `late` and `for_pm` after the model said settled; the setting off, with no model call; `cf` failed
-  - [ ] The times: 90 + 2 × `TICK_BOUND_SECONDS` + 2 is at most `STAND_IN_TIMEOUT` for the highest value the config takes, and a slow `cf` shortens the model's time
-  - [ ] No file appears under `<logs>/stand-in/`
-  - [ ] `tests/live/stand_in/test_stand_in_live.py` passes the starter config's model and seconds
-- [ ] **7.8 `docs/cli-contract.md`**: a section on `amoeba stand-in` with what it calls, prints and exits with, and the report of the turn's end as it is now
-  - [ ] Success: checks pass
+- [x] **7.5 `cli/stand_in_case.py`**: the three calls through `steps_for` with `TICK_TIMES`, each one attempt
+  - [x] What the opening sends: the shown requests with their entries, and `seen_entries` from those and `fresh_user_entries` of the last 60 seconds
+  - [x] A failure is one error that says why: `OPERATIONAL_ERRORS`, `StepDocumentError`, a request that does not validate, or a hook input with no session id. Its text holds no text of the case
+  - [x] `STAND_IN_TIMEOUT` moves here, and `claude_hooks.py` imports it. The model's time is the smaller of the terms' seconds and what is left of it since the hook started, after one `TICK_BOUND_SECONDS` and 2 seconds
+- [x] **7.6 `cli/stand_in_command.py` in the order of the Data Flow**
+  - [x] Hands nothing over, or no request of his: no call. Declined with a number: `case_decline`; with none: nothing. The limit or another hook: `case_open` with that reason and no model call
+  - [x] `here` comes from `gather_caller(Path(cwd), cf_run)` (`operations/here.py`), asked before every `case_open`. `run_stand_in` takes `cf_run`, `subprocess.run` unless given, as `record-said` does. `ContextForgeError` becomes `here` null with `unjudged: member_unknown`, whatever the reason would have been
+  - [x] Otherwise open, build the prompt, ask, settle. The number of a standing answer or record is sent only when it was shown. A failed model call is settled as `failed`, then reported as today
+  - [x] It prints only after `settled`. The report of the turn's end gets the judgement only then, so it says `working` only when the decision was printed
+  - [x] A failed call: one line, `amoeba stand-in: decided nothing: <why>`, exit 1
+  - [x] The text the agent gets keeps its quotes: `standing_quote` of the answer in the terms that the judge named, then `choose_quote`. A number that was not shown adds neither
+  - [x] `cli/stand_in_said.py` takes the records from the terms, and its `_session_records` goes. From `stand_in_command.py` go `gather_standing`, `_reaching`, `_place`, `JUDGE_MODEL`, `JUDGE_TIMEOUT_SECONDS`, `LOG_DIR_NAME` and the day log's line
+  - The case is opened before the rules and memory files are read, so a file that cannot be read also settles it as `failed`. The decision is cut to 4,000 characters, the bound of the record, so the agent is told what is on record. A standing answer counts as shown when it begins within the bound of the prompt list (`standing_shown`)
+- [x] **7.7 The hook's tests**, as the design's Technical Requirements list them, file by file
+  - [x] `stand_in_support.py` gives a store and a config in place of the patched `gather_standing`, and its `ask_model` takes a model and seconds. `test_stand_in_command.py`, `test_stand_in_report.py` and `test_stand_in_report_door.py` follow
+  - [x] `test_stand_in_said.py` reads the case where it read the day log (D9). `test_records_that_cannot_be_read_are_a_line_and_the_judgement_is_made` now asserts that nothing is decided and no model is called (D2). Its test of the hook's times is replaced by the one below
+  - [x] `test_stand_in_standing.py` is deleted. Its reach cases are in 6.6. `test_a_decision_resting_on_a_standing_answer_quotes_it_in_full` and `test_a_standing_number_that_matches_no_answer_adds_no_quote` move to `test_stand_in_case.py`
+  - [x] A number that was not shown (Test Case), for a standing answer that does not reach the member and for a record of the session past `DIALOGS_MAX_CHARS`: both are on the hub, `case_settle` is sent null for them, the case is settled with an empty `based_on`, and the agent gets the decision with no quote
+  - [x] New (`tests/cli/test_stand_in_case.py`), each from the Test Cases: no case and no call for a message that hands nothing over and for a session he asked nothing; acknowledged with no tool; worked, then another question; the sixth hand-off; declined with no number; the hub away at each of the three calls; the settling's reply lost, then asked again; `late` and `for_pm` after the model said settled; the setting off, with no model call; `cf` failed
+  - [x] The times: 90 + 2 × `TICK_BOUND_SECONDS` + 2 is at most `STAND_IN_TIMEOUT` for the highest value the config takes, and a slow `cf` shortens the model's time
+  - [x] No file appears under `<logs>/stand-in/`
+  - [x] `tests/live/stand_in/test_stand_in_live.py` passes the starter config's model and seconds
+  - The cases of the design are in two files, `test_stand_in_case.py` and `test_stand_in_decides_nothing.py`, to stay near 300 lines; the fixture both use is in `tests/cli/conftest.py`. The home that cannot be found now fails at `case_open`, still before the model
+- [x] **7.8 `docs/cli-contract.md`**: a section on `amoeba stand-in` with what it calls, prints and exits with, and the report of the turn's end as it is now
+  - [x] Success: checks pass
 
 **Commit**: `feat: record each hand-off the turn-end hook judges as a case`
 

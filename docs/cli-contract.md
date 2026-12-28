@@ -611,6 +611,49 @@ child's stdout and stderr are under `logs/said/children/`. Exit codes: 0, includ
 after a failure it could log; 1 when the failure could not be logged, with one line on
 stderr. It is a CLI command only: no MCP tool, and it takes no `-j`.
 
+## `amoeba stand-in`
+
+Internal: Claude Code runs it from the `Stop` hook `amoeba init` writes, at the end of
+every turn. It takes the hook's JSON on stdin. When the closing message hands something to
+the user and the user has asked this session for something, the question becomes a case
+(slice 320) and a model is asked whether the user's rules, standing answers and recorded
+words settle it.
+
+It calls the hub, or the machine's own store when it has none, with one attempt each and
+no retry:
+
+| Call | When | What for |
+|---|---|---|
+| `case_open` | Each hand-off, but one that declines a decision | Records the question. The reply has the case's number and, when there is something to judge, the model, its time limit, the standing answers that reach the member and the session's recorded words |
+| `case_settle` | Once the model replied or failed | Records the verdict, what it rests on, its cost and its time |
+| `case_decline` | The agent used no tool since the last decision and hands something over again | Records the agent's message on that decision's case |
+
+A turn that hands nothing over makes no call. `cf` is asked which project the directory is
+before each `case_open`. No model is asked, and the case is the user's, when the turn was
+already sent back 5 times, when another hook sent it back, when `cf` failed, or when the
+hub's `stand_in_decides` is false.
+
+**What it prints.** Only when the hub answered `settled`: `{"decision": "block",
+"reason": ...}`. The reason is the judge's instruction, the standing answer or recorded
+words it rests on, quoted from the store, and a last sentence with the case's number and
+`amoeba activity case:<number>`, which shows it. A case the hub answers `for_pm` or `late`
+for prints nothing. A decision given by a release before slice 320 has no number, and declining
+it makes no call.
+
+**Exit codes.** 0 when the turn was judged, or there was nothing to judge. 1 with one line
+on stderr, which Claude Code shows in the session, and nothing on stdout:
+`amoeba stand-in: decided nothing: <why>` when a call failed or the hook gave no usable
+session id; `amoeba stand-in: <why>` when the model call failed, whose case then says so.
+The first line never holds a text of the case.
+
+The hook has 120 seconds. The model gets `judge_turn_seconds`, or what is left after one
+more call and 2 seconds. It writes no log. It does nothing in its own model call. It is a
+CLI command only: no MCP tool, and it takes no `-j`.
+
+**The report of the turn's end** is sent by the child `report-turn` starts: `working` with
+the decision's first line only when the decision was printed; otherwise by the closing
+message, as the next section says. It never changes the output or the exit code.
+
 ## `amoeba report-turn`
 
 Internal (slice 381): Claude Code runs it from hooks, so that `amoeba list sessions`
@@ -626,7 +669,7 @@ state and, for some events, a line:
 | `StopFailure` | `idle` | `The turn ended on an API error` |
 
 Any other event reports nothing. The turn's end (`Stop`) is reported by `amoeba
-stand-in`, which starts the same child once it has judged the turn: `working` with the
+stand-in`, which starts the same child once the turn is judged: `working` with the
 first line of its decision when it sends the agent back to work; otherwise `waiting`
 with the last line of the closing message that hands something over, or `idle` with the
 message's first line. That report never changes the stand-in's output or exit code.
@@ -685,7 +728,8 @@ typed on Amoeba's page: those were typed in no session, machine or project, so
 shown. The text output prints one record's words and question in full, and cuts each
 list row to the line. Exit 0 for `shown` and `listed`, 1 for `expired` and `rejected`.
 
-**The stand-in** reads the session's records. When its decision rests on one, its message
+**The stand-in** is given the session's records when it opens a case. When its decision
+rests on one, its message
 quotes the record, built from the store and not from the model's text, with its number
 and `amoeba said <number>`.
 

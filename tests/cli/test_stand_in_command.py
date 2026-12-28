@@ -17,17 +17,14 @@ from transcript_entries import (
     stand_in_feedback,
 )
 
-from amoeba.cli import stand_in_command
 from amoeba.cli.stand_in_command import (
     StandInError,
     closing_message,
 )
 from amoeba.operations.stand_in import CHILD_ENV_VAR, Judgement, Verdict, reason_for
-from amoeba.operations.stand_in_reply import ModelReply
 from cli.stand_in_support import (
     HANDOFF,
     asked,
-    no_standing,
     run_stop,
     session_input,
     stub_model,
@@ -51,7 +48,7 @@ def test_a_settled_handoff_blocks_the_stop_with_the_instruction(
     assert code == 0
     assert json.loads(out) == {
         "decision": "block",
-        "reason": reason_for("Run it.", None),
+        "reason": reason_for("Run it.", 1),
     }
 
 
@@ -74,7 +71,7 @@ def test_no_handoff_and_an_uncounted_second_stop_make_no_model_call(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
-    prompts = stub_model(monkeypatch, Judgement(Verdict.SETTLED, "x"))
+    model = stub_model(monkeypatch, Judgement(Verdict.SETTLED, "x"))
     prompted = asked(tmp_path)
     run_stop(monkeypatch, capsys, {**prompted, "last_assistant_message": "Done."})
     run_stop(
@@ -82,7 +79,7 @@ def test_no_handoff_and_an_uncounted_second_stop_make_no_model_call(
         capsys,
         {**prompted, "last_assistant_message": HANDOFF, "stop_hook_active": True},
     )
-    assert prompts == []
+    assert model.prompts == []
 
 
 def test_a_second_handoff_after_more_work_is_judged_with_the_first_decision_shown(
@@ -90,7 +87,7 @@ def test_a_second_handoff_after_more_work_is_judged_with_the_first_decision_show
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
-    prompts = stub_model(monkeypatch, Judgement(Verdict.SETTLED, "Fix both."))
+    model = stub_model(monkeypatch, Judgement(Verdict.SETTLED, "Fix both."))
     session = session_input(
         tmp_path,
         pm_prompt("Design slice 432.", "p1"),
@@ -106,8 +103,8 @@ def test_a_second_handoff_after_more_work_is_judged_with_the_first_decision_show
     }
     _, out, _ = run_stop(monkeypatch, capsys, hook_input)
 
-    assert json.loads(out)["reason"] == reason_for("Fix both.", None)
-    [prompt] = prompts
+    assert json.loads(out)["reason"] == reason_for("Fix both.", 1)
+    [prompt] = model.prompts
     assert (
         "earlier decisions in this turn, oldest first ===\n- Run the review." in prompt
     )
@@ -118,7 +115,7 @@ def test_an_agent_that_declined_the_decision_is_not_judged_again(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
-    prompts = stub_model(monkeypatch, Judgement(Verdict.SETTLED, "x"))
+    model = stub_model(monkeypatch, Judgement(Verdict.SETTLED, "x"))
     session = session_input(
         tmp_path,
         pm_prompt("Design slice 432.", "p1"),
@@ -132,7 +129,7 @@ def test_an_agent_that_declined_the_decision_is_not_judged_again(
         "stop_hook_active": True,
     }
     assert run_stop(monkeypatch, capsys, hook_input)[:2] == (0, "")
-    assert prompts == []
+    assert model.prompts == []
 
 
 def test_the_judges_own_session_is_never_judged(
@@ -140,14 +137,14 @@ def test_the_judges_own_session_is_never_judged(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
-    prompts = stub_model(monkeypatch, Judgement(Verdict.SETTLED, "x"))
+    model = stub_model(monkeypatch, Judgement(Verdict.SETTLED, "x"))
     monkeypatch.setenv(CHILD_ENV_VAR, "1")
     code, out, _ = run_stop(
         monkeypatch,
         capsys,
         {**asked(tmp_path), "last_assistant_message": HANDOFF},
     )
-    assert (code, out, prompts) == (0, "", [])
+    assert (code, out, model.prompts) == (0, "", [])
 
 
 def test_a_failed_model_call_is_one_stderr_line_and_exit_1(
@@ -155,11 +152,7 @@ def test_a_failed_model_call_is_one_stderr_line_and_exit_1(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
-    def fail(prompt: str, model: str, seconds: float) -> ModelReply:
-        raise StandInError("the model call timed out")
-
-    monkeypatch.setattr(stand_in_command, "ask_model", fail)
-    monkeypatch.setattr(stand_in_command, "gather_standing", no_standing)
+    stub_model(monkeypatch, StandInError("the model call timed out"))
     code, out, err = run_stop(
         monkeypatch,
         capsys,
@@ -195,12 +188,12 @@ def test_a_session_the_pm_asked_nothing_of_makes_no_model_call(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
-    prompts = stub_model(monkeypatch, Judgement(Verdict.SETTLED, "x"))
+    model = stub_model(monkeypatch, Judgement(Verdict.SETTLED, "x"))
     session = session_input(tmp_path, PEER_MESSAGE, TEXT)
     code, out, _ = run_stop(
         monkeypatch, capsys, {**session, "last_assistant_message": HANDOFF}
     )
-    assert (code, out, prompts) == (0, "", [])
+    assert (code, out, model.prompts) == (0, "", [])
 
 
 def test_the_judge_sees_that_the_pm_last_ran_a_summary_restore(
@@ -209,9 +202,7 @@ def test_the_judge_sees_that_the_pm_last_ran_a_summary_restore(
     tmp_path: Path,
 ) -> None:
     """Issue 46: the restore, not the summary's next step, is what the PM asked for."""
-    prompts = stub_model(
-        monkeypatch, Judgement(Verdict.FOR_PM, "He asked for nothing.")
-    )
+    model = stub_model(monkeypatch, Judgement(Verdict.FOR_PM, "He asked for nothing."))
     session = session_input(
         tmp_path,
         pm_prompt("Design slice 432.", "p1"),
@@ -225,7 +216,7 @@ def test_the_judge_sees_that_the_pm_last_ran_a_summary_restore(
     )
 
     assert (code, out) == (0, "")
-    [prompt] = prompts
+    [prompt] = model.prompts
     restore = "[2 of 2]\n" + SUMMARY_RESTORE["message"]["content"]
     assert prompt.index("Design slice 432.") < prompt.index(restore)
     assert prompt.index(restore) < prompt.index(RESTORED)
@@ -236,7 +227,7 @@ def test_the_judge_is_shown_what_the_pms_yes_answered(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
-    prompts = stub_model(monkeypatch, Judgement(Verdict.FOR_PM, "His to say."))
+    model = stub_model(monkeypatch, Judgement(Verdict.FOR_PM, "His to say."))
     session = session_input(
         tmp_path,
         pm_prompt("where does this stand", "p1"),
@@ -245,7 +236,7 @@ def test_the_judge_is_shown_what_the_pms_yes_answered(
     )
     run_stop(monkeypatch, capsys, {**session, "last_assistant_message": HANDOFF})
 
-    (prompt,) = prompts
+    (prompt,) = model.prompts
     answered = prompt.index("What the agent said just before their last message")
     assert answered < prompt.index("Here is the answer.") < prompt.index(HANDOFF)
 
@@ -257,15 +248,13 @@ def test_a_home_that_cannot_be_found_is_one_stderr_line(
     tmp_path: Path,
     broken: str,
 ) -> None:
-    def never(prompt: str, model: str, seconds: float) -> ModelReply:
-        raise AssertionError("the home fails before the model is asked")
-
-    monkeypatch.setattr(stand_in_command, "ask_model", never)
+    model = stub_model(monkeypatch, Judgement(Verdict.SETTLED, "x"))
     hook_input = {**asked(tmp_path), "last_assistant_message": HANDOFF}
     BROKEN_HOMES[broken](monkeypatch)
 
     code, out, err = run_stop(monkeypatch, capsys, hook_input)
 
     assert (code, out) == (1, "")
-    assert err.startswith("amoeba stand-in: ")
+    assert err.startswith("amoeba stand-in: decided nothing: ")
     assert len(err.splitlines()) == 1
+    assert model.prompts == []

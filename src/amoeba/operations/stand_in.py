@@ -97,12 +97,27 @@ class StandingAnswer:
     text: str
 
 
+def _standing_line(answer: StandingAnswer) -> str:
+    return f"- #{answer.number} [{answer.reach}] given {answer.given}: {answer.text}"
+
+
 def standing_lines(answers: tuple[StandingAnswer, ...]) -> str:
     """The standing answers as the prompt lists them, each with its number."""
-    return "\n".join(
-        f"- #{answer.number} [{answer.reach}] given {answer.given}: {answer.text}"
-        for answer in answers
-    )
+    return "\n".join(map(_standing_line, answers))
+
+
+def standing_shown(
+    answers: tuple[StandingAnswer, ...],
+) -> dict[int, StandingAnswer]:
+    """The answers, by number, that begin within the prompt's bound on their list."""
+    shown: dict[int, StandingAnswer] = {}
+    start = 0
+    for answer in answers:
+        if start >= STANDING_MAX_CHARS:
+            break
+        shown[answer.number] = answer
+        start += len(_standing_line(answer)) + 1
+    return shown
 
 
 def standing_quote(answer: StandingAnswer) -> str:
@@ -147,13 +162,13 @@ class VerdictError(ValueError):
     """The model's reply held no verdict this module can read."""
 
 
-def reason_for(text: str, case_id: int | None) -> str:
+def reason_for(text: str, case_id: int) -> str:
     """The reason the hook gives the agent for a settled hand-off, which is recorded
     as the case ``case_id``."""
-    reason = f"{REASON_PREFIX}{text}{REASON_SUFFIX}"
-    if case_id is None:
-        return reason
-    return f"{reason} {_CASE_OPENING} {case_id}; `{case_command(case_id)}` shows it."
+    return (
+        f"{REASON_PREFIX}{text}{REASON_SUFFIX} "
+        f"{_CASE_OPENING} {case_id}; `{case_command(case_id)}` shows it."
+    )
 
 
 def case_named(after_suffix: str) -> int | None:

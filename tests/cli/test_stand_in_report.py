@@ -23,10 +23,8 @@ from amoeba.cli.stand_in_command import StandInError
 from amoeba.operations.stand_in import (
     CHILD_ENV_VAR,
     Judgement,
-    StandingAnswer,
     Verdict,
 )
-from amoeba.operations.stand_in_reply import ModelReply
 from amoeba.operations.steps.models_report import REPORT_LINE_MAX_CHARS
 from cli.report_turn_support import (
     MARKER,
@@ -38,7 +36,7 @@ from cli.stand_in_support import (
     HANDOFF,
     SESSION,
     asked,
-    no_standing,
+    give_standing_answer,
     run_stop,
     session_input,
     stub_model,
@@ -58,24 +56,20 @@ def run(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> 
 
 
 def _model_fails(monkeypatch: pytest.MonkeyPatch) -> None:
-    def fail(_prompt: str, _model: str, _seconds: float) -> ModelReply:
-        raise StandInError("the model call timed out")
-
-    monkeypatch.setattr(stand_in_command, "ask_model", fail)
-    monkeypatch.setattr(stand_in_command, "gather_standing", no_standing)
+    stub_model(monkeypatch, StandInError("the model call timed out"))
 
 
 def test_a_question_in_a_session_the_pm_asked_nothing_of_is_waiting(
     run: Run, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    prompts = stub_model(monkeypatch, Judgement(Verdict.SETTLED, "x"))
+    model = stub_model(monkeypatch, Judgement(Verdict.SETTLED, "x"))
     session = session_input(tmp_path, PEER_MESSAGE, TEXT)
     message = f"The fix is in.\n\n{HANDOFF}\nThe tests pass."
     spawned = SpawnedReports()
 
     code, out, _ = run({**session, "last_assistant_message": message}, spawned)
 
-    assert (code, out, prompts) == (0, "", [])
+    assert (code, out, model.prompts) == (0, "", [])
     assert spawned.said() == [("waiting", HANDOFF)]
     [report] = spawned.reports
     assert (report["client_process"], report["session"]) == (CLIENT_PID, SESSION)
@@ -99,12 +93,7 @@ def test_the_users_words_a_decision_quotes_are_not_in_the_report(
     run: Run, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     stub_model(monkeypatch, Judgement(Verdict.SETTLED, "Run it.", standing=1))
-    answer = StandingAnswer(number=1, reach="all", given="2026-12-01", text=MARKER)
-
-    def one_answer(_cwd: Path) -> tuple[StandingAnswer, ...]:
-        return (answer,)
-
-    monkeypatch.setattr(stand_in_command, "gather_standing", one_answer)
+    give_standing_answer(MARKER)
     spawned = SpawnedReports()
 
     _, out, _ = run({**asked(tmp_path), "last_assistant_message": HANDOFF}, spawned)
@@ -140,7 +129,7 @@ def test_a_turn_that_ends_reports_the_closing_messages_own_line(
 def test_a_question_after_a_declined_decision_is_waiting(
     run: Run, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    prompts = stub_model(monkeypatch, Judgement(Verdict.SETTLED, "x"))
+    model = stub_model(monkeypatch, Judgement(Verdict.SETTLED, "x"))
     session = session_input(
         tmp_path,
         pm_prompt("Design slice 432.", "p1"),
@@ -155,7 +144,7 @@ def test_a_question_after_a_declined_decision_is_waiting(
         spawned,
     )
 
-    assert prompts == []
+    assert model.prompts == []
     assert spawned.said() == [("waiting", HANDOFF)]
 
 
@@ -174,7 +163,7 @@ def test_a_failed_model_call_on_a_question_is_waiting(
 def test_an_error_nobody_expected_is_raised_after_the_report(
     run: Run, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    def broken(_hook_input: dict[str, Any]) -> Judgement | None:
+    def broken(*_args: object) -> None:
         raise RuntimeError("a bug")
 
     monkeypatch.setattr(stand_in_command, "judge", broken)
@@ -242,7 +231,7 @@ def test_a_child_that_cannot_start_changes_nothing_the_hook_says(
     else:
         _model_fails(monkeypatch)
     hook_input = {**asked(tmp_path), "last_assistant_message": MARKER + HANDOFF}
-    expected = run(hook_input, SpawnedReports())
+    code, out, err = run(hook_input, SpawnedReports())
     if not log_writable:
 
         def full_disk(*_args: object) -> None:
@@ -252,7 +241,9 @@ def test_a_child_that_cannot_start_changes_nothing_the_hook_says(
 
     result = run(hook_input, SpawnedReports(OSError(MARKER)))
 
-    assert result == expected
+    # The second end of the turn is a second case.
+    again = out.replace("case 1;", "case 2;").replace("case:1`", "case:2`")
+    assert result == (code, again, err)
     assert [line["outcome"] for line in report_log()] == ["failed"] * log_writable
     assert [path for path in files_holding(MARKER) if "report" in path.parts] == []
 

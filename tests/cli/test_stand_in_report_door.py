@@ -26,7 +26,6 @@ from cli.stand_in_support import (
     HANDOFF,
     SESSION,
     asked,
-    no_standing,
     run_stop,
     stub_model,
 )
@@ -85,7 +84,6 @@ def test_a_prompt_sent_while_the_model_is_asked_stays_working(
 ) -> None:
     with joined_hub(tmp_path) as hub:
         list_session(hub)
-        monkeypatch.setattr(stand_in_command, "gather_standing", no_standing)
 
         def prompted_meanwhile(
             _prompt_text: str, _model: str, _seconds: float

@@ -10,6 +10,8 @@ from amoeba.operations.stand_in import (
     ANSWERED_MAX_CHARS,
     MESSAGE_MAX_CHARS,
     REQUEST_MAX_CHARS,
+    STANDING_MAX_CHARS,
+    StandingAnswer,
     Verdict,
     VerdictError,
     build_prompt,
@@ -18,6 +20,7 @@ from amoeba.operations.stand_in import (
     instructions,
     read_verdict,
     reason_for,
+    standing_shown,
 )
 
 
@@ -343,3 +346,13 @@ def test_the_judge_is_told_a_short_reply_covers_only_what_it_answered() -> None:
 
 def test_the_agent_is_told_to_name_what_produced_the_work() -> None:
     assert "name the pipeline or command" in reason_for("Run it.", 12)
+
+
+def test_an_answer_past_the_prompts_bound_is_not_shown() -> None:
+    long = "x" * (STANDING_MAX_CHARS // 2)
+    answers = tuple(
+        StandingAnswer(number=number, reach="all", given="2026-12-01", text=long)
+        for number in (4, 7, 9)
+    )
+
+    assert list(standing_shown(answers)) == [4, 7]

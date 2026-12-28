@@ -1,17 +1,17 @@
 """``amoeba stand-in``: the Claude Code ``Stop`` hook's command line.
 
 Claude Code runs it at the end of every agent turn, with the hook's JSON on stdin. When
-the closing message hands the user something their rules settle, it prints a ``block``
-decision whose reason is the stand-in's instruction, and the agent keeps working: the
-stand-in's answer counts as the user's. Otherwise it prints nothing and the turn ends.
-A turn can be sent back more than once, up to ``MAX_DECISIONS_PER_TURN``, and only when
-the agent worked since the last decision (``operations.turn_decisions``).
-Every judgement is a line in
-``<logs>/stand-in/<day>.jsonl``.
+the closing message hands the user something, the question is recorded as a case on the
+hub, a model is asked whether the user's rules settle it, and its answer is recorded
+(slice 320). Only when the hub has the decision on record does the hook print it, as a
+``block`` whose reason is the stand-in's instruction, and the agent keeps working.
+Otherwise it prints nothing and the turn ends. A turn can be sent back more than once,
+up to ``MAX_DECISIONS_PER_TURN``, and only when the agent worked since the last decision
+(``operations.turn_decisions``).
 
-A failure (no model, a timeout, an unreadable reply)
-is one line on stderr and exit 1, which Claude Code shows without stopping the session;
-the turn ends as it would have.
+A failure (no hub, no model, a timeout, an unreadable reply) is one line on stderr and
+exit 1, which Claude Code shows without stopping the session; the turn ends as it would
+have.
 
 It also reports what the session is doing once the turn's end is judged (381, D5), with
 the child ``report-turn`` starts. That report never changes what is printed or the exit
@@ -23,35 +23,36 @@ from __future__ import annotations
 
 import argparse
 import json
-import logging
 import os
 import subprocess
 import sys
 import tempfile
 import time
-from dataclasses import replace
-from datetime import UTC, datetime
+from dataclasses import dataclass, replace
 from importlib.metadata import PackageNotFoundError
 from pathlib import Path
 from typing import Any, Final
 
-from amoeba.cli.day_log import append_day_line
 from amoeba.cli.help_format import add_command
+from amoeba.cli.stand_in_case import (
+    HandOff,
+    conversation_of,
+    decline_case,
+    model_seconds,
+    open_case,
+    settle_case,
+)
 from amoeba.cli.stand_in_input import StandInError, closing_message, transcript_path
 from amoeba.cli.stand_in_report import TurnEnd, report_turn_end
 from amoeba.cli.stand_in_rules import gather_memory, gather_rules
-from amoeba.cli.stand_in_said import choose_quote, gather_said
+from amoeba.cli.stand_in_said import SessionSaid, choose_quote, session_said
 from amoeba.config.home import AmoebaHomeError
-from amoeba.operations.client_process import (
-    PsRunner,
-    find_client_process,
-)
-from amoeba.operations.list_registry import StandingRow, StandingView
-from amoeba.operations.list_view import DefaultListView
-from amoeba.operations.names import OperationName
+from amoeba.operations.client_process import PsRunner, find_client_process
+from amoeba.operations.errors import ContextForgeError
+from amoeba.operations.here import CfRun, gather_caller
 from amoeba.operations.pm_requests import (
     agent_words_before_last_request,
-    recent_pm_requests,
+    recent_pm_messages,
     transcript_newest_first,
 )
 from amoeba.operations.processes import Spawner, start_child
@@ -60,33 +61,32 @@ from amoeba.operations.stand_in import (
     PM_REQUESTS_SHOWN,
     Judgement,
     StandingAnswer,
-    Verdict,
     VerdictError,
     build_prompt,
     hands_off,
     reason_for,
     standing_lines,
     standing_quote,
+    standing_shown,
 )
 from amoeba.operations.stand_in_reply import ModelReply, failure_words, read_reply
-from amoeba.operations.status_models import HereEntry, StatusResult
+from amoeba.operations.steps.models_cases import (
+    CASE_TEXT_MAX_CHARS,
+    CaseSettleOutcome,
+    CaseTerms,
+    CaseVerdict,
+)
 from amoeba.operations.turn_decisions import TurnStanding, turn_decisions
-from amoeba.store.vocabulary import Door, StandingReach
-from amoeba.wire.times import TICK_TIMES
-from amoeba.wiring import OPERATIONAL_ERRORS, invoke
-from amoeba.wiring_results import is_rejected
-
-logger = logging.getLogger(__name__)
+from amoeba.store.case_values import CaseReason
 
 STAND_IN_COMMAND: Final = "stand-in"
 
-#: The model the stand-in asks, and the longest it waits for the reply. The hook's
-#: own timeout in settings.json must be above this.
-JUDGE_MODEL: Final = "sonnet"
-JUDGE_TIMEOUT_SECONDS: Final = 90
-
-#: The day log of judgements.
-LOG_DIR_NAME: Final = "stand-in"
+_NS_PER_SECOND: Final = 1_000_000_000
+#: Why an end of the turn that may not be judged goes to the user unjudged.
+_UNJUDGED: Final = {
+    TurnStanding.TURN_LIMIT: CaseReason.TURN_LIMIT,
+    TurnStanding.OTHER_HOOK: CaseReason.OTHER_HOOK,
+}
 
 EXIT_OK: Final = 0
 EXIT_FAILED: Final = 1
@@ -101,102 +101,6 @@ def register_stand_in(commands: Any) -> argparse.ArgumentParser:
     )
     parser.set_defaults(cli_only=STAND_IN_COMMAND)
     return parser
-
-
-def _place(cwd: Path) -> HereEntry | None:
-    """Which member ``cwd`` is and its programs, or ``None`` when that is not known."""
-    try:
-        result = invoke(
-            OperationName.LIST,
-            {},
-            cwd,
-            Door.CLI,
-            after_step=False,
-            door_times=TICK_TIMES,
-        )
-    except AmoebaHomeError:
-        raise
-    except OPERATIONAL_ERRORS:
-        logger.exception("stand-in could not read which member %s is", cwd)
-        return None
-    if isinstance(result, DefaultListView):
-        return result.here
-    logger.error("stand-in could not read which member %s is: %s", cwd, result)
-    return None
-
-
-def _reaching(
-    rows: tuple[StandingRow, ...], cwd: Path
-) -> tuple[StandingRow, ...] | None:
-    """The rows that reach ``cwd``'s member, by the rule of ``standing_reaching``
-    (``SELECT_STANDING_REACHING``), which a joined machine cannot call. ``None`` when
-    a narrower row exists and the place is not known: that row may forbid what one
-    that reaches everything allows, so none of them can be used."""
-    if all(row.reach is StandingReach.ALL for row in rows):
-        return rows
-    here = _place(cwd)
-    if here is None:
-        return None
-
-    def reaches(row: StandingRow) -> bool:
-        match row.reach:
-            case StandingReach.ALL:
-                return True
-            case StandingReach.PROGRAM:
-                return row.program in here.programs
-            case StandingReach.MEMBER:
-                # A name is one active member's; a removed member's rows are withdrawn.
-                return here.member is not None and row.member_name == here.member
-
-    return tuple(row for row in rows if reaches(row))
-
-
-def gather_standing(cwd: Path) -> tuple[StandingAnswer, ...] | str:
-    """The PM's active standing answers that reach the member ``cwd`` is a checkout
-    of, or a line saying why none could be read.
-
-    Read through ``wiring.invoke`` as ``amoeba list standing`` is, so a joined machine
-    reads the hub's and any other machine its own store, with one try and no retry
-    (``TICK_TIMES``): a hook must not wait on a hub that is down (264 D7).
-    """
-    try:
-        result = invoke(
-            OperationName.LIST,
-            {"subject": "standing"},
-            cwd,
-            Door.CLI,
-            after_step=False,
-            door_times=TICK_TIMES,
-        )
-    except AmoebaHomeError:
-        raise  # no home, no log and no store: fail before the model is asked
-    except OPERATIONAL_ERRORS as error:
-        logger.exception("stand-in could not read standing answers")
-        return f"(the standing answers could not be read: {error})"
-    if isinstance(result, StandingView):
-        rows = _reaching(result.standing, cwd)
-        if rows is None:
-            return (
-                "(the standing answers could not be read: which member this "
-                "directory is, and so which of them apply here, is not known)"
-            )
-        return tuple(
-            StandingAnswer(
-                number=row.standing_id,
-                reach=row.reach.value,
-                given=f"{row.given_at:%Y-%m-%d}",
-                text=row.text,
-            )
-            for row in rows
-        )
-    # A rejection, or a result of another kind: both are the line, never a raise, so
-    # the hook is not cut off from the model by what `list` answered.
-    if isinstance(result, StatusResult) and is_rejected(result):
-        problems = "; ".join(result.problems)
-    else:
-        problems = f"list standing gave a {type(result).__name__}"
-    logger.error("stand-in could not read standing answers: %s", problems)
-    return f"(the standing answers could not be read: {problems})"
 
 
 def ask_model(prompt: str, model: str, seconds: float) -> ModelReply:
@@ -241,58 +145,125 @@ def ask_model(prompt: str, model: str, seconds: float) -> ModelReply:
         raise StandInError(str(error)) from error
 
 
-def judge(hook_input: dict[str, Any]) -> Judgement | None:
-    """The judgement for one turn's end, or ``None`` when there is nothing to judge."""
+@dataclass(frozen=True)
+class Decision:
+    """A decision on record: only one of these is ever given to an agent (D3)."""
+
+    judgement: Judgement
+    case_id: int
+
+
+def judge(
+    hook_input: dict[str, Any], started_ns: int, cf_run: CfRun
+) -> Decision | None:
+    """The decision for one turn's end, or ``None`` when the turn ends. Each hand-off
+    is kept as a case, whether or not a model is asked.
+
+    Raises:
+        StandInError: The model call failed, or the case could not be recorded.
+    """
     path = transcript_path(hook_input)
     newest_first = [] if path is None else transcript_newest_first(path)
-    earlier = turn_decisions(newest_first)
-    continuing = bool(hook_input.get("stop_hook_active"))
-    if earlier.standing(continuing=continuing) is not TurnStanding.JUDGE:
-        return None  # declined, at the limit, or not countable: the user sees it
     message = closing_message(hook_input)
     if not hands_off(message):
         return None
-    requests = recent_pm_requests(newest_first, PM_REQUESTS_SHOWN)
-    if not requests:
+    messages = recent_pm_messages(newest_first, PM_REQUESTS_SHOWN)
+    if not messages:
         return None  # the PM asked this session for nothing: nothing of his to settle
-    cwd = Path(str(hook_input.get("cwd") or Path.cwd()))
-    standing = gather_standing(cwd)
-    answers = () if isinstance(standing, str) else standing
-    said = gather_said(hook_input.get("session_id"), newest_first, cwd)
-    prompt = build_prompt(
-        requests=requests,
-        answered=agent_words_before_last_request(newest_first),
+    earlier = turn_decisions(newest_first)
+    standing = earlier.standing(continuing=bool(hook_input.get("stop_hook_active")))
+    if standing is TurnStanding.DECLINED:
+        if earlier.case_id is not None:  # none: a decision of the release before cases
+            decline_case(earlier.case_id, conversation_of(hook_input), message)
+        return None
+    handed = HandOff(
+        conversation=conversation_of(hook_input),
+        cwd=str(hook_input.get("cwd") or Path.cwd()),
         message=message,
+        messages=messages,
+        newest_first=newest_first,
+    )
+    try:
+        here = gather_caller(Path(handed.cwd), cf_run)
+        unjudged = _UNJUDGED.get(standing)
+    except ContextForgeError:
+        # Which standing answers apply is not known, so nothing is judged: the case
+        # says so.
+        here, unjudged = None, CaseReason.MEMBER_UNKNOWN
+    opened = open_case(handed, here, unjudged)
+    if opened.terms is None:
+        return None
+    elapsed = (time.monotonic_ns() - started_ns) / _NS_PER_SECOND
+    seconds = model_seconds(opened.terms.seconds, elapsed)
+    return _decide(handed, opened.case, opened.terms, earlier.texts, seconds)
+
+
+def _decide(
+    handed: HandOff,
+    case_id: int,
+    terms: CaseTerms,
+    decided: tuple[str, ...],
+    seconds: float,
+) -> Decision | None:
+    """Ask the model about an open case and settle it; the decision, when it is on
+    record as one."""
+    answers = tuple(
+        StandingAnswer(
+            number=answer.number,
+            reach=answer.reach.value,
+            given=f"{answer.given_at:%Y-%m-%d}",
+            text=answer.text,
+        )
+        for answer in terms.standing
+    )
+    said = session_said(terms.said, handed.messages, handed.newest_first)
+    try:
+        prompt = _prompt(handed, answers, said, decided)
+        reply = ask_model(prompt, terms.model, seconds)
+    except (StandInError, OSError) as error:
+        settle_case(case_id, handed.conversation, CaseVerdict.FAILED, str(error))
+        raise
+    # The decision given is the one on record, so both are cut alike.
+    text = reply.judgement.text[:CASE_TEXT_MAX_CHARS]
+    answer = standing_shown(answers).get(reply.judgement.standing or 0)
+    quote = choose_quote(reply.judgement, said)
+    outcome = settle_case(
+        case_id,
+        handed.conversation,
+        CaseVerdict(reply.judgement.verdict),
+        text,
+        standing=None if answer is None else answer.number,
+        said=quote.number,
+        cost_usd=reply.cost_usd,
+        seconds=reply.seconds,
+    )
+    if outcome is not CaseSettleOutcome.SETTLED:
+        return None  # the user's: the judge said so, or it came back too late
+    # Quoted by the code, word for word, so the agent can check it (not the model's
+    # paraphrase of it).
+    quotes = ("" if answer is None else standing_quote(answer)) + quote.text
+    return Decision(replace(reply.judgement, text=text, quotes=quotes), case_id)
+
+
+def _prompt(
+    handed: HandOff,
+    answers: tuple[StandingAnswer, ...],
+    said: SessionSaid,
+    decided: tuple[str, ...],
+) -> str:
+    cwd = Path(handed.cwd)
+    return build_prompt(
+        requests=[message.words for message in handed.messages],
+        answered=agent_words_before_last_request(handed.newest_first),
+        message=handed.message,
         rules=gather_rules(cwd),
         memory=gather_memory(cwd),
-        standing=standing if isinstance(standing, str) else standing_lines(answers),
-        cwd=str(cwd),
+        standing=standing_lines(answers),
+        cwd=handed.cwd,
         said_numbers=said.numbers,
         dialogs=said.dialogs,
-        decided=earlier.texts,
+        decided=decided,
     )
-    judgement = ask_model(prompt, JUDGE_MODEL, JUDGE_TIMEOUT_SECONDS).judgement
-    for answer in answers:
-        if answer.number == judgement.standing:
-            # Quoted by the code, word for word, so the agent can check it (not the
-            # model's paraphrase of it).
-            judgement = replace(judgement, quotes=standing_quote(answer))
-    quote = choose_quote(judgement, said)
-    append_day_line(
-        LOG_DIR_NAME,
-        {
-            "cwd": str(cwd),
-            "session": hook_input.get("session_id"),
-            "verdict": judgement.verdict.value,
-            "text": judgement.decision,
-            "said": quote.number,
-            "request": requests[-1][:2000],
-            "message": message[:2000],
-        },
-        datetime.now(UTC),
-    )
-    # After the line is written, so the log gets the record's number, not its quote.
-    return replace(judgement, quotes=judgement.quotes + quote.text)
 
 
 #: What ends the judging but not the turn: one stderr line, and exit 1.
@@ -312,7 +283,10 @@ def _failed(error: Exception) -> int:
 
 
 def run_stand_in(
-    *, spawner: Spawner = start_child, ps_runner: PsRunner = subprocess.run
+    *,
+    spawner: Spawner = start_child,
+    ps_runner: PsRunner = subprocess.run,
+    cf_run: CfRun = subprocess.run,
 ) -> int:
     """Read the hook's input, judge, report the turn's end, print the decision; the
     process exit code."""
@@ -324,18 +298,20 @@ def run_stand_in(
     except _JUDGING_FAILURES as error:
         return _failed(error)  # no input, so nothing to report either
     end = TurnEnd(hook_order, find_client_process(ps_runner), spawner)
-    judgement: Judgement | None = None
+    decision: Decision | None = None
     failure: Exception | None = None
     try:
-        judgement = judge(hook_input)
+        decision = judge(hook_input, hook_order, cf_run)
     except _JUDGING_FAILURES as error:
         failure = error
     finally:
-        report_turn_end(hook_input, judgement, end)
+        report_turn_end(
+            hook_input, None if decision is None else decision.judgement, end
+        )
     if failure is not None:
         return _failed(failure)
-    if judgement is None or judgement.verdict is not Verdict.SETTLED:
+    if decision is None:
         return EXIT_OK
-    decision = {"decision": "block", "reason": reason_for(judgement.decision, None)}
-    sys.stdout.write(json.dumps(decision))
+    reason = reason_for(decision.judgement.decision, decision.case_id)
+    sys.stdout.write(json.dumps({"decision": "block", "reason": reason}))
     return EXIT_OK
