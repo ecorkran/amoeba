@@ -111,8 +111,8 @@ Code facts, checked on 20261227. Source paths are under `src/amoeba/`.
 
 ## 3. Migration `027` and the vocabulary (Database / Storage Schema; effort 3)
 
-- [ ] **3.1 `tests/store/schema_26.py`**, modeled on `schema_24.py`: build that file's schema-24 store with its rows, migrate it on to 26 with a helper like `migrate_to_twenty_four` that stops at 26, then insert by plain SQL one message of the user's with its page record, and set a marker above 0. `schema_24.py`'s rows cannot be inserted at 26 itself: `025` made `said_records.source` required, and fills it in for rows already there (tried on 20261227)
-  - [ ] Success: a short test asserts that the stamp is 26 and `PRAGMA foreign_key_check` is empty
+- [x] **3.1 `tests/store/schema_26.py`**, modeled on `schema_24.py`: build that file's schema-24 store with its rows, migrate it on to 26 with a helper like `migrate_to_twenty_four` that stops at 26, then insert by plain SQL one message of the user's with its page record, and set a marker above 0. `schema_24.py`'s rows cannot be inserted at 26 itself: `025` made `said_records.source` required, and fills it in for rows already there (tried on 20261227)
+  - [x] Success: a short test asserts that the stamp is 26 and `PRAGMA foreign_key_check` is empty
 
 **Commit**: `test: add the schema-26 fixture`
 
