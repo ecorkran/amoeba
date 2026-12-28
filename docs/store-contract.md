@@ -27,6 +27,13 @@ of the schema is missing here.
 - `amoeba.sqlite3.legacy-<UTC stamp>` in the state home is an old store that the move of
   an earlier release set aside because it differed; nothing reads it, and deleting it is
   its exit.
+- `replay/` in the state home is there only on a machine where `python -m replay` was run
+  from a checkout, with mode 0700, since it holds private text: `entries/<id>.json` (one
+  past hand-off with what was known then; `build` deletes it after 365 days),
+  `labels/<id>.json` (the right answer to it; ends with its entry or by `clear --labels`),
+  `sample.json`, `runs/<run id>/` (one measured judge; ends by `clear --run` or with the
+  labels), `work/` (empty between commands) and `lock`. `clear --yes` deletes it all, and
+  `prune` never touches it.
 - `XDG_CONFIG_HOME` and `XDG_STATE_HOME` are not consulted: the pause hook and an
   interactive shell may differ in them, and one command must find one store. A set but
   empty or relative `AMOEBA_HOME` is an error (`AmoebaHomeError`), never a fall back to
@@ -41,9 +48,11 @@ of the schema is missing here.
   in the checkout) defaults to `~/.config/amoeba-dev/` and `~/.local/state/amoeba-dev/`,
   so unreleased code and its migrations never touch the installed amoeba's store. Set
   the development home up once with `uv run amoeba init` in the checkout. `AMOEBA_HOME`
-  still names both homes when set. Only `scripts/update_live.py`, which runs from the
-  checkout at release, reaches the installed homes, and it installs a released build
-  before it migrates anything.
+  still names both homes when set. Two things that run from the checkout reach the
+  installed homes. `scripts/update_live.py`, at release, installs a released build before
+  it migrates anything. `python -m replay` reads the logs and the client file there and
+  writes under `replay/`; it removes the old day files it has used, and it asks the
+  installed program for all that is in the store.
 
 ## Concurrency
 
@@ -772,11 +781,10 @@ no longer counts, so the next `send` wakes again.
 Pruning (`prune_after_days`, run by `handle_pause` and `status`) removes only files:
 answering scratch and logs of settled or orphaned answering runs, resume logs of runs
 with no open question, calls-log day files, other old files under `logs/`, and the
-`start-gate/` directory left by releases up to 0.3.0. The files under `logs/stand-in/`
-stay at any age: they are the judgements logged before slice 320, nothing writes there
-any more, and slice 321 removes them once it has used them. Anything
-tied to an open question is kept at any age. Store rows are never pruned: they are the
-record, and the sweep, `dismiss` and set-up removal bound how many are open.
+`start-gate/` directory left by releases up to 0.3.0. The other old files include those
+under `logs/stand-in/`, the judgements logged up to 0.9.0; nothing writes there any more.
+Anything tied to an open question is kept at any age. Store rows are never pruned: they
+are the record, and the sweep, `dismiss` and set-up removal bound how many are open.
 
 A prune walks the trees at most once an hour: it records the walk in the mtime of one
 empty file, `<state home>/.last-prune`, and a call within the hour does nothing.

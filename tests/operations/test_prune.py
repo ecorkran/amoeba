@@ -293,17 +293,19 @@ def test_other_log_files_and_their_emptied_directory_are_pruned_when_old(
     assert layout.logs_dir.is_dir()
 
 
-def test_the_old_stand_in_logs_stay_and_a_file_beside_them_goes(
+def test_the_old_stand_in_logs_and_a_file_beside_them_go_by_age(
     store: Store, layout: StateLayout
 ) -> None:
-    kept = _file(layout.logs_dir / "stand-in" / "2026-01-01.jsonl", OLD)
+    old = _file(layout.logs_dir / "stand-in" / "2026-01-01.jsonl", OLD)
     beside = _file(layout.logs_dir / "stand-in.txt", OLD)
+    young = _file(layout.logs_dir / "stand-in" / "2026-01-02.jsonl", YOUNG)
 
     report = _prune(store, layout)
 
-    assert kept.is_file()
+    assert not old.exists()
     assert not beside.exists()
-    assert report.removed == 1
+    assert young.is_file()
+    assert report.removed == 2
 
 
 def test_the_named_log_directories_stay_when_emptied(

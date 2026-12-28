@@ -116,3 +116,15 @@ The live tier runs the real shipped pipeline through `sq` with real models, so i
 ```
 uv run pytest tests/live/answering
 ```
+
+### Measuring the stand-in
+
+For the development of this repo only, and not in the package: `uv run python -m replay` puts past hand-offs before the turn-end stand-in's judge again and counts its wrong orders and needless questions.
+
+```
+uv run python -m replay build
+uv run python -m replay label --max-cost 10
+uv run python -m replay run --sample --model sonnet --seconds 90 --max-cost 25
+```
+
+`build` collects the hand-offs from the old day logs, the cases and the transcripts. `label` has a stronger model work out the right answers. Both `label` and `run` ask real models, so they spend money, up to `--max-cost`. The set is in `~/.local/state/amoeba/replay/`. It holds private text and never enters a repo. `clear --yes` deletes it.

@@ -294,13 +294,13 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
 
 Only after 4.13: until then the exception and the logs are needed.
 
-- [ ] **7.1 `operations/prune.py`**: `OLD_STAND_IN_LOG_DIR_NAME`, its comment and its branch are gone
-  - [ ] In `tests/operations/test_prune.py`, `test_the_old_stand_in_logs_stay_and_a_file_beside_them_goes` becomes a test that both go by age and that a young one stays (D10; Test Case)
-- [ ] **7.2 `docs/store-contract.md`**: the paragraph on pruning, the paragraph on development builds that names `scripts/update_live.py` alone, and `replay/` in the state home with what is in it and how each part ends
-- [ ] **7.3 `docs/hub-setup.md`**: the sentence under "The release that added cases" that Technical Requirements names
-- [ ] **7.4 `README.md`**, Checks: the command, that it is for this repo's development, that it spends money, and where its set is
-- [ ] **7.5 `CHANGELOG.md`**, Unreleased: the line on the day log says that old files are pruned by age. The replay itself is not in the package and gets no line
-  - [ ] Success: checks pass, and `grep -rn "slice 321" src docs` finds nothing that speaks of it as still to come
+- [x] **7.1 `operations/prune.py`**: `OLD_STAND_IN_LOG_DIR_NAME`, its comment and its branch are gone
+  - [x] In `tests/operations/test_prune.py`, `test_the_old_stand_in_logs_stay_and_a_file_beside_them_goes` becomes a test that both go by age and that a young one stays (D10; Test Case)
+- [x] **7.2 `docs/store-contract.md`**: the paragraph on pruning, the paragraph on development builds that names `scripts/update_live.py` alone, and `replay/` in the state home with what is in it and how each part ends
+- [x] **7.3 `docs/hub-setup.md`**: the sentence under "The release that added cases" that Technical Requirements names
+- [x] **7.4 `README.md`**, Checks: the command, that it is for this repo's development, that it spends money, and where its set is
+- [x] **7.5 `CHANGELOG.md`**, Unreleased: the line on the day log says that old files are pruned by age. The replay itself is not in the package and gets no line
+  - [x] Success: checks pass, and `grep -rn "slice 321" src docs` finds nothing that speaks of it as still to come
 
 **Commit**: `feat: prune the old stand-in logs by age`
 
