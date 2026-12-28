@@ -94,7 +94,7 @@ All checked on this Mac on 20261228:
 | Settings | `src/replay/settings.py` | The label model, the workers, the sample's size and every limit, once |
 | Files | `src/replay/files.py`, `records.py`, `kept.py`, `errors.py` | Where the set is, its models, reading and writing them, the lock, and the refusal in D2 |
 | Building | `src/replay/sources.py`, `installed.py`, `known_then.py`, `build.py` | Reads logs and cases, finds each hand-off in its transcript, calls the installed program, and finds the rules, memory and standing answers of that time |
-| Past repo | `src/replay/past_repo.py` | D4 |
+| Past repo | `src/replay/past_repo.py`, `git_calls.py` | D4, and the one way the replay runs git |
 | Model calls | `src/replay/calls.py` | Several calls at a time within the cost cap, and the stop after five failures (D7) |
 | Labelling | `src/replay/label.py`, `label_instructions.md` | D6 |
 | Running | `src/replay/run.py`, `grade.py`, `grade_instructions.md` | D7 |
@@ -190,7 +190,7 @@ Status: decided
 
 `build` reads the reflogs and stores in the entry the commit that was checked out and where each branch and remote branch stood. A tag is included if it has a date of its own and that date is not later. Storing them matters because reflogs expire after 90 days.
 
-`past_repo.open(entry)` makes a new repository in `work/`, points its object store at the real one, writes those refs and checks out that commit. On Squadron, the largest repo, this took 1.4 seconds. The PM's checkout is only read. Each git call has 60 seconds and runs no hook, the user's own included.
+`open_past_repo(files, repo)` makes a new repository in `work/`, points its object store at the real one, writes those refs and checks out that commit. On Squadron, the largest repo, this took 1.4 seconds. The PM's checkout is only read. Each git call has 60 seconds and runs no hook, the user's own included.
 
 - `git log`, `git tag` and reading files then answer as they would have, so 322's look-ups can be given this path and need no mode of their own.
 - **What cannot be known is said to be unknown, never "no".** A tag with no date of its own, a deleted branch and uncommitted changes are listed as unknown in the facts the label model gets.
@@ -319,7 +319,7 @@ Exit codes: 0 done; 1 stopped or failed, with the reason on stderr; 2 wrong usag
 
 ### Provides to Other Slices
 
-- **322:** `past_repo.open(entry)` for look-ups into the past, and `run` for the measure. 322 adds to an entry what a case's look-ups returned. In a replay, each of its other look-ups (GitHub, a registry, Squadron, Amoeba's record) answers "unknown", as the architecture says, and never asks about today. Entries that only those could settle are already left out.
+- **322:** `open_past_repo(files, repo)` for look-ups into the past, and `run` for the measure. 322 adds to an entry what a case's look-ups returned. In a replay, each of its other look-ups (GitHub, a registry, Squadron, Amoeba's record) answers "unknown", as the architecture says, and never asks about today. Entries that only those could settle are already left out.
 - **323:** `GuardedAction`, and each label's `actions`, against which the check is measured by itself.
 - **327:** the labels, which his overrules correct.
 - **Every change to the judge:** the baseline. A slice that is accepted makes its own whole-set run the new one.

@@ -159,18 +159,19 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
 
 **Commit**: `feat: find each hand-off in its transcript`
 
-- [ ] **4.5 `past_repo.py`: what the repo was**
-  - [ ] `refs_at(directory, when)`: the commit checked out, from that worktree's own `HEAD` reflog; where each local and remote branch stood, from its reflog; the annotated tags whose date is not later. A reflog that begins after `when` gives no answer, never its oldest commit
-  - [ ] The main branch by D4's rule, and the facts for the label model: the branches, the tags, the newest 20 commits by title, and what is unknown
-  - [ ] `file_at(commit, path)` for a tracked file's text
-  - [ ] Reasons: `directory_gone`, and `repo_gone` for a commit that is not known or not there
-- [ ] **4.6 `past_repo.open(entry)`**: D4's repository in `work/`, with the real object store as an alternate, those refs, and that commit checked out detached. It is a context manager that removes the repository, pass or fail
-  - [ ] Every git call has 60 seconds and `core.hooksPath` set to an empty place. None writes to the real repo: only reading subcommands run there
-- [ ] **4.7 Tests of 4.5 and 4.6**, on real repositories from `tests/git_repo.py` with dated commits (a reflog's time is the committer's date in the environment)
-  - [ ] A later commit, branch and tag are not in the past repo, and files read as they stood
-  - [ ] From Test Cases: a linked worktree; a reflog that begins later; an undated tag, named as unknown; a commit that is gone; git that fails or takes too long
-  - [ ] No main branch: the facts say so. A global `post-checkout` hook does not run. The real repo's files, refs and `HEAD` are the same afterwards
-  - [ ] Success: checks pass
+- [x] **4.5 `past_repo.py`: what the repo was**
+  - [x] `refs_at(directory, when)`: the commit checked out, from that worktree's own `HEAD` reflog; where each local and remote branch stood, from its reflog; the annotated tags whose date is not later. A reflog that begins after `when` gives no answer, never its oldest commit
+  - [x] The main branch by D4's rule, and the facts for the label model: the branches, the tags, the newest 20 commits by title, and what is unknown
+  - [x] `file_at(commit, path)` for a tracked file's text
+  - [x] Reasons: `directory_gone`, and `repo_gone` for a commit that is not known or not there
+- [x] **4.6 `past_repo.open(entry)`**: D4's repository in `work/`, with the real object store as an alternate, those refs, and that commit checked out detached. It is a context manager that removes the repository, pass or fail
+  - [x] Every git call has 60 seconds and `core.hooksPath` set to an empty place. None writes to the real repo: only reading subcommands run there
+  - Decided: it is `open_past_repo(files, repo)`, so that it does not hide the built-in `open`. Running git is `git_calls.py`. The design has both.
+- [x] **4.7 Tests of 4.5 and 4.6**, on real repositories from `tests/git_repo.py` with dated commits (a reflog's time is the committer's date in the environment)
+  - [x] A later commit, branch and tag are not in the past repo, and files read as they stood
+  - [x] From Test Cases: a linked worktree; a reflog that begins later; an undated tag, named as unknown; a commit that is gone; git that fails or takes too long
+  - [x] No main branch: the facts say so. A global `post-checkout` hook does not run. The real repo's files, refs and `HEAD` are the same afterwards
+  - [x] Success: checks pass
 
 **Commit**: `feat: open a repo as it stood at a past time`
 
