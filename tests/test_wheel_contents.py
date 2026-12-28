@@ -38,6 +38,11 @@ def test_wheel_contains_the_baseline_migration_and_the_entry_point(
     assert set(HUB_TEMPLATES) <= set(names)
 
 
+def test_the_wheel_has_no_development_command(built_wheel: Path) -> None:
+    with zipfile.ZipFile(built_wheel) as wheel:
+        assert not [name for name in wheel.namelist() if name.startswith("replay/")]
+
+
 def test_wheel_made_from_the_source_archive_ships_the_page(built_wheel: Path) -> None:
     with zipfile.ZipFile(built_wheel) as wheel:
         names = set(wheel.namelist())

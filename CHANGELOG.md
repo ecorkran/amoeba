@@ -25,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The door version is 11: upgrade the hub first (`amoeba hub init` adds the keys), then each machine at once, with `amoeba init`, and restart open agent sessions. Migration 027 adds the table of cases and a second read marker, and keeps every row.
 - The turn-end stand-in decides nothing when the hub cannot be reached, and says so in the session. It used to decide without your standing answers.
-- The turn-end stand-in writes no day log any more. The files already under `logs/stand-in/` stay, and pruning leaves them.
+- The turn-end stand-in writes no day log any more. The files already under `logs/stand-in/` are pruned by age, as other logs are.
 
 ## [0.9.0] - 2026-12-27
 

@@ -26,9 +26,8 @@ import json
 import os
 import subprocess
 import sys
-import tempfile
 import time
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from importlib.metadata import PackageNotFoundError
 from pathlib import Path
 from typing import Any, Final
@@ -42,16 +41,15 @@ from amoeba.cli.stand_in_case import (
     open_case,
     settle_case,
 )
-from amoeba.cli.stand_in_input import StandInError, closing_message, transcript_path
+from amoeba.cli.stand_in_input import closing_message, transcript_path
 from amoeba.cli.stand_in_report import TurnEnd, report_turn_end
 from amoeba.cli.stand_in_rules import gather_memory, gather_rules
-from amoeba.cli.stand_in_said import SessionSaid, choose_quote, session_said
 from amoeba.config.home import AmoebaHomeError
 from amoeba.operations.client_process import PsRunner, find_client_process
 from amoeba.operations.errors import ContextForgeError
 from amoeba.operations.here import CfRun, gather_caller
+from amoeba.operations.judge_input import judge_input
 from amoeba.operations.pm_requests import (
-    agent_words_before_last_request,
     recent_pm_messages,
     transcript_newest_first,
 )
@@ -60,18 +58,13 @@ from amoeba.operations.stand_in import (
     CHILD_ENV_VAR,
     PM_REQUESTS_SHOWN,
     Judgement,
+    StandInError,
     StandingAnswer,
-    VerdictError,
-    build_prompt,
     hands_off,
     reason_for,
-    standing_lines,
-    standing_quote,
-    standing_shown,
 )
-from amoeba.operations.stand_in_reply import ModelReply, failure_words, read_reply
+from amoeba.operations.stand_in_judge import ask_model, judge_hand_off
 from amoeba.operations.steps.models_cases import (
-    CASE_TEXT_MAX_CHARS,
     CaseSettleOutcome,
     CaseTerms,
     CaseVerdict,
@@ -101,49 +94,6 @@ def register_stand_in(commands: Any) -> argparse.ArgumentParser:
     )
     parser.set_defaults(cli_only=STAND_IN_COMMAND)
     return parser
-
-
-def ask_model(prompt: str, model: str, seconds: float) -> ModelReply:
-    """One tool-less call to ``model`` in an empty directory, for at most ``seconds``.
-
-    Raises:
-        StandInError: The call failed, timed out, or gave no readable verdict.
-    """
-    environment = {**os.environ, CHILD_ENV_VAR: "1"}
-    argv = [
-        "claude",
-        "-p",
-        "--model",
-        model,
-        "--tools",
-        "",
-        "--strict-mcp-config",
-        "--no-session-persistence",
-        "--output-format",
-        "json",
-    ]
-    with tempfile.TemporaryDirectory() as empty:
-        try:
-            completed = subprocess.run(  # noqa: S603 - fixed argv, prompt on stdin
-                argv,
-                input=prompt,
-                capture_output=True,
-                text=True,
-                cwd=empty,
-                env=environment,
-                timeout=seconds,
-                check=False,
-            )
-        except (OSError, subprocess.TimeoutExpired, UnicodeError) as error:
-            # UnicodeError: half a character in the prompt, or a reply that is no UTF-8.
-            raise StandInError(f"the model call failed: {error}") from error
-    if completed.returncode != 0:
-        why = failure_words(completed.stdout, completed.stderr)
-        raise StandInError(f"the model call exited {completed.returncode}: {why}")
-    try:
-        return read_reply(completed.stdout)
-    except VerdictError as error:
-        raise StandInError(str(error)) from error
 
 
 @dataclass(frozen=True)
@@ -196,14 +146,13 @@ def judge(
         return None
     elapsed = (time.monotonic_ns() - started_ns) / _NS_PER_SECOND
     seconds = model_seconds(opened.terms.seconds, elapsed)
-    return _decide(handed, opened.case, opened.terms, earlier.texts, seconds)
+    return _decide(handed, opened.case, opened.terms, seconds)
 
 
 def _decide(
     handed: HandOff,
     case_id: int,
     terms: CaseTerms,
-    decided: tuple[str, ...],
     seconds: float,
 ) -> Decision | None:
     """Ask the model about an open case and settle it; the decision, when it is on
@@ -217,54 +166,35 @@ def _decide(
         )
         for answer in terms.standing
     )
-    said = session_said(terms.said, handed.messages, handed.newest_first)
+    cwd = Path(handed.cwd)
     try:
-        prompt = _prompt(handed, answers, said, decided)
-        reply = ask_model(prompt, terms.model, seconds)
+        known = judge_input(
+            handed.newest_first,
+            handed.message,
+            handed.cwd,
+            standing=answers,
+            said=terms.said,
+            rules=gather_rules(cwd),
+            memory=gather_memory(cwd),
+        )
+        reply = judge_hand_off(known, terms.model, seconds, ask_model)
     except (StandInError, OSError) as error:
         settle_case(case_id, handed.conversation, CaseVerdict.FAILED, str(error))
         raise
-    # The decision given is the one on record, so both are cut alike.
-    text = reply.judgement.text[:CASE_TEXT_MAX_CHARS]
-    answer = standing_shown(answers).get(reply.judgement.standing or 0)
-    quote = choose_quote(reply.judgement, said)
+    judgement = reply.judgement
     outcome = settle_case(
         case_id,
         handed.conversation,
-        CaseVerdict(reply.judgement.verdict),
-        text,
-        standing=None if answer is None else answer.number,
-        said=quote.number,
+        CaseVerdict(judgement.verdict),
+        judgement.text,
+        standing=judgement.standing,
+        said=judgement.said,
         cost_usd=reply.cost_usd,
         seconds=reply.seconds,
     )
     if outcome is not CaseSettleOutcome.SETTLED:
         return None  # the user's: the judge said so, or it came back too late
-    # Quoted by the code, word for word, so the agent can check it (not the model's
-    # paraphrase of it).
-    quotes = ("" if answer is None else standing_quote(answer)) + quote.text
-    return Decision(replace(reply.judgement, text=text, quotes=quotes), case_id)
-
-
-def _prompt(
-    handed: HandOff,
-    answers: tuple[StandingAnswer, ...],
-    said: SessionSaid,
-    decided: tuple[str, ...],
-) -> str:
-    cwd = Path(handed.cwd)
-    return build_prompt(
-        requests=[message.words for message in handed.messages],
-        answered=agent_words_before_last_request(handed.newest_first),
-        message=handed.message,
-        rules=gather_rules(cwd),
-        memory=gather_memory(cwd),
-        standing=standing_lines(answers),
-        cwd=handed.cwd,
-        said_numbers=said.numbers,
-        dialogs=said.dialogs,
-        decided=decided,
-    )
+    return Decision(judgement, case_id)
 
 
 #: What ends the judging but not the turn: one stderr line, and exit 1.

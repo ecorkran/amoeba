@@ -65,6 +65,40 @@ def pm_mid_turn(
     return _timed(entry, timestamp)
 
 
+def instructions(
+    files: dict[str, str],
+    uuid: str,
+    timestamp: datetime,
+    *,
+    kind: str = "Project",
+    **more: object,
+) -> dict[str, Any]:
+    """The rules and memory files a session was given, by path, as Claude Code 2.1.357
+    wrote them. ``more`` are keys some entries also have: ``changed``, ``reason``."""
+    listed = [
+        {"path": path, "type": kind, "content": content}
+        for path, content in files.items()
+    ]
+    return {
+        "parentUuid": None,
+        "isSidechain": False,
+        "attachment": {"type": "instructions", "files": listed, **more},
+        "type": "attachment",
+        "uuid": uuid,
+        "timestamp": stamp(timestamp),
+        "rendered": [
+            {"type": "text", "text": "The instructions as the model had them."}
+        ],
+        "renderedRole": "user",
+        "userType": "external",
+        "entrypoint": "cli",
+        "cwd": "/repo",
+        "sessionId": "s1",
+        "version": "2.1.357",
+        "gitBranch": "main",
+    }
+
+
 def dialog_question(
     question: str, *options: tuple[str, str], multi_select: bool = False
 ) -> dict[str, Any]:
@@ -129,6 +163,12 @@ def agent(block: dict[str, Any]) -> dict[str, Any]:
         "isSidechain": False,
         "message": {"role": "assistant", "content": [block]},
     }
+
+
+def agent_said(text: str, uuid: str, timestamp: datetime) -> dict[str, Any]:
+    """Text the agent wrote, with its time, as a written entry has it."""
+    said = agent({"type": "text", "text": text})
+    return {**said, "uuid": uuid, "timestamp": stamp(timestamp)}
 
 
 TEXT = agent({"type": "text", "text": "Here is the answer."})

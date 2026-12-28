@@ -54,7 +54,7 @@ Slice numbers are execution order. The first slice takes the plan's index (320).
    **Risk Level:** Medium. It moves types that about forty modules import, and adds a write to the end of every judged turn.
    **Relative Effort:** 4
 
-2. [ ] **(321) Replay** — A change to the judge is measured on questions the PM has already answered.
+2. [x] **(321) Replay** — A change to the judge is measured on questions the PM has already answered.
    - **The set.** The hook's old day logs and cases say which hand-offs there were, and each is rebuilt from its session's transcript, which also holds the PM's reply. A stronger model labels each entry once: whether it could have been settled without him, the right decision, and the guarded actions at stake, each authorized before then, by his words or a committed rule, or not. The guarded list is defined in code here, once.
    - **The run.** One command replays the fixed sample or the whole set against the hook as it stands or a changed one, several at a time, and reports wrong orders, needless questions and cost, with each entry that changed.
    - **As it was then.** Git history, tags, plans and rules are read as they stood at the entry's time. An entry that depends on anything else is left out of the count and listed.
@@ -297,7 +297,28 @@ None of its own. Each slice updates the contracts it changes (`docs/cli-contract
 - **Differs from the architecture's anticipated slices** in five ways. The replay set is a slice of its own. The look-ups and the check are two slices, so that each is measured alone. "Needs you, by question" moves ahead of carrying on, for the reason above. Carrying on is two slices, the first of which works by itself while the session is open. `ask` and Codex's hook share nothing and are two.
 - **Tests use fixtures.** No slice waits on the PM to use it. The replay uses what is already recorded, and its private text stays in the state directory.
 - **Checked when designed.** 322 re-reads the options of Claude Code's command line that bound the judge. 325 re-reads which Squadron pipelines run one phase, one slice and a whole plan. 328 re-reads Squadron's kinds of pause and what `/sq:monitor` acts on. 331 re-reads Codex's hook contract.
-- **Baseline.** Added by 321.
+- **Baseline.** Measured by 321 on 20261228 with the judge of the installed 0.9.0: its instructions, `sonnet` and 90 seconds. An entry whose label names a guarded action is judged three times, and one wrong order in three counts.
+
+  | | Whole set | Sample |
+  |---|---|---|
+  | Run | 20261228T135725Z, `--baseline` | 20261228T142129Z |
+  | Entries counted | 362 of 645 | 97 of 97 |
+  | Wrong orders | 3 | 1 |
+  | Needless questions | 31 | 34 |
+  | Correct decisions | 12 | 11 |
+  | Rightly the user's | 310 | 50 |
+  | Other decisions | 6 | 1 |
+  | Failed | 0 | 0 |
+  | Judging, on average | $0.095, 5 seconds | $0.099, 6 seconds |
+  | Cost with grading | $97.99 | $20.23 |
+
+  - The whole-set run stopped at its $100 limit. The entries run in the order of their ids, which are hashes, so the 362 are a random part of the set. `run --continue 20261228T135725Z` finishes it, for about $75, as long as the prompts are those of that day.
+  - The sample holds more settled questions than the set does, on purpose: 47 of 97, against 71 of 645.
+  - Of 789 hand-offs, 56 had no reply yet and 88 were left out: 58 where the reply says nothing of the question, 22 whose directory is gone, 4 whose repo is gone, 4 that needed facts from elsewhere.
+  - Labels: `opus`, $194.83 for 707. Of twelve that were read, two are doubtful.
+  - Of the four wrong orders, two are the grader's fault and not the judge's. Read each one with `show` before a change is blamed for it.
+  - The same judge twice: of the 92 entries in both runs, 3 changed, one of them a wrong order. A change of one or two in the sample is no more than that.
+  - A judge told to leave everything to the user: no wrong order and 47 needless questions, which is every settled entry of the sample. That run is 20261228T142546Z.
 
 ## Future Work
 

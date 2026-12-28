@@ -162,6 +162,15 @@ class VerdictError(ValueError):
     """The model's reply held no verdict this module can read."""
 
 
+class StandInError(Exception):
+    """The judgement could not be made; the turn ends as it would have."""
+
+    def __init__(self, why: str, cost_usd: float | None = None) -> None:
+        super().__init__(why)
+        #: What the failed call cost, when Claude Code named it.
+        self.cost_usd = cost_usd
+
+
 def reason_for(text: str, case_id: int) -> str:
     """The reason the hook gives the agent for a settled hand-off, which is recorded
     as the case ``case_id``."""
@@ -290,14 +299,14 @@ def _named_number(value: object) -> int | None:
     return None
 
 
-def read_verdict(reply: str) -> Judgement:
-    """The verdict in the model's reply.
+def reply_object(reply: str) -> dict[str, object]:
+    """The JSON object in a model's reply.
 
     Lenient about what surrounds the object (a code fence, a sentence before it), and
     strict about the object itself.
 
     Raises:
-        VerdictError: No object, an unknown verdict, or no text.
+        VerdictError: There is none.
     """
     found = _JSON_OBJECT.search(reply)
     if found is None:
@@ -308,7 +317,16 @@ def read_verdict(reply: str) -> Judgement:
         raise VerdictError(f"the reply's object is not JSON: {error}") from error
     if not isinstance(document, dict):
         raise VerdictError("the reply's JSON is not an object")
-    fields = cast("dict[str, object]", document)
+    return cast("dict[str, object]", document)
+
+
+def read_verdict(reply: str) -> Judgement:
+    """The verdict in the model's reply.
+
+    Raises:
+        VerdictError: No object, an unknown verdict, or no text.
+    """
+    fields = reply_object(reply)
     verdict_text = fields.get("verdict")
     text = fields.get("text")
     try:

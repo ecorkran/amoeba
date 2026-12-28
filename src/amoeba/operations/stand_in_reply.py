@@ -54,12 +54,38 @@ def failure_words(stdout: str, stderr: str) -> str:
     return words.strip()[-_FAILURE_MAX_CHARS:]
 
 
-def read_reply(output: str) -> ModelReply:
-    """The judgement in what Claude Code printed, with its cost and time.
+class _Cost(BaseModel):
+    """The one field a call that was stopped may print without a ``result``."""
+
+    model_config = ConfigDict(extra="ignore", allow_inf_nan=False)
+
+    total_cost_usd: float = Field(ge=0)
+
+
+def cost_in(output: str) -> float | None:
+    """What a call cost, by what it printed, failed or not; ``None`` when it does not
+    say."""
+    try:
+        return _Cost.model_validate_json(output.strip()).total_cost_usd
+    except ValidationError:
+        return None  # nothing printed, or no cost in it: the caller has a rule for it
+
+
+@dataclass(frozen=True)
+class CallResult:
+    """What a call that succeeded gave. ``None`` is a number Claude Code did not
+    give."""
+
+    text: str
+    cost_usd: float | None
+    seconds: float | None
+
+
+def read_result(output: str) -> CallResult:
+    """The model's text in what Claude Code printed, with the call's cost and time.
 
     Raises:
-        VerdictError: The output is no such object, says the call failed, or holds no
-            readable verdict.
+        VerdictError: The output is no such object, or says the call failed.
     """
     envelope = _envelope(output)
     if envelope is None:
@@ -67,8 +93,19 @@ def read_reply(output: str) -> ModelReply:
     if envelope.is_error:
         raise VerdictError(f"the model call failed: {failure_words(output, '')}")
     milliseconds = envelope.duration_ms
-    return ModelReply(
-        read_verdict(envelope.result),
+    return CallResult(
+        envelope.result,
         envelope.total_cost_usd,
         None if milliseconds is None else milliseconds / _MS_PER_SECOND,
     )
+
+
+def read_reply(output: str) -> ModelReply:
+    """The judgement in what Claude Code printed, with its cost and time.
+
+    Raises:
+        VerdictError: The output is no such object, says the call failed, or holds no
+            readable verdict.
+    """
+    result = read_result(output)
+    return ModelReply(read_verdict(result.text), result.cost_usd, result.seconds)

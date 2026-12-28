@@ -7,10 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from amoeba.operations.pm_requests import last_agent_words, transcript_newest_first
-
-
-class StandInError(Exception):
-    """The judgement could not be made; the turn ends as it would have."""
+from amoeba.operations.stand_in import StandInError
 
 
 def transcript_path(hook_input: dict[str, Any]) -> Path | None:

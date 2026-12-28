@@ -20,7 +20,6 @@ from typing import Any, Final
 
 from pydantic import ValidationError
 
-from amoeba.cli.stand_in_input import StandInError
 from amoeba.config.home import state_layout
 from amoeba.operations.errors import stderr_text
 from amoeba.operations.here_document import HereCaller, HereNotAProject
@@ -28,6 +27,7 @@ from amoeba.operations.pm_requests import PmMessage, fresh_user_entries
 from amoeba.operations.stand_in import (
     MESSAGE_MAX_CHARS,
     REQUEST_MAX_CHARS,
+    StandInError,
     handoff_line,
 )
 from amoeba.operations.steps.dispatch import StepDocumentError

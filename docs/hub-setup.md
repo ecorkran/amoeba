@@ -347,8 +347,9 @@ restart the open sessions on it. Between the hub's upgrade and a machine's:
 
 - Every call from that machine is refused, as above.
 - Its stand-in still decides, without your standing answers, because it cannot read
-  them. It records no case: what it decided is only in `<logs>/stand-in/` on that machine.
-  That is why the machines should not wait.
+  them. It records no case: what it decided is only in `<logs>/stand-in/` on that machine,
+  and those files are pruned by age once it is upgraded. That is why the machines
+  should not wait.
 
 A machine upgraded before the hub is refused too, and its stand-in decides nothing. From
 this release on that holds whenever the hub cannot be reached: the agent's question

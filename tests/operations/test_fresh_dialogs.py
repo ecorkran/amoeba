@@ -30,7 +30,7 @@ def _answer(answers: dict[str, str], **kwargs: Any) -> dict[str, Any]:
 
 def test_one_answered_question_has_the_chosen_options_description() -> None:
     assert _fresh(_answer({"Which way?": "Merge"})) == [
-        UserEntry("d1", "Merge", "Which way? (Merges into main now.)")
+        UserEntry("d1", "Merge", "Which way? (Merges into main now.)", NOW)
     ]
 
 

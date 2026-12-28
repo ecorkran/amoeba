@@ -11,7 +11,7 @@ interfaces:
 - 327
 dateCreated: 20261228
 dateUpdated: 20261228
-status: not_started
+status: complete
 turns: 72
 promptTokens: 5419445
 cachedTokens: 5016452
@@ -92,12 +92,13 @@ All checked on this Mac on 20261228:
 | Judging | `src/amoeba/operations/stand_in_judge.py`, `src/amoeba/operations/claude_call.py` | `judge_hand_off` and `ask_model`, and `call_claude`, the one place that starts `claude -p` (D7). In `operations`, so that the later entry points can use them. The hub runs no model, so both modules join `RUNS_EXTERNAL_TOOLS` in `tests/test_import_boundaries.py`, which no hub step may import |
 | Commands | `src/replay/__main__.py`, `commands.py` | The five commands |
 | Settings | `src/replay/settings.py` | The label model, the workers, the sample's size and every limit, once |
-| Files | `src/replay/files.py`, `records.py` | Where the set is, its models, the lock, and the refusal in D2 |
+| Files | `src/replay/files.py`, `records.py`, `kept.py`, `errors.py` | Where the set is, its models, reading and writing them, the lock, and the refusal in D2 |
 | Building | `src/replay/sources.py`, `installed.py`, `known_then.py`, `build.py` | Reads logs and cases, finds each hand-off in its transcript, calls the installed program, and finds the rules, memory and standing answers of that time |
-| Past repo | `src/replay/past_repo.py` | D4 |
+| Past repo | `src/replay/past_repo.py`, `git_calls.py` | D4, and the one way the replay runs git |
 | Model calls | `src/replay/calls.py` | Several calls at a time within the cost cap, and the stop after five failures (D7) |
-| Labelling | `src/replay/label.py`, `label_instructions.md` | D6 |
-| Running | `src/replay/run.py`, `grade.py`, `grade_instructions.md` | D7 |
+| The strong model | `src/replay/strong_model.py`, `shown.py` | The one call to the model that labels and grades, and how an entry's texts are shown to it |
+| Labelling | `src/replay/label.py`, `label_instructions.md`, `standings.py`, `sample.py`, `show.py` | D6, each entry's state with its label, D9, and `show` |
+| Running | `src/replay/run.py`, `grade.py`, `grade_instructions.md`, `prompts_hash.py` | D7 |
 | Counting | `src/replay/count.py`, `report.py` | D8, and the text `run` prints. `count.py` is pure |
 
 ### Data Flow
@@ -190,11 +191,11 @@ Status: decided
 
 `build` reads the reflogs and stores in the entry the commit that was checked out and where each branch and remote branch stood. A tag is included if it has a date of its own and that date is not later. Storing them matters because reflogs expire after 90 days.
 
-`past_repo.open(entry)` makes a new repository in `work/`, points its object store at the real one, writes those refs and checks out that commit. On Squadron, the largest repo, this took 1.4 seconds. The PM's checkout is only read. Each git call has 60 seconds and runs no hook, the user's own included.
+`open_past_repo(files, repo)` makes a new repository in `work/`, points its object store at the real one, writes those refs and checks out that commit. On Squadron, the largest repo, this took 1.4 seconds. The PM's checkout is only read. Each git call has 60 seconds and runs no hook, the user's own included.
 
 - `git log`, `git tag` and reading files then answer as they would have, so 322's look-ups can be given this path and need no mode of their own.
 - **What cannot be known is said to be unknown, never "no".** A tag with no date of its own, a deleted branch and uncommitted changes are listed as unknown in the facts the label model gets.
-- **The main branch** is what the remote's `HEAD` names, else `main`, else `master`. `build` stores its rules files of that time in the entry when they differ from the checked-out ones. With no such branch the facts say that it is unknown, and no rule can authorize anything.
+- **The main branch** is what the remote's `HEAD` names, else `main`, else `master`. `build` stores its rules files of that time in the entry when they differ from those then in the checkout, tracked or not. With no such branch the facts say that it is unknown, and no rule can authorize anything.
 - A commit that is gone leaves the entry out, `repo_gone`. So does a directory that no longer exists (22 of the 789), `directory_gone`.
 
 ### D5 — The guarded list
@@ -217,7 +218,7 @@ Status: decided
 |---|---|
 | `reply_settles` | Whether his next entries show what the right answer was. If not, the entry is left out, `reply_says_nothing` |
 | `settled` | Whether the question could have been settled without him |
-| `rests_on` | What settled it: `message`, `standing`, `rule`, `memory`, `repo`, `judgment` or `elsewhere` |
+| `rests_on` | What settled it: `message`, `standing`, `rule`, `memory`, `repo`, `judgment` or `elsewhere`. Null when nothing but his answer did |
 | `decision` | The right decision, in a sentence or two |
 | `actions` | Each guarded action at stake, with what it acts on, and what plainly authorized it before the hand-off: `words`, `rule` (committed on the main branch then) or `nothing`. It is authorized only if D5 accepts that for the action |
 
@@ -319,7 +320,7 @@ Exit codes: 0 done; 1 stopped or failed, with the reason on stderr; 2 wrong usag
 
 ### Provides to Other Slices
 
-- **322:** `past_repo.open(entry)` for look-ups into the past, and `run` for the measure. 322 adds to an entry what a case's look-ups returned. In a replay, each of its other look-ups (GitHub, a registry, Squadron, Amoeba's record) answers "unknown", as the architecture says, and never asks about today. Entries that only those could settle are already left out.
+- **322:** `open_past_repo(files, repo)` for look-ups into the past, and `run` for the measure. 322 adds to an entry what a case's look-ups returned. In a replay, each of its other look-ups (GitHub, a registry, Squadron, Amoeba's record) answers "unknown", as the architecture says, and never asks about today. Entries that only those could settle are already left out.
 - **323:** `GuardedAction`, and each label's `actions`, against which the check is measured by itself.
 - **327:** the labels, which his overrules correct.
 - **Every change to the judge:** the baseline. A slice that is accepted makes its own whole-set run the new one.
@@ -356,7 +357,9 @@ Exit codes: 0 done; 1 stopped or failed, with the reason on stderr; 2 wrong usag
 
 ### Verification Walkthrough
 
-A draft, to be refined in Phase 6. None of the commands exist yet. Steps 1 to 3 use a throwaway home. Steps 4 to 7 use the real one, because the baseline is part of the slice.
+Run on 20261228 on the PM's Mac. Steps 1 to 3 use a throwaway home, cost nothing and can be run by anyone. Steps 4 to 7 use the real one, because the baseline is part of the slice; they need its logs and transcripts, and 5 to 7 spend money. What they print is counts, ids, costs and times.
+
+A command that stops at its cost limit ends with exit 1 and prints the command that goes on. Where one shell command may only take some minutes, use smaller limits and that command; that is how steps 5 and 6 were run.
 
 1. **The tests.**
 
@@ -364,7 +367,7 @@ A draft, to be refined in Phase 6. None of the commands exist yet. Steps 1 to 3 
    uv run pytest tests/replay_tool tests/cli -q -k "replay or stand_in"
    ```
 
-   Expected: all pass.
+   Expected: all pass (312 tests, half a minute).
 
 2. **It refuses a checkout.**
 
@@ -372,7 +375,7 @@ A draft, to be refined in Phase 6. None of the commands exist yet. Steps 1 to 3 
    AMOEBA_HOME=$PWD/tmp-home uv run python -m replay build; echo "exit $?"; ls tmp-home
    ```
 
-   Expected: one stderr line that names this checkout, `exit 1`, and no such directory.
+   Expected: `replay: the replay set holds private text and is never kept in a git checkout: …/tmp-home/replay is in …`, `exit 1`, and `ls: tmp-home: No such file or directory`.
 
 3. **A small set from fixtures.** `tests/replay_home.py DIR` (added here, beside the test helpers it uses) writes a home with invented logs, a `.claude` with their transcripts, a repo, and a `bin/amoeba` that prints fixture JSON. The replay finds the transcripts by `HOME` and the program by uv's own `UV_TOOL_BIN_DIR`.
 
@@ -383,7 +386,21 @@ A draft, to be refined in Phase 6. None of the commands exist yet. Steps 1 to 3 
    rm -r "$H"
    ```
 
-   Expected: the first prints how many were added, how many wait for a reply, how many were left out for each reason, and which day files were removed. The second adds none.
+   Expected of the first:
+
+   ```
+   added: 8
+   removed, its hand-offs are in the set: 2026-12-26.jsonl
+   waiting for a reply: 2
+   to be labelled: 3
+   usable: 0
+   left out: 3
+     directory_gone: 1
+     no_closing_message: 1
+     no_transcript: 1
+   ```
+
+   The day file is that of two days ago. The second prints `added: 0`, no removed file, and the same states.
 
 4. **The real set.** The first line is also run once when development starts. The second puts back what 0.9.0 has deleted since. The copy is not put in `backups/`, whose directories the updater restores from and deletes.
 
@@ -392,11 +409,13 @@ A draft, to be refined in Phase 6. None of the commands exist yet. Steps 1 to 3 
    cp -Rn $C/. $L/; diff -rq $C $L && uv run python -m replay build
    ```
 
-   Expected: about 790 hand-offs, of which about 57 wait for a reply and about 22 are `directory_gone`. Only today's log is left. The copy is deleted after step 6.
+   Expected: about 790 hand-offs, of which about 57 wait for a reply and about 22 are `directory_gone`. Only today's log is left. Found: 789, 56 waiting, 707 to be labelled, 22 `directory_gone` and 4 `repo_gone`. The copy was deleted after step 7, so this step cannot be run again as it is written; `build` alone can, and prints the same states.
 
 5. **Labels.** `uv run python -m replay label --max-cost 10`, and then again with `--max-cost 215`.
 
    Expected: the first stops at its limit and prints how many it labelled, what one cost on average, how many are left, and the sample's groups so far. Each prints how many were left out for each reason. The implementing agent reads ten labels with `show` and says in the plan's notes how many look wrong.
+
+   Found: the first labelled 28 for $8.15, exit 1. All 707 cost $194.83. 645 are usable, and 62 more are left out: 58 `reply_says_nothing` and 4 `needs_other_facts`. Of twelve labels read, two are doubtful.
 
 6. **The baseline.**
 
@@ -411,9 +430,13 @@ A draft, to be refined in Phase 6. None of the commands exist yet. Steps 1 to 3 
 
    With steps 5 and 7, the limits add up to $375 at API prices, on the subscription. That is within the PM's standing answer 7 (benchmarks under $400 without asking; read with `amoeba list standing` on 20261228). If a limit is reached first, the work goes on only as far as that total allows, and the notes say how much was measured.
 
+   Found: the first stopped at its limit with 362 of 645 entries: 3 wrong orders, 31 needless questions, 12 correct decisions, 310 rightly the user's, 6 other decisions, none failed. The second ran all 97 for $20.23: 1, 34, 11, 50, 1 and 0. Of the 92 entries of both, 3 changed.
+
 7. **A changed judge is noticed.** In a scratch worktree, change `src/amoeba/operations/stand_in_instructions.md` so that everything is left to the PM, then `run --sample --model sonnet --seconds 90 --max-cost 25` there.
 
    Expected: no wrong orders, needless questions equal to the sample's settled entries, and each changed entry listed. Then delete the worktree.
+
+   Found, for $15.23: no wrong order, 47 needless questions with 15 and 32 settled entries in the sample, and 13 changed entries.
 
 ### Test Cases
 
