@@ -165,6 +165,11 @@ class VerdictError(ValueError):
 class StandInError(Exception):
     """The judgement could not be made; the turn ends as it would have."""
 
+    def __init__(self, why: str, cost_usd: float | None = None) -> None:
+        super().__init__(why)
+        #: What the failed call cost, when Claude Code named it.
+        self.cost_usd = cost_usd
+
 
 def reason_for(text: str, case_id: int) -> str:
     """The reason the hook gives the agent for a settled hand-off, which is recorded

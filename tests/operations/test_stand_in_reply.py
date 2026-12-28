@@ -9,7 +9,14 @@ from typing import Any
 import pytest
 
 from amoeba.operations.stand_in import Judgement, Verdict, VerdictError
-from amoeba.operations.stand_in_reply import ModelReply, failure_words, read_reply
+from amoeba.operations.stand_in_reply import (
+    CallResult,
+    ModelReply,
+    cost_in,
+    failure_words,
+    read_reply,
+    read_result,
+)
 
 PRINTED = (
     Path(__file__).parents[1] / "fixtures" / "claude" / "print_result.json"
@@ -55,6 +62,18 @@ def test_a_reply_with_no_cost_or_time_is_read_without_them() -> None:
 def test_what_is_no_reply_is_a_failed_call(output: str, why: str) -> None:
     with pytest.raises(VerdictError, match=why):
         read_reply(output)
+
+
+def test_any_text_is_a_result_though_it_is_no_verdict() -> None:
+    printed = _printed(result="I would run it.", total_cost_usd=0.5, duration_ms=2500)
+
+    assert read_result(printed) == CallResult("I would run it.", 0.5, 2.5)
+
+
+def test_the_cost_is_read_when_there_is_one() -> None:
+    assert cost_in(_printed("result", total_cost_usd=0.5)) == 0.5
+    assert cost_in(_printed("total_cost_usd")) is None
+    assert cost_in("Execution error") is None
 
 
 def test_a_failed_calls_words_come_from_the_object_or_else_from_stderr() -> None:

@@ -87,27 +87,28 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
 
 **Commit**: `refactor: move the stand-in's rules and said helpers into operations`
 
-- [ ] **2.4 `operations/claude_call.py`: `call_claude`**, with the parameters and flags of D7. It returns what Claude Code printed
-  - [ ] It sets `CHILD_ENV_VAR`, sends the prompt on stdin, and raises `StandInError` for a call that cannot start, passes its time, prints what is not UTF-8 (`UnicodeError`, which a hook test pins) or exits non-zero, with today's words
-  - [ ] `read_result(output)` in `operations/stand_in_reply.py` gives the text, the cost and the time of the printed object, or raises `VerdictError`. `read_reply` uses it and behaves as before
-- [ ] **2.5 Tests of 2.4** (`tests/operations/test_claude_call.py`), with a fixture `claude` on `PATH` that writes down its arguments, directory and environment
-  - [ ] The arguments for each row of D7's table, with `--tools ""` sent for an empty value (Test Case); no `--max-budget-usd` without a limit
-  - [ ] A call that fails, hangs, cannot start or prints what is not UTF-8: `StandInError` each time
-- [ ] **2.6 `operations/judge_input.py` and `operations/stand_in_judge.py`**
-  - [ ] `JudgeInput`, a frozen Pydantic model of everything the prompt is built from and what the quotes need, and the pure `judge_input(…)` (Component Structure). It must survive being written as JSON and read back
-  - [ ] `ask_model(prompt, model, seconds, *, cwd=None, max_cost_usd=None)`: without the last two, a temporary directory and no cost limit. It turns the `VerdictError` of a reply that cannot be read into `StandInError`, as now
-  - [ ] `prompt_of(input)`, which calls the existing `build_prompt` and builds nothing itself, and `judge_hand_off(input, model, seconds, ask)` with what D7 says it returns. The decision's text is cut to `CASE_TEXT_MAX_CHARS` before the quotes are added, as `_decide` does
-- [ ] **2.7 Tests of 2.6** (`tests/operations/test_stand_in_judge.py`)
-  - [ ] A settled verdict with both quotes, one for the PM, a number that was not shown, a text over the bound, `ask` that fails
-  - [ ] `ask_model` with a fixture `claude` whose reply has no verdict: `StandInError`
-  - [ ] A `JudgeInput` written as JSON and read back gives the same prompt
-- [ ] **2.8 The hook uses them**
-  - [ ] `_decide` reads the rules and memory, makes the `JudgeInput`, calls `judge_hand_off(…, ask_model)` and settles the case. Reading and judging stay inside the block that settles a failure as failed
-  - [ ] `ask_model` is imported by name in `cli/stand_in_command.py` and looked up when it is passed, so that the tests' patch works. `_prompt` is gone
-  - [ ] `RUNS_EXTERNAL_TOOLS` gains `amoeba.operations.claude_call` and `amoeba.operations.stand_in_judge`
-- [ ] **2.9 Check the hook**
-  - [ ] `uv run pytest tests/cli tests/hub -k "stand_in or case"` passes, and `git diff main --stat -- tests/cli tests/hub` is empty
-  - [ ] Success: checks pass, and `uv run pytest tests/live/stand_in/test_stand_in_live.py` passes once, its result noted here
+- [x] **2.4 `operations/claude_call.py`: `call_claude`**, with the parameters and flags of D7. It returns what Claude Code printed
+  - [x] It sets `CHILD_ENV_VAR`, sends the prompt on stdin, and raises `StandInError` for a call that cannot start, passes its time, prints what is not UTF-8 (`UnicodeError`, which a hook test pins) or exits non-zero, with today's words
+  - [x] `read_result(output)` in `operations/stand_in_reply.py` gives the text, the cost and the time of the printed object, or raises `VerdictError`. `read_reply` uses it and behaves as before
+- [x] **2.5 Tests of 2.4** (`tests/operations/test_claude_call.py`), with a fixture `claude` on `PATH` that writes down its arguments, directory and environment
+  - [x] The arguments for each row of D7's table, with `--tools ""` sent for an empty value (Test Case); no `--max-budget-usd` without a limit
+  - [x] A call that fails, hangs, cannot start or prints what is not UTF-8: `StandInError` each time
+- [x] **2.6 `operations/judge_input.py` and `operations/stand_in_judge.py`**
+  - [x] `JudgeInput`, a frozen Pydantic model of everything the prompt is built from and what the quotes need, and the pure `judge_input(…)` (Component Structure). It must survive being written as JSON and read back
+  - [x] `ask_model(prompt, model, seconds, *, cwd=None, max_cost_usd=None)`: without the last two, a temporary directory and no cost limit. It turns the `VerdictError` of a reply that cannot be read into `StandInError`, as now
+  - [x] `prompt_of(input)`, which calls the existing `build_prompt` and builds nothing itself, and `judge_hand_off(input, model, seconds, ask)` with what D7 says it returns. The decision's text is cut to `CASE_TEXT_MAX_CHARS` before the quotes are added, as `_decide` does
+- [x] **2.7 Tests of 2.6** (`tests/operations/test_stand_in_judge.py`)
+  - [x] A settled verdict with both quotes, one for the PM, a number that was not shown, a text over the bound, `ask` that fails
+  - [x] `ask_model` with a fixture `claude` whose reply has no verdict: `StandInError`
+  - [x] A `JudgeInput` written as JSON and read back gives the same prompt
+- [x] **2.8 The hook uses them**
+  - [x] `_decide` reads the rules and memory, makes the `JudgeInput`, calls `judge_hand_off(…, ask_model)` and settles the case. Reading and judging stay inside the block that settles a failure as failed
+  - [x] `ask_model` is imported by name in `cli/stand_in_command.py` and looked up when it is passed, so that the tests' patch works. `_prompt` is gone
+  - [x] `RUNS_EXTERNAL_TOOLS` gains `amoeba.operations.claude_call` and `amoeba.operations.stand_in_judge`
+- [x] **2.9 Check the hook**
+  - [x] `uv run pytest tests/cli tests/hub -k "stand_in or case"` passes, and `git diff main --stat -- tests/cli tests/hub` is empty
+  - [x] Success: checks pass, and `uv run pytest tests/live/stand_in/test_stand_in_live.py` passes once, its result noted here
+  - Done 20261228: 115 hook and case tests pass, `git diff main --stat -- tests/cli tests/hub` is empty, and the live test passed once (35 tests, 3m21s).
 
 **Commit**: `refactor: give the stand-in's judging one function to call`
 

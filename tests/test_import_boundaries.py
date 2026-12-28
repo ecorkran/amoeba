@@ -478,12 +478,15 @@ MODULE_FORBIDDEN: dict[str, tuple[str, ...]] = {
         "prune",
     )
 }
-#: What runs ``cf``, ``sq`` or ``git``: the whole ``upstream`` package and the module
-#: that starts children. A step runs on the hub, which has none of the three tools.
+#: What runs ``cf``, ``sq``, ``git`` or a model: the whole ``upstream`` package, the
+#: module that starts children and the stand-in's calls of Claude Code (321, D7). A step
+#: runs on the hub, which has none of these tools.
 RUNS_EXTERNAL_TOOLS = (
     "amoeba.upstream",
     "amoeba.operations.processes",
     "amoeba.operations.deps",
+    "amoeba.operations.claude_call",
+    "amoeba.operations.stand_in_judge",
 )
 #: The one ``upstream`` module that runs nothing: it only cuts text to a bound.
 UPSTREAM_ALLOWED_TO_STEPS = ("amoeba.upstream.bounded_text",)
