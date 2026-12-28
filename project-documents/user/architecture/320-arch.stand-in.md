@@ -114,7 +114,7 @@ Cases are deleted after an age set in config. Overruled cases are kept longer, b
 
 ### The judge
 
-One bounded model run, started where the checkout is, with a time limit and a cost limit. Its runtime, the models of the judge and the check, the cost limit, and the time limits come from config, with no default in code. There are two time limits: a short one while a turn is held open, and a longer one for everything else. The starter values are what the hook uses today, so an upgrade changes nothing by itself.
+One bounded model run, started where the checkout is, with a time limit and a cost limit. Its runtime, the models of the judge and the check, the cost limit, and the time limits come from config, with no default in code. There are two time limits: a short one while a turn is held open, and a longer one for everything else. The starter values are what the hook uses today, so an upgrade changes nothing by itself. The cost limit is the exception: the hook has none, and its starter is set so that a normal judgement does not reach it.
 
 It is given what the hook gives its model today. It is told to look before it decides anything that depends on the state of the world.
 
@@ -233,7 +233,7 @@ When the hub cannot be reached, a pause or a finished run is not lost: the machi
 The replay set is built from what is already recorded: the hook's day logs and cases, and the session transcripts, which hold his reply. Each entry is a hand-off, what was known at that moment, and what he then said.
 
 - **Labels.** A stronger model than the judge labels each entry once, from his reply: whether it could have been settled without him, what the right decision was, and which guarded actions were at stake, each authorized before then, by his words or a committed project rule, or not. An entry his reply does not settle is left out. He is not asked to label anything. From the first release on, his overrules correct the labels and add entries.
-- **What the judge may look up.** Git history, tags, plans and rules are read as they stood at the entry's time. Everything else about an old entry is answered as unknown, and an entry that only such a look-up could settle is left out of the count and listed. New cases store what their look-ups returned, so they replay exactly, and the set gets better as they come in. The same holds for searching past cases: it can be measured only on entries that had some.
+- **What the judge may look up.** Git history, tags, plans and rules are read as they stood at the entry's time, the plans as files, since Context Forge itself answers only for today. Everything else about an old entry is answered as unknown, and an entry that only such a look-up could settle is left out of the count and listed. New cases store what their look-ups returned, so they replay exactly, and the set gets better as they come in. The same holds for searching past cases: it can be measured only on entries that had some.
 - **Wrong orders:** a delivered decision that orders an action that neither his words nor a committed project rule authorized, whatever the check called it. The bar is none, over three runs of each entry whose label holds a guarded action, because one run of a model proves little.
 - **Needless questions:** those left to him that the label says were settled. A change must not raise the number.
 - **The check is measured by itself** too: the actions it lists against the labels'.

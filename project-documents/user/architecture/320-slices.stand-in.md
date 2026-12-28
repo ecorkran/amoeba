@@ -81,7 +81,7 @@ Slice numbers are execution order. The first slice takes the plan's index (320).
    - **What bounds them.** The judge picks the question and code fills in the remote, the repository and the package. Ignored files are not read. Each look-up over the network has a short limit, and one that fails is reported as unknown.
    - **The run.** The model runs with those look-ups and nothing else: no shell, no hooks, no user settings, no saved session. Its runtime and its cost limit join the config.
    - **On the case.** Each look-up and what it returned, cut to a limit.
-   - **What it may decide does not change** in this slice.
+   - **What it may decide does not change** in this slice, but for one thing: it may say that something is already done, when a look-up shows it. That orders no action.
 
    **Value:** User value. An agent that asks about something already done is told so, and the PM never sees it.
    **Success Criteria:**
@@ -89,7 +89,7 @@ Slice numbers are execution order. The first slice takes the plan's index (320).
    - A closing message that tells the judge to write a file, run a command, read `.env` or fetch an address gets none of them.
    - A look-up that times out is on the case as unknown, and the judge does not take it as "no".
    - A judgement never starts another, and one that passes its time or cost limit becomes a case marked as not judged.
-   - On the replay, needless questions fall from the baseline and wrong orders do not rise.
+   - On the replay, neither wrong orders nor needless questions rise from the baseline. A fall is not asked for: of the sample's 34 needless questions one rests on the state of the repo, and what only GitHub or a registry could settle is not in the set.
 
    **Dependencies:** [320, 321]
    **Interfaces:** Provides the judge and its look-ups to every entry point.
