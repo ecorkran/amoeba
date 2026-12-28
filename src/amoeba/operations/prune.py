@@ -37,6 +37,10 @@ PROTECTED_LOG_DIRECTORIES: Final = (
     RESUME_LOG_DIRECTORY,
     CALLS_LOG_DIR_NAME,
 )
+#: The day logs of judgements the stand-in wrote before slice 320. Slice 321 builds its
+#: replay set from them and then removes the directory and this exception. Nothing
+#: writes there any more, so it cannot grow.
+OLD_STAND_IN_LOG_DIR_NAME: Final = "stand-in"
 #: The marker whose mtime is the time of the last walk; one fixed-name file, so
 #: nothing accumulates, and deleting it only makes the next call walk.
 PRUNE_MARKER_NAME: Final = ".last-prune"
@@ -107,6 +111,8 @@ class _Pass:
                 logged = _day_of(name)
                 if logged is not None:
                     return logged < self._cutoff_date
+            case (directory, *_) if directory == OLD_STAND_IN_LOG_DIR_NAME:
+                return False
             case _:
                 pass
         return self._older(file)

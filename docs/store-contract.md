@@ -772,7 +772,9 @@ no longer counts, so the next `send` wakes again.
 Pruning (`prune_after_days`, run by `handle_pause` and `status`) removes only files:
 answering scratch and logs of settled or orphaned answering runs, resume logs of runs
 with no open question, calls-log day files, other old files under `logs/`, and the
-`start-gate/` directory left by releases up to 0.3.0. Anything
+`start-gate/` directory left by releases up to 0.3.0. The files under `logs/stand-in/`
+stay at any age: they are the judgements logged before slice 320, nothing writes there
+any more, and slice 321 removes them once it has used them. Anything
 tied to an open question is kept at any age. Store rows are never pruned: they are the
 record, and the sweep, `dismiss` and set-up removal bound how many are open.
 

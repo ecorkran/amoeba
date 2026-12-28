@@ -249,9 +249,9 @@ Code facts, checked on 20261227. Source paths are under `src/amoeba/`.
 
 **Commit**: `feat: record each hand-off the turn-end hook judges as a case`
 
-- [ ] **7.9 `operations/prune.py`** (D9): `_removable_log` answers no for anything under the old `stand-in` log directory, named by a constant whose comment says that 321 removes it
-  - [ ] Test: a file there older than `prune_after_days` stays, and one of the same age beside the directory goes (Test Case). The paragraph of `docs/store-contract.md` on what pruning removes says so
-  - [ ] Success: checks pass
+- [x] **7.9 `operations/prune.py`** (D9): `_removable_log` answers no for anything under the old `stand-in` log directory, named by a constant whose comment says that 321 removes it
+  - [x] Test: a file there older than `prune_after_days` stays, and one of the same age beside the directory goes (Test Case). The paragraph of `docs/store-contract.md` on what pruning removes says so
+  - [x] Success: checks pass
 
 **Commit**: `feat: keep the old stand-in logs from pruning`
 
