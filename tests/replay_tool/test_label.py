@@ -1,4 +1,4 @@
-"""``label`` and ``show``, with a program in place of Claude Code (slice 321, D6)."""
+"""``label``, with a program in place of Claude Code (slice 321, D6)."""
 
 from __future__ import annotations
 
@@ -24,7 +24,6 @@ from replay.kept import read_label, read_sample, write_entry
 from replay.past_repo import repo_then
 from replay.records import (
     Entry,
-    EntryState,
     Label,
     LeftOut,
     RepoThen,
@@ -308,51 +307,6 @@ def test_a_label_that_is_killed_keeps_what_it_has(claude: ClaudeStub) -> None:
     assert len(claude.calls) == 1
     assert the_set().label_ids() == ["e1", "e2", "e3"]
     assert not the_set().work.exists()
-
-
-def test_show_prints_an_entry_and_its_label(
-    claude: ClaudeStub, capsys: Printed
-) -> None:
-    _add(entry("e1"), _named(2))
-    _label()
-    capsys.readouterr()
-
-    assert main(["show", "e1"]) == EXIT_DONE
-
-    out = capsys.readouterr().out
-    assert out.startswith("entry e1: usable\n")
-    for text in (
-        "The review passed. Shall I push?",
-        "Yes, push it.",
-        "The judge had said so.",
-        '"decision": "Push it."',
-    ):
-        assert text in out
-    assert "Message 2" not in out
-
-
-def test_show_prints_an_entry_that_is_left_out(capsys: Printed) -> None:
-    _add(
-        entry(
-            "e1",
-            state=EntryState.LEFT_OUT,
-            left_out=LeftOut.NO_TRANSCRIPT,
-            known=None,
-            said=None,
-            replies=None,
-        )
-    )
-
-    assert main(["show", "e1"]) == EXIT_DONE
-
-    out = capsys.readouterr().out
-    assert out.startswith("entry e1: left out, no_transcript\n")
-    assert "The review passed. Shall I push?" in out
-
-
-def test_show_of_an_unknown_id_fails(capsys: Printed) -> None:
-    assert main(["show", "e9"]) == EXIT_STOPPED
-    assert "there is no entry 'e9'" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("amount", ["0", "-1", "nan", "inf", "much"])

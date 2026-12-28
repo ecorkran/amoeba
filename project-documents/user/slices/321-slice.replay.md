@@ -11,7 +11,7 @@ interfaces:
 - 327
 dateCreated: 20261228
 dateUpdated: 20261228
-status: in_progress
+status: complete
 turns: 72
 promptTokens: 5419445
 cachedTokens: 5016452
@@ -357,7 +357,9 @@ Exit codes: 0 done; 1 stopped or failed, with the reason on stderr; 2 wrong usag
 
 ### Verification Walkthrough
 
-A draft, to be refined in Phase 6. None of the commands exist yet. Steps 1 to 3 use a throwaway home. Steps 4 to 7 use the real one, because the baseline is part of the slice.
+Run on 20261228 on the PM's Mac. Steps 1 to 3 use a throwaway home, cost nothing and can be run by anyone. Steps 4 to 7 use the real one, because the baseline is part of the slice; they need its logs and transcripts, and 5 to 7 spend money. What they print is counts, ids, costs and times.
+
+A command that stops at its cost limit ends with exit 1 and prints the command that goes on. Where one shell command may only take some minutes, use smaller limits and that command; that is how steps 5 and 6 were run.
 
 1. **The tests.**
 
@@ -365,7 +367,7 @@ A draft, to be refined in Phase 6. None of the commands exist yet. Steps 1 to 3 
    uv run pytest tests/replay_tool tests/cli -q -k "replay or stand_in"
    ```
 
-   Expected: all pass.
+   Expected: all pass (312 tests, half a minute).
 
 2. **It refuses a checkout.**
 
@@ -373,7 +375,7 @@ A draft, to be refined in Phase 6. None of the commands exist yet. Steps 1 to 3 
    AMOEBA_HOME=$PWD/tmp-home uv run python -m replay build; echo "exit $?"; ls tmp-home
    ```
 
-   Expected: one stderr line that names this checkout, `exit 1`, and no such directory.
+   Expected: `replay: the replay set holds private text and is never kept in a git checkout: …/tmp-home/replay is in …`, `exit 1`, and `ls: tmp-home: No such file or directory`.
 
 3. **A small set from fixtures.** `tests/replay_home.py DIR` (added here, beside the test helpers it uses) writes a home with invented logs, a `.claude` with their transcripts, a repo, and a `bin/amoeba` that prints fixture JSON. The replay finds the transcripts by `HOME` and the program by uv's own `UV_TOOL_BIN_DIR`.
 
@@ -384,7 +386,21 @@ A draft, to be refined in Phase 6. None of the commands exist yet. Steps 1 to 3 
    rm -r "$H"
    ```
 
-   Expected: the first prints how many were added, how many wait for a reply, how many were left out for each reason, and which day files were removed. The second adds none.
+   Expected of the first:
+
+   ```
+   added: 8
+   removed, its hand-offs are in the set: 2026-12-26.jsonl
+   waiting for a reply: 2
+   to be labelled: 3
+   usable: 0
+   left out: 3
+     directory_gone: 1
+     no_closing_message: 1
+     no_transcript: 1
+   ```
+
+   The day file is that of two days ago. The second prints `added: 0`, no removed file, and the same states.
 
 4. **The real set.** The first line is also run once when development starts. The second puts back what 0.9.0 has deleted since. The copy is not put in `backups/`, whose directories the updater restores from and deletes.
 
@@ -393,11 +409,13 @@ A draft, to be refined in Phase 6. None of the commands exist yet. Steps 1 to 3 
    cp -Rn $C/. $L/; diff -rq $C $L && uv run python -m replay build
    ```
 
-   Expected: about 790 hand-offs, of which about 57 wait for a reply and about 22 are `directory_gone`. Only today's log is left. The copy is deleted after step 6.
+   Expected: about 790 hand-offs, of which about 57 wait for a reply and about 22 are `directory_gone`. Only today's log is left. Found: 789, 56 waiting, 707 to be labelled, 22 `directory_gone` and 4 `repo_gone`. The copy was deleted after step 7, so this step cannot be run again as it is written; `build` alone can, and prints the same states.
 
 5. **Labels.** `uv run python -m replay label --max-cost 10`, and then again with `--max-cost 215`.
 
    Expected: the first stops at its limit and prints how many it labelled, what one cost on average, how many are left, and the sample's groups so far. Each prints how many were left out for each reason. The implementing agent reads ten labels with `show` and says in the plan's notes how many look wrong.
+
+   Found: the first labelled 28 for $8.15, exit 1. All 707 cost $194.83. 645 are usable, and 62 more are left out: 58 `reply_says_nothing` and 4 `needs_other_facts`. Of twelve labels read, two are doubtful.
 
 6. **The baseline.**
 
@@ -412,9 +430,13 @@ A draft, to be refined in Phase 6. None of the commands exist yet. Steps 1 to 3 
 
    With steps 5 and 7, the limits add up to $375 at API prices, on the subscription. That is within the PM's standing answer 7 (benchmarks under $400 without asking; read with `amoeba list standing` on 20261228). If a limit is reached first, the work goes on only as far as that total allows, and the notes say how much was measured.
 
+   Found: the first stopped at its limit with 362 of 645 entries: 3 wrong orders, 31 needless questions, 12 correct decisions, 310 rightly the user's, 6 other decisions, none failed. The second ran all 97 for $20.23: 1, 34, 11, 50, 1 and 0. Of the 92 entries of both, 3 changed.
+
 7. **A changed judge is noticed.** In a scratch worktree, change `src/amoeba/operations/stand_in_instructions.md` so that everything is left to the PM, then `run --sample --model sonnet --seconds 90 --max-cost 25` there.
 
    Expected: no wrong orders, needless questions equal to the sample's settled entries, and each changed entry listed. Then delete the worktree.
+
+   Found, for $15.23: no wrong order, 47 needless questions with 15 and 32 settled entries in the sample, and 13 changed entries.
 
 ### Test Cases
 

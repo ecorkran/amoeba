@@ -11,7 +11,7 @@ projectState: Slice 320 (cases) is merged to main and not released. The installe
   exists.
 dateCreated: 20261228
 dateUpdated: 20261228
-status: in_progress
+status: complete
 turns: 16
 promptTokens: 2288637
 cachedTokens: 2201344
@@ -345,12 +345,19 @@ On the real set. The limits are the design's: $375 in all, inside the PM's stand
 
 ## 10. Final checks (effort 1)
 
-- [ ] **10.1 The walkthrough**: steps 1 to 3 run again as they are written; steps 4 to 7 have their results under 4.13 and section 9. The design's walkthrough is corrected where what is printed differs in form, and loses the word "draft"
-- [ ] **10.2 Criteria**: each success criterion of the design names a test or a walkthrough step that passed, listed here
-- [ ] **10.3 Checks**
-  - [ ] `uv run ruff format --check .`, `uv run ruff check .`, `uv run pyright` and `uv run python scripts/run_tests.py all` pass
-  - [ ] No new file is over 300 lines without a reason noted here
-  - [ ] `git diff main` holds nothing from the real set: no name, path or sentence from an entry
-  - [ ] Success: the slice design's and this file's `status` are `complete`, and all boxes above are checked
+- [x] **10.1 The walkthrough**: steps 1 to 3 run again as they are written; steps 4 to 7 have their results under 4.13 and section 9. The design's walkthrough is corrected where what is printed differs in form, and loses the word "draft"
+  - Steps 1 to 3 ran as written: 312 tests passed; exit 1 and no directory; 8 added, then none.
+- [x] **10.2 Criteria**: each success criterion of the design names a test or a walkthrough step that passed, listed here
+  - Each result counted: `test_count.py` and `test_report.py::test_a_report_counts_each_result`. Three runs: `test_run.py::test_an_entry_with_an_action_is_run_three_times` and `test_count.py::test_an_entry_that_is_run_three_times`. The past repo: `test_past_repo.py::test_what_came_later_is_not_in_the_past_repo`.
+  - The hook's own prompt: `test_same_prompt.py`; a second build: `test_build.py::test_built_twice_adds_nothing` and step 3. Day files: `test_build.py::test_only_a_day_that_is_over_and_all_in_the_set_goes`. A checkout: `test_files.py::test_a_command_refuses_a_checkout_and_makes_nothing`, for every command, and step 2. The baseline: the slice plan's notes, steps 5 to 7.
+  - The hook's tests are unchanged (`git diff main` on them is empty). Not in the wheel and not imported: `tests/test_import_boundaries.py`. The old logs: `test_prune.py::test_the_old_stand_in_logs_and_a_file_beside_them_go_by_age`. The two live tests: 8.1. No private text: 10.3. The documents: 7.2 to 7.5. For 322: step 7.
+- [x] **10.3 Checks**
+  - [x] `uv run ruff format --check .`, `uv run ruff check .`, `uv run pyright` and `uv run python scripts/run_tests.py all` pass
+  - [x] No new file is over 300 lines without a reason noted here
+  - [x] `git diff main` holds nothing from the real set: no name, path or sentence from an entry
+  - [x] Success: the slice design's and this file's `status` are `complete`, and all boxes above are checked
+  - Over 300 lines: `test_label.py` (316), `test_run.py` (309) and `test_known_then.py` (331), each the tests of one module with their shared helpers; `show`'s tests were moved out of the first into `test_show.py`.
+  - Every sentence of the set's entries and labels was searched for in `git diff main`: only phrases that anyone would write were found, and no directory of an entry.
+  - Format, lint, typecheck and the whole suite passed on the content of the closing commit.
 
 **Commit**: `docs: complete slice 321`

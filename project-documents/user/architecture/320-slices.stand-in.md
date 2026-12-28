@@ -54,7 +54,7 @@ Slice numbers are execution order. The first slice takes the plan's index (320).
    **Risk Level:** Medium. It moves types that about forty modules import, and adds a write to the end of every judged turn.
    **Relative Effort:** 4
 
-2. [ ] **(321) Replay** — A change to the judge is measured on questions the PM has already answered.
+2. [x] **(321) Replay** — A change to the judge is measured on questions the PM has already answered.
    - **The set.** The hook's old day logs and cases say which hand-offs there were, and each is rebuilt from its session's transcript, which also holds the PM's reply. A stronger model labels each entry once: whether it could have been settled without him, the right decision, and the guarded actions at stake, each authorized before then, by his words or a committed rule, or not. The guarded list is defined in code here, once.
    - **The run.** One command replays the fixed sample or the whole set against the hook as it stands or a changed one, several at a time, and reports wrong orders, needless questions and cost, with each entry that changed.
    - **As it was then.** Git history, tags, plans and rules are read as they stood at the entry's time. An entry that depends on anything else is left out of the count and listed.
