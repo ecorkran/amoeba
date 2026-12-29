@@ -175,6 +175,35 @@ def test_no_repo_a_directory_that_is_gone_and_a_worktree_without_its_repo(
     assert repo_then(linked, AT) is LeftOut.REPO_GONE
 
 
+@pytest.mark.parametrize(
+    "said",
+    [
+        pytest.param("fatal: not a git repository: (null)", id="git 2.50"),
+        pytest.param(
+            "fatal: gitfile does not point to a valid repository: linked/.git",
+            id="git 2.56",
+        ),
+    ],
+)
+def test_a_repo_that_is_gone_is_not_told_by_gits_words(
+    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, said: str
+) -> None:
+    linked = tmp_path / "linked"
+    _at(repo, BEFORE, "worktree", "add", "-q", "-b", "side", str(linked))
+    program = tmp_path / "bin" / "git"
+    program.parent.mkdir()
+    program.write_text(f"#!/bin/sh\necho '{said}' >&2\nexit 128\n")
+    program.chmod(0o755)
+    monkeypatch.setenv("PATH", str(program.parent), prepend=":")
+
+    # The same words of a repo that is there are a failure, to be tried again.
+    with pytest.raises(GitFailed, match="exited 128"):
+        repo_then(linked, AT)
+
+    shutil.rmtree(repo)
+    assert repo_then(linked, AT) is LeftOut.REPO_GONE
+
+
 def test_a_commit_that_is_gone(repo: Path, files: SetFiles) -> None:
     found = _then(repo)
     shutil.rmtree(repo / ".git" / "objects")

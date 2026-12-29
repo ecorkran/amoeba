@@ -14,7 +14,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Final
 
-from amoeba.operations.here import git_root
+from amoeba.operations.here import GIT_ENTRY, git_root
 from amoeba.upstream.main_branch import (
     HEADS,
     ORIGIN_HEAD,
@@ -28,7 +28,8 @@ from replay.records import LeftOut, RepoThen
 from replay.settings import COMMITS_SHOWN
 
 _TAGS: Final = "refs/tags/"
-_NOT_A_REPOSITORY: Final = "not a git repository"
+#: What the ``.git`` file of a linked worktree says before its git directory.
+_GIT_DIRECTORY_IS: Final = "gitdir:"
 #: Length of an object's name in a repository that uses SHA-256.
 _SHA256_CHARS: Final = 64
 #: Unknown of every repo: git keeps nothing that would tell.
@@ -64,7 +65,8 @@ def repo_then(directory: Path, when: datetime) -> RepoThen | LeftOut | None:
     """
     if not directory.is_dir():
         return LeftOut.DIRECTORY_GONE
-    if git_root(directory) is None:
+    root = git_root(directory)
+    if root is None:
         return None
     try:
         printed = git(
@@ -75,8 +77,9 @@ def repo_then(directory: Path, when: datetime) -> RepoThen | LeftOut | None:
             "--git-dir",
             "--git-common-dir",
         )
-    except GitFailed as error:
-        if _NOT_A_REPOSITORY in str(error):
+    except GitFailed:
+        # Not told by git's words, which differ between its versions.
+        if not _has_git_directory(root):
             return LeftOut.REPO_GONE  # a worktree whose repository was removed
         raise
     checkout, own, common = (Path(line) for line in printed.splitlines())
@@ -95,6 +98,16 @@ def repo_then(directory: Path, when: datetime) -> RepoThen | LeftOut | None:
         recent_commits=_recent_commits(directory, commit),
         unknown=tuple(_unknown(refs, main)),
     )
+
+
+def _has_git_directory(root: Path) -> bool:
+    """Whether the ``.git`` of ``root`` is, or leads to, a git directory: one with a
+    ``HEAD``, which each has."""
+    entry = root / GIT_ENTRY
+    if entry.is_file():
+        text = entry.read_text("utf-8", errors="surrogateescape")
+        entry = root / text.removeprefix(_GIT_DIRECTORY_IS).strip()
+    return (entry / "HEAD").exists(follow_symlinks=False)
 
 
 @dataclass(frozen=True)
