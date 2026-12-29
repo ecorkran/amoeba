@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Final
 
 from amoeba.look_ups.models import Found, LookUpRepo, LookUpSources, NotKnown
-from amoeba.look_ups.programs import checkout, git_result, git_text
+from amoeba.look_ups.programs import checkout, git_text, origin_address, require_live
 from amoeba.look_ups.refs import SHORT_CHARS, TAGS, Ref, read_refs, refs_held_by
 from amoeba.look_ups.words import (
     counted,
@@ -17,13 +17,12 @@ from amoeba.look_ups.words import (
     some_of,
     with_what_is_not_known,
 )
-from amoeba.upstream.git_read import remote_origin_args, remote_refs_args, status_args
+from amoeba.upstream.git_read import remote_refs_args, status_args
 from amoeba.upstream.main_branch import HEADS, REMOTES
 
 #: How many files that are not committed are named, and how many names a ``fact`` lists.
 _FILES_NAMED: Final = 40
 _NAMES: Final = 5
-_NO_ORIGIN: Final = "the repo has no `origin`"
 _ORIGIN_NOT_READ: Final = "`origin` could not be read"
 
 
@@ -112,11 +111,9 @@ def remote_refs(sources: LookUpSources, repo: LookUpRepo | None, *, name: str) -
     """What ``origin`` holds now under ``name``. The name is not sent: it is looked for
     in the reply. Nothing git says of a failure is passed on, as it can hold a
     password."""
-    if not sources.live:
-        raise NotKnown("what `origin` held then is not known")
+    require_live(sources)
     root = checkout(repo)
-    if git_result(root, remote_origin_args()).exit_code != 0:
-        raise NotKnown(_NO_ORIGIN)
+    origin_address(root)
     try:
         printed = git_text(root, remote_refs_args())
     except NotKnown:

@@ -236,7 +236,9 @@ Status: decided
 | Look-ups in a judgement | 20 | It is refused: "no more look-ups; answer with what you have". A refused one has no number and is not on the case |
 | The judgement's last quarter | No look-up starts. `ask_model` works out the time from its own `seconds` and puts it in the sources, in seconds since 1970 | The same |
 
-They are constants in `look_ups/table.py`, as the other tools' time limits are constants beside their calls. The 20 is in `look_ups/models.py`, because the door's request has it too. The last two leave the model time to answer. Without them, a judge that keeps looking is stopped at its limit and the question goes to the PM not judged.
+Each program or request that a look-up starts has 8 seconds (`PROGRAM_SECONDS` in `programs.py`), less than the look-up, so that an answer about several things can still give the others.
+
+The limits are constants in `look_ups/table.py`, as the other tools' time limits are constants beside their calls. The 20 is in `look_ups/models.py`, because the door's request has it too. The last two leave the model time to answer. Without them, a judge that keeps looking is stopped at its limit and the question goes to the PM not judged.
 
 Look-ups that the model asks for together run side by side. The server ends as soon as its input closes, also with a look-up under way.
 
@@ -379,8 +381,9 @@ The hub takes its usual backup before a migration, and `scripts/update_live.py` 
 looked at:
   1  git_tags amoeba 0.9.0 (0.1 s)
      v0.9.0, tagged 2026-12-27 at 41de54b8
-  2  published amoeba 0.9.0 (unknown, 10.0 s)
-     UNKNOWN: pypi.org did not answer in 10 seconds. This does not mean no.
+  2  published amoeba 0.9.0 (unknown, 8.0 s)
+     UNKNOWN: amoeba-ai: not known, because pypi.org did not answer in 8 seconds.
+     This does not mean no.
 ```
 
 ## Integration Points

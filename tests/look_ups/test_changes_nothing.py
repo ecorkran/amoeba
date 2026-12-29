@@ -13,9 +13,13 @@ from git_repo import commit_file, git, head_of, make_branch, make_repo, switch
 
 from amoeba.look_ups.branches import git_branches, remote_refs
 from amoeba.look_ups.files import list_files, read_file, search_files
+from amoeba.look_ups.github import ci_runs, github_releases, issue, pull_request
 from amoeba.look_ups.history import git_commit, git_history, git_tags
 from amoeba.look_ups.models import Found, LookUpName, LookUpRepo, LookUpSources
-from look_ups.support import repo_at, sources_of
+from amoeba.look_ups.registry import published
+from look_ups.support import Answer, put_on_path, registry_server, repo_at, sources_of
+
+FIXTURES = Path(__file__).parents[1] / "fixtures"
 
 type Asked = Callable[[LookUpSources, LookUpRepo], Found]
 
@@ -30,6 +34,11 @@ LOOK_UPS: dict[LookUpName, Asked] = {
     LookUpName.GIT_BRANCHES: git_branches,
     LookUpName.GIT_TAGS: git_tags,
     LookUpName.REMOTE_REFS: lambda s, r: remote_refs(s, r, name="main"),
+    LookUpName.PULL_REQUEST: pull_request,
+    LookUpName.ISSUE: lambda s, r: issue(s, r, number=1),
+    LookUpName.CI_RUNS: ci_runs,
+    LookUpName.GITHUB_RELEASES: github_releases,
+    LookUpName.PUBLISHED: published,
 }
 
 
@@ -58,6 +67,7 @@ def repo(tmp_path: Path, mark: Path) -> Path:
     program: a changed file, a stale index and ``core.fsmonitor``."""
     root = make_repo(tmp_path / "repo")
     commit_file(root, "kept.md", "kept\n", "Keep")
+    commit_file(root, "pyproject.toml", '[project]\nname = "requests"\n', "Name it")
     git(root, "tag", "v1.0.0")
     make_branch(root, "work")
     commit_file(root, "work.md", "work\n", "Work")
@@ -84,14 +94,36 @@ def test_an_ordinary_status_would_change_this_repo(repo: Path, mark: Path) -> No
     assert mark.exists()
 
 
+#: They need an ``origin`` on GitHub, which their ``gh`` answers for.
+ON_GITHUB = {
+    LookUpName.PULL_REQUEST: "pr_list.json",
+    LookUpName.ISSUE: "issue_closed.json",
+    LookUpName.CI_RUNS: "runs.json",
+    LookUpName.GITHUB_RELEASES: "releases.json",
+}
+
+
 @pytest.mark.parametrize("name", LOOK_UPS)
-def test_a_look_up_changes_nothing(repo: Path, mark: Path, name: LookUpName) -> None:
+def test_a_look_up_changes_nothing(
+    repo: Path,
+    mark: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    name: LookUpName,
+) -> None:
+    if name in ON_GITHUB:
+        printed = (FIXTURES / "gh" / ON_GITHUB[name]).read_text()
+        put_on_path(monkeypatch, tmp_path, "gh", Answer((), printed))
+        git(repo, "remote", "set-url", "origin", "https://github.com/cli/cli.git")
     asked = repo_at(repo)
+    reply = (FIXTURES / "registries" / "pypi_requests.json").read_bytes()
     before = _all_of(repo)
     mark.unlink(missing_ok=True)
 
-    found = LOOK_UPS[name](sources_of(asked), asked)
+    with registry_server({"/pypi/requests/json": (200, reply)}) as registry:
+        found = LOOK_UPS[name](sources_of(asked, registry=registry.address), asked)
 
     assert found.text
+    assert found.known
     assert _all_of(repo) == before
     assert not mark.exists()

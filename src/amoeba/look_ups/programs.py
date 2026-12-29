@@ -7,12 +7,18 @@ import subprocess
 from pathlib import Path
 from typing import Final
 
-from amoeba.look_ups.models import LookUpRepo, NotKnown
+from amoeba.look_ups.models import LookUpRepo, LookUpSources, NotKnown
 from amoeba.operations.here import git_root
-from amoeba.upstream.git_read import GitReadFailure, GitReadResult, git_read
+from amoeba.upstream.git_read import (
+    GitReadFailure,
+    GitReadResult,
+    git_read,
+    remote_origin_args,
+)
 
-#: The longest that one program may run.
-PROGRAM_SECONDS: Final = 10.0
+#: The longest that one program or one request may take. Less than a look-up may, so
+#: that the look-up can still say which of them it was.
+PROGRAM_SECONDS: Final = 8.0
 
 #: Git writes nothing, starts no program that the repo names, and asks no password.
 #: A ``-c`` option would be taken for the subcommand, so the setting is given here.
@@ -26,6 +32,13 @@ _GIT_ENVIRONMENT: Final = {
     "SSH_ASKPASS": "false",
     "SSH_ASKPASS_REQUIRE": "force",
 }
+
+
+def require_live(sources: LookUpSources) -> None:
+    """Raise :class:`NotKnown` when the sources are of the past, of which only files and
+    git can be asked."""
+    if not sources.live:
+        raise NotKnown("this cannot be looked up as it stood then")
 
 
 def checkout(repo: LookUpRepo | None) -> Path:
@@ -68,4 +81,17 @@ def git_text(root: Path, args: tuple[str, ...]) -> str:
     answer = git_result(root, args)
     if answer.exit_code != 0:
         raise NotKnown("git could not read the repo")
+    return answer.stdout
+
+
+def origin_address(root: Path) -> str:
+    """The address of ``origin`` as git has it. It can hold a password, so it goes into
+    no answer and no error.
+
+    Raises:
+        NotKnown: The repo has no ``origin``.
+    """
+    answer = git_result(root, remote_origin_args())
+    if answer.exit_code != 0:
+        raise NotKnown("the repo has no `origin`")
     return answer.stdout

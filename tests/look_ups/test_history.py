@@ -397,4 +397,4 @@ def test_a_past_repo_says_what_is_not_known_and_nothing_of_today(repo: Path) -> 
     assert "committed" not in answers[-1].text + answers[-1].fact
     with pytest.raises(NotKnown) as caught:
         remote_refs(then, asked, name="main")
-    assert why_unknown(caught) == "what `origin` held then is not known"
+    assert why_unknown(caught) == "this cannot be looked up as it stood then"

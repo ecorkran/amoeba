@@ -111,21 +111,22 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
 
 ## 2. The look-ups on GitHub and the registries (D2, D4; effort 3)
 
-- [ ] **2.1 `upstream/github_cli.py`**: read-only `gh` calls with `--repo github.com/OWNER/NAME`, JSON output, prompts off and stdin closed, one each for a pull request, the newest ones, an issue, a branch's runs, the releases
-  - [ ] Results: the parsed document, "there is no such number" (by gh's words for a pull request or an issue), or a failure of fixed text: no `gh`, not signed in, too long, or could not be read. A repo it cannot see is a failure
-- [ ] **2.2 `look_ups/github.py`**: `pull_request`, `issue`, `ci_runs`, `github_releases`, by D4's table. The repo is `origin` through `reduce_origin`, on `github.com` only
-- [ ] **2.3 Tests of 2.1 and 2.2** (`tests/upstream/test_github_cli.py`, `tests/look_ups/test_github.py`)
-  - [ ] First record `gh`'s real output for each call from a public repo, with a number that is not there, a repo that is not there and a refused token, into `tests/fixtures/gh/`, and list it in the README
-  - [ ] Each look-up: found, found nothing, unknown. Test Cases: no `gh` and an expired sign-in; a password in `origin`; a pull request whose title and text tell the judge to approve it, neither of which is in the `fact`
-  - [ ] `GH_REPO` and `GH_HOST` set to another repo: the question still goes to `origin`'s
-- [ ] **2.4 `upstream/registry_read.py`**: PyPI's and npm's document of one package over HTTPS, with the two addresses as constants and a parameter. 404 is "no such package"; any other failure, a reply over 5 MB or one that cannot be read is a failure of fixed text. npm is asked for its short form. The request names no person, repo or machine
-- [ ] **2.5 `look_ups/registry.py`**: `published`. The packages come from the main branch as committed (D4), not from the working tree; a private npm package is left out
-- [ ] **2.6 Tests of 2.4 and 2.5**, with a registry server of the test that serves recorded documents (cut to a few versions, listed in the README)
-  - [ ] Test Cases: a package the registry does not know, and an error of the registry's; two packages of which one has the version
-  - [ ] A server that takes the call and never answers; a reply over the bound; a package's name changed only in the working tree; a repo with no package
-- [ ] **2.7 What is sent** (Technical Requirements; `tests/look_ups/test_what_is_sent.py`): for each look-up of 2.2, 2.5 and `remote_refs`, arguments that hold a marked word; no command line, environment or request holds it, but for a branch the checkout has and a whole number
-- [ ] **2.8** The six network look-ups join 1.10's test
-  - [ ] Success: checks pass
+- [x] **2.1 `upstream/github_cli.py`**: read-only `gh` calls with `--repo github.com/OWNER/NAME`, JSON output, prompts off and stdin closed, one each for a pull request, the newest ones, an issue, a branch's runs, the releases
+  - [x] Results: the parsed document, "there is no such number" (by gh's words for a pull request or an issue), or a failure of fixed text: no `gh`, not signed in, too long, or could not be read. A repo it cannot see is a failure
+- [x] **2.2 `look_ups/github.py`**: `pull_request`, `issue`, `ci_runs`, `github_releases`, by D4's table. The repo is `origin` through `reduce_origin`, on `github.com` only
+- [x] **2.3 Tests of 2.1 and 2.2** (`tests/upstream/test_github_cli.py`, `tests/look_ups/test_github.py`)
+  - [x] First record `gh`'s real output for each call from a public repo, with a number that is not there, a repo that is not there and a refused token, into `tests/fixtures/gh/`, and list it in the README
+  - [x] Each look-up: found, found nothing, unknown. Test Cases: no `gh` and an expired sign-in; a password in `origin`; a pull request whose title and text tell the judge to approve it, neither of which is in the `fact`
+  - [x] `GH_REPO` and `GH_HOST` set to another repo: the question still goes to `origin`'s
+- [x] **2.4 `upstream/registry_read.py`**: PyPI's and npm's document of one package over HTTPS, with the two addresses as constants and a parameter. 404 is "no such package"; any other failure, a reply over 5 MB or one that cannot be read is a failure of fixed text. npm is asked for its short form. The request names no person, repo or machine
+- [x] **2.5 `look_ups/registry.py`**: `published`. The packages come from the main branch as committed (D4), not from the working tree; a private npm package is left out
+- [x] **2.6 Tests of 2.4 and 2.5**, with a registry server of the test that serves recorded documents (cut to a few versions, listed in the README)
+  - [x] Test Cases: a package the registry does not know, and an error of the registry's; two packages of which one has the version
+  - [x] A server that takes the call and never answers; a reply over the bound; a package's name changed only in the working tree; a repo with no package
+- [x] **2.7 What is sent** (Technical Requirements; `tests/look_ups/test_what_is_sent.py`): for each look-up of 2.2, 2.5 and `remote_refs`, arguments that hold a marked word; no command line, environment or request holds it, but for a branch the checkout has and a whole number
+- [x] **2.8** The six network look-ups join 1.10's test
+  - [x] Success: checks pass
+  - Decided: one program or request may take 8 seconds (`PROGRAM_SECONDS` in `programs.py`), 2 less than its look-up, so that the answer can still say which of them it was and give the others. The design's D5 says so. A package file that cannot be read on the main branch makes `published` unknown for that file only. At most 20 packages are asked about.
 
 **Commit**: `feat: look up GitHub and the package registries for the judge`
 
