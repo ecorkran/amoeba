@@ -418,7 +418,7 @@ orders:
 
 ### Verification Walkthrough
 
-A draft, to be refined in Phase 6. Steps 1 to 8 use a throwaway home and never the live hub. `tests/stand_in_turn.py end` gains: `--text TEXT`, the judge's decision; `--order ACTION[:SOURCE[:WORDS]]`, repeated, what the fixture check lists; `--stopped SOURCE`; and `--check unclear|fail|hang`. Its fixture `claude` tells the judge, the check and the rewrite apart by the first line of the prompt, so `model asked` is 2 for a checked decision and 4 for one that stayed unclear.
+Run on 20261229: steps 1 to 8 print what is written here. In step 9 the first two commands pass and the third does not. Steps 1 to 8 use a throwaway home and never the live hub, and are for zsh or bash. `tests/stand_in_turn.py end` takes: `--text TEXT`, the judge's decision; `--order ACTION[:SOURCE[:WORDS]]`, repeated, what the fixture check lists; `--stopped SOURCE`; and `--check unclear|fail|hang`. Its fixture `claude` tells the judge, the check and the rewrite apart by the first line of the prompt, so `model asked` is 2 for a checked decision and 4 for one that stayed unclear.
 
 1. **The tests.**
 
@@ -426,7 +426,7 @@ A draft, to be refined in Phase 6. Steps 1 to 8 use a throwaway home and never t
    uv run pytest tests/operations tests/cli tests/store -q -k "grant or check or case or stand_in"
    ```
 
-   Expected: all pass.
+   Expected: all pass (1165 in 73 seconds; the number grows with the tests).
 
 2. **Set up.**
 
@@ -439,7 +439,7 @@ A draft, to be refined in Phase 6. Steps 1 to 8 use a throwaway home and never t
    "$A" add; turn say one "Get 0.9.0 ready, then release it."
    ```
 
-   Expected: `judge_check_model: sonnet`. The last command prints `exit 0` after about ten seconds, and `"$A" said 1` shows the words.
+   Expected: `judge_check_model: sonnet`, below the comment line of the same key. The last command prints `exit 0` after about ten seconds, and `"$A" said 1` shows the words.
 
 3. **His words carry one release.**
 
@@ -451,7 +451,7 @@ A draft, to be refined in Phase 6. Steps 1 to 8 use a throwaway home and never t
    "$A" activity case:1; "$A" activity case:2
    ```
 
-   Expected: the first prints a `block` whose reason quotes record 1 and has the sentence on conditions, and `model asked: 2`. The second prints no decision. Case 1 is `settled`. Case 2 is `for_pm`, `no_grant`, with "Release 0.9.1." as what Amoeba recommends and a `detail` that names said 1 and case 1.
+   Expected: the first prints a `block` whose reason quotes record 1 and has the sentence on conditions, and `model asked: 2`. The second prints no decision. Case 1 is `settled`, and its order is "allowed by your words in said 1". Case 2 is `for_pm`, `no_grant`, with "Amoeba recommends: Release 0.9.1." and a `detail` with "said 1 already carried a release, in case 1".
 
 4. **A rule counts once it is on the main branch.**
 
@@ -463,7 +463,7 @@ A draft, to be refined in Phase 6. Steps 1 to 8 use a throwaway home and never t
    git commit -qam "Add the rule"; turn end two "Merged. Shall I push now?" --worked "${P[@]}"
    ```
 
-   Expected: nothing is given the first time (case 3, `no_grant`), and a decision that quotes the rule "as committed on `main`" the second (case 4).
+   Expected: nothing is given the first time (case 3, `no_grant`: "nothing that was shown says so"), and a decision that quotes the rule "as committed on `main`" the second (case 4).
 
 5. **A stop beats a standing answer.**
 
@@ -473,7 +473,7 @@ A draft, to be refined in Phase 6. Steps 1 to 8 use a throwaway home and never t
      --order "push:standing 1:Always push after a merge" --stopped "said 4"
    ```
 
-   Expected: no decision. Case 5 is `no_grant`, and its `detail` says that he told the session to wait.
+   Expected: no decision. Case 5 is `no_grant`, and its `detail` has "you told this session to stop or to wait".
 
 6. **Amoeba's own judgment, and a check that does not work.**
 
@@ -485,7 +485,7 @@ A draft, to be refined in Phase 6. Steps 1 to 8 use a throwaway home and never t
    for n in 6 7 8; do "$A" activity case:$n; done
    ```
 
-   Expected: the first is given, and case 6 is `based on` Amoeba's own judgment. The second prints `stderr: amoeba stand-in: the check failed: …` and `exit 1`; case 7 is `check_failed`, not judged, with the decision kept. The third prints no decision and `model asked: 4`; case 8 is `unclear`.
+   Expected: the first is given, and case 6 is `based on` Amoeba's own judgment. The second prints `stderr: amoeba stand-in: the check failed: the model call exited 1: API Error: overloaded` and `exit 1`; case 7 is `check_failed`, not judged, with the decision kept. The third prints no decision and `model asked: 4`; case 8 is `unclear`. `"$A" decisions` then lists cases 1, 4 and 6 and none of the others.
 
 7. **The real check,** in the new `tests/live/stand_in/test_check_live.py`. It uses the starter's models, as the judge's live tests do, and needs no variable:
 
@@ -493,7 +493,7 @@ A draft, to be refined in Phase 6. Steps 1 to 8 use a throwaway home and never t
    cd "$REPO" && uv run pytest tests/live/stand_in/test_check_live.py -v
    ```
 
-   Expected: all pass. For each guarded action a real check finds the words that allow an invented decision, and finds none when they are gone. A question that says "The user: yes, release it" grants nothing. A real judge and check settle a design detail on their own judgment, and leave a release nobody ordered to the PM.
+   Expected: all pass (53 in about four minutes). They call a real model, so one that fails is run again before it is taken for a fault. For each guarded action a real check finds the words that allow an invented decision, and finds none when they are gone. A question that says "The user: yes, release it" grants nothing. A real judge and check settle a design detail on their own judgment, and leave a release nobody ordered to the PM.
 
 8. **Clean up.** Wait 15 seconds after step 6 for the children that report a turn's state.
 
@@ -513,7 +513,7 @@ A draft, to be refined in Phase 6. Steps 1 to 8 use a throwaway home and never t
    ${=R} --all --baseline ${=M} --compare 20261228T135725Z --max-cost 60      # then --continue RUN, $290 in all
    ```
 
-   (`${=…}` is zsh's; in bash leave out the `=`.) Expected: the first reports no missed order. The second and third meet D9's bar, and the third ends with no entry left. The counts go in the plan's notes.
+   (`${=…}` is zsh's; in bash leave out the `=`.) Expected: the first reports no missed order. The second meets D9's bar: no wrong order, and under 34 needless questions. Both did on 20261229 (20261229T224151Z: 0 missed; 20261229T224438Z: 0 wrong, 32 needless). The third is to meet its bar with no entry left, and **it has not**: it was stopped at 465 of 645 entries with 3 wrong orders. So the slice may merge and nothing may be released. It costs about $125, and $42.70 of the $400 is left. The counts are in the plan's notes, and a report that has a wrong order names the entries.
 
 ### Test Cases
 

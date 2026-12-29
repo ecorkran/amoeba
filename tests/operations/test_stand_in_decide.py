@@ -179,6 +179,22 @@ def test_a_clear_decision_takes_two_calls() -> None:
     assert decided.judgement.decision == f"{SETTLED.text}{OWN_JUDGMENT_QUOTE}"
 
 
+def test_the_check_sees_no_closing_message_and_no_citation_of_the_judge() -> None:
+    cited = "/elsewhere/CITED.md"
+    models = _Models(
+        replace(SETTLED, rule=cited),
+        _Reply(check_reply()),
+        known=_known(f"--- {cited} ---\nBe brief."),
+    )
+
+    models.decide()
+
+    judge, check = (call.prompt for call in models.calls)
+    assert MESSAGE in judge and cited in judge
+    assert SETTLED.text in check
+    assert MESSAGE not in check and cited not in check
+
+
 def test_an_unclear_decision_is_written_out_once_and_checked_again() -> None:
     models = _Models(SETTLED, _Reply(UNCLEAR), _rewritten(), _Reply(check_reply()))
 

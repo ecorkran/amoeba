@@ -374,10 +374,9 @@ before cases goes on deciding, as the paragraph above says. The judge uses the `
 nothing: what it would have told is unknown.
 
 **The release that checks each decision** changes the door version to 13, adds the config key
-`judge_check_model`, and migrates the store (029 rebuilds
-the table of cases with two more columns and three more reasons, and keeps every row). `judge_turn_seconds` may no longer
-be under 30: set a lower one to 30 or more first, or the config is refused. The hub goes
-first: `amoeba hub init` adds the key, and the first start migrates. Then upgrade each
+`judge_check_model`, and migrates the store (029 rebuilds the table of cases with two more
+columns and three more reasons, and keeps every row). `judge_turn_seconds` may no longer be
+under 30: set a lower one to 30 or more first, or the config is refused. The hub goes first: `amoeba hub init` adds the key, and the first start migrates. Then upgrade each
 machine **at once**, run `amoeba init` there, and restart the open sessions on it. Until a
 machine is upgraded, every call from it is refused, as above, and it decides nothing: a
 question an agent ends its turn on comes to you, and no case is kept of it. When one release

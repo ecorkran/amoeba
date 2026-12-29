@@ -694,8 +694,9 @@ the agent's closing message. It is shown:
 | The decision | | 4,000 characters |
 
 **What allows an action.** Code, not the model, has the last word. The copied words must be in
-the source they are said to be from, by their letters and digits, and the hub confirms the
-source from its own records in `case_settle`:
+the source they are said to be from, by their letters and digits. In `case_settle` the hub
+confirms standing answers and recorded words from its own records. A rule's words it takes
+from the hook, which read them on the repo's main branch:
 
 | Source | Allows | Holds when |
 |---|---|---|
@@ -716,8 +717,8 @@ source from its own records in `case_settle`:
 **A decision that cannot be understood by itself** is written out once more by
 `judge_model`, with no tools, and checked again. When it still cannot be, or fewer than 30
 seconds are left, the case is the user's, `unclear`. When that second writing fails it is
-`model_failed`. A check that fails, reaches its 20
-seconds or gives no readable reply makes it `check_failed`.
+`model_failed`. A check that fails, reaches its 20 seconds or gives no readable reply makes
+it `check_failed`.
 
 **What it prints.** Only when the hub answered `settled`:
 `{"decision": "block", "reason": ...}`. The reason is the judge's instruction, each standing
