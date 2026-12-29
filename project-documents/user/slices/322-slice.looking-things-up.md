@@ -98,7 +98,8 @@ Tried on 20261228 with Claude Code 2.1.357, `cf` 0.19.37, `sq` 0.26.10 and `git`
 |---|---|---|
 | Shapes | `src/amoeba/look_ups/models.py` | `LookUpSources`, `LookUpRepo`, `LookUp`. A leaf, and the package's `__init__.py` is empty |
 | The list | `look_ups/table.py` | Each look-up's name, description, arguments and function (D2) |
-| The look-ups | `look_ups/files.py`, `history.py`, `github.py`, `registry.py`, `plan.py`, `runs.py`, `record.py` | One module for each source. Each gives its answer as text, or raises `NotKnown` with why |
+| The look-ups | `look_ups/files.py`, `history.py`, `branches.py`, `github.py`, `registry.py`, `plan.py`, `runs.py`, `record.py` | One module for each source, and two for git. Each gives its answer as text, or raises `NotKnown` with why |
+| What they share | `look_ups/readable.py`, `refs.py`, `programs.py`, `words.py` | Which files may be read (D3); the checkout's branches and tags; how a program is started; counting, naming and comparing versions |
 | The server | `look_ups/server.py`, `__main__.py` | `python -m amoeba.look_ups`, with its sources in the environment. Bounds and numbers each look-up |
 | Commands run | `upstream/git_read.py`; new: `upstream/main_branch.py`, `upstream/github_cli.py`, `upstream/registry_read.py`, `upstream/squadron/review_file.py`; and `upstream/context_forge/plan.py`, `plan_read.py`, `target_read.py`, `upstream/squadron/run_list.py` | More read-only `git` subcommands; which branch is the main one (D4); `gh`; the registries' HTTPS reads; `sq review show`; a slice's status and its tasks; a run's step and start |
 | The call | `operations/claude_call.py`, `operations/stand_in_judge.py` | D1. `ask_model` starts the call with the sources |
@@ -191,7 +192,7 @@ Status: decided
 
 The asking member's entry is read where the session is, in place of its registered checkout: at the git root of the working directory, which may be a worktree. `git_root` in `operations/here.py` finds it and runs no git. A session in no member's repo has an empty list, and every look-up of a repo is unknown.
 
-**The files** of a checkout are those that `git ls-files --cached --others --exclude-standard` lists, so a document the agent has just written can be read and an ignored file cannot. Two things are left out whatever git says: a file whose name says that it holds a secret (`.env`, `.env.*`, `*.pem`, `*.key`, `*.p12`, `id_rsa*`, `id_ed25519*`, `credentials`, `credentials.json`, `.netrc`, `.npmrc`, `.pypirc`; one constant in `files.py`, matched in any case), and a path whose real place is not itself such a file in that checkout. The second is what stops a link that leads outside, or to an ignored file. `read_file` takes a path from the root or an absolute one inside the checkout.
+**The files** of a checkout are those that `git ls-files --cached --others --exclude-standard` lists, so a document the agent has just written can be read and an ignored file cannot. Two things are left out whatever git says: a file whose name says that it holds a secret (`.env`, `.env.*`, `*.pem`, `*.key`, `*.p12`, `id_rsa*`, `id_ed25519*`, `credentials`, `credentials.json`, `.netrc`, `.npmrc`, `.pypirc`; one constant in `readable.py`, matched in any case), and a path whose real place is not itself such a file in that checkout. The second is what stops a link that leads outside, or to an ignored file. `read_file` takes a path from the root or an absolute one inside the checkout.
 
 **The repo is not changed.** `git_read` gains an argument for more environment, and every look-up gives it `GIT_OPTIONAL_LOCKS=0`, so that `status` writes no index, `GIT_NO_LAZY_FETCH=1`, and `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_0` and `GIT_CONFIG_VALUE_0`, which turn `core.fsmonitor` off. A `-c` option would be taken for the subcommand.
 
@@ -231,7 +232,7 @@ Status: decided
 | Limit | Value | When it is reached |
 |---|---|---|
 | Time of one look-up | 10 seconds; 13 for one that calls the hub, which is that call's own bound | Unknown |
-| An answer | 2,000 characters; 8,000 for `read_file` and `search_files` | It is cut, and the last line says so. For `read_file` it names the line to go on from, and for `search_files` it says to narrow the text or the directory |
+| An answer | 2,000 characters; 8,000 for `read_file` and `search_files` | It is cut, and the last line says so. For `read_file` it names the line to go on from, and for `search_files` it says to narrow the text or the directory. Of one line of a file at most 1,000 characters are given, so that an answer always holds a whole line |
 | Look-ups in a judgement | 20 | It is refused: "no more look-ups; answer with what you have". A refused one has no number and is not on the case |
 | The judgement's last quarter | No look-up starts. `ask_model` works out the time from its own `seconds` and puts it in the sources, in seconds since 1970 | The same |
 
@@ -338,7 +339,8 @@ When the change has passed, the whole-set run is the new baseline.
 
 - A look-up is a function of its sources and arguments that returns text. It has no access to the numbers or the limits, which are the server's.
 - `NotKnown` is the one way to say unknown. Any other exception is logged by the server to stderr by its type and place, without its message, and answered as unknown with its type only.
-- An argument that is not valid (a repo not in the list, a commit that is no hash) is answered with what is wrong and counts as a look-up.
+- An argument that is not valid (a repo not in the list, a commit that is no hash) is `NotValid`, a kind of `NotKnown`: it is answered with what is wrong, is not known, and counts as a look-up.
+- A file that is not there is an answer ("There is no file X") only for a path inside the checkout that no link leads to. For a file that may not be read, every reason has the same words.
 - Commits, branches and tags that the judge names are looked for among the checkout's own before git is given them.
 
 ## Implementation Details

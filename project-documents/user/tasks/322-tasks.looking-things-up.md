@@ -89,20 +89,23 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
 
 **Commit**: `feat: let git_read answer the look-ups' questions`
 
-- [ ] **1.6 `look_ups/files.py`**: `read_file`, `search_files`, `list_files` (D2, D3)
-  - [ ] One function gives the files of a checkout that may be read: what `ls-files` lists, less the names in the one constant (any case), less a path whose real place is not itself such a file there. All three look-ups go through it, and each hit of a search is checked against it
-  - [ ] A file over 1 MB or not text is unknown, with why. The text to search for is taken as it is written, in any case
-- [ ] **1.7 Tests of 1.6** (`tests/look_ups/test_files.py`, real repos from `tests/git_repo.py`), each look-up: found, found nothing, unknown
-  - [ ] Test Cases: a link out and one to an ignored file; a tracked `.env.local`, a `credentials.json`, and `.ENV`; a new file; `..` and an absolute path outside; not text, or over 1 MB; text with `-` or a pattern's characters
-  - [ ] An absolute path inside the checkout; a search whose hit is not UTF-8 is unknown; a directory that is not there
-- [ ] **1.8 `look_ups/history.py`**: `git_history`, `git_commit`, `git_branches`, `git_tags`, `remote_refs`
-  - [ ] Branches, tags and commits that the judge names are looked for among the checkout's own first; a commit is only hexadecimal digits. `git_tags` compares versions with and without a leading `v`, and names near ones as near
-  - [ ] `remote_refs` looks for the name in the reply, and says only that `origin` could not be read when it fails
-  - [ ] For sources that are not `live`: `remote_refs` is unknown, `git_branches` says nothing of what is checked out or uncommitted, and `not_known` is added to each git answer
-- [ ] **1.9 Tests of 1.8** (`tests/look_ups/test_history.py`), with a local bare repo as `origin`, each look-up: found, found nothing (for `git_branches`, a repo with no commit), unknown
-  - [ ] Test Cases: a branch that is not there or begins with `-`; version `0.9` beside `v0.9.0` and `v0.90.0`; a tag here and not on the remote; an `origin` with a password that answers or refuses
-  - [ ] A `remote_refs` that takes too long; sources that are not live; a detached checkout; no main branch
-- [ ] **1.10 The repo is not changed** (`tests/look_ups/test_changes_nothing.py`): every look-up of 1.6 and 1.8 on a repo with a changed file, a stale index and `core.fsmonitor` set to a program that leaves a mark. The working tree, index and refs are byte for byte the same, and the mark is not there. Later look-ups join this test in their own task
+- [x] **1.6 `look_ups/files.py`**: `read_file`, `search_files`, `list_files` (D2, D3)
+  - [x] One function gives the files of a checkout that may be read: what `ls-files` lists, less the names in the one constant (any case), less a path whose real place is not itself such a file there. All three look-ups go through it, and each hit of a search is checked against it
+  - [x] A file over 1 MB or not text is unknown, with why. The text to search for is taken as it is written, in any case
+  - Decided: which files may be read is in `readable.py`, which 3.4 uses too. At most 1,000 characters of one line are given, so that `read_file` can always go on. An argument that is not valid is `NotValid`, under `NotKnown`, so it is never cited as known. The design says all three.
+- [x] **1.7 Tests of 1.6** (`tests/look_ups/test_files.py`, real repos from `tests/git_repo.py`), each look-up: found, found nothing, unknown
+  - [x] Test Cases: a link out and one to an ignored file; a tracked `.env.local`, a `credentials.json`, and `.ENV`; a new file; `..` and an absolute path outside; not text, or over 1 MB; text with `-` or a pattern's characters
+  - [x] An absolute path inside the checkout; a search whose hit is not UTF-8 is unknown; a directory that is not there
+- [x] **1.8 `look_ups/history.py`**: `git_history`, `git_commit`, `git_branches`, `git_tags`, `remote_refs`
+  - [x] Branches, tags and commits that the judge names are looked for among the checkout's own first; a commit is only hexadecimal digits. `git_tags` compares versions with and without a leading `v`, and names near ones as near
+  - [x] `remote_refs` looks for the name in the reply, and says only that `origin` could not be read when it fails
+  - [x] For sources that are not `live`: `remote_refs` is unknown, `git_branches` says nothing of what is checked out or uncommitted, and `not_known` is added to each git answer
+  - Decided: `git_branches` and `remote_refs` are in `branches.py`, to keep each file under 300 lines. A commit's hash that is also a branch's name is answered as no commit.
+- [x] **1.9 Tests of 1.8** (`tests/look_ups/test_history.py`), with a local bare repo as `origin`, each look-up: found, found nothing (for `git_branches`, a repo with no commit), unknown
+  - [x] Test Cases: a branch that is not there or begins with `-`; version `0.9` beside `v0.9.0` and `v0.90.0`; a tag here and not on the remote; an `origin` with a password that answers or refuses
+  - [x] A `remote_refs` that takes too long; sources that are not live; a detached checkout; no main branch
+- [x] **1.10 The repo is not changed** (`tests/look_ups/test_changes_nothing.py`): every look-up of 1.6 and 1.8 on a repo with a changed file, a stale index and `core.fsmonitor` set to a program that leaves a mark. The working tree, index and refs are byte for byte the same, and the mark is not there. Later look-ups join this test in their own task
+  - Noted: the whole suite, first run here, found that 1.4's test passed `os.environ` on whole, against `test_environment_passing.py`. Mended.
 
 **Commit**: `feat: look up files and git history for the judge`
 

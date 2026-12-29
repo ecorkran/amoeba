@@ -131,6 +131,8 @@ class Found:
     fact: str
     #: False when one of several things could not be told.
     known: bool = True
+    #: Whether a line of it was shortened.
+    cut: bool = False
 
 
 class NotKnown(Exception):
@@ -140,3 +142,7 @@ class NotKnown(Exception):
     def __init__(self, why: str) -> None:
         super().__init__(why)
         self.why = why
+
+
+class NotValid(NotKnown):
+    """An argument that the look-up cannot take; ``why`` says what is wrong with it."""

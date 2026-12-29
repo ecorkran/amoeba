@@ -193,14 +193,13 @@ def test_a_callers_environment_is_added_and_cannot_turn_prompts_on(
         tmp_path, {"GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "1"}
     )
 
-    assert env == {**os.environ, "GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0"}
+    own = dict(os.environ)
+    assert env == own | {"GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0"}
 
 
 def test_without_one_the_environment_is_what_it_was(tmp_path: Path) -> None:
-    assert _environment_of(tmp_path, None) == {
-        **os.environ,
-        "GIT_TERMINAL_PROMPT": "0",
-    }
+    own = dict(os.environ)
+    assert _environment_of(tmp_path, None) == own | {"GIT_TERMINAL_PROMPT": "0"}
 
 
 def test_the_builders_of_the_look_ups_refuse_a_name_that_reads_as_an_option() -> None:
