@@ -175,6 +175,20 @@ def test_no_repo_a_directory_that_is_gone_and_a_worktree_without_its_repo(
     assert repo_then(linked, AT) is LeftOut.REPO_GONE
 
 
+def _linked(repo: Path, tmp_path: Path) -> Path:
+    linked = tmp_path / "linked"
+    _at(repo, BEFORE, "worktree", "add", "-q", "-b", "side", str(linked))
+    return linked
+
+
+def _git_that_says(said: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    program = tmp_path / "bin" / "git"
+    program.parent.mkdir()
+    program.write_text(f"#!/bin/sh\necho '{said}' >&2\nexit 128\n")
+    program.chmod(0o755)
+    monkeypatch.setenv("PATH", str(program.parent), prepend=":")
+
+
 @pytest.mark.parametrize(
     "said",
     [
@@ -188,13 +202,8 @@ def test_no_repo_a_directory_that_is_gone_and_a_worktree_without_its_repo(
 def test_a_repo_that_is_gone_is_not_told_by_gits_words(
     repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, said: str
 ) -> None:
-    linked = tmp_path / "linked"
-    _at(repo, BEFORE, "worktree", "add", "-q", "-b", "side", str(linked))
-    program = tmp_path / "bin" / "git"
-    program.parent.mkdir()
-    program.write_text(f"#!/bin/sh\necho '{said}' >&2\nexit 128\n")
-    program.chmod(0o755)
-    monkeypatch.setenv("PATH", str(program.parent), prepend=":")
+    linked = _linked(repo, tmp_path)
+    _git_that_says(said, tmp_path, monkeypatch)
 
     # The same words of a repo that is there are a failure, to be tried again.
     with pytest.raises(GitFailed, match="exited 128"):
@@ -202,6 +211,40 @@ def test_a_repo_that_is_gone_is_not_told_by_gits_words(
 
     shutil.rmtree(repo)
     assert repo_then(linked, AT) is LeftOut.REPO_GONE
+
+
+def test_a_relative_git_directory_is_found_from_the_checkout(
+    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    linked = _linked(repo, tmp_path)
+    own = Path((linked / ".git").read_text().removeprefix("gitdir:").strip())
+    relative = own.resolve().relative_to(linked.resolve(), walk_up=True)
+    (linked / ".git").write_text(f"gitdir: {relative}\n")
+    _git_that_says("fatal: broken", tmp_path, monkeypatch)
+
+    with pytest.raises(GitFailed):
+        repo_then(linked, AT)
+
+    shutil.rmtree(repo)
+    assert repo_then(linked, AT) is LeftOut.REPO_GONE
+
+
+def test_a_repo_that_cannot_be_looked_at_is_not_called_gone(
+    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    linked = _linked(repo, tmp_path)
+    _git_that_says("fatal: broken", tmp_path, monkeypatch)
+
+    repo.parent.chmod(0)
+    try:
+        with pytest.raises(GitFailed):
+            repo_then(linked, AT)
+    finally:
+        repo.parent.chmod(0o755)
+
+    (linked / ".git").write_text("no pointer\n")
+    with pytest.raises(GitFailed):
+        repo_then(linked, AT)
 
 
 def test_a_commit_that_is_gone(repo: Path, files: SetFiles) -> None:

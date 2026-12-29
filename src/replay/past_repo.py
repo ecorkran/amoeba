@@ -79,7 +79,7 @@ def repo_then(directory: Path, when: datetime) -> RepoThen | LeftOut | None:
         )
     except GitFailed:
         # Not told by git's words, which differ between its versions.
-        if not _has_git_directory(root):
+        if _git_directory_is_gone(root):
             return LeftOut.REPO_GONE  # a worktree whose repository was removed
         raise
     checkout, own, common = (Path(line) for line in printed.splitlines())
@@ -100,14 +100,23 @@ def repo_then(directory: Path, when: datetime) -> RepoThen | LeftOut | None:
     )
 
 
-def _has_git_directory(root: Path) -> bool:
-    """Whether the ``.git`` of ``root`` is, or leads to, a git directory: one with a
-    ``HEAD``, which each has."""
+def _git_directory_is_gone(root: Path) -> bool:
+    """Whether the ``.git`` of ``root`` is, or leads to, no git directory: each has a
+    ``HEAD``. Only what is not there is gone. What cannot be read may be there."""
     entry = root / GIT_ENTRY
-    if entry.is_file():
-        text = entry.read_text("utf-8", errors="surrogateescape")
-        entry = root / text.removeprefix(_GIT_DIRECTORY_IS).strip()
-    return (entry / "HEAD").exists(follow_symlinks=False)
+    try:
+        if not entry.is_dir():
+            text = entry.read_text("utf-8", errors="surrogateescape")
+            if not text.startswith(_GIT_DIRECTORY_IS):
+                return False
+            entry = root / text.removeprefix(_GIT_DIRECTORY_IS).strip()
+        (entry / "HEAD").lstat()
+    except (FileNotFoundError, NotADirectoryError):
+        return True
+    except OSError:
+        # Not known, so git's own failure is raised and the entry is tried again.
+        return False
+    return False
 
 
 @dataclass(frozen=True)
