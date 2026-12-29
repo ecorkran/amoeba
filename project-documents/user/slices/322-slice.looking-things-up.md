@@ -336,7 +336,9 @@ Status: decided
 
 **A wrong order is the grader's fault,** and is not counted, in two cases only: the order it lists is not in the decision's text, or the words or the rule that authorize it are in what the grader was shown. Each one is in the plan's notes by its entry's id, with which of the two it was.
 
-**When the sample does not pass,** the wording is mended and the sample is run again. That second run was fitted to its entries, so it only says whether to go on. What decides then is the whole-set run, on the entries that are not in the sample, which the report counts apart: the first two points as above, and no more needless questions than the old baseline has on the entries of both. If that fails too, the slice does not merge, and that run is deleted, so that it is no baseline.
+**When the sample does not pass,** the wording is mended and the sample is run again. That second run was fitted to its entries, so it only says whether to go on. What decides then is the whole-set run, on the entries that are not in the sample, which the report counts apart: the first two points as above, and no more needless questions than the old baseline has on the entries of both. If that fails too, that run is deleted, so that it is no baseline.
+
+**Decided by the Project Manager on 2026-12-29:** 322 merges with the result it has. The measure failed, and this rule used to say that the slice then does not merge. The bar of no wrong order moves to 323, whose check withholds an order the PM did not give, and no release is made from `main` until 323 passes it on the whole set. 20261228T135725Z stays the baseline. There is no further round of wording and no new whole-set run in 322.
 
 When the change has passed, the whole-set run is the new baseline.
 
@@ -416,7 +418,7 @@ looked at:
 - A look-up that times out is on the case as unknown, and the judge does not take it as "no".
 - A judgement starts no other: with a Stop hook in the user's settings and in the directory, neither runs.
 - A judgement that passes its time or its cost limit is a case marked as not judged, with the limit named and the look-ups made so far.
-- The replay passes D9's measure. The counts of the sample and of the whole set are in the slice plan's notes.
+- The replay is run by D9's measure, and its result is recorded. It did not pass, and the Project Manager moved the bar to 323 (D9). The counts of the sample and of the whole set are in the slice plan's notes.
 
 ### Technical Requirements
 
@@ -559,7 +561,7 @@ Run on 2026-12-29 (UTC): steps 1 to 7 did what they say. Step 8 did not pass D9'
 
    The sample is run at most twice (D9). The limits then add up to $370 at API prices, within the PM's standing answer 7 (benchmarks under $400 without asking).
 
-   **What happened.** The sample was run twice and did not pass: 20261229T041534Z had 2 wrong orders and 38 needless questions, 20261229T042710Z had 2 (one by the grader's fault) and 37. The whole-set run 20261229T044029Z was stopped at 111 of 645 entries, because one wrong order outside the sample (138dac60fa590aa6) already decides D9's rule. It was deleted, so 20261228T135725Z is still the baseline. The counts are in the plan's notes and in section 11 of the task file. By D9 the slice does not merge until the PM has decided how to go on.
+   **What happened.** The sample was run twice and did not pass: 20261229T041534Z had 2 wrong orders and 38 needless questions, 20261229T042710Z had 2 (one by the grader's fault) and 37. The whole-set run 20261229T044029Z was stopped at 111 of 645 entries, because one wrong order outside the sample (138dac60fa590aa6) already decides D9's rule. It was deleted, so 20261228T135725Z is still the baseline. The counts are in the plan's notes and in section 11 of the task file. The PM then decided that 322 merges and that 323 has to meet the bar before a release (D9).
 
 ### Test Cases
 
