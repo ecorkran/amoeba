@@ -71,7 +71,7 @@ class _GitHistory(_Arguments):
 
 
 class _GitCommit(_Arguments):
-    commit: str = Field(description="A commit's hash, or a branch or tag.")
+    commit: str = Field(description="A commit's hash, or its first 4 digits or more.")
 
 
 class _Version(_Arguments):

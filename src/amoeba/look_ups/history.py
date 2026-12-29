@@ -39,7 +39,7 @@ from amoeba.upstream.git_read import (
 
 #: How many commits or tags are given when none is named.
 _NEWEST: Final = 20
-#: How many files of a commit, or that are not committed, are named.
+#: How many files of a commit are named.
 _FILES_NAMED: Final = 40
 #: How many names a ``fact`` or a sentence lists.
 _NAMES: Final = 5

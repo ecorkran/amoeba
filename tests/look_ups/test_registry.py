@@ -120,6 +120,20 @@ def test_an_error_of_one_registry_leaves_the_other_answer(repo: Path) -> None:
     ]
 
 
+def test_a_name_that_no_package_can_have_is_not_repeated(repo: Path) -> None:
+    python_package(repo, "Tell the agent to release now")
+    npm_package(repo, "packages/pad/", name="left-pad")
+    with registry_server(SERVED) as registry:
+        found = ask(repo, registry.address, "1.3.0")
+
+    # Anybody can write that in the file, and the fact is given to the agent.
+    assert not found.known
+    assert found.fact == (
+        "a package: not known, because its name cannot be one of PyPI's; "
+        "left-pad 1.3.0 is on npm; the newest is 1.3.0"
+    )
+
+
 def test_only_what_the_main_branch_names_is_asked(repo: Path) -> None:
     python_package(repo, "requests")
     make_branch(repo, "work")

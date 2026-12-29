@@ -103,12 +103,17 @@ _PYPI_REPLY: Final = TypeAdapter(_PyPIReply)
 _NPM_REPLY: Final = TypeAdapter(_NpmReply)
 
 
+def is_package_name(registry: Registry, name: str) -> bool:
+    """Whether a package of ``registry`` can have this name."""
+    pattern = _PYPI_NAME if registry is Registry.PYPI else _NPM_NAME
+    return pattern.fullmatch(name) is not None
+
+
 def read_package(
     registry: Registry, address: str, name: str, timeout_seconds: float
 ) -> RegistryAnswer:
     """What ``registry``, at ``address``, has of the package ``name``."""
-    pattern = _PYPI_NAME if registry is Registry.PYPI else _NPM_NAME
-    if pattern.fullmatch(name) is None:
+    if not is_package_name(registry, name):
         return RegistryFailure(f"its name cannot be one of {registry.value}'s")
     if registry is Registry.PYPI:
         path = f"pypi/{_PYPI_SEPARATORS.sub('-', name).lower()}/json"

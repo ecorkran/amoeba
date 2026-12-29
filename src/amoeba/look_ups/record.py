@@ -188,6 +188,10 @@ def _standing(answers: tuple[StandingText, ...], number: int | None) -> Found:
         fact = f"{counted(len(answers), 'standing answer')} left out of the prompt"
         return Found("\n".join(texts), fact)
     for one in answers:
+        if one.number == number and one.cut:
+            text = f"{one.text}\n(The rest of it is not given.)"
+            fact = f"the beginning of standing answer #{number}"
+            return Found(text, fact, cut=True)
         if one.number == number:
             return Found(one.text, standing_fact(number))
     text = f"No standing answer #{number} was left out of the prompt."

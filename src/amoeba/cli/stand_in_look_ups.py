@@ -15,9 +15,11 @@ from amoeba.operations.steps.models_cases import CaseRepo
 from amoeba.upstream.registry_read import NPM_ADDRESS, PYPI_ADDRESS
 
 #: The most of one standing answer that the look-ups' server is given: more than one
-#: answer of a look-up may hold, so a longer text is still said to be cut. They go in an
-#: environment variable, whose length Linux limits.
+#: answer of a look-up may hold.
 _STANDING_MAX_CHARS: Final = 2_500
+#: The most of them all, as JSON. They go in one environment variable, for which Linux
+#: allows 128 KB; the rest is for the repos.
+_STANDING_MAX_BYTES: Final = 100_000
 
 
 def repos_here(repos: Sequence[CaseRepo], directory: Path) -> tuple[LookUpRepo, ...]:
@@ -47,10 +49,25 @@ def sources_for(
     its prompt has no room for."""
     return LookUpSources(
         repos=repos,
-        standing=tuple(
-            StandingText(number=answer.number, text=answer.text[:_STANDING_MAX_CHARS])
-            for answer in standing_left_out(standing)
-        ),
+        standing=_standing_texts(standing_left_out(standing)),
         pypi=PYPI_ADDRESS,
         npm=NPM_ADDRESS,
     )
+
+
+def _standing_texts(answers: tuple[StandingAnswer, ...]) -> tuple[StandingText, ...]:
+    """Every one of ``answers``, the longest cut until all of them fit together."""
+    most = _STANDING_MAX_CHARS
+    while True:
+        texts = tuple(
+            StandingText(
+                number=answer.number,
+                text=answer.text[:most],
+                cut=len(answer.text) > most,
+            )
+            for answer in answers
+        )
+        size = sum(len(text.model_dump_json().encode()) + 1 for text in texts)
+        if size <= _STANDING_MAX_BYTES or not most:
+            return texts
+        most //= 2

@@ -121,6 +121,8 @@ class StandingText(_Shape):
 
     number: int
     text: str
+    #: Whether ``text`` is only its beginning.
+    cut: bool = False
 
 
 class LookUpSources(_Shape):

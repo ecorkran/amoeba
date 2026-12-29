@@ -24,12 +24,20 @@ from store.message_support import seed_members
 from store.seed import insert_checkout
 
 from amoeba.cli import stand_in_command
+from amoeba.cli.stand_in_look_ups import sources_for
 from amoeba.config.home import state_layout
-from amoeba.look_ups.models import LookUp, LookUpName, LookUpRepo, LookUpSources
+from amoeba.look_ups.models import (
+    SOURCES_VARIABLE,
+    LookUp,
+    LookUpName,
+    LookUpRepo,
+    LookUpSources,
+)
 from amoeba.operations.local_store import open_state_store
 from amoeba.operations.stand_in import (
     CostLimitReached,
     Judgement,
+    StandingAnswer,
     Verdict,
     look_up_quote,
 )
@@ -258,6 +266,26 @@ def test_the_standing_answers_that_do_not_fit_are_the_servers(
     # More than an answer may hold, so that it is said to be cut; and no more.
     assert len(sources.standing[1].text) == 2_500
     assert "(3 of them are not above, or are cut there." in model.prompts[0]
+
+
+@pytest.mark.parametrize("letter", ["y", "é", '"'])
+def test_many_long_standing_answers_fit_in_the_environment(letter: str) -> None:
+    long = letter * STANDING_MAX_CHARS
+    texts = [*[long] * 100, "Push once CI is green."]
+    answers = tuple(
+        StandingAnswer(number, "everywhere", "2026-12-29", text)
+        for number, text in enumerate(texts, start=1)
+    )
+
+    sources = sources_for((), answers)
+
+    # Linux allows 128 KB for one variable, its name and the last byte included.
+    value = f"{SOURCES_VARIABLE}={sources.model_dump_json()}"
+    assert len(value.encode()) < 128 * 1024
+    assert [one.number for one in sources.standing] == list(range(1, 102))
+    assert all(one.text and one.cut for one in sources.standing[:-1])
+    assert sources.standing[-1].text == "Push once CI is green."
+    assert not sources.standing[-1].cut
 
 
 # --- what is recorded --------------------------------------------------------------

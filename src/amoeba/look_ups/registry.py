@@ -31,6 +31,7 @@ from amoeba.upstream.registry_read import (
     Package,
     Registry,
     RegistryFailure,
+    is_package_name,
     read_package,
 )
 
@@ -87,7 +88,10 @@ def published(
             programs.PROGRAM_SECONDS,
         )
         if isinstance(answer, RegistryFailure):
-            return f"{package.name}: not known, because {answer.why}", False
+            # What is no package's name can be any text, and the agent is given this.
+            is_name = is_package_name(package.registry, package.name)
+            called = package.name if is_name else "a package"
+            return f"{called}: not known, because {answer.why}", False
         return _said(package, answer, version), True
 
     with ThreadPoolExecutor(_AT_A_TIME) as pool:

@@ -20,7 +20,8 @@ from amoeba.upstream.git_read import (
 #: that the look-up can still say which of them it was.
 PROGRAM_SECONDS: Final = 8.0
 
-#: Git writes nothing, starts no program that the repo names, and asks no password.
+#: Git writes no index, fetches nothing by itself, starts no file monitor that the repo
+#: names, and asks no password.
 #: A ``-c`` option would be taken for the subcommand, so the setting is given here.
 _GIT_ENVIRONMENT: Final = {
     "GIT_OPTIONAL_LOCKS": "0",

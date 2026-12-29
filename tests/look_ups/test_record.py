@@ -277,6 +277,17 @@ def test_one_is_given_in_full(with_standing: LookUpSources) -> None:
     assert found.fact == "standing answer #4, in full"
 
 
+def test_one_that_was_shortened_is_not_said_to_be_whole() -> None:
+    short = StandingText(number=4, text="Release after", cut=True)
+    sources = sources_of().model_copy(update={"standing": (short,)})
+
+    found = amoeba_record(sources, None, what=RecordPart.STANDING, number=4)
+
+    assert found.cut
+    assert found.text == "Release after\n(The rest of it is not given.)"
+    assert found.fact == "the beginning of standing answer #4"
+
+
 def test_one_that_was_not_left_out_and_none_left_out_are_answers(
     with_standing: LookUpSources,
 ) -> None:

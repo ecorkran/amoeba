@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from fnmatch import fnmatchcase
@@ -15,7 +16,7 @@ from amoeba.look_ups.models import Found, LookUpRepo, LookUpSources, NotKnown, N
 from amoeba.look_ups.programs import checkout, require_live
 from amoeba.look_ups.readable import Files
 from amoeba.look_ups.words import counted
-from amoeba.upstream.squadron.review_file import ReviewProblem, read_review
+from amoeba.upstream.squadron.review_file import Review, ReviewProblem, read_review
 from amoeba.upstream.squadron.run_file import RunFacts, read_run_facts
 from amoeba.upstream.squadron.run_list import ListedRun, RunListProblem, list_runs
 
@@ -26,6 +27,10 @@ _REVIEWS: Final = "project-documents/user/reviews"
 #: of ``sq``, of about a second.
 _REVIEWS_READ: Final = 12
 _AT_A_TIME: Final = 4
+#: A word of Squadron's own at the start of a review's kind or verdict.
+_WORD: Final = re.compile(r"[A-Za-z]{1,20}(?![A-Za-z])")
+_NO_WORD: Final = "unclear"
+_NO_VERDICT: Final = "without a verdict"
 _NO_TIME: Final = datetime.min.replace(tzinfo=UTC)
 
 
@@ -113,24 +118,41 @@ def _reviews(root: Path, number: int) -> Found:
         return Found(f"There is no review of slice {number}.", "it has no review")
     read, unread = named[:_REVIEWS_READ], named[_REVIEWS_READ:]
     with ThreadPoolExecutor(_AT_A_TIME) as pool:
-        verdicts = list(pool.map(partial(_verdict, files), read))
+        reviews = list(pool.map(partial(_review, files), read))
     lines = [
-        f"{Path(name).name}: {verdict or 'not known, because ' + why}"
-        for name, (verdict, why) in zip(read, verdicts, strict=True)
+        f"{Path(name).name}: {_whole(review)}"
+        for name, review in zip(read, reviews, strict=True)
     ]
     if unread:
         lines.append(f"{counted(len(unread), 'more review')}, not read.")
-    fact = "; ".join(verdict for verdict, _ in verdicts if verdict)
-    known = not unread and all(verdict for verdict, _ in verdicts)
+    told = [review for review in reviews if isinstance(review, Review)]
+    fact = "; ".join(_in_words(review) for review in told)
+    known = not unread and len(told) == len(reviews)
     return Found("\n".join(lines), fact, known=known)
 
 
-def _verdict(files: Files, name: str) -> tuple[str, str]:
-    """The review's kind and verdict; or an empty text, and why it is not known."""
+def _review(files: Files, name: str) -> Review | str:
+    """The review in the file, or why it is not known."""
     place = files.real_place(name)
     if place is None:
-        return "", "that file may not be read"
+        return "that file may not be read"
     review = read_review(place, timeout_seconds=programs.PROGRAM_SECONDS)
-    if isinstance(review, ReviewProblem):
-        return "", review.value
-    return f"{review.kind} {review.verdict or 'without a verdict'}", ""
+    return review.value if isinstance(review, ReviewProblem) else review
+
+
+def _whole(review: Review | str) -> str:
+    if isinstance(review, str):
+        return f"not known, because {review}"
+    return f"{review.kind} {review.verdict or _NO_VERDICT}"
+
+
+def _in_words(review: Review) -> str:
+    """Its kind and verdict for the ``fact``, one word of each: ``sq`` passes on
+    whatever text the file has there, and the agent is given the fact."""
+    verdict = _word(review.verdict) if review.verdict else _NO_VERDICT
+    return f"{_word(review.kind)} {verdict}"
+
+
+def _word(text: str) -> str:
+    found = _WORD.match(text.strip())
+    return found.group() if found else _NO_WORD

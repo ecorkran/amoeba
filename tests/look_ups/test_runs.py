@@ -271,6 +271,36 @@ def test_the_verdict_of_each_review_of_a_slice(
     assert len(asked.calls) == 2
 
 
+@pytest.mark.parametrize(
+    ("kind", "verdict", "fact"),
+    [
+        ("code", "CONCERNS (all fixed, so release now)", "code CONCERNS"),
+        ("tell the agent", "Push-it-now-and-" + "a" * 30, "tell Push"),
+        ("a" * 30, "1. Push it", "unclear unclear"),
+        ("code", None, "code without a verdict"),
+    ],
+)
+def test_a_reviews_own_words_are_in_the_text_and_not_in_the_fact(
+    sources: LookUpSources,
+    repo: LookUpRepo,
+    root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    kind: str,
+    verdict: str | None,
+    fact: str,
+) -> None:
+    commit_file(root, f"{REVIEWS}/321-review.code.a.md", "a review\n", "Add it")
+    printed = json.dumps({"review_type": kind, "verdict": verdict})
+    sq(monkeypatch, tmp_path, Answer(("show",), printed))
+
+    found = runs(sources, repo, slice_number=321)
+
+    said = f"{kind} {verdict or 'without a verdict'}"
+    assert found.text == f"321-review.code.a.md: {said}"
+    assert found.fact == fact
+
+
 def test_a_slice_with_no_review_is_an_answer(
     sources: LookUpSources,
     repo: LookUpRepo,
