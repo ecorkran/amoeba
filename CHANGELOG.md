@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `amoeba list` shows every member wherever it is run, with the repo you are in marked `(here)` and its programs first. It used to show only that repo's programs. `--program` narrows it.
 - The door version is 12: upgrade the hub first (`amoeba hub init` adds the keys), then each machine at once, with `amoeba init`, and restart open agent sessions. Migration 027 adds the table of cases and a second read marker, and 028 what the judge looked up. Both keep every row.
 - The turn-end stand-in decides nothing when the hub cannot be reached, and says so in the session. It used to decide without your standing answers.
 - The turn-end stand-in writes no day log any more. The files already under `logs/stand-in/` are pruned by age, as other logs are.

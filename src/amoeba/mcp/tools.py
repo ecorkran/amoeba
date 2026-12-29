@@ -93,7 +93,7 @@ TOOLS: Final = (
         takes_directory=True,
         mode=RunMode.IN_PROCESS,
         description=(
-            "With no `subject`, the members in scope, and with `all` also the "
+            "With no `subject`, every member, and with `all` also the "
             "questions that settled recently. `programs`, `members` or "
             "`dependencies` show what is registered; `standing` shows the standing "
             "answers (with `all`, withdrawn ones too); `machines` shows who is on the "

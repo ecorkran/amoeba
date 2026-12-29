@@ -325,15 +325,15 @@ of "Which member"), in the programs it was in unless `--program` names one.
 amoeba list [SUBJECT] [--all] [--program ID] [-j]
 ```
 
-The members in scope, or what is registered. `SUBJECT` is `programs`, `members` or
+Every member, or what is registered. `SUBJECT` is `programs`, `members` or
 `dependencies` (the singular forms work too), `standing`, `machines` (or `machine`),
 `sessions` (or `session`), or `rules` (or `rule`); with none it is the default view. The
 MCP `list` tool takes the same as `subject`, `all` and `program`, plus `directory`. What needs the PM is in `needs-you`; runs, sessions, requests and waking are in
 `status`.
 
-**The default view** (slice 269) is the members in scope. The scope is `status`'s:
-`--program ID` is that program; with no flag, run from a member's checkout it is every
-program that member is in, and from anywhere else it is every program. It makes one `cf get` for
+**The default view** (slice 269) is every member, from any directory: unlike `status`, it
+does not narrow to the programs of the checkout it is run from. The members of those
+programs come first. `--program ID` alone narrows it, to that program. It makes one `cf get` for
 the working directory and reads the store: no `sq` call, no sweep and no run report.
 Result (`DefaultListView`):
 
@@ -341,12 +341,13 @@ Result (`DefaultListView`):
 |---|---|
 | `outcome` | `listed` |
 | `here` | what the calling directory is, as in the `status` result |
-| `programs` | the ids of the programs in scope, those with no members included |
-| `members` | the members of those programs, each once, as in `list members` |
+| `programs` | the ids of every program, or `--program`'s, those with no members included and the caller's first |
+| `members` | the members of those programs, each once, as in `list members`, those in the caller's programs first |
 | `settled` | present only with `--all`: the questions answered or closed within `prune_after_days`, each `programs` (every program the member's rows name, sorted), `member_id`, `member_name`, `run_id`, `paused_at`, `question`, `ended` and `settled_at`. Only `--program` narrows it: without it, it holds every program's, even from a member's checkout |
 
 The text is the **Here** line, then the members table of `list members` (below), titled
-`Members: program <id>` or `Members: every program` for what `programs` holds (`No
+`Members: program <id>` or `Members: every program` for what `programs` holds, with
+`(here)` after the name of the member it is run in (`No
 members.` when there is none), and with `--all` a **Settled** table (`When`, `Member`,
 `Ended`, `Question`), titled for `--program`. A rejected `list`, with or without a
 subject, is a rejected `status` result (`outcome` `rejected`, `rejection`,
@@ -1345,7 +1346,7 @@ Result (`StatusResult`):
 |---|---|
 | `outcome` | `listed` or `rejected` |
 | `rejection` | with `rejected`: `unknown_program` (`problems` lists the known ids) or `malformed` |
-| `here` | what the calling directory is, null when `rejected`: `{kind, member, programs}`, `kind` one of `member` (with the member's name and every program it is in, sorted; `programs` is empty for the other kinds), `not_in_program` or `not_a_project`. The text opens with one **Here** line: `Here: <member>, a member of program <program>` (`a member of programs <program>, <program>` for a member in several), `Here: not in any program; amoeba add registers this repo` (with `amoeba add` in backticks), or `Here: not a Context Forge project` |
+| `here` | what the calling directory is, null when `rejected`: `{kind, member_id, member, programs}`, `kind` one of `member` (with the member's id, name and every program it is in, sorted; `programs` is empty for the other kinds), `not_in_program` or `not_a_project`. The text opens with one **Here** line: `Here: <member>, a member of program <program>` (`a member of programs <program>, <program>` for a member in several), `Here: not in any program; amoeba add registers this repo` (with `amoeba add` in backticks), or `Here: not a Context Forge project` |
 | `notice` | the quoted-data notice (`QUOTED_DATA_NOTICE`), set when any member shows a request, a rejected call, a `waiting_on_request` run or a waiting question with a `request_id`, or when `needs_you` has any entry, and null otherwise: those subjects, recipients, request reasons and entries are other agents' text |
 | `needs_you` | what needs the PM, for the scope: the entries of `amoeba needs-you` (their fields are in its section) about the members in scope, and every entry with no member. With no `--program` and from outside any member it is every entry. This machine's runs are stored first, so what is paused here now is among them |
 | `needs_you_elsewhere` | how many entries `needs_you` leaves out: those about members outside the scope |

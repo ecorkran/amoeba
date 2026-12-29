@@ -156,6 +156,7 @@ def here_entry(store: Store, here: HereCaller | HereNotAProject) -> HereEntry:
             case Member():
                 return HereEntry(
                     kind=HereKind.MEMBER,
+                    member_id=resolved.project_id,
                     member=resolved.name,
                     programs=programs_of(transaction, resolved.project_id),
                 )

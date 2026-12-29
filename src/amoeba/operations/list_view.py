@@ -1,13 +1,14 @@
 """``list``: what is registered (slice 229, D3; slice 269, D5).
 
-With no subject it is the members in scope, the scope resolved as ``status`` resolves
-it, with the caller's place; ``all`` adds the questions that settled within
-``prune_after_days`` (``settled``). It reads no run and sweeps nothing. The subjects
-``programs``, ``members`` and ``dependencies`` give the registered views of
-``list_registry``, and ``standing`` the standing answers (slice 230, D4), with ``all``
-adding withdrawn ones. ``machines`` is every machine that may call, and ``sessions``
-every live session of an active member (380 D7). ``rules`` is the rules files each
-machine last reported (385 D1). A rejected ``list`` is a rejected ``status`` result.
+With no subject it is every member, from any directory, with the caller's place and the
+members of the caller's programs first; ``program`` narrows it, and ``all`` adds the
+questions that settled within ``prune_after_days`` (``settled``). It reads no run and
+sweeps nothing. The subjects ``programs``, ``members`` and ``dependencies`` give the
+registered views of ``list_registry``, and ``standing`` the standing answers (slice 230,
+D4), with ``all`` adding withdrawn ones. ``machines`` is every machine that may call,
+and ``sessions`` every live session of an active member (380 D7). ``rules`` is the rules
+files each machine last reported (385 D1). A rejected ``list`` is a rejected ``status``
+result.
 """
 
 from __future__ import annotations
@@ -42,11 +43,11 @@ from amoeba.operations.reject_codes import (
     validation_problems,
 )
 from amoeba.operations.set_up_models import FrozenModel
-from amoeba.operations.status import ScopeRejected, here_entry, resolve_scope
+from amoeba.operations.status import here_entry
 from amoeba.operations.status_models import HereEntry, StatusOutcome, StatusResult
 from amoeba.store.answer_values import AnsweredBy
 from amoeba.store.errors import StoreRowError
-from amoeba.store.programs import get_member_any
+from amoeba.store.programs import get_member_any, list_programs
 from amoeba.store.settled import SettledQuestion, settled_since
 from amoeba.store.store import Store, Transaction
 from amoeba.store.vocabulary import ClosedReason
@@ -122,11 +123,12 @@ class SettledEntry(FrozenModel):
 
 
 class DefaultListView(FrozenModel):
-    """``list`` with no subject: where the caller is, and the members in scope."""
+    """``list`` with no subject: where the caller is, and every member, those of the
+    caller's programs first; ``--program`` alone narrows it."""
 
     outcome: Literal[StatusOutcome.LISTED]
     here: HereEntry
-    #: Every program in scope, those with no members included.
+    #: Every program, or ``--program``'s, those with no members included.
     programs: tuple[str, ...]
     members: tuple[MemberRow, ...]
     #: ``None`` when ``all`` was not given.
@@ -178,24 +180,25 @@ def list_view(
         request = ListRequest.model_validate(document)
     except ValidationError as error:
         return _rejected(RejectCode.MALFORMED, validation_problems(error))
-    if request.subject is None:
-        return _default_view(store, config, request, here, clock)
-    if request.all and request.subject in ALL_NOT_ACCEPTED:
+    subject = request.subject
+    if request.all and subject is not None and subject in ALL_NOT_ACCEPTED:
         return _rejected(
             RejectCode.MALFORMED,
-            (f"all does not apply to {request.subject.value}",),
-        )
-    if request.program is not None and request.subject in PROGRAM_NOT_ACCEPTED:
-        return _rejected(
-            RejectCode.MALFORMED,
-            (f"program does not apply to {request.subject.value}",),
+            (f"all does not apply to {subject.value}",),
         )
     if request.program is not None:
+        if subject is not None and subject in PROGRAM_NOT_ACCEPTED:
+            return _rejected(
+                RejectCode.MALFORMED,
+                (f"program does not apply to {subject.value}",),
+            )
         with store.read() as transaction:
             unknown = unknown_program_problem(transaction, request.program)
         if unknown is not None:
             return _rejected(RejectCode.UNKNOWN_PROGRAM, (unknown,))
-    match request.subject:
+    match subject:
+        case None:
+            return _default_view(store, config, request, here, clock)
         case ListSubject.PROGRAMS:
             return programs_view(store, program=request.program, show_empty=request.all)
         case ListSubject.MEMBERS:
@@ -218,21 +221,21 @@ def _default_view(
     request: ListRequest,
     here: HereCaller | HereNotAProject | None,
     clock: Callable[[], datetime],
-) -> DefaultListView | StatusResult:
+) -> DefaultListView:
     if here is None:
         raise ValueError("the default list view needs the gathered caller")
-    scope = resolve_scope(store, here, request.program)
-    if isinstance(scope, ScopeRejected):
-        return _rejected(scope.code, scope.problems)
-    programs = tuple(entry.program_id for entry in scope)
-    rows = members_view(store, config, program=None).members
+    caller = here_entry(store, here)
+    with store.read() as transaction:
+        known = tuple(entry.program_id for entry in list_programs(transaction))
+    programs = known if request.program is None else (request.program,)
+    own = set(caller.programs)
+    rows = members_view(store, config, program=request.program).members
     return DefaultListView(
         outcome=StatusOutcome.LISTED,
-        here=here_entry(store, here),
-        programs=programs,
-        members=tuple(
-            row for row in rows if not set(programs).isdisjoint(row.programs)
-        ),
+        here=caller,
+        # Both sorts are stable: the caller's own come first, the rest as they were.
+        programs=tuple(sorted(programs, key=lambda each: each not in own)),
+        members=tuple(sorted(rows, key=lambda row: own.isdisjoint(row.programs))),
         settled=_settled(store, config, request.program, clock())
         if request.all
         else None,

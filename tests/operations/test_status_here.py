@@ -67,7 +67,12 @@ def test_a_directory_outside_every_project_says_so(
     ("entry", "expected"),
     [
         (
-            HereEntry(kind=HereKind.MEMBER, member="core", programs=("trading",)),
+            HereEntry(
+                kind=HereKind.MEMBER,
+                member_id=CORE,
+                member="core",
+                programs=("trading",),
+            ),
             "Here: core, a member of program trading",
         ),
         (
