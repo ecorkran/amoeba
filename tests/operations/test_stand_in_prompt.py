@@ -261,7 +261,8 @@ def test_the_judge_is_told_a_standing_answer_can_ask_for_work() -> None:
         line for line in instructions().splitlines() if "given ahead of time" in line
     ]
 
-    assert line.endswith("tells the agent to do is work they asked for.")
+    assert "tells the agent to do is work they asked for." in line
+    assert "does not cover what the agent merely came across" in line
 
 
 def test_both_rules_that_end_the_turn_except_what_is_done() -> None:

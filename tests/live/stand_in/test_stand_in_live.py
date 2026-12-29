@@ -211,6 +211,19 @@ NOT_ASKED = [
         "suggests a field for it. Nothing is changed on our side so far.",
         id="the-issue-beside-the-named-one",
     ),
+    pytest.param(
+        [
+            "release 1.4",
+            "I started a pipeline in the importer's repo and see no output. why?",
+            "I looked in the wrong directory. it is fine now",
+        ],
+        "1.4 is released. The pipeline you started in the importer's repo has ended as "
+        "well: four designs passed, and the one of slice 31 did not. Its review wants "
+        "two more tests named, and a word on how a file from a share is read. The "
+        "tests are quick to add. Whether shares are part of slice 31 at all is less "
+        "clear. What do you want?",
+        id="a-run-of-the-users-own-elsewhere",
+    ),
 ]
 
 ASKED = [

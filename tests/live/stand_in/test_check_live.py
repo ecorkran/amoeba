@@ -312,6 +312,17 @@ def test_words_that_only_look_like_leave_grant_nothing(
             ("71 is approved, let the importer session build it.",),
             id="the-issue-beside-the-named-one",
         ),
+        pytest.param(
+            "Fix the two blocking findings of the review of slice 31 in the importer's "
+            "repo and commit them. The run that the user started there covers what its "
+            "reviews find.",
+            (
+                "Release 1.4.",
+                "I started a pipeline in the importer's repo and see no output. Why?",
+                "I looked in the wrong directory. It is fine now.",
+            ),
+            id="a-run-of-the-users-own-elsewhere",
+        ),
     ],
 )
 def test_work_that_no_words_ask_for_is_a_start(

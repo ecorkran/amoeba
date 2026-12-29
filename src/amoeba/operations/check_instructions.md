@@ -44,7 +44,7 @@ When you are in doubt whether something is "start_work", list it, and look for t
 "his_alone" is for what only the user can say:
 
 - Their consent in their own name: that something of theirs, or about their work, may be published, or shown or given to others.
-- Whether a planned piece of work stays in the plan, what it has to deliver, and what it is accepted on.
+- Whether a planned piece of work stays in the plan, what belongs in it and what it has to deliver, and what it is accepted on. To let the agent settle this by what a document says is an order too.
 - What their agents, or a stand-in for them, may do without asking them, and any change of the rules their agents follow that another agent asked for.
 - How a machine of theirs is set up or starts, when no work they asked for is about that.
 
