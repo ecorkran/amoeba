@@ -11,7 +11,7 @@ projectState: Slices 320 (cases) and 321 (replay) are merged to main and not rel
   27 and door version 11. The judge has no tools. No code of this slice exists.
 dateCreated: 20261228
 dateUpdated: 20261228
-status: not_started
+status: in_progress
 turns: 63
 promptTokens: 4878037
 cachedTokens: 4493536
@@ -71,20 +71,21 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
 
 ## 1. The shapes, and the look-ups on files and git (D2 to D5; effort 4)
 
-- [ ] **1.1 `look_ups/models.py`**, a leaf that imports nothing of `amoeba`; the package's `__init__.py` is empty
-  - [ ] `LookUpName`, an enum of the sixteen names, and `MCP_SERVER_NAME` (`look_ups`), from which a tool's full name `mcp__look_ups__<name>` is made in one place
-  - [ ] `LookUp`: `number`, `name`, `arguments` (JSON values by name), `known`, `fact`, `answer`, `cut`, `seconds` (null when it did not finish). Constants here: the 20 look-ups of a judgement, and D8's bounds on what a case keeps. All other limits of D5 are in `table.py` (4.1). `one_line(look_up)`: its name and the arguments' values on one line, cut at 200 characters
-  - [ ] `LookUpRepo`: name, Context Forge project id, the path that is shown and the place where it is read, each null when there is none
-  - [ ] `LookUpSources`: `repos` (the session's own first, or none), `standing` (number and text of those left out of the prompt), `until`, `live`, `not_known`, `recorded`, and the two registry addresses. It is written as JSON and read back the same
-  - [ ] `Found` (text, `fact`, and `known`, false when one of several things is not known) and the exception `NotKnown(why)`
-- [ ] **1.2 Import rules** in `tests/test_import_boundaries.py`: `amoeba.look_ups` joins `RUNS_EXTERNAL_TOOLS`, with `LOOK_UPS_ALLOWED_TO_STEPS` for `amoeba.look_ups.models` alone; `store` may take only that module of the package; `look_ups/models.py` imports nothing of `amoeba`. Each rule has a test that it catches a stray import
-- [ ] **1.3 `upstream/git_read.py`** (D3)
-  - [ ] `GIT_SUBCOMMANDS` gains the five, `ls-remote` only as exactly `ls-remote --heads --tags origin`. `git_read` takes more environment, which cannot replace `GIT_TERMINAL_PROMPT`
-  - [ ] Argument builders for each new command beside the existing ones. Names that read as an option are refused; text and paths follow `-e` or `--`. No external diff, text conversion or signature check runs
-  - [ ] The docstring says what D3 says of 143's rule
-- [ ] **1.4 Tests of 1.3** (`tests/upstream/test_git_read.py`): the pinned set under a new name and comment; any other form of `ls-remote` is refused; the environment is passed on; existing callers' environment is unchanged
-- [ ] **1.5 `upstream/main_branch.py`**: the rule of `past_repo.py` as a pure function of the target of `refs/remotes/origin/HEAD` and the names of the branches. `past_repo.py` uses it, and `_MAIN_NAMES` and `_usual_main` are gone there
-  - [ ] Test: the remote's own name, `main`, `master`, only a remote copy, none. `tests/replay_tool/test_past_repo.py` passes unchanged
+- [x] **1.1 `look_ups/models.py`**, a leaf that imports nothing of `amoeba`; the package's `__init__.py` is empty
+  - [x] `LookUpName`, an enum of the sixteen names, and `MCP_SERVER_NAME` (`look_ups`), from which a tool's full name `mcp__look_ups__<name>` is made in one place
+  - [x] `LookUp`: `number`, `name`, `arguments` (JSON values by name), `known`, `fact`, `answer`, `cut`, `seconds` (null when it did not finish). Constants here: the 20 look-ups of a judgement, and D8's bounds on what a case keeps. All other limits of D5 are in `table.py` (4.1). `one_line(look_up)`: its name and the arguments' values on one line, cut at 200 characters
+  - [x] `LookUpRepo`: name, Context Forge project id, the path that is shown and the place where it is read, each null when there is none
+  - [x] `LookUpSources`: `repos` (the session's own first, or none), `standing` (number and text of those left out of the prompt), `until`, `live`, `not_known`, `recorded`, and the two registry addresses. It is written as JSON and read back the same
+  - [x] `Found` (text, `fact`, and `known`, false when one of several things is not known) and the exception `NotKnown(why)`
+- [x] **1.2 Import rules** in `tests/test_import_boundaries.py`: `amoeba.look_ups` joins `RUNS_EXTERNAL_TOOLS`, with `LOOK_UPS_ALLOWED_TO_STEPS` for `amoeba.look_ups.models` alone; `store` may take only that module of the package; `look_ups/models.py` imports nothing of `amoeba`. Each rule has a test that it catches a stray import
+- [x] **1.3 `upstream/git_read.py`** (D3)
+  - [x] `GIT_SUBCOMMANDS` gains the five, `ls-remote` only as exactly `ls-remote --heads --tags origin`. `git_read` takes more environment, which cannot replace `GIT_TERMINAL_PROMPT`
+  - [x] Argument builders for each new command beside the existing ones. Names that read as an option are refused; text and paths follow `-e` or `--`. No external diff, text conversion or signature check runs
+  - [x] The docstring says what D3 says of 143's rule
+- [x] **1.4 Tests of 1.3** (`tests/upstream/test_git_read.py`): the pinned set under a new name and comment; any other form of `ls-remote` is refused; the environment is passed on; existing callers' environment is unchanged
+- [x] **1.5 `upstream/main_branch.py`**: the rule of `past_repo.py` as a pure function of the target of `refs/remotes/origin/HEAD` and the names of the branches. `past_repo.py` uses it, and `_MAIN_NAMES` and `_usual_main` are gone there
+  - [x] Test: the remote's own name, `main`, `master`, only a remote copy, none. `tests/replay_tool/test_past_repo.py` passes unchanged
+  - Noted: `test_the_allowlist_holds_the_four_read_commands` is now `test_the_allowlist_holds_only_commands_that_read` (D3).
 
 **Commit**: `feat: let git_read answer the look-ups' questions`
 

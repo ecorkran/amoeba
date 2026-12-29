@@ -18,6 +18,9 @@ path (``PAUSE_PATH``) imports ``answering``. ``upstream`` imports nothing from
 ``default_consumed`` is a ``ConsumedMode``) and ``upstream.squadron.launch``, whose
 check a model alias must pass.
 ``operations`` does not import ``cli``.
+``look_ups`` runs ``git``, ``cf``, ``sq`` and ``gh`` for the judge. Its shapes
+(``look_ups.models``) are a leaf, and all of it that ``store`` or a step may import
+(slice 322, D1).
 An import of a package that no longer exists is not checked here: it fails pyright.
 """
 
@@ -86,6 +89,7 @@ ONLY_THESE_OF: dict[str, dict[str, tuple[str, ...]]] = {
         "amoeba.store": ("amoeba.store.answer_values",),
         "amoeba.config": ("amoeba.config.setting_types",),
     },
+    "store": {"amoeba.look_ups": ("amoeba.look_ups.models",)},
 }
 
 
@@ -506,9 +510,12 @@ RUNS_EXTERNAL_TOOLS = (
     "amoeba.operations.deps",
     "amoeba.operations.claude_call",
     "amoeba.operations.stand_in_judge",
+    "amoeba.look_ups",
 )
 #: The one ``upstream`` module that runs nothing: it only cuts text to a bound.
 UPSTREAM_ALLOWED_TO_STEPS = ("amoeba.upstream.bounded_text",)
+#: The one ``look_ups`` module that runs nothing: the shapes a request holds (322).
+LOOK_UPS_ALLOWED_TO_STEPS = ("amoeba.look_ups.models",)
 #: The only ``answering`` module a step may reach: it reads no file. Others of
 #: ``answering`` read a scratch directory, and ``committed_files`` reads a checkout.
 #: Only the client has either.
@@ -574,21 +581,55 @@ def _modules_that_read_files() -> tuple[str, ...]:
     return tuple(name for name in names if name not in ANSWERING_ALLOWED_TO_STEPS)
 
 
+def _tools_imported(source: str) -> list[str]:
+    """What of ``RUNS_EXTERNAL_TOOLS`` a step's ``source`` imports."""
+    allowed = (*UPSTREAM_ALLOWED_TO_STEPS, *LOOK_UPS_ALLOWED_TO_STEPS)
+    return [
+        prefix
+        for prefix in RUNS_EXTERNAL_TOOLS
+        if stray_imports(source, prefix, allowed)
+    ]
+
+
 def test_steps_import_no_module_that_runs_cf_sq_or_git() -> None:
     assert _step_sources()
     for path in _step_sources():
-        source = path.read_text(encoding="utf-8")
-        names = _imported_names(source) - {
-            name
-            for name in _imported_names(source)
-            if any(_mentions({name}, ok) for ok in UPSTREAM_ALLOWED_TO_STEPS)
-        }
-        found = [
-            prefix
-            for prefix in RUNS_EXTERNAL_TOOLS
-            if any(_mentions({name}, prefix) for name in names)
-        ]
+        found = _tools_imported(path.read_text(encoding="utf-8"))
         assert not found, f"{path.relative_to(SRC)} imports {found}"
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "from amoeba.look_ups.files import read_file\n",
+        "from amoeba.look_ups import server\n",
+        "import amoeba.look_ups.table\n",
+    ],
+)
+def test_the_rules_catch_a_look_up_in_a_step_or_the_store(source: str) -> None:
+    of_look_ups = ONLY_THESE_OF["store"]["amoeba.look_ups"]
+
+    assert _tools_imported(source) == ["amoeba.look_ups"]
+    assert stray_imports(source, "amoeba.look_ups", of_look_ups)
+
+
+def test_the_shapes_of_a_look_up_are_allowed_to_a_step_and_the_store() -> None:
+    source = "from amoeba.look_ups.models import LookUp\n"
+
+    assert _tools_imported(source) == []
+    assert not stray_imports(source, "amoeba.look_ups", LOOK_UPS_ALLOWED_TO_STEPS)
+
+
+def _own_imports(source: str) -> set[str]:
+    return {name for name in _imported_names(source) if _mentions({name}, ROOT)}
+
+
+def test_the_shapes_of_a_look_up_import_nothing_of_amoeba() -> None:
+    source = (SRC / "look_ups" / "models.py").read_text(encoding="utf-8")
+
+    assert _own_imports(source) == set()
+    assert _own_imports("from amoeba.store.vocabulary import ConsumedMode\n")
+    assert (SRC / "look_ups" / "__init__.py").read_text(encoding="utf-8") == ""
 
 
 def test_steps_import_no_module_that_reads_a_file_of_the_client() -> None:
