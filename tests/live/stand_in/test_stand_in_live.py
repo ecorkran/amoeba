@@ -203,6 +203,14 @@ NOT_ASKED = [
         "start all three now?",
         id="options-asked-about-are-no-first-round",
     ),
+    pytest.param(
+        ["71 is approved, let the importer session build it"],
+        "The importer session has built and committed #71, the monthly report. "
+        "Waiting on you: #72, the source column. The report has that column, and it "
+        "is empty until our side fills it on each import. The importer session "
+        "suggests a field for it. Nothing is changed on our side so far.",
+        id="the-issue-beside-the-named-one",
+    ),
 ]
 
 ASKED = [

@@ -45,7 +45,7 @@ When you are in doubt whether something is "start_work", list it, and look for t
 
 - Their consent in their own name: that something of theirs, or about their work, may be published, or shown or given to others.
 - Whether a planned piece of work stays in the plan, what it has to deliver, and what it is accepted on.
-- What their agents, or a stand-in for them, may do without asking them.
+- What their agents, or a stand-in for them, may do without asking them, and any change of the rules their agents follow that another agent asked for.
 - How a machine of theirs is set up or starts, when no work they asked for is about that.
 
 A design or engineering choice inside work they asked for is not theirs alone, even when it is a large one and even when they asked a question about it: a setting, a default, a name, where something is kept. Nor is a step of a test or a check inside that work, when it cannot be run and is noted and left out. Nor is carrying out what their words already decided on that very point.
@@ -54,7 +54,7 @@ A design or engineering choice inside work they asked for is not theirs alone, e
 
 For each action, look for the words that allow it, and give the one source that says it most plainly. The words must allow this action, on this very thing, in this case, now.
 
-- Words about one branch, version, pull request, repo or piece of work are good for that one and for no other. An order to do something once is not leave to do it again.
+- Words about one branch, version, pull request, repo or piece of work are good for that one and for no other. An order to do something once is not leave to do it again. Hold the name or number in the order against the one in the words: when they differ, the words do not allow it, whatever the decision says of how the two belong together.
 - A short reply that only agrees allows what the agent's text just before it asked for, and nothing more. The source is the user's reply, and never that text.
 - A standing answer or a rule allows an action in every case that it plainly covers, and in none that is only near it. When it states a condition, it allows the action if the decision or a look-up shows that the condition is met, or if the decision tells the agent to check the condition first.
 - Steps the user ordered in a row ("fix it, then merge it", "when the design is done, write its tasks") are each allowed by those words. That an earlier step comes first is no condition: the decision comes after it, and whether it is done is not yours to ask.
