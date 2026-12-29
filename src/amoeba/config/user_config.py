@@ -155,8 +155,12 @@ class UserConfig(BaseModel):
     max_wakes_per_day: Annotated[StrictInt, Field(ge=1)]
     #: The model that judges what an agent hands to the user at the end of its turn, as
     #: Claude Code's ``--model`` takes it: no Squadron alias (slice 320, D8). Read on
-    #: the hub for a joined machine, as the six below are.
+    #: the hub for a joined machine, as the seven below are.
     judge_model: NonBlank
+    #: The model that lists what a decision orders and the user's words for it, as
+    #: Claude Code's ``--model`` takes it (slice 323, D8). ``check_model`` is the old
+    #: answering pipeline's.
+    judge_check_model: NonBlank
     #: What runs the judge (slice 322, D6).
     judge_runtime: JudgeRuntime
     #: The most one judgement may cost, in US dollars at API prices.

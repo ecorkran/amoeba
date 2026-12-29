@@ -119,9 +119,9 @@ Code facts, checked on 20261229. Source paths are under `src/amoeba/`.
 
 ## 4. The setting (D8; effort 1)
 
-- [ ] **4.1 `judge_check_model`** in `user_config.py`, `starter_config.yaml` and `docs/config-contract.md`, its example and its count of keys read on the hub included. `CASE_KEYS` and `user_config()` in `tests/user_configs.py` have it
-- [ ] **4.2 Tests**: a blank value and a missing key are refused and name the key; `amoeba init`, `amoeba hub init` and `scripts/update_live.py` add it (Test Case: the key is missing)
-  - [ ] Success: checks pass
+- [x] **4.1 `judge_check_model`** in `user_config.py`, `starter_config.yaml` and `docs/config-contract.md`, its example and its count of keys read on the hub included. `CASE_KEYS` and `user_config()` in `tests/user_configs.py` have it
+- [x] **4.2 Tests**: a blank value and a missing key are refused and name the key; `amoeba init`, `amoeba hub init` and `scripts/update_live.py` add it (Test Case: the key is missing)
+  - [x] Success: checks pass
 
 **Commit**: `feat: add the model of the check to the config`
 

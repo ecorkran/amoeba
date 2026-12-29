@@ -23,6 +23,8 @@ wake_timeout_seconds: 1800
 max_wakes_per_day: 6
 # judge_model is the name Claude Code's --model takes, not a Squadron alias.
 judge_model: sonnet
+# judge_check_model, a name of the same kind, checks what the judge decided.
+judge_check_model: sonnet
 judge_runtime: claude_code
 # judge_max_cost_usd is the most one judgement may cost at API prices.
 judge_max_cost_usd: 0.5

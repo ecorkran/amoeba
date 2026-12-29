@@ -38,9 +38,10 @@ def _example_integer(key: str) -> int:
     return value
 
 
-#: The keys slices 320 and 322 added: what an older config lacks all at once.
+#: The keys slices 320, 322 and 323 added: what an older config lacks all at once.
 CASE_KEYS = [
     "judge_model",
+    "judge_check_model",
     "judge_runtime",
     "judge_max_cost_usd",
     "judge_turn_seconds",
@@ -93,6 +94,7 @@ def user_config(
         wake_timeout_seconds=_example_number("wake_timeout_seconds"),
         max_wakes_per_day=_example_integer("max_wakes_per_day"),
         judge_model="judge-model",
+        judge_check_model="judge-check-model",
         judge_runtime=JudgeRuntime.CLAUDE_CODE,
         judge_max_cost_usd=_example_number("judge_max_cost_usd"),
         judge_turn_seconds=_example_integer("judge_turn_seconds"),
