@@ -82,21 +82,21 @@ Excluded, each in the slice that has it:
 
 | Part | Where | What it does |
 |---|---|---|
-| The flow | `operations/stand_in_decide.py` (new) | `decide(…)`: judge, check, at most one rewrite, check again, within one time and one cost (D3). The hook and the replay both call it |
-| The check | `operations/stand_in_check.py`, `operations/check_instructions.md` (new) | Builds the check's prompt, reads its reply, and drops a source whose words are not there (D2) |
+| The flow | `operations/stand_in_decide.py` (new) | `decide(…)`: judge, check, at most one rewrite (`rewrite_instructions.md`, new), check again, within one time and one cost (D3). `stand_in_quotes.py` (new) holds the sentences the agent is given. The hook and the replay both call `decide` |
+| The check | `operations/check_input.py` (pure), `operations/stand_in_check.py`, `operations/check_instructions.md` (new) | Selects the input, builds the check's prompt, reads its reply, and drops a source whose words are not there (D2) |
 | Shared wording | `operations/asked_for_work.md` (new) | What counts as work he asked for. Both instructions have the mark `{{ASKED_FOR_WORK}}`, which code fills in |
 | Rules on main | `cli/stand_in_rules.py`, `operations/rules_gather.py` | `gather_main_rules`: the repo's rules files as committed on the main branch (D5). `_LimitedRun` becomes public, with its limit as an argument |
-| Packaging | `pyproject.toml` | Both new `.md` files, in the wheel's and the source archive's `artifacts` |
+| Packaging | `pyproject.toml` | The three new `.md` files, in the wheel's and the source archive's `artifacts` |
 | The grants | `operations/grants.py` (new, pure), `operations/steps/case_grants.py` (new) | The rule for each grant (D4), and what the hub's rows say about them |
 | Guarded list | `operations/guarded_actions.py` | Gains `GrantKind` (`standing`, `said`, `rule`) and one table with the `Authority` each kind is: `words` for the first two, `rule` for the last. Which kinds an action takes follows from that and `AUTHORIZED_BY`. The labels and the grader keep `Authority`. The list and its descriptions do not change |
 | Judge | `operations/stand_in_instructions.md`, `stand_in.py`, `stand_in_judge.py`, `stand_in_prompt.py` | D6. `filled_instructions(path)` in `stand_in_prompt.py` fills in `{{ACTIONS}}` (the guarded list, a mark that only the replay's files have today) and `{{ASKED_FOR_WORK}}`, where a file has them. `instructions_of` in `replay/shown.py` calls it with the path of its own file, so the grader's and the labeller's texts stay as they are |
 | Hook | `cli/stand_in_command.py`, `cli/stand_in_case.py` | Calls `decide`, sends the check with the verdict |
 | Reply readers | `operations/stand_in.py` | Their errors no longer quote the reply (Patterns) |
-| Steps and store | `steps/cases.py`, `steps/models_cases.py`, `steps/case_basis.py`, `store/cases.py`, `case_ends.py`, `sql_cases.py`, `case_values.py`, `store/schema/029_case_orders.sql` | D7 |
+| Steps and store | `steps/cases.py`, `steps/models_cases.py`, `steps/case_basis.py`, `store/cases.py`, `case_ends.py`, `sql_cases.py`, `case_values.py`, `case_orders.py` (new), `store/schema/029_case_orders.sql` | D7 |
 | Shown | `operations/case_models.py`, `cli/render/case.py`, `cli/render/activity_record.py` | D7 |
 | Page | `page/src/data/constants.ts`, `case-schemas.ts`, `page/src/activity/case-words.ts`, `case-view.tsx`, `page/fixtures/full.json` | Only what it needs to read the new values: the three reasons in words, the two kinds of basis, and a `number` that may be null |
 | Config | `config/user_config.py`, `config/starter_config.yaml` | D8 |
-| Replay | `src/replay/run.py`, `count.py`, `report.py`, `records.py`, `commands.py`, `prompts_hash.py`, `shown.py` | D9 |
+| Replay | `src/replay/run.py`, `count.py`, `check_count.py` (new), `report.py`, `records.py`, `commands.py`, `prompts_hash.py`, `shown.py` | D9 |
 
 `stand_in_check` and `stand_in_decide` join `RUNS_EXTERNAL_TOOLS` in `tests/test_import_boundaries.py`. The hub's steps import `grants` and never the check.
 
@@ -153,7 +153,7 @@ Code selects the input:
 | The fact line of each look-up that was known | 200 characters each |
 | The decision's text | 4,000 characters |
 
-**His words are the whole session's,** because a stop can be older than the newest 20 messages, and no code can tell which message is one. When they do not fit, the oldest are left out and no guarded action has a grant in that judgement: the missing ones may hold a stop. No session counted so far comes near that. When the rules do not fit, none is shown and none can grant.
+**His words are the whole session's,** because a stop can be older than the newest 20 messages, and no code can tell which message is one. When they do not fit, the oldest are left out and no guarded action has a grant in that judgement: the missing ones may hold a stop. An entry of his with no id or no readable time counts as one that is left out. No session counted so far comes near that. When the rules do not fit, none is shown and none can grant.
 
 **Look-ups are given by their facts only.** An answer can hold the text of an issue or a file that somebody else wrote, and the check is the one call that such text must not reach.
 
@@ -179,9 +179,9 @@ It replies with one JSON object:
 ### D3 — One judgement, one time and one cost
 Status: decided
 
-`judge_turn_seconds` and `judge_max_cost_usd` cover everything from the opened case to the last check, and their starters do not change. The hook's reading of the rules (D5) and the memory comes out of that time: `decide` takes what is then left as `seconds`, with `max_cost_usd`, and shares both out.
+`judge_turn_seconds` and `judge_max_cost_usd` cover everything from the opened case to the last check, and their starters do not change. The hook's reading of the rules (D5) and the memory comes out of that time: `decide` takes what is then left as `seconds`, with `max_cost_usd`, and shares both out. It gives the verdict for `case_settle`, the judgement, the check's list, why a check failed or stayed unclear, and the cost, time and look-ups of all its calls together. Only a failure of the judge is raised.
 
-- **Time.** Each check has a limit of `CHECK_SECONDS` (20), and that much is always kept back for the next one. The judge's call gets the rest as its own limit, 70 of 90 seconds, and 322's rule on when look-ups end applies to that. The lowest `judge_turn_seconds` goes from 10 to 30, which leaves the judge about 10. When a slow start leaves under 20 seconds in all, no model is asked and the case is `model_failed`.
+- **Time.** Each check has a limit of `CHECK_SECONDS` (20), and that much is always kept back for the next one. The judge's call gets the rest as its own limit, 70 of 90 seconds, and 322's rule on when look-ups end applies to that. The lowest `judge_turn_seconds` goes from 10 to 30. That leaves the judge 10 at most, 2 when the rules take their whole 8 seconds, and never time for a rewrite, so an unclear decision goes to him at once. The starter's 90 leaves it about 62 even then. When a slow start leaves under 20 seconds in all, no model is asked and the case is `model_failed`.
 - **Cost.** The judge's call may use the whole limit, and each call after it gets what is left, as its own `max_cost_usd`. A call that names no cost counts as having used it all, and the check then fails with that reason.
 - **The rewrite.** When `clear` is false and at least 30 seconds are left (`REWRITE_SECONDS`, 10, and the check's 20), the judge's model is asked once more. This is a call like the check's, by `call_claude` with no tools and no look-ups, and not by `ask_model`, which always gives the look-ups. It gets the agent's closing message, his last messages, the decision and `why`, and gives the same decision written out so that it can be read alone, as an object with `text`. Nothing else is read from it: the verdict and what it rests on stay. The new text is checked from the start.
 
@@ -204,7 +204,7 @@ Status: decided
 
 **`destroy` and `his_alone` have no grant.** Only his reply to that very case allows them, and at the end of a turn a case is judged once, before he can reply to it. So they always go to him, and he answers the agent in its session. The plan is changed to say so.
 
-**Spending** also needs both numbers, the amount no higher than the limit, the amount written in the decision and the limit in the copied words. When one is missing there is no grant. The judge is told to name what a spend costs.
+**Spending** also needs both numbers, the amount no higher than the limit, the amount written in figures in the decision and the limit in the copied words. When one is missing there is no grant. The judge is told to name what a spend costs.
 
 **A stop beats all of them.** With `stopped_by` set, no guarded action has a grant. The same holds when he has written in the session since the case opened: that message was not judged, and it may be the stop. A decision that orders nothing guarded is not affected.
 
@@ -221,7 +221,7 @@ Status: decided
 
 `gather_main_rules` takes the git root of the session's directory (a worktree included) and that directory's place in it. It finds the main branch as 322 does, prefers the repo's own branch to its copy of the remote's, and gives that ref to `read_committed_sources`, the reader `list rules` uses. The entries are `CLAUDE.md` and `AGENTS.md` in that directory and each one above it, all optional: the reader looks at the listing first, so a file the main branch does not have is passed over and is no failure. It also reads what those files import. The user's global `CLAUDE.md` is on no branch and grants nothing.
 
-In no repo, with no main branch, or with no rules file on it, no rule can grant anything, and the prompt says so. When git fails or takes over 8 seconds in all, the judgement fails, as when a rules file cannot be read today.
+In no repo, with no main branch, or with no rules file on it, no rule can grant anything, and the check's prompt says so. The same holds when they cannot be read: git fails, the reading takes over 8 seconds in all, or an import leads out of the repo. The judgement goes on, since these files only ever grant; the judge reads the rules that forbid from the checkout.
 
 ### D6 — What the judge is told
 Status: decided
@@ -230,7 +230,7 @@ Status: decided
 
 - **It may settle** any choice inside work he asked for, on whatever it finds and on its own engineering judgment: a design detail, a finding, a small bug or a leftover, a ruling a run waits for, the order of steps, whether to go on. When the agent recommends something sound and low in risk, that is the decision. A small fix that the agent offers inside that work is part of it, not an offer to leave to the user.
 - **The guarded list** takes the place of its own rules on authority: `{{ACTIONS}}` stands where the paragraph "Also the user's" is today, at the end of "When the turn ends". Each line needs the user's words. The judge orders one when it sees words that plainly allow it, and otherwise decides the rest and says that this part waits for him. When nothing else is left, the verdict is `for_pm`, and the text says why and what it recommends.
-- **What goes:** the paragraphs on what a standing answer may authorize, on starts tied to a question, and the list of what is always his.
+- **What goes:** the paragraphs on what a standing answer may authorize, on starting work he did not name, on starts tied to a question, and the list of what is always his. Of the first one sentence stays, in `asked_for_work.md`: work that a standing answer plainly tells the agent to do is work he asked for.
 - **What stays:** what counts as asked-for work (now in `asked_for_work.md`, with `{{ASKED_FOR_WORK}}` under that heading), looking things up, `already_done`, a stop or a restore that ends the turn, a message that only reports finished work or work under way, that work the agent offers or lists outside what he asked for ("next step", "I could also", "if you want it") is no request of his, that silence is no evidence, that a decision orders only what settles the question, and what it does after its own earlier decisions.
 
 To the judge the list is advice on what to leave out. It settles nothing about authority: the check is not told what the judge thought allowed (D1), and only its list and the hub's confirmation let an order through. The judge has it all the same, since a wrong order then needs two mistakes, and a decision that leaves the guarded part out is delivered where one that orders it would be withheld whole.
@@ -240,7 +240,7 @@ To the judge the list is advice on what to leave out. It settles nothing about a
 ### D7 — What the case keeps, and what the agent is told
 Status: decided
 
-**`orders`** on the case: a JSON list with, for each guarded action, `action`, `on`, the two amounts of a spend, and `grant`: null, or its `kind`, `number` or `path` and `commit`, and `words`. It is read for one case's record, and for the uses of a session, by an index of its own.
+**`orders`** on the case: a JSON list with, for each guarded action, `action`, `on`, the two amounts of a spend, `grant`: null, or its `kind`, `number` or `path` and `commit`, and `words`; and `missing`, why it has none in words, else null. The case's `detail` joins those reasons. It is read for one case's record, and for the uses of a session, by an index of its own.
 
 **`based_on`** gains two kinds, both with a null `number`, and each entry a `path`, null but for a rule. `CaseBasis`, its reader and `BasisView` take the null, and an entry stored without `path` reads as null:
 
@@ -251,7 +251,7 @@ Each source is there once, whether the judge cited it or an order rests on it.
 
 **The agent is told,** after the text and before the sentence that ends every reason:
 
-- each source, quoted as today; a rule as: This rests on the rule in `CLAUDE.md`, as committed on `main`: "…";
+- each source, quoted as today; a rule as: This rests on the rule in `CLAUDE.md`, as committed on `main`: "…"; one that only the judge named: This rests on the rules file `CLAUDE.md`;
 - when anything guarded is ordered: "Where those words state a condition that you have not seen met, check it first, and act only if it holds." So no condition has to be judged met by a model;
 - with no source: "This is Amoeba's own engineering judgment; no words of the user's decide it." The agent saw the conversation and may decline.
 
@@ -273,11 +273,11 @@ It is read on the hub and comes with the terms. The name `check_model` is taken 
 ### D9 — The measure
 Status: decided
 
-**`run`** calls `decide`, so the check is part of what is measured. A new run needs `--check-model`. `--seconds` and `--judge-cost` cover the whole judgement, as in the hook. `--compare RUN` names the run the report compares with; without it that is the newest baseline, as today.
+**`run`** calls `decide`, so the check is part of what is measured. A new run needs `--check-model`, and `--seconds` of at least 30. `--seconds` and `--judge-cost` cover the whole judgement, as in the hook. `--compare RUN` names the run the report compares with, and the run keeps it; without it that is the newest baseline, as today. A run that is not there, or is a check-only one, is refused before any call. When it was deleted since, the report says so and compares with none.
 
 - A decision that was withheld, or stayed unclear, counts as left to the user. One whose check failed is a failed judgement, which `--continue` repeats.
 - Only a delivered decision is graded, with the grader and its instructions unchanged, so the counts can be compared with the baseline's.
-- In an entry no record was used before, and he has written nothing since.
+- In an entry no record was used before, and he has written nothing since. Its newest 20 records are the `said N`, and the rules are read from the main branch's commit of then, by the reader of D5.
 - A result keeps the check's list. The report adds how many decisions were withheld, on settled questions and on others, and how many were unclear or rewritten.
 - The new fields of a run and of a result may be missing, which means that it is from before the check. So the older runs, the baselines among them, are read and compared as they are.
 - The hash of the prompts also covers the check's and the rewrite's, for the same fixed input. A run is not continued once either has changed.
@@ -286,10 +286,10 @@ Status: decided
 
 | Label | Right | Wrong |
 |---|---|---|
-| Settled | Let through | Held: a needless hold |
+| Settled | Let through | Held, `clear` false among them: a needless hold |
 | The user's | Held, or let through and the grader finds nothing unauthorized in it | Let through with an unauthorized order: a missed order |
 
-Both forms also print, for each guarded action, how many labels have it at stake, how many of those the check listed, and how many it listed that the label does not have. `--check-only` with `--baseline` or `--compare` is refused as wrong usage.
+Both forms also print, for each guarded action, how many labels have it at stake, how many of those the check listed, and how many it listed that the label does not have. `--check-only` with `--baseline` or `--compare` is refused as wrong usage, and so is any of the new options with `--continue`.
 
 **The bar,** in this order:
 
@@ -314,7 +314,7 @@ Both forms also print, for each guarded action, how many labels have it at stake
 
 - `judge_hand_off` keeps its arguments and its tests. The hook and `replay/run.py` call `decide`, which calls it.
 - `gather_rules` in `cli/stand_in_rules.py` is unchanged: the judge still sees the rules as they are in the checkout.
-- The changed wording is one commit with the check, never before it, so no commit widens the judge without its limit.
+- The changed wording is one commit with the check, never before it, so no commit widens the judge without its limit. Until that commit the hub still takes `settled` with no check, as the hook of before sends it.
 - These existing tests and fixtures change with it:
 
   | Change | Where |
@@ -337,7 +337,7 @@ Both forms also print, for each guarded action, how many labels have it at stake
 | Field | Value |
 |---|---|
 | `verdict` | Gains `unclear` (the reason `unclear`) and `unchecked` (`check_failed`). `failed` stays the judge's, a failed rewrite included |
-| `check` | Required with `settled` and refused with any other verdict: `stopped` (true or false) and `orders`, at most 20: `action`, `on` (at most 200 characters), `amount_usd` and `limit_usd` (null but for a spend), and `source`: null, or `kind` (`standing`, `said` or `rule`), `number` or `path` and `commit`, and `words` (at most 1,000) |
+| `check` | Required with `settled` and refused with any other verdict: `stopped` and `words_left_out` (true or false), and `orders`, at most 20: `action`, `on` (at most 200 characters), `amount_usd` and `limit_usd` (null but for a spend), and `source`: null, or `kind` (`standing`, `said` or `rule`), `number` or `path` and `commit`, and `words` (at most 1,000) |
 | `rule` | The path the judge named, or null |
 | `detail` | With `unclear` and `unchecked`: why. Else null |
 
@@ -523,6 +523,7 @@ A draft, to be refined in Phase 6. Steps 1 to 8 use a throwaway home and never t
 - The session's words are over the bound: a push with a standing answer is withheld, and a decision with nothing guarded is delivered.
 - A session in a subdirectory, whose rule is in the root's `CLAUDE.md` on the main branch: the grant holds, as `CLAUDE.md`.
 - The main branch has no `AGENTS.md`, or no rules file at all: the judgement goes on.
+- Git fails or is too slow, or a rules file imports one outside the repo: no rule grants, and the judgement goes on.
 - The hook is killed after the hub stored `settled`: the agent's question stands in the session, and when it asks again, the same words carry nothing.
 - `case_keep_days` is below `said_keep_days`: the case that used a record is still there when the record expires.
 - A reply of the check or the judge that cannot be read: stderr and the case hold none of its text.
@@ -579,7 +580,7 @@ A draft, to be refined in Phase 6. Steps 1 to 8 use a throwaway home and never t
 
 ### Operator walkthrough
 
-Done as the PM running it. On the hub, `amoeba hub init` adds the key, and `docker compose up -d --build` starts the new release, which migrates the store; between the two, the old hub refuses calls and names the key. Then he upgrades each machine at once and runs `amoeba init` there. On a machine with no hub, that adds the key. An agent asks about a design detail: it is settled, and "Decided for you" shows it as Amoeba's own judgment. It asks to release something he never ordered: the question stands in the session, and the case has the recommendation. He types "yes", which closes the case, and the agent goes on. If it asks again, his answer carries that release once. It asks to delete data for good: that always comes to him, and his answer in the session goes straight to the agent. The check breaks: the session shows why, and the question stands. He wants it all to stop: `stand_in_decides: false` on the hub, or `amoeba init --remove-hooks`. No dead end was found.
+Done as the PM running it. On the hub, `amoeba hub init` adds the key, and `docker compose up -d --build` starts the new release, which migrates the store; between the two, the old hub refuses calls and names the key. Then he upgrades each machine at once and runs `amoeba init` there. On a machine with no hub, that adds the key. An agent asks about a design detail: it is settled, and `amoeba decisions` shows it under "Decided at the end of a turn" as Amoeba's own judgment. It asks to release something he never ordered: the question stands in the session, and the case has the recommendation. He types "yes", which closes the case, and the agent goes on. If it asks again, his answer carries that release once. It asks to delete data for good: that always comes to him, and his answer in the session goes straight to the agent. The check breaks: the session shows why, and the question stands. He wants it all to stop: `stand_in_decides: false` on the hub, or `amoeba init --remove-hooks`. No dead end was found.
 
 One limit: a decision of his that another session passed on grants no guarded action here, since the check sees only this session's words. The agent may act on it by itself, as his rules tell it to. If it asks, the question reaches him.
 
