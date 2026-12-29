@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 from functools import partial
 from typing import Final
 
+from amoeba.config.user_config import MIN_JUDGE_TURN_SECONDS
 from replay.build import build
 from replay.calls import CallsMade, Stop
 from replay.errors import ReplayError
@@ -62,8 +63,12 @@ def build_parser() -> argparse.ArgumentParser:
     which.add_argument("--all", action="store_true", help="every labelled entry")
     which.add_argument("--continue", dest="run", metavar="RUN", help="finish this run")
     running.add_argument("--model", metavar="M", help="the judge's model")
+    running.add_argument("--check-model", metavar="M", help="the check's model")
     running.add_argument(
-        "--seconds", type=_positive, metavar="S", help="the judge's time limit"
+        "--seconds",
+        type=_positive,
+        metavar="S",
+        help=f"the time limit of one judgement, at least {MIN_JUDGE_TURN_SECONDS}",
     )
     running.add_argument(
         "--judge-cost",
@@ -74,6 +79,14 @@ def build_parser() -> argparse.ArgumentParser:
     _add_max_cost(running)
     running.add_argument(
         "--baseline", action="store_true", help="compare later runs with this one"
+    )
+    running.add_argument(
+        "--compare", metavar="RUN", help="compare with this run, not the baseline"
+    )
+    running.add_argument(
+        "--check-only",
+        action="store_true",
+        help="ask the check alone, about the right answers",
     )
     running.set_defaults(act=_run, check=partial(_check_run, running))
 
@@ -101,14 +114,26 @@ def _add_max_cost(command: argparse.ArgumentParser) -> None:
 
 
 def _check_run(parser: argparse.ArgumentParser, given: argparse.Namespace) -> None:
-    """End with ``EXIT_USAGE`` unless a new run has a model and its limits, and one
-    that goes on has its own."""
-    of_the_run = (given.model, given.seconds, given.judge_cost)
-    if given.run is None:
-        if not given.model or None in of_the_run:
-            parser.error("--sample and --all need --model, --seconds and --judge-cost")
-    elif given.baseline or any(one is not None for one in of_the_run):
-        parser.error("--continue goes on with the run's own model, limits and mark")
+    """End with ``EXIT_USAGE`` unless a new run has its models and limits, and one that
+    goes on has its own."""
+    of_the_run = (given.model, given.check_model, given.seconds, given.judge_cost)
+    marks = given.baseline or given.compare is not None
+    if given.run is not None:
+        if marks or given.check_only or any(one is not None for one in of_the_run):
+            parser.error(
+                "--continue goes on with the run's own models, limits and mark"
+            )
+        return
+    if not given.model or not given.check_model or None in of_the_run:
+        parser.error(
+            "--sample and --all need --model, --check-model, --seconds and --judge-cost"
+        )
+    if given.seconds < MIN_JUDGE_TURN_SECONDS:
+        parser.error(
+            f"--seconds is at least {MIN_JUDGE_TURN_SECONDS}, as in the config"
+        )
+    if given.check_only and marks:
+        parser.error("--check-only is compared with no run, so it takes no such option")
 
 
 def _positive(text: str) -> float:
@@ -162,6 +187,9 @@ def _run(files: SetFiles, given: argparse.Namespace) -> int:
             model=given.model,
             seconds=given.seconds,
             judge_cost_usd=given.judge_cost,
+            check_model=given.check_model,
+            check_only=given.check_only,
+            compare=given.compare,
         )
         info = begin(files, standings, asked, datetime.now(UTC))
         # What goes on with it if this command is killed.

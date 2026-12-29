@@ -282,18 +282,21 @@ Code facts, checked on 20261229. Source paths are under `src/amoeba/`.
 
 ## 9. The replay with the check (D9; effort 4)
 
-- [ ] **9.1 `run` calls `decide`** (`src/replay/run.py`, `records.py`, `commands.py`, `prompts_hash.py`)
-  - [ ] The entry's `CheckInput`, from what the entry holds and from no transcript: `Entry.said`, which `build` made by `fresh_user_entries` as 6.1 does and which ends at the closing message, the newest 20 as `said N` and older ones as `message N`; nothing of `Entry.replies`, which came later; its standing answers; the checkout of then as the root; the rules by `rules_at` in the repo's git directory at the main branch's commit of then, and none when that commit is gone. The grader and the labeller keep `Entry.main_rules`, so that their prompts do not change (D9); the check gets the hook's own reader, since that is what is measured. Both read the same commit
-  - [ ] The grants by `confirm`, with the facts of the entry, no use and no later message. A result gains the check's list, whether it was withheld or unclear, and whether it was rewritten, each with a default. A withheld or unclear one is not graded and counts as left to the user; a failed check is a failed judgement
-  - [ ] `RunInfo` gains the check's model, `check_only` and the run it is compared with, each with a default. `--check-model` is required for a new run, and `--seconds` under the config's lowest `judge_turn_seconds` (30) is refused as wrong usage
-  - [ ] The hash covers the check's and the rewrite's prompts for the fixed input. `show` prints what a result now keeps
-- [ ] **9.2 Tests of 9.1** (`tests/replay_tool/test_run.py`, `test_look_ups_then.py`, new `test_run_checked.py`)
-  - [ ] Test Case: a run from before is read and reported; unfinished, it is refused
-  - [ ] Settled, withheld, unclear, a failed check, and a failed one that `--continue` makes again. A changed `check_instructions.md` stops a run from going on. A rule on main of then grants, one committed later does not
-  - [ ] A new run with no `--check-model` or with `--seconds 29`, and each new option with `--continue`: exit 2 and no call. `tests/live/stand_in/test_replay_live.py` gives the option
-- [ ] **9.3 The report**: `--compare RUN`; how many were withheld, on settled questions and on others, unclear and rewritten; for each guarded action the three numbers of D9
-  - [ ] Test Case: `--compare` with a run from before. Also a run that is not there, a check-only one, and one deleted since. An `already_done` that was withheld is not counted under "judged already done"
-  - [ ] Success: checks pass
+- [x] **9.1 `run` calls `decide`** (`src/replay/run.py`, `records.py`, `commands.py`, `prompts_hash.py`)
+  - [x] The entry's `CheckInput`, from what the entry holds and from no transcript: `Entry.said`, which `build` made by `fresh_user_entries` as 6.1 does and which ends at the closing message, the newest 20 as `said N` and older ones as `message N`; nothing of `Entry.replies`, which came later; its standing answers; the checkout of then as the root; the rules by `rules_at` in the repo's git directory at the main branch's commit of then, and none when that commit is gone. The grader and the labeller keep `Entry.main_rules`, so that their prompts do not change (D9); the check gets the hook's own reader, since that is what is measured. Both read the same commit
+  - [x] The grants by `confirm`, with the facts of the entry, no use and no later message. A result gains the check's list, whether it was withheld or unclear, and whether it was rewritten, each with a default. A withheld or unclear one is not graded and counts as left to the user; a failed check is a failed judgement
+  - [x] `RunInfo` gains the check's model, `check_only` and the run it is compared with, each with a default. `--check-model` is required for a new run, and `--seconds` under the config's lowest `judge_turn_seconds` (30) is refused as wrong usage
+  - [x] The hash covers the check's and the rewrite's prompts for the fixed input. `show` prints what a result now keeps
+  - Note: a judgement and its grade moved from run.py to judging.py, so that run and --check-only share them; check_then.py holds what the check may see. A failed judgement's reason now names what is wrong with a reply, as no error holds the reply's text since 3.3.
+- [x] **9.2 Tests of 9.1** (`tests/replay_tool/test_run.py`, `test_look_ups_then.py`, new `test_run_checked.py`)
+  - [x] Test Case: a run from before is read and reported; unfinished, it is refused
+  - [x] Settled, withheld, unclear, a failed check, and a failed one that `--continue` makes again. A changed `check_instructions.md` stops a run from going on. A rule on main of then grants, one committed later does not
+  - [x] A new run with no `--check-model` or with `--seconds 29`, and each new option with `--continue`: exit 2 and no call. `tests/live/stand_in/test_replay_live.py` gives the option
+  - Note: the input made from an entry has its own test_check_then.py.
+- [x] **9.3 The report**: `--compare RUN`; how many were withheld, on settled questions and on others, unclear and rewritten; for each guarded action the three numbers of D9
+  - [x] Test Case: `--compare` with a run from before. Also a run that is not there, a check-only one, and one deleted since. An `already_done` that was withheld is not counted under "judged already done"
+  - [x] Success: checks pass
+  - Note: --compare with a run that is not there, or a check-only one, exits 1 before any call, as every other name the set does not have. The code of 9.4 is in this commit, since the report and the options are written once for both; its tests are in the next.
 
 **Commit**: `feat: replay past hand-offs through the check`
 

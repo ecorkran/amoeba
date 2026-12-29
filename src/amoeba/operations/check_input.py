@@ -92,11 +92,24 @@ def check_input(
 ) -> CheckInput:
     """The input for a session with these transcript lines and newest ``records``."""
     words, passed_over = typed_words(newest_first, records)
+    return bounded_input(words, records, left_out=passed_over, rules=rules, root=root)
+
+
+def bounded_input(
+    words: tuple[TypedWords, ...],
+    records: Sequence[SaidRecordView],
+    *,
+    left_out: bool,
+    rules: MainRules,
+    root: str | None,
+) -> CheckInput:
+    """The input for a session with these ``words``, the oldest first, as many of the
+    newest as fit. ``left_out`` says that some are missing already."""
     shown = _within_bound(words)
     numbers = {each.number for each in shown}
     return CheckInput(
         words=shown,
-        words_left_out=passed_over or len(shown) < len(words),
+        words_left_out=left_out or len(shown) < len(words),
         records=tuple(record for record in records if record.id in numbers),
         rules=rules,
         root=root,

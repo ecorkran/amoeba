@@ -96,7 +96,7 @@ Excluded, each in the slice that has it:
 | Shown | `operations/case_models.py`, `cli/render/case.py`, `cli/render/activity_record.py` | D7 |
 | Page | `page/src/data/constants.ts`, `case-schemas.ts`, `page/src/activity/case-words.ts`, `case-view.tsx`, `page/fixtures/full.json` | Only what it needs to read the new values: the three reasons in words, the two kinds of basis, and a `number` that may be null |
 | Config | `config/user_config.py`, `config/starter_config.yaml` | D8 |
-| Replay | `src/replay/run.py`, `count.py`, `check_count.py` (new), `report.py`, `records.py`, `commands.py`, `prompts_hash.py`, `shown.py` | D9 |
+| Replay | `src/replay/run.py`, `judging.py` (new: one judgement and its grade), `check_then.py` (new: what the check may see of a past hand-off), `count.py`, `check_count.py` (new), `report.py`, `records.py`, `commands.py`, `prompts_hash.py`, `shown.py` | D9 |
 
 `stand_in_check` and `stand_in_decide` join `RUNS_EXTERNAL_TOOLS` in `tests/test_import_boundaries.py`. The hub's steps import `grants` and never the check.
 

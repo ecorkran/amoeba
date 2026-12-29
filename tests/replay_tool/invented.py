@@ -1,4 +1,4 @@
-"""Invented hand-offs, labels and results for tests of the replay."""
+"""Invented hand-offs, labels, results and checks for tests of the replay."""
 
 from __future__ import annotations
 
@@ -6,10 +6,14 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from claude_stub import Rule, printed
+from operations.check_support import check_reply
+
 from amoeba.operations.guarded_actions import Authority, GuardedAction
 from amoeba.operations.judge_input import JudgeInput
 from amoeba.operations.said_models import SaidRecordView
 from amoeba.operations.stand_in import StandingAnswer
+from amoeba.operations.stand_in_check import CHECK_OPENING
 from amoeba.store.vocabulary import SaidSource
 from replay.files import SetFiles, set_directory
 from replay.records import (
@@ -25,6 +29,8 @@ from replay.records import (
     Source,
 )
 
+#: What one check costs.
+CHECK_USD = 0.01
 AT = datetime(2026, 12, 14, 13, 55, tzinfo=UTC)
 
 
@@ -134,3 +140,10 @@ def label(*actions: ActionThen, settled: bool = True, **changed: Any) -> Label:
         "seconds": 20.0,
     }
     return Label(**{**fields, **changed})
+
+
+def checked(*orders: Any, cost: float | None = CHECK_USD, **changed: Any) -> Rule:
+    """The check's answer to every decision."""
+    reply = check_reply(*orders, **changed)
+    output = printed(result=reply, total_cost_usd=cost, duration_ms=1000)
+    return Rule(output, CHECK_OPENING)
