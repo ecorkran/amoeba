@@ -209,19 +209,20 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
 
 **Commit**: `feat: store what the judge looked up with its case`
 
-- [ ] **7.3 The steps** (`steps/models_cases.py`, `steps/cases.py`, `wire/times.py`)
-  - [ ] `CaseTerms` gains `runtime`, `max_cost_usd` and `repos`: the members of every program the asking member is in, itself first and each once, with its first checkout on the calling machine
-  - [ ] `CaseSettleRequest` gains `look_ups` (at most 20, their numbers different and rising) and `rests_on`. The look-ups are stored with every verdict. When decisions were switched off meanwhile, `_left` stores them with the cost, through `leave_case`, and nothing else of the judge's. A judgement that comes back after its time changes nothing, as in 320
-  - [ ] `BasisKind` gains `look_up`, and the hub makes the entry by D8, for a known look-up only. A number in `rests_on` that is not among `look_ups` is passed over
-  - [ ] `DOOR_VERSION` is 12
-  - [ ] `cli/stand_in_case.py`: `settle_case` takes both and sends them; the hook gives none yet
-- [ ] **7.4 The new kind where it is shown**: `_BASIS_WORDS` in `cli/render/case.py`; `BasisKind` in the page's `constants.ts` and a branch in `case-view.tsx` ("look-up 1", no link, the text as Amoeba's); a case in `page/fixtures/full.json` that rests on one
-- [ ] **7.5 Tests of 7.3 and 7.4**
-  - [ ] `repos`: a member in two programs is there once; one with no checkout here has neither id nor path; one with two has the first; a removed member is not there; a directory of no member gives none (Test Case)
-  - [ ] A known look-up is a basis; an unknown one, and a number that is not among `look_ups`, add nothing and the decision stands (Test Case); 21 look-ups are refused with an error that quotes nothing
-  - [ ] A case left to the PM and a failed one keep their look-ups (Test Case), and so does one whose decisions were switched off during the judgement, with no decision and no basis; a client on door version 11 is refused with the text that says to upgrade it (Test Case)
-  - [ ] `decisions` prints D8's line; `case.test.tsx` covers the new basis
-  - [ ] Success: checks pass, the page's included
+- [x] **7.3 The steps** (`steps/models_cases.py`, `steps/cases.py`, `wire/times.py`)
+  - [x] `CaseTerms` gains `runtime`, `max_cost_usd` and `repos`: the members of every program the asking member is in, itself first and each once, with its first checkout on the calling machine
+  - [x] `CaseSettleRequest` gains `look_ups` (at most 20, their numbers different and rising) and `rests_on`. The look-ups are stored with every verdict. When decisions were switched off meanwhile, `_left` stores them with the cost, through `leave_case`, and nothing else of the judge's. A judgement that comes back after its time changes nothing, as in 320
+  - [x] `BasisKind` gains `look_up`, and the hub makes the entry by D8, for a known look-up only. A number in `rests_on` that is not among `look_ups` is passed over
+  - [x] `DOOR_VERSION` is 12
+  - [x] `cli/stand_in_case.py`: `settle_case` takes both and sends them; the hook gives none yet
+- [x] **7.4 The new kind where it is shown**: `_BASIS_WORDS` in `cli/render/case.py`; `BasisKind` in the page's `constants.ts` and a branch in `case-view.tsx` ("look-up 1", no link, the text as Amoeba's); a case in `page/fixtures/full.json` that rests on one
+- [x] **7.5 Tests of 7.3 and 7.4**
+  - [x] `repos`: a member in two programs is there once; one with no checkout here has neither id nor path; one with two has the first; a removed member is not there; a directory of no member gives none (Test Case)
+  - [x] A known look-up is a basis; an unknown one, and a number that is not among `look_ups`, add nothing and the decision stands (Test Case); 21 look-ups are refused with an error that quotes nothing
+  - [x] A case left to the PM and a failed one keep their look-ups (Test Case), and so does one whose decisions were switched off during the judgement, with no decision and no basis; a client on door version 11 is refused with the text that says to upgrade it (Test Case)
+  - [x] `decisions` prints D8's line; `case.test.tsx` covers the new basis
+  - [x] Success: checks pass, the page's included
+  - note: what a judgement rests on moved out of `steps/cases.py` into `steps/case_basis.py`. The text of a look-up that gave no fact is what was asked alone. The hook sends of `rests_on` only the numbers it also sends a look-up for, and the hub still passes over any other
 
 **Commit**: `feat: take the judge's look-ups over the door`
 

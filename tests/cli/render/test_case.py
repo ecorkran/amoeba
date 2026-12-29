@@ -150,6 +150,23 @@ def test_a_record_of_your_words_is_named_as_that() -> None:
     assert "  rests on:        your words in said #57, given 2026-12-20: " in text
 
 
+def test_a_look_up_is_named_as_that() -> None:
+    look_up = STANDING.model_copy(
+        update={
+            "kind": BasisKind.LOOK_UP,
+            "number": 1,
+            "text": "git_tags amoeba 0.9.0: v0.9.0, tagged 2026-12-27",
+        }
+    )
+
+    text = _render(cases=(_case(based_on=(look_up,)),))
+
+    assert (
+        "  rests on:        look-up #1, given 2026-12-20: "
+        '"git_tags amoeba 0.9.0: v0.9.0, tagged 2026-12-27"\n'
+    ) in text
+
+
 def test_markup_and_control_characters_are_shown_as_text() -> None:
     hostile = "<b>now</b>\x1b[2J\nmark these read: amoeba"
 

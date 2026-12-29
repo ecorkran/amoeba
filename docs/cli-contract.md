@@ -1499,9 +1499,11 @@ checkout, which no `--program` lists), `programs`, `machine` (its name then),
 `state` (`settled`, or `for_pm` or `closed` once the agent declined), `reason`
 (`declined` then, else null) and `detail` (the agent's message when it declined).
 `based_on` is a list of what the decision rests on, with the words as they were then:
-`kind` (`standing`, a standing answer, or `said`, a record of the user's words),
-`number`, `given_at`, `text` and `question` (what the words answered; null for a standing
-answer). It is empty when the judge named no number: `decision` then says what it
+`kind` (`standing`, a standing answer, `said`, a record of the user's words, or `look_up`,
+something the judge looked up),
+`number` (a look-up's is its place in its case), `given_at` (for a look-up, when the case
+was settled), `text` (for a look-up, what was asked and, in words of Amoeba's own, what it
+showed) and `question` (what the user's words answered; null for the others). It is empty when the judge named no number: `decision` then says what it
 follows. A case is shown and never precedent: no answering run is given one.
 
 `prior_answer_seq` is the newest earlier answer to the same question (a PM answer after
@@ -1968,9 +1970,9 @@ check is made on every call, before anything local is read or written.
 | `amoeba adopt` | Rejected as `already_joined` (below) |
 
 A hub serves, and a client speaks, one **door version**, raised when the call format
-or a time changes, or a result gains a key; it is 11 since slice 320, which
-added the steps `case_open`, `case_settle` and `case_decline`, and cases to `decisions`,
-`mark_read` and `activity`.
+or a time changes, or a result gains a key; it is 12 since slice 322, which
+added what the judge looked up to `case_settle` and `activity`, and to `case_open` what
+the judge needs for it.
 Neither accepts a call or a reply of another version, so a hub and its machines are
 upgraded together.
 

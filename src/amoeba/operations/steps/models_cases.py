@@ -1,4 +1,5 @@
-"""The models of ``case_open``, ``case_settle`` and ``case_decline`` (320, D2, D3, D10).
+"""The models of ``case_open``, ``case_settle`` and ``case_decline`` (320, D2, D3, D10;
+322, D8).
 
 No request holds a time or a machine: the hub stamps a case with its own clock and
 takes the machine from the caller. A refused document's error quotes no input, since
@@ -21,6 +22,8 @@ from pydantic import (
     model_validator,
 )
 
+from amoeba.config.setting_types import JudgeRuntime
+from amoeba.look_ups.models import LOOK_UPS_MAX, LookUp
 from amoeba.operations.here_document import HereCaller, HereNotAProject
 from amoeba.operations.said_models import (
     SAID_TEXT_MAX_CHARS,
@@ -127,16 +130,33 @@ class ReachingStanding(StepModel):
     text: str
 
 
+class CaseRepo(StepModel):
+    """A repo the judge may look at (322 D3)."""
+
+    #: The member's name.
+    member: str
+    #: Context Forge's id and the path of its first checkout on the calling machine;
+    #: both null when it has none there.
+    project_id: str | None
+    path: str | None
+
+
 class CaseTerms(StepModel):
     """Everything the hub holds that the judge needs."""
 
+    #: What runs the judge.
+    runtime: JudgeRuntime
     model: str
+    #: The most the judgement may cost at API prices.
+    max_cost_usd: float
     #: The longest the model may take.
     seconds: int
     #: In the order they were given.
     standing: tuple[ReachingStanding, ...]
     #: The session's newest records, newest first.
     said: tuple[SaidRecordView, ...]
+    #: The asking member's first, then the others of its programs; empty for none.
+    repos: tuple[CaseRepo, ...]
 
 
 class CaseOpenReply(StepModel):
@@ -165,6 +185,17 @@ class CaseSettleRequest(_CaseRequest):
     said: Number | None
     cost_usd: Measured | None
     seconds: Measured | None
+    #: What the judge looked up, in the order it asked; kept with every verdict.
+    look_ups: tuple[LookUp, ...] = Field(max_length=LOOK_UPS_MAX)
+    #: The numbers of those the verdict rests on. One that names none adds nothing.
+    rests_on: tuple[StrictInt, ...] = Field(max_length=LOOK_UPS_MAX)
+
+    @model_validator(mode="after")
+    def _each_look_up_has_a_number_of_its_own(self) -> Self:
+        numbers = [look_up.number for look_up in self.look_ups]
+        if numbers != sorted(set(numbers)):
+            raise ValueError("the numbers of look_ups are not different and rising")
+        return self
 
 
 class CaseSettleOutcome(StrEnum):

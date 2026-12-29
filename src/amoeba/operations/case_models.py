@@ -32,7 +32,7 @@ class BasisView(_Model):
     """One thing a decision rests on, with its words as they were then."""
 
     kind: BasisKind
-    #: The standing answer's or the record's number.
+    #: The standing answer's or the record's number, or the look-up's in its case.
     number: int
     given_at: datetime
     text: str

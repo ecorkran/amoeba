@@ -165,6 +165,8 @@ def case_body(
                     "said": None,
                     "cost_usd": 0.02,
                     "seconds": 7.5,
+                    "look_ups": [],
+                    "rests_on": [],
                 },
             )
             assert settled["outcome"] == "settled", settled

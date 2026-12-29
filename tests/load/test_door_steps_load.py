@@ -388,6 +388,8 @@ def _step_documents() -> list[tuple[str, object]]:
                 "said": None,
                 "cost_usd": 0.01,
                 "seconds": 5.0,
+                "look_ups": [],
+                "rests_on": [],
             },
         ),
         (

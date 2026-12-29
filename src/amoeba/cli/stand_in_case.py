@@ -21,6 +21,7 @@ from typing import Any, Final
 from pydantic import ValidationError
 
 from amoeba.config.home import state_layout
+from amoeba.look_ups.models import LookUp
 from amoeba.operations.errors import stderr_text
 from amoeba.operations.here_document import HereCaller, HereNotAProject
 from amoeba.operations.pm_requests import PmMessage, fresh_user_entries
@@ -158,8 +159,11 @@ def settle_case(  # noqa: PLR0913 - the step's fields
     said: int | None = None,
     cost_usd: float | None = None,
     seconds: float | None = None,
+    look_ups: Sequence[LookUp] = (),
+    rests_on: Sequence[int] = (),
 ) -> CaseSettleOutcome:
-    """Record what came back from the model. ``text`` is cut to the case's bound.
+    """Record what came back from the model. ``text`` is cut to the case's bound, and
+    of the numbers in ``rests_on`` only those among ``look_ups`` are sent.
 
     Raises:
         NothingDecidedError: It was not recorded, or its reply was lost.
@@ -173,6 +177,10 @@ def settle_case(  # noqa: PLR0913 - the step's fields
         "said": said,
         "cost_usd": cost_usd,
         "seconds": seconds,
+        "look_ups": tuple(look_ups),
+        "rests_on": tuple(
+            look_up.number for look_up in look_ups if look_up.number in rests_on
+        ),
     }
     return _run(CASE_SETTLE, document).outcome
 

@@ -44,6 +44,7 @@ NOT_JUDGED: Final = "not judged"
 _BASIS_WORDS: Final = {
     BasisKind.STANDING: "standing answer",
     BasisKind.SAID: "your words in said",
+    BasisKind.LOOK_UP: "look-up",
 }
 _GAP: Final = "   "
 _DATE_FORMAT: Final = "%Y-%m-%d"

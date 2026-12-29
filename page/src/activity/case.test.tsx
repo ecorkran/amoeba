@@ -77,13 +77,16 @@ test("a decided case is shown whole, with what it rests on by number and the mes
   expect(fact("Took")).toBe("8.4 s");
   expect(text("Asked")).toHaveTextContent("(agent)Want me to run the review?");
   expect(text("Decided")).toHaveTextContent("(Amoeba)Yes. Run the review");
-  const [standing, said] = within(screen.getByRole("list", { name: "What it rests on" })).getAllByRole("listitem");
-  if (standing === undefined || said === undefined) throw new Error("it rests on two things");
+  const [standing, said, lookUp] = within(screen.getByRole("list", { name: "What it rests on" })).getAllByRole("listitem");
+  if (standing === undefined || said === undefined || lookUp === undefined) throw new Error("it rests on three things");
   expect(within(standing).getByRole("link", { name: "standing answer 8" })).toHaveAttribute("href", hrefTo("standing:8"));
   expect(standing).toHaveTextContent("(PM)Prefer the smaller change");
   expect(within(said).getByRole("link", { name: "the PM's words number 391" })).toHaveAttribute("href", hrefTo("said:391"));
   expect(said).toHaveTextContent("(agent)The slice is done. Shall I commit it?");
   expect(said).toHaveTextContent("(PM)always review before you commit, <b>as text</b>");
+  expect(lookUp).toHaveTextContent("Rests onlook-up 1");
+  expect(lookUp).toHaveTextContent("(Amoeba)read_file project-documents/user/reviews/<b>384-review.md</b>: no such file");
+  expect(within(lookUp).queryByRole("link")).toBeNull();
   expect(document.querySelector("b")).toBeNull();
   const message = screen.getByText("The agent's message", { selector: "summary" }).closest("details");
   expect(message).not.toHaveAttribute("open");

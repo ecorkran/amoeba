@@ -77,3 +77,5 @@ class BasisKind(StrEnum):
     STANDING = "standing"
     #: A record of the user's words.
     SAID = "said"
+    #: Something the judge looked up (slice 322).
+    LOOK_UP = "look_up"
