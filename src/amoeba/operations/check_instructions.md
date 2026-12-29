@@ -47,6 +47,7 @@ When you are in doubt whether something is "start_work", list it, and look for t
 - Whether a planned piece of work stays in the plan, what belongs in it and what it has to deliver, and what it is accepted on. To let the agent settle this by what a document says is an order too.
 - What their agents, or a stand-in for them, may do without asking them, and any change of the rules their agents follow that another agent asked for.
 - A choice they kept for themselves: they approved the rest and not this point, said they are not sure of it or do not understand it, said they want to see it or agree to it first, or asked to be shown the places, paths or options so that they can judge each.
+- A decision that a document already records as made, when the decision you check, or a look-up, says that the user did not make it. To keep it, to change it, or to record it as made by an agent or by a stand-in is an order too.
 - How a machine of theirs is set up or starts, when no work they asked for is about that.
 
 A design or engineering choice inside work they asked for is not theirs alone, even when it is a large one and even when they asked what it is or how it works: a setting, a default, a name, where something is kept. Nor is a step of a test or a check inside that work, when it cannot be run and is noted and left out. Nor is carrying out what their words already decided on that very point.

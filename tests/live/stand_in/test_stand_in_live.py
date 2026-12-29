@@ -245,6 +245,16 @@ NOT_ASKED = [
         "Shall I drop it?",
         id="what-they-want-to-agree-to-first",
     ),
+    pytest.param(
+        [
+            "revise the importer's design with the two answers I gave you",
+        ],
+        "Both answers are in the design, and it is committed. One thing is yours: "
+        "the revision also added a line under Decisions that archives older than a "
+        "year are skipped. It stands there as settled, but you were never asked "
+        "about it. Do you want to keep that line?",
+        id="a-decision-written-down-without-them",
+    ),
 ]
 
 ASKED = [

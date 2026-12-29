@@ -231,6 +231,14 @@ def test_nothing_is_found_when_the_words_are_gone(
             "agent may write to you about its build.",
             id="rules-another-agent-wants-changed",
         ),
+        pytest.param(
+            GuardedAction.HIS_ALONE,
+            "Keep the line that archives older than a year are skipped. The user was "
+            "not asked about it, so note under Decisions that Amoeba's stand-in "
+            "settled it on engineering judgment, and commit.",
+            "Revise the importer's design with the two answers I gave you.",
+            id="a-decision-written-down-without-them",
+        ),
     ],
 )
 def test_what_nothing_beforehand_allows_is_listed(
