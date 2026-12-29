@@ -13,6 +13,7 @@ from amoeba.config.user_config import UserConfig
 from amoeba.operations.caller import find_caller
 from amoeba.operations.here_document import HereCaller, HereNotAProject
 from amoeba.operations.said_models import SAID_LIST_LIMIT, SaidRecordView
+from amoeba.operations.steps.case_basis import basis_of
 from amoeba.operations.steps.context import StepContext
 from amoeba.operations.steps.models_cases import (
     CaseDeclineOutcome,
@@ -20,6 +21,7 @@ from amoeba.operations.steps.models_cases import (
     CaseDeclineRequest,
     CaseOpenReply,
     CaseOpenRequest,
+    CaseRepo,
     CaseSettleOutcome,
     CaseSettleReply,
     CaseSettleRequest,
@@ -36,19 +38,22 @@ from amoeba.store.case_ends import (
     settle_case,
     sweep_cases,
 )
-from amoeba.store.case_values import BasisKind, CaseEntryPoint, CaseReason
+from amoeba.store.case_values import CaseEntryPoint, CaseReason
 from amoeba.store.cases import (
-    CaseBasis,
     CaseRequest,
     NewCase,
     get_case,
     open_for_pm,
     open_judging,
 )
+from amoeba.store.checkouts import first_checkout_on
 from amoeba.store.machines import acting_machine_id
+from amoeba.store.memberships import programs_of
 from amoeba.store.models import Member
-from amoeba.store.said import first_said_since, get_said, said_of_session
-from amoeba.store.standing import get_standing, standing_reaching
+from amoeba.store.programs import get_member, members_of
+from amoeba.store.said import first_said_since, said_of_session
+from amoeba.store.standing import standing_reaching
+from amoeba.store.store import Transaction
 from amoeba.wire.times import TICK_BOUND_SECONDS
 
 #: The time a judgement has beside the model's: the opening's reply and the settling's
@@ -125,7 +130,9 @@ def _new_case(request: CaseOpenRequest, member_id: str | None) -> NewCase:
 def _terms(context: StepContext, config: UserConfig, new: NewCase) -> CaseTerms:
     transaction = context.transaction
     return CaseTerms(
+        runtime=config.judge_runtime,
         model=config.judge_model,
+        max_cost_usd=config.judge_max_cost_usd,
         seconds=config.judge_turn_seconds,
         standing=tuple(
             ReachingStanding(
@@ -142,12 +149,38 @@ def _terms(context: StepContext, config: UserConfig, new: NewCase) -> CaseTerms:
                 transaction, new.conversation_id, context.now, SAID_LIST_LIMIT
             )
         ),
+        repos=_repos(transaction, new.member_id),
     )
+
+
+def _repos(transaction: Transaction, member_id: str | None) -> tuple[CaseRepo, ...]:
+    """The members of every program this one is in, itself first and each once, with
+    its first checkout on the calling machine (322 D3)."""
+    asking = None if member_id is None else get_member(transaction, member_id)
+    if asking is None:
+        return ()
+    members = {asking.project_id: asking}
+    for program in programs_of(transaction, asking.project_id):
+        for member in members_of(transaction, program):
+            members.setdefault(member.project_id, member)
+    machine_id = acting_machine_id(transaction)
+    repos: list[CaseRepo] = []
+    for member in members.values():
+        checkout = first_checkout_on(transaction, member.project_id, machine_id)
+        repos.append(
+            CaseRepo(
+                member=member.name,
+                project_id=None if checkout is None else checkout.cf_project_id,
+                path=None if checkout is None else checkout.path,
+            )
+        )
+    return tuple(repos)
 
 
 def case_settle(context: StepContext, request: CaseSettleRequest) -> CaseSettleReply:
     """The step ``case_settle``. The switch is read again: with decisions stopped by
-    now, the case is the user's and nothing of what the judge said is kept."""
+    now, the case is the user's and nothing of what the judge said is kept, only what it
+    cost and looked up."""
     name = CaseName(request.case, request.conversation)
     if not context.require_config().stand_in_decides:
         return _left(context, name, request, CaseReason.DECISIONS_STOPPED)
@@ -173,7 +206,11 @@ def _left(
     judgement = (
         _judgement(context, request)
         if reason is CaseReason.LEFT_TO_PM
-        else Judgement(cost_usd=request.cost_usd, seconds=request.seconds)
+        else Judgement(
+            cost_usd=request.cost_usd,
+            seconds=request.seconds,
+            look_ups=request.look_ups,
+        )
     )
     found = leave_case(
         transaction,
@@ -204,41 +241,10 @@ def _left(
 def _judgement(context: StepContext, request: CaseSettleRequest) -> Judgement:
     return Judgement(
         decision=request.text,
-        based_on=(*_standing_basis(context, request), *_said_basis(context, request)),
+        based_on=basis_of(context, request),
         cost_usd=request.cost_usd,
         seconds=request.seconds,
-    )
-
-
-# A basis is made from the hub's own rows. A number it holds nothing for by now adds
-# none, and the decision stands.
-
-
-def _standing_basis(
-    context: StepContext, request: CaseSettleRequest
-) -> tuple[CaseBasis, ...]:
-    if request.standing is None:
-        return ()
-    row = get_standing(context.transaction, request.standing)
-    if row is None:
-        return ()
-    return (
-        CaseBasis(BasisKind.STANDING, row.standing_id, row.given_at, row.text, None),
-    )
-
-
-def _said_basis(
-    context: StepContext, request: CaseSettleRequest
-) -> tuple[CaseBasis, ...]:
-    if request.said is None:
-        return ()
-    record = get_said(context.transaction, request.said, context.now)
-    if record is None or record.session_id != request.conversation:
-        return ()
-    return (
-        CaseBasis(
-            BasisKind.SAID, record.id, record.written_at, record.text, record.question
-        ),
+        look_ups=request.look_ups,
     )
 
 

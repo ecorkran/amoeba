@@ -13,12 +13,14 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from amoeba.store import sql_cases
+from amoeba.store.case_look_ups import encode_look_ups
 from amoeba.store.case_values import CaseReason
 from amoeba.store.cases import CaseBasis, encode_basis
 from amoeba.store.machines import acting_machine_name
 from amoeba.store.row_values import encode_timestamp, integer
 
 if TYPE_CHECKING:
+    from amoeba.look_ups.models import LookUp
     from amoeba.store.said import SaidRecord
     from amoeba.store.store import Transaction
 
@@ -40,6 +42,8 @@ class Judgement:
     based_on: tuple[CaseBasis, ...] = ()
     cost_usd: float | None = None
     seconds: float | None = None
+    #: What it looked up, in the order it asked.
+    look_ups: tuple[LookUp, ...] = ()
 
 
 def settle_case(
@@ -55,6 +59,7 @@ def settle_case(
             stamp,
             judgement.decision,
             encode_basis(judgement.based_on),
+            encode_look_ups(judgement.look_ups),
             judgement.cost_usd,
             judgement.seconds,
             *_this_case(transaction, name),
@@ -87,6 +92,7 @@ def leave_case(  # noqa: PLR0913 - the case, the judgement, and why it is the us
             judgement.decision,
             detail,
             encode_basis(judgement.based_on),
+            encode_look_ups(judgement.look_ups),
             judgement.cost_usd,
             judgement.seconds,
             *_this_case(transaction, name),

@@ -7,6 +7,7 @@ warning), so the real subprocess path runs.
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -23,6 +24,7 @@ from amoeba.upstream.squadron.run_list import (
     ListedRun,
     RunListProblem,
     list_runs,
+    parse_listing,
 )
 from amoeba.upstream.squadron.run_outcome import RunCheckpoint
 
@@ -128,6 +130,7 @@ def test_extra_checkpoint_fields_are_ignored(
         "paused_at",
         "question",
         "reason",
+        "step",
     }
 
 
@@ -268,3 +271,30 @@ def test_a_missing_sq_is_a_problem(
 
     assert isinstance(result, RunListProblem)
     assert "not found on PATH" in result.reason
+
+
+def test_a_run_has_its_step_and_its_start_and_a_pause_its_step() -> None:
+    printed = (RUNS_LIST_FIXTURES / "list_steps.json").read_text(encoding="utf-8")
+
+    listed = parse_listing(printed)
+
+    assert isinstance(listed, list)
+    running, completed, failed, paused = listed
+    assert running.active_step == "implement-8"
+    assert running.started_at == datetime(2026, 12, 28, 22, 49, 32, 522100, UTC)
+    assert [run.active_step for run in (completed, failed, paused)] == [None] * 3
+    assert paused.checkpoint is not None
+    assert paused.checkpoint.step == "loop-1"
+
+
+def test_a_listing_from_before_the_steps_has_none() -> None:
+    old = {"run_id": "r", "pipeline": "p", "status": "paused",
+           "working_directory": None, "checkpoint": {"kind": "other"}}  # fmt: skip
+
+    listed = parse_listing(json.dumps([old]))
+
+    assert isinstance(listed, list)
+    (run,) = listed
+    assert (run.active_step, run.started_at) == (None, None)
+    assert run.checkpoint is not None
+    assert run.checkpoint.step is None

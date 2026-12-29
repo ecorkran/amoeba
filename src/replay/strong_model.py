@@ -44,7 +44,7 @@ def ask_strong_model[M: BaseModel](
             cwd=cwd,
             tools=tools,
             max_cost_usd=max_cost_usd,
-            isolated=True,
+            look_ups=None,
         )
     except StandInError as error:
         raise CallFailed(str(error), error.cost_usd) from error

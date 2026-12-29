@@ -29,7 +29,7 @@ from pydantic import (
     model_validator,
 )
 
-from amoeba.config.setting_types import ModelAlias, RulesPath
+from amoeba.config.setting_types import JudgeRuntime, ModelAlias, RulesPath
 from amoeba.store.vocabulary import ConsumedMode
 
 #: How the user config is named in a missing-file message, and the default ``kind``.
@@ -155,8 +155,14 @@ class UserConfig(BaseModel):
     max_wakes_per_day: Annotated[StrictInt, Field(ge=1)]
     #: The model that judges what an agent hands to the user at the end of its turn, as
     #: Claude Code's ``--model`` takes it: no Squadron alias (slice 320, D8). Read on
-    #: the hub for a joined machine, as the four below are.
+    #: the hub for a joined machine, as the six below are.
     judge_model: NonBlank
+    #: What runs the judge (slice 322, D6).
+    judge_runtime: JudgeRuntime
+    #: The most one judgement may cost, in US dollars at API prices.
+    judge_max_cost_usd: Annotated[
+        StrictInt | StrictFloat, Field(gt=0, allow_inf_nan=False)
+    ]
     #: Longest a judgement holds a turn open, in seconds.
     judge_turn_seconds: Annotated[
         StrictInt, Field(ge=MIN_JUDGE_TURN_SECONDS, le=MAX_JUDGE_TURN_SECONDS)

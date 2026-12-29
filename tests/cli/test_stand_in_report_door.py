@@ -85,9 +85,7 @@ def test_a_prompt_sent_while_the_model_is_asked_stays_working(
     with joined_hub(tmp_path) as hub:
         list_session(hub)
 
-        def prompted_meanwhile(
-            _prompt_text: str, _model: str, _seconds: float
-        ) -> ModelReply:
+        def prompted_meanwhile(*_asked: object, **_limits: object) -> ModelReply:
             _send(monkeypatch, _prompt(monkeypatch, tmp_path, "UserPromptSubmit"))
             return ModelReply(Judgement(Verdict.FOR_PM, "His."), None, None)
 

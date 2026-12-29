@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 from datetime import datetime
 from functools import partial
@@ -18,14 +19,21 @@ from amoeba.upstream.git_read import (
     GIT_SUBCOMMANDS,
     GitReadFailure,
     GitReadResult,
+    changed_files_args,
     git_read,
+    history_args,
     last_change_args,
+    list_files_args,
     ls_tree_args,
     parse_tree_directories,
     parse_tree_listing,
+    refs_args,
     remote_origin_args,
+    remote_refs_args,
     resolve_commit_args,
+    search_args,
     show_object_args,
+    status_args,
 )
 
 TIMEOUT = 8.0
@@ -113,11 +121,140 @@ def test_the_problem_of_a_failed_show_holds_none_of_the_file(tmp_path: Path) -> 
     assert FILE_TEXT.strip() not in problem.detail
 
 
-# Slice 143, D2: show and log read objects at a pinned commit.
+# Slice 143, D2: the sources of an answer are read from objects at a pinned commit, by
+# the first four. Slice 322, D3: the judge's look-ups also read the working tree and the
+# refs, and ask the remote.
 
 
-def test_the_allowlist_holds_the_four_read_commands() -> None:
-    assert GIT_SUBCOMMANDS == {"show", "log", "ls-tree", "remote"}
+def test_the_allowlist_holds_only_commands_that_read() -> None:
+    assert GIT_SUBCOMMANDS == {
+        "show",
+        "log",
+        "ls-tree",
+        "remote",
+        "ls-files",
+        "grep",
+        "for-each-ref",
+        "status",
+        "ls-remote",
+    }
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ("ls-remote",),
+        ("ls-remote", "origin"),
+        ("ls-remote", "--heads", "--tags", "https://example.com/x"),
+        ("ls-remote", "--heads", "--tags", "origin", "a-word-of-the-judge"),
+        ("ls-remote", "--upload-pack=touch x", "--heads", "--tags", "origin"),
+        ("--no-pager", "ls-remote", "--heads", "--tags", "origin"),
+    ],
+)
+def test_ls_remote_is_refused_in_any_other_form(
+    args: tuple[str, ...], tmp_path: Path
+) -> None:
+    def run(argv: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[str]:
+        raise AssertionError("git was started")
+
+    with pytest.raises(ValueError, match="ls-remote"):
+        git_read(args, tmp_path, run, TIMEOUT)
+
+
+def test_ls_remote_asks_origin_for_its_branches_and_tags(tmp_path: Path) -> None:
+    remote = make_repo(tmp_path / "remote")
+    git(remote, "tag", "v1")
+    repo = make_repo(tmp_path / "repo")
+    git(repo, "remote", "add", "origin", str(remote))
+
+    listed = _read(repo, remote_refs_args()).stdout
+
+    assert {line.split("\t")[1] for line in listed.splitlines()} == {
+        "refs/heads/main",
+        "refs/tags/v1",
+    }
+
+
+def _environment_of(tmp_path: Path, given: dict[str, str] | None) -> dict[str, str]:
+    seen: dict[str, Any] = {}
+
+    def run(argv: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        seen.update(kwargs)
+        return subprocess.CompletedProcess(argv, 0, "", "")
+
+    git_read(status_args(), tmp_path, run, TIMEOUT, given)
+    return cast("dict[str, str]", seen["env"])
+
+
+def test_a_callers_environment_is_added_and_cannot_turn_prompts_on(
+    tmp_path: Path,
+) -> None:
+    env = _environment_of(
+        tmp_path, {"GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "1"}
+    )
+
+    own = dict(os.environ)
+    assert env == own | {"GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0"}
+
+
+def test_without_one_the_environment_is_what_it_was(tmp_path: Path) -> None:
+    own = dict(os.environ)
+    assert _environment_of(tmp_path, None) == own | {"GIT_TERMINAL_PROMPT": "0"}
+
+
+def test_the_builders_of_the_look_ups_refuse_a_name_that_reads_as_an_option() -> None:
+    option = "--output=x"
+    with pytest.raises(ValueError, match="--output"):
+        history_args("%H", option, 1, text=None, path=None)
+    with pytest.raises(ValueError, match="--output"):
+        refs_args("%(refname)", option)
+    with pytest.raises(ValueError, match="--output"):
+        refs_args("%(refname)", "refs/heads", holding=option)
+    with pytest.raises(ValueError, match="--output"):
+        refs_args("%(refname)", "refs/heads", held_by=option)
+    with pytest.raises(ValueError, match="--output"):
+        changed_files_args(option)
+
+
+def test_text_and_paths_of_the_look_ups_are_never_options_or_patterns() -> None:
+    assert search_args("-x.*", "-d*")[-4:] == ("-e", "-x.*", "--", ":(top,literal)-d*")
+    assert search_args("a", "")[-1] == "--"
+    history = history_args("%H", "main", 20, text="--all", path="-p")
+    assert history[-5:] == ("-F", "--grep=--all", "main", "--", ":(top,literal)-p")
+
+
+def test_no_program_of_the_repos_configuration_runs(tmp_path: Path) -> None:
+    repo = make_repo(tmp_path / "repo")
+    mark = tmp_path / "mark"
+    program = tmp_path / "program.sh"
+    program.write_text(f"#!/bin/sh\ntouch '{mark}'\n")
+    program.chmod(0o755)
+    commit_file(repo, ".gitattributes", "*.md diff=own\n", "attributes")
+    commit_file(repo, "a.md", "one\n", "a file")
+    for key in (
+        "diff.external",
+        "diff.own.command",
+        "diff.own.textconv",
+        "gpg.program",
+        "core.pager",
+        "pager.log",
+    ):
+        git(repo, "config", key, str(program))
+    git(repo, "config", "log.showSignature", "true")
+    git(repo, "config", "grep.fullName", "false")
+    head = head_of(repo)
+
+    for args in (
+        list_files_args(),
+        search_args("one", ""),
+        refs_args("%(refname)", "refs/heads"),
+        status_args(),
+        history_args("%H", head, 5, text="file", path="a.md"),
+        changed_files_args(head),
+    ):
+        assert _read(repo, args).exit_code == 0
+
+    assert not mark.exists()
 
 
 @pytest.mark.parametrize(

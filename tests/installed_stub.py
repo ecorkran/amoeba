@@ -214,6 +214,7 @@ def case_view(number: int, **changed: Any) -> CaseView:
         "decision_no": 1,
         "decided_at": _WHEN,
         "based_on": (),
+        "look_ups": (),
         "model": "sonnet",
         "cost_usd": 0.03,
         "seconds": 9.5,

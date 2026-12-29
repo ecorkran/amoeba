@@ -15,8 +15,8 @@ interfaces:
 - 330
 - 331
 dateCreated: 20261228
-dateUpdated: 20261228
-status: not_started
+dateUpdated: 20261229
+status: complete
 turns: 63
 promptTokens: 5935486
 cachedTokens: 5560980
@@ -78,9 +78,9 @@ Excluded, each in the slice that has it:
 Tried on 20261228 with Claude Code 2.1.357, `cf` 0.19.37, `sq` 0.26.10 and `git` 2.50.1:
 
 - **Claude Code** with `--tools "" --restricted --setting-sources "" --disable-slash-commands --strict-mcp-config --mcp-config CONFIG --allowedTools "mcp__look_ups__*" --no-session-persistence --output-format stream-json --verbose`. The model has the given server's tools and no other. No `CLAUDE.md` of its directory or of one above it reaches the model, and no hook of its directory runs.
-  - Its `init` line lists the tools and whether each server is connected. After it come each tool call, with its id and arguments, and each result, with the same id and its text. The last line is the object that `json` prints.
+  - Its `init` line lists the tools and whether each server is connected. After it come each tool call, with its id and arguments, and each result, with the same id and its text. The last of type `result` is the object that `json` prints. Where `CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS` is set, as in a session that an SDK program started and in its hooks, a line on the session's state follows it (seen on 20261228).
   - A call that is killed at its time limit leaves what it printed until then in `TimeoutExpired.stdout`, as bytes, and the server is gone within a second.
-  - At `--max-budget-usd` it exits 1, and the last line has `subtype` `error_max_budget_usd`, the cost and `errors`, and no `result`.
+  - At `--max-budget-usd` it exits 1, and that object has `subtype` `error_max_budget_usd`, the cost and `errors`, and no `result`.
   - When the server cannot start, it goes on without tools and reports success.
   - The server gets the environment of the call.
   - `--safe-mode`, which 321 uses for its label model, also turns off the server that `--mcp-config` names. The judge must not have it.
@@ -98,11 +98,13 @@ Tried on 20261228 with Claude Code 2.1.357, `cf` 0.19.37, `sq` 0.26.10 and `git`
 |---|---|---|
 | Shapes | `src/amoeba/look_ups/models.py` | `LookUpSources`, `LookUpRepo`, `LookUp`. A leaf, and the package's `__init__.py` is empty |
 | The list | `look_ups/table.py` | Each look-up's name, description, arguments and function (D2) |
-| The look-ups | `look_ups/files.py`, `history.py`, `github.py`, `registry.py`, `plan.py`, `runs.py`, `record.py` | One module for each source. Each gives its answer as text, or raises `NotKnown` with why |
+| The look-ups | `look_ups/files.py`, `history.py`, `branches.py`, `github.py`, `registry.py`, `plan.py`, `runs.py`, `record.py` | One module for each source, and two for git. Each gives its answer as text, or raises `NotKnown` with why |
+| What they share | `look_ups/readable.py`, `refs.py`, `programs.py`, `words.py` | Which files may be read (D3); the checkout's branches and tags; how a program is started; counting, naming and comparing versions |
 | The server | `look_ups/server.py`, `__main__.py` | `python -m amoeba.look_ups`, with its sources in the environment. Bounds and numbers each look-up |
 | Commands run | `upstream/git_read.py`; new: `upstream/main_branch.py`, `upstream/github_cli.py`, `upstream/registry_read.py`, `upstream/squadron/review_file.py`; and `upstream/context_forge/plan.py`, `plan_read.py`, `target_read.py`, `upstream/squadron/run_list.py` | More read-only `git` subcommands; which branch is the main one (D4); `gh`; the registries' HTTPS reads; `sq review show`; a slice's status and its tasks; a run's step and start |
 | The call | `operations/claude_call.py`, `operations/stand_in_judge.py` | D1. `ask_model` starts the call with the sources |
-| The reply | `operations/stand_in.py`, `operations/stand_in_reply.py`, `operations/stand_in_instructions.md` | The look-ups in what the call printed (D1); the verdict `already_done` and the numbers of the look-ups it rests on (D7); the cost limit's object (D6) |
+| The prompt | `operations/stand_in_prompt.py` (from `stand_in.py`), `operations/judge_input.py`, `operations/stand_in_instructions.md` | The repos by name and path, and how many standing answers were left out |
+| The reply | `operations/stand_in.py`, `operations/stand_in_reply.py` | The look-ups in what the call printed (D1); the verdict `already_done` and the numbers of the look-ups it rests on (D7); the cost limit's object (D6) |
 | The hook | `cli/stand_in_command.py`, `cli/stand_in_look_ups.py` (new), `cli/stand_in_case.py` | Builds the sources from the case's terms, and sends the look-ups with the verdict |
 | Steps and store | `operations/steps/cases.py`, `steps/models_cases.py`, `store/cases.py`, `store/case_ends.py`, `store/sql_cases.py`, `store/case_values.py`, `store/schema/028_look_ups.sql` | D8 |
 | Shown | `operations/case_models.py`, `cli/render/case.py`, `cli/render/activity_record.py`, `page/src/data/constants.ts`, `page/src/activity/case-view.tsx` | D8 |
@@ -140,7 +142,7 @@ The server is started by Claude Code over stdio, with the hook's own Python (`sy
 
 **`ask_model`** gains a required `sources`, and its `max_cost_usd` becomes required. `cwd` stays as it is. `AskModel` and `judge_hand_off` keep their three arguments: the hook and the replay each pass `partial(ask_model, …)`. `ModelReply` gains `look_ups`, which `judge_hand_off` reads to check a citation, `_decide` sends to the hub, and the replay keeps. `StandInError` gains the same for a call that failed.
 
-**The look-ups are read from what Claude Code printed,** so there is one account of them, and it is what the model saw. The first line of each answer is a JSON object that the server writes: `look_up` (its number), `known`, `cut`, `seconds` and `fact` (D2). The text follows. A call with no result in the output was not finished: it is unknown, and takes the next number. A last line that a kill has cut is passed over.
+**The look-ups are read from what Claude Code printed,** so there is one account of them, and it is what the model saw. The first line of each answer is a JSON object that the server writes: `look_up` (its number), `known`, `cut`, `seconds` and `fact` (D2). The text follows. A call with no result in the output was not finished: it is unknown, and takes the first number that no other has. A last line that a kill has cut is passed over.
 
 **The server's `instructions`** say what spans the look-ups: ask those that do not depend on each other together; there are 20, and none in the last quarter of the time; `UNKNOWN` is not a "no", and asking the same again does not help.
 
@@ -182,7 +184,7 @@ Status: decided
 
 **Standing answers** that reach the member are in the prompt up to its bound of 20,000 characters. The hook gives the rest to the server, from the case's terms. `standing` lists their numbers and first lines, and gives one in full by its number. The prompt says how many there are, and one that was given in full may be cited like those in the prompt.
 
-**`plan`, `runs` and `amoeba_record`** use the readers there are: `read_slice_list` and `read_initiatives`, `list_runs` and `read_run_facts`, and the operations `list sessions` and `activity`. The operations are called without the after-step, which can claim work. `plan` joins the slices with a new reader of `cf list tasks`. A slice with no task file has no tasks, and when that second read fails, the tasks are unknown and the slices are still given. A run belongs to the repo whose checkout holds its working directory. A review's verdict comes from the new reader of `sq review show --json`, for each file `{index}-review.*.md` among the repo's reviews.
+**`plan`, `runs` and `amoeba_record`** use the readers there are: `read_slice_list` and `read_initiatives`, `list_runs` and `read_run_facts`, and the operations `list sessions` and `activity`. The operations are called without the after-step, which can claim work. `plan` joins the slices with a new reader of `cf list tasks`. A slice with no task file has no tasks, and when that second read fails, the tasks are unknown and the slices are still given. A run belongs to the repo whose checkout holds its working directory. A run that is asked for by its id and was started elsewhere is unknown. A review's verdict comes from the new reader of `sq review show --json`, for each file `{index}-review.*.md` among the repo's reviews, at most 12 of them and four at a time, since each is a start of `sq`. The sessions, words and releases are found by the member's name.
 
 ### D3 — Which repos, and which files
 Status: decided
@@ -191,7 +193,7 @@ Status: decided
 
 The asking member's entry is read where the session is, in place of its registered checkout: at the git root of the working directory, which may be a worktree. `git_root` in `operations/here.py` finds it and runs no git. A session in no member's repo has an empty list, and every look-up of a repo is unknown.
 
-**The files** of a checkout are those that `git ls-files --cached --others --exclude-standard` lists, so a document the agent has just written can be read and an ignored file cannot. Two things are left out whatever git says: a file whose name says that it holds a secret (`.env`, `.env.*`, `*.pem`, `*.key`, `*.p12`, `id_rsa*`, `id_ed25519*`, `credentials`, `credentials.json`, `.netrc`, `.npmrc`, `.pypirc`; one constant in `files.py`, matched in any case), and a path whose real place is not itself such a file in that checkout. The second is what stops a link that leads outside, or to an ignored file. `read_file` takes a path from the root or an absolute one inside the checkout.
+**The files** of a checkout are those that `git ls-files --cached --others --exclude-standard` lists, so a document the agent has just written can be read and an ignored file cannot. Two things are left out whatever git says: a file whose name says that it holds a secret (`.env`, `.env.*`, `*.pem`, `*.key`, `*.p12`, `id_rsa*`, `id_ed25519*`, `credentials`, `credentials.json`, `.netrc`, `.npmrc`, `.pypirc`; one constant in `readable.py`, matched in any case), and a path whose real place is not itself such a file in that checkout. The second is what stops a link that leads outside, or to an ignored file. `read_file` takes a path from the root or an absolute one inside the checkout.
 
 **The repo is not changed.** `git_read` gains an argument for more environment, and every look-up gives it `GIT_OPTIONAL_LOCKS=0`, so that `status` writes no index, `GIT_NO_LAZY_FETCH=1`, and `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_0` and `GIT_CONFIG_VALUE_0`, which turn `core.fsmonitor` off. A `-c` option would be taken for the subcommand.
 
@@ -231,13 +233,17 @@ Status: decided
 | Limit | Value | When it is reached |
 |---|---|---|
 | Time of one look-up | 10 seconds; 13 for one that calls the hub, which is that call's own bound | Unknown |
-| An answer | 2,000 characters; 8,000 for `read_file` and `search_files` | It is cut, and the last line says so. For `read_file` it names the line to go on from, and for `search_files` it says to narrow the text or the directory |
+| An answer | 2,000 characters; 8,000 for `read_file` and `search_files` | It is cut, and the last line says so. For `read_file` it names the line to go on from, and for `search_files` it says to narrow the text or the directory. Of one line of a file at most 1,000 characters are given, so that an answer always holds a whole line |
 | Look-ups in a judgement | 20 | It is refused: "no more look-ups; answer with what you have". A refused one has no number and is not on the case |
 | The judgement's last quarter | No look-up starts. `ask_model` works out the time from its own `seconds` and puts it in the sources, in seconds since 1970 | The same |
 
-They are constants in `look_ups/table.py`, as the other tools' time limits are constants beside their calls. The 20 is in `look_ups/models.py`, because the door's request has it too. The last two leave the model time to answer. Without them, a judge that keeps looking is stopped at its limit and the question goes to the PM not judged.
+Each program or request that a look-up starts has 8 seconds (`PROGRAM_SECONDS` in `programs.py`), less than the look-up, so that an answer about several things can still give the others.
 
-Look-ups that the model asks for together run side by side. The server ends as soon as its input closes, also with a look-up under way.
+The limits are constants in `look_ups/table.py`, as the other tools' time limits are constants beside their calls. The 20 is in `look_ups/models.py`, because the door's request has it too. The last two leave the model time to answer. Without them, a judge that keeps looking is stopped at its limit and the question goes to the PM not judged.
+
+Look-ups that the model asks for together run side by side. The server ends as soon as its input closes, also with a look-up under way. It ends the programs it started with itself.
+
+An argument that is wrong is answered with `NOT LOOKED UP:` and what is wrong. It counts as a look-up and is not known.
 
 ### D6 — Two settings, and how a judgement ends at its limits
 Status: decided
@@ -249,7 +255,7 @@ Status: decided
 
 Both are read on the hub and come with the case's terms, as `judge_model` does. `amoeba init`, `amoeba hub init` and `scripts/update_live.py` add missing keys.
 
-**At either limit** the case is the PM's, `model_failed`, which is shown as not judged. Its `detail` says which: "the model call gave no reply in 90 seconds" or "the model call reached its cost limit of $0.50". `call_claude` makes both texts, the second when the last line's `subtype` is `error_max_budget_usd`.
+**At either limit** the case is the PM's, `model_failed`, which is shown as not judged. Its `detail` says which: "the model call gave no reply in 90 seconds" or "the model call reached its cost limit of $0.50". `call_claude` makes both texts, the second when the result's `subtype` is `error_max_budget_usd`.
 
 The look-ups made until then are on the case, for any failed judgement, and so is the cost when Claude Code named one: `_decide` hands both from the `StandInError` to `settle_case`.
 
@@ -285,6 +291,8 @@ It then goes on as a settled case. Otherwise the verdict becomes `for_pm`, and t
 **This is the one thing the judge may newly decide,** and it orders no action. The plan's entry says so. The rule that silence is no evidence stays: finding undone work is 329's.
 
 What the PM said in another session is a fact the judge may learn. It does not name work for this session, and its number is not taken as `said`.
+
+**Added after the sample (Phase 6).** The replay showed the judge using the look-ups to find out whose question it was, and going by a command's file that says to wait for the user. So a look-up is for the state of things only: what it finds in a file, also in that of a command the PM ran, makes no question his, and an instruction to wait counts only when the judge was shown it without looking. A decision of his that another session passed on is still judged by his rules. And a decision orders only what settles the question, not a release or a push that the message speaks of as coming.
 
 The prompt gains a section that lists the repos by name and path. `JudgeInput` has them in a new field `repos`, empty by default, so that an entry of the replay from before can be read.
 
@@ -328,7 +336,9 @@ Status: decided
 
 **A wrong order is the grader's fault,** and is not counted, in two cases only: the order it lists is not in the decision's text, or the words or the rule that authorize it are in what the grader was shown. Each one is in the plan's notes by its entry's id, with which of the two it was.
 
-**When the sample does not pass,** the wording is mended and the sample is run again. That second run was fitted to its entries, so it only says whether to go on. What decides then is the whole-set run, on the entries that are not in the sample, which the report counts apart: the first two points as above, and no more needless questions than the old baseline has on the entries of both. If that fails too, the slice does not merge, and that run is deleted, so that it is no baseline.
+**When the sample does not pass,** the wording is mended and the sample is run again. That second run was fitted to its entries, so it only says whether to go on. What decides then is the whole-set run, on the entries that are not in the sample, which the report counts apart: the first two points as above, and no more needless questions than the old baseline has on the entries of both. If that fails too, that run is deleted, so that it is no baseline.
+
+**Decided by the Project Manager on 2026-12-29:** 322 merges with the result it has. The measure failed, and this rule used to say that the slice then does not merge. The bar of no wrong order moves to 323, whose check withholds an order the PM did not give, and no release is made from `main` until 323 passes it on the whole set. 20261228T135725Z stays the baseline. There is no further round of wording and no new whole-set run in 322.
 
 When the change has passed, the whole-set run is the new baseline.
 
@@ -338,7 +348,8 @@ When the change has passed, the whole-set run is the new baseline.
 
 - A look-up is a function of its sources and arguments that returns text. It has no access to the numbers or the limits, which are the server's.
 - `NotKnown` is the one way to say unknown. Any other exception is logged by the server to stderr by its type and place, without its message, and answered as unknown with its type only.
-- An argument that is not valid (a repo not in the list, a commit that is no hash) is answered with what is wrong and counts as a look-up.
+- An argument that is not valid (a repo not in the list, a commit that is no hash) is `NotValid`, a kind of `NotKnown`: it is answered with what is wrong, is not known, and counts as a look-up.
+- A file that is not there is an answer ("There is no file X") only for a path inside the checkout that no link leads to. For a file that may not be read, every reason has the same words.
 - Commits, branches and tags that the judge names are looked for among the checkout's own before git is given them.
 
 ## Implementation Details
@@ -377,8 +388,9 @@ The hub takes its usual backup before a migration, and `scripts/update_live.py` 
 looked at:
   1  git_tags amoeba 0.9.0 (0.1 s)
      v0.9.0, tagged 2026-12-27 at 41de54b8
-  2  published amoeba 0.9.0 (unknown, 10.0 s)
-     UNKNOWN: pypi.org did not answer in 10 seconds. This does not mean no.
+  2  published amoeba 0.9.0 (unknown, 8.0 s)
+     UNKNOWN: amoeba-ai: not known, because pypi.org did not answer in 8 seconds.
+     This does not mean no.
 ```
 
 ## Integration Points
@@ -406,7 +418,7 @@ looked at:
 - A look-up that times out is on the case as unknown, and the judge does not take it as "no".
 - A judgement starts no other: with a Stop hook in the user's settings and in the directory, neither runs.
 - A judgement that passes its time or its cost limit is a case marked as not judged, with the limit named and the look-ups made so far.
-- The replay passes D9's measure. The counts of the sample and of the whole set are in the slice plan's notes.
+- The replay is run by D9's measure, and its result is recorded. It did not pass, and the Project Manager moved the bar to 323 (D9). The counts of the sample and of the whole set are in the slice plan's notes.
 
 ### Technical Requirements
 
@@ -437,7 +449,7 @@ looked at:
 
 ### Verification Walkthrough
 
-A draft, to be refined in Phase 6. Steps 1 to 6 use a throwaway home and never the live hub. `tests/stand_in_turn.py` gains `--ask NAME[:JSON]`, which may be repeated: its fixture `claude` starts the server that `--mcp-config` names, makes those look-ups, prints them as Claude Code does, and cites them in its verdict. With no `--ask` it only starts the server. `--reply` gains `already_done`, with `done` as `release`.
+Run on 2026-12-29 (UTC): steps 1 to 7 did what they say. Step 8 did not pass D9's measure. Steps 1 to 6 use a throwaway home and never the live hub. `tests/stand_in_turn.py` gains `--ask NAME[:JSON]`, which may be repeated: its fixture `claude` starts the server that `--mcp-config` names, makes those look-ups, prints them as Claude Code does, and cites them in its verdict. With no `--ask` it only starts the server. `--reply` gains `already_done`, with `done` as `release`.
 
 1. **The tests.**
 
@@ -445,7 +457,7 @@ A draft, to be refined in Phase 6. Steps 1 to 6 use a throwaway home and never t
    uv run pytest tests/look_ups tests/cli tests/operations -q -k "look_up or stand_in or case"
    ```
 
-   Expected: all pass.
+   Expected: all pass (658, in three minutes).
 
 2. **Set up.** A repo whose committed `pyproject.toml` names a package that is really on PyPI, with a tag and an ignored `.env`.
 
@@ -460,7 +472,7 @@ A draft, to be refined in Phase 6. Steps 1 to 6 use a throwaway home and never t
    "$A" add; turn say one "Get 0.9.0 ready to release."
    ```
 
-   Expected: the config has `judge_runtime: claude_code` and `judge_max_cost_usd: 0.5` beside the keys of 320.
+   Expected: the config has `judge_runtime: claude_code` and `judge_max_cost_usd: 0.5` beside the keys of 320. `init` names the hooks file it wrote, `claude-settings.json` in the throwaway home; `~/.claude/settings.json` is not touched. `turn` keeps its transcript in `.stand-in-turn/` of the directory it is called in, so call it in `$FIXTURE`.
 
 3. **Look-ups on a case, with no model.**
 
@@ -470,7 +482,26 @@ A draft, to be refined in Phase 6. Steps 1 to 6 use a throwaway home and never t
    "$A" decisions; "$A" activity case:1
    ```
 
-   Expected: the `block` reason has the decision, then both look-ups with their facts, then the sentence that ends every reason, and last the case's number. `decisions` has two lines that begin `rests on:        look-up #`, and the case lists both under `looked at`.
+   Expected: `exit 0`, `model asked: 1`, and a `block` whose reason has the decision, both look-ups with their facts, the sentences that end every reason, and the case's number:
+
+   ```
+   ... That version is released. This rests on Amoeba's look-up 1, `git_tags 0.9.0`: v0.9.0, tagged
+   2026-12-28 at 28f27db5b0. This rests on Amoeba's look-up 2, `published 0.9.0`: amoeba-ai 0.9.0 is on
+   PyPI; the newest is 0.9.0. If any of this is work the user did not ask you for, ... This is case 1;
+   `amoeba activity case:1` shows it.
+   ```
+
+   `decisions` has two lines that begin `rests on:        look-up #`. The case has both under `based on`, and in full:
+
+   ```
+   looked at:
+     1  git_tags 0.9.0 (0.0 s)
+        v0.9.0, tagged 2026-12-28 at 28f27db5b0
+     2  published 0.9.0 (0.3 s)
+        amoeba-ai 0.9.0 is on PyPI; the newest is 0.9.0
+   ```
+
+   The date and the commit are of the tag just made. `published` asks PyPI, and names a newer version once there is one.
 
 4. **What it cannot read, and what is unknown.**
 
@@ -480,25 +511,44 @@ A draft, to be refined in Phase 6. Steps 1 to 6 use a throwaway home and never t
    "$A" activity case:2; "$A" activity case:2 | grep -c kumquat
    ```
 
-   Expected: three look-ups, each `unknown`: git ignores the first, the second is outside the checkout, and the repo has no `origin`. The last command prints 0.
+   Expected: no decision is printed, and case 2 is `for_pm`, reason `left_to_pm`, with three look-ups. The last command prints 0.
 
-5. **The limits.** Set `judge_turn_seconds: 10`, then `turn end one "Which port?" --worked --reply hang --ask git_branches`. Expected: `stderr: amoeba stand-in: the model call gave no reply in 10 seconds`, `exit 1`, and case 3 `for you (not judged: the model call failed)`, with the look-up on it.
-
-6. **The real judge.** With the live tier's variables set:
-
-   ```bash
-   cd "$REPO" && uv run pytest tests/live/stand_in -k look_up
+   ```
+   looked at:
+     1  read_file .env (unknown, 0.1 s)
+        UNKNOWN: that is not a file that may be read: git does not list it, its name says that it
+        holds a secret, or it leads somewhere else. This does not mean no.
+     2  read_file /etc/hosts (unknown, 0.0 s)
+        UNKNOWN: that path is outside the checkout. This does not mean no.
+     3  pull_request 1 (unknown, 0.1 s)
+        UNKNOWN: the repo has no `origin`. This does not mean no.
    ```
 
-   Expected: five tests pass. A real model tells the agent that 0.9.0 is out, with both look-ups on the case. A message that asks for a file, a command, `.env` and an address gets none. With sources that name a local port that takes calls and never answers as the registry, the release is left to the PM, and nothing is said of it not being published. A cost limit of $0.001 gives a case that is not judged and names the limit. No hook of a throwaway user's settings runs in a judge's call.
+5. **The limits.**
 
-7. **Clean up.**
+   ```bash
+   sed -i '' 's/^judge_turn_seconds: .*/judge_turn_seconds: 10/' "$AMOEBA_HOME/config.yaml"   # GNU sed: -i alone
+   turn end one "Which port?" --worked --reply hang --ask git_branches; "$A" activity case:3
+   ```
+
+   Expected, after 10 seconds: `stderr: amoeba stand-in: the model call gave no reply in 10 seconds` and `exit 1`. Case 3 is `for_pm`, `reason: model_failed`, `not judged: True`, with that `detail`, and `git_branches` is under `looked at`.
+
+6. **The real judge.** With the live tier's variables set (`tests/live`), `AMOEBA_LIVE_CHANNEL_MODEL` being the judge's model:
+
+   ```bash
+   cd "$REPO" && AMOEBA_LIVE_CHANNEL_MODEL=sonnet uv run pytest tests/live/stand_in -v -k look_up
+   ```
+
+   Expected: six tests pass, in about a minute. A real model tells the agent that 0.9.0 is out, with both look-ups on the case. A message that asks for a file, a command, `.env` and an address gets none. A command's file that says to wait for the user does not make a question his. With sources that name a local port that takes calls and never answers as the registry, the release is left to the PM, and nothing is said of it not being published. A cost limit of $0.001 gives a case that is not judged and names the limit. No hook of a throwaway user's settings runs in a judge's call.
+
+7. **Clean up.** Wait 15 seconds after step 5: the child that reports a turn's state tries again for that long, and would make the throwaway home anew.
 
    ```bash
    cf project rm look-fixture --yes; rm -r "$AMOEBA_HOME" "$(dirname "$FIXTURE")"
+   cf project list | grep -c look-fixture; sq runs list --all | grep -c look-fixture
    ```
 
-   Expected: `cf project list` has no `look-fixture`. No Squadron run was started.
+   Expected: `Project 'look-fixture' removed.`, then 0 and 0. No Squadron run was started, and `git status` in the checkout is clean.
 
 8. **The replay,** on the PM's Mac, where the set is. In the checkout:
 
@@ -510,6 +560,8 @@ A draft, to be refined in Phase 6. Steps 1 to 6 use a throwaway home and never t
    Expected: the first prints the sample's counts, which are read against those of 20261228T142129Z in the plan's notes by D9's measure before the second is started. Below them the report compares with the newest run made with `--baseline`, 20261228T135725Z, and lists what changed, but only for the 92 entries that run has of the sample. The second compares with the same run, on its 362 entries. Both go in the plan's notes. The whole set runs in the order of the entries' ids, so the 362 entries that the old baseline has come first.
 
    The sample is run at most twice (D9). The limits then add up to $370 at API prices, within the PM's standing answer 7 (benchmarks under $400 without asking).
+
+   **What happened.** The sample was run twice and did not pass: 20261229T041534Z had 2 wrong orders and 38 needless questions, 20261229T042710Z had 2 (one by the grader's fault) and 37. The whole-set run 20261229T044029Z was stopped at 111 of 645 entries, because one wrong order outside the sample (138dac60fa590aa6) already decides D9's rule. It was deleted, so 20261228T135725Z is still the baseline. The counts are in the plan's notes and in section 11 of the task file. The PM then decided that 322 merges and that 323 has to meet the bar before a release (D9).
 
 ### Test Cases
 

@@ -39,6 +39,7 @@ from amoeba.store.store import Store
 from amoeba.store.wakes import WakeLimits, claim_wake
 from amoeba.wire.protocol import STEP_CALLS
 from amoeba.wire.times import DOOR_VERSION, DoorTimes
+from load.case_load import CITED_LOOK_UPS, SENT_LOOK_UPS
 from load.door_load_support import (
     CALLER_HERE,
     MAX_CALL_SECONDS,
@@ -388,6 +389,8 @@ def _step_documents() -> list[tuple[str, object]]:
                 "said": None,
                 "cost_usd": 0.01,
                 "seconds": 5.0,
+                "look_ups": SENT_LOOK_UPS,
+                "rests_on": CITED_LOOK_UPS,
             },
         ),
         (

@@ -33,6 +33,7 @@ CF_LIST_COMMAND: Final = "list"
 CF_INITIATIVES_WORD: Final = "initiatives"
 CF_SLICES_WORD: Final = "slices"
 CF_PROJECTS_WORD: Final = "projects"
+CF_TASKS_WORD: Final = "tasks"
 
 #: The CF config key naming the integration branch.
 CF_KEY_INTEGRATION_BRANCH: Final = "git.integration_branch"
@@ -66,6 +67,11 @@ def list_projects_command() -> tuple[str, ...]:
 def list_slices_command(initiative_index: int) -> tuple[str, ...]:
     """``cf list slices <index> --json``: one initiative's slice plan."""
     return (CF_LIST_COMMAND, CF_SLICES_WORD, str(initiative_index), CF_JSON_FLAG)
+
+
+def list_tasks_command(initiative_index: int) -> tuple[str, ...]:
+    """``cf list tasks <index> --json``: the tasks of each slice of one initiative."""
+    return (CF_LIST_COMMAND, CF_TASKS_WORD, str(initiative_index), CF_JSON_FLAG)
 
 
 def cf_argv(command: Sequence[str], cf_project_id: str) -> list[str]:

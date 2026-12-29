@@ -9,7 +9,7 @@ from typing import Final
 
 from amoeba.operations.guarded_actions import DESCRIPTIONS
 from amoeba.operations.said_models import SaidRecordView
-from amoeba.operations.stand_in import standing_lines
+from amoeba.operations.stand_in_prompt import standing_lines
 from replay.records import Entry, RepoThen
 
 _ACTIONS_MARK: Final = "{{ACTIONS}}"

@@ -35,6 +35,8 @@ INSERT INTO cases (
 """
 #: Parameter: number.
 SELECT_CASE: Final = f"SELECT {CASE_COLUMNS} FROM cases WHERE case_id = ?"
+#: Apart from ``CASE_COLUMNS``, so no list reads it. Parameter: number.
+SELECT_LOOK_UPS: Final = "SELECT look_ups FROM cases WHERE case_id = ?"
 
 #: The one case a call may change: its number, conversation and machine all match.
 _THIS_CASE: Final = "case_id = ? AND conversation_id = ? AND machine = ?"
@@ -76,19 +78,19 @@ DECIDED_PROGRAM_CLAUSE: Final = (
 DECIDED_ORDER: Final = " ORDER BY decision_no"
 
 #: The number is one no decision had and none the user has read. Parameters: time,
-#: time, decision, basis, cost, seconds; case, conversation, machine, time.
+#: time, decision, basis, look-ups, cost, seconds; case, conversation, machine, time.
 SETTLE_CASE: Final = f"""
 UPDATE cases SET state = '{CaseState.SETTLED.value}', state_changed_at = ?,
-    judged_at = ?, decision = ?, based_on = ?, cost_usd = ?, seconds = ?,
-    decision_no = 1 + {_HIGHEST_DECISION_NO}
+    judged_at = ?, decision = ?, based_on = ?, look_ups = ?, cost_usd = ?,
+    seconds = ?, decision_no = 1 + {_HIGHEST_DECISION_NO}
 WHERE {_STILL_JUDGING}
 """
-#: Parameters: reason, time, time, closes at, decision, detail, basis, cost, seconds;
-#: case, conversation, machine, time.
+#: Parameters: reason, time, time, closes at, decision, detail, basis, look-ups, cost,
+#: seconds; case, conversation, machine, time.
 LEAVE_CASE: Final = f"""
 UPDATE cases SET state = '{CaseState.FOR_PM.value}', reason = ?, state_changed_at = ?,
     judged_at = ?, closes_at = ?, decision = ?, detail = ?, based_on = ?,
-    cost_usd = ?, seconds = ?
+    look_ups = ?, cost_usd = ?, seconds = ?
 WHERE {_STILL_JUDGING}
 """
 #: Parameters: detail, time, closes at; case, conversation, machine.

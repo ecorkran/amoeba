@@ -2,16 +2,22 @@
 
 ``git_read`` runs under the call timeout with stdin closed and prompts disabled, and
 refuses any subcommand outside :data:`GIT_SUBCOMMANDS`. Amoeba never merges, commits,
-checks out, resets, stashes, deletes a branch or pushes, so the allowlist is four read
-commands: ``show``, ``log`` and ``ls-tree`` for objects at a pinned commit (never the
-working tree), and ``remote``, accepted only as exactly ``remote get-url origin``, so
-no remote can be added, changed or removed through it (slice 261, D3).
+checks out, resets, stashes, deletes a branch or pushes, so the allowlist holds only
+commands that read. ``remote`` is accepted only as exactly ``remote get-url origin``, so
+no remote can be added, changed or removed through it (slice 261, D3), and ``ls-remote``
+only as exactly ``ls-remote --heads --tags origin``, so nothing else is ever sent.
+
+Until slice 322 this module read objects at a pinned commit and never the working tree
+(143, D2). That still holds for the sources of an answer. The judge's look-ups also ask
+what the checkout holds now (``ls-files``, ``grep``, ``for-each-ref``, ``status``), with
+an environment in which git writes nothing (322, D3).
 """
 
 from __future__ import annotations
 
 import os
 import subprocess
+from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
@@ -30,10 +36,25 @@ SUBCOMMAND_SHOW: Final = "show"
 SUBCOMMAND_LOG: Final = "log"
 SUBCOMMAND_LS_TREE: Final = "ls-tree"
 SUBCOMMAND_REMOTE: Final = "remote"
+SUBCOMMAND_LS_FILES: Final = "ls-files"
+SUBCOMMAND_GREP: Final = "grep"
+SUBCOMMAND_FOR_EACH_REF: Final = "for-each-ref"
+SUBCOMMAND_STATUS: Final = "status"
+SUBCOMMAND_LS_REMOTE: Final = "ls-remote"
 
 #: The only subcommands Amoeba may run; anything else is a programming error.
 GIT_SUBCOMMANDS: Final = frozenset(
-    {SUBCOMMAND_SHOW, SUBCOMMAND_LOG, SUBCOMMAND_LS_TREE, SUBCOMMAND_REMOTE}
+    {
+        SUBCOMMAND_SHOW,
+        SUBCOMMAND_LOG,
+        SUBCOMMAND_LS_TREE,
+        SUBCOMMAND_REMOTE,
+        SUBCOMMAND_LS_FILES,
+        SUBCOMMAND_GREP,
+        SUBCOMMAND_FOR_EACH_REF,
+        SUBCOMMAND_STATUS,
+        SUBCOMMAND_LS_REMOTE,
+    }
 )
 
 #: Keeps git from waiting on credentials: with stdin closed it fails instead.
@@ -108,6 +129,132 @@ def remote_origin_args() -> tuple[str, ...]:
     return (SUBCOMMAND_REMOTE, "get-url", "origin")
 
 
+# --- what a look-up asks (slice 322, D3) --------------------------------------------
+
+#: A pathspec that is taken as it is written, from the root of the checkout.
+_LITERAL_PATH: Final = ":(top,literal)"
+#: No program of the repository's configuration runs for a ``log``.
+_LOG_RUNS_NOTHING: Final = ("--no-ext-diff", "--no-textconv", "--no-show-signature")
+
+
+def _literal(path: str) -> str:
+    return f"{_LITERAL_PATH}{path}"
+
+
+def list_files_args() -> tuple[str, ...]:
+    """``ls-files``: the files of the checkout that git does not ignore, tracked or not,
+    each once and ended by a NUL. A link is listed by its own name."""
+    return (
+        SUBCOMMAND_LS_FILES,
+        "-z",
+        "--deduplicate",
+        "--cached",
+        "--others",
+        "--exclude-standard",
+    )
+
+
+def search_args(text: str, directory: str) -> tuple[str, ...]:
+    """``grep``: the lines of those files that hold ``text`` as it is written, in any
+    case, each as file, NUL, line number, NUL, line. An empty ``directory`` is all of
+    the checkout. Exit 1 means that none does."""
+    return (
+        SUBCOMMAND_GREP,
+        "--untracked",
+        "--no-recurse-submodules",
+        "--no-textconv",
+        "--no-color",
+        "--no-column",
+        "--full-name",
+        "-I",
+        "-n",
+        "-z",
+        "-i",
+        "-F",
+        "-e",
+        text,
+        "--",
+        *((_literal(directory),) if directory else ()),
+    )
+
+
+def refs_args(
+    fields: str, *prefixes: str, holding: str | None = None, held_by: str | None = None
+) -> tuple[str, ...]:
+    """``for-each-ref``: the refs under ``prefixes`` in the format ``fields``, newest
+    first. ``holding`` leaves only those that hold that commit, and ``held_by`` only
+    those whose commit that one holds."""
+    _refuse_option(*prefixes, *(name for name in (holding, held_by) if name))
+    return (
+        SUBCOMMAND_FOR_EACH_REF,
+        f"--format={fields}",
+        "--sort=-creatordate",
+        *(() if holding is None else (f"--contains={holding}",)),
+        *(() if held_by is None else (f"--merged={held_by}",)),
+        "--",
+        *prefixes,
+    )
+
+
+def status_args() -> tuple[str, ...]:
+    """``status``: the branch checked out and each file that is not committed, each
+    entry ended by a NUL. Git is not started in a submodule."""
+    return (
+        SUBCOMMAND_STATUS,
+        "--porcelain=v2",
+        "--branch",
+        "--no-renames",
+        "--untracked-files=normal",
+        "--ignore-submodules=dirty",
+        "-z",
+    )
+
+
+def history_args(
+    fields: str, target: str, count: int, *, text: str | None, path: str | None
+) -> tuple[str, ...]:
+    """``log``: the newest ``count`` commits that ``target`` holds, in the format
+    ``fields``, of those whose message holds ``text`` and that change ``path``."""
+    _refuse_option(target)
+    return (
+        SUBCOMMAND_LOG,
+        f"-{count}",
+        f"--format={fields}",
+        *_LOG_RUNS_NOTHING,
+        "--no-follow",
+        "--encoding=UTF-8",
+        *(() if text is None else ("-i", "-F", f"--grep={text}")),
+        target,
+        "--",
+        *(() if path is None else (_literal(path),)),
+    )
+
+
+def changed_files_args(commit: str) -> tuple[str, ...]:
+    """``log -1 --name-status``: what ``commit`` changed, each kind of change and each
+    file ended by a NUL. A merge is compared with the branch it was made on."""
+    _refuse_option(commit)
+    return (
+        SUBCOMMAND_LOG,
+        "-1",
+        "--format=",
+        "--name-status",
+        "--no-renames",
+        "--diff-merges=first-parent",
+        "-z",
+        *_LOG_RUNS_NOTHING,
+        commit,
+        "--",
+    )
+
+
+def remote_refs_args() -> tuple[str, ...]:
+    """``ls-remote --heads --tags origin``: the one form of ``ls-remote`` that
+    ``git_read`` runs. It sends nothing but the question. Its output is the commit and
+    the ref of each branch and tag; its stderr can hold the address with a password."""
+    return (SUBCOMMAND_LS_REMOTE, "--heads", "--tags", "origin")
+
+
 def _subcommand(args: tuple[str, ...]) -> str:
     """The first argument that is not an option."""
     for arg in args:
@@ -121,8 +268,10 @@ def git_read(
     cwd: Path,
     run: CfRun,
     timeout_seconds: float,
+    environment: Mapping[str, str] | None = None,
 ) -> GitReadResult | GitReadFailure:
-    """Run one allowlisted ``git`` command in ``cwd``.
+    """Run one allowlisted ``git`` command in ``cwd``, with ``environment`` added to
+    this process's own. Nothing in it can turn git's prompts on.
 
     Returns:
         A :class:`GitReadFailure` for a timeout, a missing executable or output that is
@@ -130,14 +279,18 @@ def git_read(
 
     Raises:
         ValueError: ``args`` names a subcommand outside :data:`GIT_SUBCOMMANDS`, or
-            ``remote`` with anything but :func:`remote_origin_args`.
+            ``remote`` or ``ls-remote`` in any form but the one that is allowed.
     """
     subcommand = _subcommand(args)
     if subcommand not in GIT_SUBCOMMANDS:
         raise ValueError(f"git {subcommand} is not an allowed read")
     if subcommand == SUBCOMMAND_REMOTE and args != remote_origin_args():
         raise ValueError("git remote is allowed only as `remote get-url origin`")
-    env = {**os.environ, **_ENV_NO_PROMPT}
+    if subcommand == SUBCOMMAND_LS_REMOTE and args != remote_refs_args():
+        raise ValueError(
+            "git ls-remote is allowed only as `ls-remote --heads --tags origin`"
+        )
+    env = {**os.environ, **(environment or {}), **_ENV_NO_PROMPT}
     answer = run_cf(
         (GIT_EXECUTABLE, *args), partial(run, cwd=cwd, env=env), timeout_seconds
     )

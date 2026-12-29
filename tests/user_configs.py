@@ -8,6 +8,7 @@ from typing import Any
 
 import yaml
 
+from amoeba.config.setting_types import JudgeRuntime
 from amoeba.config.user_config import NotAuthorizedItem, UserConfig
 from amoeba.store.vocabulary import ConsumedMode
 
@@ -37,9 +38,11 @@ def _example_integer(key: str) -> int:
     return value
 
 
-#: The keys slice 320 added: what an older config lacks all at once.
+#: The keys slices 320 and 322 added: what an older config lacks all at once.
 CASE_KEYS = [
     "judge_model",
+    "judge_runtime",
+    "judge_max_cost_usd",
     "judge_turn_seconds",
     "stand_in_decides",
     "case_open_days",
@@ -90,6 +93,8 @@ def user_config(
         wake_timeout_seconds=_example_number("wake_timeout_seconds"),
         max_wakes_per_day=_example_integer("max_wakes_per_day"),
         judge_model="judge-model",
+        judge_runtime=JudgeRuntime.CLAUDE_CODE,
+        judge_max_cost_usd=_example_number("judge_max_cost_usd"),
         judge_turn_seconds=_example_integer("judge_turn_seconds"),
         stand_in_decides=True,
         case_open_days=_example_integer("case_open_days"),

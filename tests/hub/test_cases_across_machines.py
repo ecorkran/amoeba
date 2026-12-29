@@ -50,8 +50,8 @@ HANDOFF: Final = "All done. Want me to merge it?"
 #: The hub's, and not what a machine's own config says.
 HUB_MODEL: Final = "the-hubs-model"
 HUB_SECONDS: Final = 33.0
-#: The door version of the release before cases.
-BEFORE_CASES: Final = 10
+#: The door version of the release before look-ups.
+BEFORE_LOOK_UPS: Final = 11
 #: What the hook takes of its own beside the one call, on a busy test machine.
 OWN_SECONDS: Final = 5.0
 
@@ -237,7 +237,7 @@ def test_his_next_message_closes_the_case_of_that_conversation_only(
 def test_a_machine_removed_during_a_judgement_leaves_a_case_that_ends_by_age(
     machines: Machines, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def removes_beta(*_args: object) -> ModelReply:
+    def removes_beta(*_asked: object, **_limits: object) -> ModelReply:
         rm_machine(machines.hub.rig.layout, BETA, datetime.now(UTC))
         return ModelReply(SETTLES, None, None)
 
@@ -271,7 +271,7 @@ def _days_later(days: int) -> Callable[[], datetime]:
     return lambda: datetime.now(UTC) + timedelta(days=days)
 
 
-def test_a_machine_from_before_cases_is_refused_and_told_to_upgrade(
+def test_a_machine_from_before_look_ups_is_refused_and_told_to_upgrade(
     machines: Machines, model: FakeModel
 ) -> None:
     with machines.on(ALPHA):
@@ -280,12 +280,12 @@ def test_a_machine_from_before_cases_is_refused_and_told_to_upgrade(
         "case_open",
         open_document(),
         token=token,
-        headers={HEADER_DOOR_VERSION: str(BEFORE_CASES)},
+        headers={HEADER_DOOR_VERSION: str(BEFORE_LOOK_UPS)},
     )
     refused = result_of(older)
     assert isinstance(refused, RefusedReply)
     assert refused.code is RefusalCode.DOOR_VERSION
-    assert str(BEFORE_CASES) in refused.message
+    assert str(BEFORE_LOOK_UPS) in refused.message
 
     machines.hub.stop()
     machines.hub.door_version = DOOR_VERSION + 1

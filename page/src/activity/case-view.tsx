@@ -7,9 +7,23 @@ import { Fact, Facts, Program, RecordLink, Text, When } from "./record-parts";
 type Case = Extract<ActivityRecord, { kind: typeof ActivityKind.Case }>["case"];
 type Basis = Case["based_on"][number];
 
-/** One thing the decision rests on: its record, by its number, and its words as they were then. */
+/** One thing the decision rests on: its record, by its number, and its words as they were then. A look-up is part of
+ * this case, so it has no record of its own, and its text is Amoeba's. */
 function RestsOn({ basis }: { basis: Basis }): React.JSX.Element {
   const number = basis.number.toString();
+  if (basis.kind === BasisKind.LookUp) {
+    return (
+      <li className="border-border flex flex-col gap-2 border-l-2 pl-3">
+        <Facts>
+          <Fact label="Rests on">{`look-up ${number}`}</Fact>
+          <When label="Given" at={basis.given_at} />
+        </Facts>
+        <Text label="What it showed" speaker={Speaker.Amoeba}>
+          {basis.text}
+        </Text>
+      </li>
+    );
+  }
   const [record, name] =
     basis.kind === BasisKind.Standing
       ? [`standing:${number}`, `standing answer ${number}`]

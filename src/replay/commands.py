@@ -65,6 +65,12 @@ def build_parser() -> argparse.ArgumentParser:
     running.add_argument(
         "--seconds", type=_positive, metavar="S", help="the judge's time limit"
     )
+    running.add_argument(
+        "--judge-cost",
+        type=_positive,
+        metavar="USD",
+        help="the most that one judgement may cost",
+    )
     _add_max_cost(running)
     running.add_argument(
         "--baseline", action="store_true", help="compare later runs with this one"
@@ -95,13 +101,14 @@ def _add_max_cost(command: argparse.ArgumentParser) -> None:
 
 
 def _check_run(parser: argparse.ArgumentParser, given: argparse.Namespace) -> None:
-    """End with ``EXIT_USAGE`` unless a new run has a model and a time limit, and one
+    """End with ``EXIT_USAGE`` unless a new run has a model and its limits, and one
     that goes on has its own."""
+    of_the_run = (given.model, given.seconds, given.judge_cost)
     if given.run is None:
-        if not given.model or given.seconds is None:
-            parser.error("--sample and --all need --model and --seconds")
-    elif given.model is not None or given.seconds is not None or given.baseline:
-        parser.error("--continue goes on with the run's own model, limit and mark")
+        if not given.model or None in of_the_run:
+            parser.error("--sample and --all need --model, --seconds and --judge-cost")
+    elif given.baseline or any(one is not None for one in of_the_run):
+        parser.error("--continue goes on with the run's own model, limits and mark")
 
 
 def _positive(text: str) -> float:
@@ -149,7 +156,13 @@ def _label(files: SetFiles, given: argparse.Namespace) -> int:
 def _run(files: SetFiles, given: argparse.Namespace) -> int:
     standings = read_standings(files)
     if given.run is None:
-        asked = Asked(given.sample, given.baseline, given.model, given.seconds)
+        asked = Asked(
+            sample=given.sample,
+            baseline=given.baseline,
+            model=given.model,
+            seconds=given.seconds,
+            judge_cost_usd=given.judge_cost,
+        )
         info = begin(files, standings, asked, datetime.now(UTC))
         # What goes on with it if this command is killed.
         print(f"run {info.id} begins", flush=True)

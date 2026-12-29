@@ -5,7 +5,7 @@ project: amoeba
 audience: [human, ai]
 description: Runbook for hosting the Amoeba hub with `amoeba hub init` and Docker. Covers starting a hub, joining machines, updating, opening the page with `amoeba view`, going back a version, backups and restore, moving the hub, taking over a hub the old set-up script made, and what to check when the hub does not start.
 dateCreated: 20261130
-dateUpdated: 20261227
+dateUpdated: 20261228
 status: complete
 ---
 
@@ -41,7 +41,7 @@ just before it are kept with it.
 
 **Each question an agent ends its turn on is stored as a case.** It holds the agent's
 closing message, what Amoeba decided or why it left the question to you, the standing
-answer and the words of yours it rested on, the model, its cost and its time, and, when
+answer and the words of yours it rested on, what the judge looked up, the model, its cost and its time, and, when
 your next message in that session closed it, that message. `amoeba activity --kind case`
 lists them from any joined machine, and `amoeba decisions` the ones Amoeba decided.
 
@@ -50,7 +50,12 @@ lists them from any joined machine, and `amoeba decisions` the ones Amoeba decid
 - A case waits for you `case_open_days` days (7 in the starter config), then closes by
   itself. It is deleted `case_keep_days` days after it opened (180), at the next call
   that sweeps. It stays in the hub's backups until they rotate.
-- The words of yours copied into a case stay as long as the case, also when
+- **What the judge looked up can hold text of your repos.** For each look-up the case has
+  what was asked and the first 2,000 characters of the answer: lines of a file, a commit, an
+  issue or a pull request, at most 20 of them. Any joined machine can read them, with the
+  case. Files that git ignores, and files whose names say that they hold a secret, are never
+  read. A secret in a file that git does not ignore can be.
+- The words of yours copied into a case, and what was looked up, stay as long as the case, also when
   `said_keep_days` is shorter. Nothing deletes one case early.
 - `stand_in_decides: false` in the hub's `config.yaml` stops the deciding on every
   machine: no model is called and no turn is sent back. The questions are still recorded,
@@ -357,6 +362,17 @@ comes to you, and the session shows `amoeba stand-in: decided nothing:` with the
 On a machine with no hub `amoeba init` adds the keys; until then every command that reads
 the config fails and names them.
 
+**The release that lets the judge look things up** changes the door version, adds the
+config keys `judge_runtime` and `judge_max_cost_usd`, and migrates the store (028 adds a
+column to the cases and changes no record). The hub goes first: `amoeba hub init` adds the
+keys, and the first start migrates. Then upgrade each machine **at once**, run
+`amoeba init` there, and restart the open sessions on it. Until a machine is upgraded, every
+call from it is refused, as above. A machine whose release has cases then decides nothing:
+a question an agent ends its turn on comes to you, and no case is kept of it. One from
+before cases goes on deciding, as the paragraph above says. The judge uses the `git`, `gh`,
+`cf` and `sq` of the machine the session is on. One that is missing or not signed in stops
+nothing: what it would have told is unknown.
+
 Each rebuild leaves the previous image untagged. `docker image prune -f` removes it,
 **with every other untagged image on the machine**.
 
@@ -417,8 +433,9 @@ with it, and nothing lists it any more. When the newer release also
 added a config key, the older hub does not start and names the key: delete that line.
 The release that added the page added `view_sign_in_hours`, the one that added
 session reports added `session_silent_seconds`, the one that added "Needs you" added
-`machine_report_seconds`, and the one that added cases added `judge_model`,
-`judge_turn_seconds`, `stand_in_decides`, `case_open_days` and `case_keep_days`: delete
+`machine_report_seconds`, the one that added cases added `judge_model`,
+`judge_turn_seconds`, `stand_in_decides`, `case_open_days` and `case_keep_days`, and the one
+that lets the judge look things up added `judge_runtime` and `judge_max_cost_usd`: delete
 each that `<old>` does not know
 from the hub's `config.yaml` (`~/amoeba-hub/config/config.yaml`). A joined machine's own config is not
 touched.

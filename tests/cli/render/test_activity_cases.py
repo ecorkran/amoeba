@@ -9,6 +9,7 @@ import pytest
 from operations.activity_rig import ask_activity, world_store
 from store.activity_cases import add_case, seed_cases
 from store.activity_world import at
+from store.case_support import look_up
 
 from amoeba.cli.render.activity import render_activity
 from amoeba.cli.render.case import (
@@ -18,6 +19,8 @@ from amoeba.cli.render.case import (
     STATE_WORDS,
     reason_text,
 )
+from amoeba.look_ups.models import KEPT_ANSWER_MAX_CHARS, LookUp
+from amoeba.store.case_look_ups import encode_look_ups
 from amoeba.store.case_values import (
     NOT_JUDGED_REASONS,
     CaseClosedReason,
@@ -148,3 +151,55 @@ def test_markup_and_control_characters_are_shown_as_text(world: Store) -> None:
     for text in (_text(world), _text(world, record="case:1")):
         assert "<b>bold</b> **stars** \\x1b[2J\\x07" in text
         assert "\x1b" not in text and "\x07" not in text
+
+
+def _looked_at(store: Store, *look_ups: LookUp) -> list[str]:
+    """The lines of a case's record from its look-ups on, but for what follows them."""
+    with store.write() as transaction:
+        add_case(
+            transaction, CaseState.SETTLED, at(1), look_ups=encode_look_ups(look_ups)
+        )
+    lines = _text(store, record="case:1").splitlines()
+    return lines[lines.index("  looked at:") + 1 : lines.index("  model: sonnet")]
+
+
+def test_a_record_shows_each_look_up_by_its_number(world: Store) -> None:
+    unknown = look_up(2, known=False).model_copy(
+        update={"answer": "UNKNOWN: no answer.\nThis does not mean no.", "seconds": 8}
+    )
+    unfinished = look_up(3, known=False).model_copy(
+        update={"answer": "", "seconds": None}
+    )
+    cut = look_up(10).model_copy(update={"cut": True})
+
+    assert _looked_at(world, look_up(1), unknown, unfinished, cut) == [
+        "    1  git_tags 0.9.0 (0.2 s)",
+        "       v0.9.0 2026-11-19",
+        "    2  git_tags 0.9.0 (unknown, 8.0 s)",
+        "       UNKNOWN: no answer.",
+        "       This does not mean no.",
+        "    3  git_tags 0.9.0 (did not finish)",
+        "    10 git_tags 0.9.0 (0.2 s, cut)",
+        "       v0.9.0 2026-11-19",
+    ]
+
+
+def test_a_case_with_no_look_ups_has_no_line_for_them(world: Store) -> None:
+    seed_cases(world)
+
+    assert "look" not in _text(world, record="case:5")
+
+
+def test_markup_and_control_characters_of_a_look_up_are_shown_as_text(
+    world: Store,
+) -> None:
+    # Written out, these are longer than an answer may be when it is stored.
+    long = MARKUP + "\x07" * (KEPT_ANSWER_MAX_CHARS - len(MARKUP))
+    marked = look_up(1).model_copy(
+        update={"arguments": {"name": MARKUP, "also": [MARKUP]}, "answer": long}
+    )
+
+    text = "\n".join(_looked_at(world, marked))
+
+    assert text.count("<b>bold</b> **stars** \\x1b[2J\\x07") >= 2
+    assert "\x1b" not in text and "\x07" not in text

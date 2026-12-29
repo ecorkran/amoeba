@@ -2,7 +2,7 @@
 docType: reference
 purpose: Provenance of the real upstream fixtures the readers are tested against
 dateCreated: 20260921
-dateUpdated: 20261108
+dateUpdated: 20261228
 ---
 
 # Upstream fixtures
@@ -20,8 +20,9 @@ reality is a reason to recapture it and revisit the reader — a version bump on
 its own is not.
 
 **No secrets are present.** The files were scanned before being committed. Nothing was
-redacted, so every file has the exact shape the reader meets in production. The one
-exception is `claude/`, whose section says what was taken out.
+redacted, so every file has the exact shape the reader meets in production. The
+exceptions are `claude/`, `gh/` and `registries/`, whose sections say what was taken
+out.
 
 ## `claude/` — Claude Code's reply to the judge
 
@@ -30,6 +31,51 @@ options `ask_model` gives and a prompt that asked for one verdict:
 `claude -p --model sonnet --tools "" --strict-mcp-config --no-session-persistence
 --output-format json`. In `print_result.json` the session id and the message id are
 replaced with zeros, and `credential_expires_at` is removed. It held no path.
+
+The `.jsonl` files were captured **20261228** from the same version, with the look-ups'
+server (`python -m amoeba.look_ups`) on a repo made for it, and the options of a
+judgement: `--tools "" --restricted --setting-sources "" --disable-slash-commands
+--strict-mcp-config --mcp-config … --allowedTools "mcp__look_ups__*"
+--no-session-persistence --output-format stream-json --verbose --max-budget-usd …`.
+
+| File | The call | Exit |
+| --- | --- | --- |
+| `look_ups.jsonl` | two look-ups asked together, and a reply | 0 |
+| `killed.jsonl` | killed with one look-up answered; the other asked a port that never answers | killed |
+| `cost_limit.jsonl` | `--max-budget-usd 0.0001` | 1 |
+| `no_server.jsonl` | the server was given no `until`, so it did not start | 0 |
+
+Ids are replaced with zeros, but for a last figure that tells one tool call from
+another. The temporary directory is replaced with `/tmp/demo`. `rate_limit_info` and the
+signature of a thought are emptied, and `credential_expires_at` is removed.
+
+## `gh/` — GitHub's command-line program
+
+Captured **20261228** from `gh` 2.102.0 (a dated observation, not a pin) against the
+public repo `cli/cli`, with the arguments of `upstream/github_cli.py`. A `.json` file is
+stdout with exit 0, and a `.err` file is stderr with empty stdout. The text (`body`) of
+`issue_is_a_pr.json` was taken out; nothing else was edited.
+
+| File | Command | Exit |
+| --- | --- | --- |
+| `pr_merged.json`, `pr_list.json` | `pr view 15431`, `pr list --state=all --limit=10` | 0 |
+| `issue_closed.json`, `issue_is_a_pr.json` | `issue view 15390`, `issue view 15431` (a pull request's number) | 0 |
+| `runs.json`, `runs_branch_none.json` | `run list --limit=10`, the same with a branch that is not there | 0 |
+| `releases.json` | `release list --limit=100` | 0 |
+| `pr_gone.err`, `issue_gone.err` | a number that is not there | 1 |
+| `repo_gone.err`, `issue_repo_gone.err` | a repo that is not there | 1 |
+| `refused.err` | any, with a `GH_TOKEN` that GitHub refuses | 1 |
+| `not_signed_in.err` | any, with no sign-in | 4 |
+
+## `registries/` — PyPI and npm
+
+Captured **20261228** with the requests of `upstream/registry_read.py`. The two
+`*_no_such_package.json` are the replies with status 404, unedited.
+
+| File | Request | Taken out |
+| --- | --- | --- |
+| `pypi_requests.json` | `https://pypi.org/pypi/requests/json` | the description, two e-mail addresses, and all versions but four, of which 2.32.0 is yanked |
+| `npm_left_pad.json` | `https://registry.npmjs.org/left-pad`, npm's short form | all versions but two |
 
 ## `cf/` — Context Forge plan reads and config
 
@@ -43,6 +89,11 @@ this repository's CF project, unedited. Each is the output of one command with
 | `list_slices_120.json` | `cf list slices 120 --json` | stdout, exit 0 |
 | `list_slices_100.json` | `cf list slices 100 --json` | stdout, exit 0 |
 | `list_slices_error.json` | `cf list slices 140 --json` | **stderr**, exit 1; stdout is empty |
+
+Captured **20261228** from `cf` 0.19.37, the same way and unedited: `list_slices_320.json`
+(`cf list slices 320 --json`) and `list_tasks_320.json` (`cf list tasks 320 --json`),
+both stdout with exit 0. A slice with no task file, 323 on, is not in the second. For an
+initiative with no slice plan `cf list tasks` prints the same error document.
 
 The error document for an initiative with no slice plan is written to **stderr**,
 not stdout. The slice 123 design says only "exits 1 with `{"error": true, …}`".

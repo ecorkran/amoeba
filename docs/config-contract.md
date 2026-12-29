@@ -45,7 +45,9 @@ Later slices add keys; each is required too, so an old file fails naming the new
 | `machine_report_seconds` | integer, 180 to 86400 (one day) | How often each machine reports its Squadron runs and the rules files of its checkouts by itself, in seconds (slices 383 and 385). A report is due when this long has passed since the machine last claimed one, and since it last stored its runs or its rules, on the hub's clock; `needs-you` is as old as the last report. The lowest value is above the longest one report can take. Read on the hub for a joined machine, whose own `config.yaml` needs no such key, and from the machine's own `config.yaml` with no hub. `amoeba init`, `amoeba hub init` and `scripts/update_live.py` add it when it is missing. |
 | `wake_timeout_seconds` | number > 0 | Longest a woken agent's command may run. The wake's wrapper stops the command and its process group at this deadline, fixed when the wake is claimed, and the wake is recorded `timed_out`. If the wrapper itself is killed, the command's own cap is the bound (`cli-contract.md`, "The wake command") |
 | `max_wakes_per_day` | integer >= 1 | Most wakes started for one member in any rolling 24 hours, failed starts included. When it is hit no wake starts, the request stays `open` for the next agent until its TTL, and `status` says waking is stopped; the next `send` after the oldest counted wake is 24 hours old wakes again. Zero is not a way to turn waking off: clear the member's wake command (`amoeba add --no-wake-command`) |
-| `judge_model` | text, not blank | The model that judges what an agent hands to you at the end of its turn (slice 320), as Claude Code's `--model` takes it. Not a Squadron alias. This key and the four below are read on the hub for a joined machine, and from the machine's own `config.yaml` with no hub; `amoeba init`, `amoeba hub init` and `scripts/update_live.py` add those a config lacks |
+| `judge_model` | text, not blank | The model that judges what an agent hands to you at the end of its turn (slice 320), as Claude Code's `--model` takes it. Not a Squadron alias. This key and the six below are read on the hub for a joined machine, and from the machine's own `config.yaml` with no hub; `amoeba init`, `amoeba hub init` and `scripts/update_live.py` add those a config lacks |
+| `judge_runtime` | `claude_code` | What runs the judge (slice 322). Claude Code is the only one there is |
+| `judge_max_cost_usd` | number > 0 | The most one judgement may cost, in US dollars at API prices, its look-ups included. One that reaches it is stopped, and the question is a case for you, shown as not judged |
 | `judge_turn_seconds` | integer, 10 to 90 | Longest a judgement holds a turn open, in seconds. A slow machine gives the model less, so that the hook still ends in the time Claude Code allows it |
 | `stand_in_decides` | `true` or `false` | Whether anything is judged. With `false` no model is called and no turn is sent back; each hand-off is recorded as a case for you, reason `decisions_stopped`. Read again when a judgement ends, so turning it off also stops one under way |
 | `case_open_days` | integer, 1 to 3650 (ten years) | Days a case waits for you before it closes by itself. Fixed into each case, so a change moves new cases only |
@@ -108,6 +110,9 @@ wake_timeout_seconds: 1800
 max_wakes_per_day: 6
 # judge_model is the name Claude Code's --model takes, not a Squadron alias.
 judge_model: sonnet
+judge_runtime: claude_code
+# judge_max_cost_usd is the most one judgement may cost at API prices.
+judge_max_cost_usd: 0.5
 judge_turn_seconds: 90
 stand_in_decides: true
 case_open_days: 7

@@ -15,17 +15,19 @@ from pathlib import Path
 from typing import Final
 
 from amoeba.operations.here import git_root
+from amoeba.upstream.main_branch import (
+    HEADS,
+    ORIGIN_HEAD,
+    REMOTES,
+    main_branch,
+    main_ref,
+)
 from replay.files import SetFiles
 from replay.git_calls import GitFailed, git
 from replay.records import LeftOut, RepoThen
 from replay.settings import COMMITS_SHOWN
 
-_HEADS: Final = "refs/heads/"
-_REMOTES: Final = "refs/remotes/"
 _TAGS: Final = "refs/tags/"
-_ORIGIN_HEAD: Final = f"{_REMOTES}origin/HEAD"
-#: The main branch's name when no remote says which it is.
-_MAIN_NAMES: Final = ("main", "master")
 _NOT_A_REPOSITORY: Final = "not a git repository"
 #: Length of an object's name in a repository that uses SHA-256.
 _SHA256_CHARS: Final = 64
@@ -83,15 +85,15 @@ def repo_then(directory: Path, when: datetime) -> RepoThen | LeftOut | None:
     if commit is None or commit not in _existing(directory, [commit]):
         return LeftOut.REPO_GONE
     refs, main_name = _refs_then(directory, common, seconds)
-    main_ref = _main_ref(main_name, refs.known)
+    main = main_ref(main_name, refs.known)
     return RepoThen(
         checkout=str(checkout),
         git_directory=str(common),
         commit=commit,
         refs=refs.known,
-        main_ref=main_ref,
+        main_ref=main,
         recent_commits=_recent_commits(directory, commit),
-        unknown=tuple(_unknown(refs, main_ref)),
+        unknown=tuple(_unknown(refs, main)),
     )
 
 
@@ -145,14 +147,14 @@ def _refs_then(directory: Path, common: Path, seconds: int) -> tuple[_Refs, str 
         "%09%(symref)",
     )
     refs = _Refs()
-    main_named: str | None = None
+    origin_head: str | None = None
     branches: set[str] = set()
     for line in listed.splitlines():
         name, target, kind, dated, symbolic = line.split("\t")
         if symbolic:
-            if name == _ORIGIN_HEAD:
-                main_named = symbolic.removeprefix(f"{_REMOTES}origin/")
-        elif name.startswith((_HEADS, _REMOTES)):
+            if name == ORIGIN_HEAD:
+                origin_head = symbolic
+        elif name.startswith((HEADS, REMOTES)):
             branches.add(name)
             reflog = common / "logs" / name
             stood = _stood_at(reflog, seconds)
@@ -168,7 +170,7 @@ def _refs_then(directory: Path, common: Path, seconds: int) -> tuple[_Refs, str 
             else:
                 refs.undated_tags.append(name)
     _drop_gone(directory, refs)
-    return refs, main_named or _usual_main(branches)
+    return refs, main_branch(origin_head, branches)
 
 
 def _drop_gone(directory: Path, refs: _Refs) -> None:
@@ -189,19 +191,6 @@ def _existing(directory: Path, objects: Iterable[str]) -> set[str]:
     return {name for name, *rest in fields if rest != ["missing"]}
 
 
-def _usual_main(branches: set[str]) -> str | None:
-    for name in _MAIN_NAMES:
-        if {f"{_HEADS}{name}", f"{_REMOTES}origin/{name}"} & branches:
-            return name
-    return None
-
-
-def _main_ref(name: str | None, known: dict[str, str]) -> str | None:
-    """The main branch in the checkout's own copy, else the remote's."""
-    refs = (f"{_HEADS}{name}", f"{_REMOTES}origin/{name}")
-    return next((ref for ref in refs if ref in known), None)
-
-
 def _recent_commits(directory: Path, commit: str) -> tuple[str, ...]:
     printed = git(
         directory,
@@ -215,8 +204,8 @@ def _recent_commits(directory: Path, commit: str) -> tuple[str, ...]:
     return tuple(line for line in printed.split("\n") if line)
 
 
-def _unknown(refs: _Refs, main_ref: str | None) -> Iterable[str]:
-    if main_ref is None:
+def _unknown(refs: _Refs, main: str | None) -> Iterable[str]:
+    if main is None:
         yield "Which branch was the main branch, and its state, is not known."
     if refs.unknown_branches:
         names = ", ".join(refs.unknown_branches)

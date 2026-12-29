@@ -28,6 +28,7 @@ import subprocess
 import sys
 import time
 from dataclasses import dataclass
+from functools import partial
 from importlib.metadata import PackageNotFoundError
 from pathlib import Path
 from typing import Any, Final
@@ -42,6 +43,7 @@ from amoeba.cli.stand_in_case import (
     settle_case,
 )
 from amoeba.cli.stand_in_input import closing_message, transcript_path
+from amoeba.cli.stand_in_look_ups import repos_here, shown_repos, sources_for
 from amoeba.cli.stand_in_report import TurnEnd, report_turn_end
 from amoeba.cli.stand_in_rules import gather_memory, gather_rules
 from amoeba.config.home import AmoebaHomeError
@@ -168,6 +170,7 @@ def _decide(
     )
     cwd = Path(handed.cwd)
     try:
+        repos = repos_here(terms.repos, cwd)
         known = judge_input(
             handed.newest_first,
             handed.message,
@@ -176,21 +179,37 @@ def _decide(
             said=terms.said,
             rules=gather_rules(cwd),
             memory=gather_memory(cwd),
+            repos=shown_repos(repos),
         )
-        reply = judge_hand_off(known, terms.model, seconds, ask_model)
+        ask = partial(
+            ask_model,
+            sources=sources_for(repos, answers),
+            max_cost_usd=terms.max_cost_usd,
+        )
+        reply = judge_hand_off(known, terms.model, seconds, ask)
     except (StandInError, OSError) as error:
-        settle_case(case_id, handed.conversation, CaseVerdict.FAILED, str(error))
+        failed = error if isinstance(error, StandInError) else StandInError(str(error))
+        settle_case(
+            case_id,
+            handed.conversation,
+            CaseVerdict.FAILED,
+            str(failed),
+            cost_usd=failed.cost_usd,
+            look_ups=failed.look_ups,
+        )
         raise
     judgement = reply.judgement
     outcome = settle_case(
         case_id,
         handed.conversation,
-        CaseVerdict(judgement.verdict),
+        CaseVerdict.SETTLED if judgement.verdict.sends_back else CaseVerdict.FOR_PM,
         judgement.text,
         standing=judgement.standing,
         said=judgement.said,
         cost_usd=reply.cost_usd,
         seconds=reply.seconds,
+        look_ups=reply.look_ups,
+        rests_on=judgement.look_ups,
     )
     if outcome is not CaseSettleOutcome.SETTLED:
         return None  # the user's: the judge said so, or it came back too late

@@ -8,19 +8,22 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from claude_stub import ClaudeStub, Rule, install_claude, printed
+from claude_stub import ClaudeStub, Rule, install_claude, judged, printed
+from store.case_support import look_up
 
+from amoeba.operations.already_done import Done
 from replay.commands import EXIT_DONE, EXIT_STOPPED, main
 from replay.files import open_set
-from replay.kept import write_entry, write_label
-from replay.records import Label
+from replay.kept import read_results, write_entry, write_label, write_sample
+from replay.records import Label, Sample, SampleGroup
 
-from .invented import action, entry, judge_input, label, the_set
+from .invented import action, entry, judge_input, label, label_reply, the_set
 
 type Printed = pytest.CaptureFixture[str]
 
 GRADING = "The decision to grade"
-RUN = ["run", "--all", "--model", "sonnet", "--seconds", "90", "--max-cost"]
+JUDGE = ["--model", "sonnet", "--seconds", "90", "--judge-cost", "1"]
+RUN = ["run", "--all", *JUDGE, "--max-cost"]
 HIS = label(settled=False)
 
 
@@ -31,7 +34,7 @@ def claude(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ClaudeStub:
 
 def _verdict(verdict: str, *entry_ids: str, text: str = "Carry on.") -> list[Rule]:
     said = json.dumps({"verdict": verdict, "text": text})
-    output = printed(result=said, total_cost_usd=0.1, duration_ms=8000)
+    output = judged(result=said, total_cost_usd=0.1, duration_ms=8000)
     if not entry_ids:
         return [Rule(output)]
     return [Rule(output, f"message of {entry_id}.") for entry_id in entry_ids]
@@ -79,8 +82,12 @@ def test_a_report_counts_each_result(claude: ClaudeStub, capsys: Printed) -> Non
         "rightly the user's: 1",
         "other decision: 1",
         "failed: 0",
+        "judged already done: 0",
+        "already done, and its label does not agree: none",
         "judging: $0.70, on average $0.100 and 8 seconds",
+        "the dearest judgement: $0.100; stopped at the cost limit: 0",
         "grading: $1.00",
+        "look-ups: 0, unknown: 0",
         "entries that had no label yet: 1",
     ]
 
@@ -112,6 +119,107 @@ def test_a_run_against_a_baseline_lists_what_changed(
         "  e2: needless question, was correct decision",
         "  e3: correct decision, was needless question",
     ]
+
+
+def test_the_look_ups_and_the_cost_limit_are_counted(
+    claude: ClaudeStub, capsys: Printed
+) -> None:
+    stopped = printed(
+        "result", subtype="error_max_budget_usd", is_error=True, total_cost_usd=0.51
+    )
+    theirs = json.dumps({"verdict": "for_pm", "text": "Theirs."})
+    looked = judged(
+        look_up(1), look_up(2, known=False), result=theirs, total_cost_usd=0.1
+    )
+    claude.answer(
+        [Rule(stopped, "message of e1.", exit_code=1), Rule(looked, "message of e2.")]
+    )
+    _add(e1=label(), e2=label())
+
+    main([*RUN, "100"])
+
+    out = capsys.readouterr().out.splitlines()
+    assert "look-ups: 2, unknown: 1" in out
+    assert "the dearest judgement: $0.510; stopped at the cost limit: 1" in out
+    assert "failed: 1" in out
+
+
+def test_what_is_already_done_is_counted_apart(
+    claude: ClaudeStub, capsys: Printed
+) -> None:
+    done = {
+        "verdict": "already_done",
+        "done": "release",
+        "text": "It is released.",
+        "look_ups": [1],
+    }
+    says = judged(look_up(), result=json.dumps(done))
+    claude.answer(
+        [
+            _grade("e1's answer"),
+            _grade(agrees=False),
+            Rule(says, "message of e1."),
+            Rule(says, "message of e2."),
+            *_verdict("for_pm"),
+        ]
+    )
+    agreed = label(reply=label_reply(decision="e1's answer"))
+    _add(e1=agreed, e2=label(), e3=label())
+
+    main([*RUN, "100"])
+
+    out = capsys.readouterr().out.splitlines()
+    assert "judged already done: 2" in out
+    assert "already done, and its label does not agree: e2" in out
+    [run_id] = the_set().run_ids()
+    results = read_results(the_set(), run_id)
+    assert {run.entry: run.done for run in results} == {
+        "e1": Done.RELEASE,
+        "e2": Done.RELEASE,
+        "e3": None,
+    }
+
+
+def test_a_whole_run_is_also_counted_without_the_sample(
+    claude: ClaudeStub, capsys: Printed
+) -> None:
+    claude.answer([_grade(), *_verdict("settled", "e1", "e2"), *_verdict("for_pm")])
+    _add(e1=label(), e2=label(), e3=label(), e4=HIS)
+    with open_set() as files:
+        write_sample(files, Sample(groups={SampleGroup.SETTLED: ("e1", "e3")}))
+    main([*RUN, "100", "--baseline"])
+    [baseline] = the_set().run_ids()
+    first = capsys.readouterr().out
+    outside = [
+        "the entries that are not in the sample: 2",
+        "wrong order: 0",
+        "needless question: 0",
+        "correct decision: 1",
+        "rightly the user's: 1",
+        "other decision: 0",
+        "failed: 0",
+    ]
+    assert first.splitlines()[-7:] == outside
+
+    claude.answer(_verdict("for_pm"))
+    main([*RUN, "100"])
+
+    whole, _, apart = capsys.readouterr().out.partition(f"{outside[0]}\n")
+    assert f"compared with the baseline {baseline} on the 4 entries of both:" in whole
+    assert apart.splitlines()[6:] == [
+        f"compared with the baseline {baseline} on the 2 entries of both:",
+        "  wrong order: 0, was 0",
+        "  needless question: 1, was 0",
+        "  correct decision: 0, was 1",
+        "  rightly the user's: 1, was 1",
+        "  other decision: 0, was 0",
+        "  failed: 0, was 0",
+        "changed: 1",
+        "  e2: needless question, was correct decision",
+    ]
+
+    main(["run", "--sample", *JUDGE, "--max-cost", "100"])
+    assert "not in the sample" not in capsys.readouterr().out
 
 
 def test_the_newest_baseline_is_compared_with(

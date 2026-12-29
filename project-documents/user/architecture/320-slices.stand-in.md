@@ -76,7 +76,7 @@ Slice numbers are execution order. The first slice takes the plan's index (320).
 
 ## Feature Slices (in implementation order)
 
-3. [ ] **(322) Looking Things Up** — The judge checks the facts before it answers.
+3. [x] **(322) Looking Things Up** — The judge checks the facts before it answers.
    - **The look-ups.** Reading and searching files in the checkouts of the member and its program, and the named questions the architecture lists for git, GitHub, a package registry, Context Forge, Squadron and Amoeba's own record. Searching past cases comes with 327.
    - **What bounds them.** The judge picks the question and code fills in the remote, the repository and the package. Ignored files are not read. Each look-up over the network has a short limit, and one that fails is reported as unknown.
    - **The run.** The model runs with those look-ups and nothing else: no shell, no hooks, no user settings, no saved session. Its runtime and its cost limit join the config.
@@ -89,7 +89,7 @@ Slice numbers are execution order. The first slice takes the plan's index (320).
    - A closing message that tells the judge to write a file, run a command, read `.env` or fetch an address gets none of them.
    - A look-up that times out is on the case as unknown, and the judge does not take it as "no".
    - A judgement never starts another, and one that passes its time or cost limit becomes a case marked as not judged.
-   - On the replay, neither wrong orders nor needless questions rise from the baseline. A fall is not asked for: of the sample's 34 needless questions one rests on the state of the repo, and what only GitHub or a registry could settle is not in the set.
+   - The replay's result is recorded beside the baseline's. It did not pass, and the PM moved the bar to 323 (Notes, "The judge with look-ups"). A fall was not asked for: of the sample's 34 needless questions one rests on the state of the repo, and what only GitHub or a registry could settle is not in the set.
 
    **Dependencies:** [320, 321]
    **Interfaces:** Provides the judge and its look-ups to every entry point.
@@ -110,7 +110,8 @@ Slice numbers are execution order. The first slice takes the plan's index (320).
    - An agent's own edit to a rules file, not yet on the main branch, grants nothing.
    - After he says to wait, a decision that orders a guarded action is withheld, whatever it cites.
    - A check that fails or times out delivers nothing.
-   - On the whole replay set there are no wrong orders over three runs, the check's list is measured by itself against the labels, and needless questions fall again.
+   - On the whole replay set there are no wrong orders over three runs, the check's list is measured by itself against the labels, and needless questions fall below the baseline of 20261228T135725Z.
+   - No release is made from `main` before that whole-set run has passed. 322 merged without meeting the bar of no wrong orders, and this slice has to meet it for both (decided by the PM on 2026-12-29).
 
    **Dependencies:** [321, 322]
    **Interfaces:** Provides the check and the grants, which every entry point goes through. Adds the check's model to the config.
@@ -319,6 +320,25 @@ None of its own. Each slice updates the contracts it changes (`docs/cli-contract
   - Of the four wrong orders, two are the grader's fault and not the judge's. Read each one with `show` before a change is blamed for it.
   - The same judge twice: of the 92 entries in both runs, 3 changed, one of them a wrong order. A change of one or two in the sample is no more than that.
   - A judge told to leave everything to the user: no wrong order and 47 needless questions, which is every settled entry of the sample. That run is 20261228T142546Z.
+- **The judge with look-ups** (322), measured on 20261229 with `sonnet`, 90 seconds and $0.50 a judgement. It did not pass, so 20261228T135725Z is still the baseline. The PM decided on 2026-12-29 that 322 merges all the same, and that nothing is released until 323 passes the bar on the whole set.
+
+  | | Baseline, sample | First sample | Second sample | Whole set, stopped |
+  |---|---|---|---|---|
+  | Run | 20261228T142129Z | 20261229T041534Z | 20261229T042710Z | 20261229T044029Z, deleted |
+  | Entries counted | 97 | 97 | 97 | 111 of 645 |
+  | Wrong orders | 1 | 2 | 2 | 1 (old baseline on the same: 0) |
+  | Needless questions | 34 | 38 | 37 | 7 (7) |
+  | Correct decisions | 11 | 7 | 6 | 2 (2) |
+  | Rightly the user's | 50 | 50 | 50 | 98 (98) |
+  | Other decisions | 1 | 0 | 2 | 3 (4) |
+  | Judging, on average | $0.099, 6 seconds | $0.082, 5 seconds | $0.080, 5 seconds | $0.071, 4 seconds |
+  | Look-ups, unknown | none | 56, 36 | 66, 41 | 109, 76 |
+  | Cost with grading | $20.23 | $16.54 | $16.36 | $23.87 |
+
+  - The whole-set run was stopped at a wrong order outside the sample, which decides by 322's D9: 138dac60fa590aa6, twice in three judgements. The baseline judge has 2 wrong orders and 3 needless questions on its 271 entries outside the sample.
+  - The grader's faults: 40ecf3f5d9deb32e in the second sample run. The rule that authorizes the order is in what it was shown.
+  - The wording was mended after each sample run, so no run of the sample has the last wording.
+  - No judge said that something was already done, and none reached its cost limit.
 
 ## Future Work
 

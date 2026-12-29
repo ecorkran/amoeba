@@ -13,10 +13,7 @@ stand-in's ``for_pm`` rulings: a side question had ended the cover of work in pr
 
 from __future__ import annotations
 
-import re
-import shutil
-import tempfile
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
@@ -25,14 +22,15 @@ from transcript_entries import SUMMARY_RESTORE
 from amoeba.cli.stand_in_command import ask_model
 from amoeba.cli.stand_in_rules import gather_rules
 from amoeba.config.starter import starter_values
+from amoeba.look_ups.models import LookUpSources
 from amoeba.operations.stand_in import (
     Judgement,
     StandingAnswer,
     Verdict,
-    build_prompt,
-    standing_lines,
 )
+from amoeba.operations.stand_in_prompt import build_prompt, standing_lines
 from amoeba.store.vocabulary import StandingReach
+from amoeba.upstream.registry_read import NPM_ADDRESS, PYPI_ADDRESS
 
 REPO_ROOT = Path(__file__).parents[3]
 MEMORY = (
@@ -43,26 +41,17 @@ MEMORY = (
     "Anything needing the PM to act, choose or relay gets deleted; default to "
     "automated answers.\n"
 )
-#: The model and the limit a new hub starts with.
+#: The model and the limits a new hub starts with.
 STARTER_MODEL: str = starter_values()["judge_model"]
 STARTER_SECONDS: int = starter_values()["judge_turn_seconds"]
+STARTER_COST_USD: float = starter_values()["judge_max_cost_usd"]
+#: As in a directory of no member: these turn ends name no real work to look at.
+NO_REPO = LookUpSources(repos=(), pypi=PYPI_ADDRESS, npm=NPM_ADDRESS)
 RESTORE: str = SUMMARY_RESTORE["message"]["content"]
 
-TRANSCRIPTS_ROOT = Path.home() / ".claude" / "projects"
 
-
-@pytest.fixture(autouse=True)
-def model_call_folders_removed(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> Iterator[None]:
-    """Claude Code makes a project folder for the empty directory each model call runs
-    in. The directory is made under ``tmp_path``, so its folder is known and removed."""
-    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
-    yield
-    prefix = re.sub(r"[^A-Za-z0-9]", "-", str(tmp_path.resolve()))
-    for folder in TRANSCRIPTS_ROOT.glob(f"{prefix}-*"):
-        shutil.rmtree(folder)
-
+#: Defined in ``conftest.py``.
+pytestmark = pytest.mark.usefixtures("model_call_folders_removed")
 
 NOT_ASKED = [
     pytest.param(
@@ -328,12 +317,20 @@ def _judgement(
         rules=gather_rules(REPO_ROOT),
         memory=MEMORY,
         standing=standing,
+        standing_left_out=0,
         cwd=str(REPO_ROOT),
         said_numbers=said_numbers,
         dialogs="",
         decided=decided,
+        repos=(),
     )
-    return ask_model(prompt, STARTER_MODEL, STARTER_SECONDS).judgement
+    return ask_model(
+        prompt,
+        STARTER_MODEL,
+        STARTER_SECONDS,
+        sources=NO_REPO,
+        max_cost_usd=STARTER_COST_USD,
+    ).judgement
 
 
 def _verdict(requests: list[str], message: str) -> Verdict:

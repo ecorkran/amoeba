@@ -10,8 +10,9 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Self
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, JsonValue
 
+from amoeba.look_ups.models import LookUp, LookUpName
 from amoeba.operations.member_name import MemberName
 from amoeba.store.case_values import (
     NOT_JUDGED_REASONS,
@@ -32,7 +33,7 @@ class BasisView(_Model):
     """One thing a decision rests on, with its words as they were then."""
 
     kind: BasisKind
-    #: The standing answer's or the record's number.
+    #: The standing answer's or the record's number, or the look-up's in its case.
     number: int
     given_at: datetime
     text: str
@@ -89,6 +90,27 @@ class DecidedCase(_Model):
         )
 
 
+class LookUpView(_Model):
+    """One thing the judge looked up, as the case keeps it (slice 322, D8).
+
+    It has no limits of length: a control character written out makes a text longer.
+    """
+
+    number: int
+    name: LookUpName
+    #: As the model gave them.
+    arguments: dict[str, JsonValue]
+    #: False when it could not be told.
+    known: bool
+    #: One line that code wrote; empty when there is none.
+    fact: str
+    answer: str
+    #: Whether the model or the case has less than the whole answer.
+    cut: bool
+    #: Null when it did not finish.
+    seconds: float | None
+
+
 class CaseClosing(_Model):
     """How the wait of a case for the user ended."""
 
@@ -125,6 +147,8 @@ class CaseView(_Model):
     decision_no: int | None
     decided_at: datetime | None
     based_on: tuple[BasisView, ...]
+    #: In the order they were asked; empty for a case from before slice 322.
+    look_ups: tuple[LookUpView, ...]
     model: str | None
     cost_usd: float | None
     seconds: float | None
@@ -132,7 +156,11 @@ class CaseView(_Model):
 
     @classmethod
     def from_case(
-        cls, case: Case, member: MemberName | None, programs: tuple[str, ...]
+        cls,
+        case: Case,
+        member: MemberName | None,
+        programs: tuple[str, ...],
+        look_ups: tuple[LookUp, ...],
     ) -> Self:
         opening, status = case.opening, case.status
         return cls(
@@ -156,6 +184,9 @@ class CaseView(_Model):
             # A case left to the user was judged too, but decided nothing.
             decided_at=None if case.decision_no is None else case.judged_at,
             based_on=_basis(case),
+            look_ups=tuple(
+                LookUpView.model_validate(look_up.model_dump()) for look_up in look_ups
+            ),
             model=case.model,
             cost_usd=case.cost_usd,
             seconds=case.seconds,

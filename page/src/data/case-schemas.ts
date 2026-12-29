@@ -31,6 +31,24 @@ export const caseSchema = z.object({
       question: z.string().nullable(),
     }),
   ),
+  /** What the judge looked up, in the order it asked. */
+  look_ups: z.array(
+    z.object({
+      number: z.number().int(),
+      name: z.string(),
+      /** As the model gave them. */
+      arguments: z.record(z.string(), z.unknown()),
+      /** False when it could not be told. */
+      known: z.boolean(),
+      /** One line that code wrote; empty when there is none. */
+      fact: z.string(),
+      answer: z.string(),
+      /** Whether this is less than the whole answer. */
+      cut: z.boolean(),
+      /** Null when it did not finish. */
+      seconds: z.number().nullable(),
+    }),
+  ),
   model: z.string().nullable(),
   cost_usd: z.number().nullable(),
   seconds: z.number().nullable(),

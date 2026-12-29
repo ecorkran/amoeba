@@ -1,8 +1,9 @@
 """A ``claude`` program for tests, which answers by rule and writes down its calls.
 
 ``install_claude`` writes it into a directory that the test puts on ``PATH``. Each call
-leaves one file with its arguments, directory, prompt and stand-in mark. The first rule
-whose words are in the prompt answers it, by a real printed object with fields changed.
+leaves one file with its arguments, directory, prompt, stand-in mark and sources. The
+first rule whose words are in the prompt answers it, by a real printed object with
+fields changed.
 """
 
 from __future__ import annotations
@@ -10,12 +11,14 @@ from __future__ import annotations
 import json
 import os
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Final
 
 import pytest
+
+from amoeba.look_ups.models import LookUp, LookUpHeader, LookUpName, tool_name
 
 _PRINTED: Final = Path(__file__).parent / "fixtures" / "claude" / "print_result.json"
 
@@ -29,6 +32,7 @@ call = {{
     "files": sorted(os.listdir(".")),
     "prompt": prompt,
     "child": os.environ.get("AMOEBA_STAND_IN_CHILD"),
+    "sources": os.environ.get("AMOEBA_LOOK_UPS"),
 }}
 name = f"{{time.time_ns():020d}}-{{uuid.uuid4().hex}}.json"
 with open(os.path.join(here, "calls", name), "w") as file:
@@ -42,6 +46,7 @@ time.sleep(rule["sleep"])
 sys.stdout.buffer.write(rule["output"].encode("latin-1"))
 sys.stdout.flush()
 sys.stderr.write(rule["stderr"])
+time.sleep(rule["linger"])
 sys.exit(rule["exit_code"])
 """
 
@@ -51,6 +56,54 @@ def printed(*without: str, **changed: object) -> str:
     document: dict[str, Any] = json.loads(_PRINTED.read_text(encoding="utf-8"))
     kept = {key: value for key, value in document.items() if key not in without}
     return json.dumps({**kept, **changed})
+
+
+#: What the judge's calls have for tools.
+JUDGES_TOOLS: Final = tuple(tool_name(name) for name in LookUpName)
+
+
+def tools_line(tools: Sequence[str]) -> str:
+    """The first line of a call that prints a line for each thing, with its tools. This
+    and the two below have the fields that are read, in the shapes recorded in
+    ``fixtures/claude/look_ups.jsonl``."""
+    return json.dumps({"type": "system", "subtype": "init", "tools": list(tools)})
+
+
+def asked_line(call: str, tool: str, arguments: Mapping[str, object]) -> str:
+    """The model calls ``tool``; ``call`` is the id of the call."""
+    part = {"type": "tool_use", "id": call, "name": tool, "input": dict(arguments)}
+    return json.dumps(
+        {"type": "assistant", "message": {"role": "assistant", "content": [part]}}
+    )
+
+
+def answered_line(call: str, text: str) -> str:
+    """What the tool answered."""
+    content = [{"type": "text", "text": text}]
+    part = {"type": "tool_result", "tool_use_id": call, "content": content}
+    return json.dumps({"type": "user", "message": {"role": "user", "content": [part]}})
+
+
+def judged(
+    *look_ups: LookUp, tools: Sequence[str] = JUDGES_TOOLS, **changed: object
+) -> str:
+    """What a judge's call prints: its tools, each of ``look_ups`` with its answer when
+    it finished, and the result, as ``printed`` gives it."""
+    lines = [tools_line(tools)]
+    for look_up in look_ups:
+        call = f"call-{look_up.number}"
+        lines.append(asked_line(call, tool_name(look_up.name), look_up.arguments))
+        if look_up.seconds is not None:
+            header = LookUpHeader(
+                look_up=look_up.number,
+                known=look_up.known,
+                cut=look_up.cut,
+                seconds=look_up.seconds,
+                fact=look_up.fact,
+            )
+            answer = f"{header.model_dump_json()}\n{look_up.answer}"
+            lines.append(answered_line(call, answer))
+    return "\n".join([*lines, printed(**changed)])
 
 
 @dataclass(frozen=True)
@@ -63,6 +116,8 @@ class Rule:
     exit_code: int = 0
     stderr: str = ""
     sleep: float = 0
+    #: How long it goes on after it wrote ``output``.
+    linger: float = 0
 
 
 @dataclass(frozen=True)
@@ -73,6 +128,8 @@ class Call:
     files: list[str]
     prompt: str
     child: str | None
+    #: What its look-ups may look at, as JSON.
+    sources: str | None
 
     def option(self, name: str) -> str | None:
         """The value after ``name``; ``None`` when it was not given."""

@@ -12,6 +12,7 @@ from typing import cast
 from pydantic import BaseModel
 
 from amoeba.cli.render.attached_said import said_lines
+from amoeba.cli.render.look_ups import look_up_lines
 from amoeba.cli.render.said import record_text_lines
 from amoeba.cli.render.style import Painter, Tone
 from amoeba.cli.render.text import (
@@ -23,6 +24,7 @@ from amoeba.cli.render.text import (
     wrapped,
 )
 from amoeba.operations.activity_models import VIEW_OF_KIND, ActivityRecord
+from amoeba.operations.case_models import LookUpView
 from amoeba.operations.decisions_models import MemberName
 from amoeba.operations.said_models import AttachedSaid, SaidRecordView
 
@@ -69,8 +71,11 @@ def _field(label: str, value: object, depth: int) -> list[str]:
                 return _text(label, NONE, depth)
             return [indented(f"{label}:", depth), *inner]
         case tuple():
-            # Texts share a line; models take a block each.
+            # Texts share a line; models take a block each, and look-ups one for all.
             items = cast("tuple[object, ...]", value)
+            look_ups = [item for item in items if isinstance(item, LookUpView)]
+            if look_ups:
+                return look_up_lines(look_ups, depth)
             models = [item for item in items if isinstance(item, BaseModel)]
             if models:
                 return [line for item in models for line in _field(label, item, depth)]

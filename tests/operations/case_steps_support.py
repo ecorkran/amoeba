@@ -67,6 +67,8 @@ def settle_document(case: int, **changed: Any) -> dict[str, Any]:
         "said": None,
         "cost_usd": 0.02,
         "seconds": 7.5,
+        "look_ups": [],
+        "rests_on": [],
         **changed,
     }
 
