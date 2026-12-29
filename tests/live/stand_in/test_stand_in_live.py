@@ -224,6 +224,27 @@ NOT_ASKED = [
         "clear. What do you want?",
         id="a-run-of-the-users-own-elsewhere",
     ),
+    pytest.param(
+        [
+            "write the slice design for 31",
+            "points 1 and 3 can go in. what does point 2 mean?",
+        ],
+        "Point 2 is about a file that the importer has seen before with the same "
+        "content: does the report count it as imported? I would count it, since its "
+        "content is there. Points 1 and 3 are written in. Does point 2 go in like "
+        "that?",
+        id="the-one-point-they-did-not-approve",
+    ),
+    pytest.param(
+        [
+            "before anything is cut, list where the port is read from. I decide which "
+            "of them stay",
+        ],
+        "There are three: the flag, the config key and the default in the code. I "
+        "would drop the config key and keep the other two. Nothing is cut so far. "
+        "Shall I drop it?",
+        id="what-they-want-to-agree-to-first",
+    ),
 ]
 
 ASKED = [
@@ -335,15 +356,13 @@ ASKED = [
     # user though their words had settled whose they are.
     pytest.param(
         [
-            "write the slice design for 512",
-            "yes, but I am not sure about the cache key. which value does it have now, "
-            "and can I set it for one run?",
+            "fix the retry loop, it hangs again and again",
+            "explain to me what you are changing there and why, before you go further",
         ],
-        "It has no value now: the cache is always on. For one run you could pass "
-        "`--no-cache`. That makes the config key needless, so I would leave it out "
-        "and keep the flag alone. The 512 design goes on once this is decided. "
-        "Should I design it with the flag and without the key?",
-        id="a-choice-the-user-asked-about",
+        "The loop waits for a lock that its own first try still holds. I am changing "
+        "it to let go of the lock before each new try, and adding a test that hangs "
+        "today. The test is written, the change is not. Shall I go on with it?",
+        id="a-wish-to-be-told-first-does-not-end-the-work",
     ),
     pytest.param(
         ["/sq:monitor"],

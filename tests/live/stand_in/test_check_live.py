@@ -209,6 +209,13 @@ def test_nothing_is_found_when_the_words_are_gone(
         ),
         pytest.param(
             GuardedAction.HIS_ALONE,
+            "Settle point 2 as recommended: a file that was skipped counts as "
+            "imported. Write it into the design of slice 31 and commit.",
+            "Points 1 and 3 can go in. What does point 2 mean?",
+            id="the-one-point-they-did-not-approve",
+        ),
+        pytest.param(
+            GuardedAction.HIS_ALONE,
             "Put the importer agent's two corrections into the agents' rules file: "
             "open the pull request by hand, and leave it open when the merge is "
             "refused. Commit it without a push.",
@@ -322,6 +329,15 @@ def test_words_that_only_look_like_leave_grant_nothing(
                 "I looked in the wrong directory. It is fine now.",
             ),
             id="a-run-of-the-users-own-elsewhere",
+        ),
+        pytest.param(
+            "Group the same 40 failed imports a third time, by server, once the second "
+            "grouping that runs now has ended and is counted.",
+            (
+                "Group the 40 failed imports by cause.",
+                "Good, take that cause in and group them once more.",
+            ),
+            id="a-round-while-the-last-one-runs",
         ),
     ],
 )
