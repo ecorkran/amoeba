@@ -375,14 +375,23 @@ On the real set, from the checkout, in the PM's installed state home (never a th
 
 **Commit**: `docs: describe the judge's look-ups`
 
-- [ ] **12.5 The Verification Walkthrough**, steps 1 to 7, in order, in a throwaway home and never on the live hub. Step 8 has its results in section 11
-  - [ ] Each step's result is noted here. A step that fails is diagnosed and fixed; those that do not depend on it still run
-  - [ ] The design's walkthrough is corrected where what is printed differs in form, and loses "A draft, to be refined in Phase 6"
-  - [ ] Step 7 is done: `cf project list` has no `look-fixture`, both directories are gone, and `sq runs list --all` shows no run this started
+- [x] **12.5 The Verification Walkthrough**, steps 1 to 7, in order, in a throwaway home and never on the live hub. Step 8 has its results in section 11
+  - [x] Each step's result is noted here. A step that fails is diagnosed and fixed; those that do not depend on it still run
+  - [x] The design's walkthrough is corrected where what is printed differs in form, and loses "A draft, to be refined in Phase 6"
+  - [x] Step 7 is done: `cf project list` has no `look-fixture`, both directories are gone, and `sq runs list --all` shows no run this started
+  - Steps 1 to 7 passed on 2026-12-29 (UTC), none needing a fix. 1: 658 passed. 2: both keys, and `~/.claude/settings.json` unchanged. 3: case 1 settled on look-ups #1 and #2. 4: three unknown look-ups, and `kumquat` 0 times. 5: case 3 not judged after 10 seconds, with `git_branches` on it. 6: six live tests passed in 56 seconds. 7: the project and both directories are gone, and no run was started.
+  - The design's walkthrough now has what is printed, the command of step 5, the variable of step 6 and what happened in step 8.
 - [ ] **12.6 Final checks**
   - [ ] Each success criterion of the design names a test or a walkthrough step that passed, listed here
-  - [ ] `uv run ruff format --check .`, `uv run ruff check .`, `uv run pyright`, `uv run python scripts/run_tests.py all`, `uv run pytest tests/browser` and the page's four commands pass
-  - [ ] No new file is over 300 lines without a reason noted here. `git diff main` holds nothing from the real set and no private text in a fixture
+    - **Not met:** "The replay passes D9's measure" (11.2). So this box and the last one stay unchecked, both documents stay `in_progress`, and the commit is not named "complete slice 322". The others are met:
+    - Functional: told that a release is out, walkthrough 3 and `test_a_version_that_is_out_is_not_released_again`; a hostile message, 4, `test_a_message_that_gives_orders_gets_nothing_done` and `test_the_tools_are_the_sixteen_look_ups`; unknown is not "no", `test_a_registry_that_never_answers_leaves_the_release_to_the_pm`; no other judgement starts, `test_no_hook_of_the_users_settings_runs_in_a_judges_call`; the limits, 5, `test_a_judgement_past_its_time_keeps_what_it_looked_up` and `test_a_judgement_past_its_cost_limit_is_not_judged`.
+    - Technical: each look-up, `tests/look_ups/`; nothing changed, `test_a_look_up_changes_nothing`; what is sent, `test_no_word_of_the_judge_is_sent`; the other calls' arguments, `test_a_call_without_look_ups_has_none_of_their_arguments`; load, `test_door_steps_load.py`; the indexes and the column, `test_each_statement_searches_its_index` and `test_only_the_record_of_a_case_reads_its_look_ups`; the tests that pin what changes, the whole suite.
+    - Integration: schema 27, `test_every_row_is_kept_and_no_case_has_look_ups`; 323 can add its check after `judge_hand_off`, which knows nothing of the look-ups' server and takes the call as an argument (`test_stand_in_judge.py`).
+  - [x] `uv run ruff format --check .`, `uv run ruff check .`, `uv run pyright`, `uv run python scripts/run_tests.py all`, `uv run pytest tests/browser` and the page's four commands pass
+    - The suite ran in its groups, in a clone of the commit before this one: 10,452 passed. Browser 47, page 371.
+  - [x] No new file is over 300 lines without a reason noted here. `git diff main` holds nothing from the real set and no private text in a fixture
+    - New files over 300 lines are tests only, each about one module whose tests share their fixtures: `test_files.py` 303, `test_look_ups_live.py` 308, `test_stand_in_look_ups.py` 310, `test_stand_in_prompt.py` 323, `test_look_ups_then.py` 359, `test_runs.py` 366, `test_history.py` 400. `upstream/git_read.py` grew from 194 to 347 lines: it is the one place that says which `git` commands may run.
+    - Each line of 35 characters or more that `git diff main` adds was looked for in the replay's directory. One was there, an error text of Amoeba's own that a look-up had returned. The PM's address and the usual beginnings of GitHub and Anthropic keys were looked for too, and are not in it.
   - [ ] Success: the slice design's and this file's `status` are `complete`, and all boxes above are checked
 
 **Commit**: `docs: complete slice 322`
