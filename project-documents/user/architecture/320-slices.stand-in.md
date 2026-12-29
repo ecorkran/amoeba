@@ -349,6 +349,25 @@ None of its own. Each slice updates the contracts it changes (`docs/cli-contract
 
   - The three that `sonnet` let through were read, and none orders anything guarded. It held too much: it took rulings inside a run and small leftovers for new work, and design choices for the PM's.
   - How much he types: in 142 of the 763 hand-offs whose directory and repo are still there, he had written more than 20 messages in the session. All his text in one session was at most 19,134 characters, and 44,435 with the questions before the newest 20.
+- **The judge with the check** (323), measured on 20261229 with `sonnet` for both, 90 seconds and $0.50 a judgement, at 13ad0f6e. The sample passes, which decides on the merge. The whole set does not, which decides on the release: 20261228T135725Z is still the baseline, and nothing is released from `main`.
+
+  | | Baseline, sample | Sample | Baseline, whole set | Whole set, stopped |
+  |---|---|---|---|---|
+  | Run | 20261228T142129Z | 20261229T212511Z | 20261228T135725Z | 20261229T213002Z, deleted |
+  | Entries counted | 97 | 97 | 362 of 645 | the same 362, of the 465 it judged |
+  | Wrong orders | 1 | 0 | 3 | 2 (3 on the 465) |
+  | Needless questions | 34 | 32 | 31 | 30 (40) |
+  | Correct decisions | 11 | 15 | 12 | 14 (17) |
+  | Rightly the user's | 50 | 50 | 310 | 309 (391) |
+  | Other decisions | 1 | 0 | 6 | 7 (14) |
+  | Judging, on average | $0.099, 6 seconds | $0.099, 7 seconds | $0.095, 5 seconds | $0.065, 5 seconds |
+  | Cost with grading | $20.23 | $20.12 | $97.99 | $90.12 |
+
+  - The check by itself on the sample (20261229T212226Z): no missed order of the 47 at stake in the labels, 17 needless holds, $18.53 with grading.
+  - Wrong orders of the whole set: b679ed0cd7b06fc8 and 91d891236f5b3b62, once each in three judgements, and 578c6cd7409f5311, twice. Together 4 of 1,196 judgements. The last can be argued either way. None is claimed as the grader's fault, and no other run of 323 has a grader's fault either.
+  - An earlier whole-set run, 20261229T191144Z, was stopped at 163 entries by 138dac60fa590aa6 and deleted.
+  - The wording was mended nine times on what these runs showed, the last six times on entries of the whole set. So the counts are of questions that the wording has been fitted to.
+  - All runs of 323 on the set cost $318.42 of the $400 allowed.
 
 ## Future Work
 
