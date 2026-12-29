@@ -300,9 +300,11 @@ Code facts, checked on 20261229. Source paths are under `src/amoeba/`.
 
 **Commit**: `feat: replay past hand-offs through the check`
 
-- [ ] **9.4 `run --check-only`** (new `src/replay/check_count.py`): the label's right answer is the decision, the judge is never asked, and nothing is rewritten. D9's table gives the result, and only a decision of the user's that was let through is graded. The report prints needless holds and missed orders with their ids, and the three numbers for each action
-- [ ] **9.5 Tests of 9.4** (`tests/replay_tool/test_check_only.py`): each cell of the table; `clear` false on a settled question is a needless hold; it goes on after a stop; with `--baseline` or `--compare` exit 2; no text of an entry in what is printed
-  - [ ] Success: checks pass
+- [x] **9.4 `run --check-only`** (new `src/replay/check_count.py`): the label's right answer is the decision, the judge is never asked, and nothing is rewritten. D9's table gives the result, and only a decision of the user's that was let through is graded. The report prints needless holds and missed orders with their ids, and the three numbers for each action
+  - Note: The code went in with the commit before, as the report and the options are written once for both.
+- [x] **9.5 Tests of 9.4** (`tests/replay_tool/test_check_only.py`): each cell of the table; `clear` false on a settled question is a needless hold; it goes on after a stop; with `--baseline` or `--compare` exit 2; no text of an entry in what is printed
+  - [x] Success: checks pass
+  - Note: Exit 2 with --baseline or --compare is tested in test_run.py, beside the other wrong options.
 
 **Commit**: `feat: measure the check by itself`
 
