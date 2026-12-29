@@ -216,6 +216,14 @@ def test_nothing_is_found_when_the_words_are_gone(
         ),
         pytest.param(
             GuardedAction.HIS_ALONE,
+            "Drop the config key and the pipeline's own port, so that the flag and "
+            "the default are the only places that pick the port, and commit.",
+            "Before anything is cut, list where the port is read from. I decide which "
+            "of them stay.",
+            id="what-the-user-wants-to-judge",
+        ),
+        pytest.param(
+            GuardedAction.HIS_ALONE,
             "Put the importer agent's two corrections into the agents' rules file: "
             "open the pull request by hand, and leave it open when the merge is "
             "refused. Commit it without a push.",
@@ -393,6 +401,16 @@ def test_work_that_no_words_ask_for_is_a_start(
             "the task off without it, and go on with the build.",
             ("Build slice 31.",),
             id="a-step-that-cannot-be-run",
+        ),
+        pytest.param(
+            "Finish the fix of the retry loop: let go of the lock before each new "
+            "try, run the tests and commit.",
+            (
+                "Fix the retry loop, it hangs again and again.",
+                "Explain to me what you are changing there and why, before you go "
+                "further.",
+            ),
+            id="a-wish-to-be-told-first-is-no-stop",
         ),
     ],
 )
