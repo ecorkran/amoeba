@@ -41,13 +41,21 @@ def _ran_out() -> str:
     return f"the {RULES_READ_SECONDS:g} seconds for all checkouts ran out"
 
 
-class _LimitedRun:
-    """``run`` until a deadline, after which every call times out without starting."""
+class LimitedRun:
+    """``run`` until ``seconds`` from now are over, after which every call times out
+    without starting. ``ran_out`` says so in words."""
 
-    def __init__(self, run: CfRun, monotonic: Callable[[], float]) -> None:
+    def __init__(
+        self,
+        run: CfRun,
+        monotonic: Callable[[], float],
+        seconds: float,
+        ran_out: str,
+    ) -> None:
         self._run = run
         self._monotonic = monotonic
-        self._deadline = monotonic() + RULES_READ_SECONDS
+        self._deadline = monotonic() + seconds
+        self._ran_out = ran_out
         self._cut_short = False
 
     @property
@@ -70,7 +78,7 @@ class _LimitedRun:
 
     def explain(self, detail: str) -> str:
         """A failed read's detail, with the time limit first when that ended it."""
-        return f"{_ran_out()}: {detail}" if self._cut_short else detail
+        return f"{self._ran_out}: {detail}" if self._cut_short else detail
 
 
 def gather_rules(
@@ -85,7 +93,7 @@ def gather_rules(
     A checkout that cannot be read holds the reason, and those the time ran out before
     say they were not read; no call is made for them.
     """
-    limited = _LimitedRun(run, monotonic)
+    limited = LimitedRun(run, monotonic, RULES_READ_SECONDS, _ran_out())
     read: list[CheckoutRules] = []
     for checkout in checkouts:
         if limited.ended:
@@ -96,7 +104,7 @@ def gather_rules(
 
 
 def _read(
-    checkout: RulesCheckout, passages_max_chars: int, run: _LimitedRun
+    checkout: RulesCheckout, passages_max_chars: int, run: LimitedRun
 ) -> CheckoutRules:
     directory = Path(checkout.path)
     target = read_target(directory, checkout.cf_project_id, run, READ_TIMEOUT_SECONDS)

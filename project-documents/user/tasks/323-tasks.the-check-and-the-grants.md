@@ -91,17 +91,18 @@ Code facts, checked on 20261229. Source paths are under `src/amoeba/`.
 
 ## 2. The rules on the main branch (D5; effort 2)
 
-- [ ] **2.1 `operations/rules_gather.py`**: `_LimitedRun` becomes `LimitedRun`, with its seconds and the words of its limit as arguments. `gather_rules` there still reads `RULES_READ_SECONDS` when it is called, because a test replaces it. Its tests pass with only the name changed
-- [ ] **2.2 `look_ups/refs.py` and `programs.py`**: `read_refs`, `git_text` and `git_result` take the function that runs a command, with today's as the default. No other caller changes
-- [ ] **2.3 `operations/check_input.py`**, pure, starts here with `MainRules`: the files as path from the repo's root and text, the text to show (a passage that two files share only once, by `file_pieces`), the branch, the commit, and why there are none when there are none
-- [ ] **2.4 `cli/stand_in_rules.py`**
-  - [ ] `rules_at(repo, commit_or_ref, directory, run)`: `CLAUDE.md` and `AGENTS.md` of `directory` and each one above it up to the root, all optional, through `read_committed_sources` with the bound of 60,000 characters. Any `SourcesProblem`, and a directory whose name is no valid entry, gives a `MainRules` with no file and the reason, and so does the `NotKnown` that `read_refs` raises in `gather_main_rules`
-  - [ ] `gather_main_rules(cwd)`: the git root and the place of `cwd` in it, both with links followed; the main branch by `read_refs`; then `rules_at`. All its git calls share one `LimitedRun` of 8 seconds, a constant here
-  - [ ] `gather_rules` and `gather_memory` do not change
-- [ ] **2.5 Tests of 2.4** (`tests/cli/test_stand_in_main_rules.py`, real repos from `tests/git_repo.py`)
-  - [ ] Test Cases: a session in a subdirectory, whose rule is in the root's file; no `AGENTS.md`, and no rules file at all; a worktree on another branch; no main branch, and a directory in no repo; git that fails or is too slow, for the refs and for the files, and an import that leads out of the repo: each gives a `MainRules` with no file, and nothing is raised
-  - [ ] A rule only in the working tree, and one on another branch, are not there. The repo's own `main` goes before `origin`'s copy. An `AGENTS.md` that repeats `CLAUDE.md` is counted once. Over 60,000 characters: no file
-  - [ ] Success: checks pass
+- [x] **2.1 `operations/rules_gather.py`**: `_LimitedRun` becomes `LimitedRun`, with its seconds and the words of its limit as arguments. `gather_rules` there still reads `RULES_READ_SECONDS` when it is called, because a test replaces it. Its tests pass with only the name changed
+- [x] **2.2 `look_ups/refs.py` and `programs.py`**: `read_refs`, `git_text` and `git_result` take the function that runs a command, with today's as the default. No other caller changes
+- [x] **2.3 `operations/check_input.py`**, pure, starts here with `MainRules`: the files as path from the repo's root and text, the text to show (a passage that two files share only once, by `file_pieces`), the branch, the commit, and why there are none when there are none
+- [x] **2.4 `cli/stand_in_rules.py`**
+  - [x] `rules_at(repo, commit_or_ref, directory, run)`: `CLAUDE.md` and `AGENTS.md` of `directory` and each one above it up to the root, all optional, through `read_committed_sources` with the bound of 60,000 characters. Any `SourcesProblem`, and a directory whose name is no valid entry, gives a `MainRules` with no file and the reason, and so does the `NotKnown` that `read_refs` raises in `gather_main_rules`
+  - [x] `gather_main_rules(cwd)`: the git root and the place of `cwd` in it, both with links followed; the main branch by `read_refs`; then `rules_at`. All its git calls share one `LimitedRun` of 8 seconds, a constant here
+  - [x] `gather_rules` and `gather_memory` do not change
+  - Note: `rules_at` also takes the branch's name, which the user is told. A file keeps its whole text beside what is shown of it, so words in a passage that two files share are found in either.
+- [x] **2.5 Tests of 2.4** (`tests/cli/test_stand_in_main_rules.py`, real repos from `tests/git_repo.py`)
+  - [x] Test Cases: a session in a subdirectory, whose rule is in the root's file; no `AGENTS.md`, and no rules file at all; a worktree on another branch; no main branch, and a directory in no repo; git that fails or is too slow, for the refs and for the files, and an import that leads out of the repo: each gives a `MainRules` with no file, and nothing is raised
+  - [x] A rule only in the working tree, and one on another branch, are not there. The repo's own `main` goes before `origin`'s copy. An `AGENTS.md` that repeats `CLAUDE.md` is counted once. Over 60,000 characters: no file
+  - [x] Success: checks pass
 
 **Commit**: `feat: read a repo's rules as committed on its main branch`
 
