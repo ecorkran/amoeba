@@ -14,7 +14,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Final
 
-from amoeba.operations.here import git_root
+from amoeba.operations.here import GIT_ENTRY, git_root
 from amoeba.upstream.main_branch import (
     HEADS,
     ORIGIN_HEAD,
@@ -28,7 +28,8 @@ from replay.records import LeftOut, RepoThen
 from replay.settings import COMMITS_SHOWN
 
 _TAGS: Final = "refs/tags/"
-_NOT_A_REPOSITORY: Final = "not a git repository"
+#: What the ``.git`` file of a linked worktree says before its git directory.
+_GIT_DIRECTORY_IS: Final = "gitdir:"
 #: Length of an object's name in a repository that uses SHA-256.
 _SHA256_CHARS: Final = 64
 #: Unknown of every repo: git keeps nothing that would tell.
@@ -64,7 +65,8 @@ def repo_then(directory: Path, when: datetime) -> RepoThen | LeftOut | None:
     """
     if not directory.is_dir():
         return LeftOut.DIRECTORY_GONE
-    if git_root(directory) is None:
+    root = git_root(directory)
+    if root is None:
         return None
     try:
         printed = git(
@@ -75,8 +77,9 @@ def repo_then(directory: Path, when: datetime) -> RepoThen | LeftOut | None:
             "--git-dir",
             "--git-common-dir",
         )
-    except GitFailed as error:
-        if _NOT_A_REPOSITORY in str(error):
+    except GitFailed:
+        # Not told by git's words, which differ between its versions.
+        if _git_directory_is_gone(root):
             return LeftOut.REPO_GONE  # a worktree whose repository was removed
         raise
     checkout, own, common = (Path(line) for line in printed.splitlines())
@@ -95,6 +98,25 @@ def repo_then(directory: Path, when: datetime) -> RepoThen | LeftOut | None:
         recent_commits=_recent_commits(directory, commit),
         unknown=tuple(_unknown(refs, main)),
     )
+
+
+def _git_directory_is_gone(root: Path) -> bool:
+    """Whether the ``.git`` of ``root`` is, or leads to, no git directory: each has a
+    ``HEAD``. Only what is not there is gone. What cannot be read may be there."""
+    entry = root / GIT_ENTRY
+    try:
+        if not entry.is_dir():
+            text = entry.read_text("utf-8", errors="surrogateescape")
+            if not text.startswith(_GIT_DIRECTORY_IS):
+                return False
+            entry = root / text.removeprefix(_GIT_DIRECTORY_IS).strip()
+        (entry / "HEAD").lstat()
+    except (FileNotFoundError, NotADirectoryError):
+        return True
+    except OSError:
+        # Not known, so git's own failure is raised and the entry is tried again.
+        return False
+    return False
 
 
 @dataclass(frozen=True)
