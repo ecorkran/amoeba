@@ -292,6 +292,8 @@ It then goes on as a settled case. Otherwise the verdict becomes `for_pm`, and t
 
 What the PM said in another session is a fact the judge may learn. It does not name work for this session, and its number is not taken as `said`.
 
+**Added after the sample (Phase 6).** The replay showed the judge using the look-ups to find out whose question it was, and going by a command's file that says to wait for the user. So a look-up is for the state of things only: what it finds in a file, also in that of a command the PM ran, makes no question his, and an instruction to wait counts only when the judge was shown it without looking. A decision of his that another session passed on is still judged by his rules. And a decision orders only what settles the question, not a release or a push that the message speaks of as coming.
+
 The prompt gains a section that lists the repos by name and path. `JudgeInput` has them in a new field `repos`, empty by default, so that an entry of the replay from before can be read.
 
 The hook sends `already_done` to the hub as `settled`, and reports the turn's end as for one: the agent is sent back.

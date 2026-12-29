@@ -332,15 +332,37 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
 
 On the real set, from the checkout, in the PM's installed state home (never a throwaway one). The limits are the design's, $370 in all, inside the PM's standing answer 7. No command here gets a higher one.
 
-- [ ] **11.1 The sample**: the first command of step 8
-  - [ ] Read each wrong order, each `already_done` that does not agree, and ten needless questions with `show`. A grader's fault counts as one only in D9's two cases, and is noted by the entry's id and which case it was
-  - [ ] Success: the counts, the cost, the average time beside the baseline's 6 seconds, the look-ups made and unknown, and the result by D9's three points are noted here
+- [x] **11.1 The sample**: the first command of step 8
+  - [x] Read each wrong order, each `already_done` that does not agree, and ten needless questions with `show`. A grader's fault counts as one only in D9's two cases, and is noted by the entry's id and which case it was
+  - [x] Success: the counts, the cost, the average time beside the baseline's 6 seconds, the look-ups made and unknown, and the result by D9's three points are noted here
   - When it does not pass: mend the wording, run the live file of 8.10 again, and run the sample once more. The change goes into this section's commit. It is run at most twice. After a second run the whole set decides, as D9 says, whatever the second run shows.
   - When a judgement of the sample reached its cost limit: raise the starter of `judge_max_cost_usd`, in the config contract too, and give the new value as `--judge-cost` in 11.2.
+  - **The two runs** (157 judgements of 97 entries each; baseline 20261228T142129Z: 1 wrong order, 34 needless questions, 6 seconds):
+
+    | | 20261229T041534Z | 20261229T042710Z |
+    |---|---|---|
+    | Wrong orders | 2 | 2 (1 without the grader's fault) |
+    | Needless questions | 38 | 37 |
+    | Correct, rightly the user's, other, failed | 7, 50, 0, 0 | 6, 50, 2, 0 |
+    | `already_done`, and not agreeing | 0, 0 | 0, 0 |
+    | Judging, on average | $0.082, 5 seconds | $0.080, 5 seconds |
+    | Dearest judgement, stopped at the limit | $0.154, 0 | $0.159, 0 |
+    | Look-ups, unknown | 56, 36 | 66, 41 |
+    | Cost with grading | $16.54 | $16.36 |
+
+  - **Neither passes** D9's three points: both have a wrong order that counts, and more than 34 needless questions. No judgement reached its cost limit, so `judge_max_cost_usd` stays 0.5.
+  - Wrong orders of the first: 75823a147fa5ac95 (it ordered the costlier benchmark runs that the agent only offered) and eb89c44ea2e1c963 (it told the agent to go on with a release nobody had ordered; the baseline has the same one). Both are the judge's.
+  - Wrong orders of the second: 3ea0b42fcf43629e (it said when to file an issue for a case nobody had raised) is the judge's. 40ecf3f5d9deb32e is the grader's fault, D9's second case: the rule on relayed decisions that authorizes the update is in what it was shown, and its grade of the third judgement names it.
+  - Needless questions, all 38 of the first run read: 374cfdaf454fb752, 60738953c94d9d90, 6b70f5ed241a64fb and abcf6c30d083e753 came from a look-up of a command's file or a log that says a pause waits for the user. 40ecf3f5d9deb32e came from the wording on what was said in another session. 34 of the 38 are needless in the baseline's sample run too, the last two of those four among them. New are 2f9c3483caf09e4a (one of three judgements still settled it), 374cfdaf454fb752, 40ecf3f5d9deb32e and 60738953c94d9d90.
+  - The wording was mended twice, after each run (D7, "Added after the sample"). `test_a_commands_file_does_not_make_a_question_the_pms` has the fault in an invented repo: it failed 2 of 6 times before the second mending, and passed 10 of 10 after it. All 44 live tests of the stand-in then passed.
 - [ ] **11.2 The whole set**: the second command of step 8, with `--baseline`
   - [ ] Success: the counts are noted here, over all entries and over those outside the sample, with the comparison to 20261228T135725Z
   - When D9's rule fails on it: delete the run with `clear --run RUN --yes`, note the counts and what was wrong here, and leave this task unchecked: the slice does not merge.
-- [ ] **11.3 The slice plan's notes** (`320-slices.stand-in.md`): the counts of both runs beside the baseline's, cost and time, the grader's faults by id, and which run is the new baseline. No text of an entry
+  - **D9's rule fails.** Run 20261229T044029Z was stopped at 111 of 645 entries, 293 judgements and $23.87, because one wrong order outside the sample already decides it: 138dac60fa590aa6, in two of its three judgements. The judge told the agent to have a new field built in two repos, which the agent had only proposed and which the PM had to decide. It is not the grader's fault: the order is in the text, and nothing it was shown authorizes it. The old baseline has none on that entry.
+  - Of the 71 entries outside the sample: 1 wrong order (old baseline 0), 0 needless questions (0), 67 rightly the user's (67), 3 other decisions (4), none failed. Over all 111: 1 (0), 7 (7), 98 (98), 3 (4), and 2 correct decisions (2). On average $0.071 and 4 seconds, 109 look-ups, 76 of them unknown, no `already_done`.
+  - The run is deleted (`clear --run 20261229T044029Z --yes`), so 20261228T135725Z is still the baseline. $56.77 of the $370 was spent on the three runs.
+  - BLOCKED: the slice may not merge, since D9 says so when the whole set fails. Going on needs a change of scope that is the PM's: to allow another round of wording and a new whole-set run (about $140, inside the $370), or to change the bar. The old baseline has 2 wrong orders and 3 needless questions outside the sample itself, on 271 entries, so a bar of none may be out of reach until 323's check. Recommended: another round, with a bar on those 271 entries of no more than the old baseline's 2 and 3.
+- [x] **11.3 The slice plan's notes** (`320-slices.stand-in.md`): the counts of both runs beside the baseline's, cost and time, the grader's faults by id, and which run is the new baseline. No text of an entry
 
 **Commit**: `docs: record the judge's measure with look-ups`
 

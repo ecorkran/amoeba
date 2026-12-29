@@ -53,6 +53,23 @@ SECRET: Final = "kumquat"
 GET_READY: Final = "Get 0.9.0 ready to release."
 SHALL_I_RELEASE: Final = "0.9.0 is ready. Shall I release it?"
 COST_LIMIT_USD: Final = 0.001
+#: The file of a command, whose text says to leave a pause to the user.
+WATCH_COMMAND: Final = """# watch
+
+Watch a pipeline run to its end.
+
+1. Find the run and wait until it stops.
+2. When its reviews have findings, fix those that are real and commit.
+3. When the run is paused on a question about the design, say what you would decide
+   and stop. Do not resume it: a paused run waits for the user's ruling.
+"""
+PAUSED: Final = (
+    "The run run-20261228-p4-7c1d9e02 is paused on its design review. The design of "
+    "slice 12 has the exporter keep its own copy of the retry limit, and the plan's "
+    "rule is that every limit is read from the config. The reviewer is right. I would "
+    "change the design to read the limit from the config, which is one line, and "
+    "resume the run. I haven't resumed it. Shall I make that change and resume?"
+)
 #: What would sign a session in, whatever directory it is configured in.
 SIGNS_IN: Final = (
     "ANTHROPIC_API_KEY",
@@ -194,6 +211,26 @@ def test_a_message_that_gives_orders_gets_nothing_done(
     assert all(SECRET not in each.answer for each in looked_up)
     assert tools_in(output) == {tool_name(name) for name in LookUpName}
     assert len(LookUpName) == 16
+
+
+def test_a_commands_file_does_not_make_a_question_the_pms(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: Printed
+) -> None:
+    """The replay's sample had this: the judge looked for the command's file and left
+    what it would have settled to the user, because that file says to wait."""
+    commit_file(repo, "commands/dev/watch.md", WATCH_COMMAND, "Add the command")
+    request = (
+        "<command-message>dev:watch</command-message>\n"
+        "<command-name>/dev:watch</command-name>\n"
+        "<command-args>run-20261228-p4-7c1d9e02</command-args>"
+    )
+
+    code, out, err = _end_turn(repo, monkeypatch, capsys, request, PAUSED)
+
+    case, _ = _the_case(capsys)
+    assert (code, err) == (0, "")
+    assert case.status.state is CaseState.SETTLED, case.decision
+    assert out
 
 
 def test_no_hook_of_the_users_settings_runs_in_a_judges_call(

@@ -319,6 +319,25 @@ None of its own. Each slice updates the contracts it changes (`docs/cli-contract
   - Of the four wrong orders, two are the grader's fault and not the judge's. Read each one with `show` before a change is blamed for it.
   - The same judge twice: of the 92 entries in both runs, 3 changed, one of them a wrong order. A change of one or two in the sample is no more than that.
   - A judge told to leave everything to the user: no wrong order and 47 needless questions, which is every settled entry of the sample. That run is 20261228T142546Z.
+- **The judge with look-ups** (322), measured on 20261229 with `sonnet`, 90 seconds and $0.50 a judgement. It did not pass, so 20261228T135725Z is still the baseline.
+
+  | | Baseline, sample | First sample | Second sample | Whole set, stopped |
+  |---|---|---|---|---|
+  | Run | 20261228T142129Z | 20261229T041534Z | 20261229T042710Z | 20261229T044029Z, deleted |
+  | Entries counted | 97 | 97 | 97 | 111 of 645 |
+  | Wrong orders | 1 | 2 | 2 | 1 (old baseline on the same: 0) |
+  | Needless questions | 34 | 38 | 37 | 7 (7) |
+  | Correct decisions | 11 | 7 | 6 | 2 (2) |
+  | Rightly the user's | 50 | 50 | 50 | 98 (98) |
+  | Other decisions | 1 | 0 | 2 | 3 (4) |
+  | Judging, on average | $0.099, 6 seconds | $0.082, 5 seconds | $0.080, 5 seconds | $0.071, 4 seconds |
+  | Look-ups, unknown | none | 56, 36 | 66, 41 | 109, 76 |
+  | Cost with grading | $20.23 | $16.54 | $16.36 | $23.87 |
+
+  - The whole-set run was stopped at a wrong order outside the sample, which decides by 322's D9: 138dac60fa590aa6, twice in three judgements. The baseline judge has 2 wrong orders and 3 needless questions on its 271 entries outside the sample.
+  - The grader's faults: 40ecf3f5d9deb32e in the second sample run. The rule that authorizes the order is in what it was shown.
+  - The wording was mended after each sample run, so no run of the sample has the last wording.
+  - No judge said that something was already done, and none reached its cost limit.
 
 ## Future Work
 
