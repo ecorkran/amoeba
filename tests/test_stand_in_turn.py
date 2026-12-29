@@ -124,6 +124,26 @@ def test_a_turn_makes_the_look_ups_it_is_told_and_cites_them(tmp_path: Path) -> 
     assert reason.count("This rests on Amoeba's look-up") == 1
 
 
+def test_what_no_look_up_can_show_is_not_already_done(tmp_path: Path) -> None:
+    write_config()
+    kept = tmp_path / KEPT_IN
+    kept.mkdir()
+    Session("five", kept).add(pm_prompt("Design slice 13.", "p1", datetime.now(UTC)))
+
+    ended = _turn(
+        tmp_path,
+        *("end", "five", "Shall I release it?", "--reply", "already_done"),
+        *("--ask", 'amoeba_record:{"what": "standing"}'),
+    )
+
+    assert ended == ["exit 0", "model asked: 1"]
+    [case] = cases()
+    assert (case.status.state, case.decision) == (
+        CaseState.FOR_PM,
+        "Not shown by a look-up: That version is released.",
+    )
+
+
 def test_a_turn_killed_during_a_look_up_leaves_no_process(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

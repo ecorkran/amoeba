@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any, Final
 
-from amoeba.operations.stand_in import Judgement, Verdict, handoff_line
+from amoeba.operations.stand_in import Judgement, handoff_line
 from amoeba.store.vocabulary import SessionState
 
 USER_PROMPT_SUBMIT: Final = "UserPromptSubmit"
@@ -88,10 +88,11 @@ def reported_by(hook_input: HookInput) -> tuple[SessionState, str | None] | None
 def turn_end(
     judgement: Judgement | None, message: str | None
 ) -> tuple[SessionState, str | None]:
-    """The state and line a turn's end reports. Only a settled judgement counts, and it
-    gives the stand-in's own words without the user's it quotes. Anything else is read
-    from the closing ``message``, ``None`` when that could not be read."""
-    if judgement is not None and judgement.verdict is Verdict.SETTLED:
+    """The state and line a turn's end reports. Only a judgement that sends the
+    agent back counts, and it gives the stand-in's own words without the user's it
+    quotes. Anything else is read from the closing ``message``, ``None`` when that could
+    not be read."""
+    if judgement is not None and judgement.verdict.sends_back:
         return SessionState.WORKING, _first_line(judgement.text)
     if message is None:
         return SessionState.IDLE, None

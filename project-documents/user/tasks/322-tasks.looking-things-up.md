@@ -265,16 +265,19 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
 
 **Commit**: `feat: give the stand-in's judge its look-ups`
 
-- [ ] **8.8 The third verdict** (D7)
-  - [ ] `Verdict.ALREADY_DONE`, and `done` as a closed list. The table of what can show each is one constant, by `LookUpName`. `judge_hand_off` turns a verdict that is not shown, or has no `done` of the list, into `for_pm` with D7's words
-  - [ ] The hook sends it as `settled`, and `turn_end` in `cli/turn_events.py` treats it as one
-  - [ ] `--reply` of `tests/stand_in_turn.py` gains `already_done`, which always says `done` as `release`; its docstring lists it
-  - [ ] The four changes to `stand_in_instructions.md`, in its own style, with the exception written into both rules that D7 names
-- [ ] **8.9 Tests of 8.8**
-  - [ ] Each row of D7's table: accepted with a known look-up that can show it. Test Case: none cited, only an unknown one, `release` with only `git_branches`; also a missing and an unknown `done`
-  - [ ] The hook: the case is settled and the reason has the text and the facts; the agent answers "Understood" and the case stays settled (Test Case); the report of the turn's end is `working`
-- [ ] **8.10 With the real model**: `tests/live/stand_in/test_stand_in_live.py` passes once
-  - [ ] Success: checks pass; the live result, its time and its cost are noted here. A case that fails is a fault of the wording: mend it and run the file again
+- [x] **8.8 The third verdict** (D7)
+  - [x] `Verdict.ALREADY_DONE`, and `done` as a closed list. The table of what can show each is one constant, by `LookUpName`. `judge_hand_off` turns a verdict that is not shown, or has no `done` of the list, into `for_pm` with D7's words
+  - [x] The hook sends it as `settled`, and `turn_end` in `cli/turn_events.py` treats it as one
+  - [x] `--reply` of `tests/stand_in_turn.py` gains `already_done`, which always says `done` as `release`; its docstring lists it
+  - [x] The four changes to `stand_in_instructions.md`, in its own style, with the exception written into both rules that D7 names
+- [x] **8.9 Tests of 8.8**
+  - [x] Each row of D7's table: accepted with a known look-up that can show it. Test Case: none cited, only an unknown one, `release` with only `git_branches`; also a missing and an unknown `done`
+  - [x] The hook: the case is settled and the reason has the text and the facts; the agent answers "Understood" and the case stays settled (Test Case); the report of the turn's end is `working`
+- [x] **8.10 With the real model**: `tests/live/stand_in/test_stand_in_live.py` passes once
+  - [x] Success: checks pass; the live result, its time and its cost are noted here. A case that fails is a fault of the wording: mend it and run the file again
+  - note: what can be done and the table of what shows it are in `operations/already_done.py`. A `done` that is missing or not of the list is read as none, so the verdict becomes `for_pm` and is not a failed call. The instructions name the table's look-ups, and a test holds the two together.
+  - note: beside D7's words the instructions say that it must be the very thing asked about, and that a message which also asks something else of the user's is `for_pm`.
+  - note: 8.10, 20261228, `sonnet`: 35 of 35 passed in 210 s; 3.6 s and $0.011 a judgement on average, $0.38 in all, the dearest $0.025, 21 look-ups. A first run failed 35 of 35 with "the model call printed no result object" and was no fault of the wording: in a session that an SDK program started, as a pipeline's is, Claude Code prints a line on the session's state after the result. The result is now found by its type, wherever it is; the design's facts say so.
 
 **Commit**: `feat: let the judge say that something is already done`
 

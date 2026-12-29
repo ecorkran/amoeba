@@ -6,13 +6,14 @@ home; no model is called.
 transcript and runs the child of ``amoeba record-said`` for it to its end, about ten
 seconds.
 
-``stand_in_turn.py end SESSION MESSAGE [--reply settled|for_pm|fail|hang]
-[--ask NAME[:JSON]]... [--standing N] [--worked] [--kill-after SECONDS]`` ends the
-agent's turn on MESSAGE and runs ``amoeba stand-in`` as Claude Code does, with a
-``claude`` on ``PATH`` that starts the look-ups' server it is given, makes the look-up
-of each ``--ask`` with the arguments in JSON, and gives that reply, which cites them
-all. With ``hang`` it makes the look-ups and never replies. When the hook sends the turn
-back, its feedback is added to the transcript.
+``stand_in_turn.py end SESSION MESSAGE
+[--reply settled|already_done|for_pm|fail|hang] [--ask NAME[:JSON]]... [--standing N]
+[--worked] [--kill-after SECONDS]`` ends the agent's turn on MESSAGE and
+runs ``amoeba stand-in`` as Claude Code does, with a ``claude`` on ``PATH`` that starts
+the look-ups' server it is given, makes the look-up of each ``--ask`` with the arguments
+in JSON, and gives that reply, which cites them all. ``already_done`` always says that a
+release is done. With ``hang`` it makes the look-ups and never replies. When the hook
+sends the turn back, its feedback is added to the transcript.
 
 Both print what the command printed and its exit code, and ``end`` also how many times
 the model was asked. Everything kept is in ``.stand-in-turn/`` of the working directory.
@@ -47,6 +48,7 @@ from transcript_entries import (
 
 from amoeba.cli.record_said_command import RECORD_SAID_COMMAND
 from amoeba.cli.stand_in_command import STAND_IN_COMMAND
+from amoeba.operations.already_done import Done
 from amoeba.operations.pm_requests import transcript_newest_first
 from amoeba.operations.stand_in import Verdict
 from amoeba.operations.turn_decisions import turn_decisions
@@ -64,6 +66,7 @@ class Reply(StrEnum):
     """What the fixture ``claude`` does."""
 
     SETTLED = "settled"
+    ALREADY_DONE = "already_done"
     FOR_PM = "for_pm"
     FAIL = "fail"
     HANG = "hang"
@@ -71,6 +74,7 @@ class Reply(StrEnum):
 
 _VERDICTS: Final = {
     Reply.SETTLED: (Verdict.SETTLED, "Run the review."),
+    Reply.ALREADY_DONE: (Verdict.ALREADY_DONE, "That version is released."),
     Reply.FOR_PM: (Verdict.FOR_PM, "Nothing of his settles this choice."),
 }
 
@@ -101,6 +105,8 @@ def _script(reply: Reply, standing: int | None, asks: list[Ask]) -> Script:
         return Script(asks, hangs=reply is Reply.HANG)
     verdict, text = _VERDICTS[reply]
     said = {"verdict": verdict, "text": text, "standing": standing, "said": None}
+    if reply is Reply.ALREADY_DONE:
+        said["done"] = Done.RELEASE
     return Script(asks, said)
 
 

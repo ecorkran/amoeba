@@ -78,9 +78,9 @@ Excluded, each in the slice that has it:
 Tried on 20261228 with Claude Code 2.1.357, `cf` 0.19.37, `sq` 0.26.10 and `git` 2.50.1:
 
 - **Claude Code** with `--tools "" --restricted --setting-sources "" --disable-slash-commands --strict-mcp-config --mcp-config CONFIG --allowedTools "mcp__look_ups__*" --no-session-persistence --output-format stream-json --verbose`. The model has the given server's tools and no other. No `CLAUDE.md` of its directory or of one above it reaches the model, and no hook of its directory runs.
-  - Its `init` line lists the tools and whether each server is connected. After it come each tool call, with its id and arguments, and each result, with the same id and its text. The last line is the object that `json` prints.
+  - Its `init` line lists the tools and whether each server is connected. After it come each tool call, with its id and arguments, and each result, with the same id and its text. The last of type `result` is the object that `json` prints. Where `CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS` is set, as in a session that an SDK program started and in its hooks, a line on the session's state follows it (seen on 20261228).
   - A call that is killed at its time limit leaves what it printed until then in `TimeoutExpired.stdout`, as bytes, and the server is gone within a second.
-  - At `--max-budget-usd` it exits 1, and the last line has `subtype` `error_max_budget_usd`, the cost and `errors`, and no `result`.
+  - At `--max-budget-usd` it exits 1, and that object has `subtype` `error_max_budget_usd`, the cost and `errors`, and no `result`.
   - When the server cannot start, it goes on without tools and reports success.
   - The server gets the environment of the call.
   - `--safe-mode`, which 321 uses for its label model, also turns off the server that `--mcp-config` names. The judge must not have it.
@@ -255,7 +255,7 @@ Status: decided
 
 Both are read on the hub and come with the case's terms, as `judge_model` does. `amoeba init`, `amoeba hub init` and `scripts/update_live.py` add missing keys.
 
-**At either limit** the case is the PM's, `model_failed`, which is shown as not judged. Its `detail` says which: "the model call gave no reply in 90 seconds" or "the model call reached its cost limit of $0.50". `call_claude` makes both texts, the second when the last line's `subtype` is `error_max_budget_usd`.
+**At either limit** the case is the PM's, `model_failed`, which is shown as not judged. Its `detail` says which: "the model call gave no reply in 90 seconds" or "the model call reached its cost limit of $0.50". `call_claude` makes both texts, the second when the result's `subtype` is `error_max_budget_usd`.
 
 The look-ups made until then are on the case, for any failed judgement, and so is the cost when Claude Code named one: `_decide` hands both from the `StandInError` to `settle_case`.
 

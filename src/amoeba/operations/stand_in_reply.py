@@ -1,9 +1,10 @@
 """What Claude Code printed for a call (slice 320; slice 322, D1). Pure.
 
-The last line is one object: the model's text in ``result``, and what the call cost and
-took. The text goes to ``read_verdict``; the cost and the time go on the case. With
-``--output-format json`` that is all. With ``stream-json`` the lines before it hold the
-tools the model was given, each of its look-ups and each answer.
+The line of type ``result`` is one object: the model's text in ``result``, and what the
+call cost and took. The text goes to ``read_verdict``; the cost and the time go on the
+case. With ``--output-format json`` that is all. With ``stream-json`` the lines before
+it hold the tools the model was given, each of its look-ups and each answer, and a line
+on the session's state can follow it.
 """
 
 from __future__ import annotations
@@ -47,6 +48,7 @@ class _Envelope(BaseModel):
 
     model_config = ConfigDict(extra="ignore", allow_inf_nan=False)
 
+    type: Literal["result"]
     result: str | None = None
     errors: list[str] = []
     subtype: str | None = None
@@ -60,11 +62,14 @@ _COST_LIMIT_SUBTYPE: Final = "error_max_budget_usd"
 
 
 def _envelope(output: str) -> _Envelope | None:
-    _, _, last = output.strip().rpartition("\n")
-    try:
-        return _Envelope.model_validate_json(last)
-    except ValidationError:
-        return None  # not Claude Code's object: each caller says what that means
+    """The last line that is the object of a call's result; ``None`` when there is none,
+    and each caller says what that means."""
+    for line in reversed(output.split("\n")):
+        try:
+            return _Envelope.model_validate_json(line)
+        except ValidationError:
+            continue  # another kind of line, or half of one
+    return None
 
 
 def failure_words(stdout: str, stderr: str) -> str:

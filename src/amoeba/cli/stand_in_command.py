@@ -202,7 +202,7 @@ def _decide(
     outcome = settle_case(
         case_id,
         handed.conversation,
-        CaseVerdict(judgement.verdict),
+        CaseVerdict.SETTLED if judgement.verdict.sends_back else CaseVerdict.FOR_PM,
         judgement.text,
         standing=judgement.standing,
         said=judgement.said,

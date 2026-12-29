@@ -26,6 +26,7 @@ from enum import StrEnum
 from typing import Final, cast
 
 from amoeba.look_ups.models import LookUp, one_line
+from amoeba.operations.already_done import Done, read_done
 from amoeba.operations.shown_commands import case_command
 
 #: Set in the environment of the model call, so the child session's own Stop hook
@@ -111,14 +112,21 @@ def look_up_quote(look_up: LookUp) -> str:
 
 class Verdict(StrEnum):
     SETTLED = "settled"
+    #: What the message asks about is done, and a look-up shows it.
+    ALREADY_DONE = "already_done"
     FOR_PM = "for_pm"
+
+    @property
+    def sends_back(self) -> bool:
+        """Whether the agent goes on instead of its turn ending."""
+        return self is not Verdict.FOR_PM
 
 
 @dataclass(frozen=True)
 class Judgement:
     verdict: Verdict
-    #: For ``settled``: what the agent is told to do. For ``for_pm``: why it is the
-    #: user's.
+    #: For ``settled``: what the agent is told to do. For ``already_done``: what is
+    #: done, and where that shows. For ``for_pm``: why it is the user's.
     text: str
     #: The number of the standing answer the decision rests on, when one does.
     standing: int | None = None
@@ -130,6 +138,8 @@ class Judgement:
     #: rests on, each with what is needed to check it. Kept apart, so a session's
     #: report never holds them.
     quotes: str = ""
+    #: For ``already_done``: what is done, when the reply named something of the list.
+    done: Done | None = None
 
     @property
     def decision(self) -> str:
@@ -262,4 +272,5 @@ def read_verdict(reply: str) -> Judgement:
         standing=_named_number(fields.get("standing")),
         said=_named_number(fields.get("said")),
         look_ups=_named_numbers(fields.get("look_ups")),
+        done=read_done(fields.get("done")) if verdict is Verdict.ALREADY_DONE else None,
     )

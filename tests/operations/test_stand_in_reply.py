@@ -113,6 +113,19 @@ def test_the_result_is_the_last_of_several_lines() -> None:
     assert not at_cost_limit(LOOKED_UP)
 
 
+def test_what_follows_the_result_is_passed_over() -> None:
+    """As printed with ``CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS``, which is set in a
+    session that an SDK program started, and so in its hooks (2.1.357, 2026-12-28)."""
+    after = (
+        '{"type":"system","subtype":"session_state_changed","state":"idle",'
+        '"uuid":"a2ed1461-aa17-4370-ac79-4a70acdfd262","session_id":'
+        '"7de34fa5-7efb-43fc-96b3-cd7fe3d4f2c0",'
+        '"written_at":"2026-12-29T03:08:50.501Z"}'
+    )
+
+    assert read_result(f"{LOOKED_UP.rstrip()}\n{after}\n") == read_result(LOOKED_UP)
+
+
 def test_a_call_at_its_cost_limit_names_its_cost_and_the_limit() -> None:
     assert at_cost_limit(AT_COST_LIMIT)
     assert cost_in(AT_COST_LIMIT) == 0.0056384

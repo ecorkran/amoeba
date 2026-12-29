@@ -18,10 +18,13 @@ from amoeba.look_ups.models import (
     standing_fact,
     tool_name,
 )
+from amoeba.operations.already_done import NOT_SHOWN, is_shown
 from amoeba.operations.claude_call import NO_TOOLS, call_claude
 from amoeba.operations.judge_input import JudgeInput
 from amoeba.operations.stand_in import (
+    Judgement,
     StandInError,
+    Verdict,
     VerdictError,
     look_up_quote,
     standing_quote,
@@ -130,7 +133,8 @@ def judge_hand_off(
 ) -> ModelReply:
     """The judgement on a hand-off as an agent and a case get it: its text cut to a
     case's bound, the user's words and the look-ups it rests on quoted, and only numbers
-    that were shown.
+    that were shown. One that says something is done, which no look-up it cites can
+    show, is the user's.
 
     Raises:
         StandInError: The model call failed, or gave no readable verdict.
@@ -150,6 +154,7 @@ def judge_hand_off(
         for look_up in reply.look_ups
         if look_up.known and look_up.number in judgement.look_ups
     ]
+    judgement = _as_shown(judgement, cited)
     # Quoted by the code, word for word, so the agent can check it (not the model's
     # paraphrase of it).
     quotes = "" if answer is None else standing_quote(answer)
@@ -164,6 +169,19 @@ def judge_hand_off(
             look_ups=tuple(look_up.number for look_up in cited),
             quotes=quotes,
         ),
+    )
+
+
+def _as_shown(judgement: Judgement, cited: list[LookUp]) -> Judgement:
+    """The judgement, or the user's when it says that something is done and none of the
+    ``cited`` look-ups can show it."""
+    if judgement.verdict is not Verdict.ALREADY_DONE or is_shown(judgement.done, cited):
+        return judgement
+    return replace(
+        judgement,
+        verdict=Verdict.FOR_PM,
+        text=NOT_SHOWN + judgement.text,
+        done=None,
     )
 
 

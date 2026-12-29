@@ -107,6 +107,25 @@ def test_the_record_number_is_read_the_same_way(said: str, number: int | None) -
 
 
 @pytest.mark.parametrize(
+    ("look_ups", "numbers"),
+    [
+        ("[1, 3]", (1, 3)),
+        ('["#1", " 2 ", 1]', (1, 2)),
+        ("2", (2,)),
+        ('["the first", true, null, 4]', (4,)),
+        ("[]", ()),
+        ("null", ()),
+        ('{"1": true}', ()),
+    ],
+)
+def test_the_look_ups_numbers_are_read_leniently(
+    look_ups: str, numbers: tuple[int, ...]
+) -> None:
+    reply = f'{{"verdict": "for_pm", "text": "Theirs.", "look_ups": {look_ups}}}'
+    assert read_verdict(reply).look_ups == numbers
+
+
+@pytest.mark.parametrize(
     "reply",
     [
         "no object here",
