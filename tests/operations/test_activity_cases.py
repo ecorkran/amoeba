@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+import sqlite3
+from collections.abc import Iterator, Sequence
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -23,7 +24,7 @@ from store.activity_world import (
     at,
     remove_old_machine,
 )
-from store.case_support import stored_cases
+from store.case_support import look_up, stored_cases
 from store.user_message_support import STALE_SECONDS
 
 from amoeba.operations.activity_models import (
@@ -32,13 +33,15 @@ from amoeba.operations.activity_models import (
     ActivityRecord,
 )
 from amoeba.operations.case_models import CaseView
+from amoeba.operations.decisions import decisions
 from amoeba.operations.member_name import MemberName
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
 from amoeba.operations.said_models import SAID_NOTICE
+from amoeba.store.case_look_ups import encode_look_ups
 from amoeba.store.case_values import CaseClosedReason, CaseReason, CaseState
 from amoeba.store.cases import get_case
 from amoeba.store.message_sweep import sweep
-from amoeba.store.store import Store
+from amoeba.store.store import Store, Transaction
 from amoeba.store.vocabulary import ActivityEvent
 from operations.activity_rig import ask_activity, ids, listed, world_store
 
@@ -111,7 +114,7 @@ def test_a_record_is_the_stored_case_whole(cases: Store) -> None:
     assert stored is not None
 
     assert _case(cases, 5) == CaseView.from_case(
-        stored, MemberName(id=TWO, name="two"), (BETA,)
+        stored, MemberName(id=TWO, name="two"), (BETA,), ()
     )
     record = _record(cases, 5)
     assert (record.machine, record.session) == (DESKTOP, None)
@@ -203,3 +206,49 @@ def test_an_expired_case_is_no_longer_kept(cases: Store) -> None:
     result = ask_activity(cases, record="case:2")
 
     assert result.outcome is ActivityOutcome.REJECTED
+
+
+def test_a_record_has_what_was_looked_up_in_the_order_it_was_asked(
+    world: Store,
+) -> None:
+    asked = (
+        look_up(1),
+        look_up(2, known=False),
+        look_up(3, known=False).model_copy(update={"answer": "", "seconds": None}),
+    )
+    with world.write() as transaction:
+        add_case(transaction, CaseState.SETTLED, at(1), look_ups=encode_look_ups(asked))
+
+    shown = _case(world, 1).look_ups
+
+    assert [each.model_dump() for each in shown] == [
+        each.model_dump() for each in asked
+    ]
+
+
+def test_a_case_from_before_the_look_ups_has_none(cases: Store) -> None:
+    assert _case(cases, 5).look_ups == ()
+
+
+def test_only_the_record_of_a_case_reads_its_look_ups(
+    cases: Store, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ran: list[str] = []
+    execute = Transaction.execute
+
+    def noted(
+        self: Transaction, statement: str, parameters: Sequence[object] = ()
+    ) -> sqlite3.Cursor:
+        ran.append(statement)
+        return execute(self, statement, parameters)
+
+    monkeypatch.setattr(Transaction, "execute", noted)
+
+    assert decisions(cases, {}, now=READ_AT).cases
+    assert listed(cases, kind="case").lines
+    assert listed(cases, unread=True).lines
+    assert ran
+    assert not [statement for statement in ran if "look_ups" in statement]
+
+    _case(cases, 5)
+    assert len([statement for statement in ran if "look_ups" in statement]) == 1

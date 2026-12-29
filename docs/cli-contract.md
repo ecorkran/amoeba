@@ -1002,12 +1002,14 @@ case that was never settled. It also has:
 | `opened_at` | when the agent's turn ended |
 | `message`, `message_cut` | the agent's closing message as the judge was shown it, and whether that is only a part |
 | `not_judged` | whether no model gave a verdict: true for the reasons marked so above |
+| `look_ups` | what the judge looked up, at most 20, in the order it asked (slice 322): `number`, `name`, `arguments` (as the model gave them), `known` (false when it could not be told), `fact` (one line that code wrote; may be empty), `answer` (its first 2,000 characters), `cut` (whether that, or what the judge saw, is less than the whole) and `seconds` (null when it did not finish). Empty for a case from before |
 | `model`, `cost_usd`, `seconds` | what judged it, what that cost and how long it took; null where not known |
 | `closed` | null, or `reason` (`he_wrote` or `aged`), `at`, and `said` and `words`: the number of the user's record that closed it, and those words; both null when it aged |
 
 The text has a line for each event, then its texts, each after whose words it is
-(`agent`, `Amoeba` or `PM`), then `<kind>:<id>` to give as `RECORD`. A record's text is
-whole, and so is why a request was rejected. A control character in a text is written out (`\x1b`), so it does nothing to a
+(`agent`, `Amoeba` or `PM`), then `<kind>:<id>` to give as `RECORD`. A case's look-ups are
+under `looked at:`, each with its number, what was asked, how long it took and its answer.
+A record's text is whole, and so is why a request was rejected. A control character in a text is written out (`\x1b`), so it does nothing to a
 terminal.
 
 ## The wake command

@@ -226,10 +226,11 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
 
 **Commit**: `feat: take the judge's look-ups over the door`
 
-- [ ] **7.6 `activity case:N`**: `CaseView` gains `look_ups`, after `based_on`, from `look_ups_of`. `cli/render/activity_record.py` prints them as the UI Specifications show
-- [ ] **7.7 Tests of 7.6**: known, unknown and one that did not finish; control characters and markup in an answer are shown as text; a case from before the upgrade (Test Case); `decisions` and the lists of `activity` run no statement that names `look_ups`, and their query plans are as before
-- [ ] **7.8 The contracts**: `docs/cli-contract.md` and `docs/mcp-server.md` have `look_ups` and the kind `look_up`; `page/fixtures/full.json` has the new key
-  - [ ] Success: checks pass, the page's included
+- [x] **7.6 `activity case:N`**: `CaseView` gains `look_ups`, after `based_on`, from `look_ups_of`. `cli/render/activity_record.py` prints them as the UI Specifications show
+- [x] **7.7 Tests of 7.6**: known, unknown and one that did not finish; control characters and markup in an answer are shown as text; a case from before the upgrade (Test Case); `decisions` and the lists of `activity` run no statement that names `look_ups`, and their query plans are as before
+- [x] **7.8 The contracts**: `docs/cli-contract.md` and `docs/mcp-server.md` have `look_ups` and the kind `look_up`; `page/fixtures/full.json` has the new key
+  - [x] Success: checks pass, the page's included
+  - note: `CaseView` shows a look-up as a `LookUpView` with no limits of length, since a control character written out makes an answer longer than the case may keep. `one_line` takes the name and the arguments, so both shapes can use it. The text also says `cut` and `did not finish`.
 
 **Commit**: `feat: show what the judge looked up`
 

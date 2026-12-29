@@ -4,6 +4,7 @@ and the store take these, so nothing of Amoeba is imported here.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Annotated, Final
@@ -88,10 +89,10 @@ class LookUpHeader(_Shape):
     fact: str = Field(max_length=FACT_MAX_CHARS)
 
 
-def one_line(look_up: LookUp) -> str:
-    """The look-up's name and its arguments' values, cut to one short line."""
-    values = [str(value) for value in look_up.arguments.values() if value is not None]
-    line = " ".join(" ".join([look_up.name.value, *values]).split())
+def one_line(name: LookUpName, arguments: Mapping[str, JsonValue]) -> str:
+    """A look-up's name and its arguments' values, cut to one short line."""
+    values = [str(value) for value in arguments.values() if value is not None]
+    line = " ".join(" ".join([name.value, *values]).split())
     if len(line) <= ONE_LINE_MAX_CHARS:
         return line
     return line[: ONE_LINE_MAX_CHARS - 1] + "…"

@@ -58,5 +58,5 @@ def _said(context: StepContext, request: CaseSettleRequest) -> tuple[CaseBasis, 
 
 
 def _shown(look_up: LookUp) -> str:
-    asked = one_line(look_up)
+    asked = one_line(look_up.name, look_up.arguments)
     return f"{asked}: {look_up.fact}" if look_up.fact else asked
