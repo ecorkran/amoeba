@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import tempfile
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import replace
 from pathlib import Path
 from typing import Final
@@ -24,6 +24,7 @@ from amoeba.operations.judge_input import JudgeInput
 from amoeba.operations.stand_in import (
     Judgement,
     StandInError,
+    StandingAnswer,
     Verdict,
     VerdictError,
     look_up_quote,
@@ -128,6 +129,19 @@ def prompt_of(known: JudgeInput) -> str:
     )
 
 
+def standing_given(
+    answers: Sequence[StandingAnswer], look_ups: Iterable[LookUp]
+) -> dict[int, StandingAnswer]:
+    """The standing answers, by number, that the judge had: those its prompt shows, and
+    those that one of its ``look_ups`` gave it in full."""
+    looked_up = tuple(look_ups)
+    return standing_shown(tuple(answers)) | {
+        answer.number: answer
+        for answer in answers
+        if any(_gives_in_full(look_up, answer.number) for look_up in looked_up)
+    }
+
+
 def judge_hand_off(
     known: JudgeInput, model: str, seconds: float, ask: AskModel
 ) -> ModelReply:
@@ -141,13 +155,8 @@ def judge_hand_off(
     """
     reply = ask(prompt_of(known), model, seconds)
     judgement = reply.judgement
-    shown = standing_shown(known.standing)
-    shown |= {
-        answer.number: answer
-        for answer in known.standing
-        if any(_gives_in_full(look_up, answer.number) for look_up in reply.look_ups)
-    }
-    answer = shown.get(judgement.standing or 0)
+    given = standing_given(known.standing, reply.look_ups)
+    answer = given.get(judgement.standing or 0)
     quote = choose_quote(judgement, known.said)
     cited = [
         look_up

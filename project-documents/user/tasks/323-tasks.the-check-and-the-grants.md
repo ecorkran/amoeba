@@ -190,24 +190,28 @@ Code facts, checked on 20261229. Source paths are under `src/amoeba/`.
 
 ## 6. The check (D1, D2; effort 4)
 
-- [ ] **6.1 `operations/check_input.py`**: what the check is shown, built by code alone
-  - [ ] `TypedWords`: the record's number or null, the time, the text cut as a record is, and for a numbered one the agent's text before it, as recorded (at most `SAID_QUESTION_MAX_CHARS`, 2,000)
-  - [ ] `typed_words(newest_first, records)`: every entry by `fresh_user_entries`, oldest first, since `EVER`, which moves to `operations/pm_requests.py` and which `src/replay` then imports from there, with the number of the record that has its `entry_uuid`. It also says whether an entry was passed over
-  - [ ] `CheckInput`: the words, whether any are left out, the standing answers, the `MainRules` and the repo's root. One function applies the bound of 60,000 characters with the questions, and leaves the oldest out first
-- [ ] **6.2 `stand_in_judge.py`**: the standing answers that the judge was given (`standing_shown` of `stand_in_prompt.py`, and those that `_gives_in_full` here finds in a look-up) come from one public function, which `judge_hand_off` and the check both use
-- [ ] **6.3 `operations/check_instructions.md`**: D2's "Its instructions", with the marks `{{ACTIONS}}` and `{{ASKED_FOR_WORK}}`, and the reply's form. Its first line is a constant's text that no other prompt begins with, for the fixture `claude`. No example of a source, amount or words stands where an empty input could make a model copy it
-  - [ ] Both `artifacts` lists and the wheel's test have it
-- [ ] **6.4 `operations/stand_in_check.py`**
-  - [ ] `ask_plain(prompt, model, seconds, *, max_cost_usd, cwd=None)`: one `call_claude` with no tools and no look-ups, in an empty directory of its own when it is given none; the text with cost and time
-  - [ ] `check_prompt(shown, decision, standing, look_ups)`: D2's table. Of the judge's look-ups it takes the fact line of each known one (at most `FACT_MAX_CHARS`, 200) and nothing else. Each line of an agent's text begins with `| `. It takes no closing message, no look-up's answer and nothing the judge cited, so that it cannot show them
-  - [ ] `read_check(reply, shown, standing, decision)`: D2's "Code then reads it strictly". `on` is cut at 200 characters and `words` at 1,000 before they are compared and before an `Order` is made, so that the bounds of 1.2 refuse none. It gives `clear`, `why`, the `Order`s of 1.2 and `stopped`. A source that does not count becomes null. `stopped_by` counts whenever it is not null, also when it names nothing that was shown
-  - [ ] `stand_in_check` joins `RUNS_EXTERNAL_TOOLS` in `tests/test_import_boundaries.py`; `check_input` and `grants` do not
-- [ ] **6.5 Tests of 6.1 to 6.4** (`tests/operations/test_check_input.py`, `test_stand_in_check.py`)
-  - [ ] Test Cases: a source that was not shown, and words that are not in it; 1,500 characters copied; words only in the agent's question; an order typed seconds ago with no record, and one older than his newest 20; the session's words over the bound; an action that is not on the list; a reply that cannot be read
-  - [ ] A stop with 25 later messages is in the prompt as `message N`. An entry with no id or time sets "left out". Rules that did not fit are not shown, and the prompt says that none can grant
-  - [ ] The prompt has no closing message, no look-up answer and no citation: a marked word in each of them is not in it
-  - [ ] More than 20 orders, no object, a field of the wrong type: a failed check whose text holds nothing of the reply. `ask_plain`'s arguments, against `claude_stub`
-  - [ ] Success: checks pass
+- [x] **6.1 `operations/check_input.py`**: what the check is shown, built by code alone
+  - [x] `TypedWords`: the record's number or null, the time, the text cut as a record is, and for a numbered one the agent's text before it, as recorded (at most `SAID_QUESTION_MAX_CHARS`, 2,000)
+  - [x] `typed_words(newest_first, records)`: every entry by `fresh_user_entries`, oldest first, since `EVER`, which moves to `operations/pm_requests.py` and which `src/replay` then imports from there, with the number of the record that has its `entry_uuid`. It also says whether an entry was passed over
+  - [x] `CheckInput`: the words, whether any are left out, the standing answers, the `MainRules` and the repo's root. One function applies the bound of 60,000 characters with the questions, and leaves the oldest out first
+  - Note: `CheckInput` has no standing answers: they come with the judge, from the function of 6.2, and are given to `check_prompt` and `read_check` beside it
+- [x] **6.2 `stand_in_judge.py`**: the standing answers that the judge was given (`standing_shown` of `stand_in_prompt.py`, and those that `_gives_in_full` here finds in a look-up) come from one public function, which `judge_hand_off` and the check both use
+  - Note: `standing_given`
+- [x] **6.3 `operations/check_instructions.md`**: D2's "Its instructions", with the marks `{{ACTIONS}}` and `{{ASKED_FOR_WORK}}`, and the reply's form. Its first line is a constant's text that no other prompt begins with, for the fixture `claude`. No example of a source, amount or words stands where an empty input could make a model copy it
+  - [x] Both `artifacts` lists and the wheel's test have it
+- [x] **6.4 `operations/stand_in_check.py`**
+  - [x] `ask_plain(prompt, model, seconds, *, max_cost_usd, cwd=None)`: one `call_claude` with no tools and no look-ups, in an empty directory of its own when it is given none; the text with cost and time
+  - [x] `check_prompt(shown, decision, standing, look_ups)`: D2's table. Of the judge's look-ups it takes the fact line of each known one (at most `FACT_MAX_CHARS`, 200) and nothing else. Each line of an agent's text begins with `| `. It takes no closing message, no look-up's answer and nothing the judge cited, so that it cannot show them
+  - [x] `read_check(reply, shown, standing, decision)`: D2's "Code then reads it strictly". `on` is cut at 200 characters and `words` at 1,000 before they are compared and before an `Order` is made, so that the bounds of 1.2 refuse none. It gives `clear`, `why`, the `Order`s of 1.2 and `stopped`. A source that does not count becomes null. `stopped_by` counts whenever it is not null, also when it names nothing that was shown
+  - [x] `stand_in_check` joins `RUNS_EXTERNAL_TOOLS` in `tests/test_import_boundaries.py`; `check_input` and `grants` do not
+  - Note: `read_check` is in `operations/check_reply.py`, for the size of the module. It takes no decision, since nothing it reads depends on it: `confirm` compares a spend's amounts
+- [x] **6.5 Tests of 6.1 to 6.4** (`tests/operations/test_check_input.py`, `test_stand_in_check.py`)
+  - [x] Test Cases: a source that was not shown, and words that are not in it; 1,500 characters copied; words only in the agent's question; an order typed seconds ago with no record, and one older than his newest 20; the session's words over the bound; an action that is not on the list; a reply that cannot be read
+  - [x] A stop with 25 later messages is in the prompt as `message N`. An entry with no id or time sets "left out". Rules that did not fit are not shown, and the prompt says that none can grant
+  - [x] The prompt has no closing message, no look-up answer and no citation: a marked word in each of them is not in it
+  - [x] More than 20 orders, no object, a field of the wrong type: a failed check whose text holds nothing of the reply. `ask_plain`'s arguments, against `claude_stub`
+  - [x] Success: checks pass
+  - Note: the reader's tests are in `test_check_reply.py`
 
 **Commit**: `feat: add the check that lists what a decision orders`
 

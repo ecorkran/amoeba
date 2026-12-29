@@ -510,6 +510,7 @@ RUNS_EXTERNAL_TOOLS = (
     "amoeba.operations.deps",
     "amoeba.operations.claude_call",
     "amoeba.operations.stand_in_judge",
+    "amoeba.operations.stand_in_check",
     "amoeba.look_ups",
 )
 #: The one ``upstream`` module that runs nothing: it only cuts text to a bound.

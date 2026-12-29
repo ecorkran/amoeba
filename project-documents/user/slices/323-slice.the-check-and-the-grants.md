@@ -83,7 +83,7 @@ Excluded, each in the slice that has it:
 | Part | Where | What it does |
 |---|---|---|
 | The flow | `operations/stand_in_decide.py` (new) | `decide(…)`: judge, check, at most one rewrite (`rewrite_instructions.md`, new), check again, within one time and one cost (D3). `stand_in_quotes.py` (new) holds the sentences the agent is given. The hook and the replay both call `decide` |
-| The check | `operations/check_input.py` (pure), `operations/stand_in_check.py`, `operations/check_instructions.md` (new) | Selects the input, builds the check's prompt, reads its reply, and drops a source whose words are not there (D2) |
+| The check | `operations/check_input.py` and `operations/check_reply.py` (pure), `operations/stand_in_check.py`, `operations/check_instructions.md` (new) | Selects the input, builds the check's prompt, reads its reply, and drops a source whose words are not there (D2) |
 | Shared wording | `operations/asked_for_work.md` (new) | What counts as work he asked for. Both instructions have the mark `{{ASKED_FOR_WORK}}`, which code fills in |
 | Rules on main | `cli/stand_in_rules.py`, `operations/rules_gather.py` | `gather_main_rules`: the repo's rules files as committed on the main branch (D5). `_LimitedRun` becomes public, with its limit as an argument |
 | Packaging | `pyproject.toml` | The three new `.md` files, in the wheel's and the source archive's `artifacts` |
