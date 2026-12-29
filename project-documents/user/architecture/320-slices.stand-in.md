@@ -76,7 +76,7 @@ Slice numbers are execution order. The first slice takes the plan's index (320).
 
 ## Feature Slices (in implementation order)
 
-3. [ ] **(322) Looking Things Up** — The judge checks the facts before it answers.
+3. [x] **(322) Looking Things Up** — The judge checks the facts before it answers.
    - **The look-ups.** Reading and searching files in the checkouts of the member and its program, and the named questions the architecture lists for git, GitHub, a package registry, Context Forge, Squadron and Amoeba's own record. Searching past cases comes with 327.
    - **What bounds them.** The judge picks the question and code fills in the remote, the repository and the package. Ignored files are not read. Each look-up over the network has a short limit, and one that fails is reported as unknown.
    - **The run.** The model runs with those look-ups and nothing else: no shell, no hooks, no user settings, no saved session. Its runtime and its cost limit join the config.

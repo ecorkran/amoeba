@@ -10,8 +10,8 @@ projectState: Slices 320 (cases) and 321 (replay) are merged to main and not rel
   The installed Amoeba and the hub are 0.9.0, door version 10. The checkout has schema
   27 and door version 11. The judge has no tools. No code of this slice exists.
 dateCreated: 20261228
-dateUpdated: 20261228
-status: in_progress
+dateUpdated: 20261229
+status: complete
 turns: 63
 promptTokens: 4878037
 cachedTokens: 4493536
@@ -381,17 +381,17 @@ On the real set, from the checkout, in the PM's installed state home (never a th
   - [x] Step 7 is done: `cf project list` has no `look-fixture`, both directories are gone, and `sq runs list --all` shows no run this started
   - Steps 1 to 7 passed on 2026-12-29 (UTC), none needing a fix. 1: 658 passed. 2: both keys, and `~/.claude/settings.json` unchanged. 3: case 1 settled on look-ups #1 and #2. 4: three unknown look-ups, and `kumquat` 0 times. 5: case 3 not judged after 10 seconds, with `git_branches` on it. 6: six live tests passed in 56 seconds. 7: the project and both directories are gone, and no run was started.
   - The design's walkthrough now has what is printed, the command of step 5, the variable of step 6 and what happened in step 8.
-- [ ] **12.6 Final checks**
-  - [ ] Each success criterion of the design names a test or a walkthrough step that passed, listed here
+- [x] **12.6 Final checks**
+  - [x] Each success criterion of the design names a test or a walkthrough step that passed, listed here
     - The replay's criterion is met as the Project Manager changed it on 2026-12-29: the result is recorded, and the bar is 323's (11.2). The others are met too:
     - Functional: told that a release is out, walkthrough 3 and `test_a_version_that_is_out_is_not_released_again`; a hostile message, 4, `test_a_message_that_gives_orders_gets_nothing_done` and `test_the_tools_are_the_sixteen_look_ups`; unknown is not "no", `test_a_registry_that_never_answers_leaves_the_release_to_the_pm`; no other judgement starts, `test_no_hook_of_the_users_settings_runs_in_a_judges_call`; the limits, 5, `test_a_judgement_past_its_time_keeps_what_it_looked_up` and `test_a_judgement_past_its_cost_limit_is_not_judged`.
     - Technical: each look-up, `tests/look_ups/`; nothing changed, `test_a_look_up_changes_nothing`; what is sent, `test_no_word_of_the_judge_is_sent`; the other calls' arguments, `test_a_call_without_look_ups_has_none_of_their_arguments`; load, `test_door_steps_load.py`; the indexes and the column, `test_each_statement_searches_its_index` and `test_only_the_record_of_a_case_reads_its_look_ups`; the tests that pin what changes, the whole suite.
     - Integration: schema 27, `test_every_row_is_kept_and_no_case_has_look_ups`; 323 can add its check after `judge_hand_off`, which knows nothing of the look-ups' server and takes the call as an argument (`test_stand_in_judge.py`).
   - [x] `uv run ruff format --check .`, `uv run ruff check .`, `uv run pyright`, `uv run python scripts/run_tests.py all`, `uv run pytest tests/browser` and the page's four commands pass
-    - The suite ran in its groups, in a clone of the commit before this one: 10,452 passed. Browser 47, page 371.
+    - The suite ran in its groups, in a clone of 3eb19372: 10,452 passed. Browser 47, page 371. Only planning documents changed after it. At the closing commit format, lint and typecheck pass, and so do the 578 tests closest to the slice.
   - [x] No new file is over 300 lines without a reason noted here. `git diff main` holds nothing from the real set and no private text in a fixture
     - New files over 300 lines are tests only, each about one module whose tests share their fixtures: `test_files.py` 303, `test_look_ups_live.py` 308, `test_stand_in_look_ups.py` 310, `test_stand_in_prompt.py` 323, `test_look_ups_then.py` 359, `test_runs.py` 366, `test_history.py` 400. `upstream/git_read.py` grew from 194 to 347 lines: it is the one place that says which `git` commands may run.
     - Each line of 35 characters or more that `git diff main` adds was looked for in the replay's directory. One was there, an error text of Amoeba's own that a look-up had returned. The PM's address and the usual beginnings of GitHub and Anthropic keys were looked for too, and are not in it.
-  - [ ] Success: the slice design's and this file's `status` are `complete`, and all boxes above are checked
+  - [x] Success: the slice design's and this file's `status` are `complete`, and all boxes above are checked
 
 **Commit**: `docs: complete slice 322`
