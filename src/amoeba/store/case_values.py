@@ -70,6 +70,12 @@ NOT_JUDGED_REASONS: Final = frozenset(
     }
 )
 
+#: The reasons of a decision that was withheld: the case has it as what Amoeba
+#: recommends.
+WITHHELD_REASONS: Final = frozenset(
+    {CaseReason.NO_GRANT, CaseReason.UNCLEAR, CaseReason.CHECK_FAILED}
+)
+
 
 class CaseClosedReason(StrEnum):
     """How a case that waited for the user ended."""

@@ -141,14 +141,17 @@ test("a case left to the PM says why, and a declined one has the decision and th
 });
 
 test.each([
-  [15, "it orders something that no words of yours allow", "said 1 already carried a release, in case 1"],
-  [16, "the check could not tell what the decision orders", "does not say what the second one is"],
-  [17, "not judged: the check of the decision failed", "the check gave no reply within 20 seconds"],
-])("case %i, whose decision was not given, says why", async (number, why, detail) => {
+  [15, "it orders something that no words of yours allow", "Release 0.9.1.", "Why it was withheld", "said 1 already carried a release, in case 1"],
+  [16, "the check could not tell what the decision orders", "Take the second.", "Why it was withheld", "does not say what the second one is"],
+  [17, "not judged: the check of the decision failed", "Yes. Rename it", "What failed", "the check gave no reply within 20 seconds"],
+])("case %i, whose decision was not given, says why and what Amoeba recommends", async (number, why, decision, label, detail) => {
   await openCase(number);
   expect(fact("State")).toBe("for you");
   expect(fact("Why")).toBe(why);
-  expect(screen.getByRole("region", { name: "Case" })).toHaveTextContent(detail);
+  expect(text("Amoeba recommends")).toHaveTextContent(`(Amoeba)${decision}`);
+  expect(text(label)).toHaveTextContent("(Amoeba)");
+  expect(text(label)).toHaveTextContent(detail);
+  expect(screen.queryByText("orders", { exact: false, selector: "dt, span" })).toBeNull();
 });
 
 test("a closed case has the words that closed it, or that it waited too long", async () => {

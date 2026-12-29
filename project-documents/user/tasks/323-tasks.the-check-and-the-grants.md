@@ -179,11 +179,12 @@ Code facts, checked on 20261229. Source paths are under `src/amoeba/`.
 
 **Commit**: `feat: confirm each grant on the hub and keep the orders`
 
-- [ ] **5.9 The orders are shown**: `CaseView` gains `orders` and `check_model`, and `_case` in `activity_record.py` reads the orders
-  - [ ] `cli/render/activity_record.py`: the orders and "Amoeba recommends" by the UI Specifications, the lines in a function beside `look_up_lines`. The page labels the three reasons' decision in the same way, and lists no orders
-  - [ ] `docs/cli-contract.md`: the two fields and the text
-- [ ] **5.10 Tests of 5.9**: the two texts of the UI Specifications word for word; a control character in an order's text is written out; the page's label
-  - [ ] Success: checks pass, the page's four commands among them
+- [x] **5.9 The orders are shown**: `CaseView` gains `orders` and `check_model`, and `_case` in `activity_record.py` reads the orders
+  - [x] `cli/render/activity_record.py`: the orders and "Amoeba recommends" by the UI Specifications, the lines in a function beside `look_up_lines`. The page labels the three reasons' decision in the same way, and lists no orders
+  - [x] `docs/cli-contract.md`: the two fields and the text
+  - Note: `cli/render/orders.py` has the lines. Each kind of grant is named (a rule with its path and commit), and a spend shows its cost and limit. The page's `detail` is labelled "Why it was withheld" for `no_grant` and `unclear`, where it said "What failed"
+- [x] **5.10 Tests of 5.9**: the two texts of the UI Specifications word for word; a control character in an order's text is written out; the page's label
+  - [x] Success: checks pass, the page's four commands among them
 
 **Commit**: `feat: show what a decision orders`
 

@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, JsonValue
 
 from amoeba.look_ups.models import LookUp, LookUpName
 from amoeba.operations.member_name import MemberName
+from amoeba.store.case_orders import CaseOrder
 from amoeba.store.case_values import (
     NOT_JUDGED_REASONS,
     BasisKind,
@@ -115,6 +116,32 @@ class LookUpView(_Model):
     seconds: float | None
 
 
+class GrantView(_Model):
+    """What allows an order, with the words that do."""
+
+    kind: BasisKind
+    #: The standing answer's or the record's; null for a rule.
+    number: int | None
+    #: The rules file and the commit it was read at; only for a rule.
+    path: str | None
+    commit: str | None
+    words: str
+
+
+class OrderView(_Model):
+    """One guarded action that a decision orders (slice 323, D7)."""
+
+    action: str
+    #: What it acts on.
+    on: str
+    #: What it costs and the most the words allow; only for a spend.
+    amount_usd: float | None
+    limit_usd: float | None
+    #: Null exactly when ``missing`` says why.
+    grant: GrantView | None
+    missing: str | None
+
+
 class CaseClosing(_Model):
     """How the wait of a case for the user ended."""
 
@@ -145,8 +172,11 @@ class CaseView(_Model):
     #: Whether no model gave a verdict on it, or its decision could not be checked.
     not_judged: bool
     detail: str | None
-    #: The judge's text: what it decided, or why it left the case to the user.
+    #: The judge's text: what it decided, what it recommends when that was withheld, or
+    #: why it left the case to the user.
     decision: str | None
+    #: The guarded actions the decision orders; empty for one that was not checked.
+    orders: tuple[OrderView, ...]
     #: Null, as ``decided_at`` is, for a case that was never settled.
     decision_no: int | None
     decided_at: datetime | None
@@ -154,6 +184,8 @@ class CaseView(_Model):
     #: In the order they were asked; empty for a case from before slice 322.
     look_ups: tuple[LookUpView, ...]
     model: str | None
+    #: The model of the check; null for a case from before slice 323.
+    check_model: str | None
     cost_usd: float | None
     seconds: float | None
     closed: CaseClosing | None
@@ -165,6 +197,7 @@ class CaseView(_Model):
         member: MemberName | None,
         programs: tuple[str, ...],
         look_ups: tuple[LookUp, ...],
+        orders: tuple[CaseOrder, ...],
     ) -> Self:
         opening, status = case.opening, case.status
         return cls(
@@ -184,6 +217,10 @@ class CaseView(_Model):
             not_judged=status.reason in NOT_JUDGED_REASONS,
             detail=case.detail,
             decision=case.decision,
+            orders=tuple(
+                OrderView.model_validate(order, from_attributes=True)
+                for order in orders
+            ),
             decision_no=case.decision_no,
             # A case left to the user was judged too, but decided nothing.
             decided_at=None if case.decision_no is None else case.judged_at,
@@ -192,6 +229,7 @@ class CaseView(_Model):
                 LookUpView.model_validate(look_up.model_dump()) for look_up in look_ups
             ),
             model=case.model,
+            check_model=case.check_model,
             cost_usd=case.cost_usd,
             seconds=case.seconds,
             closed=(

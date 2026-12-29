@@ -15,9 +15,9 @@ export const caseSchema = z.object({
   message_cut: z.boolean(),
   state: z.enum(CaseState),
   reason: z.enum(CaseReason).nullable(),
-  /** What failed, or the agent's message when it declined. */
+  /** What failed, why the decision was withheld, or the agent's message when it declined. */
   detail: z.string().nullable(),
-  /** What Amoeba decided, or why it left the case to the PM. */
+  /** What Amoeba decided, what it recommends when that was withheld, or why it left the case to the PM. */
   decision: z.string().nullable(),
   /** Null for a case that was never settled. */
   decision_no: z.number().int().nullable(),

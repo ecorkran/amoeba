@@ -1,6 +1,6 @@
 import type { ActivityRecord } from "../data/activity-schemas";
 import { type ActivityKind, BasisKind, CaseReason } from "../data/constants";
-import { CLOSED_WORDS, reasonWords, STATE_WORDS } from "./case-words";
+import { CLOSED_WORDS, decisionLabel, detailLabel, reasonWords, STATE_WORDS } from "./case-words";
 import { Speaker } from "./events";
 import { Fact, Facts, Program, RecordLink, Text, When } from "./record-parts";
 
@@ -69,7 +69,7 @@ function Judgement({ shown }: { shown: Case }): React.JSX.Element {
       <Text label="Asked" speaker={Speaker.Agent}>
         {shown.asked}
       </Text>
-      <Text label={shown.decision_no === null ? "Why it was left" : "Decided"} speaker={Speaker.Amoeba}>
+      <Text label={decisionLabel(shown)} speaker={Speaker.Amoeba}>
         {shown.decision}
       </Text>
       {shown.based_on.length === 0 ? null : (
@@ -79,7 +79,7 @@ function Judgement({ shown }: { shown: Case }): React.JSX.Element {
           ))}
         </ul>
       )}
-      <Text label={declined ? "Why it was declined" : "What failed"} speaker={declined ? Speaker.Agent : Speaker.Amoeba}>
+      <Text label={detailLabel(shown.reason)} speaker={declined ? Speaker.Agent : Speaker.Amoeba}>
         {shown.detail}
       </Text>
       <Text label="What closed it" speaker={Speaker.Pm}>

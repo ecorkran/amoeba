@@ -1038,9 +1038,10 @@ the view of its kind; the others are null:
 | `wake` | `directory`, `started_at`, `deadline_at`, `ended_at`, `outcome`, `exit_code` and `detail` |
 
 A `case` view holds what a case of `decisions` does: `case`, `member`, `programs`,
-`machine`, `directory`, `asked`, `state`, `reason`, `detail` (what failed, or the agent's
-message when it declined), `decision` (what Amoeba decided, or why it left the case to the
-user), `decision_no`, `decided_at` and `based_on`. `decision_no` and `decided_at` are null for a
+`machine`, `directory`, `asked`, `state`, `reason`, `detail` (what failed, why the decision
+was withheld, or the agent's message when it declined), `decision` (what Amoeba decided; for
+`no_grant`, `unclear` and `check_failed` what it recommends, which the agent was not given; or
+why it left the case to the user), `decision_no`, `decided_at` and `based_on`. `decision_no` and `decided_at` are null for a
 case that was never settled. It also has:
 
 | Key | Value |
@@ -1051,13 +1052,17 @@ case that was never settled. It also has:
 | `message`, `message_cut` | the agent's closing message as the judge was shown it, and whether that is only a part |
 | `not_judged` | whether no model gave a verdict: true for the reasons marked so above |
 | `look_ups` | what the judge looked up, at most 20, in the order it asked (slice 322): `number`, `name`, `arguments` (as the model gave them), `known` (false when it could not be told), `fact` (one line that code wrote; may be empty), `answer` (its first 2,000 characters), `cut` (whether that, or what the judge saw, is less than the whole) and `seconds` (null when it did not finish). Empty for a case from before |
+| `orders` | the guarded actions the decision orders, at most 20 (slice 323): `action`, `on` (what it acts on), `amount_usd` and `limit_usd` (what a spend costs and the most the words allow; null for anything else), `grant` and `missing`. `grant` is what allows it: `kind` (`standing`, `said` or `rule`), `number`, `path` and `commit` (only for a rule), and `words`. When nothing does it is null, and `missing` says why. Empty for a decision that orders none or was not checked |
+| `check_model` | the model that checks the decision; null for a case from before slice 323 |
 | `model`, `cost_usd`, `seconds` | what judged it, what that cost and how long it took; null where not known |
 | `closed` | null, or `reason` (`he_wrote` or `aged`), `at`, and `said` and `words`: the number of the user's record that closed it, and those words; both null when it aged |
 
 The text has a line for each event, then its texts, each after whose words it is
 (`agent`, `Amoeba` or `PM`), then `<kind>:<id>` to give as `RECORD`. A case's look-ups are
 under `looked at:`, each with its number, what was asked, how long it took and its answer.
-A record's text is whole, and so is why a request was rejected. A control character in a text is written out (`\x1b`), so it does nothing to a
+What its decision orders is under `orders:`, each with what allows it (`allowed by your words
+in said 1: "then release it"`) or with `no words of yours allow it:` and why. A decision that
+was withheld is `Amoeba recommends:` in place of `decision:`. A record's text is whole, and so is why a request was rejected. A control character in a text is written out (`\x1b`), so it does nothing to a
 terminal.
 
 ## The wake command
@@ -2025,7 +2030,8 @@ check is made on every call, before anything local is read or written.
 
 A hub serves, and a client speaks, one **door version**, raised when the call format
 or a time changes, or a result gains a key; it is 13 since slice 323, which
-added what a decision orders to `case_settle`, and the check's model to `case_open`.
+added what a decision orders to `case_settle` and `activity`, and the check's model to
+`case_open` and `activity`.
 Neither accepts a call or a reply of another version, so a hub and its machines are
 upgraded together.
 
