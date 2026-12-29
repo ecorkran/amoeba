@@ -1546,11 +1546,15 @@ checkout, which no `--program` lists), `programs`, `machine` (its name then),
 `state` (`settled`, or `for_pm` or `closed` once the agent declined), `reason`
 (`declined` then, else null) and `detail` (the agent's message when it declined).
 `based_on` is a list of what the decision rests on, with the words as they were then:
-`kind` (`standing`, a standing answer, `said`, a record of the user's words, or `look_up`,
-something the judge looked up),
-`number` (a look-up's is its place in its case), `given_at` (for a look-up, when the case
+`kind` (`standing`, a standing answer, `said`, a record of the user's words, `look_up`,
+something the judge looked up, `rule`, a rules file, or `judgment`, Amoeba's own
+engineering judgment, when nothing else is there),
+`number` (a look-up's is its place in its case; null for a rule and a judgment, which are
+no records), `given_at` (for all but a standing answer and the user's words, when the case
 was settled), `text` (for a look-up, what was asked and, in words of Amoeba's own, what it
-showed) and `question` (what the user's words answered; null for the others). It is empty when the judge named no number: `decision` then says what it
+showed; empty for a rules file named with none of its words), `question` (what the user's
+words answered; null for the others) and `path` (the rules file's; null for the others). A
+decision from before slice 323 may have an empty list: `decision` then says what it
 follows. A case is shown and never precedent: no answering run is given one.
 
 `prior_answer_seq` is the newest earlier answer to the same question (a PM answer after

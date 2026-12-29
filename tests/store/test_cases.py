@@ -24,6 +24,7 @@ from store.case_support import (
     CLOSE_AT,
     JUDGE_UNTIL,
     KEEP_UNTIL,
+    OPENED,
     OPENED_AT,
     case_at,
     case_row,
@@ -39,6 +40,8 @@ SOON = OPENED_AT + timedelta(seconds=20)
 BASIS = (
     CaseBasis(BasisKind.STANDING, 4, OPENED_AT, "Always review first.", None),
     CaseBasis(BasisKind.SAID, 9, OPENED_AT, "Yes.", "Merge it now?"),
+    CaseBasis(BasisKind.RULE, None, OPENED_AT, "Commit often.", None, "CLAUDE.md"),
+    CaseBasis(BasisKind.JUDGMENT, None, OPENED_AT, "Amoeba's own judgment", None),
 )
 
 
@@ -159,6 +162,23 @@ def test_an_unreadable_list_is_an_error_without_its_text(
 
     assert column in str(raised.value)
     assert "private" not in str(raised.value)
+
+
+def test_a_basis_from_before_rules_has_no_path(store: Store) -> None:
+    stored = (
+        f'[{{"kind": "said", "number": 9, "given_at": "{OPENED}", '
+        '"text": "Yes.", "question": null}]'
+    )
+    with store.write() as transaction:
+        number = insert_case_row(
+            transaction, case_row(CaseState.JUDGING, based_on=stored)
+        )
+
+    with store.read() as transaction:
+        case = get_case(transaction, number, OPENED_AT)
+
+    assert case is not None
+    assert case.based_on == (CaseBasis(BasisKind.SAID, 9, OPENED_AT, "Yes.", None),)
 
 
 def test_a_store_with_no_caller_opens_no_case(tmp_path: Path) -> None:

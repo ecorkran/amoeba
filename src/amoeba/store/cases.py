@@ -61,11 +61,15 @@ class CaseBasis:
 
     kind: BasisKind
     #: The standing answer's or the record's number, or the look-up's in its case.
-    number: int
+    #: ``None`` for what is no record: a rule, and Amoeba's own judgment.
+    number: int | None
     given_at: datetime
+    #: Empty for a rules file that was named with none of its words.
     text: str
     #: What the user answered; only for recorded words, and only when there was one.
     question: str | None
+    #: The rules file's path; only for a rule.
+    path: str | None = None
 
 
 @dataclass(frozen=True)
@@ -334,6 +338,7 @@ def encode_basis(based_on: tuple[CaseBasis, ...]) -> str:
                 "given_at": encode_timestamp(item.given_at),
                 "text": item.text,
                 "question": item.question,
+                "path": item.path,
             }
             for item in based_on
         ]
@@ -345,10 +350,11 @@ def _decode_basis(value: object) -> tuple[CaseBasis, ...]:
     return tuple(
         CaseBasis(
             kind=vocabulary(item.get("kind"), BasisKind, column),
-            number=integer(item.get("number"), column),
+            number=optional_integer(item.get("number"), column),
             given_at=decode_timestamp(item.get("given_at"), column),
             text=text(item.get("text"), column),
             question=optional_text(item.get("question"), column),
+            path=optional_text(item.get("path"), column),  # none before slice 323
         )
         for item in _items(value, column)
     )

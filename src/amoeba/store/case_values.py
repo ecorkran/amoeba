@@ -79,3 +79,8 @@ class BasisKind(StrEnum):
     SAID = "said"
     #: Something the judge looked up (slice 322).
     LOOK_UP = "look_up"
+    #: A rules file: one the judge named, or a committed rule that allows an order
+    #: (slice 323). It is no record and has a path instead of a number.
+    RULE = "rule"
+    #: Amoeba's own engineering judgment, when nothing else is there (slice 323).
+    JUDGMENT = "judgment"

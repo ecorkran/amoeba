@@ -423,7 +423,7 @@ the sweep ends what no step did ("Cases and who writes them").
 | `closes_at` | When a case that waits for the user closes unanswered. |
 | `expires_at` | `opened_at` plus `case_keep_days`, fixed at the opening. |
 | `decision` | The judge's text, for either verdict; null when it gave none. |
-| `based_on` | JSON list of what the decision rests on: `kind` (`BasisKind`), `number`, `given_at`, `text`, and `question` for recorded words. |
+| `based_on` | JSON list of what the decision rests on: `kind` (`BasisKind`), `number` (null for a `rule` and a `judgment`, which are no records), `given_at`, `text`, `question` for recorded words, and `path` for a `rule`. An entry from before slice 323 has no `path`, which reads as null. |
 | `look_ups` | Migration `028`. JSON list of what the judge looked up, at most 20, in the order it asked: `number`, `name`, `arguments`, `known`, `fact`, `answer` (its first 2,000 characters), `cut` and `seconds`. Kept with every verdict, and when the judgement failed. `[]` when it looked nothing up. Read by a statement of its own for one case (`look_ups_of`), never by a list. |
 | `decision_no` | The decision's number, given once when the case is settled and unique; the marker is one of these. Null for a case never settled. |
 | `model`, `cost_usd`, `seconds` | The judge's model, and what its reply said it cost and took; null when not known. |

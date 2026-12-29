@@ -34,11 +34,15 @@ class BasisView(_Model):
 
     kind: BasisKind
     #: The standing answer's or the record's number, or the look-up's in its case.
-    number: int
+    #: Null for a rule and for Amoeba's own judgment, which are no records.
+    number: int | None
     given_at: datetime
+    #: Empty for a rules file that was named with none of its words.
     text: str
     #: The agent's text the words answered; only for a record of the user's words.
     question: str | None
+    #: The rules file's path; only for a rule.
+    path: str | None
 
 
 class DecidedCase(_Model):

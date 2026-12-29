@@ -92,7 +92,7 @@ def _stop(
     return json.loads(out)["reason"], prompt
 
 
-def _rests_on() -> list[tuple[BasisKind, int]]:
+def _rests_on() -> list[tuple[BasisKind, int | None]]:
     """What the one case the hook left rests on."""
     (case,) = cases()
     return [(basis.kind, basis.number) for basis in case.based_on]

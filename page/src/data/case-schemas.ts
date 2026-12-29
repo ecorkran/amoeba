@@ -25,10 +25,14 @@ export const caseSchema = z.object({
   based_on: z.array(
     z.object({
       kind: z.enum(BasisKind),
-      number: z.number().int(),
+      /** Null for a rule and for Amoeba's own judgment, which are no records. */
+      number: z.number().int().nullable(),
       given_at: hubTimestamp,
+      /** Empty for a rules file that was named with none of its words. */
       text: z.string(),
       question: z.string().nullable(),
+      /** The rules file's path; only for a rule. */
+      path: z.string().nullable(),
     }),
   ),
   /** What the judge looked up, in the order it asked. */

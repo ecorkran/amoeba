@@ -278,6 +278,8 @@ export const BasisKind = {
   Standing: "standing",
   Said: "said",
   LookUp: "look_up",
+  Rule: "rule",
+  Judgment: "judgment",
 } as const;
 
 /** What `mark_read` came to (operations/mark_read.py: MarkReadOutcome). */

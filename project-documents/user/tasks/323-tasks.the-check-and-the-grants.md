@@ -131,16 +131,18 @@ Code facts, checked on 20261229. Source paths are under `src/amoeba/`.
 
 **Commit**: `test: add a store at schema 28`
 
-- [ ] **5.2 A basis that is no record**, in the hub's code and the CLI
-  - [ ] `BasisKind` gains `rule` and `judgment`. `CaseBasis.number` may be null and `path` is new; an entry stored without `path` reads as null. `encode_basis` writes both, and `_decode_basis`, which refuses a null number today, takes it. `BasisView` has the same
-  - [ ] `cli/render/case.py`: the words of the two kinds, with no `#` where there is no number
-  - [ ] Tests: a basis with a null number and one with no `path`, written and read back; each kind in `tests/cli/render/`
-- [ ] **5.3 The same on the page and in the documents**; `tests/test_page_vocabulary.py` and `tests/test_page_fixtures.py` hold it to 5.2
-  - [ ] `data/constants.ts` and `data/case-schemas.ts`: the kinds, a `number` that may be null, and `path`
-  - [ ] `activity/case-view.tsx`: `RestsOn` and its key work with no number. A `rule` shows its path and words, and a `judgment` its text as Amoeba's; neither links to a record or is called the PM's words
-  - [ ] A case of each kind in `page/fixtures/full.json`, and tests of each in `activity/case.test.tsx`
-  - [ ] `docs/cli-contract.md`, `docs/store-contract.md` and `docs/mcp-server.md`: the kinds, the null number and `path`
-  - [ ] Success: checks pass, the page's four commands among them
+- [x] **5.2 A basis that is no record**, in the hub's code and the CLI
+  - [x] `BasisKind` gains `rule` and `judgment`. `CaseBasis.number` may be null and `path` is new; an entry stored without `path` reads as null. `encode_basis` writes both, and `_decode_basis`, which refuses a null number today, takes it. `BasisView` has the same
+  - [x] `cli/render/case.py`: the words of the two kinds, with no `#` where there is no number
+  - [x] Tests: a basis with a null number and one with no `path`, written and read back; each kind in `tests/cli/render/`
+  - Note: A rules file reads as `the rules file PATH`, with its words after it when there are any, and a judgment as its own text.
+- [x] **5.3 The same on the page and in the documents**; `tests/test_page_vocabulary.py` and `tests/test_page_fixtures.py` hold it to 5.2
+  - [x] `data/constants.ts` and `data/case-schemas.ts`: the kinds, a `number` that may be null, and `path`
+  - [x] `activity/case-view.tsx`: `RestsOn` and its key work with no number. A `rule` shows its path and words, and a `judgment` its text as Amoeba's; neither links to a record or is called the PM's words
+  - [x] A case of each kind in `page/fixtures/full.json`, and tests of each in `activity/case.test.tsx`
+  - [x] `docs/cli-contract.md`, `docs/store-contract.md` and `docs/mcp-server.md`: the kinds, the null number and `path`
+  - [x] Success: checks pass, the page's four commands among them
+  - Note: The kinds are in two cases of `full.json` that were there already: a rule in case 13, a judgment in case 3. A rules file's words have no speaker on the page, so `Text` takes none.
 
 **Commit**: `feat: let a decision rest on a rule or on Amoeba's judgment`
 

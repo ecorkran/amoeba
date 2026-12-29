@@ -41,10 +41,12 @@ CLOSED_WORDS: Final = {
 }
 #: Before the reason of a case no model gave a verdict on.
 NOT_JUDGED: Final = "not judged"
+#: What a kind that names something is called, before its number or its path.
 _BASIS_WORDS: Final = {
     BasisKind.STANDING: "standing answer",
     BasisKind.SAID: "your words in said",
     BasisKind.LOOK_UP: "look-up",
+    BasisKind.RULE: "the rules file",
 }
 _GAP: Final = "   "
 _DATE_FORMAT: Final = "%Y-%m-%d"
@@ -84,5 +86,11 @@ def reason_text(reason: CaseReason) -> str:
 
 
 def _basis(item: BasisView) -> str:
+    if item.kind is BasisKind.JUDGMENT:
+        return item.text  # Amoeba's own words, so nothing is quoted
+    words = _BASIS_WORDS[item.kind]
+    if item.kind is BasisKind.RULE:
+        named = f"{words} {item.path}"
+        return f'{named}: "{item.text}"' if item.text else named
     given = f"{item.given_at.astimezone(UTC):{_DATE_FORMAT}}"
-    return f'{_BASIS_WORDS[item.kind]} #{item.number}, given {given}: "{item.text}"'
+    return f'{words} #{item.number}, given {given}: "{item.text}"'

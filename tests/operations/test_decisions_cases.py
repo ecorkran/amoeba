@@ -115,6 +115,7 @@ def test_a_settled_case_is_listed_with_what_it_rests_on(rig: CaseRig) -> None:
             "given_at": given,
             "text": "Review first.",
             "question": None,
+            "path": None,
         },
         {
             "kind": BasisKind.SAID,
@@ -122,6 +123,7 @@ def test_a_settled_case_is_listed_with_what_it_rests_on(rig: CaseRig) -> None:
             "given_at": NOW,
             "text": "Run every review.",
             "question": "Shall I go on?",
+            "path": None,
         },
     ]
     assert (result.cases_read_through, result.cases_marker) == (1, 0)
