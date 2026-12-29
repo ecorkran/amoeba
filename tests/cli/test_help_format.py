@@ -151,7 +151,7 @@ def test_list_help_has_its_arguments_and_options(
     shown = _help(capsys, "list")
 
     assert (
-        "\n\nlist the members in scope (default), or what is registered\n\n"
+        "\n\nlist every member (default), or what is registered\n\n"
         "Arguments:\n  SUBJECT" in shown
     )
     assert "\n\nOptions:\n  -j, --json" in shown

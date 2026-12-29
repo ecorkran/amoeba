@@ -144,6 +144,13 @@ def resolve_scope(
         )
 
 
+def here_member_id(store: Store, here: HereCaller | HereNotAProject) -> str | None:
+    """The id of the member the calling directory is of, or ``None`` for no member."""
+    with store.read() as transaction:
+        resolved = find_caller(transaction, acting_machine_id(transaction), here)
+    return resolved.project_id if isinstance(resolved, Member) else None
+
+
 def here_entry(store: Store, here: HereCaller | HereNotAProject) -> HereEntry:
     """What the calling directory is, as ``cf status`` says of its own projects."""
     with store.read() as transaction:

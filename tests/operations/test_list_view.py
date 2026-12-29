@@ -135,7 +135,7 @@ def _settle_two(store: Store) -> None:
             )
 
 
-def test_a_member_checkout_lists_its_program_and_that_programs_members(
+def test_a_member_checkout_lists_every_member_its_own_program_first(
     store: Store, tmp_path: Path
 ) -> None:
     view = _default(store, tmp_path, directory=CORE_CHECKOUT)
@@ -143,8 +143,10 @@ def test_a_member_checkout_lists_its_program_and_that_programs_members(
     assert view.outcome is StatusOutcome.LISTED
     assert view.here.kind is HereKind.MEMBER
     assert (view.here.member, view.here.programs) == ("core-name", (TRADING,))
-    assert view.programs == (TRADING,)
-    assert [row.project_id for row in view.members] == [CORE]
+    assert view.here_id == CORE
+    # ``tools`` sorts before ``trading``, so the order is the caller's doing.
+    assert view.programs == (TRADING, TOOLS)
+    assert [row.project_id for row in view.members] == [CORE, LINT]
     assert view.settled is None
 
 
@@ -185,7 +187,9 @@ def test_the_document_has_settled_only_with_all_and_keeps_a_null_here(
     document = _default(store, tmp_path, {"all": show_all}).document()
 
     added = {"settled"} if show_all else set[str]()
-    assert set(document) == {"here", "members", "outcome", "programs"} | added
+    assert (
+        set(document) == {"here", "here_id", "members", "outcome", "programs"} | added
+    )
     assert document["here"] == {
         "kind": "not_a_project",
         "member": None,

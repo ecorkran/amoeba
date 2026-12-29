@@ -325,15 +325,15 @@ of "Which member"), in the programs it was in unless `--program` names one.
 amoeba list [SUBJECT] [--all] [--program ID] [-j]
 ```
 
-The members in scope, or what is registered. `SUBJECT` is `programs`, `members` or
+Every member, or what is registered. `SUBJECT` is `programs`, `members` or
 `dependencies` (the singular forms work too), `standing`, `machines` (or `machine`),
 `sessions` (or `session`), or `rules` (or `rule`); with none it is the default view. The
 MCP `list` tool takes the same as `subject`, `all` and `program`, plus `directory`. What needs the PM is in `needs-you`; runs, sessions, requests and waking are in
 `status`.
 
-**The default view** (slice 269) is the members in scope. The scope is `status`'s:
-`--program ID` is that program; with no flag, run from a member's checkout it is every
-program that member is in, and from anywhere else it is every program. It makes one `cf get` for
+**The default view** (slice 269) is every member, from any directory: unlike `status`, it
+does not narrow to the programs of the checkout it is run from. The members of those
+programs come first. `--program ID` alone narrows it, to that program. It makes one `cf get` for
 the working directory and reads the store: no `sq` call, no sweep and no run report.
 Result (`DefaultListView`):
 
@@ -341,12 +341,14 @@ Result (`DefaultListView`):
 |---|---|
 | `outcome` | `listed` |
 | `here` | what the calling directory is, as in the `status` result |
-| `programs` | the ids of the programs in scope, those with no members included |
-| `members` | the members of those programs, each once, as in `list members` |
+| `here_id` | the id of the member in `here`, the `project_id` of its row; null when the directory is no member's |
+| `programs` | the ids of every program, or `--program`'s, those with no members included and the caller's first |
+| `members` | the members of those programs, each once, as in `list members`, those in the caller's programs first |
 | `settled` | present only with `--all`: the questions answered or closed within `prune_after_days`, each `programs` (every program the member's rows name, sorted), `member_id`, `member_name`, `run_id`, `paused_at`, `question`, `ended` and `settled_at`. Only `--program` narrows it: without it, it holds every program's, even from a member's checkout |
 
 The text is the **Here** line, then the members table of `list members` (below), titled
-`Members: program <id>` or `Members: every program` for what `programs` holds (`No
+`Members: program <id>` or `Members: every program` for what `programs` holds, with
+`(here)` after the name of the member it is run in (`No
 members.` when there is none), and with `--all` a **Settled** table (`When`, `Member`,
 `Ended`, `Question`), titled for `--program`. A rejected `list`, with or without a
 subject, is a rejected `status` result (`outcome` `rejected`, `rejection`,

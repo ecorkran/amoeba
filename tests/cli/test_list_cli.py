@@ -52,7 +52,7 @@ def test_list_json_is_the_members_document(tmp_path: Path) -> None:
 
     assert listed.returncode == EXIT_OK, listed.stderr
     document = result_of(listed)
-    assert set(document) == {"outcome", "here", "programs", "members"}
+    assert set(document) == {"outcome", "here", "here_id", "programs", "members"}
     assert document["programs"] == [PROJECT_NAME]
     assert document["members"] == members["members"]
 
@@ -95,7 +95,7 @@ def test_list_text_in_a_member_checkout_names_it_and_its_program(
         "",
         f"Members: program {PROJECT_NAME}",
     ]
-    assert lines[5].split()[:2] == [PROJECT_NAME, PROJECT_NAME]
+    assert lines[5].split()[:3] == [PROJECT_NAME, "(here)", PROJECT_NAME]
     assert "Settled" not in listed.stdout
 
 
@@ -268,7 +268,7 @@ def test_an_unknown_subject_is_a_usage_error() -> None:
     assert raised.value.code == EXIT_USAGE
 
 
-def test_list_help_says_the_default_view_is_the_members_in_scope(
+def test_list_help_says_the_default_view_is_every_member(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """269 D5: bare ``list`` no longer shows what needs you."""
@@ -277,7 +277,7 @@ def test_list_help_says_the_default_view_is_the_members_in_scope(
     shown = " ".join(capsys.readouterr().out.split())
 
     assert exited.value.code == EXIT_OK
-    assert "(default: the members in scope)" in shown
+    assert "(default: every member)" in shown
     assert "settled questions, programs with no members and withdrawn" in shown
     assert "what needs you" not in shown
 

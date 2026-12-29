@@ -129,7 +129,9 @@ def test_status_and_the_default_list_go_through_the_door(
     assert isinstance(status, StatusResult)
     assert [m.member.name for p in status.programs for m in p.members] == [NAMES[CORE]]
     assert isinstance(listed, DefaultListView)
-    assert [row.name for row in listed.members] == [NAMES[CORE]]
+    # ``status`` covers the caller's program, and ``list`` every one.
+    assert listed.here_id == CORE
+    assert [row.name for row in listed.members] == [NAMES[CORE], NAMES[LINT]]
     # ``status`` asks ``open_runs`` for the runs document (262 D9), then makes its
     # call; ``list`` gathers no run, so it makes its call only (269 D5).
     assert counter.calls == 3

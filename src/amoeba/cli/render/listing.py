@@ -1,6 +1,6 @@
-"""The text of bare ``list`` (slice 269, D5): the ``Here`` line, the members in scope
-as ``list members`` shows them, and, with ``--all``, what settled recently. Pure: no
-I/O."""
+"""The text of bare ``list`` (slice 269, D5): the ``Here`` line, every member
+as ``list members`` shows them, the caller's marked, and, with ``--all``, what settled
+recently. Pure: no I/O."""
 
 from __future__ import annotations
 
@@ -49,6 +49,7 @@ def render_default_list(
     members = members_lines(
         view.members,
         program=covered_program(view.programs),
+        here=view.here_id,
         home=home,
         paint=paint,
     )

@@ -139,16 +139,17 @@ def test_step_3_status_all_has_the_json_of_status(home: ReadableHome) -> None:
     assert _run(home, "status", "--all", "-j").stdout == plain
 
 
-def test_step_4_list_in_a_member_checkout_lists_its_program(
+def test_step_4_list_in_a_member_checkout_lists_every_member_its_program_first(
     home: ReadableHome,
 ) -> None:
     lines = _run(home, "list").stdout.splitlines()
 
     rows = _table_rows(
-        lines, f"Members: program {TRADING}", "Member Programs Rules Machines Path"
+        lines, "Members: every program", "Member Programs Rules Machines Path"
     )
     assert _first_cells(rows, len(TRADING_MEMBERS)) == list(TRADING_MEMBERS)
-    assert MEMBER_NAMES[LINT] not in "\n".join(lines)
+    assert sum("(here)" in row for row in rows) == 1
+    assert MEMBER_NAMES[LINT] in "\n".join(rows)
 
 
 def test_step_4_list_outside_any_project_lists_every_member(
@@ -166,8 +167,8 @@ def test_step_4_list_outside_any_project_lists_every_member(
 @pytest.mark.parametrize(
     ("flags", "keys"),
     [
-        ((), ["here", "members", "outcome", "programs"]),
-        (("--all",), ["here", "members", "outcome", "programs", "settled"]),
+        ((), ["here", "here_id", "members", "outcome", "programs"]),
+        (("--all",), ["here", "here_id", "members", "outcome", "programs", "settled"]),
     ],
 )
 def test_step_5_the_list_document_keys(

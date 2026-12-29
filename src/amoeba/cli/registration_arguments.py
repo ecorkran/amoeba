@@ -224,7 +224,7 @@ def register_list(
     parser = add_command(
         commands,
         OperationName.LIST.cli_name,
-        "list the members in scope (default), or what is registered",
+        "list every member (default), or what is registered",
         parents=[json_parent],
     )
     parser.set_defaults(operation=OperationName.LIST)
@@ -234,7 +234,7 @@ def register_list(
         nargs="?",
         choices=subjects,
         metavar="SUBJECT",
-        help=f"one of {', '.join(subjects)} (default: the members in scope)",
+        help=f"one of {', '.join(subjects)} (default: every member)",
     )
     parser.add_argument(
         "--all",

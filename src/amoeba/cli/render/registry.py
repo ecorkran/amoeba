@@ -57,6 +57,8 @@ STANDING_HEADERS: Final = ("#", "Reach", "Given")
 WITHDRAWN_HEADER: Final = "Withdrawn"
 TEXT_HEADER: Final = "Text"
 
+#: After the name of the member ``list`` was run in.
+HERE_MARK: Final = "(here)"
 DEFAULT_RULES_NOTE: Final = "Default rules"
 NAMED_BY_ID_NOTE: Final = "A member is named by its id; to name it"
 MEMBERS_IN_JSON_NOTE: Final = (
@@ -95,16 +97,18 @@ def members_lines(
     program: str | None,
     home: Path,
     paint: Painter,
+    here: str | None = None,
 ) -> list[str]:
     """The ``Members`` title, table and the lines under it, or ``No members.`` alone.
 
     ``home`` is this machine's home directory: a row's path is this machine's checkout.
+    ``here`` is the id of the member the command was run in, whose row is marked.
     """
     if not members:
         return [NO_MEMBERS]
     rows = [
         [
-            row.name,
+            row.name if row.project_id != here else f"{row.name} {HERE_MARK}",
             ", ".join(row.programs),
             _rules(row),
             ", ".join(dict.fromkeys(each.machine for each in row.checkouts)),

@@ -53,6 +53,7 @@ def _view(
     return DefaultListView(
         outcome=StatusOutcome.LISTED,
         here=here,
+        here_id="id-core" if here.kind is HereKind.MEMBER else None,
         programs=programs,
         members=members,
         settled=settled,
@@ -82,9 +83,9 @@ def test_the_here_line_the_title_and_the_members_table() -> None:
         "Here: core, a member of program trading\n"
         "\n"
         "Members: program trading\n"
-        "  Member  Programs  Rules    Machines  Path\n"
-        "  ──────  ────────  ───────  ────────  ──────\n"
-        "  core    trading   default  local     ~/core\n"
+        "  Member       Programs  Rules    Machines  Path\n"
+        "  ───────────  ────────  ───────  ────────  ──────\n"
+        "  core (here)  trading   default  local     ~/core\n"
         "  Default rules: CLAUDE.md\n"
         f"  {MEMBERS_IN_JSON_NOTE}\n"
     )
@@ -113,6 +114,15 @@ def test_no_members_in_scope_prints_one_line_under_here(
     text = _text(_view(programs=programs, members=(), here=here))
 
     assert text == f"Here: not a Context Forge project\n\n{NO_MEMBERS}\n"
+
+
+def test_only_the_row_of_the_caller_is_marked() -> None:
+    """By its id: another member may be shown under the same name."""
+    twin = ROW.model_copy(update={"project_id": "id-twin"})
+
+    text = _text(_view(members=(ROW, twin)))
+
+    assert text.count("(here)") == 1
 
 
 def test_settled_is_a_table_titled_from_program() -> None:
