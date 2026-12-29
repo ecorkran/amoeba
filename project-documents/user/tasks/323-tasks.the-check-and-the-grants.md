@@ -356,9 +356,9 @@ A mending of the wording is a commit of its own, `fix: …`, made when the check
 
 ## 12. The documents and the walkthrough (effort 2)
 
-- [ ] **12.1 `docs/cli-contract.md`**, `amoeba stand-in`: the check and what it is shown, the rewrite, the grants, the new terms and fields in the table of calls, what is printed and the exit code when a check fails, the shared time and cost
-- [ ] **12.2 `docs/hub-setup.md`**: this release's paragraph (the hub first with `amoeba hub init`, the key, the migration, then each machine at once), and `judge_check_model` among the keys to delete when going back
-- [ ] **12.3 `CHANGELOG.md`**, Unreleased: decides by default, orders nothing he did not allow, the recommendation, and the key. The line on the door version says 13 and names migration 029 beside 028
+- [x] **12.1 `docs/cli-contract.md`**, `amoeba stand-in`: the check and what it is shown, the rewrite, the grants, the new terms and fields in the table of calls, what is printed and the exit code when a check fails, the shared time and cost
+- [x] **12.2 `docs/hub-setup.md`**: this release's paragraph (the hub first with `amoeba hub init`, the key, the migration, then each machine at once), and `judge_check_model` among the keys to delete when going back
+- [x] **12.3 `CHANGELOG.md`**, Unreleased: decides by default, orders nothing he did not allow, the recommendation, and the key. The line on the door version says 13 and names migration 029 beside 028
 
 **Commit**: `docs: describe the check and the grants`
 

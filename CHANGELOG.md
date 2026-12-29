@@ -22,12 +22,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The judge that decides at the end of an agent's turn can look things up before it answers: files, git, GitHub, PyPI and npm, Context Forge, Squadron and Amoeba's own record. It can change nothing and reads no ignored file. What it looked at is on the case, and `amoeba activity case:12` shows it.
 - An agent that asks about something already done, such as a release that is out, is told so, with the look-up that shows it.
 - Two more config keys, read on the hub: `judge_runtime` (`claude_code` is the only one) and `judge_max_cost_usd`, the most one judgement may cost. There was no cost limit before. A judgement that reaches it is stopped, and the question is yours.
+- Amoeba decides what an agent asks at the end of its turn inside work you asked for, on its own engineering judgment where your rules and words say nothing, and says so. A question that stays yours comes with what it recommends.
+- A second model reads each decision before the agent gets it, and code confirms what it found. A decision that starts work, pushes, merges, releases, spends, deletes or sends something is delivered only with words of yours that allow it: a standing answer, something you said in that session (good for one use), or for some actions a rule committed on the main branch. Without them it comes to you as a recommendation. Destroying data and what is yours alone always do, and a "wait" of yours holds everything.
+- The config key `judge_check_model`, read on the hub: the model of that check.
 - Five config keys, read on the hub: `judge_model`, `judge_turn_seconds`, `stand_in_decides` (false stops the deciding on every machine), `case_open_days` and `case_keep_days`.
 
 ### Changed
 
 - `amoeba list` shows every member wherever it is run, with the repo you are in marked `(here)` and its programs first. It used to show only that repo's programs. `--program` narrows it.
-- The door version is 12: upgrade the hub first (`amoeba hub init` adds the keys), then each machine at once, with `amoeba init`, and restart open agent sessions. Migration 027 adds the table of cases and a second read marker, and 028 what the judge looked up. Both keep every row.
+- The door version is 13: upgrade the hub first (`amoeba hub init` adds the keys), then each machine at once, with `amoeba init`, and restart open agent sessions. Migration 027 adds the table of cases and a second read marker, 028 what the judge looked up, and 029 what each decision ordered and what allowed it. All keep every row.
 - The turn-end stand-in decides nothing when the hub cannot be reached, and says so in the session. It used to decide without your standing answers.
 - The turn-end stand-in writes no day log any more. The files already under `logs/stand-in/` are pruned by age, as other logs are.
 
