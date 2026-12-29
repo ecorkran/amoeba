@@ -121,6 +121,18 @@ def test_every_state_and_reason_has_words_and_says_when_nothing_judged() -> None
         assert text.startswith(NOT_JUDGED) is (reason in NOT_JUDGED_REASONS)
 
 
+@pytest.mark.parametrize(
+    ("reason", "shown"),
+    [
+        (CaseReason.NO_GRANT, "it orders something that no words of yours allow"),
+        (CaseReason.UNCLEAR, "the check could not tell what the decision orders"),
+        (CaseReason.CHECK_FAILED, "not judged: the check of the decision failed"),
+    ],
+)
+def test_a_decision_that_was_not_given_says_why(reason: CaseReason, shown: str) -> None:
+    assert reason_text(reason) == shown
+
+
 def test_a_record_shows_each_thing_it_rests_on_in_a_block(world: Store) -> None:
     basis = (
         '[{"kind": "standing", "number": 4, "given_at": "2026-12-19T10:00:00Z", '

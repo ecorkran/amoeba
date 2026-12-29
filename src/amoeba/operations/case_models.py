@@ -142,7 +142,7 @@ class CaseView(_Model):
     message_cut: bool
     state: CaseState
     reason: CaseReason | None
-    #: Whether no model gave a verdict on it.
+    #: Whether no model gave a verdict on it, or its decision could not be checked.
     not_judged: bool
     detail: str | None
     #: The judge's text: what it decided, or why it left the case to the user.

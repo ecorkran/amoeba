@@ -181,6 +181,10 @@ def settle_case(  # noqa: PLR0913 - the step's fields
         "rests_on": tuple(
             look_up.number for look_up in look_ups if look_up.number in rests_on
         ),
+        # Until the hook checks a decision (task 8.2).
+        "check": None,
+        "rule": None,
+        "detail": None,
     }
     return _run(CASE_SETTLE, document).outcome
 

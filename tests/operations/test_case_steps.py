@@ -210,7 +210,7 @@ def test_a_settled_case_is_on_record_with_its_cost(rig: CaseRig) -> None:
 
     case = rig.case(number)
     assert case.status == CaseStatus(CaseState.SETTLED, None, None, rig.now)
-    assert (case.decision, case.based_on, case.detail) == (DECISION, (), None)
+    assert (case.decision, case.detail) == (DECISION, None)
     assert (case.cost_usd, case.seconds, case.decision_no) == (0.02, 7.5, 1)
 
 
@@ -276,7 +276,8 @@ def test_a_number_the_hub_does_not_hold_adds_no_basis(rig: CaseRig) -> None:
 
     assert rig.settle(number, standing=99, said=elsewhere) is CaseSettleOutcome.SETTLED
 
-    assert rig.case(number).based_on == ()
+    (own,) = rig.case(number).based_on
+    assert (own.kind, own.number) == (BasisKind.JUDGMENT, None)
 
 
 @pytest.mark.parametrize("verdict", ["settled", "for_pm", "failed"])

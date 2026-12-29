@@ -86,6 +86,8 @@ COLUMN_REASONS: Final[dict[str, frozenset[str]]] = {
             "cases.judge_by",
             "cases.judged_at",
             "cases.look_ups",
+            "cases.orders",
+            "cases.check_model",
             "cases.closes_at",
             "cases.expires_at",
             "cases.decision",

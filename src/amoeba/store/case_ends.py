@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 
 from amoeba.store import sql_cases
 from amoeba.store.case_look_ups import encode_look_ups
+from amoeba.store.case_orders import CaseOrder, encode_orders
 from amoeba.store.case_values import CaseReason
 from amoeba.store.cases import CaseBasis, encode_basis
 from amoeba.store.machines import acting_machine_name
@@ -44,13 +45,21 @@ class Judgement:
     seconds: float | None = None
     #: What it looked up, in the order it asked.
     look_ups: tuple[LookUp, ...] = ()
+    #: The guarded actions its decision orders.
+    orders: tuple[CaseOrder, ...] = ()
 
 
 def settle_case(
-    transaction: Transaction, name: CaseName, judgement: Judgement, now: datetime
+    transaction: Transaction,
+    name: CaseName,
+    judgement: Judgement,
+    now: datetime,
+    *,
+    keep_until: datetime | None = None,
 ) -> bool:
-    """Record what Amoeba decided. False, with nothing changed, unless ``name`` is an
-    open judgement of this machine whose time has not passed."""
+    """Record what Amoeba decided. The case does not expire before ``keep_until``.
+    False, with nothing changed, unless ``name`` is an open judgement of this machine
+    whose time has not passed."""
     stamp = encode_timestamp(now)
     cursor = transaction.execute(
         sql_cases.SETTLE_CASE,
@@ -60,8 +69,10 @@ def settle_case(
             judgement.decision,
             encode_basis(judgement.based_on),
             encode_look_ups(judgement.look_ups),
+            encode_orders(judgement.orders),
             judgement.cost_usd,
             judgement.seconds,
+            None if keep_until is None else encode_timestamp(keep_until),
             *_this_case(transaction, name),
             stamp,
         ),
@@ -93,6 +104,7 @@ def leave_case(  # noqa: PLR0913 - the case, the judgement, and why it is the us
             detail,
             encode_basis(judgement.based_on),
             encode_look_ups(judgement.look_ups),
+            encode_orders(judgement.orders),
             judgement.cost_usd,
             judgement.seconds,
             *_this_case(transaction, name),

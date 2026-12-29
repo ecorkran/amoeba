@@ -146,30 +146,36 @@ Code facts, checked on 20261229. Source paths are under `src/amoeba/`.
 
 **Commit**: `feat: let a decision rest on a rule or on Amoeba's judgment`
 
-- [ ] **5.4 `store/schema/029_case_orders.sql`** by the design's Database section and the rebuild in `docs/store-contract.md` (`025` is the pattern): the justification in its head, every column, all eight indexes with their conditions word for word, `sqlite_sequence`, `cases_ordering`, and the owner trigger last. `EXPECTED_SCHEMA_VERSION` is 29
-  - [ ] `CaseReason` gains `no_grant`, `unclear` and `check_failed`, of which only the last is in `NOT_JUDGED_REASONS`.
-  - [ ] Tests: `tests/store/test_migration_029.py` (every row, index and trigger, the next case number, the foreign keys), `without_migration_029` in `table_dump.py` for the older ones, and `tests/hub/test_schema_28_start.py` (the hub's backup, then the migration)
-- [ ] **5.5 The store's code**
-  - [ ] `store/case_orders.py`, as `case_look_ups.py` is: the stored order (`action`, `on`, the amounts, `grant`, `missing`), its writing and reading, `orders_of` for one case, and `uses_in(conversation)`: for each record and action the settled case that rests on it, by one statement that has `cases_ordering`'s condition from one constant
-  - [ ] `Case` and `CASE_COLUMNS` gain `check_model`, written by `open_judging`
-  - [ ] `settle_case` and `leave_case` store the orders. `settle_case` also takes a time before which the case may not expire, and keeps the later one
-  - [ ] Tests in `tests/store/test_case_orders.py` and `test_cases_ends.py`: written and read back; a declined case gives its uses back; the later expiry; `uses_in` in the list of `test_each_statement_searches_its_index`; no list of cases reads the orders
-- [ ] **5.6 The steps** (`steps/models_cases.py`, `cases.py`, `case_basis.py`, new `case_grants.py`)
-  - [ ] The request and the terms by the API Contracts. The orders in it are the `Order` of 1.2. `check` with a verdict other than `settled` is refused. `settled` with none is still taken until 8.2, as today's hook sends it
-  - [ ] `case_grants.py` makes the `Facts` of 1.2 from the rows: `standing_reaching` of the case's member, `get_said` of this session, `uses_in`, `first_said_since`. `case_settle` confirms in its one transaction, then settles, or leaves the case with `no_grant`, the text as its decision and the reasons in `detail`, cut to its bound
-  - [ ] `unclear` and `unchecked` leave the case with `text` as the decision and `detail` as why. Every way to the user goes through the one that closes a case he has already written on
-  - [ ] The basis by D7: each source once, `judgment` when a settled one has nothing else
-  - [ ] `DOOR_VERSION` is 13. The hook's `settle_case` sends the new fields as null, so that it works as before
-- [ ] **5.7 Tests of 5.6** (`tests/operations/test_case_grants.py`, with `CaseRig`; its `settle_document` gains the fields)
-  - [ ] Test Cases: he writes while the judge works, with and without something guarded; the standing answer is withdrawn meanwhile; a push that is granted and a release that is not; one message for a merge and a push in two cases; a declined decision gives the words back; `case_keep_days` below `said_keep_days`; data that cannot be recovered; a case from before the upgrade; a settled case whose hook was killed has used its words
-  - [ ] A record of another session, an expired one, and copied words that are not in the row grant nothing. "Yes, release it" lets one release through, and the second goes to him with said 1 and case 1 in its `detail`
-  - [ ] `test_every_case_exits.py` has a walk for each new reason. A client of door version 12 is refused with the text that says to upgrade it. A refused document's error holds none of its text
-- [ ] **5.8 The three reasons in words**, held to 5.4 by the same tests of the page and by `tests/test_contract_docs.py`
-  - [ ] `cli/render/case.py`, and on the page `data/constants.ts` and `activity/case-words.ts`. `JUDGED_REASONS` there gains `no_grant` and `unclear`, so that only `check_failed` reads "not judged"
-  - [ ] A case of each reason in `page/fixtures/full.json`, and tests of each in `activity/case.test.tsx` and `tests/cli/render/`
-  - [ ] `docs/cli-contract.md`: the reasons and the door version. `docs/store-contract.md`: the reasons, columns, index, migration (a rebuild, with why) and the writers' table
-  - [ ] Test Case: `decisions` after a declined case and one of each new reason
-  - [ ] Success: checks pass, the page's four commands among them
+- [x] **5.4 `store/schema/029_case_orders.sql`** by the design's Database section and the rebuild in `docs/store-contract.md` (`025` is the pattern): the justification in its head, every column, all eight indexes with their conditions word for word, `sqlite_sequence`, `cases_ordering`, and the owner trigger last. `EXPECTED_SCHEMA_VERSION` is 29
+  - [x] `CaseReason` gains `no_grant`, `unclear` and `check_failed`, of which only the last is in `NOT_JUDGED_REASONS`.
+  - [x] Tests: `tests/store/test_migration_029.py` (every row, index and trigger, the next case number, the foreign keys), `without_migration_029` in `table_dump.py` for the older ones, and `tests/hub/test_schema_28_start.py` (the hub's backup, then the migration)
+  - Note: `_without_unused` takes out the `sqlite_sequence` row at 0 that the rebuild gives `cases` in a store that never held one.
+- [x] **5.5 The store's code**
+  - [x] `store/case_orders.py`, as `case_look_ups.py` is: the stored order (`action`, `on`, the amounts, `grant`, `missing`), its writing and reading, `orders_of` for one case, and `uses_in(conversation)`: for each record and action the settled case that rests on it, by one statement that has `cases_ordering`'s condition from one constant
+  - [x] `Case` and `CASE_COLUMNS` gain `check_model`, written by `open_judging`
+  - [x] `settle_case` and `leave_case` store the orders. `settle_case` also takes a time before which the case may not expire, and keeps the later one
+  - [x] Tests in `tests/store/test_case_orders.py` and `test_cases_ends.py`: written and read back; a declined case gives its uses back; the later expiry; `uses_in` in the list of `test_each_statement_searches_its_index`; no list of cases reads the orders
+  - Note: A grant's kind is spelled as the `BasisKind` of the same source, held by a test, so `uses_in` compares with no value of `operations`.
+- [x] **5.6 The steps** (`steps/models_cases.py`, `cases.py`, `case_basis.py`, new `case_grants.py`)
+  - [x] The request and the terms by the API Contracts. The orders in it are the `Order` of 1.2. `check` with a verdict other than `settled` is refused. `settled` with none is still taken until 8.2, as today's hook sends it
+  - [x] `case_grants.py` makes the `Facts` of 1.2 from the rows: `standing_reaching` of the case's member, `get_said` of this session, `uses_in`, `first_said_since`. `case_settle` confirms in its one transaction, then settles, or leaves the case with `no_grant`, the text as its decision and the reasons in `detail`, cut to its bound
+  - [x] `unclear` and `unchecked` leave the case with `text` as the decision and `detail` as why. Every way to the user goes through the one that closes a case he has already written on
+  - [x] The basis by D7: each source once, `judgment` when a settled one has nothing else
+  - [x] `DOOR_VERSION` is 13. The hook's `settle_case` sends the new fields as null, so that it works as before
+  - Note: Two passages of one rules file that allow two orders are one basis with both, so each source is there once.
+  - Note: Tests changed for D7: a decision that cites nothing the hub holds now rests on Amoeba's own judgment (`test_case_steps.py`, `test_case_look_ups.py`, `test_stand_in_case.py`, `test_stand_in_said.py`, `test_stand_in_look_ups.py`).
+- [x] **5.7 Tests of 5.6** (`tests/operations/test_case_grants.py`, with `CaseRig`; its `settle_document` gains the fields)
+  - [x] Test Cases: he writes while the judge works, with and without something guarded; the standing answer is withdrawn meanwhile; a push that is granted and a release that is not; one message for a merge and a push in two cases; a declined decision gives the words back; `case_keep_days` below `said_keep_days`; data that cannot be recovered; a case from before the upgrade; a settled case whose hook was killed has used its words
+  - [x] A record of another session, an expired one, and copied words that are not in the row grant nothing. "Yes, release it" lets one release through, and the second goes to him with said 1 and case 1 in its `detail`
+  - [x] `test_every_case_exits.py` has a walk for each new reason. A client of door version 12 is refused with the text that says to upgrade it. A refused document's error holds none of its text
+  - Note: The text that says to upgrade is the client's, held by `tests/hub/test_call.py`; `test_step_calls.py` now sends a call at version 12 too.
+- [x] **5.8 The three reasons in words**, held to 5.4 by the same tests of the page and by `tests/test_contract_docs.py`
+  - [x] `cli/render/case.py`, and on the page `data/constants.ts` and `activity/case-words.ts`. `JUDGED_REASONS` there gains `no_grant` and `unclear`, so that only `check_failed` reads "not judged"
+  - [x] A case of each reason in `page/fixtures/full.json`, and tests of each in `activity/case.test.tsx` and `tests/cli/render/`
+  - [x] `docs/cli-contract.md`: the reasons and the door version. `docs/store-contract.md`: the reasons, columns, index, migration (a rebuild, with why) and the writers' table
+  - [x] Test Case: `decisions` after a declined case and one of each new reason
+  - [x] Success: checks pass, the page's four commands among them
+  - Note: The three cases make the fixture's list longer than two pages, so the page's test of the whole list presses "Show older" once more.
 
 **Commit**: `feat: confirm each grant on the hub and keep the orders`
 

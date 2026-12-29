@@ -30,6 +30,8 @@ from operations.case_steps_support import (
     KEEP_DAYS,
     OPEN_DAYS,
     CaseRig,
+    check_document,
+    order_document,
 )
 from operations.message_support import (
     RECIPIENT,
@@ -137,6 +139,12 @@ def test_a_declined_case_stays_listed_and_one_never_settled_is_not(
     assert rig.decline(declined) is CaseDeclineOutcome.DECLINED
     left, _ = rig.open_judged()
     rig.settle(left, verdict="for_pm", text="This one is yours.")
+    withheld, _ = rig.open_judged()
+    rig.settle(withheld, check=check_document(order_document("release")))
+    unclear, _ = rig.open_judged()
+    rig.settle(unclear, verdict="unclear", detail="Which one?")
+    unchecked, _ = rig.open_judged()
+    rig.settle(unchecked, verdict="unchecked", detail="the model took too long")
     rig.open_judged()
     rig.open(unjudged="turn_limit")
 

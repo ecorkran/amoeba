@@ -44,12 +44,25 @@ def dump_tables(connection: sqlite3.Connection) -> dict[str, list[dict[str, obje
     return dump
 
 
+def without_migration_029(
+    dump: dict[str, list[dict[str, object]]],
+) -> dict[str, list[dict[str, object]]]:
+    """``dump`` as it was before migration 029 rebuilt ``cases`` and added the orders
+    and the check's model, which every case must be without."""
+    earlier = {table: [dict(row) for row in rows] for table, rows in dump.items()}
+    for case in earlier["cases"]:
+        assert case.pop("orders") == "[]"
+        assert case.pop("check_model") is None
+    earlier["sqlite_sequence"] = _without_unused(earlier, "cases")
+    return earlier
+
+
 def without_migration_028(
     dump: dict[str, list[dict[str, object]]],
 ) -> dict[str, list[dict[str, object]]]:
     """``dump`` as it was before migration 028 added the look-ups to the cases, which
-    must have none."""
-    earlier = {table: [dict(row) for row in rows] for table, rows in dump.items()}
+    must have none, and before the later ones."""
+    earlier = without_migration_029(dump)
     for case in earlier["cases"]:
         assert case.pop("look_ups") == "[]"
     return earlier

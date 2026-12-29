@@ -52,6 +52,7 @@ from cli.stand_in_support import (
     SETTLES,
     Stop,
     asked,
+    basis_kinds,
     cases,
     configure,
     give_standing_answer,
@@ -193,7 +194,7 @@ def test_a_session_in_no_members_repo_has_nothing_to_look_at(
     (branches,) = _looked_up()
     assert not branches.known
     assert "this session is in no repo that Amoeba knows" in branches.answer
-    assert cases()[0].based_on == ()
+    assert basis_kinds() == [BasisKind.JUDGMENT]
 
 
 def test_a_hub_that_goes_away_leaves_the_look_up_unknown_and_nothing_decided(

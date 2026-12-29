@@ -187,8 +187,8 @@ def test_every_member_has_exactly_the_membership_it_had(
     assert after.pop("machine_rules") == 0
     # Added by migration 027, empty.
     assert after.pop("cases") == 0
-    # Migration 025's rebuild gives said_records its row there.
-    after["sqlite_sequence"] -= 1
+    # The rebuilds of 025 and 029 give said_records and cases their rows there.
+    after["sqlite_sequence"] -= 2
     assert after == before
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
 

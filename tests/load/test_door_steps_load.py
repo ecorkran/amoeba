@@ -391,6 +391,9 @@ def _step_documents() -> list[tuple[str, object]]:
                 "seconds": 5.0,
                 "look_ups": SENT_LOOK_UPS,
                 "rests_on": CITED_LOOK_UPS,
+                "check": None,
+                "rule": None,
+                "detail": None,
             },
         ),
         (

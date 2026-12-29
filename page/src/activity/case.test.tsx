@@ -52,6 +52,10 @@ test("each case of the list says what became of it in words, and whose each text
   expect(decided).toHaveTextContent("agent: Want me to run the review?");
   expect(decided).toHaveTextContent("Amoeba: Yes. Run the review, fix the real findings and commit.");
   expect(line(14, "case opened")).toHaveTextContent("being judged");
+  expect(line(17, "case opened")).toHaveTextContent("for you (not judged: the check of the decision failed)");
+  expect(line(16, "case opened")).toHaveTextContent("for you (the check could not tell what the decision orders)");
+  expect(line(15, "case opened")).toHaveTextContent("for you (it orders something that no words of yours allow)");
+  expect(line(15, "case opened")).toHaveTextContent("Amoeba: Release 0.9.1.");
   expect(line(12, "case opened")).toHaveTextContent("for you (Amoeba left it to you)");
   expect(line(11, "case opened")).toHaveTextContent("for you (the agent did not act on the decision)");
   expect(line(10, "case opened")).toHaveTextContent("for you (not judged: no judgement came back)");
@@ -61,10 +65,10 @@ test("each case of the list says what became of it in words, and whose each text
   expect(line(2, "case closed")).toHaveTextContent("closed (it waited too long)");
 });
 
-test("every state and reason has words, and six reasons say that nothing judged it", () => {
+test("every state and reason has words, and seven reasons say that nothing judged it", () => {
   expect(Object.keys(STATE_WORDS)).toEqual(Object.values(CaseState));
   expect(Object.keys(REASON_WORDS)).toEqual(Object.values(CaseReason));
-  expect(Object.values(CaseReason).filter((reason) => reasonWords(reason).startsWith("not judged: "))).toHaveLength(6);
+  expect(Object.values(CaseReason).filter((reason) => reasonWords(reason).startsWith("not judged: "))).toHaveLength(7);
 });
 
 test("a decided case is shown whole, with what it rests on by number and the message folded", async () => {
@@ -134,6 +138,17 @@ test("a case left to the PM says why, and a declined one has the decision and th
   await settle();
   expect(text("Decided")).toHaveTextContent("(Amoeba)Keep the old name.");
   expect(text("Why it was declined")).toHaveTextContent("(agent)That name is taken");
+});
+
+test.each([
+  [15, "it orders something that no words of yours allow", "said 1 already carried a release, in case 1"],
+  [16, "the check could not tell what the decision orders", "does not say what the second one is"],
+  [17, "not judged: the check of the decision failed", "the check gave no reply within 20 seconds"],
+])("case %i, whose decision was not given, says why", async (number, why, detail) => {
+  await openCase(number);
+  expect(fact("State")).toBe("for you");
+  expect(fact("Why")).toBe(why);
+  expect(screen.getByRole("region", { name: "Case" })).toHaveTextContent(detail);
 });
 
 test("a closed case has the words that closed it, or that it waited too long", async () => {

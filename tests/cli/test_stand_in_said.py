@@ -159,7 +159,7 @@ def test_an_older_typed_message_is_no_dialog_answer(
 
     assert f"said {oldest}" not in prompt
     assert "This rests on" not in reason
-    assert _rests_on() == []
+    assert _rests_on() == [(BasisKind.JUDGMENT, None)]
 
 
 def test_a_dialog_answer_past_the_newest_records_is_not_listed_or_quoted(

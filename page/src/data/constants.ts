@@ -263,6 +263,9 @@ export const CaseReason = {
   OtherHook: "other_hook",
   MemberUnknown: "member_unknown",
   DecisionsStopped: "decisions_stopped",
+  NoGrant: "no_grant",
+  Unclear: "unclear",
+  CheckFailed: "check_failed",
 } as const;
 export type CaseReason = (typeof CaseReason)[keyof typeof CaseReason];
 

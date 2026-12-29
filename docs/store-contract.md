@@ -72,7 +72,7 @@ waits.
 ## Migrations
 
 - Numbered files in `src/amoeba/store/schema/` (`001_baseline.sql`, `002_pause_handling.sql`,
-  `003_question_lifecycle.sql`, `004_answer_via.sql`, `005_member_rules_from.sql`, `006_messages.sql`, `007_sessions.sql`, `008_waiting_on_request.sql`, `009_wakes.sql`, `010_standing_answers.sql`, `011_hub_and_door.sql`, `012_members_by_name.sql`, `013_local_work.sql`, `014_sessions_across_machines.sql`, `015_adoption.sql`, `016_join_by_code.sql`, `017_memberships.sql`, `018_said_records.sql`, `019_view_sign_ins.sql`, `020_session_reports.sql`, `021_report_conversation.sql`, `022_page_answers_and_reports.sql`, `023_activity_indexes.sql`, `024_machine_rules.sql`, `025_user_messages.sql`, `026_answers_without_outcome.sql`, `027_cases.sql`, `028_look_ups.sql`), shipped in the wheel. `EXPECTED_SCHEMA_VERSION` equals the highest number (28).
+  `003_question_lifecycle.sql`, `004_answer_via.sql`, `005_member_rules_from.sql`, `006_messages.sql`, `007_sessions.sql`, `008_waiting_on_request.sql`, `009_wakes.sql`, `010_standing_answers.sql`, `011_hub_and_door.sql`, `012_members_by_name.sql`, `013_local_work.sql`, `014_sessions_across_machines.sql`, `015_adoption.sql`, `016_join_by_code.sql`, `017_memberships.sql`, `018_said_records.sql`, `019_view_sign_ins.sql`, `020_session_reports.sql`, `021_report_conversation.sql`, `022_page_answers_and_reports.sql`, `023_activity_indexes.sql`, `024_machine_rules.sql`, `025_user_messages.sql`, `026_answers_without_outcome.sql`, `027_cases.sql`, `028_look_ups.sql`, `029_case_orders.sql`), shipped in the wheel. `EXPECTED_SCHEMA_VERSION` equals the highest number (29).
 - Opening applies the missing files in order inside one write transaction and stamps
   `schema_meta.version`. A store stamped higher than the code expects is refused
   (`StoreSchemaError`) and left untouched.
@@ -121,6 +121,13 @@ waits.
   changes no row (slice 320).** The table starts empty and the marker at 0.
 - **`028` adds the column `cases.look_ups`, and changes no row (slice 322).** A case from
   before it has no look-ups.
+- **`029` is the eighth rebuild, with that justification (slice 323, D4, D7).** A case is
+  the user's for three reasons more, `no_grant`, `unclear` and `check_failed`, which widens
+  `cases.reason`'s `CHECK` list, and a second column for some of the reasons would split
+  one fact in two. `029` rebuilds `cases` by the same procedure, carrying every column,
+  index and trigger, the owner trigger last, and the table's `sqlite_sequence` value, so a
+  case's number is never given twice. It adds the columns `orders` and `check_model` and
+  the index `cases_ordering`. A case from before it has no orders and no model of a check.
 - Times are UTC ISO-8601 text. A member's id is an opaque key, never parsed (a member made before slice 261 keeps the Context Forge project id it was registered under; a later one gets `uuid4().hex`). Every closed
   vocabulary is a `StrEnum` (`store/vocabulary.py`, `store/answer_values.py`, `store/case_values.py`), and a test
   pins each `CHECK` list to its enum.
@@ -394,7 +401,7 @@ Indexes: `(expires_at)` and `(machine, project_id, id)`. Migration `023` adds
 `(written_at)`, by which `activity` reads; a later rebuild of the table must make it
 again, as `025` does.
 
-### `cases` (migrations `027` and `028`, slices 320 and 322)
+### `cases` (migrations `027` to `029`, slices 320, 322 and 323)
 
 One row for each end of a turn that handed something to the user: what was asked, what
 Amoeba's judge was shown, what it decided or why it left it, and how the case ended. The
@@ -414,17 +421,19 @@ the sweep ends what no step did ("Cases and who writes them").
 | `requests` | JSON list of what the judge was shown of the user's last messages: `entry_uuid`, `text`, `cut`. |
 | `seen_entries` | JSON list of the entries of the user's that the transcript already held: none of them closes the case. |
 | `state` | `judging`, `settled`, `for_pm` or `closed` (`CaseState`, a `CHECK`). |
-| `reason` | Why it is the user's (`CaseReason`, a `CHECK`). A second `CHECK` requires one for `for_pm` and `closed`, and none for `judging` and `settled`. |
-| `detail` | What failed, or the agent's message when it declined; null when there is nothing to say. |
+| `reason` | Why it is the user's (`CaseReason`, a `CHECK`, widened by `029`): `left_to_pm`, `declined`, `model_failed`, `no_reply`, `turn_limit`, `other_hook`, `member_unknown`, `decisions_stopped`, `no_grant` (the decision orders a guarded action that nothing allows), `unclear` (the check could not tell what it orders) or `check_failed`. A second `CHECK` requires one for `for_pm` and `closed`, and none for `judging` and `settled`. |
+| `detail` | What failed, the agent's message when it declined, which order has no grant and why (`no_grant`), or what the check could not tell (`unclear`); null when there is nothing to say. |
 | `state_changed_at` | When it came to its state. |
 | `opened_at` | When it was opened, by the clock of whoever runs the step, as every time here. |
 | `judge_by` | A judgement not back by then is `for_pm`. Required for `judging`; null for a case that was never judged. |
 | `judged_at` | When the judge's verdict was stored; null when none was. |
 | `closes_at` | When a case that waits for the user closes unanswered. |
-| `expires_at` | `opened_at` plus `case_keep_days`, fixed at the opening. |
-| `decision` | The judge's text, for either verdict; null when it gave none. |
+| `expires_at` | `opened_at` plus `case_keep_days`, fixed at the opening. A case settled on a record of the user's words is kept at least until that record expires, so that a use never ends before the record. |
+| `decision` | The judge's text, for either verdict; null when it gave none. With `no_grant`, `unclear` and `check_failed` it is what Amoeba recommends. |
 | `based_on` | JSON list of what the decision rests on: `kind` (`BasisKind`), `number` (null for a `rule` and a `judgment`, which are no records), `given_at`, `text`, `question` for recorded words, and `path` for a `rule`. An entry from before slice 323 has no `path`, which reads as null. |
 | `look_ups` | Migration `028`. JSON list of what the judge looked up, at most 20, in the order it asked: `number`, `name`, `arguments`, `known`, `fact`, `answer` (its first 2,000 characters), `cut` and `seconds`. Kept with every verdict, and when the judgement failed. `[]` when it looked nothing up. Read by a statement of its own for one case (`look_ups_of`), never by a list. |
+| `orders` | Migration `029`. JSON list of the guarded actions the decision orders, at most 20: `action`, `on` (what it acts on), `amount_usd` and `limit_usd` (only for a spend), `grant` (what allows it: `kind`, `number` or `path` and `commit`, and `words`; or null) and `missing` (why nothing allows it, in words; or null). `[]` when it orders none, or was not checked. Read by statements of their own (`orders_of` for one case, `uses_in` for the uses of a session's words), never by a list. |
+| `check_model` | Migration `029`. The model that checks the decision; null for a case that was never to be judged, or is from before it. |
 | `decision_no` | The decision's number, given once when the case is settled and unique; the marker is one of these. Null for a case never settled. |
 | `model`, `cost_usd`, `seconds` | The judge's model, and what its reply said it cost and took; null when not known. |
 | `closed_reason` | `he_wrote` or `aged` (`CaseClosedReason`, a `CHECK`); set exactly when `closed`. |
@@ -433,8 +442,8 @@ the sweep ends what no step did ("Cases and who writes them").
 
 Indexes: `(opened_at, case_id)`; `(state_changed_at, case_id)` where `closed`;
 `(decision_no)`, unique, and `(judged_at)`, both where `decision_no` is not null;
-`(conversation_id)` and `(closes_at)` where `for_pm`; `(judge_by)` where `judging`; and
-`(expires_at)`. A later rebuild of the table must make them again with the same conditions.
+`(conversation_id)` and `(closes_at)` where `for_pm`; `(judge_by)` where `judging`;
+`(expires_at)`; and `(conversation_id)` where `settled` with orders (migration `029`). A later rebuild of the table must make them again with the same conditions.
 
 ### `sessions` (migration `007`, slice 241)
 
@@ -718,7 +727,7 @@ A checkout's Context Forge id and path, and a member's `origin`, are the keys Am
 recognises a caller and a repo by. They are taken when `add` runs in that checkout and
 are never read as Context Forge's or git's current state.
 
-- **record**: what happened, written once when it did and never updated to follow anything else. A column here is never read as current state: `questions.checkout` is where a pause ran and `questions.slice_label` the slice its passages were gathered for, not where the member is or what slice it is on. Columns: `answers.answer`, `answers.answered_by`, `answers.cited`, `answers.paused_at`, `answers.recorded_at`, `answers.resume_at`, `answers.resume_detail`, `answers.resume_log`, `answers.resume_outcome`, `answers.resume_claim_id`, `answers.resume_start_count`, `answers.resume_started_at`, `answers.retract_reason`, `answers.retracted_at`, `answers.run_id`, `answers.seq`, `answers.via`, `cases.asked`, `cases.based_on`, `cases.case_id`, `cases.closed_reason`, `cases.closed_said`, `cases.closed_words`, `cases.closes_at`, `cases.conversation_id`, `cases.cost_usd`, `cases.decision`, `cases.decision_no`, `cases.detail`, `cases.directory`, `cases.entry_point`, `cases.expires_at`, `cases.judge_by`, `cases.judged_at`, `cases.look_ups`, `cases.machine`, `cases.member_id`, `cases.message`, `cases.message_cut`, `cases.model`, `cases.opened_at`, `cases.reason`, `cases.requests`, `cases.seconds`, `cases.seen_entries`, `cases.state`, `cases.state_changed_at`, `questions.answering_run_id`, `questions.checkout`, `questions.claimed_at`, `questions.closed_at`, `questions.closed_detail`, `questions.closed_reason`, `questions.evidence`, `questions.member_id`, `questions.passages`, `questions.paused_at`, `questions.question`, `questions.request_id`, `questions.run_id`, `questions.slice_label`, `questions.source_commit`, `questions.machine_id`, `questions.start_attempted_at`, `questions.start_count`, `questions.state`, `questions.updated_at`, `questions.waiting_detail`, `questions.waiting_reason`, `releases.changed`, `releases.commit_sha`, `releases.member_id`, `releases.reported_at`, `releases.seq`, `releases.touched`, `releases.version`, `releases.versioned_at`, `said_records.directory`, `said_records.entry_uuid`, `said_records.expires_at`, `said_records.id`, `said_records.machine`, `said_records.project_id`, `said_records.question`, `said_records.question_cut`, `said_records.session_id`, `said_records.source`, `said_records.text`, `said_records.text_cut`, `said_records.written_at`, `session_reports.conversation_id`, `session_reports.hook_order`, `session_reports.line`, `session_reports.machine`, `session_reports.member_id`, `session_reports.report_id`, `session_reports.reported_at`, `session_reports.session_id`, `session_reports.source`, `session_reports.state`.
+- **record**: what happened, written once when it did and never updated to follow anything else. A column here is never read as current state: `questions.checkout` is where a pause ran and `questions.slice_label` the slice its passages were gathered for, not where the member is or what slice it is on. Columns: `answers.answer`, `answers.answered_by`, `answers.cited`, `answers.paused_at`, `answers.recorded_at`, `answers.resume_at`, `answers.resume_detail`, `answers.resume_log`, `answers.resume_outcome`, `answers.resume_claim_id`, `answers.resume_start_count`, `answers.resume_started_at`, `answers.retract_reason`, `answers.retracted_at`, `answers.run_id`, `answers.seq`, `answers.via`, `cases.asked`, `cases.based_on`, `cases.case_id`, `cases.check_model`, `cases.closed_reason`, `cases.closed_said`, `cases.closed_words`, `cases.closes_at`, `cases.conversation_id`, `cases.cost_usd`, `cases.decision`, `cases.decision_no`, `cases.detail`, `cases.directory`, `cases.entry_point`, `cases.expires_at`, `cases.judge_by`, `cases.judged_at`, `cases.look_ups`, `cases.machine`, `cases.member_id`, `cases.message`, `cases.message_cut`, `cases.model`, `cases.opened_at`, `cases.orders`, `cases.reason`, `cases.requests`, `cases.seconds`, `cases.seen_entries`, `cases.state`, `cases.state_changed_at`, `questions.answering_run_id`, `questions.checkout`, `questions.claimed_at`, `questions.closed_at`, `questions.closed_detail`, `questions.closed_reason`, `questions.evidence`, `questions.member_id`, `questions.passages`, `questions.paused_at`, `questions.question`, `questions.request_id`, `questions.run_id`, `questions.slice_label`, `questions.source_commit`, `questions.machine_id`, `questions.start_attempted_at`, `questions.start_count`, `questions.state`, `questions.updated_at`, `questions.waiting_detail`, `questions.waiting_reason`, `releases.changed`, `releases.commit_sha`, `releases.member_id`, `releases.reported_at`, `releases.seq`, `releases.touched`, `releases.version`, `releases.versioned_at`, `said_records.directory`, `said_records.entry_uuid`, `said_records.expires_at`, `said_records.id`, `said_records.machine`, `said_records.project_id`, `said_records.question`, `said_records.question_cut`, `said_records.session_id`, `said_records.source`, `said_records.text`, `said_records.text_cut`, `said_records.written_at`, `session_reports.conversation_id`, `session_reports.hook_order`, `session_reports.line`, `session_reports.machine`, `session_reports.member_id`, `session_reports.report_id`, `session_reports.reported_at`, `session_reports.session_id`, `session_reports.source`, `session_reports.state`.
 
 - **membership**: who is in a program, the PM's registration and the one thing only Amoeba knows; a checkout is the registration of one copy of a repo on one machine. Columns: `checkouts.added_at`, `checkouts.cf_project_id`, `checkouts.checkout_id`, `checkouts.machine_id`, `checkouts.member_id`, `checkouts.path`, `checkouts.updated_at`, `dependency_pairs.consumer_id`, `dependency_pairs.program_id`, `dependency_pairs.provider_id`, `dependency_pairs.registered_at`, `dependency_pairs.updated_at`, `members.name`, `members.origin`, `members.project_id`, `members.registered_at`, `members.removed_at`, `members.updated_at`, `memberships.added_at`, `memberships.member_id`, `memberships.program_id`, `programs.program_id`, `programs.registered_at`, `programs.updated_at`.
 
@@ -1024,7 +1033,7 @@ the owner are the caller's, and every time is the hub's clock.
 | Writer | What it does |
 |---|---|
 | `case_open` | Sweeps the cases, then inserts one row: `judging`, or `for_pm` with its reason when nothing is to be judged. `judge_by`, `closes_at` and `expires_at` are fixed here |
-| `case_settle` | Only an open judgement of the calling machine and conversation, before its `judge_by`: `judging` → `settled` with the next `decision_no`, or `for_pm` with its reason and a new `closes_at`. When the user wrote in that conversation since the opening, a case that ends `for_pm` is `closed` at once with the first such record |
+| `case_settle` | Only an open judgement of the calling machine and conversation, before its `judge_by`: `judging` → `settled` with the next `decision_no`, when each guarded action it orders has its grant by the hub's own rows, or `for_pm` with its reason and a new `closes_at`. When the user wrote in that conversation since the opening, a case that ends `for_pm` is `closed` at once with the first such record |
 | `case_decline` | Only a settled case of the calling machine and conversation: `settled` → `for_pm`, reason `declined`, with the agent's message in `detail` and a new `closes_at`. The decision stays |
 | `said_record` | Sweeps the cases, records the entry, then closes every `for_pm` case of that conversation that opened no later than the record and does not hold its entry in `seen_entries`: `closed`, `he_wrote`, with the record's number and words |
 | the message sweep, `case_open` and `said_record` | `judging` past `judge_by` → `for_pm`, `no_reply`; `for_pm` past `closes_at` → `closed`, `aged`; each with `state_changed_at` at the time it fell due. Then it deletes `settled` and `closed` rows past `expires_at` |

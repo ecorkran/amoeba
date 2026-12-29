@@ -9,6 +9,7 @@ from typing import Final
 
 from amoeba.look_ups.models import LookUp, LookUpName
 from amoeba.store.case_ends import CaseName
+from amoeba.store.case_orders import CaseOrder, OrderGrant
 from amoeba.store.case_values import (
     CaseClosedReason,
     CaseEntryPoint,
@@ -133,6 +134,12 @@ def look_up(number: int = 1, *, known: bool = True) -> LookUp:
     )
 
 
+def case_order(action: str, *, said: int, on: str = "version 0.9.0") -> CaseOrder:
+    """An order that a record of the user's words allows."""
+    grant = OrderGrant("said", said, None, None, "then release it")
+    return CaseOrder(action, on, None, None, grant, None)
+
+
 def judging_case(
     transaction: Transaction, conversation_id: str = CONVERSATION
 ) -> CaseName:
@@ -141,6 +148,7 @@ def judging_case(
         transaction,
         new_case(conversation_id),
         "sonnet",
+        check_model="opus",
         now=OPENED_AT,
         judge_by=JUDGE_UNTIL,
         closes_at=CLOSE_AT,

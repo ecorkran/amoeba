@@ -20,6 +20,9 @@ export const REASON_WORDS: Record<CaseReason, string> = {
   [CaseReason.OtherHook]: "another hook sent the turn back",
   [CaseReason.MemberUnknown]: "cf failed, so its member is not known",
   [CaseReason.DecisionsStopped]: "decisions are switched off",
+  [CaseReason.NoGrant]: "it orders something that no words of yours allow",
+  [CaseReason.Unclear]: "the check could not tell what the decision orders",
+  [CaseReason.CheckFailed]: "the check of the decision failed",
 };
 
 /** How a case closed, as in cli/render/case.py: CLOSED_WORDS. */
@@ -28,8 +31,13 @@ export const CLOSED_WORDS: Record<CaseClosedReason, string> = {
   [CaseClosedReason.Aged]: "it waited too long",
 };
 
-/** The reasons that a model gave a verdict before (store/case_values.py: all but NOT_JUDGED_REASONS). */
-const JUDGED_REASONS: readonly string[] = [CaseReason.LeftToPm, CaseReason.Declined];
+/** The reasons of a case that was judged, and its decision checked (store/case_values.py: all but NOT_JUDGED_REASONS). */
+const JUDGED_REASONS: readonly string[] = [
+  CaseReason.LeftToPm,
+  CaseReason.Declined,
+  CaseReason.NoGrant,
+  CaseReason.Unclear,
+];
 
 /** An opened case that is settled, said as the decision it is (cli/render/activity.py: DECIDED_WORDS). */
 export const DECIDED_WORDS = "Amoeba decided";

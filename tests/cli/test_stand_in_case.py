@@ -46,6 +46,7 @@ from cli.stand_in_support import (
     FakeModel,
     Stop,
     asked,
+    basis_kinds,
     cases,
     give_standing_answer,
     reason_in,
@@ -207,7 +208,7 @@ def test_a_standing_answer_that_was_not_shown_is_no_basis(
     _, out, _ = stop(session)
 
     assert reason_in(out) == reason_for("Run it.", 1)
-    assert cases()[0].based_on == ()
+    assert basis_kinds() == [BasisKind.JUDGMENT]
 
 
 def test_a_standing_number_that_matches_no_answer_adds_no_quote(
@@ -220,7 +221,7 @@ def test_a_standing_number_that_matches_no_answer_adds_no_quote(
     _, out, _ = stop(session)
 
     assert reason_in(out) == reason_for("Run it.", 1)
-    assert cases()[0].based_on == ()
+    assert basis_kinds() == [BasisKind.JUDGMENT]
 
 
 def test_a_dialog_answer_past_the_prompts_bound_is_no_basis(
@@ -244,7 +245,7 @@ def test_a_dialog_answer_past_the_prompts_bound_is_no_basis(
     assert f"- said {numbers[-1]}\n" in model.prompts[0]
     assert f"- said {numbers[0]}\n" not in model.prompts[0]
     assert reason_in(out) == reason_for("Run it.", 1)
-    assert cases()[0].based_on == ()
+    assert basis_kinds() == [BasisKind.JUDGMENT]
 
 
 # --- after a decision -----------------------------------------------------------------

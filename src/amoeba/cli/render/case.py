@@ -34,12 +34,15 @@ REASON_WORDS: Final = {
     CaseReason.OTHER_HOOK: "another hook sent the turn back",
     CaseReason.MEMBER_UNKNOWN: "cf failed, so its member is not known",
     CaseReason.DECISIONS_STOPPED: "decisions are switched off",
+    CaseReason.NO_GRANT: "it orders something that no words of yours allow",
+    CaseReason.UNCLEAR: "the check could not tell what the decision orders",
+    CaseReason.CHECK_FAILED: "the check of the decision failed",
 }
 CLOSED_WORDS: Final = {
     CaseClosedReason.HE_WROTE: "you wrote in that session",
     CaseClosedReason.AGED: "it waited too long",
 }
-#: Before the reason of a case no model gave a verdict on.
+#: Before the reason of a case with no verdict, or whose decision was not checked.
 NOT_JUDGED: Final = "not judged"
 #: What a kind that names something is called, before its number or its path.
 _BASIS_WORDS: Final = {

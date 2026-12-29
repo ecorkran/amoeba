@@ -626,8 +626,8 @@ no retry:
 
 | Call | When | What for |
 |---|---|---|
-| `case_open` | Each hand-off, but one that declines a decision | Records the question. The reply has the case's number and, when there is something to judge, the judge's terms: `runtime`, the model, its time limit, `max_cost_usd`, the standing answers that reach the member, the session's recorded words, and `repos`, the members of the asking member's programs, itself first, each with its name and, where it has a checkout on this machine, its project id and path |
-| `case_settle` | Once the model replied or failed | Records the verdict, what it rests on, its cost and its time, and `look_ups`, everything the judge looked up, with `rests_on`, the numbers of those the verdict rests on |
+| `case_open` | Each hand-off, but one that declines a decision | Records the question. The reply has the case's number and, when there is something to judge, the judge's terms: `runtime`, the model, `check_model`, the time limit, `max_cost_usd`, the standing answers that reach the member, the session's recorded words, and `repos`, the members of the asking member's programs, itself first, each with its name and, where it has a checkout on this machine, its project id and path |
+| `case_settle` | Once the model replied or failed | Records the verdict (`settled`, `for_pm`, `failed`, `unclear` or `unchecked`), what it rests on, its cost and its time, `look_ups`, everything the judge looked up, with `rests_on`, the numbers of those the verdict rests on, `rule`, the rules file the judge named, and `detail`, why a decision is `unclear` or `unchecked`. With `settled`, `check` has the guarded actions the decision orders and the source that allows each. The hub confirms every one from its own records: with one missing the case is the user's, `no_grant`, with the decision as what Amoeba recommends |
 | `case_decline` | The agent used no tool since the last decision and hands something over again | Records the agent's message on that decision's case |
 
 A turn that hands nothing over makes no call. `cf` is asked which project the directory is
@@ -1012,6 +1012,9 @@ how it closed. In the text the state and the reason are the words beside them:
 | `other_hook` | not judged: another hook sent the turn back |
 | `member_unknown` | not judged: cf failed, so its member is not known |
 | `decisions_stopped` | not judged: decisions are switched off |
+| `no_grant` | it orders something that no words of yours allow |
+| `unclear` | the check could not tell what the decision orders |
+| `check_failed` | not judged: the check of the decision failed |
 
 | `detail` of `case_closed` | In the text |
 |---|---|
@@ -2021,9 +2024,8 @@ check is made on every call, before anything local is read or written.
 | `amoeba adopt` | Rejected as `already_joined` (below) |
 
 A hub serves, and a client speaks, one **door version**, raised when the call format
-or a time changes, or a result gains a key; it is 12 since slice 322, which
-added what the judge looked up to `case_settle` and `activity`, and to `case_open` what
-the judge needs for it.
+or a time changes, or a result gains a key; it is 13 since slice 323, which
+added what a decision orders to `case_settle`, and the check's model to `case_open`.
 Neither accepts a call or a reply of another version, so a hub and its machines are
 upgraded together.
 

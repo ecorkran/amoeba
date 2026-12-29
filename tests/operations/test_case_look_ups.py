@@ -204,7 +204,7 @@ def test_one_that_is_unknown_or_was_not_asked_is_no_basis(
     outcome = rig.settle(number, look_ups=[KNOWN, UNKNOWN], rests_on=rests_on)
 
     assert outcome is CaseSettleOutcome.SETTLED
-    assert rig.case(number).based_on == ()
+    assert [item.kind for item in rig.case(number).based_on] == [BasisKind.JUDGMENT]
     assert _looked_up(rig, number) == (KNOWN, UNKNOWN)
 
 

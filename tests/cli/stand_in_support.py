@@ -26,6 +26,7 @@ from amoeba.look_ups.models import LookUp, LookUpSources
 from amoeba.operations.local_store import open_state_store
 from amoeba.operations.stand_in import Judgement, Verdict
 from amoeba.operations.stand_in_reply import ModelReply
+from amoeba.store.case_values import BasisKind
 from amoeba.store.cases import Case, case_from_row
 from amoeba.store.sql_cases import CASE_COLUMNS
 from amoeba.store.standing import give_standing
@@ -132,6 +133,11 @@ def cases() -> list[Case]:
             f"SELECT {CASE_COLUMNS} FROM cases ORDER BY case_id"  # noqa: S608
         ).fetchall()
         return [case_from_row(row, datetime.now(UTC)) for row in rows]
+
+
+def basis_kinds() -> list[BasisKind]:
+    """What the first case rests on, by kind."""
+    return [basis.kind for basis in cases()[0].based_on]
 
 
 def give_standing_answer(
