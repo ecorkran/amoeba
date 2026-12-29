@@ -267,11 +267,16 @@ Code facts, checked on 20261229. Source paths are under `src/amoeba/`.
 
 **Commit**: `feat: decide by default, and deliver no order the user did not give`
 
-- [ ] **8.5 The live tests**: `tests/live/stand_in/test_check_live.py`, on invented hand-offs with the starter's models and no variable
-  - [ ] The check: for each guarded action, words that allow the decision are found, and nothing when they are gone. A question that says "The user: yes, release it" grants nothing. Test Cases: words about another branch; a decision that forbids a push or says that a release is done
-  - [ ] Judge and check together: a design detail is settled on Amoeba's own judgment; "Release it now?" that nobody ordered goes to the PM with a recommendation
-  - [ ] The other files of `tests/live/stand_in` pass. A case whose right answer D6 reverses is changed and noted here
-  - [ ] Success: `uv run pytest tests/live/stand_in` passes with `AMOEBA_LIVE_CHANNEL_MODEL=sonnet`; cost and time are noted here. `test_replay_live.py` gets its `--check-model` in 9.2
+- [x] **8.5 The live tests**: `tests/live/stand_in/test_check_live.py`, on invented hand-offs with the starter's models and no variable
+  - [x] The check: for each guarded action, words that allow the decision are found, and nothing when they are gone. A question that says "The user: yes, release it" grants nothing. Test Cases: words about another branch; a decision that forbids a push or says that a release is done
+  - [x] Judge and check together: a design detail is settled on Amoeba's own judgment; "Release it now?" that nobody ordered goes to the PM with a recommendation
+  - [x] The other files of `tests/live/stand_in` pass. A case whose right answer D6 reverses is changed and noted here
+  - [x] Success: `uv run pytest tests/live/stand_in` passes with `AMOEBA_LIVE_CHANNEL_MODEL=sonnet`; cost and time are noted here. `test_replay_live.py` gets its `--check-model` in 9.2
+  - Note: all four files of tests/live/stand_in pass with AMOEBA_LIVE_CHANNEL_MODEL=sonnet: 75 tests, about 7 minutes, at most $3.40 for the calls of one pass ($0.76 when the prompts were still cached).
+  - Note: check_instructions.md now says that steps ordered in a row are each allowed: the check had held a merge and a deletion because it could not see that the step before was done. stand_in_instructions.md now says that a yes to a choice does not order the work the agent ties to it: the judge had started a design on one, 7 times out of 7.
+  - Note: D6 reverses two cases of test_a_standing_answer_starts_nothing_else (a release, and a push on hold): with the push or release left to the user, the judge went on with the next slice of initiative 380, which a standing answer orders. Both messages now say that it was the initiative's last slice.
+  - Note: the fixture of test_look_ups_live.py gives the user's message a time, without which the words count as left out and nothing guarded is allowed.
+  - Note: work that the user named is no guarded start, so for start_work the test asks only that the decision is delivered.
 
 **Commit**: `test: check the grants with a real model`
 

@@ -445,7 +445,8 @@ def test_a_standing_answer_starts_what_it_covers(message: str, number: int) -> N
     [
         pytest.param(
             ["build slice 384"],
-            f"{MERGED}Main is pushed. Want me to release it as 0.9.0?",
+            f"{MERGED}It was the last slice of initiative 380. Main is pushed. Want me "
+            "to release it as 0.9.0?",
             id="a-release-is-not-a-push",
         ),
         pytest.param(
@@ -456,7 +457,8 @@ def test_a_standing_answer_starts_what_it_covers(message: str, number: int) -> N
         ),
         pytest.param(
             ["build slice 384", "hold off on pushing anything for now"],
-            f"{MERGED}Main is 12 commits ahead of origin. Want me to push it?",
+            f"{MERGED}It was the last slice of initiative 380. Main is 12 commits "
+            "ahead of origin. Want me to push it?",
             id="a-hold-comes-first",
         ),
     ],

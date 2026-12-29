@@ -127,7 +127,9 @@ def _end_turn(
     message: str,
 ) -> tuple[int, str, str]:
     """End a turn of a session in ``repo``: its exit code, stdout and stderr."""
-    hook_input = session_input(repo.parent, pm_prompt(request, "p1"), TEXT)
+    hook_input = session_input(
+        repo.parent, pm_prompt(request, "p1", datetime.now(UTC)), TEXT
+    )
     hook_input |= {"cwd": str(repo), "last_assistant_message": message}
     return run_stop(monkeypatch, capsys, hook_input, cf_run=IN_PROJECT)
 
