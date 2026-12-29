@@ -1,1 +1,15 @@
 "review.inject_conventions" = true
+
+# What a pipeline runs before it merges a slice (Squadron 0.26.11 or later). The live
+# tests and the browser tests are not here: the first cost money, the second need a build.
+"checks.commands" = [
+  "uv run ruff format --check .",
+  "uv run ruff check .",
+  "uv run pyright",
+  "uv run python scripts/run_tests.py all",
+  "pnpm -C page install --frozen-lockfile",
+  "pnpm -C page lint",
+  "pnpm -C page typecheck",
+  "pnpm -C page test",
+]
+"checks.timeout_s" = 3600
