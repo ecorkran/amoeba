@@ -35,6 +35,7 @@ from amoeba.look_ups.answers import (
 from amoeba.look_ups.models import (
     LOOK_UPS_MAX,
     MCP_SERVER_NAME,
+    NO_MORE,
     SOURCES_VARIABLE,
     LookUp,
     LookUpName,
@@ -57,8 +58,6 @@ INSTRUCTIONS: Final = (
     "of your time. An answer of UNKNOWN is not a no, and asking the same again does "
     "not help."
 )
-#: The answer when there are no look-ups left, or no time for one.
-NO_MORE: Final = "no more look-ups; answer with what you have"
 #: Exit status when it refuses to start.
 EXIT_START_FAILED: Final = 1
 

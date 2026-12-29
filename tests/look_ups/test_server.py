@@ -16,11 +16,12 @@ from process_containment import contained_popen
 
 from amoeba.look_ups.models import (
     LOOK_UPS_MAX,
+    NO_MORE,
     SOURCES_VARIABLE,
     LookUpName,
     LookUpSources,
 )
-from amoeba.look_ups.server import INSTRUCTIONS, NO_MORE
+from amoeba.look_ups.server import INSTRUCTIONS
 from look_ups.served import (
     SERVER,
     Judge,

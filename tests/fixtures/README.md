@@ -32,6 +32,23 @@ options `ask_model` gives and a prompt that asked for one verdict:
 --output-format json`. In `print_result.json` the session id and the message id are
 replaced with zeros, and `credential_expires_at` is removed. It held no path.
 
+The `.jsonl` files were captured **20261228** from the same version, with the look-ups'
+server (`python -m amoeba.look_ups`) on a repo made for it, and the options of a
+judgement: `--tools "" --restricted --setting-sources "" --disable-slash-commands
+--strict-mcp-config --mcp-config … --allowedTools "mcp__look_ups__*"
+--no-session-persistence --output-format stream-json --verbose --max-budget-usd …`.
+
+| File | The call | Exit |
+| --- | --- | --- |
+| `look_ups.jsonl` | two look-ups asked together, and a reply | 0 |
+| `killed.jsonl` | killed with one look-up answered; the other asked a port that never answers | killed |
+| `cost_limit.jsonl` | `--max-budget-usd 0.0001` | 1 |
+| `no_server.jsonl` | the server was given no `until`, so it did not start | 0 |
+
+Ids are replaced with zeros, but for a last figure that tells one tool call from
+another. The temporary directory is replaced with `/tmp/demo`. `rate_limit_info` and the
+signature of a thought are emptied, and `credential_expires_at` is removed.
+
 ## `gh/` — GitHub's command-line program
 
 Captured **20261228** from `gh` 2.102.0 (a dated observation, not a pin) against the

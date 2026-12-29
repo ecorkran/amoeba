@@ -141,7 +141,7 @@ The server is started by Claude Code over stdio, with the hook's own Python (`sy
 
 **`ask_model`** gains a required `sources`, and its `max_cost_usd` becomes required. `cwd` stays as it is. `AskModel` and `judge_hand_off` keep their three arguments: the hook and the replay each pass `partial(ask_model, …)`. `ModelReply` gains `look_ups`, which `judge_hand_off` reads to check a citation, `_decide` sends to the hub, and the replay keeps. `StandInError` gains the same for a call that failed.
 
-**The look-ups are read from what Claude Code printed,** so there is one account of them, and it is what the model saw. The first line of each answer is a JSON object that the server writes: `look_up` (its number), `known`, `cut`, `seconds` and `fact` (D2). The text follows. A call with no result in the output was not finished: it is unknown, and takes the next number. A last line that a kill has cut is passed over.
+**The look-ups are read from what Claude Code printed,** so there is one account of them, and it is what the model saw. The first line of each answer is a JSON object that the server writes: `look_up` (its number), `known`, `cut`, `seconds` and `fact` (D2). The text follows. A call with no result in the output was not finished: it is unknown, and takes the first number that no other has. A last line that a kill has cut is passed over.
 
 **The server's `instructions`** say what spans the look-ups: ask those that do not depend on each other together; there are 20, and none in the last quarter of the time; `UNKNOWN` is not a "no", and asking the same again does not help.
 

@@ -17,6 +17,9 @@ SOURCES_VARIABLE: Final = "AMOEBA_LOOK_UPS"
 
 #: The most look-ups of one judgement. The server's other limits are in ``table``.
 LOOK_UPS_MAX: Final = 20
+#: The server's answer when there are no look-ups left, or no time for one. It has no
+#: header, and is no look-up.
+NO_MORE: Final = "no more look-ups; answer with what you have"
 #: The most of an answer that a case keeps.
 KEPT_ANSWER_MAX_CHARS: Final = 2_000
 #: The longest ``fact``.

@@ -175,15 +175,18 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
 
 ## 5. Reading what Claude Code printed (D1; effort 2)
 
-- [ ] **5.1 Record real output** into `tests/fixtures/claude/`, with the flags under Interfaces Required, a fixture repo in a temporary directory and the server of section 4
-  - [ ] Four recordings: two look-ups asked together and a reply; a call killed with one look-up answered and one under way (sources that name a port that never answers); a call at a `--max-budget-usd` it cannot keep; a server that cannot start
-  - [ ] Ids are replaced with zeros, and the user's paths, account and any other name of theirs taken out. The README says what was. Then read each file once more for private text
-  - [ ] The folders that the calls left under `~/.claude/projects` for the temporary directory are removed
-- [ ] **5.2 `operations/stand_in_reply.py`**: the result object is the last line, so output of `json` and `stream-json` is read by one function, which `read_result`, `cost_in` and `failure_words` all use; `look_ups_in(output)` and `tools_in(output)`, pure
-  - [ ] `look_ups_in` joins each tool call with its result by id. The header gives number, `known`, `cut`, `seconds` and `fact`; the answer is cut at 2,000 characters, which also sets `cut`. A refused one is left out. One with no result, or a result with no header, is unknown and takes the next number. A line that cannot be read is passed over
-  - [ ] When the result's `subtype` is `error_max_budget_usd`, a function says so. `cost_in` reads the cost of such a result, which has no `result` text
-- [ ] **5.3 Tests of 5.2** (`tests/operations/test_stand_in_reply.py`) on the four recordings and today's `print_result.json`; the killed one also cut in the middle of a line (Test Case); `cost_in` and `failure_words` on output of several lines that failed or reached the limit; more than 20 calls; a result whose text is a list and one whose text is a string
-  - [ ] Success: checks pass
+- [x] **5.1 Record real output** into `tests/fixtures/claude/`, with the flags under Interfaces Required, a fixture repo in a temporary directory and the server of section 4
+  - [x] Four recordings: two look-ups asked together and a reply; a call killed with one look-up answered and one under way (sources that name a port that never answers); a call at a `--max-budget-usd` it cannot keep; a server that cannot start
+  - [x] Ids are replaced with zeros, and the user's paths, account and any other name of theirs taken out. The README says what was. Then read each file once more for private text
+  - [x] The folders that the calls left under `~/.claude/projects` for the temporary directory are removed
+- [x] **5.2 `operations/stand_in_reply.py`**: the result object is the last line, so output of `json` and `stream-json` is read by one function, which `read_result`, `cost_in` and `failure_words` all use; `look_ups_in(output)` and `tools_in(output)`, pure
+  - [x] `look_ups_in` joins each tool call with its result by id. The header gives number, `known`, `cut`, `seconds` and `fact`; the answer is cut at 2,000 characters, which also sets `cut`. A refused one is left out. One with no result, or a result with no header, is unknown and takes the next number. A line that cannot be read is passed over
+  - [x] When the result's `subtype` is `error_max_budget_usd`, a function says so. `cost_in` reads the cost of such a result, which has no `result` text
+- [x] **5.3 Tests of 5.2** (`tests/operations/test_stand_in_reply.py`) on the four recordings and today's `print_result.json`; the killed one also cut in the middle of a line (Test Case); `cost_in` and `failure_words` on output of several lines that failed or reached the limit; more than 20 calls; a result whose text is a list and one whose text is a string
+  - [x] Success: checks pass
+  - Decided: tool calls' ids keep a last figure, because a result is joined with its call by it. The calls left no folder under `~/.claude/projects`, since they keep no session.
+  - Decided: a look-up with no answer gets the first number that no other has, which is its own when it hung before the others were answered. The words of a refusal, `NO_MORE`, moved to `look_ups/models.py`.
+  - Decided: of an argument at most 1,000 characters are kept, so that no length of them can refuse the settling.
 
 **Commit**: `feat: read the judge's look-ups from Claude Code's output`
 
