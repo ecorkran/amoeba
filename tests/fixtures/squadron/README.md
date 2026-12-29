@@ -2,14 +2,15 @@
 docType: reference
 purpose: Provenance of the real Squadron recordings the pause-handling tests replay
 dateCreated: 20261110
-dateUpdated: 20261110
+dateUpdated: 20261228
 ---
 
 # Squadron recordings
 
 Every file is **byte-real `sq` output**, captured 20261110 with `sq --version` =
 `squadron 0.24.25` (a dated observation, not a pin). Nothing is hand-written or
-edited, with one exception: `run_file_awaits_human.json` (see "Run file"). The tests that read them are `tests/upstream/squadron/test_squadron_fixtures.py`,
+edited, with these exceptions: `run_file_awaits_human.json` (see "Run file"), `list_steps.json` and
+`review_show.json`, whose sections say what was edited. The tests that read them are `tests/upstream/squadron/test_squadron_fixtures.py`,
 `tests/upstream/test_run_file.py` and the fake-`sq` tests that replay them.
 
 ## `sq runs wait <id> --timeout 0 --json`
@@ -98,6 +99,12 @@ built in test code from a real element by the tests that need it.
 `runs_list/list_stderr.txt` is the real stderr of the same call: one warning that 13
 runs reference unavailable pipelines. `--json` stdout is unaffected by it.
 
+`runs_list/list_steps.json` (slice 322) was captured **20261228** with `sq` 0.26.10,
+`--json --all`. It is four elements of the real listing: a running run with its
+`active_step`, a completed one, a failed one, and a paused one whose checkpoint has a
+`step`. Each has `started_at`. One edit: this machine's home and the directory of the
+repos in it are `/home/user`.
+
 **Was `--all` needed?** Not for 224, which only acted on running and paused runs: the
 same machine listed 189 runs with `--all` and 98 without, and all 32 paused runs were
 in the default listing. Slice 228 (D4) calls `sq runs list --json --all`, because
@@ -108,3 +115,10 @@ all of them). The recording above is a selection of the default listing, so the 
 `sq` prints it for `--all` and drops its `completed` runs without `--all`, as the real
 `sq` does. The warning's unavailable pipelines do not hide runs: the
 paused runs it concerns are in the stdout JSON (the null-directory ones above).
+
+## `sq review show --json` (slice 322)
+
+`review_show.json` is stdout, exit 0, captured **20261228** with `sq` 0.26.10 of this
+repo's committed `project-documents/user/reviews/321-review.code.replay.md`. One edit:
+the directory in `review_file` is `/home/user/amoeba`. For a file that is not there it
+prints `Error: <file> is not an existing file` and exits 1.

@@ -1,0 +1,127 @@
+{
+  "slicePlan": "320-slices.stand-in",
+  "total": 12,
+  "completed": 2,
+  "entries": [
+    {
+      "index": 320,
+      "name": "Cases",
+      "isChecked": true,
+      "retroactive": false,
+      "designFile": "project-documents/user/slices/320-slice.cases.md",
+      "status": "complete",
+      "isActive": false,
+      "isNext": false
+    },
+    {
+      "index": 321,
+      "name": "Replay",
+      "isChecked": true,
+      "retroactive": false,
+      "designFile": "project-documents/user/slices/321-slice.replay.md",
+      "status": "complete",
+      "isActive": false,
+      "isNext": false
+    },
+    {
+      "index": 322,
+      "name": "Looking Things Up",
+      "isChecked": false,
+      "retroactive": false,
+      "designFile": "project-documents/user/slices/322-slice.looking-things-up.md",
+      "status": "in_progress",
+      "isActive": true,
+      "isNext": false
+    },
+    {
+      "index": 323,
+      "name": "The Check and the Grants",
+      "isChecked": false,
+      "retroactive": false,
+      "designFile": null,
+      "status": "not_started",
+      "isActive": false,
+      "isNext": false
+    },
+    {
+      "index": 324,
+      "name": "Needs You, by Question",
+      "isChecked": false,
+      "retroactive": false,
+      "designFile": null,
+      "status": "not_started",
+      "isActive": false,
+      "isNext": false
+    },
+    {
+      "index": 325,
+      "name": "Carry On",
+      "isChecked": false,
+      "retroactive": false,
+      "designFile": null,
+      "status": "not_started",
+      "isActive": false,
+      "isNext": false
+    },
+    {
+      "index": 326,
+      "name": "Carrying On Without a Session",
+      "isChecked": false,
+      "retroactive": false,
+      "designFile": null,
+      "status": "not_started",
+      "isActive": false,
+      "isNext": false
+    },
+    {
+      "index": 327,
+      "name": "Overrule and Learn",
+      "isChecked": false,
+      "retroactive": false,
+      "designFile": null,
+      "status": "not_started",
+      "isActive": false,
+      "isNext": false
+    },
+    {
+      "index": 328,
+      "name": "Paused Runs",
+      "isChecked": false,
+      "retroactive": false,
+      "designFile": null,
+      "status": "not_started",
+      "isActive": false,
+      "isNext": false
+    },
+    {
+      "index": 329,
+      "name": "Finished Runs",
+      "isChecked": false,
+      "retroactive": false,
+      "designFile": null,
+      "status": "not_started",
+      "isActive": false,
+      "isNext": false
+    },
+    {
+      "index": 330,
+      "name": "Ask",
+      "isChecked": false,
+      "retroactive": false,
+      "designFile": null,
+      "status": "not_started",
+      "isActive": false,
+      "isNext": false
+    },
+    {
+      "index": 331,
+      "name": "Codex Turn End",
+      "isChecked": false,
+      "retroactive": false,
+      "designFile": null,
+      "status": "not_started",
+      "isActive": false,
+      "isNext": false
+    }
+  ]
+}

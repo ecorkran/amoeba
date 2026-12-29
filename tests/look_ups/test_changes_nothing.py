@@ -9,6 +9,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+from cli.stand_in_support import configure
 from git_repo import commit_file, git, head_of, make_branch, make_repo, switch
 
 from amoeba.look_ups.branches import git_branches, remote_refs
@@ -16,7 +17,10 @@ from amoeba.look_ups.files import list_files, read_file, search_files
 from amoeba.look_ups.github import ci_runs, github_releases, issue, pull_request
 from amoeba.look_ups.history import git_commit, git_history, git_tags
 from amoeba.look_ups.models import Found, LookUpName, LookUpRepo, LookUpSources
+from amoeba.look_ups.plan import plan
+from amoeba.look_ups.record import RecordPart, amoeba_record
 from amoeba.look_ups.registry import published
+from amoeba.look_ups.runs import runs
 from look_ups.support import Answer, put_on_path, registry_server, repo_at, sources_of
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
@@ -39,7 +43,16 @@ LOOK_UPS: dict[LookUpName, Asked] = {
     LookUpName.CI_RUNS: ci_runs,
     LookUpName.GITHUB_RELEASES: github_releases,
     LookUpName.PUBLISHED: published,
+    LookUpName.PLAN: plan,
+    LookUpName.RUNS: lambda s, r: runs(s, r, slice_number=1),
+    LookUpName.AMOEBA_RECORD: lambda s, r: amoeba_record(
+        s, r, what=RecordPart.SESSIONS
+    ),
 }
+
+
+def test_every_look_up_is_here() -> None:
+    assert set(LOOK_UPS) == set(LookUpName)
 
 
 def _all_of(directory: Path) -> dict[str, tuple[int, int, str]]:
@@ -67,6 +80,8 @@ def repo(tmp_path: Path, mark: Path) -> Path:
     program: a changed file, a stale index and ``core.fsmonitor``."""
     root = make_repo(tmp_path / "repo")
     commit_file(root, "kept.md", "kept\n", "Keep")
+    review = "project-documents/user/reviews/1-review.code.a.md"
+    commit_file(root, review, "a review\n", "Review it")
     commit_file(root, "pyproject.toml", '[project]\nname = "requests"\n', "Name it")
     git(root, "tag", "v1.0.0")
     make_branch(root, "work")
@@ -115,6 +130,13 @@ def test_a_look_up_changes_nothing(
         printed = (FIXTURES / "gh" / ON_GITHUB[name]).read_text()
         put_on_path(monkeypatch, tmp_path, "gh", Answer((), printed))
         git(repo, "remote", "set-url", "origin", "https://github.com/cli/cli.git")
+    if name is LookUpName.PLAN:
+        printed = (FIXTURES / "cf" / "list_initiatives_a.json").read_text()
+        put_on_path(monkeypatch, tmp_path, "cf", Answer((), printed))
+    if name is LookUpName.RUNS:
+        printed = (FIXTURES / "squadron" / "review_show.json").read_text()
+        put_on_path(monkeypatch, tmp_path, "sq", Answer((), printed))
+    configure()
     asked = repo_at(repo)
     reply = (FIXTURES / "registries" / "pypi_requests.json").read_bytes()
     before = _all_of(repo)

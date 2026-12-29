@@ -9,7 +9,8 @@ Only stdout is parsed: ``sq`` may print a warning on stderr (for example that so
 reference unavailable pipelines), and that is not an error.
 
 Each checkpoint is read through ``poll_run``'s checkpoint model, so ``paused_at`` is the
-text 223 stores, and only ``kind``, ``paused_at``, ``question`` and ``reason`` are kept.
+text 223 stores, and only ``kind``, ``paused_at``, ``question``, ``reason`` and ``step``
+are kept.
 A status ``sq`` newer than this code reports stays a raw string. An expected failure is
 a :class:`RunListProblem` quoting the output head, never an exception.
 """
@@ -19,10 +20,18 @@ from __future__ import annotations
 import json
 import subprocess
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Final
 
-from pydantic import BaseModel, ConfigDict, StrictStr, TypeAdapter, ValidationError
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    StrictStr,
+    TypeAdapter,
+    ValidationError,
+)
 
 from amoeba.upstream.context_forge.cli_call import OUTPUT_HEAD_CHARS, output_head
 from amoeba.upstream.squadron.run_outcome import SQ_EXECUTABLE, RunCheckpoint
@@ -47,6 +56,8 @@ class ListedCheckpoint:
     question: str | None
     #: Why Squadron says it stopped; ``None`` when the listing gives none.
     reason: str | None = None
+    #: The step it stopped at.
+    step: str | None = None
 
 
 @dataclass(frozen=True)
@@ -60,6 +71,10 @@ class ListedRun:
     #: Where the run was started; ``None`` for a run from before ``sq`` 0.24.24.
     working_directory: Path | None
     checkpoint: ListedCheckpoint | None
+    #: The step it is at; ``None`` when it is at none, or the listing does not say.
+    active_step: str | None = None
+    #: ``None`` when the listing does not say.
+    started_at: datetime | None = None
 
     @property
     def is_paused(self) -> bool:
@@ -78,8 +93,9 @@ class RunListProblem:
 
 
 class _Entry(BaseModel):
-    """One element of the listing. Every key is required (``None`` is a value for
-    ``working_directory`` and ``checkpoint``, not an absence); others are ignored."""
+    """One element of the listing. Every key without a default is required (``None`` is
+    a value for ``working_directory`` and ``checkpoint``, not an absence); others are
+    ignored."""
 
     model_config = ConfigDict(extra="ignore", frozen=True)
 
@@ -88,6 +104,8 @@ class _Entry(BaseModel):
     status: StrictStr
     working_directory: StrictStr | None
     checkpoint: RunCheckpoint | None
+    active_step: str | None = None
+    started_at: AwareDatetime | None = None
 
 
 _ENTRIES: Final = TypeAdapter(list[_Entry])
@@ -159,6 +177,9 @@ def _listed(entry: _Entry) -> ListedRun:
                 paused_at=checkpoint.paused_at_text,
                 question=checkpoint.question,
                 reason=checkpoint.reason,
+                step=checkpoint.step,
             )
         ),
+        active_step=entry.active_step,
+        started_at=entry.started_at,
     )

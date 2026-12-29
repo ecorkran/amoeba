@@ -132,20 +132,21 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
 
 ## 3. The look-ups on Context Forge, Squadron and Amoeba's record (D2; effort 3)
 
-- [ ] **3.1 Context Forge's readers**: `CFInitiative` and `CFSliceEntry` gain `status`, null when `cf` gives none; a new `read_task_counts` for `cf list tasks N --json`. The docstring of `plan.py` that says nobody reads `status` is changed
-  - [ ] First record `cf list tasks N --json` for an initiative with tasks into `tests/fixtures/cf/`, and list it in the README. Test on it; the fixtures from before still parse
-- [ ] **3.2 Squadron's readers**: `ListedRun` gains `active_step` and `started_at`, `ListedCheckpoint` gains `step`, each null when `sq` gives none. New `upstream/squadron/review_file.py`: the type and verdict of `sq review show --json FILE`, or a problem
-  - [ ] First record a listing with the new fields, one of its runs paused, and `sq review show --json` of a committed review, into `tests/fixtures/squadron/`, and list both in the README. Test on them; a listing from before still parses
-- [ ] **3.3 `look_ups/plan.py`**: `plan`, by D2: the initiatives, or one's slices with status and tasks. An initiative with no slice plan is an answer, and a slice with no task file has no tasks
-- [ ] **3.4 `look_ups/runs.py`**: `runs`, by D2: one run with its step and why it paused (`read_run_facts`), the newest 10 of the repo by where they were started, or a slice's reviews. Only files that 1.6's function allows are given to `sq review show`
-- [ ] **3.5 `look_ups/record.py`**: `amoeba_record`, by D2. It calls `wiring.invoke` with `after_step=False` and `TICK_TIMES`, takes only the lines of the repo's member, and says so when there may be older ones. `standing` is answered from the sources and asks nobody
-  - [ ] For sources that are not `live`, `plan`, `runs` and `amoeba_record` are unknown, but for `standing`
-- [ ] **3.6 Tests of 3.3 to 3.5** (`tests/look_ups/test_plan.py`, `test_runs.py`, `test_record.py`)
-  - [ ] Each: found, found nothing, unknown. A slice with only a design is given with no tasks, and the answer is known; the tasks' read fails and the slices are given, marked unknown; a run of another repo is not listed; a run file that cannot be read
-  - [ ] Test Cases: the hub away (within its bound); work waiting for this machine is not claimed; a member with no checkout has its releases; standing answers left out are listed, and one is given in full
-  - [ ] No failure's text holds a path, a command's output or a hub's address
-- [ ] **3.7** These three join 1.10's test
-  - [ ] Success: checks pass
+- [x] **3.1 Context Forge's readers**: `CFInitiative` and `CFSliceEntry` gain `status`, null when `cf` gives none; a new `read_task_counts` for `cf list tasks N --json`. The docstring of `plan.py` that says nobody reads `status` is changed
+  - [x] First record `cf list tasks N --json` for an initiative with tasks into `tests/fixtures/cf/`, and list it in the README. Test on it; the fixtures from before still parse
+- [x] **3.2 Squadron's readers**: `ListedRun` gains `active_step` and `started_at`, `ListedCheckpoint` gains `step`, each null when `sq` gives none. New `upstream/squadron/review_file.py`: the type and verdict of `sq review show --json FILE`, or a problem
+  - [x] First record a listing with the new fields, one of its runs paused, and `sq review show --json` of a committed review, into `tests/fixtures/squadron/`, and list both in the README. Test on them; a listing from before still parses
+- [x] **3.3 `look_ups/plan.py`**: `plan`, by D2: the initiatives, or one's slices with status and tasks. An initiative with no slice plan is an answer, and a slice with no task file has no tasks
+- [x] **3.4 `look_ups/runs.py`**: `runs`, by D2: one run with its step and why it paused (`read_run_facts`), the newest 10 of the repo by where they were started, or a slice's reviews. Only files that 1.6's function allows are given to `sq review show`
+- [x] **3.5 `look_ups/record.py`**: `amoeba_record`, by D2. It calls `wiring.invoke` with `after_step=False` and `TICK_TIMES`, takes only the lines of the repo's member, and says so when there may be older ones. `standing` is answered from the sources and asks nobody
+  - [x] For sources that are not `live`, `plan`, `runs` and `amoeba_record` are unknown, but for `standing`
+- [x] **3.6 Tests of 3.3 to 3.5** (`tests/look_ups/test_plan.py`, `test_runs.py`, `test_record.py`)
+  - [x] Each: found, found nothing, unknown. A slice with only a design is given with no tasks, and the answer is known; the tasks' read fails and the slices are given, marked unknown; a run of another repo is not listed; a run file that cannot be read
+  - [x] Test Cases: the hub away (within its bound); work waiting for this machine is not claimed; a member with no checkout has its releases; standing answers left out are listed, and one is given in full
+  - [x] No failure's text holds a path, a command's output or a hub's address
+- [x] **3.7** These three join 1.10's test
+  - [x] Success: checks pass
+  - Notes: `test_extra_checkpoint_fields_are_ignored` now lists `step` too, which 3.2 adds. A run asked for by its id that was started elsewhere is unknown, and at most 12 reviews of a slice are read; both are in the design.
 
 **Commit**: `feat: look up the plan, the runs and Amoeba's own record`
 

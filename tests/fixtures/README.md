@@ -73,6 +73,11 @@ this repository's CF project, unedited. Each is the output of one command with
 | `list_slices_100.json` | `cf list slices 100 --json` | stdout, exit 0 |
 | `list_slices_error.json` | `cf list slices 140 --json` | **stderr**, exit 1; stdout is empty |
 
+Captured **20261228** from `cf` 0.19.37, the same way and unedited: `list_slices_320.json`
+(`cf list slices 320 --json`) and `list_tasks_320.json` (`cf list tasks 320 --json`),
+both stdout with exit 0. A slice with no task file, 323 on, is not in the second. For an
+initiative with no slice plan `cf list tasks` prints the same error document.
+
 The error document for an initiative with no slice plan is written to **stderr**,
 not stdout. The slice 123 design says only "exits 1 with `{"error": true, …}`".
 `list_slices_error.json` holds that stderr text. Initiative 120 reports

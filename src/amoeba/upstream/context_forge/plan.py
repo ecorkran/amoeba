@@ -1,13 +1,14 @@
-"""Context Forge's plan reads: initiatives and the slice list of one initiative.
+"""Context Forge's plan reads: initiatives, the slice list of one, and its tasks.
 
-``cf list initiatives --json -a`` and ``cf list slices <index> --json`` are the
-view of a project's plan. This module holds their models and parsers and nothing
-else: running ``cf`` belongs to ``cli_call``.
+``cf list initiatives --json -a``, ``cf list slices <index> --json`` and
+``cf list tasks <index> --json`` are the view of a project's plan. This module holds
+their models and parsers and nothing else: running ``cf`` belongs to ``cli_call``.
 
-Models are lenient where CF varies and strict where the callers rely on a field:
-an unknown extra field is ignored (a plan entry's ``status`` among them: nothing
-here reads it), but a missing ``index``, ``name`` or ``isChecked`` (or ``entries``)
-fails the whole read with one :class:`PlanParseError`.
+Models are lenient where CF varies and strict where the callers rely on a field: an
+unknown extra field is ignored and a missing ``status`` is null (it is only shown;
+``isChecked`` is what decides), but a missing ``index``, ``name`` or ``isChecked`` (or
+``entries``, or a count of tasks) fails the whole read with one
+:class:`PlanParseError`.
 
 The ``error: true`` document CF prints for an initiative without a slice plan is a
 CF answer, not a parse failure; :func:`parse_slice_list` returns it as a
@@ -21,9 +22,10 @@ from typing import Final, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-#: The two reads, named in a :class:`PlanParseError`.
+#: The reads, named in a :class:`PlanParseError`.
 READ_INITIATIVES: Final = "list initiatives"
 READ_SLICE_LIST: Final = "list slices"
+READ_TASK_COUNTS: Final = "list tasks"
 
 #: Where a failing entry's own index sits, for the error message.
 _ENTRIES_KEY: Final = "entries"
@@ -35,7 +37,7 @@ class PlanParseError(ValueError):
     """A plan read whose output cannot be used.
 
     Attributes:
-        read: Which read failed (:data:`READ_INITIATIVES` or :data:`READ_SLICE_LIST`).
+        read: Which read failed (one of the ``READ_`` constants).
         entry_index: The CF index of the failing entry, when one was parsed.
         detail: What was wrong.
     """
@@ -59,6 +61,8 @@ class CFInitiative(_PlanModel):
     name: str
     is_checked: bool = Field(alias="isChecked")
     arch_file: str | None = Field(default=None, alias="archFile")
+    #: As CF words it.
+    status: str | None = None
 
 
 class CFSliceEntry(_PlanModel):
@@ -68,12 +72,23 @@ class CFSliceEntry(_PlanModel):
     name: str
     is_checked: bool = Field(alias="isChecked")
     design_file: str | None = Field(default=None, alias="designFile")
+    #: As CF words it.
+    status: str | None = None
 
 
 class CFSliceList(_PlanModel):
     """The slice plan of one initiative."""
 
     entries: tuple[CFSliceEntry, ...]
+
+
+class CFTaskCount(_PlanModel):
+    """One slice of ``cf list tasks <index> --json``, which leaves out a slice that has
+    no task file."""
+
+    index: int
+    completed: int
+    total: int
 
 
 class CFErrorDocument(_PlanModel):
@@ -92,13 +107,7 @@ def parse_initiatives(text: str) -> list[CFInitiative]:
         PlanParseError: Malformed JSON, a top-level form that is not an array, or
             an entry missing a required field.
     """
-    document = _as_array(_load(text, READ_INITIATIVES))
-    if document is None:
-        raise PlanParseError(READ_INITIATIVES, None, "expected a JSON array")
-    return [
-        _validate(CFInitiative, raw, READ_INITIATIVES, _own_index(raw))
-        for raw in document
-    ]
+    return _parse_array(text, CFInitiative, READ_INITIATIVES)
 
 
 def parse_slice_list(text: str) -> CFSliceList | CFErrorDocument:
@@ -121,6 +130,25 @@ def parse_slice_list(text: str) -> CFSliceList | CFErrorDocument:
         for raw in entries
     )
     return CFSliceList(entries=parsed)
+
+
+def parse_task_counts(text: str) -> list[CFTaskCount]:
+    """Parse ``cf list tasks <index> --json``.
+
+    Raises:
+        PlanParseError: Malformed JSON, a top-level form that is not an array, or
+            an entry missing a required field.
+    """
+    return _parse_array(text, CFTaskCount, READ_TASK_COUNTS)
+
+
+def _parse_array[ModelT: _PlanModel](
+    text: str, model: type[ModelT], read: str
+) -> list[ModelT]:
+    document = _as_array(_load(text, read))
+    if document is None:
+        raise PlanParseError(read, None, "expected a JSON array")
+    return [_validate(model, raw, read, _own_index(raw)) for raw in document]
 
 
 def _load(text: str, read: str) -> object:

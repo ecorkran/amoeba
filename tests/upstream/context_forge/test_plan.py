@@ -10,12 +10,14 @@ import pytest
 from amoeba.upstream.context_forge.plan import (
     READ_INITIATIVES,
     READ_SLICE_LIST,
+    READ_TASK_COUNTS,
     CFErrorDocument,
     CFInitiative,
     CFSliceList,
     PlanParseError,
     parse_initiatives,
     parse_slice_list,
+    parse_task_counts,
 )
 
 FIXTURES = Path(__file__).parents[2] / "fixtures" / "cf"
@@ -65,6 +67,46 @@ def test_slice_lists_parse(name: str) -> None:
         entry["index"] for entry in raw["entries"]
     ]
     assert all(entry.design_file for entry in parsed.entries[:1])
+
+
+def test_each_entry_has_the_status_that_cf_gives_it() -> None:
+    initiatives = parse_initiatives(_fixture("list_initiatives_a.json"))
+    slices = parse_slice_list(_fixture("list_slices_320.json"))
+
+    assert isinstance(slices, CFSliceList)
+    assert {one.status for one in initiatives} == {"complete", "not_started"}
+    assert [one.status for one in slices.entries[:4]] == [
+        "complete",
+        "complete",
+        "in_progress",
+        "not_started",
+    ]
+
+
+def test_an_entry_with_no_status_has_none() -> None:
+    (initiative,) = parse_initiatives(_initiative())
+    slices = parse_slice_list(_slice_list(_slice_entry()))
+
+    assert isinstance(slices, CFSliceList)
+    assert initiative.status is None
+    assert slices.entries[0].status is None
+
+
+def test_the_tasks_of_each_slice_that_has_a_task_file() -> None:
+    counts = parse_task_counts(_fixture("list_tasks_320.json"))
+
+    assert [(one.index, one.completed, one.total) for one in counts] == [
+        (320, 215, 215),
+        (321, 188, 188),
+        (322, 43, 181),
+    ]
+
+
+@pytest.mark.parametrize("text", ["{}", "nothing", '[{"index": 1, "completed": 2}]'])
+def test_task_counts_that_cannot_be_read_raise(text: str) -> None:
+    with pytest.raises(PlanParseError) as caught:
+        parse_task_counts(text)
+    assert caught.value.read == READ_TASK_COUNTS
 
 
 def test_the_error_fixture_parses_to_an_error_document() -> None:
