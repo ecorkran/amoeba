@@ -50,7 +50,8 @@ def why_unknown(caught: pytest.ExceptionInfo[NotKnown]) -> str:
 _PROGRAM = """#!{python}
 import json, os, sys, time
 with open({calls!r}, "a") as calls:
-    print(json.dumps({{"args": sys.argv[1:], "env": dict(os.environ)}}), file=calls)
+    call = {{"args": sys.argv[1:], "env": dict(os.environ), "pid": os.getpid()}}
+    print(json.dumps(call), file=calls)
 for words, code, out, err, wait in json.load(open({answers!r})):
     if all(word in sys.argv for word in words):
         time.sleep(wait)
@@ -80,7 +81,7 @@ class Program:
 
     @property
     def calls(self) -> list[dict[str, object]]:
-        """Each call: its ``args`` and its ``env``."""
+        """Each call: its ``args``, its ``env`` and its ``pid``."""
         if not self.calls_file.exists():
             return []
         return [json.loads(line) for line in self.calls_file.read_text().splitlines()]

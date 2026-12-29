@@ -75,7 +75,8 @@ def git_calls(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Program:
     script = tmp_path / "programs" / "git"
     lines = script.read_text().splitlines()
     listing = "a" * 40 + "\trefs/heads/main"
-    lines[4:] = [
+    answers = next(i for i, line in enumerate(lines) if line.startswith("for "))
+    lines[answers:] = [
         'if "ls-remote" in sys.argv:',
         f"    print({listing!r})",
         "    sys.exit(0)",

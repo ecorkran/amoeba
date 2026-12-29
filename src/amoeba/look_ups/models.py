@@ -74,6 +74,17 @@ class LookUp(_Shape):
     seconds: Annotated[float, Field(ge=0, allow_inf_nan=False)] | None
 
 
+class LookUpHeader(_Shape):
+    """The first line of an answer, as JSON. The server writes it, and what was looked
+    up is read back from it."""
+
+    look_up: Annotated[int, Field(ge=1, le=LOOK_UPS_MAX)]
+    known: bool
+    cut: bool
+    seconds: Annotated[float, Field(ge=0, allow_inf_nan=False)]
+    fact: str = Field(max_length=FACT_MAX_CHARS)
+
+
 def one_line(look_up: LookUp) -> str:
     """The look-up's name and its arguments' values, cut to one short line."""
     values = [str(value) for value in look_up.arguments.values() if value is not None]

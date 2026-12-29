@@ -152,20 +152,24 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
 
 ## 4. The server (D1, D2, D5; effort 3)
 
-- [ ] **4.1 `look_ups/table.py`**: one row for each `LookUpName`: description, arguments with their types, function, time limit, answer's bound and what the last line of a cut answer says. The limits of D5 are constants here, but for the 20, which comes from `models.py`; no look-up's function reads one
-  - [ ] A tool's schema has `repo` as the closed list of the sources' names, and leaves it out when there is none
-- [ ] **4.2 `look_ups/server.py` and `__main__.py`**: a stdio MCP server with one tool for each row, and `instructions` as D1 says
-  - [ ] The sources are read from `AMOEBA_LOOK_UPS`; without them, or without `until`, it does not start and says which on stderr
-  - [ ] For each call: refuse it past 20 or past `until`, with no number; else take the next number, answer from `recorded` when name and arguments are the same, else run the function in a worker thread within its limit, cut the answer at the end of a line, and give the header line of D1, then the text
-  - [ ] `NotKnown` is `UNKNOWN: <why>. This does not mean no.` An argument that is not valid is answered with what is wrong. Any other exception is caught here, at the process boundary: its type and place go to stderr, and only its type into the answer
-  - [ ] When its input closes the process ends at once, also with a look-up under way
-- [ ] **4.3 Tests of 4.1 and 4.2** (`tests/look_ups/test_server.py`), over MCP with the `mcp` package's stdio client and no Claude Code
-  - [ ] The tools are exactly the sixteen, each with a description; the schema with and without repos
-  - [ ] Test Cases: the 21st, and one past `until`; two asked together, each with its number; a search with more than 8,000 characters. A `read_file` that was cut names the next line, which goes on where it stopped
-  - [ ] A look-up past its limit is unknown and its `seconds` says so; an exception's message is in neither the answer nor stderr; a recorded look-up runs nothing; a repo that is not in the list; a member with no checkout, or a path that is gone (Test Case)
-  - [ ] Every `fact` is one line of at most 200 characters. A header is on one line whatever the text holds
-  - [ ] Input closed during a look-up that hangs: the process is gone within 2 seconds
-  - [ ] Success: checks pass
+- [x] **4.1 `look_ups/table.py`**: one row for each `LookUpName`: description, arguments with their types, function, time limit, answer's bound and what the last line of a cut answer says. The limits of D5 are constants here, but for the 20, which comes from `models.py`; no look-up's function reads one
+  - [x] A tool's schema has `repo` as the closed list of the sources' names, and leaves it out when there is none
+- [x] **4.2 `look_ups/server.py` and `__main__.py`**: a stdio MCP server with one tool for each row, and `instructions` as D1 says
+  - [x] The sources are read from `AMOEBA_LOOK_UPS`; without them, or without `until`, it does not start and says which on stderr
+  - [x] For each call: refuse it past 20 or past `until`, with no number; else take the next number, answer from `recorded` when name and arguments are the same, else run the function in a worker thread within its limit, cut the answer at the end of a line, and give the header line of D1, then the text
+  - [x] `NotKnown` is `UNKNOWN: <why>. This does not mean no.` An argument that is not valid is answered with what is wrong. Any other exception is caught here, at the process boundary: its type and place go to stderr, and only its type into the answer
+  - [x] When its input closes the process ends at once, also with a look-up under way
+- [x] **4.3 Tests of 4.1 and 4.2** (`tests/look_ups/test_server.py`), over MCP with the `mcp` package's stdio client and no Claude Code
+  - [x] The tools are exactly the sixteen, each with a description; the schema with and without repos
+  - [x] Test Cases: the 21st, and one past `until`; two asked together, each with its number; a search with more than 8,000 characters. A `read_file` that was cut names the next line, which goes on where it stopped
+  - [x] A look-up past its limit is unknown and its `seconds` says so; an exception's message is in neither the answer nor stderr; a recorded look-up runs nothing; a repo that is not in the list; a member with no checkout, or a path that is gone (Test Case)
+  - [x] Every `fact` is one line of at most 200 characters. A header is on one line whatever the text holds
+  - [x] Input closed during a look-up that hangs: the process is gone within 2 seconds
+  - [x] Success: checks pass
+  - Decided: a wrong argument is answered `NOT LOOKED UP: <what is wrong>.`, is not known and counts, so it is not taken for an UNKNOWN. The header is a model in `models.py` (`LookUpHeader`), which section 5 reads it with. The numbering and cutting of an answer are in `look_ups/answers.py`.
+  - Decided: a recorded look-up that did not finish is made again. The same look-up means the same repo and the same arguments once defaults are filled in.
+  - Decided: the server makes a process group of its own and, when its input closes or it gets SIGTERM, kills the group, so that no `git` or `gh` outlives it. It takes `AMOEBA_LOOK_UPS` out of its environment, so that no program it starts has it, and writes no log.
+  - The tests are in `test_server.py` and `test_server_answers.py`, over `served.py`.
 
 **Commit**: `feat: serve the look-ups to the judge over MCP`
 

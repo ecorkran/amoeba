@@ -240,7 +240,9 @@ Each program or request that a look-up starts has 8 seconds (`PROGRAM_SECONDS` i
 
 The limits are constants in `look_ups/table.py`, as the other tools' time limits are constants beside their calls. The 20 is in `look_ups/models.py`, because the door's request has it too. The last two leave the model time to answer. Without them, a judge that keeps looking is stopped at its limit and the question goes to the PM not judged.
 
-Look-ups that the model asks for together run side by side. The server ends as soon as its input closes, also with a look-up under way.
+Look-ups that the model asks for together run side by side. The server ends as soon as its input closes, also with a look-up under way. It ends the programs it started with itself.
+
+An argument that is wrong is answered with `NOT LOOKED UP:` and what is wrong. It counts as a look-up and is not known.
 
 ### D6 — Two settings, and how a judgement ends at its limits
 Status: decided
