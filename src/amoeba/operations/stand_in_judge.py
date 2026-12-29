@@ -5,26 +5,51 @@ judge through ``judge_hand_off``, so what the replay measures is what the hook d
 from __future__ import annotations
 
 import tempfile
+import time
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
+from typing import Final
 
+from amoeba.look_ups.models import (
+    LookUp,
+    LookUpName,
+    LookUpSources,
+    standing_fact,
+    tool_name,
+)
 from amoeba.operations.claude_call import NO_TOOLS, call_claude
 from amoeba.operations.judge_input import JudgeInput
 from amoeba.operations.stand_in import (
     StandInError,
     VerdictError,
-    build_prompt,
-    standing_lines,
+    look_up_quote,
     standing_quote,
+)
+from amoeba.operations.stand_in_prompt import (
+    build_prompt,
+    standing_left_out,
+    standing_lines,
     standing_shown,
 )
-from amoeba.operations.stand_in_reply import ModelReply, cost_in, read_reply
+from amoeba.operations.stand_in_reply import (
+    ModelReply,
+    cost_in,
+    look_ups_in,
+    read_reply,
+    tools_in,
+)
 from amoeba.operations.stand_in_said import choose_quote
 from amoeba.operations.steps.models_cases import CASE_TEXT_MAX_CHARS
 
 #: Asks a model: the prompt, the model's name and the seconds it may take.
 type AskModel = Callable[[str, str, float], ModelReply]
+
+#: The part of a judgement's time in which a look-up may start; the rest is for the
+#: reply.
+_LOOKING_PART: Final = 0.75
+#: The names of the judge's tools: the look-ups, and nothing else.
+_JUDGES_TOOLS: Final = frozenset(tool_name(name) for name in LookUpName)
 
 
 def ask_model(
@@ -32,20 +57,29 @@ def ask_model(
     model: str,
     seconds: float,
     *,
+    sources: LookUpSources,
+    max_cost_usd: float,
     cwd: Path | None = None,
-    max_cost_usd: float | None = None,
 ) -> ModelReply:
-    """One tool-less call to ``model``, for at most ``seconds``. With no ``cwd`` it
-    runs in an empty directory that is removed after it.
+    """One call to ``model``, for at most ``seconds`` and ``max_cost_usd``, whose only
+    tools are look-ups into ``sources``. With no ``cwd`` it runs in an empty directory
+    that is removed after it.
 
     Raises:
-        StandInError: The call failed, timed out, or gave no readable verdict.
+        StandInError: The call failed, reached a limit, had other tools than the
+            look-ups, or gave no readable verdict. It has what was looked up.
     """
     if cwd is None:
         with tempfile.TemporaryDirectory() as empty:
             return ask_model(
-                prompt, model, seconds, cwd=Path(empty), max_cost_usd=max_cost_usd
+                prompt,
+                model,
+                seconds,
+                sources=sources,
+                max_cost_usd=max_cost_usd,
+                cwd=Path(empty),
             )
+    until = time.time() + seconds * _LOOKING_PART
     output = call_claude(
         prompt,
         model,
@@ -53,12 +87,24 @@ def ask_model(
         cwd=cwd,
         tools=NO_TOOLS,
         max_cost_usd=max_cost_usd,
-        isolated=False,
+        look_ups=sources.model_copy(update={"until": until}),
     )
+    wrong = _wrong_tools(tools_in(output) or frozenset())
+    if wrong is not None:
+        raise StandInError(wrong, cost_in(output), look_ups_in(output))
     try:
         return read_reply(output)
     except VerdictError as error:
-        raise StandInError(str(error), cost_in(output)) from error
+        raise StandInError(str(error), cost_in(output), look_ups_in(output)) from error
+
+
+def _wrong_tools(had: frozenset[str]) -> str | None:
+    """Why a judge with these tools does not count; ``None`` when it does."""
+    if had - _JUDGES_TOOLS:
+        return "the judge had a tool that is no look-up"
+    if had != _JUDGES_TOOLS:
+        return "the look-ups did not start"
+    return None
 
 
 def prompt_of(known: JudgeInput) -> str:
@@ -70,10 +116,12 @@ def prompt_of(known: JudgeInput) -> str:
         rules=known.rules,
         memory=known.memory,
         standing=standing_lines(known.standing),
+        standing_left_out=len(standing_left_out(known.standing)),
         cwd=known.cwd,
         said_numbers=known.said_numbers,
         dialogs=known.dialogs,
         decided=known.decided,
+        repos=known.repos,
     )
 
 
@@ -81,19 +129,31 @@ def judge_hand_off(
     known: JudgeInput, model: str, seconds: float, ask: AskModel
 ) -> ModelReply:
     """The judgement on a hand-off as an agent and a case get it: its text cut to a
-    case's bound, the user's words it rests on quoted, and only numbers that were
-    shown.
+    case's bound, the user's words and the look-ups it rests on quoted, and only numbers
+    that were shown.
 
     Raises:
         StandInError: The model call failed, or gave no readable verdict.
     """
     reply = ask(prompt_of(known), model, seconds)
     judgement = reply.judgement
-    answer = standing_shown(known.standing).get(judgement.standing or 0)
+    shown = standing_shown(known.standing)
+    shown |= {
+        answer.number: answer
+        for answer in known.standing
+        if any(_gives_in_full(look_up, answer.number) for look_up in reply.look_ups)
+    }
+    answer = shown.get(judgement.standing or 0)
     quote = choose_quote(judgement, known.said)
+    cited = [
+        look_up
+        for look_up in reply.look_ups
+        if look_up.known and look_up.number in judgement.look_ups
+    ]
     # Quoted by the code, word for word, so the agent can check it (not the model's
     # paraphrase of it).
-    quotes = ("" if answer is None else standing_quote(answer)) + quote.text
+    quotes = "" if answer is None else standing_quote(answer)
+    quotes += quote.text + "".join(map(look_up_quote, cited))
     return replace(
         reply,
         judgement=replace(
@@ -101,6 +161,17 @@ def judge_hand_off(
             text=judgement.text[:CASE_TEXT_MAX_CHARS],
             standing=None if answer is None else answer.number,
             said=quote.number,
+            look_ups=tuple(look_up.number for look_up in cited),
             quotes=quotes,
         ),
+    )
+
+
+def _gives_in_full(look_up: LookUp, standing: int) -> bool:
+    """Whether the look-up showed the judge this standing answer whole."""
+    return (
+        look_up.name is LookUpName.AMOEBA_RECORD
+        and look_up.fact == standing_fact(standing)
+        and look_up.known
+        and not look_up.cut
     )

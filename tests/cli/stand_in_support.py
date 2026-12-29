@@ -22,6 +22,7 @@ from user_configs import example_config_text
 from amoeba.cli import stand_in_command
 from amoeba.cli.stand_in_command import run_stand_in
 from amoeba.config.home import config_path, state_layout
+from amoeba.look_ups.models import LookUp, LookUpSources
 from amoeba.operations.local_store import open_state_store
 from amoeba.operations.stand_in import Judgement, Verdict
 from amoeba.operations.stand_in_reply import ModelReply
@@ -86,26 +87,39 @@ def run_stop(
 
 @dataclass
 class FakeModel:
-    """What the model was asked: each prompt, model name and time limit."""
+    """What the model was asked: each prompt, model name, sources and limits."""
 
     prompts: list[str] = field(default_factory=lambda: list[str]())
     models: list[str] = field(default_factory=lambda: list[str]())
     limits: list[float] = field(default_factory=lambda: list[float]())
+    sources: list[LookUpSources] = field(default_factory=lambda: list[LookUpSources]())
+    costs: list[float] = field(default_factory=lambda: list[float]())
 
 
 def stub_model(
-    monkeypatch: pytest.MonkeyPatch, judgement: Judgement | Exception
+    monkeypatch: pytest.MonkeyPatch,
+    judgement: Judgement | Exception,
+    *look_ups: LookUp,
 ) -> FakeModel:
-    """A model that gives ``judgement``, or fails as told."""
+    """A model that gives ``judgement`` after ``look_ups``, or fails as told."""
     asked_of = FakeModel()
 
-    def fake(prompt: str, model: str, seconds: float) -> ModelReply:
+    def fake(
+        prompt: str,
+        model: str,
+        seconds: float,
+        *,
+        sources: LookUpSources,
+        max_cost_usd: float,
+    ) -> ModelReply:
         asked_of.prompts.append(prompt)
         asked_of.models.append(model)
         asked_of.limits.append(seconds)
+        asked_of.sources.append(sources)
+        asked_of.costs.append(max_cost_usd)
         if isinstance(judgement, Exception):
             raise judgement
-        return ModelReply(judgement, COST_USD, SECONDS)
+        return ModelReply(judgement, COST_USD, SECONDS, look_ups)
 
     monkeypatch.setattr(stand_in_command, "ask_model", fake)
     return asked_of

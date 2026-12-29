@@ -51,6 +51,7 @@ _PROGRAM = """#!{python}
 import json, os, sys, time
 with open({calls!r}, "a") as calls:
     call = {{"args": sys.argv[1:], "env": dict(os.environ), "pid": os.getpid()}}
+    call["parent"] = os.getppid()
     print(json.dumps(call), file=calls)
 for words, code, out, err, wait in json.load(open({answers!r})):
     if all(word in sys.argv for word in words):
@@ -81,7 +82,7 @@ class Program:
 
     @property
     def calls(self) -> list[dict[str, object]]:
-        """Each call: its ``args``, its ``env`` and its ``pid``."""
+        """Each call: its ``args``, its ``env``, its ``pid`` and its ``parent``'s."""
         if not self.calls_file.exists():
             return []
         return [json.loads(line) for line in self.calls_file.read_text().splitlines()]

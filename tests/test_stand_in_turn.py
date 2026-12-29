@@ -5,21 +5,36 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 
+import pytest
+from cf_fixtures import DEFAULT_WORKTREE, write_fake_cf
 from cli.cli_support import write_config
 from cli.stand_in_support import cases, give_standing_answer, reason_in
+from git_repo import git, make_repo
 from live_environment import process_environment
+from look_ups.support import Answer, put_on_path
+from mcp_server.presence_rig import MEMBER_ID
 from stand_in_turn import KEPT_IN, Session
+from store.message_support import seed_members
+from store.seed import insert_checkout
 from transcript_entries import pm_prompt
 
+from amoeba.config.home import state_layout
+from amoeba.look_ups.models import LookUpName
+from amoeba.operations.local_store import open_state_store
+from amoeba.operations.stand_in import CHILD_ENV_VAR, look_up_quote
+from amoeba.store.case_look_ups import look_ups_of
 from amoeba.store.case_values import CaseReason, CaseState
 
 SCRIPT = Path(__file__).parent / "stand_in_turn.py"
 RULE = "Always review before you commit."
 #: Well past what the script takes, so that one that hangs fails the test.
 LIMIT_SECONDS = 60
+#: How long a process may take to end once what started it is gone.
+ENDS_SECONDS = 10
 
 
 def _turn(directory: Path, *arguments: str) -> list[str]:
@@ -84,6 +99,80 @@ def test_a_hung_reply_that_is_killed_leaves_no_process(tmp_path: Path) -> None:
     assert str(kept / "bin") not in listed.stdout
     [case] = cases()
     assert case.status.state is CaseState.JUDGING
+
+
+def test_a_turn_makes_the_look_ups_it_is_told_and_cites_them(tmp_path: Path) -> None:
+    write_config()
+    kept = tmp_path / KEPT_IN
+    kept.mkdir()
+    Session("three", kept).add(pm_prompt("Design slice 11.", "p1", datetime.now(UTC)))
+
+    ended = _turn(
+        tmp_path,
+        *("end", "three", "Which port?", "--reply", "settled"),
+        *("--ask", "git_branches", "--ask", 'amoeba_record:{"what": "standing"}'),
+    )
+
+    assert ended[1:] == ["exit 0", "model asked: 1"]
+    reason = reason_in(ended[0].removeprefix("stdout: "))
+    with open_state_store(state_layout()) as store, store.read() as transaction:
+        branches, standing = look_ups_of(transaction, 1)
+    # No member's repo is here, so the first is unknown and is no basis.
+    assert (branches.name, branches.known) == (LookUpName.GIT_BRANCHES, False)
+    assert (standing.arguments, standing.known) == ({"what": "standing"}, True)
+    assert look_up_quote(standing) in reason
+    assert reason.count("This rests on Amoeba's look-up") == 1
+
+
+def test_a_turn_killed_during_a_look_up_leaves_no_process(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    write_config()
+    repo = make_repo(tmp_path / "repo")
+    git(repo, "remote", "add", "origin", "https://github.com/cli/cli.git")
+    with open_state_store(state_layout()) as store, store.write() as transaction:
+        seed_members(transaction, MEMBER_ID)
+        insert_checkout(
+            transaction,
+            member_id=MEMBER_ID,
+            cf_project_id=MEMBER_ID,
+            path=str(repo),
+            now=datetime.now(UTC),
+        )
+    gh = put_on_path(monkeypatch, tmp_path, "gh", Answer(("view",), wait=600))
+    write_fake_cf(tmp_path / "programs", DEFAULT_WORKTREE)
+    kept = repo / KEPT_IN
+    kept.mkdir()
+    Session("four", kept).add(pm_prompt("Design slice 12.", "p1", datetime.now(UTC)))
+
+    killed = _turn(
+        repo,
+        *("end", "four", "Shall I merge it?", "--reply", "settled"),
+        # Late enough for `gh` to have begun, and before its 8 seconds are over.
+        *("--ask", 'pull_request:{"number": 1}', "--kill-after", "7"),
+    )
+
+    assert killed == ["exit -9", "model asked: 1"]
+    [call] = gh.calls
+    environment = call["env"]
+    assert isinstance(environment, dict)
+    assert environment[CHILD_ENV_VAR] == "1"  # the server has it too
+    for process in (call["pid"], call["parent"]):
+        assert isinstance(process, int)
+        _assert_ends(process)
+
+
+def _assert_ends(process: int) -> None:
+    """It is gone, or goes within some seconds: the server ends itself once its input
+    closes."""
+    until = time.monotonic() + ENDS_SECONDS
+    while time.monotonic() < until:
+        try:
+            os.kill(process, 0)
+        except ProcessLookupError:
+            return
+        time.sleep(0.05)
+    pytest.fail(f"process {process} is still running")
 
 
 def test_it_refuses_to_run_without_a_named_home(tmp_path: Path) -> None:

@@ -7,9 +7,12 @@ transcript and runs the child of ``amoeba record-said`` for it to its end, about
 seconds.
 
 ``stand_in_turn.py end SESSION MESSAGE [--reply settled|for_pm|fail|hang]
-[--standing N] [--worked] [--kill-after SECONDS]`` ends the agent's turn on MESSAGE and
-runs ``amoeba stand-in`` as Claude Code does, with a ``claude`` on ``PATH`` that gives
-that reply. When the hook sends the turn back, its feedback is added to the transcript.
+[--ask NAME[:JSON]]... [--standing N] [--worked] [--kill-after SECONDS]`` ends the
+agent's turn on MESSAGE and runs ``amoeba stand-in`` as Claude Code does, with a
+``claude`` on ``PATH`` that starts the look-ups' server it is given, makes the look-up
+of each ``--ask`` with the arguments in JSON, and gives that reply, which cites them
+all. With ``hang`` it makes the look-ups and never replies. When the hook sends the turn
+back, its feedback is added to the transcript.
 
 Both print what the command printed and its exit code, and ``end`` also how many times
 the model was asked. Everything kept is in ``.stand-in-turn/`` of the working directory.
@@ -31,6 +34,7 @@ from typing import Any, Final
 from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from live_environment import process_environment
+from looking_claude import Script, write_looking_claude
 from process_containment import contained_popen
 from transcript_entries import (
     TOOL_RESULT,
@@ -51,19 +55,9 @@ KEPT_IN: Final = ".stand-in-turn"
 HOME_VARIABLE: Final = "AMOEBA_HOME"
 #: A line for each time the fixture ``claude`` was run.
 ASKED_FILE: Final = "asked.log"
-ENVELOPE: Final = Path(__file__).parent / "fixtures" / "claude" / "print_result.json"
-#: Longer than any time limit the config allows a judgement.
-HANG_SECONDS: Final = 600
 
-_CLAUDE: Final = """#!{python}
-import sys, time
-with open({asked!r}, "a", encoding="utf-8") as asked:
-    asked.write("asked\\n")
-sys.stdin.read()
-time.sleep({sleep})
-sys.stdout.write({output!r})
-sys.exit({code})
-"""
+#: A look-up's name and arguments.
+type Ask = tuple[str, dict[str, Any]]
 
 
 class Reply(StrEnum):
@@ -101,33 +95,19 @@ class Session:
             transcript.writelines(f"{line}\n" for line in transcript_lines(*entries))
 
 
-def _envelope(reply: Reply, standing: int | None) -> str:
-    """What Claude Code prints for ``reply``, in the object saved from a real call."""
-    document = json.loads(ENVELOPE.read_text(encoding="utf-8"))
-    if reply in _VERDICTS:
-        verdict, text = _VERDICTS[reply]
-        result = {"verdict": verdict, "text": text, "standing": standing, "said": None}
-        return json.dumps({**document, "result": json.dumps(result)})
-    return json.dumps({**document, "is_error": True, "result": "API Error: overloaded"})
+def _script(reply: Reply, standing: int | None, asks: list[Ask]) -> Script:
+    """What the fixture ``claude`` does for ``reply``."""
+    if reply not in _VERDICTS:
+        return Script(asks, hangs=reply is Reply.HANG)
+    verdict, text = _VERDICTS[reply]
+    said = {"verdict": verdict, "text": text, "standing": standing, "said": None}
+    return Script(asks, said)
 
 
-def _write_claude(kept: Path, reply: Reply, standing: int | None) -> Path:
-    """Write the fixture ``claude``; the directory to put first on ``PATH``."""
-    programs = kept / "bin"
-    programs.mkdir(exist_ok=True)
-    script = programs / "claude"
-    script.write_text(
-        _CLAUDE.format(
-            python=sys.executable,
-            asked=str(kept / ASKED_FILE),
-            sleep=HANG_SECONDS if reply is Reply.HANG else 0,
-            output=_envelope(reply, standing),
-            code=1 if reply is Reply.FAIL else 0,
-        ),
-        encoding="utf-8",
-    )
-    script.chmod(0o755)
-    return programs
+def _ask(given: str) -> Ask:
+    """``NAME`` or ``NAME:JSON`` as a look-up and its arguments."""
+    name, _, arguments = given.partition(":")
+    return name, json.loads(arguments or "{}")
 
 
 def _times_asked(kept: Path) -> int:
@@ -186,8 +166,7 @@ def say(session: Session, text: str) -> None:
 def end(
     session: Session,
     message: str,
-    reply: Reply,
-    standing: int | None,
+    script: Script,
     *,
     worked: bool,
     kill_after: float | None,
@@ -207,7 +186,9 @@ def end(
     before = _times_asked(session.kept)
     out = _run(
         [STAND_IN_COMMAND],
-        first_on_path=_write_claude(session.kept, reply, standing),
+        first_on_path=write_looking_claude(
+            session.kept / "bin", session.kept / ASKED_FILE, script
+        ),
         stdin=json.dumps(hook_input),
         kill_after=kill_after,
     )
@@ -227,6 +208,7 @@ def _arguments() -> argparse.Namespace:
     ending.add_argument("message")
     # A turn that should not be judged needs no reply: one that is anyway fails.
     ending.add_argument("--reply", type=Reply, choices=list(Reply), default=Reply.FAIL)
+    ending.add_argument("--ask", type=_ask, action="append", default=[])
     ending.add_argument("--standing", type=int)
     ending.add_argument("--worked", action="store_true")
     ending.add_argument("--kill-after", type=float)
@@ -248,8 +230,7 @@ def main() -> None:
     end(
         session,
         given.message,
-        given.reply,
-        given.standing,
+        _script(given.reply, given.standing, given.ask),
         worked=given.worked,
         kill_after=given.kill_after,
     )

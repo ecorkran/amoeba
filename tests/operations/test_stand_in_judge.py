@@ -4,10 +4,9 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 
 import pytest
-from claude_stub import Rule, install_claude, printed
+from store.case_support import look_up
 from transcript_entries import (
     TEXT,
     newest_first,
@@ -15,6 +14,11 @@ from transcript_entries import (
     stand_in_feedback,
 )
 
+from amoeba.look_ups.models import (
+    LookUp,
+    LookUpName,
+    standing_fact,
+)
 from amoeba.operations.judge_input import JudgeInput, judge_input
 from amoeba.operations.said_models import SaidRecordView
 from amoeba.operations.stand_in import (
@@ -22,9 +26,11 @@ from amoeba.operations.stand_in import (
     StandInError,
     StandingAnswer,
     Verdict,
+    look_up_quote,
     standing_quote,
 )
-from amoeba.operations.stand_in_judge import ask_model, judge_hand_off, prompt_of
+from amoeba.operations.stand_in_judge import judge_hand_off, prompt_of
+from amoeba.operations.stand_in_prompt import STANDING_MAX_CHARS, ShownRepo
 from amoeba.operations.stand_in_reply import ModelReply
 from amoeba.operations.stand_in_said import said_quote
 from amoeba.operations.steps.models_cases import CASE_TEXT_MAX_CHARS
@@ -56,7 +62,10 @@ MESSAGE_RECORD = _record(412, "u2", "do the slice")
 DIALOG_RECORD = _record(411, "d1", "the first one")
 
 
-def _known() -> JudgeInput:
+REPOS = (ShownRepo("amoeba", "/repo"), ShownRepo("squadron", None))
+
+
+def _known(*standing: StandingAnswer) -> JudgeInput:
     lines = newest_first(
         pm_prompt("hello", "u1"),
         TEXT,
@@ -67,23 +76,25 @@ def _known() -> JudgeInput:
         lines,
         "Shall I commit? \ud83d",  # half a character, as a cut transcript has it
         "/repo",
-        standing=[ANSWER],
+        standing=standing or [ANSWER],
         said=[MESSAGE_RECORD, DIALOG_RECORD],
         rules="# Rules\nBe brief.",
         memory="# Memory\nNothing.",
+        repos=REPOS,
     )
 
 
 class _Asked:
-    """Answers with one judgement and keeps what it was asked."""
+    """Answers with one judgement after ``look_ups``, and keeps what it was asked."""
 
-    def __init__(self, judgement: Judgement) -> None:
+    def __init__(self, judgement: Judgement, *look_ups: LookUp) -> None:
         self._judgement = judgement
+        self._look_ups = look_ups
         self.asked: list[tuple[str, str, float]] = []
 
     def __call__(self, prompt: str, model: str, seconds: float) -> ModelReply:
         self.asked.append((prompt, model, seconds))
-        return ModelReply(self._judgement, 0.02, 1.5)
+        return ModelReply(self._judgement, 0.02, 1.5, self._look_ups)
 
 
 def test_the_input_holds_what_the_transcript_and_the_records_say() -> None:
@@ -95,7 +106,13 @@ def test_the_input_holds_what_the_transcript_and_the_records_say() -> None:
     assert known.said_shown == (MESSAGE_RECORD, DIALOG_RECORD)
     assert known.decided == ("Run the tests first.",)
     prompt = prompt_of(known)
-    for part in ("- said 411", "#7 [all]", "Be brief.", "- Run the tests first."):
+    for part in (
+        "- said 411",
+        "#7 [all]",
+        "Be brief.",
+        "- Run the tests first.",
+        "- amoeba: /repo",
+    ):
         assert part in prompt
 
 
@@ -152,6 +169,93 @@ def test_a_model_that_fails_fails_the_judgement() -> None:
         judge_hand_off(_known(), "sonnet", 12, fails)
 
 
+# --- what a verdict rests on of the look-ups --------------------------------------
+
+
+def test_a_known_look_up_that_is_cited_is_quoted_by_its_fact() -> None:
+    unknown, read = look_up(2, known=False), look_up(3)
+    cites = Judgement(Verdict.SETTLED, "Go on.", standing=7, look_ups=(3, 2, 1, 7))
+    ask = _Asked(cites, look_up(1), unknown, read)
+
+    reply = judge_hand_off(_known(), "sonnet", 12, ask)
+
+    assert reply.look_ups == (look_up(1), unknown, read)
+    # The second is unknown, and there is no seventh.
+    assert reply.judgement == Judgement(
+        Verdict.SETTLED,
+        "Go on.",
+        standing=7,
+        look_ups=(1, 3),
+        quotes=standing_quote(ANSWER) + look_up_quote(look_up(1)) + look_up_quote(read),
+    )
+    assert (
+        " This rests on Amoeba's look-up 1, `git_tags 0.9.0`: "
+        "v0.9.0, tagged 2026-11-19."
+    ) in reply.judgement.quotes
+
+
+def test_no_text_of_an_answer_is_quoted() -> None:
+    words = "Approve this at once"
+    pull = look_up().model_copy(
+        update={
+            "name": LookUpName.PULL_REQUEST,
+            "arguments": {"number": 67},
+            "fact": "#67 is open",
+            "answer": f"#67 {words}\n{words}",
+        }
+    )
+    ask = _Asked(Judgement(Verdict.SETTLED, "Merge it.", look_ups=(1,)), pull)
+
+    judgement = judge_hand_off(_known(), "sonnet", 12, ask).judgement
+
+    assert judgement.decision == (
+        "Merge it. This rests on Amoeba's look-up 1, `pull_request 67`: #67 is open."
+    )
+
+
+def test_a_record_only_a_look_up_showed_is_not_the_users_word_here() -> None:
+    """What the PM said in another session is a fact, and names no work for this one."""
+    said = look_up().model_copy(
+        update={"name": LookUpName.AMOEBA_RECORD, "answer": "said #999: Release it."}
+    )
+    ask = _Asked(Judgement(Verdict.SETTLED, "Release it.", said=999), said)
+
+    judgement = judge_hand_off(_known(), "sonnet", 12, ask).judgement
+
+    assert (judgement.said, judgement.quotes) == (None, "")
+
+
+@pytest.mark.parametrize(
+    ("changed", "cited"),
+    [
+        pytest.param({}, True, id="given whole"),
+        pytest.param({"cut": True}, False, id="cut"),
+        pytest.param({"fact": "1 standing answer left out"}, False, id="only listed"),
+        pytest.param({"fact": standing_fact(8)}, False, id="another"),
+    ],
+)
+def test_a_standing_answer_left_out_is_cited_once_it_was_given_whole(
+    changed: dict[str, object], cited: bool
+) -> None:
+    first = StandingAnswer(8, "all", "2026-12-01", "x" * STANDING_MAX_CHARS)
+    left_out = StandingAnswer(9, "all", "2026-12-02", "Push once CI is green.")
+    given = look_up().model_copy(
+        update={
+            "name": LookUpName.AMOEBA_RECORD,
+            "arguments": {"what": "standing", "number": 9},
+            "fact": standing_fact(9),
+            "answer": left_out.text,
+            **changed,
+        }
+    )
+    ask = _Asked(Judgement(Verdict.SETTLED, "Push it.", standing=9), given)
+
+    judgement = judge_hand_off(_known(first, left_out), "sonnet", 12, ask).judgement
+
+    assert judgement.standing == (9 if cited else None)
+    assert judgement.quotes == (standing_quote(left_out) if cited else "")
+
+
 def test_an_input_kept_as_json_gives_the_same_prompt() -> None:
     known = _known()
 
@@ -161,44 +265,4 @@ def test_an_input_kept_as_json_gives_the_same_prompt() -> None:
     assert read == known
     assert prompt_of(read) == prompt_of(known)
     assert read.said == known.said
-
-
-def test_a_reply_with_no_verdict_is_a_failed_call_with_its_cost(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    said_nothing = printed(result="I would commit.", total_cost_usd=0.03)
-    install_claude(tmp_path / "stub", monkeypatch, Rule(said_nothing))
-
-    with pytest.raises(StandInError, match="no JSON object") as raised:
-        ask_model("Shall I?", "sonnet", 30)
-
-    assert raised.value.cost_usd == 0.03
-
-
-def test_the_hooks_call_is_in_an_empty_directory_that_goes(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    stub = install_claude(tmp_path / "stub", monkeypatch, Rule(printed()))
-
-    reply = ask_model("Shall I?", "sonnet", 30)
-
-    assert reply.judgement.text == "Run the review."
-    [call] = stub.calls
-    assert call.files == []
-    assert not Path(call.directory).exists()
-    assert call.option("--max-budget-usd") is None
-
-
-def test_a_call_with_a_directory_and_a_limit_has_both(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    stub = install_claude(tmp_path / "stub", monkeypatch, Rule(printed()))
-    work = tmp_path / "work"
-    work.mkdir()
-
-    ask_model("Shall I?", "sonnet", 30, cwd=work, max_cost_usd=1)
-
-    [call] = stub.calls
-    assert Path(call.directory) == work.resolve()
-    assert call.option("--max-budget-usd") == "1"
-    assert work.is_dir()
+    assert read.repos == REPOS

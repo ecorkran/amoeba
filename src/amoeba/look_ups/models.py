@@ -98,6 +98,12 @@ def one_line(name: LookUpName, arguments: Mapping[str, JsonValue]) -> str:
     return line[: ONE_LINE_MAX_CHARS - 1] + "…"
 
 
+def standing_fact(number: int) -> str:
+    """The ``fact`` of an answer that gives a standing answer whole. By it a citation of
+    that answer is checked."""
+    return f"standing answer #{number}, in full"
+
+
 class LookUpRepo(_Shape):
     """A repo the judge may look at."""
 

@@ -236,28 +236,32 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
 
 ## 8. The judge looks things up (D1, D3, D6, D7, D8; effort 5)
 
-- [ ] **8.1 The stand-ins for Claude Code**
-  - [ ] `tests/claude_stub.py` gains a function that gives what a judge's call prints: the `init` line with the sixteen tools, any look-ups, and the result line, by the shapes recorded in 5.1
-  - [ ] `tests/stand_in_turn.py`: its fixture `claude` starts the server that `--mcp-config` names, makes the look-ups of `--ask NAME[:JSON]`, which may be repeated, prints them as Claude Code does and cites them, as the design's walkthrough says. With `--reply hang` it prints them first. Its docstring says so
-- [ ] **8.2 `call_claude`** (D1, D6)
-  - [ ] `look_ups` takes the place of `isolated`. `src/replay/strong_model.py` and `test_replay_live.py` pass `None`, whose arguments are those of the label model and the grader, unchanged; with sources they are those under Interfaces Required, and the sources are in the call's environment
-  - [ ] What a call printed before its time limit comes as bytes, or as nothing: it is decoded with bad bytes replaced, since the kill can cut a character, and no output is no look-ups
-  - [ ] A timeout and the cost limit have D6's texts. Each `StandInError` has the look-ups and the cost found in what was printed. The cost limit is an error type of its own under `StandInError`
-- [ ] **8.3 `ask_model` and `judge_hand_off`** (D1)
-  - [ ] `ask_model` takes required `sources` and `max_cost_usd`, sets `until` to three quarters of `seconds` from now, and after a call that succeeded checks the tools against `table.py`, with D1's two texts. `tests/live/stand_in/test_stand_in_live.py` passes sources that have no repo, and the starter's cost limit
-  - [ ] `ModelReply` gains `look_ups`; `Judgement` gains the numbers it cites, read as leniently as `said` is. `judge_hand_off` keeps only cited look-ups that are known, and adds each to `quotes` by name, what was asked and its `fact`
-  - [ ] A standing answer that `amoeba_record` gave in full may be cited like one in the prompt
-- [ ] **8.4 The prompt**: `JudgeInput.repos`, a required parameter `repos` of `judge_input(…)` (`src/replay/known_then.py` passes none), and a section of `build_prompt` that lists them by name and path. The section of standing answers says how many were left out and how to read them
-- [ ] **8.5 The hook** (`cli/stand_in_look_ups.py`, `stand_in_command.py`, `stand_in_case.py`)
-  - [ ] The sources from the terms: the asking member read at `git_root` of the working directory, the others at their checkouts, the standing answers the prompt has no room for, the registries' constants. `_decide` gives `judge_input` the same repos by name and path
-  - [ ] `partial(ask_model, …)` with the sources and the cost limit; `ask_model` is still looked up in the module when it is passed. The case is settled with the look-ups and the cited numbers, and a failed one with those and the cost of the error
-- [ ] **8.6 `src/replay/run.py`** passes sources with no repo that are not `live`, until section 9, and still $1
-- [ ] **8.7 Tests of 8.2 to 8.6**
-  - [ ] `test_claude_call.py`: the judge's arguments and environment; those of the label model and the grader as today; the two limits' texts, with cost and look-ups; a call killed after half a character, and one killed before it printed anything. No `--safe-mode` in the judge's
-  - [ ] `test_stand_in_judge.py`: Test Cases on a server that cannot start and on another tool; on `settled` that cites 7 of 3 or an unknown one; on a `said` number that only `amoeba_record` showed; on standing answers over 20,000 characters
-  - [ ] The hook, with the fixture `claude`: the prompt lists the member's repos by name and path; both facts are in the reason and no text of a pull request is, its title included (Test Case); the time limit with a look-up made, and the cost limit (Test Cases); a session in a worktree, and one in no member's repo (Test Cases); the hub away during the judgement (Test Case)
-  - [ ] `CHILD_ENV_VAR` is in the server's environment as in the call's. `tests/test_stand_in_turn.py`: a turn with two `--ask`; a `--kill-after` during a look-up leaves no process
-  - [ ] Success: checks pass
+- [x] **8.1 The stand-ins for Claude Code**
+  - [x] `tests/claude_stub.py` gains a function that gives what a judge's call prints: the `init` line with the sixteen tools, any look-ups, and the result line, by the shapes recorded in 5.1
+  - [x] `tests/stand_in_turn.py`: its fixture `claude` starts the server that `--mcp-config` names, makes the look-ups of `--ask NAME[:JSON]`, which may be repeated, prints them as Claude Code does and cites them, as the design's walkthrough says. With `--reply hang` it prints them first. Its docstring says so
+- [x] **8.2 `call_claude`** (D1, D6)
+  - [x] `look_ups` takes the place of `isolated`. `src/replay/strong_model.py` and `test_replay_live.py` pass `None`, whose arguments are those of the label model and the grader, unchanged; with sources they are those under Interfaces Required, and the sources are in the call's environment
+  - [x] What a call printed before its time limit comes as bytes, or as nothing: it is decoded with bad bytes replaced, since the kill can cut a character, and no output is no look-ups
+  - [x] A timeout and the cost limit have D6's texts. Each `StandInError` has the look-ups and the cost found in what was printed. The cost limit is an error type of its own under `StandInError`
+- [x] **8.3 `ask_model` and `judge_hand_off`** (D1)
+  - [x] `ask_model` takes required `sources` and `max_cost_usd`, sets `until` to three quarters of `seconds` from now, and after a call that succeeded checks the tools against `table.py`, with D1's two texts. `tests/live/stand_in/test_stand_in_live.py` passes sources that have no repo, and the starter's cost limit
+  - [x] `ModelReply` gains `look_ups`; `Judgement` gains the numbers it cites, read as leniently as `said` is. `judge_hand_off` keeps only cited look-ups that are known, and adds each to `quotes` by name, what was asked and its `fact`
+  - [x] A standing answer that `amoeba_record` gave in full may be cited like one in the prompt
+- [x] **8.4 The prompt**: `JudgeInput.repos`, a required parameter `repos` of `judge_input(…)` (`src/replay/known_then.py` passes none), and a section of `build_prompt` that lists them by name and path. The section of standing answers says how many were left out and how to read them
+- [x] **8.5 The hook** (`cli/stand_in_look_ups.py`, `stand_in_command.py`, `stand_in_case.py`)
+  - [x] The sources from the terms: the asking member read at `git_root` of the working directory, the others at their checkouts, the standing answers the prompt has no room for, the registries' constants. `_decide` gives `judge_input` the same repos by name and path
+  - [x] `partial(ask_model, …)` with the sources and the cost limit; `ask_model` is still looked up in the module when it is passed. The case is settled with the look-ups and the cited numbers, and a failed one with those and the cost of the error
+- [x] **8.6 `src/replay/run.py`** passes sources with no repo that are not `live`, until section 9, and still $1
+- [x] **8.7 Tests of 8.2 to 8.6**
+  - [x] `test_claude_call.py`: the judge's arguments and environment; those of the label model and the grader as today; the two limits' texts, with cost and look-ups; a call killed after half a character, and one killed before it printed anything. No `--safe-mode` in the judge's
+  - [x] `test_stand_in_judge.py`: Test Cases on a server that cannot start and on another tool; on `settled` that cites 7 of 3 or an unknown one; on a `said` number that only `amoeba_record` showed; on standing answers over 20,000 characters
+  - [x] The hook, with the fixture `claude`: the prompt lists the member's repos by name and path; both facts are in the reason and no text of a pull request is, its title included (Test Case); the time limit with a look-up made, and the cost limit (Test Cases); a session in a worktree, and one in no member's repo (Test Cases); the hub away during the judgement (Test Case)
+  - [x] `CHILD_ENV_VAR` is in the server's environment as in the call's. `tests/test_stand_in_turn.py`: a turn with two `--ask`; a `--kill-after` during a look-up leaves no process
+  - [x] Success: checks pass
+  - note: the prompt's code moved from `stand_in.py`, which was over 300 lines, to `operations/stand_in_prompt.py`, and its tests to `test_stand_in_prompt.py`; those of `ask_model` are in `test_ask_model.py`. The fixture `claude` that asks the server is `tests/looking_claude.py`, which the hook's tests use too.
+  - note: `ask_model` compares the tools with `LookUpName`, not with `table.py`: the table imports every look-up, which the hook does not need, and a test holds that both list the same names. A tool that is no look-up is named before one that is missing.
+  - note: the server is given at most 2,500 characters of each standing answer, since Linux allows an environment variable 128 KB. A look-up gives at most 2,000, so a longer one is said to be cut and cannot be cited.
+  - note: an answer that the prompt's bound cuts in the middle counts as left out, so the server has it whole. It can be cited as before.
 
 **Commit**: `feat: give the stand-in's judge its look-ups`
 

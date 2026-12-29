@@ -135,7 +135,7 @@ def test_the_label_models_call_reads_nothing_above_its_directory(
         cwd=directory,
         tools=LABEL_TOOLS,
         max_cost_usd=LABEL_COST_USD,
-        isolated=True,
+        look_ups=None,
     )
 
     result = read_result(output)

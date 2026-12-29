@@ -37,6 +37,8 @@ class ModelReply:
     judgement: Judgement
     cost_usd: float | None
     seconds: float | None
+    #: Everything the judge looked up for it, whether or not it rests on it.
+    look_ups: tuple[LookUp, ...] = ()
 
 
 class _Envelope(BaseModel):
@@ -115,14 +117,20 @@ def read_result(output: str) -> CallResult:
 
 
 def read_reply(output: str) -> ModelReply:
-    """The judgement in what Claude Code printed, with its cost and time.
+    """The judgement in what Claude Code printed, with its cost, its time and what was
+    looked up for it.
 
     Raises:
         VerdictError: The output is no such object, says the call failed, or holds no
             readable verdict.
     """
     result = read_result(output)
-    return ModelReply(read_verdict(result.text), result.cost_usd, result.seconds)
+    return ModelReply(
+        read_verdict(result.text),
+        result.cost_usd,
+        result.seconds,
+        look_ups_in(output),
+    )
 
 
 # --- the look-ups ------------------------------------------------------------------

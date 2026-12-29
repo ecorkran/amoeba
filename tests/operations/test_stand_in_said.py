@@ -13,7 +13,7 @@ from amoeba.operations.pm_requests import (
     recent_pm_requests,
 )
 from amoeba.operations.said_models import SAID_TEXT_MAX_CHARS, SaidRecordView
-from amoeba.operations.stand_in import build_prompt
+from amoeba.operations.stand_in_prompt import build_prompt
 from amoeba.operations.stand_in_said import (
     DIALOGS_MAX_CHARS,
     dialog_section,
@@ -80,6 +80,8 @@ def test_a_message_with_a_record_has_its_number_beside_it() -> None:
         said_numbers=numbers,
         dialogs="",
         decided=(),
+        standing_left_out=0,
+        repos=(),
     )
     assert "[3 of 3] (said 412)\n3" in prompt
     assert "[2 of 3]\ntwo" in prompt

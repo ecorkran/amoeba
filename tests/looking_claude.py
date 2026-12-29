@@ -1,0 +1,114 @@
+"""A ``claude`` for tests that uses the look-ups it is given, as the judge does.
+
+It starts the server that ``--mcp-config`` names, asks the look-ups its script says,
+prints each call and answer as Claude Code does, and ends with the script's verdict,
+which cites them all. No model is called. ``claude_stub`` has one that only prints.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+import time
+from collections.abc import Mapping, Sequence
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any, Final
+
+import anyio
+import mcp_types as types
+from claude_stub import answered_line, asked_line, printed, tools_line
+from live_environment import process_environment
+from mcp import ClientSession, StdioServerParameters, stdio_client
+
+from amoeba.look_ups.models import SOURCES_VARIABLE, LookUpHeader, tool_name
+from amoeba.operations.stand_in import CHILD_ENV_VAR
+
+#: Longer than any time limit the config allows a judgement.
+HANG_SECONDS: Final = 600
+#: What a server has of its caller's environment beside what every process has.
+_GIVEN: Final = (SOURCES_VARIABLE, CHILD_ENV_VAR, "AMOEBA_HOME")
+
+_PROGRAM: Final = """#!{python}
+import sys
+sys.path.insert(0, {tests!r})
+from looking_claude import main
+main({script!r})
+"""
+
+
+@dataclass(frozen=True)
+class Script:
+    """What the program does each time it runs."""
+
+    #: Each look-up's name and arguments.
+    asks: Sequence[tuple[str, Mapping[str, object]]] = ()
+    #: The fields of its verdict, but for the numbers it cites; null when it fails.
+    verdict: Mapping[str, object] | None = None
+    #: Whether it goes on for ever after its look-ups.
+    hangs: bool = False
+
+
+def write_looking_claude(programs: Path, asked: Path, script: Script) -> Path:
+    """Write it into ``programs``, to be put first on ``PATH``. Each run adds a line to
+    ``asked``."""
+    programs.mkdir(exist_ok=True)
+    written = programs / "claude.json"
+    written.write_text(json.dumps({**asdict(script), "asked": str(asked)}))
+    program = programs / "claude"
+    program.write_text(
+        _PROGRAM.format(
+            python=sys.executable, tests=str(Path(__file__).parent), script=str(written)
+        ),
+        encoding="utf-8",
+    )
+    program.chmod(0o755)
+    return programs
+
+
+def main(script: str) -> None:
+    given = json.loads(Path(script).read_text(encoding="utf-8"))
+    with Path(given["asked"]).open("a", encoding="utf-8") as asked:
+        asked.write("asked\n")
+    sys.stdin.read()
+    config = json.loads(sys.argv[sys.argv.index("--mcp-config") + 1])
+    [server] = config["mcpServers"].values()
+    numbers = anyio.run(_look, server, given["asks"])
+    if given["hangs"]:
+        time.sleep(HANG_SECONDS)
+    if given["verdict"] is None:
+        _print(printed(is_error=True, result="API Error: overloaded"))
+        sys.exit(1)
+    _print(printed(result=json.dumps({**given["verdict"], "look_ups": numbers})))
+
+
+async def _look(server: dict[str, Any], asks: list[tuple[str, Any]]) -> list[int]:
+    """Make the look-ups, printing what comes; the numbers they got."""
+    given = {name: os.environ[name] for name in _GIVEN if name in os.environ}
+    parameters = StdioServerParameters(
+        command=server["command"],
+        args=server["args"],
+        env=process_environment(os.environ, **given),
+    )
+    numbers: list[int] = []
+    async with stdio_client(parameters) as (read, write):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+            tools = (await session.list_tools()).tools
+            _print(tools_line([tool_name(tool.name) for tool in tools]))
+            for count, (name, arguments) in enumerate(asks, start=1):
+                call = f"call-{count}"
+                _print(asked_line(call, tool_name(name), arguments))
+                result = await session.call_tool(name, arguments)
+                (block,) = result.content
+                assert isinstance(block, types.TextContent)
+                _print(answered_line(call, block.text))
+                header = LookUpHeader.model_validate_json(block.text.split("\n")[0])
+                numbers.append(header.look_up)
+    return numbers
+
+
+def _print(line: str) -> None:
+    sys.stdout.write(f"{line}\n")
+    sys.stdout.flush()

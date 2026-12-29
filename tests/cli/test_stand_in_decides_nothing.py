@@ -81,7 +81,7 @@ def test_a_hub_that_is_away_at_the_opening_asks_no_model(
 def test_a_hub_that_is_away_at_the_settling_gives_no_decision(
     hub: InProcessHub, stop: Stop, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    def hub_goes(_prompt: str, _model: str, _seconds: float) -> ModelReply:
+    def hub_goes(*_asked: object, **_limits: object) -> ModelReply:
         hub.stop()
         return ModelReply(SETTLES, COST_USD, SECONDS)
 
@@ -143,7 +143,7 @@ def test_a_decision_the_hub_does_not_keep_is_not_given(
     meanwhile: str,
     reason: CaseReason,
 ) -> None:
-    def changes(_prompt: str, _model: str, _seconds: float) -> ModelReply:
+    def changes(*_asked: object, **_limits: object) -> ModelReply:
         if reason is CaseReason.DECISIONS_STOPPED:
             configure(stand_in_decides=False)
         else:

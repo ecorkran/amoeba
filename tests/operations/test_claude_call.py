@@ -2,24 +2,43 @@
 
 from __future__ import annotations
 
+import json
+import sys
 from pathlib import Path
 
 import pytest
-from claude_stub import Rule, install_claude, printed
+from claude_stub import (
+    JUDGES_TOOLS,
+    Rule,
+    answered_line,
+    asked_line,
+    install_claude,
+    judged,
+    printed,
+    tools_line,
+)
+from look_ups.support import repo_at, sources_of
+from store.case_support import look_up
 
+from amoeba.look_ups.models import LookUpSources, tool_name
 from amoeba.operations.claude_call import NO_TOOLS, call_claude
-from amoeba.operations.stand_in import StandInError
+from amoeba.operations.stand_in import CostLimitReached, StandInError
 
 ALWAYS = [
-    "-p",
-    "--model",
-    "sonnet",
-    "--strict-mcp-config",
-    "--no-session-persistence",
-    "--output-format",
-    "json",
+    *("-p", "--model", "sonnet"),
+    *("--strict-mcp-config", "--no-session-persistence"),
 ]
-ISOLATED = ["--restricted", "--safe-mode", "--setting-sources", ""]
+WITHOUT_LOOK_UPS = [
+    *("--restricted", "--safe-mode", "--setting-sources", ""),
+    *("--output-format", "json"),
+]
+WITH_LOOK_UPS = [
+    *("--restricted", "--setting-sources", "", "--disable-slash-commands"),
+    *("--allowedTools", "mcp__look_ups__*"),
+    *("--output-format", "stream-json", "--verbose"),
+]
+SOURCES = sources_of(repo_at(Path("/work/amoeba")))
+RECORDED = Path(__file__).parents[1] / "fixtures" / "claude"
 
 
 def _call(
@@ -27,8 +46,8 @@ def _call(
     *,
     seconds: float = 30,
     tools: str = NO_TOOLS,
-    max_cost_usd: float | None = None,
-    isolated: bool = False,
+    max_cost_usd: float = 1,
+    look_ups: LookUpSources | None = None,
 ) -> str:
     return call_claude(
         "What now?",
@@ -37,72 +56,118 @@ def _call(
         cwd=cwd,
         tools=tools,
         max_cost_usd=max_cost_usd,
-        isolated=isolated,
+        look_ups=look_ups,
     )
 
 
 @pytest.mark.parametrize(
-    ("tools", "max_cost_usd", "isolated", "more"),
+    ("tools", "max_cost_usd"),
     [
-        pytest.param(NO_TOOLS, None, False, [], id="the hook"),
-        pytest.param(NO_TOOLS, 1, False, ["--max-budget-usd", "1"], id="run's judge"),
-        pytest.param(
-            "Read,Grep,Glob",
-            2,
-            True,
-            ["--max-budget-usd", "2", *ISOLATED],
-            id="the label model",
-        ),
-        pytest.param(
-            NO_TOOLS, 1, True, ["--max-budget-usd", "1", *ISOLATED], id="the grader"
-        ),
+        pytest.param("Read,Grep,Glob", 2, id="the label model"),
+        pytest.param(NO_TOOLS, 1, id="the grader"),
     ],
 )
-def test_each_caller_gets_its_own_arguments(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    tools: str,
-    max_cost_usd: float | None,
-    isolated: bool,
-    more: list[str],
+def test_a_call_without_look_ups_has_none_of_their_arguments(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, tools: str, max_cost_usd: float
 ) -> None:
     stub = install_claude(tmp_path / "stub", monkeypatch, Rule(printed()))
     cwd = tmp_path / "work"
     cwd.mkdir()
 
-    output = _call(cwd, tools=tools, max_cost_usd=max_cost_usd, isolated=isolated)
+    output = _call(cwd, tools=tools, max_cost_usd=max_cost_usd)
 
     assert output == printed()
     [call] = stub.calls
     # Sent for an empty value too, which turns every tool off.
     assert call.option("--tools") == tools
-    assert sorted(call.arguments) == sorted([*ALWAYS, "--tools", tools, *more])
+    limit = ["--tools", tools, "--max-budget-usd", f"{max_cost_usd}"]
+    assert sorted(call.arguments) == sorted([*ALWAYS, *limit, *WITHOUT_LOOK_UPS])
     assert Path(call.directory) == cwd.resolve()
-    assert (call.prompt, call.child) == ("What now?", "1")
+    assert (call.prompt, call.child, call.sources) == ("What now?", "1", None)
 
 
-def test_a_call_that_fails_says_why_and_what_it_cost(
+def test_the_judges_call_has_the_look_ups_server_and_no_other_tool(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    limit = printed(is_error=True, result="You've hit your limit", total_cost_usd=0.4)
+    stub = install_claude(tmp_path / "stub", monkeypatch, Rule(judged()))
+
+    assert _call(tmp_path, max_cost_usd=0.5, look_ups=SOURCES) == judged()
+
+    [call] = stub.calls
+    config = call.option("--mcp-config")
+    assert config is not None
+    limit = ["--tools", "", "--max-budget-usd", "0.5", "--mcp-config", config]
+    # ``--safe-mode`` would leave the server out.
+    assert sorted(call.arguments) == sorted([*ALWAYS, *limit, *WITH_LOOK_UPS])
+    server = {"command": sys.executable, "args": ["-m", "amoeba.look_ups"]}
+    assert json.loads(config) == {"mcpServers": {"look_ups": server}}
+    assert call.child == "1"
+    assert call.sources is not None
+    assert LookUpSources.model_validate_json(call.sources) == SOURCES
+
+
+def test_a_call_that_fails_says_why_what_it_cost_and_what_was_looked_up(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    limit = judged(
+        look_up(),
+        is_error=True,
+        result="You've hit your limit",
+        total_cost_usd=0.4,
+    )
     install_claude(tmp_path / "stub", monkeypatch, Rule(limit, exit_code=1))
 
     with pytest.raises(StandInError, match="exited 1: You've hit your limit") as raised:
-        _call(tmp_path)
+        _call(tmp_path, look_ups=SOURCES)
 
-    assert raised.value.cost_usd == 0.4
+    assert (raised.value.cost_usd, raised.value.look_ups) == (0.4, (look_up(),))
 
 
-def test_a_call_stopped_at_its_cost_says_what_it_cost(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(
+    ("limit", "shown"),
+    [(0.5, "$0.50"), (1, "$1.00"), (0.001, "$0.001"), (0.125, "$0.125")],
+)
+def test_a_call_stopped_at_its_cost_names_the_limit_and_what_it_cost(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, limit: float, shown: str
 ) -> None:
-    stopped = printed("result", subtype="error_max_budget_usd", total_cost_usd=1.02)
+    # As recorded: the look-ups it had asked for were not answered.
+    stopped = (RECORDED / "cost_limit.jsonl").read_text(encoding="utf-8")
     install_claude(tmp_path / "stub", monkeypatch, Rule(stopped, exit_code=1))
 
-    with pytest.raises(StandInError) as raised:
-        _call(tmp_path)
+    with pytest.raises(CostLimitReached) as raised:
+        _call(tmp_path, max_cost_usd=limit, look_ups=SOURCES)
 
-    assert raised.value.cost_usd == 1.02
+    assert str(raised.value) == f"the model call reached its cost limit of {shown}"
+    assert raised.value.cost_usd == 0.0056384
+    assert [(one.number, one.known) for one in raised.value.look_ups] == [
+        (1, False),
+        (2, False),
+    ]
+
+
+def test_a_call_past_its_time_keeps_what_was_looked_up(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Killed with one look-up answered, one under way and a line half written, in the
+    middle of a character."""
+    under_way = asked_line("call-2", tool_name("published"), {"version": "0.9.0"})
+    lines = [
+        *judged(look_up()).splitlines()[:-1],
+        under_way,
+        answered_line("call-2", "half a l\xc3"),
+    ]
+    output = "\n".join(lines)
+    cut = output[: output.index("\\u00c3")] + "\xc3"
+    install_claude(tmp_path / "stub", monkeypatch, Rule(cut, linger=20))
+
+    with pytest.raises(StandInError) as raised:
+        _call(tmp_path, seconds=2, look_ups=SOURCES)
+
+    assert str(raised.value) == "the model call gave no reply in 2 seconds"
+    first, second = raised.value.look_ups
+    assert first == look_up()
+    assert (second.number, second.name, second.known) == (2, "published", False)
+    assert second.seconds is None
 
 
 @pytest.mark.parametrize(
@@ -121,7 +186,19 @@ def test_a_call_with_no_readable_end_failed_and_names_no_cost(
     with pytest.raises(StandInError, match="the model call") as raised:
         _call(tmp_path, seconds=seconds)
 
-    assert raised.value.cost_usd is None
+    assert (raised.value.cost_usd, raised.value.look_ups) == (None, ())
+
+
+def test_a_reply_that_is_no_utf_8_keeps_what_was_looked_up(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    output = f"{judged(look_up())}\n\xe9"
+    install_claude(tmp_path / "stub", monkeypatch, Rule(output))
+
+    with pytest.raises(StandInError, match="'utf-8' codec") as raised:
+        _call(tmp_path, look_ups=SOURCES)
+
+    assert raised.value.look_ups == (look_up(),)
 
 
 def test_a_call_that_cannot_start_failed(
@@ -131,3 +208,14 @@ def test_a_call_that_cannot_start_failed(
 
     with pytest.raises(StandInError, match="the model call failed"):
         _call(tmp_path)
+
+
+def test_the_stub_prints_the_tools_as_claude_code_does() -> None:
+    recorded = (RECORDED / "look_ups.jsonl").read_text(encoding="utf-8")
+    first = json.loads(recorded.splitlines()[0])
+
+    assert sorted(first["tools"]) == sorted(JUDGES_TOOLS)
+    ours = json.loads(tools_line(JUDGES_TOOLS))
+    assert {key: first[key] for key in ("type", "subtype")} == {
+        key: ours[key] for key in ("type", "subtype")
+    }

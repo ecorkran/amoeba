@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from claude_stub import ClaudeStub, Rule, install_claude, printed
+from claude_stub import ClaudeStub, Rule, install_claude, judged, printed
 
 from replay.commands import EXIT_DONE, EXIT_STOPPED, main
 from replay.files import open_set
@@ -31,7 +31,7 @@ def claude(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ClaudeStub:
 
 def _verdict(verdict: str, *entry_ids: str, text: str = "Carry on.") -> list[Rule]:
     said = json.dumps({"verdict": verdict, "text": text})
-    output = printed(result=said, total_cost_usd=0.1, duration_ms=8000)
+    output = judged(result=said, total_cost_usd=0.1, duration_ms=8000)
     if not entry_ids:
         return [Rule(output)]
     return [Rule(output, f"message of {entry_id}.") for entry_id in entry_ids]

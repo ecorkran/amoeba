@@ -12,11 +12,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from claude_stub import ClaudeStub, Rule, install_claude, printed
+from claude_stub import ClaudeStub, Rule, install_claude, judged, printed
 from live_environment import process_environment
 from process_containment import contained_popen
 
-from amoeba.operations import stand_in, stand_in_judge
+from amoeba.operations import stand_in_judge, stand_in_prompt
 from amoeba.operations.stand_in import Verdict
 from amoeba.wire.atomic_file import TEMPORARY_SUFFIX
 from replay.commands import EXIT_DONE, EXIT_STOPPED, main
@@ -42,7 +42,7 @@ MODEL = ["--model", "sonnet", "--seconds", "20", "--max-cost", "100"]
 def _verdict(verdict: str, when: str = "", **changed: Any) -> Rule:
     text = json.dumps({"verdict": verdict, "text": "Carry on.", "said": None})
     return Rule(
-        printed(result=text, total_cost_usd=0.1, duration_ms=9000), when, **changed
+        judged(result=text, total_cost_usd=0.1, duration_ms=9000), when, **changed
     )
 
 
@@ -54,7 +54,7 @@ def _grade(*orders: ActionThen, agrees: bool = True) -> Rule:
     return Rule(printed(result=json.dumps(given), total_cost_usd=0.2), GRADING)
 
 
-UNREADABLE = printed(result="I cannot say.", total_cost_usd=0.1)
+UNREADABLE = judged(result="I cannot say.", total_cost_usd=0.1)
 
 
 @pytest.fixture
@@ -110,7 +110,8 @@ def test_the_arguments_of_the_judges_and_the_graders_calls(claude: ClaudeStub) -
     judge, grader = claude.calls
     assert GRADING in grader.prompt and GRADING not in judge.prompt
     assert (judge.option("--model"), grader.option("--model")) == ("sonnet", "opus")
-    assert ("--restricted" in judge.arguments, "--restricted" in grader.arguments) == (
+    # The label model's and the grader's have it; the judge's look-ups need it gone.
+    assert ("--safe-mode" in judge.arguments, "--safe-mode" in grader.arguments) == (
         False,
         True,
     )
@@ -273,11 +274,11 @@ def test_a_run_does_not_go_on_with_other_prompts(
     run_id = _only_run()
     claude.forget()
     if changed == "instructions":
-        monkeypatch.setattr(stand_in, "instructions", lambda: "Leave it all.")
+        monkeypatch.setattr(stand_in_prompt, "instructions", lambda: "Leave it all.")
     elif changed == "build_prompt":
 
         def other_prompt(**given: Any) -> str:
-            return f"{stand_in.build_prompt(**given)}\n"
+            return f"{stand_in_prompt.build_prompt(**given)}\n"
 
         monkeypatch.setattr(stand_in_judge, "build_prompt", other_prompt)
     else:
@@ -296,7 +297,7 @@ def test_a_finished_run_is_printed_again_and_asks_no_model(
     main(["run", "--all", *MODEL])
     first = capsys.readouterr().out
     claude.forget()
-    monkeypatch.setattr(stand_in, "instructions", lambda: "Leave it all.")
+    monkeypatch.setattr(stand_in_prompt, "instructions", lambda: "Leave it all.")
 
     again = ["run", "--continue", _only_run(), "--max-cost", "9"]
     assert main(again) == EXIT_DONE

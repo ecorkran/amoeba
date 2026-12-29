@@ -237,7 +237,7 @@ def test_his_next_message_closes_the_case_of_that_conversation_only(
 def test_a_machine_removed_during_a_judgement_leaves_a_case_that_ends_by_age(
     machines: Machines, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def removes_beta(*_args: object) -> ModelReply:
+    def removes_beta(*_asked: object, **_limits: object) -> ModelReply:
         rm_machine(machines.hub.rig.layout, BETA, datetime.now(UTC))
         return ModelReply(SETTLES, None, None)
 

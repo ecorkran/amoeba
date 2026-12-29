@@ -10,23 +10,22 @@ not, the turn ends and the user sees the question as before.
 The stand-in settles what stands between the agent and work the user asked for. The
 unit is what they named, finished: a named piece of work with its review, fixes and
 commit, or a pipeline they started through to its end. It never starts work they did
-not name. The wording the model is given is ``stand_in_instructions.md``, shipped
-beside this module: a document, kept out of the code.
+not name.
 
-This module holds the pure parts: spotting a hand-off, building the prompt and
-reading the model's verdict. The process boundary is ``cli.stand_in_command``.
+This module holds the pure parts: spotting a hand-off, reading the model's verdict and
+what an agent is told. ``stand_in_prompt`` builds the prompt, and the process boundary
+is ``cli.stand_in_command``.
 """
 
 from __future__ import annotations
 
 import json
 import re
-from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
-from pathlib import Path
 from typing import Final, cast
 
+from amoeba.look_ups.models import LookUp, one_line
 from amoeba.operations.shown_commands import case_command
 
 #: Set in the environment of the model call, so the child session's own Stop hook
@@ -50,19 +49,10 @@ HANDOFF_PATTERN: Final = re.compile(
     re.IGNORECASE,
 )
 
-#: The model's instructions, a file shipped beside this module.
-INSTRUCTIONS_FILE_NAME: Final = "stand_in_instructions.md"
-
-#: The longest closing message, rules text and memory text put in the prompt.
+#: The longest closing message put in the prompt; ``stand_in_prompt`` has the others.
 MESSAGE_MAX_CHARS: Final = 12_000
-RULES_MAX_CHARS: Final = 40_000
-MEMORY_MAX_CHARS: Final = 30_000
-STANDING_MAX_CHARS: Final = 20_000
 #: The bound on each one of the user's messages, so a long one never cuts the last.
 REQUEST_MAX_CHARS: Final = 4_000
-#: The bound on what the agent said before the user's last message. Its end is kept:
-#: the question they answered closes that message.
-ANSWERED_MAX_CHARS: Final = 8_000
 #: How many of the user's latest messages and slash commands the model is shown.
 PM_REQUESTS_SHOWN: Final = 3
 
@@ -97,29 +87,6 @@ class StandingAnswer:
     text: str
 
 
-def _standing_line(answer: StandingAnswer) -> str:
-    return f"- #{answer.number} [{answer.reach}] given {answer.given}: {answer.text}"
-
-
-def standing_lines(answers: tuple[StandingAnswer, ...]) -> str:
-    """The standing answers as the prompt lists them, each with its number."""
-    return "\n".join(map(_standing_line, answers))
-
-
-def standing_shown(
-    answers: tuple[StandingAnswer, ...],
-) -> dict[int, StandingAnswer]:
-    """The answers, by number, that begin within the prompt's bound on their list."""
-    shown: dict[int, StandingAnswer] = {}
-    start = 0
-    for answer in answers:
-        if start >= STANDING_MAX_CHARS:
-            break
-        shown[answer.number] = answer
-        start += len(_standing_line(answer)) + 1
-    return shown
-
-
 def standing_quote(answer: StandingAnswer) -> str:
     """The sentences that let an agent check a standing answer the decision rests on.
 
@@ -131,6 +98,15 @@ def standing_quote(answer: StandingAnswer) -> str:
         f'{answer.given}, quoted in full: "{answer.text}" It is their recorded '
         f"ruling; check it with `{STANDING_CHECK_COMMAND}`."
     )
+
+
+def look_up_quote(look_up: LookUp) -> str:
+    """The sentence that lets an agent check a look-up the decision rests on: what was
+    asked, and the line that code wrote of its answer. The answer itself may hold what
+    others wrote, so it is never given."""
+    asked = one_line(look_up.name, look_up.arguments)
+    shown = f": {look_up.fact}" if look_up.fact else ""
+    return f" This rests on Amoeba's look-up {look_up.number}, `{asked}`{shown}."
 
 
 class Verdict(StrEnum):
@@ -148,8 +124,11 @@ class Judgement:
     standing: int | None = None
     #: The number of the record of the user's words it rests on, when one does.
     said: int | None = None
-    #: What the code adds after ``text``: the user's words the decision rests on, each
-    #: quoted with where to read it. Kept apart, so a session's report never holds them.
+    #: The numbers of the look-ups it rests on.
+    look_ups: tuple[int, ...] = ()
+    #: What the code adds after ``text``: the user's words and the look-ups the decision
+    #: rests on, each with what is needed to check it. Kept apart, so a session's
+    #: report never holds them.
     quotes: str = ""
 
     @property
@@ -165,10 +144,21 @@ class VerdictError(ValueError):
 class StandInError(Exception):
     """The judgement could not be made; the turn ends as it would have."""
 
-    def __init__(self, why: str, cost_usd: float | None = None) -> None:
+    def __init__(
+        self,
+        why: str,
+        cost_usd: float | None = None,
+        look_ups: tuple[LookUp, ...] = (),
+    ) -> None:
         super().__init__(why)
         #: What the failed call cost, when Claude Code named it.
         self.cost_usd = cost_usd
+        #: What the judge had looked up until then.
+        self.look_ups = look_ups
+
+
+class CostLimitReached(StandInError):
+    """The model call was stopped because it had cost as much as it may."""
 
 
 def reason_for(text: str, case_id: int) -> str:
@@ -203,83 +193,6 @@ def handoff_line(message: str) -> str | None:
     return message[start:].partition("\n")[0].strip()
 
 
-def _cut(text: str, bound: int) -> str:
-    if len(text) <= bound:
-        return text
-    return text[:bound] + "\n[... cut for length ...]"
-
-
-def _cut_start(text: str, bound: int) -> str:
-    if len(text) <= bound:
-        return text
-    return "[... start cut for length ...]\n" + text[-bound:]
-
-
-def _said_mark(record: int | None) -> str:
-    return "" if record is None else f" (said {record})"
-
-
-def instructions() -> str:
-    """The stand-in's instructions, as shipped beside this module."""
-    return Path(__file__).with_name(INSTRUCTIONS_FILE_NAME).read_text(encoding="utf-8")
-
-
-def build_prompt(
-    *,
-    requests: list[str],
-    answered: str | None,
-    message: str,
-    rules: str,
-    memory: str,
-    standing: str,
-    cwd: str,
-    said_numbers: Sequence[int | None],
-    dialogs: str,
-    decided: Sequence[str],
-) -> str:
-    """The one prompt the model is given; each part cut to its bound.
-
-    ``requests`` are the user's last messages and slash commands, oldest first.
-    ``answered`` is what the agent said just before the last of them, or ``None``.
-    ``said_numbers`` has, for each of ``requests``, its record's number or ``None``;
-    ``dialogs`` is the list of the session's dialog answers, already bounded.
-    ``decided`` are the stand-in's own earlier decisions in this turn, oldest first.
-    """
-    requests_text = "\n\n".join(
-        f"[{number} of {len(requests)}]{_said_mark(record)}\n"
-        f"{_cut(request, REQUEST_MAX_CHARS)}"
-        for number, (request, record) in enumerate(
-            zip(requests, said_numbers, strict=True), start=1
-        )
-    )
-    rules_text = _cut(rules, RULES_MAX_CHARS) or "(none found)"
-    memory_text = _cut(memory, MEMORY_MAX_CHARS) or "(none found)"
-    standing_text = _cut(standing, STANDING_MAX_CHARS) or "(none)"
-    message_text = _cut(message, MESSAGE_MAX_CHARS)
-    answered_text = (
-        _cut_start(answered, ANSWERED_MAX_CHARS)
-        if answered
-        else "(nothing: it was the first thing the user said to this session)"
-    )
-    decided_text = "\n".join(f"- {decision}" for decision in decided) or "(none)"
-    return (
-        f"{instructions()}\n"
-        f"=== The user's last messages, oldest first ===\n"
-        f"{requests_text}\n\n"
-        f"=== What the agent said just before their last message ===\n"
-        f"{answered_text}\n\n"
-        f"=== The user's rules (CLAUDE.md files) ===\n{rules_text}\n\n"
-        f"=== The session's memory ===\n{memory_text}\n\n"
-        f"=== The user's standing answers ===\n{standing_text}\n\n"
-        f"=== The user's dialog answers in this session, newest first ===\n"
-        f"{dialogs or '(none)'}\n\n"
-        f"=== Your earlier decisions in this turn, oldest first ===\n"
-        f"{decided_text}\n\n"
-        f"=== The working directory ===\n{cwd}\n\n"
-        f"=== The agent's closing message ===\n{message_text}\n"
-    )
-
-
 _JSON_OBJECT: Final = re.compile(r"\{.*\}", re.DOTALL)
 
 
@@ -297,6 +210,14 @@ def _named_number(value: object) -> int | None:
     if isinstance(value, str) and (digits := value.strip().lstrip("#")).isdecimal():
         return int(digits)
     return None
+
+
+def _named_numbers(value: object) -> tuple[int, ...]:
+    """The numbers in a list, or the one that stands alone, each read as
+    ``_named_number`` does."""
+    values = cast("list[object]", value) if isinstance(value, list) else [value]
+    numbers = [_named_number(each) for each in values]
+    return tuple(dict.fromkeys(number for number in numbers if number is not None))
 
 
 def reply_object(reply: str) -> dict[str, object]:
@@ -340,4 +261,5 @@ def read_verdict(reply: str) -> Judgement:
         text=text.strip(),
         standing=_named_number(fields.get("standing")),
         said=_named_number(fields.get("said")),
+        look_ups=_named_numbers(fields.get("look_ups")),
     )

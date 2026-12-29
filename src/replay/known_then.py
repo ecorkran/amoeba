@@ -78,6 +78,7 @@ def known_then(
         said=said[: -SAID_LIST_LIMIT - 1 : -1],  # the newest, newest first
         rules=rules_text(cwd, files.read),
         memory=memory_text(cwd, files.read),
+        repos=(),
     )
     return Known(
         judge=judge,

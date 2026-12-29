@@ -20,6 +20,7 @@ from amoeba.look_ups.models import (
     NotKnown,
     NotValid,
     StandingText,
+    standing_fact,
 )
 from amoeba.look_ups.programs import require_live
 from amoeba.look_ups.words import counted
@@ -188,7 +189,7 @@ def _standing(answers: tuple[StandingText, ...], number: int | None) -> Found:
         return Found("\n".join(texts), fact)
     for one in answers:
         if one.number == number:
-            return Found(one.text, f"standing answer #{number}, in full")
+            return Found(one.text, standing_fact(number))
     text = f"No standing answer #{number} was left out of the prompt."
     return Found(text, "it is not among those left out of the prompt")
 

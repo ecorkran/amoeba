@@ -6,9 +6,12 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from functools import partial
+from typing import Final
 
+from amoeba.look_ups.models import LookUpSources
 from amoeba.operations.stand_in import StandInError, Verdict, VerdictError
 from amoeba.operations.stand_in_judge import ask_model, judge_hand_off
+from amoeba.upstream.registry_read import NPM_ADDRESS, PYPI_ADDRESS
 from replay.calls import CallsMade, Outcome, run_calls
 from replay.errors import ReplayError
 from replay.files import SetFiles
@@ -25,6 +28,10 @@ from replay.settings import (
 )
 from replay.standings import Standings
 from replay.strong_model import CallFailed
+
+_NOTHING_TO_LOOK_AT: Final = LookUpSources(
+    repos=(), live=False, pypi=PYPI_ADDRESS, npm=NPM_ADDRESS
+)
 
 
 @dataclass(frozen=True)
@@ -142,7 +149,12 @@ def _judged(files: SetFiles, info: RunInfo, job: _Job) -> Outcome[RunResult]:
     result = RunResult(entry=job.entry.id, number=job.number)
     try:
         with files.work_directory("call") as empty:
-            ask = partial(ask_model, cwd=empty, max_cost_usd=JUDGE_COST_USD)
+            ask = partial(
+                ask_model,
+                sources=_NOTHING_TO_LOOK_AT,
+                max_cost_usd=JUDGE_COST_USD,
+                cwd=empty,
+            )
             reply = judge_hand_off(known, info.model, info.seconds, ask)
     except StandInError as error:
         why = (
