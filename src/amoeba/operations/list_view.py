@@ -43,7 +43,7 @@ from amoeba.operations.reject_codes import (
     validation_problems,
 )
 from amoeba.operations.set_up_models import FrozenModel
-from amoeba.operations.status import here_entry
+from amoeba.operations.status import here_entry, here_member_id
 from amoeba.operations.status_models import HereEntry, StatusOutcome, StatusResult
 from amoeba.store.answer_values import AnsweredBy
 from amoeba.store.errors import StoreRowError
@@ -128,6 +128,8 @@ class DefaultListView(FrozenModel):
 
     outcome: Literal[StatusOutcome.LISTED]
     here: HereEntry
+    #: The id of the member in ``here``, which its row is matched on: a name is a label.
+    here_id: str | None
     #: Every program, or ``--program``'s, those with no members included.
     programs: tuple[str, ...]
     members: tuple[MemberRow, ...]
@@ -233,6 +235,7 @@ def _default_view(
     return DefaultListView(
         outcome=StatusOutcome.LISTED,
         here=caller,
+        here_id=here_member_id(store, here),
         # Both sorts are stable: the caller's own come first, the rest as they were.
         programs=tuple(sorted(programs, key=lambda each: each not in own)),
         members=tuple(sorted(rows, key=lambda row: own.isdisjoint(row.programs))),

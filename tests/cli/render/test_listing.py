@@ -18,9 +18,7 @@ from amoeba.store.vocabulary import ClosedReason, RulesFrom
 
 HOME = Path("/home/nobody")
 SETTLED_AT = datetime(2026, 11, 12, 12, 0, tzinfo=UTC)
-HERE = HereEntry(
-    kind=HereKind.MEMBER, member_id="id-core", member="core", programs=("trading",)
-)
+HERE = HereEntry(kind=HereKind.MEMBER, member="core", programs=("trading",))
 ROW = MemberRow(
     project_id="id-core",
     name="core",
@@ -55,6 +53,7 @@ def _view(
     return DefaultListView(
         outcome=StatusOutcome.LISTED,
         here=here,
+        here_id="id-core" if here.kind is HereKind.MEMBER else None,
         programs=programs,
         members=members,
         settled=settled,

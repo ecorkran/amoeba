@@ -52,7 +52,7 @@ def test_list_json_is_the_members_document(tmp_path: Path) -> None:
 
     assert listed.returncode == EXIT_OK, listed.stderr
     document = result_of(listed)
-    assert set(document) == {"outcome", "here", "programs", "members"}
+    assert set(document) == {"outcome", "here", "here_id", "programs", "members"}
     assert document["programs"] == [PROJECT_NAME]
     assert document["members"] == members["members"]
 

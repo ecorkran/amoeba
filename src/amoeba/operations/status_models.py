@@ -287,11 +287,9 @@ class HereKind(StrEnum):
 
 
 class HereEntry(_Model):
-    """The calling directory; the other fields are set for a member only."""
+    """The calling directory; ``member`` and ``programs`` are set for a member only."""
 
     kind: HereKind
-    #: The member's id: what a row is matched on, as names are labels.
-    member_id: str | None = None
     member: str | None = None
     #: Every program the member is in, sorted; empty for a directory that is no member.
     programs: tuple[str, ...] = ()

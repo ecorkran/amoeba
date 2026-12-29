@@ -341,6 +341,7 @@ Result (`DefaultListView`):
 |---|---|
 | `outcome` | `listed` |
 | `here` | what the calling directory is, as in the `status` result |
+| `here_id` | the id of the member in `here`, the `project_id` of its row; null when the directory is no member's |
 | `programs` | the ids of every program, or `--program`'s, those with no members included and the caller's first |
 | `members` | the members of those programs, each once, as in `list members`, those in the caller's programs first |
 | `settled` | present only with `--all`: the questions answered or closed within `prune_after_days`, each `programs` (every program the member's rows name, sorted), `member_id`, `member_name`, `run_id`, `paused_at`, `question`, `ended` and `settled_at`. Only `--program` narrows it: without it, it holds every program's, even from a member's checkout |
@@ -1346,7 +1347,7 @@ Result (`StatusResult`):
 |---|---|
 | `outcome` | `listed` or `rejected` |
 | `rejection` | with `rejected`: `unknown_program` (`problems` lists the known ids) or `malformed` |
-| `here` | what the calling directory is, null when `rejected`: `{kind, member_id, member, programs}`, `kind` one of `member` (with the member's id, name and every program it is in, sorted; `programs` is empty for the other kinds), `not_in_program` or `not_a_project`. The text opens with one **Here** line: `Here: <member>, a member of program <program>` (`a member of programs <program>, <program>` for a member in several), `Here: not in any program; amoeba add registers this repo` (with `amoeba add` in backticks), or `Here: not a Context Forge project` |
+| `here` | what the calling directory is, null when `rejected`: `{kind, member, programs}`, `kind` one of `member` (with the member's name and every program it is in, sorted; `programs` is empty for the other kinds), `not_in_program` or `not_a_project`. The text opens with one **Here** line: `Here: <member>, a member of program <program>` (`a member of programs <program>, <program>` for a member in several), `Here: not in any program; amoeba add registers this repo` (with `amoeba add` in backticks), or `Here: not a Context Forge project` |
 | `notice` | the quoted-data notice (`QUOTED_DATA_NOTICE`), set when any member shows a request, a rejected call, a `waiting_on_request` run or a waiting question with a `request_id`, or when `needs_you` has any entry, and null otherwise: those subjects, recipients, request reasons and entries are other agents' text |
 | `needs_you` | what needs the PM, for the scope: the entries of `amoeba needs-you` (their fields are in its section) about the members in scope, and every entry with no member. With no `--program` and from outside any member it is every entry. This machine's runs are stored first, so what is paused here now is among them |
 | `needs_you_elsewhere` | how many entries `needs_you` leaves out: those about members outside the scope |

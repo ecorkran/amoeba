@@ -167,8 +167,8 @@ def test_step_4_list_outside_any_project_lists_every_member(
 @pytest.mark.parametrize(
     ("flags", "keys"),
     [
-        ((), ["here", "members", "outcome", "programs"]),
-        (("--all",), ["here", "members", "outcome", "programs", "settled"]),
+        ((), ["here", "here_id", "members", "outcome", "programs"]),
+        (("--all",), ["here", "here_id", "members", "outcome", "programs", "settled"]),
     ],
 )
 def test_step_5_the_list_document_keys(

@@ -49,7 +49,7 @@ def render_default_list(
     members = members_lines(
         view.members,
         program=covered_program(view.programs),
-        here=view.here.member_id,
+        here=view.here_id,
         home=home,
         paint=paint,
     )

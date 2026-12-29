@@ -143,7 +143,7 @@ def test_a_member_checkout_lists_every_member_its_own_program_first(
     assert view.outcome is StatusOutcome.LISTED
     assert view.here.kind is HereKind.MEMBER
     assert (view.here.member, view.here.programs) == ("core-name", (TRADING,))
-    assert view.here.member_id == CORE
+    assert view.here_id == CORE
     # ``tools`` sorts before ``trading``, so the order is the caller's doing.
     assert view.programs == (TRADING, TOOLS)
     assert [row.project_id for row in view.members] == [CORE, LINT]
@@ -187,10 +187,11 @@ def test_the_document_has_settled_only_with_all_and_keeps_a_null_here(
     document = _default(store, tmp_path, {"all": show_all}).document()
 
     added = {"settled"} if show_all else set[str]()
-    assert set(document) == {"here", "members", "outcome", "programs"} | added
+    assert (
+        set(document) == {"here", "here_id", "members", "outcome", "programs"} | added
+    )
     assert document["here"] == {
         "kind": "not_a_project",
-        "member_id": None,
         "member": None,
         "programs": [],
     }

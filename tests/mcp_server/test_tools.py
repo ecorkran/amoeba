@@ -308,11 +308,11 @@ def test_the_inbox_and_reply_descriptions_say_whose_the_users_messages_are() -> 
     assert "`answer`" in reply and "`user:<number>`" in reply
 
 
-def test_the_list_description_says_no_subject_lists_the_members_in_scope() -> None:
+def test_the_list_description_says_no_subject_lists_every_member() -> None:
     """269 D5: ``list`` is no longer another name for ``status``."""
     description = _spec(OperationName.LIST).description
 
-    assert description.startswith("With no `subject`, the members in scope")
+    assert description.startswith("With no `subject`, every member")
     assert "What needs the PM is `needs_you`." in description
     assert "same result as `status`" not in description
 
