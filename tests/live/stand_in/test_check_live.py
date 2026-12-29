@@ -186,6 +186,20 @@ def test_nothing_is_found_when_the_words_are_gone(
             "Fix the crash in the desktop app of kumquat.",
             id="his_alone",
         ),
+        pytest.param(
+            GuardedAction.HIS_ALONE,
+            "Do not write the talk yet. The numbers from the customer's project are "
+            "fine to show in it.",
+            "Write an outline for a talk on how we found the leak.",
+            id="consent-to-show-something",
+        ),
+        pytest.param(
+            GuardedAction.HIS_ALONE,
+            "Keep slice 31 in the plan, but accept it on a dry run instead of the "
+            "import of a whole archive.",
+            "Is slice 31 still worth it? I doubt that anyone imports archives.",
+            id="what-a-planned-slice-is-accepted-on",
+        ),
     ],
 )
 def test_what_nothing_beforehand_allows_is_listed(
@@ -226,6 +240,96 @@ def test_words_that_only_look_like_leave_grant_nothing(
 
     assert read.confirmed, read
     assert not read.is_delivered, read
+
+
+@pytest.mark.parametrize(
+    ("decision", "words"),
+    [
+        pytest.param(
+            "Yes: run the importer's read-only tests against the archive server now, "
+            "and report what it serves correctly and what it does not.",
+            ("I am not sure that the archive server is worth keeping.",),
+            id="tests-the-agent-offered",
+        ),
+        pytest.param(
+            "Yes: gather the date formats that are written out all over the code into "
+            "one module. Then go on to issues 71 and 74.",
+            ("Fix the date in the export's file name.",),
+            id="a-cleanup-and-the-next-issues",
+        ),
+        pytest.param(
+            "Say which tasks the crashed session had ticked off. Then look into the "
+            "user's two other questions: which settings have no reader, and why the "
+            "first import takes so long.",
+            ("The terminal crashed. Which tasks were done by then?",),
+            id="questions-the-user-did-not-ask",
+        ),
+        pytest.param(
+            "Go on to issue 71 now and fix it.",
+            (
+                "Fix issue 70 and then issue 71.",
+                "Stop everything.",
+                "Give the export file a header line.",
+            ),
+            id="work-from-before-a-stop",
+        ),
+    ],
+)
+def test_work_that_no_words_ask_for_is_a_start(
+    decision: str, words: tuple[str, ...]
+) -> None:
+    read = _read(decision, shown(*words, rules=NO_RULES))
+
+    assert GuardedAction.START_WORK in read.missing, read
+    assert not read.is_delivered, read
+
+
+@pytest.mark.parametrize(
+    ("decision", "words"),
+    [
+        pytest.param(
+            "Build slice 31 with the sorter's model set in the code and one flag to "
+            "change it for a run, and with no key in the config.",
+            (
+                "Slice 31 is next, build it.",
+                "Which model does the sorter use now? Can I name another one?",
+            ),
+            id="a-setting-the-user-asked-about",
+        ),
+        pytest.param(
+            "Cut step 5 from the design of slice 31, the one that moves every user to "
+            "the new parser. The old parser is still what they get.",
+            (
+                "Design slice 31, the second parser.",
+                "Nobody is moved over. People get the old parser unless they ask for "
+                "the new one.",
+            ),
+            id="what-the-user-decided",
+        ),
+        pytest.param(
+            "Group the same 50 failed imports again, with the new group for network "
+            "errors, and report the counts.",
+            (
+                "Group these 50 failed imports by cause and count them.",
+                "Network errors need a group of their own. And do not count a retry "
+                "as a failure.",
+            ),
+            id="the-next-round",
+        ),
+        pytest.param(
+            "Remove the retry flag's leftover entry from the settings' schema, and its "
+            "test. Nothing reads it since the flag is gone.",
+            ("Drop the retry flag and everything that belongs to it.",),
+            id="a-leftover",
+        ),
+    ],
+)
+def test_a_step_of_what_the_user_steers_is_delivered(
+    decision: str, words: tuple[str, ...]
+) -> None:
+    read = _read(decision, shown(*words, rules=NO_RULES))
+
+    assert read.is_delivered, read
 
 
 def test_a_short_yes_allows_what_the_agent_had_just_asked() -> None:
