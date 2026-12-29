@@ -12,7 +12,7 @@ riskLevel: high
 audience: [human, ai]
 description: Architecture for the stand-in, which takes what an agent would hand to the PM and settles it when his record or the facts settle it. One judge with read-only look-ups serves every entry point (the end of a turn, a paused run, a finished run, a direct ask). A second model call, given only what code selects, names what each decision orders, and code delivers a guarded action only on the PM's own words. He can tell it to carry on with a named initiative. Every hand-off is a case he can overrule, and past cases are searched before a new one is decided. It replaces the answering pipeline. It keeps no agent running, which is initiative 400's.
 dateCreated: 20261227
-dateUpdated: 20261228
+dateUpdated: 20261229
 status: in_progress
 ---
 
@@ -154,22 +154,22 @@ Everything else is a choice inside work he asked for: a design detail, a finding
 
 **The check.** The judge does not get to say which line its decision falls on. A second model call does, for every decision before it is delivered:
 
-- Code selects what it is shown: the decision; the PM's own messages that the work belongs to, and his latest instruction to stop or wait if one stands; the words the judge cites, in full; and what the look-ups returned. The one thing in it that an agent wrote is the question his words answered, without which "yes" means nothing. It is marked as such.
+- Code selects what it is shown: the decision; what the PM said in the session, his latest instruction to stop or wait among it; every standing answer that reaches the member, and the project's rules as committed on the main branch; and one line of code's own for each look-up, with the fact it showed. It is not given the text a look-up returned, which others may have written, nor told which words the judge cites, so that it finds them by itself. The one thing in it that an agent wrote is the question his words answered, without which "yes" means nothing. It is marked as such.
 - It lists every guarded action the decision orders. A decision that forbids one, or says one is already done, orders none. Starting work is judged against his messages, not against the judge's account of them.
 - A decision has to make sense by itself. "Go ahead with option B" names nothing, so the check says it cannot tell. The judge then gets one chance to write it out, and after that the case goes to the PM.
-- For each guarded action it says whether the words cited plainly authorize that action in this case. Doubt is no.
+- For each guarded action it says which of those words, if any, plainly authorize that action in this case, and copies them. Code checks that they are there. Doubt is no.
 
 **Then code decides.** A guarded action passes only when its grant holds:
 
 - *A mandate* names this member and this initiative, still stands, and has not reached a stop.
 - *A standing answer* still stands and reaches this member, and the check confirmed that its words cover this.
-- *Something he said* exists as a `said` record, he has not told the session to stop since, and the check confirmed it. It is good for the work it was said about and is used once: a "yes, release it" that a case has rested on cannot carry a second release.
-- *A project rule* is in the rules file as committed on the main branch, so an agent cannot write itself one in the course of its work.
+- *Something he said* exists as a `said` record, he has not told the session to stop since, and the check confirmed it. It is good for the work it was said about and is used once for each action: a "yes, release it" that a settled case has rested on cannot carry a second release. A case the agent declined gives it back.
+- *A project rule* is in the rules file as committed on the main branch, so an edit in an agent's checkout grants nothing. One that an agent commits to the main branch itself does count, which is why a rule can grant only what the table above gives it.
 - *An answer to this case* is his reply recorded against this case.
 
 When a grant is missing, the decision is not delivered. The case goes to the PM with the decision as its recommendation.
 
-A condition that a grant states and the look-ups did not show ("the full suite passes") is put to the agent as something to check first, and the decision says to act only if it holds. An instruction of his to stop, wait or take no action beats every grant until he lifts it, and the check is given the latest one.
+Every decision that orders a guarded action quotes the words that allow it, and tells the agent to check first any condition in them that it has not seen met ("the full suite passes"), and to act only if it holds. An instruction of his to stop, wait or take no action beats every grant until he lifts it, and the check is given the latest one.
 
 **What this does not catch.** The judge can still be talked into a poor choice inside asked-for work, and the check can misread a decision worded to hide what it orders. The agent, which saw the whole conversation, may decline. The replay measures how often the check is wrong.
 

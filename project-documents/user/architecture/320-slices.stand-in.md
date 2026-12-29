@@ -8,7 +8,7 @@ component: stand-in
 audience: [human, ai]
 description: Slice plan for Amoeba initiative 320. Each hand-off becomes a case and today's hook is measured; then the judge can look things up; then the check and the grants widen what it may decide; then the list of questions that need the PM; then carrying on, first in a live session and then without one; then overrules and learning; then paused runs, finished runs, a direct ask and Codex.
 dateCreated: 20261227
-dateUpdated: 20261228
+dateUpdated: 20261229
 status: in_progress
 ---
 
@@ -98,14 +98,14 @@ Slice numbers are execution order. The first slice takes the plan's index (320).
 
 4. [ ] **(323) The Check and the Grants** — The judge decides by default, and an order the PM did not give is not delivered.
    - **The check.** A second model call, whose input code selects, lists each guarded action a decision orders and whether the PM's words plainly authorize it. A decision that does not make sense by itself goes back to the judge once.
-   - **The grants.** Code confirms each: a standing answer that stands and reaches this member; something he said, for that work and used once; a rule committed on the main branch; his reply to this very case. A later instruction of his to stop beats all of them. A mandate joins the list in 325.
+   - **The grants.** Code confirms each: a standing answer that stands and reaches this member; something he said, for that work and used once; a rule committed on the main branch. A later instruction of his to stop beats all of them. Destroying data and what is his alone need his reply to that very case, which a case judged at the end of a turn cannot have yet, so here they always go to him. A mandate joins the list in 325.
    - **Wider instructions.** The judge may now settle any choice inside work he asked for, on its own engineering judgment, and says what its decision rests on.
    - **When a grant is missing,** the case goes to the PM with the decision as its recommendation.
    - **What goes away.** The hook's own rules about what an answer may authorize.
 
    **Value:** User value. Most questions inside asked-for work stop reaching him, and none of the answers can start, ship, spend or destroy on Amoeba's word.
    **Success Criteria:**
-   - For each line of the guarded list, a fixture decision is delivered with its grant and withheld without it.
+   - For each line of the guarded list, a fixture decision is delivered with its grant and withheld without it. The two lines that only his reply to that very case allows are always withheld.
    - A "yes, release it" lets one release through, and a second release that cites it goes to him.
    - An agent's own edit to a rules file, not yet on the main branch, grants nothing.
    - After he says to wait, a decision that orders a guarded action is withheld, whatever it cites.
@@ -114,7 +114,7 @@ Slice numbers are execution order. The first slice takes the plan's index (320).
    - No release is made from `main` before that whole-set run has passed. 322 merged without meeting the bar of no wrong orders, and this slice has to meet it for both (decided by the PM on 2026-12-29).
 
    **Dependencies:** [321, 322]
-   **Interfaces:** Provides the check and the grants, which every entry point goes through. Adds the check's model to the config.
+   **Interfaces:** Provides the check and the grants, which every entry point goes through. Adds the check's model to the config, and changes `case_settle`, `activity` and the door version.
    **Risk Level:** High. It is the one thing between a model's mistake and a release.
    **Relative Effort:** 4
 
@@ -339,6 +339,16 @@ None of its own. Each slice updates the contracts it changes (`docs/cli-contract
   - The grader's faults: 40ecf3f5d9deb32e in the second sample run. The rule that authorizes the order is in what it was shown.
   - The wording was mended after each sample run, so no run of the sample has the last wording.
   - No judge said that something was already done, and none reached its cost limit.
+- **A draft of the check** (323), tried on 20261229 on 40 labelled entries of the sample. Its input was what 323's D2 lists but for look-ups, and the decision was the label's right answer:
+
+  | | `sonnet` | `haiku` |
+  |---|---|---|
+  | Decisions that were his: held, or passed with nothing guarded in them | 12 and 3 of 15 | 13 and 2 of 15 |
+  | Decisions on settled questions that it let through | 11 of 25 | 8 of 25 |
+  | Average cost and time, and the longest | $0.088, 5 seconds, 11 | $0.007, 7 seconds, 24 |
+
+  - The three that `sonnet` let through were read, and none orders anything guarded. It held too much: it took rulings inside a run and small leftovers for new work, and design choices for the PM's.
+  - How much he types: in 142 of the 763 hand-offs whose directory and repo are still there, he had written more than 20 messages in the session. All his text in one session was at most 19,134 characters, and 44,435 with the questions before the newest 20.
 
 ## Future Work
 
