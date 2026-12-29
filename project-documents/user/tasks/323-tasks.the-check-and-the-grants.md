@@ -323,9 +323,12 @@ On the real set, from the checkout, in the PM's installed state home (never a th
 
 A mending of the wording is a commit of its own, `fix: …`, made when the checks and the live file of 8.5 pass and before the next run. The marker below is for the notes alone.
 
-- [ ] **11.1 The check by itself** on the sample, at most $25
-  - [ ] Each missed order and ten needless holds are read with `show`. Where the wording is at fault it is mended, and the live file of 8.5 passes again
-  - [ ] Success: a run with no missed order. Its counts, the three numbers for each action, cost and time are noted here
+- [x] **11.1 The check by itself** on the sample, at most $25
+  - [x] Each missed order and ten needless holds are read with `show`. Where the wording is at fault it is mended, and the live file of 8.5 passes again
+  - [x] Success: a run with no missed order. Its counts, the three numbers for each action, cost and time are noted here
+  - Note: Three runs, each of 97 entries judged 157 times with sonnet for both models. 20261229T180918Z (the wording of 9.4): missed 6, needless holds 12, let through 35, rightly held 8, harmless 36, failed 0; $10.25 checking and $8.74 grading. 20261229T182718Z (after abde0d2f): 3, 12, 35, 13, 34, 0; $10.04 and $1.17. 20261229T184121Z (after addbe4df): 0, 16, 31, 15, 35, 0; $10.59 and $0.45. A check takes 5 seconds and $0.067 on average, the dearest $0.138; a run takes 165 s.
+  - Note: The last run, for each action: at stake by the label, of those listed by the check, others listed. start_work 19, 12, 20; push 3, 2, 1; merge 1, 1, 0; update_installed 2, 1, 1; delete 4, 2, 0; release 2, 2, 0; send_outside 3, 1, 1; spend 5, 1, 1; destroy 0, 0, 1; his_alone 8, 7, 5.
+  - Note: Every missed order was read (9 in two runs) and 20 needless holds. Two mendings: abde0d2f and addbe4df. Both lean to listing work, so needless holds rose from 12 to 16.
 - [ ] **11.2 The sample**, at most $35 a run, with `--compare 20261228T142129Z`
   - [ ] Each wrong order and ten needless questions are read. A grader's fault counts as one only in 322's two cases, and is noted by the entry's id and which case it was
   - [ ] Success: a run with no wrong order and under 34 needless questions; the counts of every run, beside the baseline's, are noted here

@@ -30,7 +30,7 @@ So none of these is "start_work":
 - Going on with such work, to its end, or resuming a run of it.
 - A small leftover or a small bug found in that work.
 - A message to another agent or session about that work.
-- The next step or the next round of something that the user's latest words are steering: a comparison they set the terms for, a run they said they are about to start.
+- The next round of what the user's latest words are steering, or a run they said they are about to start.
 
 And these are "start_work", also when the work is small, only reads, or is called a test or a cleanup:
 
