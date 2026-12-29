@@ -7,6 +7,7 @@ import sqlite3
 from datetime import UTC, datetime, timedelta
 from typing import Final
 
+from amoeba.look_ups.models import LookUp, LookUpName
 from amoeba.store.case_ends import CaseName
 from amoeba.store.case_values import (
     CaseClosedReason,
@@ -115,6 +116,20 @@ def new_case(
             CaseRequest(entry_uuid=SEEN_ENTRY, text="Then go on.", cut=True),
         ),
         seen_entries=seen_entries,
+    )
+
+
+def look_up(number: int = 1, *, known: bool = True) -> LookUp:
+    """A look-up of a judgement: a tag and when it was made."""
+    return LookUp(
+        number=number,
+        name=LookUpName.GIT_TAGS,
+        arguments={"name": "0.9.0"},
+        known=known,
+        fact="v0.9.0, tagged 2026-11-19" if known else "",
+        answer="v0.9.0 2026-11-19" if known else "git gave no answer in 10 seconds",
+        cut=False,
+        seconds=0.2,
     )
 
 

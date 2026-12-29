@@ -44,12 +44,24 @@ def dump_tables(connection: sqlite3.Connection) -> dict[str, list[dict[str, obje
     return dump
 
 
+def without_migration_028(
+    dump: dict[str, list[dict[str, object]]],
+) -> dict[str, list[dict[str, object]]]:
+    """``dump`` as it was before migration 028 added the look-ups to the cases, which
+    must have none."""
+    earlier = {table: [dict(row) for row in rows] for table, rows in dump.items()}
+    for case in earlier["cases"]:
+        assert case.pop("look_ups") == "[]"
+    return earlier
+
+
 def without_migration_027(
     dump: dict[str, list[dict[str, object]]],
 ) -> dict[str, list[dict[str, object]]]:
     """``dump`` as it was before migration 027 added the cases, whose table must be
-    empty, and the marker of the decisions, which must be 0."""
-    earlier = {table: [dict(row) for row in rows] for table, rows in dump.items()}
+    empty, and the marker of the decisions, which must be 0, and before the later
+    ones."""
+    earlier = without_migration_028(dump)
     assert earlier.pop("cases") == []
     for marker in earlier["pm_marker"]:
         assert marker.pop("last_seen_decision") == 0

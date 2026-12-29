@@ -201,10 +201,11 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
 
 ## 7. Look-ups on the case (D6, D8, API Contracts; effort 4)
 
-- [ ] **7.1 Migration `028_look_ups.sql` and the store**
-  - [ ] The column; `EXPECTED_SCHEMA_VERSION` is 28. `settle_case` and `leave_case` store the judgement's look-ups. `look_ups_of(transaction, case_id)` reads them by a statement of its own, and `CASE_COLUMNS` stays as it is
-  - [ ] `docs/store-contract.md`: the column's row and its reason in the list
-- [ ] **7.2 Tests of 7.1**: a `tests/store/schema_27.py` with a case in each state, its own fixture test, and `test_migration_028.py`: every row is kept and each case has no look-ups; `table_dump.py` takes the column out for older tests; look-ups stored and read back with every verdict; a stored list that is damaged gives an error with no text of it
+- [x] **7.1 Migration `028_look_ups.sql` and the store**
+  - [x] The column; `EXPECTED_SCHEMA_VERSION` is 28. `settle_case` and `leave_case` store the judgement's look-ups. `look_ups_of(transaction, case_id)` reads them by a statement of its own, and `CASE_COLUMNS` stays as it is
+  - [x] `docs/store-contract.md`: the column's row and its reason in the list
+- [x] **7.2 Tests of 7.1**: a `tests/store/schema_27.py` with a case in each state, its own fixture test, and `test_migration_028.py`: every row is kept and each case has no look-ups; `table_dump.py` takes the column out for older tests; look-ups stored and read back with every verdict; a stored list that is damaged gives an error with no text of it
+  - note: the column is read and written by a file of its own, `store/case_look_ups.py`, because `cases.py` is over 300 lines already
 
 **Commit**: `feat: store what the judge looked up with its case`
 
