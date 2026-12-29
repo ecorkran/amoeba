@@ -12,8 +12,7 @@ LABEL_ATTEMPTS: Final = 3
 
 GRADE_SECONDS: Final = 120
 GRADE_COST_USD: Final = 1.0
-#: The judge's own time limit is given to ``run``.
-JUDGE_COST_USD: Final = 1.0
+#: The judge's own limits are given to ``run``.
 
 CALLS_AT_A_TIME: Final = 6
 #: A command stops after this many failed calls in a row.

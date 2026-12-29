@@ -124,7 +124,7 @@ For the development of this repo only, and not in the package: `uv run python -m
 ```
 uv run python -m replay build
 uv run python -m replay label --max-cost 10
-uv run python -m replay run --sample --model sonnet --seconds 90 --max-cost 25
+uv run python -m replay run --sample --model sonnet --seconds 90 --judge-cost 0.5 --max-cost 60
 ```
 
-`build` collects the hand-offs from the old day logs, the cases and the transcripts. `label` has a stronger model work out the right answers. Both `label` and `run` ask real models, so they spend money, up to `--max-cost`. The set is in `~/.local/state/amoeba/replay/`. It holds private text and never enters a repo. `clear --yes` deletes it.
+`build` collects the hand-offs from the old day logs, the cases and the transcripts. `label` has a stronger model work out the right answers. Both `label` and `run` ask real models, so they spend money, up to `--max-cost`; `--judge-cost` is the most that one judgement may cost. In `run` the judge looks things up in the repo as it stood then, and everything else is unknown to it. The set is in `~/.local/state/amoeba/replay/`. It holds private text and never enters a repo. `clear --yes` deletes it.

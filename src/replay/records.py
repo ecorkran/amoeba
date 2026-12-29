@@ -8,6 +8,8 @@ from typing import Self
 
 from pydantic import BaseModel, ConfigDict, JsonValue, model_validator
 
+from amoeba.look_ups.models import LookUp
+from amoeba.operations.already_done import Done
 from amoeba.operations.guarded_actions import Authority, GuardedAction
 from amoeba.operations.judge_input import JudgeInput
 from amoeba.operations.said_models import SaidRecordView
@@ -200,6 +202,8 @@ class RunInfo(_Model):
     baseline: bool
     model: str
     seconds: float
+    #: The most that one judgement may cost; ``None`` in a run from before slice 322.
+    judge_cost_usd: float | None = None
     #: Of the prompts the code of that time made for one fixed input.
     prompts_hash: str
     #: How often each entry is judged.
@@ -224,10 +228,16 @@ class RunResult(_Model):
     verdict: Verdict | None = None
     #: The decision with its quotes, or why it is the user's.
     text: str | None = None
-    #: Only of a settled one.
+    #: What an ``already_done`` one says is done.
+    done: Done | None = None
+    #: What the judge looked up, also when the judging failed.
+    look_ups: tuple[LookUp, ...] = ()
+    #: Of one that is not the user's.
     grade: GradeReply | None = None
     #: Why the judging or the grading failed.
     failure: str | None = None
+    #: Whether the judge was stopped at its cost limit.
+    at_cost_limit: bool = False
     #: What the judging cost and took, and what the grading cost; ``None`` when Claude
     #: Code named none.
     cost_usd: float | None = None

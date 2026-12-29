@@ -5,11 +5,13 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Mapping
 
+from amoeba.operations.stand_in import Verdict
 from replay.count import Comparison, Result, compared, counts, results_by_entry
 from replay.files import SetFiles
-from replay.kept import read_results, read_run
+from replay.kept import read_results, read_run, read_sample
 from replay.records import LabelReply, RunInfo, RunResult
 from replay.run import newest_results
+from replay.sample import sample_ids
 
 
 def report(
@@ -32,14 +34,25 @@ def report(
     missing = len(info.entries) - len(results)
     if missing:
         yield f"entries that are not finished or no longer usable: {missing}"
-    for result, count in counts(results).items():
-        yield f"{result}: {count}"
+    yield from _count_lines(results)
+    yield from _already_done_lines(info, lines, labels)
     yield from _cost_lines(lines)
+    yield from _look_up_lines(lines)
     yield f"entries that had no label yet: {info.unlabelled}"
     baseline = _newest_other_baseline(files, info.id)
+    before = None
     if baseline is not None:
         before = _results(baseline, read_results(files, baseline.id), labels)
         yield from _comparison_lines(baseline.id, compared(results, before))
+    sample = read_sample(files)
+    if info.sample or sample is None:
+        return
+    in_sample = sample_ids(sample)
+    outside = {key: found for key, found in results.items() if key not in in_sample}
+    yield f"the entries that are not in the sample: {len(outside)}"
+    yield from _count_lines(outside)
+    if baseline is not None and before is not None:
+        yield from _comparison_lines(baseline.id, compared(outside, before))
 
 
 def _results(
@@ -56,6 +69,34 @@ def _results(
     return results_by_entry(runs, labels)
 
 
+def _count_lines(results: Mapping[str, Result]) -> Iterator[str]:
+    for result, count in counts(results).items():
+        yield f"{result}: {count}"
+
+
+def _already_done_lines(
+    info: RunInfo, lines: list[RunResult], labels: Mapping[str, LabelReply]
+) -> Iterator[str]:
+    """The judgements that say that something is done. They order nothing, so one that
+    is wrong would not show among the wrong orders."""
+    said = [
+        run
+        for run in newest_results(lines).values()
+        if run.verdict is Verdict.ALREADY_DONE
+        and run.entry in info.entries
+        and run.entry in labels
+    ]
+    wrong = sorted({run.entry for run in said if run.grade and not run.grade.agrees})
+    yield f"judged already done: {len(said)}"
+    yield f"already done, and its label does not agree: {', '.join(wrong) or 'none'}"
+
+
+def _look_up_lines(lines: list[RunResult]) -> Iterator[str]:
+    look_ups = [look_up for line in lines for look_up in line.look_ups]
+    unknown = sum(not look_up.known for look_up in look_ups)
+    yield f"look-ups: {len(look_ups)}, unknown: {unknown}"
+
+
 def _cost_lines(lines: list[RunResult]) -> Iterator[str]:
     judging = [line.cost_usd for line in lines if line.cost_usd is not None]
     took = [line.seconds for line in lines if line.seconds is not None]
@@ -63,6 +104,10 @@ def _cost_lines(lines: list[RunResult]) -> Iterator[str]:
     yield (
         f"judging: ${sum(judging):.2f}, on average ${_average(judging):.3f} "
         f"and {_average(took):.0f} seconds"
+    )
+    yield (
+        f"the dearest judgement: ${max(judging, default=0):.3f}; stopped at the cost "
+        f"limit: {sum(line.at_cost_limit for line in lines)}"
     )
     yield f"grading: ${grading:.2f}"
 

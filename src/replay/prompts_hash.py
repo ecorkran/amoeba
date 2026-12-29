@@ -3,13 +3,18 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from datetime import UTC, datetime
 from typing import Final
 
+from amoeba.look_ups.models import LookUpRepo, LookUpSources
+from amoeba.look_ups.server import INSTRUCTIONS
+from amoeba.look_ups.table import LOOK_UP_TOOLS, tool_schema
 from amoeba.operations.judge_input import JudgeInput
 from amoeba.operations.said_models import SaidRecordView
 from amoeba.operations.stand_in import StandingAnswer
 from amoeba.operations.stand_in_judge import prompt_of
+from amoeba.operations.stand_in_prompt import ShownRepo
 from amoeba.store.vocabulary import SaidSource
 from replay.grade import grade_prompt
 from replay.records import (
@@ -62,6 +67,7 @@ _FIXED: Final = Entry(
         rules="A rule.",
         memory="A memory.",
         decided=("An earlier decision.",),
+        repos=(ShownRepo("repo", "/repo"),),
     ),
     said=(_SAID,),
     replies=(),
@@ -85,12 +91,24 @@ _FIXED_LABEL: Final = LabelReply(
 )
 
 
+def _look_ups_told() -> str:
+    """What the judge is told of its look-ups beside its prompt."""
+    repo = LookUpRepo(name="repo", project_id=None, path="/repo", place="/repo")
+    sources = LookUpSources(repos=(repo,), pypi="", npm="")
+    tools = {
+        name.value: [tool.description, tool_schema(tool, sources)]
+        for name, tool in LOOK_UP_TOOLS.items()
+    }
+    return json.dumps([INSTRUCTIONS, tools])
+
+
 def prompts_hash() -> str:
     """A SHA-256 over the judge's and the grader's prompts as the code makes them now
-    for one fixed, invented input. It changes with the instructions, the guarded list
-    and the code that builds a prompt."""
+    for one fixed, invented input, and what the judge is told of its look-ups. It
+    changes with the instructions, the guarded list and the code that builds a
+    prompt."""
     if _FIXED.known is None:
         raise AssertionError("the fixed input has what was known")
     judge = prompt_of(_FIXED.known)
     grader = grade_prompt(_FIXED, _FIXED_LABEL, "Go on with it.")
-    return hashlib.sha256(f"{judge}\0{grader}".encode()).hexdigest()
+    return hashlib.sha256(f"{judge}\0{grader}\0{_look_ups_told()}".encode()).hexdigest()

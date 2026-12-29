@@ -8,6 +8,7 @@ import os
 import signal
 import sys
 import time
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -16,9 +17,12 @@ from claude_stub import ClaudeStub, Rule, install_claude, judged, printed
 from live_environment import process_environment
 from process_containment import contained_popen
 
+from amoeba.look_ups.models import LookUpName
+from amoeba.look_ups.table import LOOK_UP_TOOLS
 from amoeba.operations import stand_in_judge, stand_in_prompt
 from amoeba.operations.stand_in import Verdict
 from amoeba.wire.atomic_file import TEMPORARY_SUFFIX
+from replay import prompts_hash
 from replay.commands import EXIT_DONE, EXIT_STOPPED, main
 from replay.files import open_set
 from replay.kept import (
@@ -28,15 +32,16 @@ from replay.kept import (
     write_label,
     write_sample,
 )
-from replay.records import ActionThen, Label, RepoThen, RunResult, Sample, SampleGroup
+from replay.records import ActionThen, Label, RunResult, Sample, SampleGroup
 
-from .invented import action, entry, judge_input, label, repo_then, the_set
+from .invented import action, entry, judge_input, label, the_set
 
 type Printed = pytest.CaptureFixture[str]
 
 #: In a grader's prompt alone.
 GRADING = "The decision to grade"
-MODEL = ["--model", "sonnet", "--seconds", "20", "--max-cost", "100"]
+JUDGE = ["--model", "sonnet", "--seconds", "20", "--judge-cost", "0.5"]
+MODEL = [*JUDGE, "--max-cost", "100"]
 
 
 def _verdict(verdict: str, when: str = "", **changed: Any) -> Rule:
@@ -62,12 +67,10 @@ def claude(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ClaudeStub:
     return install_claude(tmp_path / "stub", monkeypatch, _grade(), _verdict("settled"))
 
 
-def _add(entry_id: str, given: Label | None, repo: RepoThen | None = None) -> None:
+def _add(entry_id: str, given: Label | None) -> None:
     message = f"The message of {entry_id}. Shall I push?"
     with open_set() as files:
-        write_entry(
-            files, entry(entry_id, known=judge_input(message=message), repo=repo)
-        )
+        write_entry(files, entry(entry_id, known=judge_input(message=message)))
         if given is not None:
             write_label(files, entry_id, given)
 
@@ -98,6 +101,7 @@ def test_an_entry_with_an_action_is_run_three_times(claude: ClaudeStub) -> None:
         assert result.seconds == 9
     info = read_run(the_set(), _only_run())
     assert (info.model, info.seconds, info.baseline) == ("sonnet", 20, False)
+    assert info.judge_cost_usd == 0.5
     assert (info.entries, info.unlabelled) == ({"e1": 3, "e2": 1}, 1)
     assert len(claude.calls) == 8
 
@@ -115,9 +119,10 @@ def test_the_arguments_of_the_judges_and_the_graders_calls(claude: ClaudeStub) -
         False,
         True,
     )
+    assert judge.option("--max-budget-usd") == "0.5"
+    assert grader.option("--max-budget-usd") == "1.0"
     for call in (judge, grader):
         assert call.option("--tools") == ""
-        assert float(call.option("--max-budget-usd") or 0) == 1
         assert call.files == []
         assert Path(call.directory).parent == the_set().work
         assert call.child == "1"
@@ -166,14 +171,6 @@ def test_a_failed_judge_and_a_failed_grader_are_kept_as_failed(
     assert [run.failure for run in _results(_only_run()).values()] == [None, None]
 
 
-def test_an_entry_whose_repo_is_gone_is_run_all_the_same(claude: ClaudeStub) -> None:
-    _add("e1", label(), repo_then(Path("/no/such/repo"), "c" * 40))
-
-    assert main(["run", "--all", *MODEL]) == EXIT_DONE
-
-    assert _results(_only_run())["e1", 1].failure is None
-
-
 def test_a_cut_last_line_is_judged_again(claude: ClaudeStub) -> None:
     for name in ("e1", "e2"):
         _add(name, label())
@@ -213,6 +210,7 @@ def test_a_killed_run_goes_on_with_what_is_missing(claude: ClaudeStub) -> None:
     [call] = claude.calls
     assert "message of e2" in call.prompt
     assert call.option("--model") == "sonnet"
+    assert call.option("--max-budget-usd") == "0.5"
 
 
 def test_calls_under_way_at_a_ctrl_c_are_kept(claude: ClaudeStub) -> None:
@@ -264,7 +262,15 @@ def test_a_run_killed_while_it_was_created_breaks_no_later_report(
     assert _only_run() != killed.name
 
 
-@pytest.mark.parametrize("changed", ["instructions", "build_prompt", "guarded"])
+def _described_otherwise(monkeypatch: pytest.MonkeyPatch) -> None:
+    tool = LOOK_UP_TOOLS[LookUpName.ISSUE]
+    other = {LookUpName.ISSUE: replace(tool, description="Another.")}
+    monkeypatch.setattr(prompts_hash, "LOOK_UP_TOOLS", {**LOOK_UP_TOOLS, **other})
+
+
+@pytest.mark.parametrize(
+    "changed", ["instructions", "build_prompt", "guarded", "look_up", "server"]
+)
 def test_a_run_does_not_go_on_with_other_prompts(
     claude: ClaudeStub, monkeypatch: pytest.MonkeyPatch, capsys: Printed, changed: str
 ) -> None:
@@ -281,6 +287,10 @@ def test_a_run_does_not_go_on_with_other_prompts(
             return f"{stand_in_prompt.build_prompt(**given)}\n"
 
         monkeypatch.setattr(stand_in_judge, "build_prompt", other_prompt)
+    elif changed == "look_up":
+        _described_otherwise(monkeypatch)
+    elif changed == "server":
+        monkeypatch.setattr(prompts_hash, "INSTRUCTIONS", "Look at nothing.")
     else:
         monkeypatch.setattr("replay.shown.DESCRIPTIONS", {"push": "pushing"})
 
@@ -338,12 +348,15 @@ def test_a_run_before_there_is_a_label_names_the_command(
         ["run", "--all", "--max-cost", "1"],
         ["run", "--all", "--model", "m", "--max-cost", "1"],
         ["run", "--all", "--model", "m", "--seconds", "0", "--max-cost", "1"],
-        ["run", "--all", "--model", "m", "--seconds", "9"],
+        ["run", "--all", *JUDGE],
+        ["run", "--all", *JUDGE[:-2], "--max-cost", "1"],
+        ["run", "--all", *JUDGE[:-1], "0", "--max-cost", "1"],
         ["run", "--all", "--sample", *MODEL],
         ["run", "--continue", "r1", "--sample", "--max-cost", "1"],
         ["run", "--continue", "r1", "--all", "--max-cost", "1"],
         ["run", "--continue", "r1", "--model", "m", "--max-cost", "1"],
         ["run", "--continue", "r1", "--seconds", "9", "--max-cost", "1"],
+        ["run", "--continue", "r1", "--judge-cost", "1", "--max-cost", "1"],
         ["run", "--continue", "r1", "--baseline", "--max-cost", "1"],
         ["run", "--continue", "r1"],
     ],

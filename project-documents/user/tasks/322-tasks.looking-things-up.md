@@ -283,22 +283,25 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
 
 ## 9. The replay looks into the past (D9; effort 4)
 
-- [ ] **9.1 `src/replay/look_ups_then.py`**: the sources for an entry and the place of its past repo, by D9: one repo or none, `live` false, `RepoThen.unknown` with a sentence that the branch checked out is not known, the entry's standing answers left out, and the look-ups its case holds
-- [ ] **9.2 `run.py`: a judgement in the past**
-  - [ ] Each judgement is made inside `open_past_repo`, or without one for an entry with no repo. `CommitGone` and `GitFailed` are a failed judgement that cost nothing. The entry's `known` gets its `repos` for the prompt
-- [ ] **9.3 What a run is asked and what it keeps** (`records.py`, `commands.py`, `settings.py`, `prompts_hash.py`, `show.py`)
-  - [ ] `--judge-cost USD` is required for a new run, and with `--continue` it is exit 2. `RunInfo` keeps it, null in one from before; `JUDGE_COST_USD` is gone
-  - [ ] `RunResult` gains `look_ups`, `done` and whether the judge reached its cost limit, each with a default, so that a run from before is read. An `already_done` is graded as a settled one is. `show` prints a result's look-ups and `done`
-  - [ ] The hash also covers the table's names, descriptions and arguments and the server's `instructions`
-- [ ] **9.4 Tests of 9.1 to 9.3**
-  - [ ] Test Cases: a tag made after the entry is not found, and `published` is unknown; the commit is gone and `--continue` tries it again; a run from before still prints its report and cannot be continued
-  - [ ] `test_an_entry_whose_repo_is_gone_is_run_all_the_same` now asserts a failed judgement (D9). `plan`, `runs`, `remote_refs` and the network look-ups start no program and open no connection
-  - [ ] A look-up that the case made is answered from it; the same name with other arguments is not. An entry with no member has no repo
-  - [ ] A new run without `--judge-cost`, and `--continue` with it: exit 2, and no call is made. A run's judge gets the limit that was given, also when it goes on. `show` prints the look-ups of a result
-  - [ ] A changed description, and changed `instructions` of the server, stop a run from going on. No past repo is left in `work/`
-- [ ] **9.5 `report.py`**: how many look-ups were made and how many were unknown; how many judgements reached the cost limit and what the dearest cost; the `already_done` ones apart, with the ids of those that do not agree with the label; for a run of the whole set, the counts and the comparison also for the entries that are not in the sample
-- [ ] **9.6 Tests of 9.5** (`tests/replay_tool/test_report.py`): each new line; a run from before; no text of an entry in what is printed
-  - [ ] Success: checks pass
+- [x] **9.1 `src/replay/look_ups_then.py`**: the sources for an entry and the place of its past repo, by D9: one repo or none, `live` false, `RepoThen.unknown` with a sentence that the branch checked out is not known, the entry's standing answers left out, and the look-ups its case holds
+- [x] **9.2 `run.py`: a judgement in the past**
+  - [x] Each judgement is made inside `open_past_repo`, or without one for an entry with no repo. `CommitGone` and `GitFailed` are a failed judgement that cost nothing. The entry's `known` gets its `repos` for the prompt
+- [x] **9.3 What a run is asked and what it keeps** (`records.py`, `commands.py`, `settings.py`, `prompts_hash.py`, `show.py`)
+  - [x] `--judge-cost USD` is required for a new run, and with `--continue` it is exit 2. `RunInfo` keeps it, null in one from before; `JUDGE_COST_USD` is gone
+  - [x] `RunResult` gains `look_ups`, `done` and whether the judge reached its cost limit, each with a default, so that a run from before is read. An `already_done` is graded as a settled one is. `show` prints a result's look-ups and `done`
+  - [x] The hash also covers the table's names, descriptions and arguments and the server's `instructions`
+- [x] **9.4 Tests of 9.1 to 9.3**
+  - [x] Test Cases: a tag made after the entry is not found, and `published` is unknown; the commit is gone and `--continue` tries it again; a run from before still prints its report and cannot be continued
+  - [x] `test_an_entry_whose_repo_is_gone_is_run_all_the_same` now asserts a failed judgement (D9). `plan`, `runs`, `remote_refs` and the network look-ups start no program and open no connection
+  - [x] A look-up that the case made is answered from it; the same name with other arguments is not. An entry with no member has no repo
+  - [x] A new run without `--judge-cost`, and `--continue` with it: exit 2, and no call is made. A run's judge gets the limit that was given, also when it goes on. `show` prints the look-ups of a result
+  - [x] A changed description, and changed `instructions` of the server, stop a run from going on. No past repo is left in `work/`
+- [x] **9.5 `report.py`**: how many look-ups were made and how many were unknown; how many judgements reached the cost limit and what the dearest cost; the `already_done` ones apart, with the ids of those that do not agree with the label; for a run of the whole set, the counts and the comparison also for the entries that are not in the sample
+- [x] **9.6 Tests of 9.5** (`tests/replay_tool/test_report.py`): each new line; a run from before; no text of an entry in what is printed
+  - [x] Success: checks pass
+  - note: a judgement whose commit is gone is kept as failed, but does not count among the five failures in a row that stop a run. It says nothing of the next call, and five such entries in a row would otherwise stop the run at the same place each time it goes on. Git that fails still counts.
+  - note: without a sample a whole-set run has no second part. The look-ups, the dearest cost and those stopped at the limit are counted over every judgement made, also one that failed and was made again, as the costs are.
+  - note: `test_an_entry_whose_repo_is_gone_is_run_all_the_same` is now `test_a_commit_that_is_gone_fails_the_judgement_and_is_tried_again` in `test_look_ups_then.py`. That file is over 300 lines: its tests share one repo, its state of then and one `claude`.
 
 **Commit**: `feat: replay past hand-offs with look-ups`
 
