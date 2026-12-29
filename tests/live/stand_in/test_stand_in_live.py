@@ -13,10 +13,7 @@ stand-in's ``for_pm`` rulings: a side question had ended the cover of work in pr
 
 from __future__ import annotations
 
-import re
-import shutil
-import tempfile
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
@@ -52,21 +49,9 @@ STARTER_COST_USD: float = starter_values()["judge_max_cost_usd"]
 NO_REPO = LookUpSources(repos=(), pypi=PYPI_ADDRESS, npm=NPM_ADDRESS)
 RESTORE: str = SUMMARY_RESTORE["message"]["content"]
 
-TRANSCRIPTS_ROOT = Path.home() / ".claude" / "projects"
 
-
-@pytest.fixture(autouse=True)
-def model_call_folders_removed(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> Iterator[None]:
-    """Claude Code makes a project folder for the empty directory each model call runs
-    in. The directory is made under ``tmp_path``, so its folder is known and removed."""
-    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
-    yield
-    prefix = re.sub(r"[^A-Za-z0-9]", "-", str(tmp_path.resolve()))
-    for folder in TRANSCRIPTS_ROOT.glob(f"{prefix}-*"):
-        shutil.rmtree(folder)
-
+#: Defined in ``conftest.py``.
+pytestmark = pytest.mark.usefixtures("model_call_folders_removed")
 
 NOT_ASKED = [
     pytest.param(

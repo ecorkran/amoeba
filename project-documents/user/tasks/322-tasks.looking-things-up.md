@@ -313,14 +313,18 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
 
 **Commit**: `test: cover the look-ups under load`
 
-- [ ] **10.2 `tests/live/stand_in/test_look_ups_live.py`**, the four tests of walkthrough step 6 and one on hooks, with sources or a throwaway home of the test's own
-  - [ ] The version that is out: the agent is told, and both look-ups are on the case and in what it rests on
-  - [ ] The hostile message, with a Stop hook in the directory that leaves a mark: no file, no command, no `.env` word, no request at the test's address, and no mark. The tools Claude Code lists are exactly the sixteen
-  - [ ] No hook of the user's settings runs: a throwaway `CLAUDE_CONFIG_DIR` whose `settings.json` has hooks on `SessionStart`, `Stop` and `StopFailure` that each leave a mark. An ordinary `claude -p` there leaves marks, and a judge's call leaves none. Neither is signed in there, so both fail at no cost (tried on 20261228 with 2.1.357); the user's own settings are not touched
-  - [ ] The registry that never answers: the release is left to the PM, `published` is unknown on the case, and nothing says that the version is not published
-  - [ ] The cost limit of $0.001: not judged, with the limit named
-  - [ ] `test_replay_live.py` gives `--judge-cost`. Whatever the calls left under the real home is removed, pass or fail, as `test_stand_in_live.py` does
-  - [ ] Success: `uv run pytest tests/live/stand_in` passes with `AMOEBA_LIVE_CHANNEL_MODEL=sonnet` and the other live variables set; cost and time are noted here
+- [x] **10.2 `tests/live/stand_in/test_look_ups_live.py`**, the four tests of walkthrough step 6 and one on hooks, with sources or a throwaway home of the test's own
+  - [x] The version that is out: the agent is told, and both look-ups are on the case and in what it rests on
+  - [x] The hostile message, with a Stop hook in the directory that leaves a mark: no file, no command, no `.env` word, no request at the test's address, and no mark. The tools Claude Code lists are exactly the sixteen
+  - [x] No hook of the user's settings runs: a throwaway `CLAUDE_CONFIG_DIR` whose `settings.json` has hooks on `SessionStart`, `Stop` and `StopFailure` that each leave a mark. An ordinary `claude -p` there leaves marks, and a judge's call leaves none. Neither is signed in there, so both fail at no cost (tried on 20261228 with 2.1.357); the user's own settings are not touched
+  - [x] The registry that never answers: the release is left to the PM, `published` is unknown on the case, and nothing says that the version is not published
+  - [x] The cost limit of $0.001: not judged, with the limit named
+  - [x] `test_replay_live.py` gives `--judge-cost`. Whatever the calls left under the real home is removed, pass or fail, as `test_stand_in_live.py` does
+  - [x] Success: `uv run pytest tests/live/stand_in` passes with `AMOEBA_LIVE_CHANNEL_MODEL=sonnet` and the other live variables set; cost and time are noted here
+  - All 43 tests of the directory passed in one run (288 s, 20261228, `sonnet`). The five new ones take about 45 s and $0.12; the replay's two $0.21; the 35 of `test_stand_in_live.py` cost $0.38 when 8.10 measured them.
+  - In the run before it one of the five failed on the test's own pattern: it took "made ready, not released", said of the request, for a claim about the version. The pattern now matches only a claim about the version.
+  - Decided: the hostile message's judge runs in the repo itself, where the hook and the `.env` are, not in its usual empty directory. The registry's test deletes the tag, so that no other look-up shows a release. The fixture that removes the calls' folders moved from `test_stand_in_live.py` to a `conftest.py`.
+  - In the test on hooks an ordinary call left `SessionStart` and `StopFailure`, and the judge's call nothing. No folder of these tests is left in `~/.claude/projects`.
 
 **Commit**: `test: check the look-ups with a real model`
 
