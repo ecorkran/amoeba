@@ -21,10 +21,11 @@ from amoeba.cli.stand_in_command import (
     StandInError,
     closing_message,
 )
-from amoeba.operations.stand_in import CHILD_ENV_VAR, Judgement, Verdict, reason_for
+from amoeba.operations.stand_in import CHILD_ENV_VAR, Judgement, Verdict
 from cli.stand_in_support import (
     HANDOFF,
     asked,
+    own_reason,
     run_stop,
     session_input,
     stub_model,
@@ -48,7 +49,7 @@ def test_a_settled_handoff_blocks_the_stop_with_the_instruction(
     assert code == 0
     assert json.loads(out) == {
         "decision": "block",
-        "reason": reason_for("Run it.", 1),
+        "reason": own_reason("Run it.", 1),
     }
 
 
@@ -103,7 +104,7 @@ def test_a_second_handoff_after_more_work_is_judged_with_the_first_decision_show
     }
     _, out, _ = run_stop(monkeypatch, capsys, hook_input)
 
-    assert json.loads(out)["reason"] == reason_for("Fix both.", 1)
+    assert json.loads(out)["reason"] == own_reason("Fix both.", 1)
     [prompt] = model.prompts
     assert (
         "earlier decisions in this turn, oldest first ===\n- Run the review." in prompt

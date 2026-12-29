@@ -17,6 +17,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from hub_fixture import FIRST, SECOND, FixtureHub, two_machine_hub
+from operations.case_steps_support import check_document
 from store.case_support import OPENED_AT, judging_case
 from store.decision_support import CORE, LINT, at, automatic_answer, seed_programs
 from store.question_support import (
@@ -391,7 +392,7 @@ def _step_documents() -> list[tuple[str, object]]:
                 "seconds": 5.0,
                 "look_ups": SENT_LOOK_UPS,
                 "rests_on": CITED_LOOK_UPS,
-                "check": None,
+                "check": check_document(),
                 "rule": None,
                 "detail": None,
             },

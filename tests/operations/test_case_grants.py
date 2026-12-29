@@ -362,7 +362,7 @@ def test_a_case_outlives_the_record_it_used(rig: CaseRig) -> None:
 def test_a_case_from_before_the_orders_used_nothing(rig: CaseRig) -> None:
     said = rig.say("entry-yes", RELEASE)
     old, _ = rig.open_judged()
-    rig.settle(old, said=said)  # as the hook of before: with no check
+    rig.settle(old, said=said)  # no order is on it, as on one from before
 
     order = order_document("release", said_source(said, RELEASE))
 
@@ -488,6 +488,7 @@ def test_the_checks_model_comes_with_the_terms_and_is_on_the_case(rig: CaseRig) 
 @pytest.mark.parametrize(
     "changed",
     [
+        {"check": None},
         {"verdict": "for_pm", "check": check_document()},
         {"verdict": "failed", "check": check_document()},
         {"verdict": "unclear", "check": check_document(), "detail": MARKER},

@@ -59,7 +59,8 @@ MACHINE_REPORT_SECONDS_MAX: Final = 60 * 60 * 24
 #: How long a judgement may hold an agent's turn open, in seconds (slice 320, D8).
 #: ``tests/cli/test_stand_in_case.py`` holds that the longest leaves room, in the time
 #: Claude Code gives the hook, for the two calls to the hub around it.
-MIN_JUDGE_TURN_SECONDS: Final = 10
+#: With less, the check's part would leave the judge no time (slice 323, D3).
+MIN_JUDGE_TURN_SECONDS: Final = 30
 MAX_JUDGE_TURN_SECONDS: Final = 90
 #: The longest a case waits for the user, and the longest one is kept: ten years, in
 #: days (slice 320, D8). Bounded as ``MAX_SAID_KEEP_DAYS`` is.

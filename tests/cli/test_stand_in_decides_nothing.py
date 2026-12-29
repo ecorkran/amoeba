@@ -23,7 +23,6 @@ from amoeba.client.errors import HubUnreachableError
 from amoeba.config.home import state_layout
 from amoeba.config.user_config import MAX_JUDGE_TURN_SECONDS
 from amoeba.operations.local_store import open_state_store
-from amoeba.operations.stand_in import reason_for
 from amoeba.operations.stand_in_reply import ModelReply
 from amoeba.operations.steps.models_cases import CASE_SETTLE
 from amoeba.operations.store_steps import LocalSteps
@@ -40,9 +39,11 @@ from cli.stand_in_support import (
     asked,
     cases,
     configure,
+    own_reason,
     reason_in,
     sent_back,
     session_input,
+    stub_check,
     stub_model,
 )
 
@@ -110,6 +111,7 @@ def test_a_hub_that_is_away_at_the_settling_gives_no_decision(
         hub.stop()
         return ModelReply(SETTLES, COST_USD, SECONDS)
 
+    stub_check(monkeypatch)
     monkeypatch.setattr(stand_in_command, "ask_model", hub_goes)
     spawned = SpawnedReports()
 
@@ -122,7 +124,7 @@ def test_a_hub_that_is_away_at_the_declining_leaves_the_case_settled(
     hub: InProcessHub, stop: Stop, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     stub_model(monkeypatch, SETTLES)
-    assert reason_in(stop(asked(tmp_path))[1]) == reason_for("Run it.", 1)
+    assert reason_in(stop(asked(tmp_path))[1]) == own_reason("Run it.", 1)
     hub.stop()
 
     assert _decided_nothing(stop(sent_back(tmp_path, TEXT, case=1)))
@@ -150,7 +152,7 @@ def test_a_lost_reply_leaves_it_settled_and_asking_again_is_a_second_case(
 
     _, out, _ = stop(asked(tmp_path))
 
-    assert reason_in(out) == reason_for("Run it.", 2)
+    assert reason_in(out) == own_reason("Run it.", 2)
     assert len(cases()) == 2
 
 
@@ -175,6 +177,7 @@ def test_a_decision_the_hub_does_not_keep_is_not_given(
             _lapse_the_judgement()
         return ModelReply(SETTLES, COST_USD, SECONDS)
 
+    stub_check(monkeypatch)
     monkeypatch.setattr(stand_in_command, "ask_model", changes)
     spawned = SpawnedReports()
 
@@ -299,13 +302,13 @@ def test_the_longest_judgement_and_both_calls_fit_in_the_hooks_time() -> None:
     assert MAX_JUDGE_TURN_SECONDS + calls + SPARE_SECONDS <= STAND_IN_TIMEOUT
 
 
-@pytest.mark.parametrize(("cf_seconds", "expected"), [(1, 90), (30, 75), (110, 0)])
+@pytest.mark.parametrize(("cf_seconds", "expected"), [(1, [70]), (30, [55]), (110, [])])
 def test_a_slow_cf_shortens_the_models_time(
     stop: Stop,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     cf_seconds: int,
-    expected: float,
+    expected: list[float],
 ) -> None:
     configure(judge_turn_seconds=90)
     model = stub_model(monkeypatch, SETTLES)
@@ -319,4 +322,5 @@ def test_a_slow_cf_shortens_the_models_time(
 
     stop(asked(tmp_path), cf_run=slow_cf)
 
-    assert model.limits == [expected]
+    # The check's 20 seconds are kept back, and with no more than those none is asked.
+    assert model.limits == expected

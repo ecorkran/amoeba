@@ -2,16 +2,16 @@
 
 Claude Code runs it at the end of every agent turn, with the hook's JSON on stdin. When
 the closing message hands the user something, the question is recorded as a case on the
-hub, a model is asked whether the user's rules settle it, and its answer is recorded
-(slice 320). Only when the hub has the decision on record does the hook print it, as a
-``block`` whose reason is the stand-in's instruction, and the agent keeps working.
-Otherwise it prints nothing and the turn ends. A turn can be sent back more than once,
-up to ``MAX_DECISIONS_PER_TURN``, and only when the agent worked since the last decision
-(``operations.turn_decisions``).
+hub, a model decides it or leaves it to the user, a second one checks what a decision
+orders, and the answer is recorded (slices 320 and 323). Only when the hub has the
+decision on record does the hook print it, as a ``block`` whose reason is the stand-in's
+instruction, and the agent keeps working. Otherwise it prints nothing and the turn ends.
+A turn can be sent back more than once, up to ``MAX_DECISIONS_PER_TURN``, and only when
+the agent worked since the last decision (``operations.turn_decisions``).
 
-A failure (no hub, no model, a timeout, an unreadable reply) is one line on stderr and
-exit 1, which Claude Code shows without stopping the session; the turn ends as it would
-have.
+A failure (no hub, no model, a timeout, an unreadable reply, a check that did not work)
+is one line on stderr and exit 1, which Claude Code shows without stopping the session;
+the turn ends as it would have.
 
 It also reports what the session is doing once the turn's end is judged (381, D5), with
 the child ``report-turn`` starts. That report never changes what is printed or the exit
@@ -38,6 +38,7 @@ from amoeba.cli.stand_in_case import (
     HandOff,
     conversation_of,
     decline_case,
+    fail_case,
     model_seconds,
     open_case,
     settle_case,
@@ -45,12 +46,13 @@ from amoeba.cli.stand_in_case import (
 from amoeba.cli.stand_in_input import closing_message, transcript_path
 from amoeba.cli.stand_in_look_ups import repos_here, shown_repos, sources_for
 from amoeba.cli.stand_in_report import TurnEnd, report_turn_end
-from amoeba.cli.stand_in_rules import gather_memory, gather_rules
+from amoeba.cli.stand_in_rules import gather_main_rules, gather_memory, gather_rules
 from amoeba.config.home import AmoebaHomeError
+from amoeba.operations.check_input import CheckInput, check_input
 from amoeba.operations.client_process import PsRunner, find_client_process
 from amoeba.operations.errors import ContextForgeError
-from amoeba.operations.here import CfRun, gather_caller
-from amoeba.operations.judge_input import judge_input
+from amoeba.operations.here import CfRun, gather_caller, git_root
+from amoeba.operations.judge_input import JudgeInput, judge_input
 from amoeba.operations.pm_requests import (
     recent_pm_messages,
     transcript_newest_first,
@@ -65,7 +67,10 @@ from amoeba.operations.stand_in import (
     hands_off,
     reason_for,
 )
-from amoeba.operations.stand_in_judge import ask_model, judge_hand_off
+from amoeba.operations.stand_in_check import ask_plain
+from amoeba.operations.stand_in_decide import Models, decide
+from amoeba.operations.stand_in_judge import ask_model
+from amoeba.operations.stand_in_prompt import ShownRepo
 from amoeba.operations.steps.models_cases import (
     CaseSettleOutcome,
     CaseTerms,
@@ -113,7 +118,7 @@ def judge(
     is kept as a case, whether or not a model is asked.
 
     Raises:
-        StandInError: The model call failed, or the case could not be recorded.
+        StandInError: The judge or the check failed, or the case could not be recorded.
     """
     path = transcript_path(hook_input)
     newest_first = [] if path is None else transcript_newest_first(path)
@@ -146,19 +151,19 @@ def judge(
     opened = open_case(handed, here, unjudged)
     if opened.terms is None:
         return None
-    elapsed = (time.monotonic_ns() - started_ns) / _NS_PER_SECOND
-    seconds = model_seconds(opened.terms.seconds, elapsed)
-    return _decide(handed, opened.case, opened.terms, seconds)
+    return _decide(handed, opened.case, opened.terms, started_ns)
+
+
+def _seconds_since(moment_ns: int) -> float:
+    return (time.monotonic_ns() - moment_ns) / _NS_PER_SECOND
 
 
 def _decide(
-    handed: HandOff,
-    case_id: int,
-    terms: CaseTerms,
-    seconds: float,
+    handed: HandOff, case_id: int, terms: CaseTerms, started_ns: int
 ) -> Decision | None:
-    """Ask the model about an open case and settle it; the decision, when it is on
-    record as one."""
+    """Judge an open case and settle it; the decision, when it is on record as one. The
+    hook started at ``started_ns``, and what is read here is of the judgement's time."""
+    opened_ns = time.monotonic_ns()
     answers = tuple(
         StandingAnswer(
             number=answer.number,
@@ -171,49 +176,67 @@ def _decide(
     cwd = Path(handed.cwd)
     try:
         repos = repos_here(terms.repos, cwd)
-        known = judge_input(
-            handed.newest_first,
-            handed.message,
-            handed.cwd,
-            standing=answers,
-            said=terms.said,
-            rules=gather_rules(cwd),
-            memory=gather_memory(cwd),
-            repos=shown_repos(repos),
-        )
-        ask = partial(
-            ask_model,
-            sources=sources_for(repos, answers),
+        known, shown = _read(handed, terms, answers, shown_repos(repos))
+        decided = decide(
+            known,
+            shown,
+            Models(judge=terms.model, check=terms.check_model),
+            seconds=model_seconds(
+                terms.seconds - _seconds_since(opened_ns), _seconds_since(started_ns)
+            ),
             max_cost_usd=terms.max_cost_usd,
+            ask=partial(
+                ask_model,
+                sources=sources_for(repos, answers),
+                max_cost_usd=terms.max_cost_usd,
+            ),
+            ask_plain=ask_plain,
         )
-        reply = judge_hand_off(known, terms.model, seconds, ask)
     except (StandInError, OSError) as error:
         failed = error if isinstance(error, StandInError) else StandInError(str(error))
-        settle_case(
-            case_id,
-            handed.conversation,
-            CaseVerdict.FAILED,
-            str(failed),
-            cost_usd=failed.cost_usd,
-            look_ups=failed.look_ups,
-        )
+        fail_case(case_id, handed.conversation, failed)
         raise
-    judgement = reply.judgement
-    outcome = settle_case(
-        case_id,
-        handed.conversation,
-        CaseVerdict.SETTLED if judgement.verdict.sends_back else CaseVerdict.FOR_PM,
-        judgement.text,
-        standing=judgement.standing,
-        said=judgement.said,
-        cost_usd=reply.cost_usd,
-        seconds=reply.seconds,
-        look_ups=reply.look_ups,
-        rests_on=judgement.look_ups,
-    )
+    outcome = settle_case(case_id, handed.conversation, decided)
+    if decided.verdict is CaseVerdict.UNCHECKED:
+        raise StandInError(f"the check failed: {decided.why}")
     if outcome is not CaseSettleOutcome.SETTLED:
-        return None  # the user's: the judge said so, or it came back too late
-    return Decision(judgement, case_id)
+        # The user's: the judge or the check said so, nothing allows what it orders, or
+        # it came back too late.
+        return None
+    return Decision(decided.judgement, case_id)
+
+
+def _read(
+    handed: HandOff,
+    terms: CaseTerms,
+    answers: tuple[StandingAnswer, ...],
+    repos: tuple[ShownRepo, ...],
+) -> tuple[JudgeInput, CheckInput]:
+    """What the judge and the check are shown, with the files of the session's
+    directory.
+
+    Raises:
+        StandInError: A rules or memory file is not UTF-8 text.
+    """
+    cwd = Path(handed.cwd)
+    known = judge_input(
+        handed.newest_first,
+        handed.message,
+        handed.cwd,
+        standing=answers,
+        said=terms.said,
+        rules=gather_rules(cwd),
+        memory=gather_memory(cwd),
+        repos=repos,
+    )
+    root = git_root(cwd)
+    shown = check_input(
+        handed.newest_first,
+        terms.said,
+        rules=gather_main_rules(cwd),
+        root=None if root is None else str(root),
+    )
+    return known, shown
 
 
 #: What ends the judging but not the turn: one stderr line, and exit 1.

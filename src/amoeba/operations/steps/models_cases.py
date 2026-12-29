@@ -212,7 +212,7 @@ class CaseSettleRequest(_CaseRequest):
     #: The numbers of those the verdict rests on. One that names none adds nothing.
     rests_on: tuple[StrictInt, ...] = Field(max_length=LOOK_UPS_MAX)
 
-    #: Null when the decision was not checked, and with any verdict but ``settled``.
+    #: Set exactly with ``settled``: no decision is given that was not checked.
     check: CaseCheck | None
     #: The rules file the judge named: from the repo's root, or in full for one outside.
     rule: Annotated[str, Field(min_length=1, max_length=SOURCE_PATH_MAX_CHARS)] | None
@@ -221,8 +221,8 @@ class CaseSettleRequest(_CaseRequest):
 
     @model_validator(mode="after")
     def _the_check_fits_the_verdict(self) -> Self:
-        if self.check is not None and self.verdict is not CaseVerdict.SETTLED:
-            raise ValueError("check is null but with settled")
+        if (self.check is not None) != (self.verdict is CaseVerdict.SETTLED):
+            raise ValueError("check is set exactly with settled")
         if (self.detail is not None) != (self.verdict in _NOT_CHECKED):
             raise ValueError("detail is set exactly with unclear and unchecked")
         return self

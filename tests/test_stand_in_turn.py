@@ -64,7 +64,7 @@ def test_a_settled_turn_and_then_a_declined_one(tmp_path: Path) -> None:
         *("--reply", "settled", "--standing", str(number)),
     )
 
-    assert settled[1:] == ["exit 0", "model asked: 1"]
+    assert settled[1:] == ["exit 0", "model asked: 2"]
     reason = reason_in(settled[0].removeprefix("stdout: "))
     assert RULE in reason
     assert "This is case 1" in reason
@@ -114,7 +114,7 @@ def test_a_turn_makes_the_look_ups_it_is_told_and_cites_them(tmp_path: Path) -> 
         *("--ask", "git_branches", "--ask", 'amoeba_record:{"what": "standing"}'),
     )
 
-    assert ended[1:] == ["exit 0", "model asked: 1"]
+    assert ended[1:] == ["exit 0", "model asked: 2"]
     reason = reason_in(ended[0].removeprefix("stdout: "))
     with open_state_store(state_layout()) as store, store.read() as transaction:
         branches, standing = look_ups_of(transaction, 1)
@@ -123,6 +123,60 @@ def test_a_turn_makes_the_look_ups_it_is_told_and_cites_them(tmp_path: Path) -> 
     assert (standing.arguments, standing.known) == ({"what": "standing"}, True)
     assert look_up_quote(standing) in reason
     assert reason.count("This rests on Amoeba's look-up") == 1
+
+
+def _begun(tmp_path: Path, name: str) -> None:
+    """A session where the user asked for a slice a moment ago."""
+    write_config()
+    kept = tmp_path / KEPT_IN
+    kept.mkdir()
+    Session(name, kept).add(pm_prompt("Design slice 9.", "p1", datetime.now(UTC)))
+
+
+def test_an_order_is_checked_as_the_script_says(tmp_path: Path) -> None:
+    _begun(tmp_path, "six")
+    number = give_standing_answer("Always push after a merge.")
+    push = (
+        *("--reply", "settled", "--text", "Push main."),
+        *("--order", f"push:standing {number}:push after a merge"),
+    )
+
+    given = _turn(tmp_path, "end", "six", "Merged. Shall I push?", *push)
+    stopped = _turn(
+        tmp_path,
+        *("end", "six", "Merged again. Shall I push?", "--worked", *push),
+        *("--stopped", "message 1"),
+    )
+
+    assert "Push main. This rests on" in reason_in(given[0].removeprefix("stdout: "))
+    assert given[1:] == ["exit 0", "model asked: 2"]
+    assert stopped == ["exit 0", "model asked: 2"]
+    assert [case.status.reason for case in cases()] == [None, CaseReason.NO_GRANT]
+
+
+@pytest.mark.parametrize(
+    ("check", "printed", "reason"),
+    [
+        ("unclear", ["exit 0", "model asked: 4"], CaseReason.UNCLEAR),
+        ("fail", ["exit 1", "model asked: 2"], CaseReason.CHECK_FAILED),
+    ],
+)
+def test_a_check_that_does_not_get_through_gives_nothing(
+    tmp_path: Path, check: str, printed: list[str], reason: CaseReason
+) -> None:
+    _begun(tmp_path, "seven")
+
+    ended = _turn(
+        tmp_path,
+        *("end", "seven", "Which port?", "--reply", "settled", "--check", check),
+    )
+
+    assert ended[-2:] == printed
+    failed = "stderr: amoeba stand-in: the check failed: "
+    assert [line.startswith(failed) for line in ended[:-2]] == [True] * (
+        check == "fail"
+    )
+    assert [case.status.reason for case in cases()] == [reason]
 
 
 def test_what_no_look_up_can_show_is_not_already_done(tmp_path: Path) -> None:

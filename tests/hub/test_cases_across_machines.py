@@ -15,7 +15,14 @@ from typing import Final
 import pytest
 from cf_fixtures import OUTSIDE_ANY_PROJECT, fake_cf_run
 from cli.record_said_support import FakeClock
-from cli.stand_in_support import SETTLES, FakeModel, configure, run_stop, stub_model
+from cli.stand_in_support import (
+    SETTLES,
+    FakeModel,
+    configure,
+    run_stop,
+    stub_check,
+    stub_model,
+)
 from operations.case_steps_support import open_document
 from operations.status_support import FakeCf
 from store.decision_support import CORE, LINT
@@ -27,6 +34,7 @@ from amoeba.cli import stand_in_command
 from amoeba.cli.record_said_command import run_record_said
 from amoeba.config.home import HOME_VARIABLE
 from amoeba.hub.admin import rm_machine
+from amoeba.operations.stand_in_decide import CHECK_SECONDS
 from amoeba.operations.stand_in_reply import ModelReply
 from amoeba.store.case_values import CaseClosedReason, CaseReason, CaseState
 from amoeba.store.cases import Case, case_from_row
@@ -75,7 +83,7 @@ class Machines:
     def join(self, name: str) -> None:
         with self.on(name) as checkout:
             checkout.mkdir(parents=True)
-            configure(judge_model="this-machines-model", judge_turn_seconds=11)
+            configure(judge_model="this-machines-model", judge_turn_seconds=31)
             code = code_reader(self.hub, name)
             join(self.hub.address, name, code, set_aside_local=False)
 
@@ -182,7 +190,9 @@ def test_a_case_is_of_the_machine_it_was_made_on_and_judged_as_the_hub_says(
     assert [case.decision_no for case in cases] == [1, 2]
     assert [case.model for case in cases] == [HUB_MODEL] * 2
     assert model.models == [HUB_MODEL] * 2
-    assert model.limits == [HUB_SECONDS] * 2
+    # Less the check's part and the reading of the rules.
+    left = HUB_SECONDS - CHECK_SECONDS
+    assert all(left - OWN_SECONDS < limit <= left for limit in model.limits)
 
 
 def test_with_the_hubs_switch_off_neither_machine_is_sent_back(
@@ -239,8 +249,9 @@ def test_a_machine_removed_during_a_judgement_leaves_a_case_that_ends_by_age(
 ) -> None:
     def removes_beta(*_asked: object, **_limits: object) -> ModelReply:
         rm_machine(machines.hub.rig.layout, BETA, datetime.now(UTC))
-        return ModelReply(SETTLES, None, None)
+        return ModelReply(SETTLES, 0.02, 7.5)
 
+    stub_check(monkeypatch)
     monkeypatch.setattr(stand_in_command, "ask_model", removes_beta)
 
     code, out, err = machines.end_turn(BETA)

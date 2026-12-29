@@ -12,6 +12,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, Final
 
 from hub_fixture import FIRST, FixtureHub
+from operations.case_steps_support import check_document
 from store.activity_cases import add_case
 
 from amoeba.client.call import call
@@ -194,7 +195,7 @@ def case_body(
                     "seconds": 7.5,
                     "look_ups": SENT_LOOK_UPS,
                     "rests_on": CITED_LOOK_UPS,
-                    "check": None,
+                    "check": check_document(),
                     "rule": None,
                     "detail": None,
                 },

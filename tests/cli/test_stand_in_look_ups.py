@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -26,6 +27,7 @@ from store.seed import insert_checkout
 from amoeba.cli import stand_in_command
 from amoeba.cli.stand_in_look_ups import sources_for
 from amoeba.config.home import state_layout
+from amoeba.config.user_config import MIN_JUDGE_TURN_SECONDS
 from amoeba.look_ups.models import (
     SOURCES_VARIABLE,
     LookUp,
@@ -57,6 +59,7 @@ from cli.stand_in_support import (
     configure,
     give_standing_answer,
     reason_in,
+    stub_check,
     stub_model,
 )
 
@@ -148,18 +151,19 @@ def test_the_agent_is_given_the_facts_and_nothing_that_others_wrote(
 def test_a_judgement_past_its_time_keeps_what_it_looked_up(
     stop: Stop, monkeypatch: pytest.MonkeyPatch, repo: Path, tmp_path: Path
 ) -> None:
-    configure(judge_turn_seconds=10)
+    configure(judge_turn_seconds=MIN_JUDGE_TURN_SECONDS)
     _judge(tmp_path, monkeypatch, ("git_branches", {}), hangs=True)
 
     ended = stop(_asked_in(tmp_path, repo), cf_run=IN_PROJECT)
 
-    why = "the model call gave no reply in 10 seconds"
-    assert ended == (1, "", f"amoeba stand-in: {why}\n")
     (case,) = cases()
-    assert (case.status.state, case.status.reason, case.detail) == (
+    why = case.detail or ""
+    # The reading of the rules and the memory comes out of the judge's 10 seconds.
+    assert re.fullmatch(r"the model call gave no reply in (9|\d\.\d|10) seconds", why)
+    assert ended == (1, "", f"amoeba stand-in: {why}\n")
+    assert (case.status.state, case.status.reason) == (
         CaseState.FOR_PM,
         CaseReason.MODEL_FAILED,
-        why,
     )
     (branches,) = _looked_up()
     assert (branches.name, branches.known) == (LookUpName.GIT_BRANCHES, True)
@@ -210,6 +214,7 @@ def test_a_hub_that_goes_away_leaves_the_look_up_unknown_and_nothing_decided(
             replies.append(ask_model(*given, **limits))
             return replies[0]
 
+        stub_check(monkeypatch)
         monkeypatch.setattr(stand_in_command, "ask_model", hub_goes)
         code, out, err = stop(asked(tmp_path), cf_run=IN_PROJECT)
 

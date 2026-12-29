@@ -31,6 +31,7 @@ from amoeba.operations.stand_in import (
     StandInError,
     handoff_line,
 )
+from amoeba.operations.stand_in_decide import Decided
 from amoeba.operations.steps.dispatch import StepDocumentError
 from amoeba.operations.steps.model_base import Step, StepModel
 from amoeba.operations.steps.models_cases import (
@@ -39,6 +40,7 @@ from amoeba.operations.steps.models_cases import (
     CASE_SETTLE,
     CASE_TEXT_MAX_CHARS,
     SEEN_ENTRIES_MAX,
+    CaseCheck,
     CaseOpenReply,
     CaseSettleOutcome,
     CaseVerdict,
@@ -149,25 +151,62 @@ def _seen_entries(handed: HandOff) -> tuple[str, ...]:
     return tuple([*older, *fresh][-SEEN_ENTRIES_MAX:])
 
 
-def settle_case(  # noqa: PLR0913 - the step's fields
+def settle_case(case_id: int, conversation: str, decided: Decided) -> CaseSettleOutcome:
+    """Record how a judgement ended.
+
+    Raises:
+        NothingDecidedError: It was not recorded, or its reply was lost.
+    """
+    judgement = decided.judgement
+    return _settle(
+        case_id,
+        conversation,
+        decided.verdict,
+        judgement.text,
+        standing=judgement.standing,
+        said=judgement.said,
+        cost_usd=decided.cost_usd,
+        seconds=decided.seconds,
+        look_ups=decided.look_ups,
+        rests_on=judgement.look_ups,
+        check=decided.check,
+        rule=judgement.rule,
+        detail=decided.why,
+    )
+
+
+def fail_case(case_id: int, conversation: str, failed: StandInError) -> None:
+    """Record that there is no judgement, and why.
+
+    Raises:
+        NothingDecidedError: It was not recorded, or its reply was lost.
+    """
+    _settle(
+        case_id,
+        conversation,
+        CaseVerdict.FAILED,
+        str(failed),
+        cost_usd=failed.cost_usd,
+        look_ups=failed.look_ups,
+    )
+
+
+def _settle(  # noqa: PLR0913 - the step's fields
     case_id: int,
     conversation: str,
     verdict: CaseVerdict,
     text: str,
     *,
+    cost_usd: float | None,
+    look_ups: tuple[LookUp, ...],
     standing: int | None = None,
     said: int | None = None,
-    cost_usd: float | None = None,
     seconds: float | None = None,
-    look_ups: Sequence[LookUp] = (),
-    rests_on: Sequence[int] = (),
+    rests_on: tuple[int, ...] = (),
+    check: CaseCheck | None = None,
+    rule: str | None = None,
+    detail: str | None = None,
 ) -> CaseSettleOutcome:
-    """Record what came back from the model. ``text`` is cut to the case's bound, and
-    of the numbers in ``rests_on`` only those among ``look_ups`` are sent.
-
-    Raises:
-        NothingDecidedError: It was not recorded, or its reply was lost.
-    """
     document = {
         "case": case_id,
         "conversation": conversation,
@@ -177,14 +216,11 @@ def settle_case(  # noqa: PLR0913 - the step's fields
         "said": said,
         "cost_usd": cost_usd,
         "seconds": seconds,
-        "look_ups": tuple(look_ups),
-        "rests_on": tuple(
-            look_up.number for look_up in look_ups if look_up.number in rests_on
-        ),
-        # Until the hook checks a decision (task 8.2).
-        "check": None,
-        "rule": None,
-        "detail": None,
+        "look_ups": look_ups,
+        "rests_on": rests_on,
+        "check": check,
+        "rule": rule,
+        "detail": detail,
     }
     return _run(CASE_SETTLE, document).outcome
 

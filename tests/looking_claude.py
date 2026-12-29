@@ -2,7 +2,9 @@
 
 It starts the server that ``--mcp-config`` names, asks the look-ups its script says,
 prints each call and answer as Claude Code does, and ends with the script's verdict,
-which cites them all. No model is called. ``claude_stub`` has one that only prints.
+which cites them all. It is also the check of what that verdict orders and the rewrite
+of it, which it knows by the first line of the prompt and which have no look-ups. No
+model is called. ``claude_stub`` has one that only prints.
 """
 
 from __future__ import annotations
@@ -12,18 +14,21 @@ import os
 import sys
 import time
 from collections.abc import Mapping, Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any, Final
+from typing import Any, Final, NoReturn
 
 import anyio
 import mcp_types as types
 from claude_stub import answered_line, asked_line, printed, tools_line
 from live_environment import process_environment
 from mcp import ClientSession, StdioServerParameters, stdio_client
+from operations.check_support import check_reply
 
 from amoeba.look_ups.models import SOURCES_VARIABLE, LookUpHeader, tool_name
 from amoeba.operations.stand_in import CHILD_ENV_VAR
+from amoeba.operations.stand_in_check import CHECK_OPENING
+from amoeba.operations.stand_in_rewrite import REWRITE_OPENING
 
 #: Longer than any time limit the config allows a judgement.
 HANG_SECONDS: Final = 600
@@ -48,6 +53,12 @@ class Script:
     verdict: Mapping[str, object] | None = None
     #: Whether it goes on for ever after its look-ups.
     hangs: bool = False
+    #: What it says as the check of that verdict; null when it fails.
+    checks: str | None = field(default_factory=check_reply)
+    #: Whether it goes on for ever as the check.
+    check_hangs: bool = False
+    #: The decision as it writes it out.
+    rewrites: str = "Run the review of slice 9."
 
 
 def write_looking_claude(programs: Path, asked: Path, script: Script) -> Path:
@@ -71,16 +82,30 @@ def main(script: str) -> None:
     given = json.loads(Path(script).read_text(encoding="utf-8"))
     with Path(given["asked"]).open("a", encoding="utf-8") as asked:
         asked.write("asked\n")
-    sys.stdin.read()
+    prompt = sys.stdin.read()
+    if prompt.startswith(CHECK_OPENING):
+        _end(given["checks"], hangs=given["check_hangs"])
+    if prompt.startswith(REWRITE_OPENING):
+        _end(json.dumps({"text": given["rewrites"]}))
     config = json.loads(sys.argv[sys.argv.index("--mcp-config") + 1])
     [server] = config["mcpServers"].values()
     numbers = anyio.run(_look, server, given["asks"])
-    if given["hangs"]:
+    verdict = given["verdict"]
+    if verdict is not None:
+        verdict = json.dumps({**verdict, "look_ups": numbers})
+    _end(verdict, hangs=given["hangs"])
+
+
+def _end(says: str | None, *, hangs: bool = False) -> NoReturn:
+    """Print the last line of a call and end; with nothing to say, as one that
+    failed."""
+    if hangs:
         time.sleep(HANG_SECONDS)
-    if given["verdict"] is None:
+    if says is None:
         _print(printed(is_error=True, result="API Error: overloaded"))
         sys.exit(1)
-    _print(printed(result=json.dumps({**given["verdict"], "look_ups": numbers})))
+    _print(printed(result=says))
+    sys.exit()
 
 
 async def _look(server: dict[str, Any], asks: list[tuple[str, Any]]) -> list[int]:

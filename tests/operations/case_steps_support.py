@@ -61,6 +61,8 @@ def open_document(**changed: Any) -> dict[str, Any]:
 
 
 def settle_document(case: int, **changed: Any) -> dict[str, Any]:
+    """A settling as the hook sends it: a decision has a check, which lists nothing."""
+    settled = changed.get("verdict", "settled") == "settled"
     return {
         "case": case,
         "conversation": CONVERSATION,
@@ -72,7 +74,7 @@ def settle_document(case: int, **changed: Any) -> dict[str, Any]:
         "seconds": 7.5,
         "look_ups": [],
         "rests_on": [],
-        "check": None,
+        "check": check_document() if settled else None,
         "rule": None,
         "detail": None,
         **changed,

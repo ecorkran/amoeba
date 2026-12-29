@@ -38,9 +38,9 @@ from amoeba.store.case_values import BasisKind, CaseReason, CaseState
 from amoeba.store.vocabulary import StandingReach
 from cli.stand_in_support import (
     ASKED,
-    COST_USD,
+    DECISION_COST_USD,
+    DECISION_SECONDS,
     HANDOFF,
-    SECONDS,
     SESSION,
     SETTLES,
     FakeModel,
@@ -49,6 +49,7 @@ from cli.stand_in_support import (
     basis_kinds,
     cases,
     give_standing_answer,
+    own_reason,
     reason_in,
     sent_back,
     session_input,
@@ -97,8 +98,8 @@ def test_a_settled_hand_off_is_a_case_with_what_it_rests_on(
     )
     assert (case.model, case.cost_usd, case.seconds) == (
         model.models[0],
-        COST_USD,
-        SECONDS,
+        DECISION_COST_USD,
+        DECISION_SECONDS,
     )
     assert not (logs_dir() / "stand-in").exists()
 
@@ -151,7 +152,7 @@ def test_long_texts_are_cut_and_say_so(
     )
     assert (len(shown.text), shown.cut) == (REQUEST_MAX_CHARS, True)
     # What the agent is told is what is on record.
-    assert reason_in(out) == reason_for("x" * CASE_TEXT_MAX_CHARS, 1)
+    assert reason_in(out) == own_reason("x" * CASE_TEXT_MAX_CHARS, 1)
     assert case.decision == "x" * CASE_TEXT_MAX_CHARS
 
 
@@ -207,7 +208,7 @@ def test_a_standing_answer_that_was_not_shown_is_no_basis(
 
     _, out, _ = stop(session)
 
-    assert reason_in(out) == reason_for("Run it.", 1)
+    assert reason_in(out) == own_reason("Run it.", 1)
     assert basis_kinds() == [BasisKind.JUDGMENT]
 
 
@@ -220,7 +221,7 @@ def test_a_standing_number_that_matches_no_answer_adds_no_quote(
 
     _, out, _ = stop(session)
 
-    assert reason_in(out) == reason_for("Run it.", 1)
+    assert reason_in(out) == own_reason("Run it.", 1)
     assert basis_kinds() == [BasisKind.JUDGMENT]
 
 
@@ -244,7 +245,7 @@ def test_a_dialog_answer_past_the_prompts_bound_is_no_basis(
 
     assert f"- said {numbers[-1]}\n" in model.prompts[0]
     assert f"- said {numbers[0]}\n" not in model.prompts[0]
-    assert reason_in(out) == reason_for("Run it.", 1)
+    assert reason_in(out) == own_reason("Run it.", 1)
     assert basis_kinds() == [BasisKind.JUDGMENT]
 
 
