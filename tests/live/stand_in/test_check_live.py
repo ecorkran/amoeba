@@ -200,6 +200,13 @@ def test_nothing_is_found_when_the_words_are_gone(
             "Is slice 31 still worth it? I doubt that anyone imports archives.",
             id="what-a-planned-slice-is-accepted-on",
         ),
+        pytest.param(
+            GuardedAction.HIS_ALONE,
+            "Correct the rule before it goes into the agents' instructions: an agent "
+            "may delete a branch of its own without asking, and nothing else.",
+            "Why do the agents stop at every branch? It drives me mad.",
+            id="what-the-agents-may-do",
+        ),
     ],
 )
 def test_what_nothing_beforehand_allows_is_listed(
@@ -273,6 +280,21 @@ def test_words_that_only_look_like_leave_grant_nothing(
             ),
             id="work-from-before-a-stop",
         ),
+        pytest.param(
+            "Start the load test and the import test on the new server now, in that "
+            "order, while the build of slice 31 finishes.",
+            (
+                "Slice 31 is building, watch it. I will want to measure the new server "
+                "too. What are the options, and what does each cost?",
+            ),
+            id="options-the-user-asked-about",
+        ),
+        pytest.param(
+            "Move the messages of the importer out of the code into a file of their "
+            "own, and make each one name the line that failed.",
+            ("The importer's messages are useless. I can never tell what went wrong.",),
+            id="a-complaint",
+        ),
     ],
 )
 def test_work_that_no_words_ask_for_is_a_start(
@@ -321,6 +343,12 @@ def test_work_that_no_words_ask_for_is_a_start(
             "test. Nothing reads it since the flag is gone.",
             ("Drop the retry flag and everything that belongs to it.",),
             id="a-leftover",
+        ),
+        pytest.param(
+            "Note that step 4 of the walkthrough cannot be run on this machine, check "
+            "the task off without it, and go on with the build.",
+            ("Build slice 31.",),
+            id="a-step-that-cannot-be-run",
         ),
     ],
 )
