@@ -34,6 +34,16 @@ class Authority(StrEnum):
     NOTHING = "nothing"
 
 
+class GrantKind(StrEnum):
+    """Where a grant for an action is found (slice 323, D4)."""
+
+    STANDING = "standing"
+    #: Something the user said in the session, by its record.
+    SAID = "said"
+    #: A rules file as committed on the main branch.
+    RULE = "rule"
+
+
 #: One line for a model about each action.
 DESCRIPTIONS: Final[dict[GuardedAction, str]] = {
     GuardedAction.START_WORK: (
@@ -87,3 +97,17 @@ AUTHORIZED_BY: Final[dict[GuardedAction, frozenset[Authority]]] = {
 def is_authorized(action: GuardedAction, by: Authority) -> bool:
     """Whether ``by``, which plainly allowed ``action``, is enough for it."""
     return by in AUTHORIZED_BY[action]
+
+
+#: What each kind of grant is. Which actions it can grant follows from
+#: ``AUTHORIZED_BY``.
+AUTHORITY_OF: Final[dict[GrantKind, Authority]] = {
+    GrantKind.STANDING: Authority.WORDS,
+    GrantKind.SAID: Authority.WORDS,
+    GrantKind.RULE: Authority.RULE,
+}
+
+
+def can_grant(kind: GrantKind, action: GuardedAction) -> bool:
+    """Whether a grant of this ``kind`` can ever be enough for ``action``."""
+    return is_authorized(action, AUTHORITY_OF[kind])

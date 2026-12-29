@@ -13,7 +13,7 @@ projectState: Slices 320 (cases), 321 (replay) and 322 (look-ups) are merged to 
   this slice exists.
 dateCreated: 20261229
 dateUpdated: 20261229
-status: not_started
+status: in_progress
 turns: 54
 promptTokens: 6682360
 cachedTokens: 6380989
@@ -72,19 +72,20 @@ Code facts, checked on 20261229. Source paths are under `src/amoeba/`.
 
 ## 1. The grants (D4; effort 2)
 
-- [ ] **1.1 `operations/guarded_actions.py`**: `GrantKind` (`standing`, `said`, `rule`), the one table that gives each kind its `Authority`, and a function that says whether a kind can grant an action, worked out from that table and `AUTHORIZED_BY`. Nothing else in the file changes
-  - [ ] Tests in `tests/operations/test_guarded_actions.py`: every kind has an `Authority` that is not `nothing`; `rule` grants the four actions of D4 only; no kind grants `destroy` or `his_alone`
-- [ ] **1.2 `operations/grants.py`**, pure: it imports `guarded_actions` and nothing that runs or reads
-  - [ ] `Source` (`kind`, `number` or `path` and `commit`, `words`) and `Order` (`action`, `on`, `amount_usd`, `limit_usd`, `source` or null), frozen Pydantic models with the bounds of the API contract, each bound a constant here. A `Source` has a number exactly when its kind is no `rule`, and a path and a commit exactly when it is one. The amounts are null but for a spend
-  - [ ] `holds_words(source_text, words)`: by letters and digits alone, without case. Words with no letter or digit are never held
-  - [ ] `amount_in(text, amount)`: whether the text has that number in figures (`$5`, `5.00`, `1,200`)
-  - [ ] `Missing`, the enum of the design's Patterns section, with its one table of texts beside it. A text reads well after "no words of yours allow it:", holds none of his words, and names the record and the case for `used`
-  - [ ] `Facts`: the texts of the standing answers that hold, by number; the texts of the records, by number; the uses, by record and action, each with its case; `stopped`, `wrote_since`, `words_left_out`; the decision's text
-  - [ ] `confirm(orders, facts)`: for each order its grant, or a `Missing` with its text. An action that no kind can grant is `not_enough`, whatever its source. A `rule` holds when its kind may grant the action
-- [ ] **1.3 Tests of 1.2** (`tests/operations/test_grants.py`)
-  - [ ] For each guarded action and each kind: granted or not, as D4's table says. Every `Missing` is reached and has a text. Every `GrantKind` has its rule
-  - [ ] Test Cases: words that differ only in quotes, spaces, case or markup; no words, or none with a letter or digit; up to $5 against $500, $4 and no amount; data that cannot be recovered with a standing answer that allows it; a push that is granted beside a release that is not
-  - [ ] `stopped`, `wrote_since` and `words_left_out` each withhold every order, and an empty list of orders is not affected by any of them
+- [x] **1.1 `operations/guarded_actions.py`**: `GrantKind` (`standing`, `said`, `rule`), the one table that gives each kind its `Authority`, and a function that says whether a kind can grant an action, worked out from that table and `AUTHORIZED_BY`. Nothing else in the file changes
+  - [x] Tests in `tests/operations/test_guarded_actions.py`: every kind has an `Authority` that is not `nothing`; `rule` grants the four actions of D4 only; no kind grants `destroy` or `his_alone`
+- [x] **1.2 `operations/grants.py`**, pure: it imports `guarded_actions` and nothing that runs or reads
+  - [x] `Source` (`kind`, `number` or `path` and `commit`, `words`) and `Order` (`action`, `on`, `amount_usd`, `limit_usd`, `source` or null), frozen Pydantic models with the bounds of the API contract, each bound a constant here. A `Source` has a number exactly when its kind is no `rule`, and a path and a commit exactly when it is one. The amounts are null but for a spend
+  - [x] `holds_words(source_text, words)`: by letters and digits alone, without case. Words with no letter or digit are never held
+  - [x] `amount_in(text, amount)`: whether the text has that number in figures (`$5`, `5.00`, `1,200`)
+  - [x] `Missing`, the enum of the design's Patterns section, with its one table of texts beside it. A text reads well after "no words of yours allow it:", holds none of his words, and names the record and the case for `used`
+  - [x] `Facts`: the texts of the standing answers that hold, by number; the texts of the records, by number; the uses, by record and action, each with its case; `stopped`, `wrote_since`, `words_left_out`; the decision's text
+  - [x] `confirm(orders, facts)`: for each order its grant, or a `Missing` with its text. An action that no kind can grant is `not_enough`, whatever its source. A `rule` holds when its kind may grant the action
+  - Note: a source whose words are not in its record or standing answer is `no_source`. `confirm` gives a `Confirmed` for each order: the order, its `Missing` or null, and that in words.
+- [x] **1.3 Tests of 1.2** (`tests/operations/test_grants.py`)
+  - [x] For each guarded action and each kind: granted or not, as D4's table says. Every `Missing` is reached and has a text. Every `GrantKind` has its rule
+  - [x] Test Cases: words that differ only in quotes, spaces, case or markup; no words, or none with a letter or digit; up to $5 against $500, $4 and no amount; data that cannot be recovered with a standing answer that allows it; a push that is granted beside a release that is not
+  - [x] `stopped`, `wrote_since` and `words_left_out` each withhold every order, and an empty list of orders is not affected by any of them
 
 **Commit**: `feat: add the rules for what may grant a guarded action`
 
