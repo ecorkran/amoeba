@@ -307,8 +307,9 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
 
 ## 10. Under load and with real models (Technical Requirements; effort 3)
 
-- [ ] **10.1 The load case** (`tests/load/case_load.py`): the stored cases have 20 look-ups of the greatest length, and each settling sends as many
-  - [ ] Success: `uv run pytest tests/load/test_door_load.py tests/load/test_door_steps_load.py` passes twice in a row with the bounds as they are; the figures are noted here. When a bound breaks, find the statement that costs it; do not raise a bound or slow the load
+- [x] **10.1 The load case** (`tests/load/case_load.py`): the stored cases have 20 look-ups of the greatest length, and each settling sends as many
+  - [x] Success: `uv run pytest tests/load/test_door_load.py tests/load/test_door_steps_load.py` passes twice in a row with the bounds as they are; the figures are noted here. When a bound breaks, find the statement that costs it; do not raise a bound or slow the load
+  - The bounds are as they were. Two runs in a row, 7 passed each (129 s, 99 s): slowest tick 1.078 s then 0.272 s; slowest of 400 case calls 1.070 s then 0.268 s; slowest activity read 0.423 s then 0.033 s, through the door 1.020 s then 0.169 s; slowest page read 0.193 s then 0.106 s; `case_settle` on the idle hub 4 ms in both, `case_open` 4 ms then 3 ms.
 
 **Commit**: `test: cover the look-ups under load`
 

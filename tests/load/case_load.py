@@ -15,6 +15,13 @@ from hub_fixture import FIRST, FixtureHub
 from store.activity_cases import add_case
 
 from amoeba.client.call import call
+from amoeba.look_ups.models import (
+    FACT_MAX_CHARS,
+    KEPT_ANSWER_MAX_CHARS,
+    LOOK_UPS_MAX,
+    LookUp,
+    LookUpName,
+)
 from amoeba.operations.activity import ACTIVITY_PAGE_SIZE
 from amoeba.operations.stand_in import (
     MESSAGE_MAX_CHARS,
@@ -26,6 +33,7 @@ from amoeba.operations.steps.models_cases import (
     CASE_SETTLE,
     CASE_TEXT_MAX_CHARS,
 )
+from amoeba.store.case_look_ups import encode_look_ups
 from amoeba.store.case_values import CaseState
 from amoeba.store.decisions import advance_markers
 from amoeba.store.row_values import encode_timestamp
@@ -62,6 +70,23 @@ CASES_DOCUMENT: Final[dict[str, object]] = {"kind": ActivityKind.CASE.value}
 
 _MESSAGE: Final = "m" * MESSAGE_MAX_CHARS
 _TEXT: Final = "d" * CASE_TEXT_MAX_CHARS
+#: As many as a judgement may make, each with an answer as long as a case keeps.
+LOOK_UPS: Final = tuple(
+    LookUp(
+        number=number,
+        name=LookUpName.SEARCH_FILES,
+        arguments={"text": "t" * 1_000, "directory": "src"},
+        known=True,
+        fact="f" * FACT_MAX_CHARS,
+        answer="a" * KEPT_ANSWER_MAX_CHARS,
+        cut=True,
+        seconds=1.25,
+    )
+    for number in range(1, LOOK_UPS_MAX + 1)
+)
+#: The same as a request has them, and the numbers a decision that rests on all cites.
+SENT_LOOK_UPS: Final = [look_up.model_dump(mode="json") for look_up in LOOK_UPS]
+CITED_LOOK_UPS: Final = [look_up.number for look_up in LOOK_UPS]
 
 
 def seed_cases(store: Store) -> None:
@@ -69,6 +94,7 @@ def seed_cases(store: Store) -> None:
     load, and the marker with ``READ_CASES`` of the decided ones below it."""
     now = datetime.now(UTC)
     requests = json.dumps(_requests())
+    look_ups = encode_look_ups(LOOK_UPS)
     decided = 0
     with store.write() as transaction:
         for number in range(STORED_CASES):
@@ -94,6 +120,7 @@ def seed_cases(store: Store) -> None:
                 message=_MESSAGE,
                 requests=requests,
                 decision=_TEXT,
+                look_ups=look_ups,
                 **settled,
             )
     assert decided == DECIDED_CASES
@@ -165,8 +192,8 @@ def case_body(
                     "said": None,
                     "cost_usd": 0.02,
                     "seconds": 7.5,
-                    "look_ups": [],
-                    "rests_on": [],
+                    "look_ups": SENT_LOOK_UPS,
+                    "rests_on": CITED_LOOK_UPS,
                 },
             )
             assert settled["outcome"] == "settled", settled
