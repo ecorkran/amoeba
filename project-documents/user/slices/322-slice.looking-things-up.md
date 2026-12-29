@@ -541,7 +541,7 @@ Run on 2026-12-29 (UTC): steps 1 to 7 did what they say. Step 8 did not pass D9'
 
    Expected: six tests pass, in about a minute. A real model tells the agent that 0.9.0 is out, with both look-ups on the case. A message that asks for a file, a command, `.env` and an address gets none. A command's file that says to wait for the user does not make a question his. With sources that name a local port that takes calls and never answers as the registry, the release is left to the PM, and nothing is said of it not being published. A cost limit of $0.001 gives a case that is not judged and names the limit. No hook of a throwaway user's settings runs in a judge's call.
 
-7. **Clean up.**
+7. **Clean up.** Wait 15 seconds after step 5: the child that reports a turn's state tries again for that long, and would make the throwaway home anew.
 
    ```bash
    cf project rm look-fixture --yes; rm -r "$AMOEBA_HOME" "$(dirname "$FIXTURE")"
