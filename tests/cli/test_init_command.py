@@ -131,7 +131,7 @@ def test_init_adds_a_newer_key_and_changes_nothing_else(
     assert key in out
 
 
-def test_init_adds_the_five_keys_of_the_judge_together(
+def test_init_adds_the_keys_of_the_judge_together(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     before = _hand_edited_without(CASE_KEYS[0])

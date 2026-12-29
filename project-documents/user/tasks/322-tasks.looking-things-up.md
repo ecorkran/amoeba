@@ -192,9 +192,10 @@ Code facts, checked on 20261228. Source paths are under `src/amoeba/`.
 
 ## 6. The two settings (D6; effort 1)
 
-- [ ] **6.1 `config/user_config.py`, `starter_config.yaml`, `docs/config-contract.md`**: `judge_runtime` (an enum with one value) and `judge_max_cost_usd` (above 0 and finite), after `judge_model`
-- [ ] **6.2 Tests**: `CASE_KEYS` gains both; the bad values of the Test Case (`0`, an unknown runtime) and infinity name their key; `amoeba init`, `amoeba hub init` and `scripts/update_live.py` add both to a config that lacks them and keep what is there
-  - [ ] Success: checks pass
+- [x] **6.1 `config/user_config.py`, `starter_config.yaml`, `docs/config-contract.md`**: `judge_runtime` (an enum with one value) and `judge_max_cost_usd` (above 0 and finite), after `judge_model`
+- [x] **6.2 Tests**: `CASE_KEYS` gains both; the bad values of the Test Case (`0`, an unknown runtime) and infinity name their key; `amoeba init`, `amoeba hub init` and `scripts/update_live.py` add both to a config that lacks them and keep what is there
+  - [x] Success: checks pass
+  - Decided: the enum, `JudgeRuntime`, is in `config/setting_types.py`, because the case's terms carry it too.
 
 **Commit**: `feat: add the judge's runtime and cost limit to the config`
 

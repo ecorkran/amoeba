@@ -1,5 +1,5 @@
 """The types of the settings a person writes: a rules path, which rules a run reads, a
-Squadron model alias (slice 320, D1).
+Squadron model alias (slice 320, D1), what runs the judge.
 
 ``user_config`` and ``answering.settings`` are both made from them. The check on an
 alias is Squadron's own, so this module imports ``upstream.squadron.launch`` and nothing
@@ -8,6 +8,7 @@ else of ours.
 
 from __future__ import annotations
 
+from enum import StrEnum
 from functools import partial
 from typing import Annotated, Final
 
@@ -20,6 +21,13 @@ from pydantic import (
 )
 
 from amoeba.upstream.squadron.launch import param_problem
+
+
+class JudgeRuntime(StrEnum):
+    """What runs the judge of an agent's hand-offs (slice 322, D6)."""
+
+    CLAUDE_CODE = "claude_code"
+
 
 #: The only wildcard in a rules entry or a plan file pattern.
 GLOB_WILDCARD: Final = "*"
