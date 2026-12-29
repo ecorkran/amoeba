@@ -11,7 +11,7 @@ from claude_stub import Rule, install_claude, printed
 from store.case_support import look_up
 
 from amoeba.look_ups.models import LookUp
-from amoeba.operations import stand_in_check, stand_in_prompt
+from amoeba.operations import stand_in_check
 from amoeba.operations.check_input import (
     WORDS_MAX_CHARS,
     CheckInput,
@@ -22,6 +22,10 @@ from amoeba.operations.check_input import (
 from amoeba.operations.guarded_actions import DESCRIPTIONS
 from amoeba.operations.stand_in import CostLimitReached, StandInError, StandingAnswer
 from amoeba.operations.stand_in_check import CHECK_OPENING, ask_plain, check_prompt
+from amoeba.operations.stand_in_rewrite import (
+    REWRITE_INSTRUCTIONS_FILE_NAME,
+    REWRITE_OPENING,
+)
 from amoeba.operations.steps.models_cases import CASE_TEXT_MAX_CHARS
 from operations.check_support import (
     NO_RULES,
@@ -57,17 +61,23 @@ def test_the_instructions_have_the_list_and_what_asked_for_work_is() -> None:
     assert "The unit is what they named, finished." in prompt
 
 
-def test_no_other_prompt_begins_as_the_checks_does() -> None:
+@pytest.mark.parametrize(
+    ("opening", "file_name"),
+    [
+        (CHECK_OPENING, stand_in_check.CHECK_INSTRUCTIONS_FILE_NAME),
+        (REWRITE_OPENING, REWRITE_INSTRUCTIONS_FILE_NAME),
+    ],
+)
+def test_no_other_prompt_begins_as_this_one_does(opening: str, file_name: str) -> None:
     folder = Path(stand_in_check.__file__).parent
-    openings = {
-        path.name: path.read_text(encoding="utf-8").startswith(CHECK_OPENING)
-        for path in folder.glob("*.md")
-    }
 
-    assert [name for name, opens in openings.items() if opens] == [
-        stand_in_check.CHECK_INSTRUCTIONS_FILE_NAME
+    begins = [
+        path.name
+        for path in folder.glob("*.md")
+        if path.read_text(encoding="utf-8").startswith(opening)
     ]
-    assert not stand_in_prompt.instructions().startswith(CHECK_OPENING)
+
+    assert begins == [file_name]
 
 
 def test_every_source_is_named_as_the_reply_is_to_name_it() -> None:

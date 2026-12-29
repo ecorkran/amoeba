@@ -95,6 +95,7 @@ def test_a_message_with_no_record_can_grant_nothing() -> None:
     unrecorded = CheckInput(
         (type(words)(None, words.written_at, words.text, None),),
         words_left_out=False,
+        records=(),
         rules=NO_RULES,
         root=None,
     )

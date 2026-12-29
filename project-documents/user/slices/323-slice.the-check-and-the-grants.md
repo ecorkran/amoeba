@@ -82,7 +82,7 @@ Excluded, each in the slice that has it:
 
 | Part | Where | What it does |
 |---|---|---|
-| The flow | `operations/stand_in_decide.py` (new) | `decide(…)`: judge, check, at most one rewrite (`rewrite_instructions.md`, new), check again, within one time and one cost (D3). `stand_in_quotes.py` (new) holds the sentences the agent is given. The hook and the replay both call `decide` |
+| The flow | `operations/stand_in_decide.py` (new) | `decide(…)`: judge, check, at most one rewrite (`stand_in_rewrite.py` and `rewrite_instructions.md`, new), check again, within one time and one cost (D3). `stand_in_quotes.py` (new) holds the sentences the agent is given. The hook and the replay both call `decide` |
 | The check | `operations/check_input.py` and `operations/check_reply.py` (pure), `operations/stand_in_check.py`, `operations/check_instructions.md` (new) | Selects the input, builds the check's prompt, reads its reply, and drops a source whose words are not there (D2) |
 | Shared wording | `operations/asked_for_work.md` (new) | What counts as work he asked for. Both instructions have the mark `{{ASKED_FOR_WORK}}`, which code fills in |
 | Rules on main | `cli/stand_in_rules.py`, `operations/rules_gather.py` | `gather_main_rules`: the repo's rules files as committed on the main branch (D5). `_LimitedRun` becomes public, with its limit as an argument |
@@ -183,7 +183,7 @@ Status: decided
 
 - **Time.** Each check has a limit of `CHECK_SECONDS` (20), and that much is always kept back for the next one. The judge's call gets the rest as its own limit, 70 of 90 seconds, and 322's rule on when look-ups end applies to that. The lowest `judge_turn_seconds` goes from 10 to 30. That leaves the judge 10 at most, 2 when the rules take their whole 8 seconds, and never time for a rewrite, so an unclear decision goes to him at once. The starter's 90 leaves it about 62 even then. When a slow start leaves under 20 seconds in all, no model is asked and the case is `model_failed`.
 - **Cost.** The judge's call may use the whole limit, and each call after it gets what is left, as its own `max_cost_usd`. A call that names no cost counts as having used it all, and the check then fails with that reason.
-- **The rewrite.** When `clear` is false and at least 30 seconds are left (`REWRITE_SECONDS`, 10, and the check's 20), the judge's model is asked once more. This is a call like the check's, by `call_claude` with no tools and no look-ups, and not by `ask_model`, which always gives the look-ups. It gets the agent's closing message, his last messages, the decision and `why`, and gives the same decision written out so that it can be read alone, as an object with `text`. Nothing else is read from it: the verdict and what it rests on stay. The new text is checked from the start.
+- **The rewrite.** When `clear` is false and at least 30 seconds are left (`REWRITE_SECONDS`, 10, and the check's 20), the judge's model is asked once more, for as long as is left less the check's 20. This is a call like the check's, by `call_claude` with no tools and no look-ups, and not by `ask_model`, which always gives the look-ups. It gets the agent's closing message, his last messages, the decision and `why`, and gives the same decision written out so that it can be read alone, as an object with `text`. Nothing else is read from it: the verdict and what it rests on stay. The new text is checked from the start.
 
 At the dearest judgement and check seen ($0.159 and $0.126), and with about $0.03 for the rewrite, all four calls stay under $0.45 of the $0.50.
 

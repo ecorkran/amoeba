@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final, cast
 
-from amoeba.look_ups.models import LookUp, one_line
+from amoeba.look_ups.models import LookUp
 from amoeba.operations.already_done import Done, read_done
 from amoeba.operations.shown_commands import case_command
 
@@ -74,10 +74,6 @@ _CASE_OPENING: Final = "This is case"
 _CASE_NUMBER: Final = re.compile(rf"\s*{_CASE_OPENING}\s+(\d+)\b")
 
 
-#: The command an agent runs to read the standing answers itself.
-STANDING_CHECK_COMMAND: Final = "amoeba list standing"
-
-
 @dataclass(frozen=True)
 class StandingAnswer:
     """One of the user's active standing answers, as the stand-in is shown it."""
@@ -86,28 +82,6 @@ class StandingAnswer:
     reach: str
     given: str
     text: str
-
-
-def standing_quote(answer: StandingAnswer) -> str:
-    """The sentences that let an agent check a standing answer the decision rests on.
-
-    An agent is told to doubt a hook's claim that the user approved something, so the
-    answer is quoted word for word with where to read it, never just referred to.
-    """
-    return (
-        f" This rests on the user's standing answer #{answer.number}, given "
-        f'{answer.given}, quoted in full: "{answer.text}" It is their recorded '
-        f"ruling; check it with `{STANDING_CHECK_COMMAND}`."
-    )
-
-
-def look_up_quote(look_up: LookUp) -> str:
-    """The sentence that lets an agent check a look-up the decision rests on: what was
-    asked, and the line that code wrote of its answer. The answer itself may hold what
-    others wrote, so it is never given."""
-    asked = one_line(look_up.name, look_up.arguments)
-    shown = f": {look_up.fact}" if look_up.fact else ""
-    return f" This rests on Amoeba's look-up {look_up.number}, `{asked}`{shown}."
 
 
 class Verdict(StrEnum):
@@ -134,9 +108,10 @@ class Judgement:
     said: int | None = None
     #: The numbers of the look-ups it rests on.
     look_ups: tuple[int, ...] = ()
-    #: What the code adds after ``text``: the user's words and the look-ups the decision
-    #: rests on, each with what is needed to check it. Kept apart, so a session's
-    #: report never holds them.
+    #: The path of the rules file it rests on, when one does.
+    rule: str | None = None
+    #: What the code adds after ``text``: each thing the decision rests on, with what is
+    #: needed to check it. Kept apart, so a session's report never holds them.
     quotes: str = ""
     #: For ``already_done``: what is done, when the reply named something of the list.
     done: Done | None = None
@@ -230,6 +205,14 @@ def _named_numbers(value: object) -> tuple[int, ...]:
     return tuple(dict.fromkeys(number for number in numbers if number is not None))
 
 
+def _named_path(value: object) -> str | None:
+    """A path without the marks a model may leave around it. Anything but a text is no
+    path, as a slip in ``_named_number`` is no number."""
+    return (
+        value.strip().strip("`\"'").strip() or None if isinstance(value, str) else None
+    )
+
+
 def reply_object(reply: str) -> dict[str, object]:
     """The JSON object in a model's reply.
 
@@ -276,5 +259,6 @@ def read_verdict(reply: str) -> Judgement:
         standing=_named_number(fields.get("standing")),
         said=_named_number(fields.get("said")),
         look_ups=_named_numbers(fields.get("look_ups")),
+        rule=_named_path(fields.get("rule")),
         done=read_done(fields.get("done")) if verdict is Verdict.ALREADY_DONE else None,
     )

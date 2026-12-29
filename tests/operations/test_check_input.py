@@ -43,6 +43,7 @@ def test_every_message_is_there_oldest_first_and_the_recorded_have_their_number(
         TypedWords(2, minute(2), "second", "Here is the answer."),
     )
     assert not made.words_left_out
+    assert made.records == (record(2, "second", "Here is the answer."),)
 
 
 def test_a_dialog_answer_is_one_of_their_words() -> None:

@@ -12,9 +12,9 @@ from amoeba.operations.already_done import Done
 from amoeba.operations.stand_in import (
     Judgement,
     Verdict,
-    look_up_quote,
     reason_for,
 )
+from amoeba.operations.stand_in_quotes import look_up_quote
 from amoeba.store.case_values import BasisKind, CaseReason, CaseState
 from cli.report_turn_support import SpawnedReports
 from cli.stand_in_support import (

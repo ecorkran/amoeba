@@ -26,11 +26,14 @@ from amoeba.operations.stand_in import (
     StandInError,
     StandingAnswer,
     Verdict,
-    look_up_quote,
-    standing_quote,
 )
 from amoeba.operations.stand_in_judge import judge_hand_off, prompt_of
-from amoeba.operations.stand_in_prompt import STANDING_MAX_CHARS, ShownRepo
+from amoeba.operations.stand_in_prompt import (
+    RULES_MAX_CHARS,
+    STANDING_MAX_CHARS,
+    ShownRepo,
+)
+from amoeba.operations.stand_in_quotes import look_up_quote, standing_quote
 from amoeba.operations.stand_in_reply import ModelReply
 from amoeba.operations.stand_in_said import said_quote
 from amoeba.operations.steps.models_cases import CASE_TEXT_MAX_CHARS
@@ -167,6 +170,35 @@ def test_a_model_that_fails_fails_the_judgement() -> None:
 
     with pytest.raises(StandInError, match="limit"):
         judge_hand_off(_known(), "sonnet", 12, fails)
+
+
+# --- the rules file it names --------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("named", "kept"),
+    [
+        pytest.param("/repo/CLAUDE.md", True, id="shown"),
+        pytest.param("CLAUDE.md", False, id="written otherwise"),
+        pytest.param("/repo/AGENTS.md", False, id="past the bound"),
+        pytest.param("/repo/sub/CLAUDE.md", False, id="only its heading in the bound"),
+        pytest.param("/elsewhere/CLAUDE.md", False, id="not there"),
+        pytest.param(None, False, id="none"),
+    ],
+)
+def test_only_a_rules_file_that_was_shown_is_kept(
+    named: str | None, kept: bool
+) -> None:
+    last = "\n\n--- /repo/sub/CLAUDE.md ---\n"
+    first = "--- /repo/CLAUDE.md ---\n"
+    filling = "x" * (RULES_MAX_CHARS - len(first) - len(last))
+    rules = f"{first}{filling}{last}Be brief.\n\n--- /repo/AGENTS.md ---\nBe kind."
+    known = _known().model_copy(update={"rules": rules})
+    ask = _Asked(Judgement(Verdict.SETTLED, "Commit it.", rule=named))
+
+    judgement = judge_hand_off(known, "sonnet", 12, ask).judgement
+
+    assert judgement.rule == (named if kept else None)
 
 
 # --- what a verdict rests on of the look-ups --------------------------------------

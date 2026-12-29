@@ -76,6 +76,8 @@ class CheckInput:
     #: Whether words of the user's are missing in ``words``. One of them may be a stop,
     #: so no guarded action has a grant then.
     words_left_out: bool
+    #: The records whose numbers ``words`` has.
+    records: tuple[SaidRecordView, ...]
     rules: MainRules
     #: The repo's root; null for a directory in no repo.
     root: str | None
@@ -91,7 +93,14 @@ def check_input(
     """The input for a session with these transcript lines and newest ``records``."""
     words, passed_over = typed_words(newest_first, records)
     shown = _within_bound(words)
-    return CheckInput(shown, passed_over or len(shown) < len(words), rules, root)
+    numbers = {each.number for each in shown}
+    return CheckInput(
+        words=shown,
+        words_left_out=passed_over or len(shown) < len(words),
+        records=tuple(record for record in records if record.id in numbers),
+        rules=rules,
+        root=root,
+    )
 
 
 def typed_words(

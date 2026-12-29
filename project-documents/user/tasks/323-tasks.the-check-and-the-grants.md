@@ -217,20 +217,24 @@ Code facts, checked on 20261229. Source paths are under `src/amoeba/`.
 
 ## 7. One judgement from a hand-off (D3, D6, D7; effort 4)
 
-- [ ] **7.1 The judge's `rule`**: `Judgement` and `read_verdict` gain it, null for anything that is no text. `judge_hand_off` keeps it only when the prompt really showed that file within its bound. A path inside the repo is written from the root, any other in full
-- [ ] **7.2 `operations/stand_in_quotes.py`**: `standing_quote` and `look_up_quote` move here from `stand_in.py`. New are the sentences of D7: a rule with its words, a rules file that only the judge named, the one on conditions, and Amoeba's own judgment
-  - [ ] One function gives a decision's quotes: each source once, the judge's first and then those that orders rest on; the sentence on conditions when anything guarded is ordered; the own-judgment sentence when there is no source
-- [ ] **7.3 `operations/stand_in_decide.py`**: `decide`, by D3. It takes the `JudgeInput`, the `CheckInput`, the two models, `seconds`, `max_cost_usd`, the judge's `ask` and `ask_plain`, so a test and the replay give their own. The module joins `RUNS_EXTERNAL_TOOLS`
-  - [ ] `CHECK_SECONDS` and `REWRITE_SECONDS` are constants here. The judge's limit is `seconds` less `CHECK_SECONDS`; with no more than that in all, no model is asked and it raises `StandInError`
-  - [ ] It gives the `CaseVerdict` for `case_settle`, the judgement with the quotes of 7.2 in the place of `judge_hand_off`'s own, the check's list, `why`, whether it was rewritten, and the cost, time and look-ups of all calls together
-  - [ ] The judge's failure is raised as today. A failed rewrite is raised too, with the cost so far and the judge's look-ups. A check's failure is `unchecked`, never raised
-  - [ ] A call that names no cost counts as having used what it was given. With nothing left the check fails, and `why` names the cost limit
-- [ ] **7.4 The rewrite's prompt**, `operations/rewrite_instructions.md`, with a first line of its own as in 6.3, and in the wheel. It is given what D3 lists, and only `text` is read of its reply, cut to a case's bound
-- [ ] **7.5 Tests of 7.1 to 7.4** (`tests/operations/test_stand_in_decide.py`, `test_stand_in_quotes.py`, and the judge's tests for `rule`)
-  - [ ] Test Cases: `already_done` whose text also orders a merge; the judge used all its time, replied in its last second, or used nearly all the money; the rewrite makes it a guarded order; the rewrite fails
-  - [ ] `for_pm` makes one call, a clear decision two, an unclear one four. Unclear with under 30 seconds left: no rewrite. Each call's seconds and cost limit
-  - [ ] A rule path that was not shown, or was cut off by the bound, is no basis. Each form of the quotes, and that a source which the judge cites and an order rests on is there once
-  - [ ] Success: checks pass
+- [x] **7.1 The judge's `rule`**: `Judgement` and `read_verdict` gain it, null for anything that is no text. `judge_hand_off` keeps it only when the prompt really showed that file within its bound. A path inside the repo is written from the root, any other in full
+  - Note: `judge_hand_off` keeps the path as its prompt shows it, and `decide`, which knows the root, writes it from there. A file counts as shown when some of its text is within the bound
+- [x] **7.2 `operations/stand_in_quotes.py`**: `standing_quote` and `look_up_quote` move here from `stand_in.py`. New are the sentences of D7: a rule with its words, a rules file that only the judge named, the one on conditions, and Amoeba's own judgment
+  - [x] One function gives a decision's quotes: each source once, the judge's first and then those that orders rest on; the sentence on conditions when anything guarded is ordered; the own-judgment sentence when there is no source
+  - Note: `decision_quotes`. To quote a record that only the check was shown, `CheckInput` also holds the `records` of its words
+- [x] **7.3 `operations/stand_in_decide.py`**: `decide`, by D3. It takes the `JudgeInput`, the `CheckInput`, the two models, `seconds`, `max_cost_usd`, the judge's `ask` and `ask_plain`, so a test and the replay give their own. The module joins `RUNS_EXTERNAL_TOOLS`
+  - [x] `CHECK_SECONDS` and `REWRITE_SECONDS` are constants here. The judge's limit is `seconds` less `CHECK_SECONDS`; with no more than that in all, no model is asked and it raises `StandInError`
+  - [x] It gives the `CaseVerdict` for `case_settle`, the judgement with the quotes of 7.2 in the place of `judge_hand_off`'s own, the check's list, `why`, whether it was rewritten, and the cost, time and look-ups of all calls together
+  - [x] The judge's failure is raised as today. A failed rewrite is raised too, with the cost so far and the judge's look-ups. A check's failure is `unchecked`, never raised
+  - [x] A call that names no cost counts as having used what it was given. With nothing left the check fails, and `why` names the cost limit
+  - Note: the cost and the time of all calls together are null when one of them did not say, as on a case today; the replay then counts the whole limit
+- [x] **7.4 The rewrite's prompt**, `operations/rewrite_instructions.md`, with a first line of its own as in 6.3, and in the wheel. It is given what D3 lists, and only `text` is read of its reply, cut to a case's bound
+  - Note: the prompt and its reader are in `operations/stand_in_rewrite.py`. The rewrite may take what is left less the 20 seconds of its check, so at least 10. With no money left for it, the decision stays unclear
+- [x] **7.5 Tests of 7.1 to 7.4** (`tests/operations/test_stand_in_decide.py`, `test_stand_in_quotes.py`, and the judge's tests for `rule`)
+  - [x] Test Cases: `already_done` whose text also orders a merge; the judge used all its time, replied in its last second, or used nearly all the money; the rewrite makes it a guarded order; the rewrite fails
+  - [x] `for_pm` makes one call, a clear decision two, an unclear one four. Unclear with under 30 seconds left: no rewrite. Each call's seconds and cost limit
+  - [x] A rule path that was not shown, or was cut off by the bound, is no basis. Each form of the quotes, and that a source which the judge cites and an order rests on is there once
+  - [x] Success: checks pass
 
 **Commit**: `feat: judge, check and rewrite within one time and one cost`
 

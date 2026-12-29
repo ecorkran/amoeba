@@ -39,10 +39,10 @@ from amoeba.operations.stand_in import (
     Judgement,
     StandingAnswer,
     Verdict,
-    look_up_quote,
 )
 from amoeba.operations.stand_in_judge import ask_model
 from amoeba.operations.stand_in_prompt import STANDING_MAX_CHARS
+from amoeba.operations.stand_in_quotes import look_up_quote
 from amoeba.operations.stand_in_reply import ModelReply
 from amoeba.store.case_look_ups import look_ups_of
 from amoeba.store.case_values import BasisKind, CaseReason, CaseState

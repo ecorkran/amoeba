@@ -110,6 +110,23 @@ def _said_mark(record: int | None) -> str:
     return "" if record is None else f" (said {record})"
 
 
+def requests_text(requests: Sequence[str], said_numbers: Sequence[int | None]) -> str:
+    """The user's last messages, oldest first, each cut to its bound and with its
+    record's number."""
+    return "\n\n".join(
+        f"[{number} of {len(requests)}]{_said_mark(record)}\n"
+        f"{_cut(request, REQUEST_MAX_CHARS)}"
+        for number, (request, record) in enumerate(
+            zip(requests, said_numbers, strict=True), start=1
+        )
+    )
+
+
+def message_text(message: str) -> str:
+    """The agent's closing message, cut to its bound."""
+    return _cut(message, MESSAGE_MAX_CHARS)
+
+
 def filled_instructions(path: Path) -> str:
     """The instructions in the file at ``path``, with the guarded actions and what
     counts as asked-for work filled in where it has their marks."""
@@ -154,17 +171,9 @@ def build_prompt(
     ``standing_left_out`` is how many answers of ``standing`` are cut or missing in it,
     and ``repos`` are those it may look at, the session's own first.
     """
-    requests_text = "\n\n".join(
-        f"[{number} of {len(requests)}]{_said_mark(record)}\n"
-        f"{_cut(request, REQUEST_MAX_CHARS)}"
-        for number, (request, record) in enumerate(
-            zip(requests, said_numbers, strict=True), start=1
-        )
-    )
     rules_text = _cut(rules, RULES_MAX_CHARS) or "(none found)"
     memory_text = _cut(memory, MEMORY_MAX_CHARS) or "(none found)"
     standing_text = _cut(standing, STANDING_MAX_CHARS) or "(none)"
-    message_text = _cut(message, MESSAGE_MAX_CHARS)
     answered_text = (
         _cut_start(answered, ANSWERED_MAX_CHARS)
         if answered
@@ -175,7 +184,7 @@ def build_prompt(
     return (
         f"{instructions()}\n"
         f"=== The user's last messages, oldest first ===\n"
-        f"{requests_text}\n\n"
+        f"{requests_text(requests, said_numbers)}\n\n"
         f"=== What the agent said just before their last message ===\n"
         f"{answered_text}\n\n"
         f"=== The user's rules (CLAUDE.md files) ===\n{rules_text}\n\n"
@@ -189,5 +198,5 @@ def build_prompt(
         f"=== The working directory ===\n{cwd}\n\n"
         f"=== The repos you can look at, this session's own first ===\n"
         f"{repos_text}\n\n"
-        f"=== The agent's closing message ===\n{message_text}\n"
+        f"=== The agent's closing message ===\n{message_text(message)}\n"
     )

@@ -27,15 +27,16 @@ from amoeba.operations.stand_in import (
     StandingAnswer,
     Verdict,
     VerdictError,
-    look_up_quote,
-    standing_quote,
 )
+from amoeba.operations.stand_in_files import rules_paths_in
 from amoeba.operations.stand_in_prompt import (
+    RULES_MAX_CHARS,
     build_prompt,
     standing_left_out,
     standing_lines,
     standing_shown,
 )
+from amoeba.operations.stand_in_quotes import look_up_quote, standing_quote
 from amoeba.operations.stand_in_reply import (
     ModelReply,
     cost_in,
@@ -147,8 +148,8 @@ def judge_hand_off(
 ) -> ModelReply:
     """The judgement on a hand-off as an agent and a case get it: its text cut to a
     case's bound, the user's words and the look-ups it rests on quoted, and only numbers
-    that were shown. One that says something is done, which no look-up it cites can
-    show, is the user's.
+    and a rules file that were shown. One that says something is done, which no look-up
+    it cites can show, is the user's.
 
     Raises:
         StandInError: The model call failed, or gave no readable verdict.
@@ -164,6 +165,7 @@ def judge_hand_off(
         if look_up.known and look_up.number in judgement.look_ups
     ]
     judgement = _as_shown(judgement, cited)
+    rules_shown = rules_paths_in(known.rules[:RULES_MAX_CHARS])
     # Quoted by the code, word for word, so the agent can check it (not the model's
     # paraphrase of it).
     quotes = "" if answer is None else standing_quote(answer)
@@ -176,6 +178,7 @@ def judge_hand_off(
             standing=None if answer is None else answer.number,
             said=quote.number,
             look_ups=tuple(look_up.number for look_up in cited),
+            rule=judgement.rule if judgement.rule in rules_shown else None,
             quotes=quotes,
         ),
     )

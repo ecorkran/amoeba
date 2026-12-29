@@ -127,6 +127,22 @@ def test_the_look_ups_numbers_are_read_leniently(
     assert read_verdict(reply).look_ups == numbers
 
 
+@pytest.mark.parametrize(
+    ("rule", "path"),
+    [
+        ('"/repo/CLAUDE.md"', "/repo/CLAUDE.md"),
+        ('" `/repo/CLAUDE.md` "', "/repo/CLAUDE.md"),
+        ('""', None),
+        ("null", None),
+        ("7", None),
+        ('["/repo/CLAUDE.md"]', None),
+    ],
+)
+def test_a_rule_that_is_no_text_is_none(rule: str, path: str | None) -> None:
+    reply = f'{{"verdict": "settled", "text": "Go on.", "rule": {rule}}}'
+    assert read_verdict(reply).rule == path
+
+
 #: Replies that hold no verdict, each with a word that no error may repeat.
 UNREADABLE = {
     "no JSON object": "I would say what the user said: marked",

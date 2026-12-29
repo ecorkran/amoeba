@@ -25,7 +25,8 @@ from transcript_entries import pm_prompt
 from amoeba.config.home import state_layout
 from amoeba.look_ups.models import LookUpName
 from amoeba.operations.local_store import open_state_store
-from amoeba.operations.stand_in import CHILD_ENV_VAR, look_up_quote
+from amoeba.operations.stand_in import CHILD_ENV_VAR
+from amoeba.operations.stand_in_quotes import look_up_quote
 from amoeba.store.case_look_ups import look_ups_of
 from amoeba.store.case_values import CaseReason, CaseState
 
