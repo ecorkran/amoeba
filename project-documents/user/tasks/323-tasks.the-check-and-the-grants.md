@@ -127,7 +127,7 @@ Code facts, checked on 20261229. Source paths are under `src/amoeba/`.
 
 ## 5. The case (D4, D7, State Management; effort 5)
 
-- [ ] **5.1 Fixture first**: `tests/store/schema_28.py`, a store at 28 with a case in each state, one with look-ups, and a highest case that was deleted, so that `sqlite_sequence` is above the last row. `tests/store/test_schema_28_fixture.py` says what it is
+- [x] **5.1 Fixture first**: `tests/store/schema_28.py`, a store at 28 with a case in each state, one with look-ups, and a highest case that was deleted, so that `sqlite_sequence` is above the last row. `tests/store/test_schema_28_fixture.py` says what it is
 
 **Commit**: `test: add a store at schema 28`
 
