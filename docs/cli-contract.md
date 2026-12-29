@@ -5,7 +5,7 @@ project: amoeba
 audience: [human, ai]
 description: The amoeba command line: each command's arguments, its text and `-j` JSON output and the exit-code table.
 dateCreated: 20261110
-dateUpdated: 20261214
+dateUpdated: 20261228
 status: complete
 ---
 
@@ -616,16 +616,16 @@ stderr. It is a CLI command only: no MCP tool, and it takes no `-j`.
 Internal: Claude Code runs it from the `Stop` hook `amoeba init` writes, at the end of
 every turn. It takes the hook's JSON on stdin. When the closing message hands something to
 the user and the user has asked this session for something, the question becomes a case
-(slice 320) and a model is asked whether the user's rules, standing answers and recorded
-words settle it.
+(slice 320) and a model, the judge, is asked whether the user's rules, standing answers and
+recorded words settle it. The judge can look up what the answer depends on (slice 322).
 
 It calls the hub, or the machine's own store when it has none, with one attempt each and
 no retry:
 
 | Call | When | What for |
 |---|---|---|
-| `case_open` | Each hand-off, but one that declines a decision | Records the question. The reply has the case's number and, when there is something to judge, the model, its time limit, the standing answers that reach the member and the session's recorded words |
-| `case_settle` | Once the model replied or failed | Records the verdict, what it rests on, its cost and its time |
+| `case_open` | Each hand-off, but one that declines a decision | Records the question. The reply has the case's number and, when there is something to judge, the judge's terms: `runtime`, the model, its time limit, `max_cost_usd`, the standing answers that reach the member, the session's recorded words, and `repos`, the members of the asking member's programs, itself first, each with its name and, where it has a checkout on this machine, its project id and path |
+| `case_settle` | Once the model replied or failed | Records the verdict, what it rests on, its cost and its time, and `look_ups`, everything the judge looked up, with `rests_on`, the numbers of those the verdict rests on |
 | `case_decline` | The agent used no tool since the last decision and hands something over again | Records the agent's message on that decision's case |
 
 A turn that hands nothing over makes no call. `cf` is asked which project the directory is
@@ -633,22 +633,65 @@ before each `case_open`. No model is asked, and the case is the user's, when the
 already sent back 5 times, when another hook sent it back, when `cf` failed, or when the
 hub's `stand_in_decides` is false.
 
-**What it prints.** Only when the hub answered `settled`: `{"decision": "block",
-"reason": ...}`. The reason is the judge's instruction, the standing answer or recorded
-words it rests on, quoted from the store, and a last sentence with the case's number and
-`amoeba activity case:<number>`, which shows it. A case the hub answers `for_pm` or `late`
-for prints nothing. A decision given by a release before slice 320 has no number, and declining
-it makes no call.
+**The judge** runs in Claude Code (`judge_runtime`), in an empty directory, with no shell,
+no file tools, no hooks, none of the user's settings and no saved session. Its only tools
+are sixteen look-ups, from a server that Claude Code starts for that one call
+(`python -m amoeba.look_ups`, with the hook's own Python):
+
+| Look-up | What it tells |
+|---|---|
+| `read_file`, `search_files`, `list_files` | The files of a repo as they are on disk, a file not yet committed included |
+| `git_history`, `git_commit`, `git_branches`, `git_tags` | What the checkout's git has |
+| `remote_refs` | The branches and tags of one name that `origin` holds now |
+| `pull_request`, `issue`, `ci_runs`, `github_releases` | GitHub, by `gh` with this machine's sign-in |
+| `published` | Whether PyPI or npm has a version of the repo's packages |
+| `plan`, `runs` | Context Forge's slices and tasks; Squadron's runs and the verdicts of reviews |
+| `amoeba_record` | The repo's live sessions, what the user said there, its releases, and the standing answers the prompt had no room for |
+
+- It can change nothing. It reads only the repos in `repos`: the asking member's where the
+  session is, a worktree included, and the others at their checkouts. A session in no
+  member's repo has none.
+- It cannot read a file that git ignores, one whose name says that it holds a secret
+  (`.env`, `*.pem`, `credentials.json` and such), or one outside the checkout, also not
+  through a link.
+- Nothing it writes goes to the network but the number of an issue or a pull request, and
+  the name of a branch that the checkout has.
+- One look-up may take 10 seconds, or 13 when it calls the hub. An answer has at most
+  2,000 characters, or 8,000 for a file and a search. A judgement has at most 20 look-ups,
+  and none starts in the last quarter of its time.
+- An answer that could not be had is unknown, with the reason, and the judge is told that
+  this does not mean "no".
+- A judge that lacks a look-up, or that Claude Code gave any other tool, does not judge:
+  the model call has failed.
+
+**Its verdict** is one of three. `settled`: the user's rules or words settle it, and the
+agent goes on. `for_pm`: the question is the user's. `already_done`: what the message asks
+about is done, and a look-up shows it. That one is taken only when the judge cites a
+look-up that is known and can show such a thing: a release, for instance, by a tag, GitHub's
+release or the registry. It goes to the hub as `settled`, and orders nothing. Without such a
+look-up it goes as `for_pm`, and its text begins `Not shown by a look-up:`.
+
+**What it prints.** Only when the hub answered `settled`:
+`{"decision": "block", "reason": ...}`. The reason is the judge's instruction, the
+standing answer or recorded words it rests on, quoted from the store, each look-up it
+rests on, and a last sentence with the case's number and `amoeba activity case:<number>`,
+which shows it. A look-up is given by its name, what was asked and one line of Amoeba's
+own words on what it showed, never by text that others wrote. A case the hub answers
+`for_pm` or `late` for prints nothing. A decision given by a release before slice 320 has
+no number, and declining it makes no call.
 
 **Exit codes.** 0 when the turn was judged, or there was nothing to judge. 1 with one line
-on stderr, which Claude Code shows in the session, and nothing on stdout:
-`amoeba stand-in: decided nothing: <why>` when a call failed or the hook gave no usable
-session id; `amoeba stand-in: <why>` when the model call failed, whose case then says so.
-The first line never holds a text of the case.
+on stderr, which Claude Code shows in the session, and nothing on stdout: `amoeba
+stand-in: decided nothing: <why>` when a call failed or the hook gave no usable session
+id; `amoeba stand-in: <why>` when the model call failed, whose case then says so and has
+the look-ups made until then. The first line never holds a text of the case.
 
 The hook has 120 seconds. The model gets `judge_turn_seconds`, or what is left after one
-more call and 2 seconds. It writes no log. It does nothing in its own model call. It is a
-CLI command only: no MCP tool, and it takes no `-j`.
+more call and 2 seconds, and may cost `judge_max_cost_usd`. At either limit it is stopped,
+the model call has failed, and the reason names the limit: `the model call gave no reply
+in 90 seconds`, or `the model call reached its cost limit of $0.50`. It writes no log. It
+does nothing in its own model call. It is a CLI command only: no MCP tool, and it takes no
+`-j`.
 
 **The report of the turn's end** is sent by the child `report-turn` starts: `working` with
 the decision's first line only when the decision was printed; otherwise by the closing

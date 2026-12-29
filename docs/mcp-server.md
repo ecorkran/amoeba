@@ -5,7 +5,7 @@ project: amoeba
 audience: [human, ai]
 description: Installing and registering amoeba-mcp, the MCP server that gives an agent session the amoeba commands, and what its tools, timeouts and start-up checks do.
 dateCreated: 20261112
-dateUpdated: 20261214
+dateUpdated: 20261228
 status: complete
 ---
 
@@ -15,6 +15,11 @@ status: complete
 so the PM can ask any session, in any repo or none, what is waiting and answer through
 it, with no `cd` and no flags. It has no operation logic of its own: each tool takes
 the CLI's input and returns the CLI's JSON (`cli-contract.md`).
+
+The package holds a second MCP server, `amoeba.look_ups`, which is not this one and is not
+to be registered. `amoeba stand-in` has Claude Code start it for one judgement at the end
+of a turn, and it serves the judge alone (`cli-contract.md`, "`amoeba stand-in`"). No agent
+session has its tools, and the judge has none of the tools here.
 
 ## Install
 

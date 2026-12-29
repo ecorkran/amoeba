@@ -368,10 +368,10 @@ On the real set, from the checkout, in the PM's installed state home (never a th
 
 ## 12. The documents and the walkthrough (effort 2)
 
-- [ ] **12.1 `docs/cli-contract.md`**, `amoeba stand-in`: the look-ups and their server, what the judge cannot do, the new terms and fields in the table of calls, the third verdict, what the reason holds, and the cost limit
-- [ ] **12.2 `docs/mcp-server.md`**: that the look-ups' server is the judge's alone and is not `amoeba-mcp`
-- [ ] **12.3 `docs/hub-setup.md`**: what is stored about you gains the look-ups; a paragraph for this release (the hub first, then each machine at once with `amoeba init`; two keys; migration); "Go back a version" names the two keys and that the cases since then are lost
-- [ ] **12.4 `CHANGELOG.md`**, Unreleased: the look-ups, "already done", the two keys and the new cost limit. The line on the door version says 12, and names migration 028 beside 027
+- [x] **12.1 `docs/cli-contract.md`**, `amoeba stand-in`: the look-ups and their server, what the judge cannot do, the new terms and fields in the table of calls, the third verdict, what the reason holds, and the cost limit
+- [x] **12.2 `docs/mcp-server.md`**: that the look-ups' server is the judge's alone and is not `amoeba-mcp`
+- [x] **12.3 `docs/hub-setup.md`**: what is stored about you gains the look-ups; a paragraph for this release (the hub first, then each machine at once with `amoeba init`; two keys; migration); "Go back a version" names the two keys and that the cases since then are lost
+- [x] **12.4 `CHANGELOG.md`**, Unreleased: the look-ups, "already done", the two keys and the new cost limit. The line on the door version says 12, and names migration 028 beside 027
 
 **Commit**: `docs: describe the judge's look-ups`
 
