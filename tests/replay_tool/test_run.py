@@ -292,7 +292,7 @@ def test_a_run_does_not_go_on_with_other_prompts(
     elif changed == "server":
         monkeypatch.setattr(prompts_hash, "INSTRUCTIONS", "Look at nothing.")
     else:
-        monkeypatch.setattr("replay.shown.DESCRIPTIONS", {"push": "pushing"})
+        monkeypatch.setattr(stand_in_prompt, "DESCRIPTIONS", {"push": "pushing"})
 
     assert main(["run", "--continue", run_id, "--max-cost", "9"]) == EXIT_STOPPED
 

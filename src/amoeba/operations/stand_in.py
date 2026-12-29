@@ -237,15 +237,18 @@ def reply_object(reply: str) -> dict[str, object]:
     strict about the object itself.
 
     Raises:
-        VerdictError: There is none.
+        VerdictError: There is none. It says what is wrong and holds nothing of the
+            reply, since what the model wrote may quote the user.
     """
     found = _JSON_OBJECT.search(reply)
     if found is None:
-        raise VerdictError(f"no JSON object in the reply: {reply[:200]!r}")
+        raise VerdictError("no JSON object in the reply")
     try:
         document = json.loads(found.group(0))
     except json.JSONDecodeError as error:
-        raise VerdictError(f"the reply's object is not JSON: {error}") from error
+        # The decoder's own error holds the whole reply, so it is no cause of this one.
+        at = f"line {error.lineno}, column {error.colno}"
+        raise VerdictError(f"the reply's object is not JSON: at its {at}") from None
     if not isinstance(document, dict):
         raise VerdictError("the reply's JSON is not an object")
     return cast("dict[str, object]", document)
@@ -262,8 +265,9 @@ def read_verdict(reply: str) -> Judgement:
     text = fields.get("text")
     try:
         verdict = Verdict(verdict_text)
-    except ValueError as error:
-        raise VerdictError(f"unknown verdict {verdict_text!r}") from error
+    except ValueError:
+        # That error names the verdict, which is the model's own text.
+        raise VerdictError("the reply's verdict is none of those asked for") from None
     if not isinstance(text, str) or not text.strip():
         raise VerdictError("the verdict has no text")
     return Judgement(

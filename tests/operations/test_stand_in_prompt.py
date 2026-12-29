@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
 from typing import Any
 
 import pytest
 
+from amoeba.operations.guarded_actions import DESCRIPTIONS
 from amoeba.operations.stand_in import (
     MESSAGE_MAX_CHARS,
     REQUEST_MAX_CHARS,
@@ -19,6 +21,7 @@ from amoeba.operations.stand_in_prompt import (
     STANDING_MAX_CHARS,
     ShownRepo,
     build_prompt,
+    filled_instructions,
     instructions,
     standing_left_out,
     standing_lines,
@@ -321,3 +324,19 @@ def test_an_answer_that_ends_at_the_bound_is_whole(over: int) -> None:
     left = standing_left_out((StandingAnswer(4, "all", "2026-12-01", text),))
 
     assert len(left) == over
+
+
+def test_the_marks_of_a_file_are_filled_in(tmp_path: Path) -> None:
+    file = tmp_path / "marked.md"
+    file.write_text("Asked:\n{{ASKED_FOR_WORK}}\nGuarded:\n{{ACTIONS}}\nEnd.\n")
+
+    asked_for, actions = filled_instructions(file).split("\nGuarded:\n")
+
+    assert asked_for.startswith("Asked:\nThe unit is what they named, finished.")
+    listed = [f'- "{action}": {what}' for action, what in DESCRIPTIONS.items()]
+    assert actions == "\n".join([*listed, "End.\n"])
+
+
+def test_the_judges_instructions_hold_the_shared_wording_and_no_mark() -> None:
+    assert "The unit is what they named, finished." in instructions()
+    assert "{{" not in instructions()

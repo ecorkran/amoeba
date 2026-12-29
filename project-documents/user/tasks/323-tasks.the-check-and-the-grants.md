@@ -108,11 +108,12 @@ Code facts, checked on 20261229. Source paths are under `src/amoeba/`.
 
 ## 3. The wording that both models share, and the readers' errors (effort 1)
 
-- [ ] **3.1 `operations/asked_for_work.md`**: the section "What counts as the work they asked for" of `stand_in_instructions.md` below its heading, word for word, with `{{ASKED_FOR_WORK}}` in its place. `filled_instructions(path)` in `stand_in_prompt.py` fills in that mark and `{{ACTIONS}}` where a file has them; `instructions()` uses it, and so does `instructions_of` in `src/replay/shown.py` with the path of its own file. The loop over `DESCRIPTIONS` is then in one place
-  - [ ] `pyproject.toml` has the new file in both `artifacts` lists, and `tests/test_wheel_contents.py` looks for it
-- [ ] **3.2 Tests of 3.1**: no mark is left in any filled text. `prompts_hash()` before and after the change is the same; note both here
-- [ ] **3.3 `reply_object` and `read_verdict`** in `stand_in.py`: their errors say what is wrong and where, and hold nothing of the reply, the JSON decoder's text and the unknown verdict's name included
-  - [ ] Tests: a marked word in a reply with no object, with broken JSON, with an unknown verdict and with no text is in no error, and not in the hook's stderr or on the case
+- [x] **3.1 `operations/asked_for_work.md`**: the section "What counts as the work they asked for" of `stand_in_instructions.md` below its heading, word for word, with `{{ASKED_FOR_WORK}}` in its place. `filled_instructions(path)` in `stand_in_prompt.py` fills in that mark and `{{ACTIONS}}` where a file has them; `instructions()` uses it, and so does `instructions_of` in `src/replay/shown.py` with the path of its own file. The loop over `DESCRIPTIONS` is then in one place
+  - [x] `pyproject.toml` has the new file in both `artifacts` lists, and `tests/test_wheel_contents.py` looks for it
+- [x] **3.2 Tests of 3.1**: no mark is left in any filled text. `prompts_hash()` before and after the change is the same; note both here
+  - Note: `prompts_hash()` is `802832459668…e335` before and after.
+- [x] **3.3 `reply_object` and `read_verdict`** in `stand_in.py`: their errors say what is wrong and where, and hold nothing of the reply, the JSON decoder's text and the unknown verdict's name included
+  - [x] Tests: a marked word in a reply with no object, with broken JSON, with an unknown verdict and with no text is in no error, and not in the hook's stderr or on the case
 
 **Commit**: `refactor: share the wording on asked-for work, and quote no reply in an error`
 

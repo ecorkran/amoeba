@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
+from amoeba.operations.guarded_actions import DESCRIPTIONS
 from amoeba.operations.stand_in import (
     MESSAGE_MAX_CHARS,
     REQUEST_MAX_CHARS,
@@ -19,6 +20,11 @@ from amoeba.operations.stand_in import (
 
 #: The model's instructions, a file shipped beside this module.
 INSTRUCTIONS_FILE_NAME: Final = "stand_in_instructions.md"
+#: What counts as work the user asked for, which more than one model is told.
+ASKED_FOR_WORK_FILE_NAME: Final = "asked_for_work.md"
+#: Where a file of instructions has that text, and the guarded actions.
+_ASKED_FOR_WORK_MARK: Final = "{{ASKED_FOR_WORK}}"
+_ACTIONS_MARK: Final = "{{ACTIONS}}"
 
 #: The longest rules text, memory text and list of standing answers.
 RULES_MAX_CHARS: Final = 40_000
@@ -104,9 +110,23 @@ def _said_mark(record: int | None) -> str:
     return "" if record is None else f" (said {record})"
 
 
+def filled_instructions(path: Path) -> str:
+    """The instructions in the file at ``path``, with the guarded actions and what
+    counts as asked-for work filled in where it has their marks."""
+    asked_for = Path(__file__).with_name(ASKED_FOR_WORK_FILE_NAME)
+    actions = "\n".join(
+        f'- "{action}": {what}' for action, what in DESCRIPTIONS.items()
+    )
+    return (
+        path.read_text(encoding="utf-8")
+        .replace(_ASKED_FOR_WORK_MARK, asked_for.read_text(encoding="utf-8").strip())
+        .replace(_ACTIONS_MARK, actions)
+    )
+
+
 def instructions() -> str:
     """The stand-in's instructions, as shipped beside this module."""
-    return Path(__file__).with_name(INSTRUCTIONS_FILE_NAME).read_text(encoding="utf-8")
+    return filled_instructions(Path(__file__).with_name(INSTRUCTIONS_FILE_NAME))
 
 
 def build_prompt(

@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 from cf_fixtures import fake_cf_run
+from claude_stub import Rule, install_claude, judged
 from hub.in_process_hub import InProcessHub
 from hub.session_door_support import join, serving_hub
 from transcript_entries import TEXT, pm_prompt
@@ -64,6 +65,30 @@ def _decided_nothing(ended: tuple[int, str, str]) -> bool:
     assert len(err.splitlines()) == 1
     assert HANDOFF not in err
     return (code, out) == (1, "")
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "The user said: marked",
+        '{"verdict": "settled", "text": "marked"',
+        '{"verdict": "settled", "text": "marked" "x"}',
+        '{"verdict": "marked", "text": "x"}',
+        '{"verdict": "settled", "text": "", "why": "marked"}',
+    ],
+)
+def test_a_reply_that_cannot_be_read_is_quoted_nowhere(
+    stop: Stop, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, reply: str
+) -> None:
+    install_claude(tmp_path / "stub", monkeypatch, Rule(judged(result=reply)))
+
+    code, out, err = stop(asked(tmp_path))
+
+    assert (code, out) == (1, "")
+    assert err.startswith("amoeba stand-in: ")
+    [case] = cases()
+    assert case.status.reason is CaseReason.MODEL_FAILED
+    assert "marked" not in err + repr(case)
 
 
 def test_a_hub_that_is_away_at_the_opening_asks_no_model(
