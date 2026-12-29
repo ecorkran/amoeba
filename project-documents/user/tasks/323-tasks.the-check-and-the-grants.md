@@ -310,8 +310,10 @@ Code facts, checked on 20261229. Source paths are under `src/amoeba/`.
 
 ## 10. Under load (Technical Requirements; effort 2)
 
-- [ ] **10.1 `tests/load/case_load.py` and `test_door_steps_load.py`**, both there already and run by CI's `load` group on every change: each settling now sends 20 look-ups and 20 orders of the greatest length, each with a source that holds, in a session that has 200 settled cases with orders
-  - [ ] Success: `uv run pytest tests/load/test_door_load.py tests/load/test_door_steps_load.py` passes twice in a row with the bounds as they are; the figures are noted here. When a bound breaks, find the statement that costs it; do not raise a bound or slow the load
+- [x] **10.1 `tests/load/case_load.py` and `test_door_steps_load.py`**, both there already and run by CI's `load` group on every change: each settling now sends 20 look-ups and 20 orders of the greatest length, each with a source that holds, in a session that has 200 settled cases with orders
+  - [x] Success: `uv run pytest tests/load/test_door_load.py tests/load/test_door_steps_load.py` passes twice in a row with the bounds as they are; the figures are noted here. When a bound breaks, find the statement that costs it; do not raise a bound or slow the load
+  - Note: Two runs in a row passed (7 tests, 105 s and 112 s): slowest tick 0.79 s, slowest case call 0.91 s, slowest call of the sixteen clients 0.85 s, bound 2 s; case_settle alone on the idle hub 15 and 34 ms, median of the steps 4.2 and 3.7 ms. The uses of a session with 200 cases and 4,000 orders are read in 1.6 ms by cases_ordering.
+  - Note: The orders are in the new tests/load/orders_load.py. Every order is allowed by words of the user's of the greatest length, the one kind whose uses are read. The first run broke the bound because the seeded cases were dated 2026, so each read of decisions gave all 10,000 of them; they are dated 2019 now, as all else the load seeds.
 
 **Commit**: `test: cover the orders under load`
 

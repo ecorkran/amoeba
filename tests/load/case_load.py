@@ -1,6 +1,7 @@
 """The cases in the door load case (slice 320, 11.3): the ones the store holds, the
 page's read of them, and each session's hook, which opens and settles one every five
-seconds beside the session's ticks. Every text is of the greatest length.
+seconds beside the session's ticks. Every text is of the greatest length. Each decision
+has as many look-ups and orders as it may (``orders_load``, slice 323).
 """
 
 from __future__ import annotations
@@ -51,6 +52,7 @@ from load.door_load_support import (
     session_member,
     wait_for_first_tick,
 )
+from load.orders_load import SETTLED_IN_SESSION, next_orders, seed_ordering_session
 
 STORED_CASES: Final = 5_000
 #: The states of the stored ones, in turn: half were decided.
@@ -90,9 +92,15 @@ SENT_LOOK_UPS: Final = [look_up.model_dump(mode="json") for look_up in LOOK_UPS]
 CITED_LOOK_UPS: Final = [look_up.number for look_up in LOOK_UPS]
 
 
-def seed_cases(store: Store) -> None:
+def _conversation(number: int) -> str:
+    return f"load-conversation-{number}"
+
+
+def seed_cases(store: Store) -> list[tuple[int, ...]]:
     """``STORED_CASES`` from ``OLD_START`` on, none of which ends or expires in the
-    load, and the marker with ``READ_CASES`` of the decided ones below it."""
+    load, and the marker with ``READ_CASES`` of the decided ones below it. Then the
+    settled cases of each session of the load; for each, the numbers of the user's
+    words that allow what it orders."""
     now = datetime.now(UTC)
     requests = json.dumps(_requests())
     look_ups = encode_look_ups(LOOK_UPS)
@@ -126,6 +134,16 @@ def seed_cases(store: Store) -> None:
             )
     assert decided == DECIDED_CASES
     advance_markers(store, cases_through=READ_CASES)
+    return [
+        seed_ordering_session(
+            store,
+            _conversation(number),
+            session_member(number),
+            FIRST,
+            DECIDED_CASES + 1 + number * SETTLED_IN_SESSION,
+        )
+        for number in range(SESSIONS)
+    ]
 
 
 def _requests() -> list[dict[str, object]]:
@@ -148,13 +166,18 @@ def check_cases(shown: dict[str, Any]) -> None:
 
 
 def case_body(
-    hub: FixtureHub, number: int, run: SessionRun, stop_at: float
+    hub: FixtureHub,
+    number: int,
+    run: SessionRun,
+    stop_at: float,
+    records: tuple[int, ...],
 ) -> Callable[[], list[float]]:
     """Session ``number``'s cases, one opened and settled every ``CASE_PERIOD_SECONDS``
-    from its first tick until ``stop_at``; the seconds each call took. The model takes
-    no time, so the two writes of a case come as close as they can."""
+    from its first tick until ``stop_at``; the seconds each call took. ``records`` are
+    the session's words that allow what each decision orders. The model takes no time,
+    so the two writes of a case come as close as they can."""
     member = session_member(number)
-    conversation = f"load-conversation-{number}"
+    conversation = _conversation(number)
     opening: dict[str, object] = {
         "conversation": conversation,
         "here": {"project_id": member},
@@ -180,6 +203,7 @@ def case_body(
         wait_for_first_tick(run, stop_at)
         due = time.monotonic()
         while time.monotonic() < stop_at:
+            orders = next_orders(records, len(times) // CALLS_PER_CASE)
             opened = timed_step(CASE_OPEN.name, opening)
             assert opened["terms"] is not None, opened
             settled = timed_step(
@@ -195,7 +219,7 @@ def case_body(
                     "seconds": 7.5,
                     "look_ups": SENT_LOOK_UPS,
                     "rests_on": CITED_LOOK_UPS,
-                    "check": check_document(),
+                    "check": check_document(*orders),
                     "rule": None,
                     "detail": None,
                 },
