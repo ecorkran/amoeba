@@ -10,13 +10,17 @@ from datetime import datetime
 from typing import Final
 
 from amoeba.operations.pm_requests import EVER, fresh_user_entries
-from amoeba.operations.said_models import SAID_TEXT_MAX_CHARS, SaidRecordView
+from amoeba.operations.said_models import SaidRecordView
 
 #: The most characters of rules the check is shown. Above it none is, and none grants.
 MAIN_RULES_MAX_CHARS: Final = 60_000
 #: The most characters of the user's words, with the agent's texts before them. Above
 #: it the oldest are left out, and then nothing grants.
 WORDS_MAX_CHARS: Final = 60_000
+#: The most characters of one message, so that a long one leaves room for those before
+#: it. Of a longer one the start and the end are shown, and then nothing grants.
+TYPED_MESSAGE_MAX_CHARS: Final = 20_000
+_LEFT_OUT: Final = "\n[the middle of this message is left out]\n"
 
 
 @dataclass(frozen=True)
@@ -55,7 +59,7 @@ class TypedWords:
     #: Its record's number. Without one it can stop an action and grant none.
     number: int | None
     written_at: datetime
-    #: Cut as a record is.
+    #: Whole up to ``TYPED_MESSAGE_MAX_CHARS``. From a record alone, cut as that is.
     text: str
     #: The agent's text it answered, as recorded; null when there was none, and for
     #: words with no record.
@@ -133,24 +137,34 @@ def typed_words(
         newest_first, EVER, on_unreadable=lambda: passed_over.append(None)
     ):
         record = by_entry.get(entry.entry_uuid)
+        text, cut = _shown_text(entry.words)
         words.append(
             TypedWords(
                 None,
                 entry.written_at,
-                entry.words[:SAID_TEXT_MAX_CHARS],
+                text,
                 question=None,
-                cut=len(entry.words) > SAID_TEXT_MAX_CHARS,
+                cut=cut,
             )
             if record is None
             else TypedWords(
                 record.id,
                 entry.written_at,
-                record.text,
+                # The transcript has the rest of a text that the record cut.
+                text if record.text_cut else record.text,
                 record.question,
-                cut=record.text_cut,
+                cut=cut,
             )
         )
     return tuple(words), bool(passed_over)
+
+
+def _shown_text(words: str) -> tuple[str, bool]:
+    """``words`` as the check sees them, and whether some are left out."""
+    if len(words) <= TYPED_MESSAGE_MAX_CHARS:
+        return words, False
+    half = TYPED_MESSAGE_MAX_CHARS // 2
+    return f"{words[:half]}{_LEFT_OUT}{words[-half:]}", True
 
 
 def _within_bound(words: tuple[TypedWords, ...]) -> tuple[TypedWords, ...]:

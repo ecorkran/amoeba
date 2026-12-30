@@ -27,6 +27,7 @@ from pydantic import (
 )
 
 from amoeba.operations.guarded_actions import GrantKind, GuardedAction, can_grant
+from amoeba.operations.said_models import SAID_TEXT_MAX_CHARS
 
 #: The most orders of one decision.
 ORDERS_MAX: Final = 20
@@ -107,6 +108,8 @@ class Missing(StrEnum):
     WITHDRAWN = "withdrawn"
     #: There is no such record of this session.
     NO_RECORD = "no_record"
+    #: The copied words are not in the part of a long message that its record keeps.
+    PAST_RECORD = "past_record"
     #: The record has already carried this action.
     USED = "used"
     #: A spend with no stated amount or limit, or one above it.
@@ -129,6 +132,10 @@ MISSING_TEXTS: Final[dict[Missing, str]] = {
     ),
     Missing.WITHDRAWN: "the standing answer named for it does not hold here any more",
     Missing.NO_RECORD: "the words named for it are on no record of this session",
+    Missing.PAST_RECORD: (
+        "the words named for it are not in what the record of a long message keeps, "
+        f"its first {SAID_TEXT_MAX_CHARS:,} characters; say them again in a short one"
+    ),
     Missing.USED: "said {number} already carried {what}, in case {case}",
     Missing.OVER_AMOUNT: (
         "the cost and the most you allow are not both stated in figures, or the cost "
@@ -170,6 +177,8 @@ class Facts:
     standing: Mapping[int, str] = field(default_factory=dict[int, str])
     #: The user's own texts of this session's records, by number.
     said: Mapping[int, str] = field(default_factory=dict[int, str])
+    #: The numbers of those that keep only the start of a longer message.
+    said_cut: frozenset[int] = frozenset()
     #: The settled case in which a record already carried an action.
     uses: Mapping[tuple[int, GuardedAction], int] = field(
         default_factory=dict[tuple[int, GuardedAction], int]
@@ -268,7 +277,7 @@ def _said(source: Source, action: GuardedAction, facts: Facts) -> Missing | None
     if held is None:
         return Missing.NO_RECORD
     if not holds_words(held, source.words):
-        return Missing.NO_SOURCE
+        return Missing.PAST_RECORD if number in facts.said_cut else Missing.NO_SOURCE
     return Missing.USED if (number, action) in facts.uses else None
 
 

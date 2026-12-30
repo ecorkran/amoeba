@@ -87,6 +87,13 @@ def test_a_source_that_is_not_there_grants_nothing(
     assert only(confirm([order(source=source)], FACTS)) is missing
 
 
+def test_words_past_the_end_of_a_record_say_that_they_are() -> None:
+    late = replace(FACTS, said={3: "a long log"}, said_cut=frozenset({3}))
+
+    assert only(confirm((order(),), late)) is Missing.PAST_RECORD
+    assert "first 4,000 characters" in MISSING_TEXTS[Missing.PAST_RECORD]
+
+
 def test_a_record_carries_each_action_once() -> None:
     facts = replace(FACTS, uses={(3, GuardedAction.RELEASE): 12})
 

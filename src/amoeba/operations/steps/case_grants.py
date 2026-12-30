@@ -111,6 +111,7 @@ def _facts(
             for row in standing_reaching(transaction, case.opening.member_id)
         },
         said={number: record.text for number, record in records.items()},
+        said_cut=frozenset(n for n, record in records.items() if record.text_cut),
         uses={
             (number, order.action): carried[number, order.action.value]
             for number in records

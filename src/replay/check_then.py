@@ -31,7 +31,9 @@ _BRANCHES: Final = ("refs/heads/", "refs/remotes/")
 
 
 def check_then(entry: Entry) -> CheckInput:
-    """What the hook would have shown the check at ``entry``'s hand-off."""
+    """What the hook would have shown the check at ``entry``'s hand-off, but for the
+    rest of a message longer than a record: an entry has no more of it, so it counts as
+    words left out."""
     return shown_then(entry, _rules_then(entry))
 
 
@@ -105,6 +107,7 @@ def why_withheld(
         decision=decision,
         standing={number: answer.text for number, answer in standing.items()},
         said={record.id: record.text for record in shown.records},
+        said_cut=frozenset(each.id for each in shown.records if each.text_cut),
         stopped=check.stopped,
         words_left_out=check.words_left_out,
     )
