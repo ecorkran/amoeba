@@ -25,6 +25,7 @@ from amoeba.look_ups.models import (
     LookUpName,
 )
 from amoeba.operations.activity import ACTIVITY_PAGE_SIZE
+from amoeba.operations.grants import ORDERS_MAX
 from amoeba.operations.stand_in import (
     MESSAGE_MAX_CHARS,
     PM_REQUESTS_SHOWN,
@@ -52,7 +53,12 @@ from load.door_load_support import (
     session_member,
     wait_for_first_tick,
 )
-from load.orders_load import SETTLED_IN_SESSION, next_orders, seed_ordering_session
+from load.orders_load import (
+    SETTLED_IN_SESSION,
+    USUAL_ORDERS,
+    next_orders,
+    seed_ordering_session,
+)
 
 STORED_CASES: Final = 5_000
 #: The states of the stored ones, in turn: half were decided.
@@ -141,6 +147,7 @@ def seed_cases(store: Store) -> list[tuple[int, ...]]:
             session_member(number),
             FIRST,
             DECIDED_CASES + 1 + number * SETTLED_IN_SESSION,
+            orders_each=USUAL_ORDERS if number else ORDERS_MAX,
         )
         for number in range(SESSIONS)
     ]
