@@ -59,8 +59,9 @@ def seed_ordering_session(
     orders_each: int = ORDERS_MAX,
 ) -> tuple[int, ...]:
     """``SETTLED_IN_SESSION`` settled cases of ``conversation`` with ``orders_each``,
-    numbered as decisions from ``first_decision`` on, and ``ORDERS_MAX`` records of the user's words in it.
-    The numbers of the records, each of which allows an order of the next case."""
+    numbered as decisions from ``first_decision`` on, and ``ORDERS_MAX`` records of the
+    user's words in it. The numbers of the records, each of which allows an order of the
+    next case."""
     now = datetime.now(UTC)
     with store.write() as transaction:
         records = tuple(
