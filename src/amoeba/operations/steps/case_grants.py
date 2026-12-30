@@ -96,7 +96,7 @@ def _facts(
     check, transaction = request.check, context.transaction
     if check is None:
         raise AssertionError("only a checked decision has orders to confirm")
-    carried = uses_in(transaction, request.conversation)
+    carried = uses_in(transaction, request.conversation) if records else {}
     wrote = first_said_since(
         transaction,
         request.conversation,

@@ -1,6 +1,7 @@
 """What the load's sessions have ordered, and what each next decision orders (slice 323,
 10.1): the settled cases a settling reads the uses from, the user's words that allow the
-orders, and the orders, all as many and as long as they can be.
+orders, and the orders, as long as they can be. In one session each decision, of its
+history and of the load, orders as many as it may.
 """
 
 from __future__ import annotations
@@ -27,6 +28,11 @@ from load.door_load_support import OLD_START
 
 #: The settled cases with orders in each session.
 SETTLED_IN_SESSION: Final = 200
+#: The number, among the load's sessions, of the one whose decisions order all they may.
+FULL_SESSION: Final = 0
+#: What a decision of the others orders. With all fifty at the most, the hub's one queue
+#: was full for half of the load on a CI machine, which measured the machine.
+USUAL_ORDERS: Final = 2
 #: What the user's words carried in those, and what they carry next: a record carries
 #: each action once, so a session's records last for as many cases as there are of
 #: these.
@@ -46,18 +52,25 @@ _SAID: Final = "s" * (SAID_TEXT_MAX_CHARS - SOURCE_WORDS_MAX_CHARS) + _WORDS
 
 
 def seed_ordering_session(
-    store: Store, conversation: str, member: str, machine: str, first_decision: int
+    store: Store,
+    conversation: str,
+    member: str,
+    machine: str,
+    first_decision: int,
+    *,
+    orders_each: int = ORDERS_MAX,
 ) -> tuple[int, ...]:
-    """``SETTLED_IN_SESSION`` settled cases of ``conversation``, numbered as decisions
-    from ``first_decision`` on, and ``ORDERS_MAX`` records of the user's words in it.
-    The numbers of the records, each of which allows an order of the next case."""
+    """``SETTLED_IN_SESSION`` settled cases of ``conversation`` with ``orders_each``,
+    numbered as decisions from ``first_decision`` on, and as many records of the user's
+    words in it. The numbers of the records, each of which allows an order of the next
+    case."""
     now = datetime.now(UTC)
     with store.write() as transaction:
         records = tuple(
             _record(transaction, conversation, member, number, now)
-            for number in range(ORDERS_MAX)
+            for number in range(orders_each)
         )
-        orders = encode_orders(tuple(_carried(number) for number in records))
+        orders = encode_orders(tuple(map(_carried, records)))
         for number in range(SETTLED_IN_SESSION):
             opened = OLD_START + timedelta(minutes=number)
             add_case(
