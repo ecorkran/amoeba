@@ -111,7 +111,7 @@ Slice numbers are execution order. The first slice takes the plan's index (320).
    - After he says to wait, a decision that orders a guarded action is withheld, whatever it cites.
    - A check that fails or times out delivers nothing.
    - On the whole replay set there are no wrong orders over three runs, the check's list is measured by itself against the labels, and needless questions fall below the baseline of 20261228T135725Z.
-   - No release is made from `main` before that whole-set run has passed. 322 merged without meeting the bar of no wrong orders, and this slice has to meet it for both (decided by the PM on 2026-12-29).
+   - No release is made from `main` before that whole-set run has passed. 322 merged without meeting the bar of no wrong orders, and this slice had to meet it for both (decided by the PM on 2026-12-29). It passed on the sample and not on the whole set, and the PM decided the same day that it merges all the same. The release still waits for a whole-set run that passes (Notes, "The judge with the check").
 
    **Dependencies:** [321, 322]
    **Interfaces:** Provides the check and the grants, which every entry point goes through. Adds the check's model to the config, and changes `case_settle`, `activity` and the door version.

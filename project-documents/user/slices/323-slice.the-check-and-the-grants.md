@@ -17,7 +17,7 @@ interfaces:
 - 331
 dateCreated: 20261229
 dateUpdated: 20261229
-status: in_progress
+status: complete
 turns: 62
 promptTokens: 5917153
 cachedTokens: 5474432
@@ -304,6 +304,8 @@ Both forms also print, for each guarded action, how many labels have it at stake
 **Money.** The limits are $25 for the first, $35 for each run of the sample and $290 for the whole set, which stops at the first wrong order that counts. All runs together, repeated ones too, stay under the $400 of the PM's standing answer 7. Past that, going on is a `BLOCKED:` reason.
 
 **No release is made from `main` until 3 has passed.**
+
+**Decided by the Project Manager on 2026-12-29:** 3 did not pass (the plan's notes have the counts), and 323 merges all the same. The bar still holds for the release, and a later whole-set run has to meet it.
 
 ### Patterns and Conventions
 
