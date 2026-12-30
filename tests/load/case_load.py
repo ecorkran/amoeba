@@ -1,7 +1,7 @@
 """The cases in the door load case (slice 320, 11.3): the ones the store holds, the
 page's read of them, and each session's hook, which opens and settles one every five
-seconds beside the session's ticks. Every text is of the greatest length. Each decision
-has as many look-ups and orders as it may (``orders_load``, slice 323).
+seconds beside the session's ticks. Every text is of the greatest length. Each decision has as
+many look-ups as it may, and in one session as many orders (``orders_load``, slice 323).
 """
 
 from __future__ import annotations
@@ -54,6 +54,7 @@ from load.door_load_support import (
     wait_for_first_tick,
 )
 from load.orders_load import (
+    FULL_SESSION,
     SETTLED_IN_SESSION,
     USUAL_ORDERS,
     next_orders,
@@ -147,7 +148,7 @@ def seed_cases(store: Store) -> list[tuple[int, ...]]:
             session_member(number),
             FIRST,
             DECIDED_CASES + 1 + number * SETTLED_IN_SESSION,
-            orders_each=USUAL_ORDERS if number else ORDERS_MAX,
+            orders_each=ORDERS_MAX if number == FULL_SESSION else USUAL_ORDERS,
         )
         for number in range(SESSIONS)
     ]
