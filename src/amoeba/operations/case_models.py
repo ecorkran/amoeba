@@ -8,9 +8,9 @@ from its member's name and programs, which the caller reads.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Self
+from typing import Final, Self
 
-from pydantic import BaseModel, ConfigDict, JsonValue
+from pydantic import BaseModel, ConfigDict, JsonValue, model_validator
 
 from amoeba.look_ups.models import LookUp, LookUpName
 from amoeba.operations.member_name import MemberName
@@ -25,9 +25,22 @@ from amoeba.store.case_values import (
 )
 from amoeba.store.cases import Case
 
+#: The kinds of basis that are no record and have no number.
+_UNNUMBERED: Final = frozenset({BasisKind.RULE, BasisKind.JUDGMENT})
+
 
 class _Model(BaseModel):
-    model_config = ConfigDict(frozen=True, extra="forbid")
+    """An error quotes no input, which may be the user's words."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
+
+
+def _check_names(kind: BasisKind, number: int | None, path: str | None) -> None:
+    """Raises ``ValueError`` unless a source of this ``kind`` is named as it must be."""
+    if (number is None) != (kind in _UNNUMBERED):
+        raise ValueError("number is null exactly for a rule and a judgment")
+    if (path is None) == (kind is BasisKind.RULE):
+        raise ValueError("path is set exactly for a rule")
 
 
 class BasisView(_Model):
@@ -44,6 +57,11 @@ class BasisView(_Model):
     question: str | None
     #: The rules file's path; only for a rule.
     path: str | None
+
+    @model_validator(mode="after")
+    def _is_named(self) -> Self:
+        _check_names(self.kind, self.number, self.path)
+        return self
 
 
 class DecidedCase(_Model):
@@ -127,6 +145,11 @@ class GrantView(_Model):
     commit: str | None
     words: str
 
+    @model_validator(mode="after")
+    def _is_named(self) -> Self:
+        _check_names(self.kind, self.number, self.path)
+        return self
+
 
 class OrderView(_Model):
     """One guarded action that a decision orders (slice 323, D7)."""
@@ -140,6 +163,12 @@ class OrderView(_Model):
     #: Null exactly when ``missing`` says why.
     grant: GrantView | None
     missing: str | None
+
+    @model_validator(mode="after")
+    def _is_allowed_or_says_why(self) -> Self:
+        if (self.grant is None) == (self.missing is None):
+            raise ValueError("an order has either a grant or why it has none")
+        return self
 
 
 class CaseClosing(_Model):

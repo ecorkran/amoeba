@@ -28,9 +28,7 @@ def order_lines(orders: Sequence[OrderView], depth: int) -> list[str]:
     for order in orders:
         lines += wrapped(_ordered(order), depth + 1)
         why = (
-            _NOT_ALLOWED + one_line(order.missing or "")
-            if order.grant is None
-            else _allowed(order.grant)
+            _allowed(order.grant) if order.missing is None else _refused(order.missing)
         )
         lines += [
             _SET_IN + line for line in wrapped(why, depth + 1, COLUMNS - len(_SET_IN))
@@ -48,8 +46,15 @@ def _ordered(order: OrderView) -> str:
     return f"{told} ({', '.join(amounts)})" if amounts else told
 
 
-def _allowed(grant: GrantView) -> str:
-    named = f"{_GRANT_WORDS[grant.kind]} {grant.path or grant.number}"
+def _refused(missing: str) -> str:
+    return _NOT_ALLOWED + one_line(missing)
+
+
+def _allowed(grant: GrantView | None) -> str:
+    if grant is None:
+        raise AssertionError("an order with no grant says why it has none")
+    source = grant.path if grant.kind is BasisKind.RULE else grant.number
+    named = f"{_GRANT_WORDS[grant.kind]} {source}"
     if grant.commit is not None:
         named += f" at {grant.commit}"
     return f'allowed by {named}: "{one_line(grant.words)}"'

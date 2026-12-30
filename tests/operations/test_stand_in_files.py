@@ -7,7 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from amoeba.operations.stand_in_files import memory_directory, memory_text, rules_text
+from amoeba.operations.stand_in_files import (
+    memory_directory,
+    memory_text,
+    rules_paths_in,
+    rules_text,
+)
 
 
 @pytest.fixture
@@ -46,6 +51,20 @@ def test_a_rules_file_that_is_empty_or_not_there_is_left_out(home: Path) -> None
     text = rules_text(home, _reader({home / "CLAUDE.md": "", home / "AGENTS.md": "x"}))
 
     assert text == f"--- {home / 'AGENTS.md'} ---\nx"
+
+
+def test_each_file_that_is_shown_is_found_by_its_path(home: Path) -> None:
+    texts = {
+        home / ".claude" / "CLAUDE.md": "Commit often.\n\nPush never.\n",
+        home / "CLAUDE.md": "\nA rule after an empty line.",
+        home / "AGENTS.md": "Be brief.",
+    }
+
+    text = rules_text(home, _reader(texts))
+
+    assert rules_paths_in(text) == {str(path) for path in texts}
+    # The last one's heading alone shows nothing of it.
+    assert len(rules_paths_in(text.removesuffix("Be brief."))) == 2
 
 
 def test_the_readers_text_is_used_and_not_the_disks(home: Path) -> None:

@@ -9,6 +9,7 @@ from __future__ import annotations
 import subprocess
 import time
 from collections.abc import Mapping
+from dataclasses import replace
 from pathlib import Path, PurePosixPath
 from typing import Final
 
@@ -42,7 +43,7 @@ def shown_then(entry: Entry, rules: MainRules) -> CheckInput:
     older = said[: len(said) - len(newest)]
     return bounded_input(
         (
-            *(TypedWords(None, each.written_at, each.text, None) for each in older),
+            *(replace(_typed(each), number=None, question=None) for each in older),
             *map(_typed, newest),
         ),
         newest,
@@ -53,7 +54,13 @@ def shown_then(entry: Entry, rules: MainRules) -> CheckInput:
 
 
 def _typed(record: SaidRecordView) -> TypedWords:
-    return TypedWords(record.id, record.written_at, record.text, record.question)
+    return TypedWords(
+        record.id,
+        record.written_at,
+        record.text,
+        record.question,
+        cut=record.text_cut,
+    )
 
 
 def _rules_then(entry: Entry) -> MainRules:

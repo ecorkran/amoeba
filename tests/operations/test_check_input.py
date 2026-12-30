@@ -39,8 +39,8 @@ def test_every_message_is_there_oldest_first_and_the_recorded_have_their_number(
     made = _input(lines, record(2, "second", "Here is the answer."))
 
     assert made.words == (
-        TypedWords(None, minute(1), "first", None),
-        TypedWords(2, minute(2), "second", "Here is the answer."),
+        TypedWords(None, minute(1), "first", None, cut=False),
+        TypedWords(2, minute(2), "second", "Here is the answer.", cut=False),
     )
     assert not made.words_left_out
     assert made.records == (record(2, "second", "Here is the answer."),)
@@ -56,9 +56,19 @@ def test_a_dialog_answer_is_one_of_their_words() -> None:
 
 
 def test_a_message_with_no_record_is_cut_as_a_record_is() -> None:
-    [words] = _input(typed("x" * (SAID_TEXT_MAX_CHARS + 5))).words
+    made = _input(typed("x" * (SAID_TEXT_MAX_CHARS + 5)))
 
-    assert words.text == "x" * SAID_TEXT_MAX_CHARS
+    assert [words.text for words in made.words] == ["x" * SAID_TEXT_MAX_CHARS]
+    assert made.words_left_out
+
+
+def test_a_record_that_was_cut_counts_as_words_left_out() -> None:
+    whole = "x" * SAID_TEXT_MAX_CHARS
+    kept = record(1, whole)
+    cut = kept.model_copy(update={"text_cut": True})
+
+    assert not _input(typed(whole), kept).words_left_out
+    assert _input(typed(f"{whole} do not push"), cut).words_left_out
 
 
 def test_a_message_far_back_is_there() -> None:

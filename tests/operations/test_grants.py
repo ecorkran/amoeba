@@ -97,6 +97,22 @@ def test_a_record_carries_each_action_once() -> None:
     assert push.missing is None
 
 
+def test_a_record_carries_an_action_once_within_one_decision() -> None:
+    first, second, push = confirm(
+        [order(GuardedAction.RELEASE), order(GuardedAction.RELEASE), order()], FACTS
+    )
+
+    assert (first.missing, push.missing) == (None, None)
+    assert second.missing is Missing.USED
+    assert second.why == "said 3 carries a release once, and this decision has two"
+
+
+def test_a_standing_answer_allows_an_action_twice_in_one_decision() -> None:
+    orders = [order(source=SOURCES[GrantKind.STANDING])] * 2
+
+    assert [found.missing for found in confirm(orders, FACTS)] == [None, None]
+
+
 @pytest.mark.parametrize("action", GuardedAction)
 def test_each_use_is_told_in_words(action: GuardedAction) -> None:
     if not can_grant(GrantKind.SAID, action):

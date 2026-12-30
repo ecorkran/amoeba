@@ -7,25 +7,26 @@ import { Fact, Facts, Program, RecordLink, Text, When } from "./record-parts";
 type Case = Extract<ActivityRecord, { kind: typeof ActivityKind.Case }>["case"];
 type Basis = Case["based_on"][number];
 
+/** What has a page of its own: the PM's words, by the number of their record. */
+type Recorded = Extract<Basis, { kind: typeof BasisKind.Standing | typeof BasisKind.Said }>;
+
 /** What a kind that is no record of the PM's is called, whose its text is, and what that text says. */
-function namedBy(basis: Basis): { name: string; label: string; speaker?: Speaker } | null {
+function namedBy(basis: Exclude<Basis, Recorded>): { name: string; label: string; speaker?: Speaker } {
   switch (basis.kind) {
     case BasisKind.LookUp:
-      return { name: `look-up ${basis.number?.toString() ?? ""}`, label: "What it showed", speaker: Speaker.Amoeba };
+      return { name: `look-up ${basis.number.toString()}`, label: "What it showed", speaker: Speaker.Amoeba };
     case BasisKind.Rule:
-      return { name: `the rules file ${basis.path ?? ""}`, label: "What it says" };
+      return { name: `the rules file ${basis.path}`, label: "What it says" };
     case BasisKind.Judgment:
       return { name: "no record", label: "What decided it", speaker: Speaker.Amoeba };
-    default:
-      return null;
   }
 }
 
 /** One thing the decision rests on: its record, by its number, and its words as they were then. A look-up is part of
  * this case, so it has no record of its own, and its text is Amoeba's. A rules file is named by its path. */
 function RestsOn({ basis }: { basis: Basis }): React.JSX.Element {
-  const named = namedBy(basis);
-  if (named !== null) {
+  if (basis.kind !== BasisKind.Standing && basis.kind !== BasisKind.Said) {
+    const named = namedBy(basis);
     return (
       <li className="border-border flex flex-col gap-2 border-l-2 pl-3">
         <Facts>
@@ -38,7 +39,7 @@ function RestsOn({ basis }: { basis: Basis }): React.JSX.Element {
       </li>
     );
   }
-  const number = basis.number?.toString() ?? "";
+  const number = basis.number.toString();
   const [record, name] =
     basis.kind === BasisKind.Standing
       ? [`standing:${number}`, `standing answer ${number}`]
@@ -75,7 +76,7 @@ function Judgement({ shown }: { shown: Case }): React.JSX.Element {
       {shown.based_on.length === 0 ? null : (
         <ul aria-label="What it rests on" className="m-0 flex list-none flex-col gap-3 p-0">
           {shown.based_on.map((basis) => (
-            <RestsOn key={`${basis.kind}:${basis.number?.toString() ?? basis.path ?? ""}`} basis={basis} />
+            <RestsOn key={`${basis.kind}:${String(basis.path ?? basis.number)}`} basis={basis} />
           ))}
         </ul>
       )}

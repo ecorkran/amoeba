@@ -54,6 +54,14 @@ def test_the_newest_records_have_numbers_and_the_older_ones_none() -> None:
     assert not shown.words_left_out
 
 
+@pytest.mark.parametrize("number", [1, SAID_LIST_LIMIT + 1])
+def test_a_message_that_was_cut_counts_as_words_left_out(number: int) -> None:
+    records = [said(each, "Words.") for each in range(1, SAID_LIST_LIMIT + 2)]
+    records[number - 1] = records[number - 1].model_copy(update={"text_cut": True})
+
+    assert check_then(entry(said=tuple(records))).words_left_out
+
+
 def test_what_the_user_said_afterwards_is_not_shown() -> None:
     shown = check_then(entry())
     assert [words.text for words in shown.words] == ["Build the parser."]

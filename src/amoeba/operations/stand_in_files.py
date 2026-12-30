@@ -47,7 +47,7 @@ def rules_text(cwd: Path, read: FileReader) -> str:
 
 
 #: The heading ``rules_text`` gives a file, with the first character of its text.
-_RULES_HEADING: Final = re.compile(r"^--- (.+) ---\n(?=.)", re.MULTILINE | re.DOTALL)
+_RULES_HEADING: Final = re.compile(r"^--- (.+) ---\n(?=[\s\S])", re.MULTILINE)
 
 
 def rules_paths_in(text: str) -> frozenset[str]:

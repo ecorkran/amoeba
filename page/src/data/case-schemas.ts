@@ -3,6 +3,24 @@ import { z } from "zod";
 import { BasisKind, CaseClosedReason, CaseReason, CaseState } from "./constants";
 import { hubTimestamp } from "./schemas";
 
+const basisWords = {
+  given_at: hubTimestamp,
+  /** Empty for a rules file that was named with none of its words. */
+  text: z.string(),
+  question: z.string().nullable(),
+};
+const numbered = { number: z.number().int(), path: z.null(), ...basisWords };
+
+/** `operations/case_models.py: BasisView`: a number for what has one, a path for a rules file, and neither for
+ * Amoeba's own judgment. */
+const basisSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal(BasisKind.Standing), ...numbered }),
+  z.object({ kind: z.literal(BasisKind.Said), ...numbered }),
+  z.object({ kind: z.literal(BasisKind.LookUp), ...numbered }),
+  z.object({ kind: z.literal(BasisKind.Rule), number: z.null(), path: z.string(), ...basisWords }),
+  z.object({ kind: z.literal(BasisKind.Judgment), number: z.null(), path: z.null(), ...basisWords }),
+]);
+
 /** `operations/case_models.py: CaseView`: a question an agent handed to the PM, whole. */
 export const caseSchema = z.object({
   programs: z.array(z.string()),
@@ -22,19 +40,7 @@ export const caseSchema = z.object({
   /** Null for a case that was never settled. */
   decision_no: z.number().int().nullable(),
   decided_at: hubTimestamp.nullable(),
-  based_on: z.array(
-    z.object({
-      kind: z.enum(BasisKind),
-      /** Null for a rule and for Amoeba's own judgment, which are no records. */
-      number: z.number().int().nullable(),
-      given_at: hubTimestamp,
-      /** Empty for a rules file that was named with none of its words. */
-      text: z.string(),
-      question: z.string().nullable(),
-      /** The rules file's path; only for a rule. */
-      path: z.string().nullable(),
-    }),
-  ),
+  based_on: z.array(basisSchema),
   /** What the judge looked up, in the order it asked. */
   look_ups: z.array(
     z.object({

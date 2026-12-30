@@ -686,7 +686,7 @@ the agent's closing message. It is shown:
 
 | What | Named as | At most |
 |---|---|---|
-| Everything the user typed or chose in this session, oldest first | `said N` with a record among the 20 newest. Any other is `message N`, which can stop an action and allow none | 60,000 characters with the next row. Past that the oldest are left out, and no guarded action is allowed in that judgement |
+| Everything the user typed or chose in this session, oldest first | `said N` with a record among the 20 newest. Any other is `message N`, which can stop an action and allow none | 60,000 characters with the next row. Past that the oldest are left out, and no guarded action is allowed in that judgement. The same holds when one of them is longer than a record keeps (4,000 characters), since the rest may hold a stop |
 | The agent's text that each `said N` answered, marked as an agent's | It allows nothing | 2,000 characters each |
 | The standing answers that reach the member | `standing N` | 20,000 characters |
 | `CLAUDE.md` and `AGENTS.md` from the session's directory up to the repo's root, and what they import, **as committed on the main branch** | `rule PATH` | 60,000 characters. Past that none is shown |
@@ -701,7 +701,7 @@ from the hook, which read them on the repo's main branch:
 | Source | Allows | Holds when |
 |---|---|---|
 | A standing answer | All but `destroy` and `his_alone` | It is active and reaches the member at that moment |
-| Something the user said | The same | The record is of this session and has not carried the same action in a settled case before. A decision that the agent declined gives it back |
+| Something the user said | The same | The record is of this session and has not carried the same action in a settled case before, nor for another order of this decision. A decision that the agent declined gives it back |
 | A committed rule | `push`, `merge`, `update_installed`, `delete` | It is in that file on the main branch, so an edit that is not committed there allows nothing |
 
 - Nothing allows `destroy` or `his_alone` here: they always go to the user.

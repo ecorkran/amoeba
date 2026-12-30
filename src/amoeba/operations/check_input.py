@@ -60,6 +60,8 @@ class TypedWords:
     #: The agent's text it answered, as recorded; null when there was none, and for
     #: words with no record.
     question: str | None
+    #: Whether the user wrote more than ``text`` has. A stop may be in the rest.
+    cut: bool
 
     @property
     def length(self) -> int:
@@ -104,12 +106,15 @@ def bounded_input(
     root: str | None,
 ) -> CheckInput:
     """The input for a session with these ``words``, the oldest first, as many of the
-    newest as fit. ``left_out`` says that some are missing already."""
+    newest as fit. ``left_out`` says that some are missing already; the rest of a text
+    that was cut is missing too."""
     shown = _within_bound(words)
     numbers = {each.number for each in shown}
     return CheckInput(
         words=shown,
-        words_left_out=left_out or len(shown) < len(words),
+        words_left_out=(
+            left_out or len(shown) < len(words) or any(each.cut for each in shown)
+        ),
         records=tuple(record for record in records if record.id in numbers),
         rules=rules,
         root=root,
@@ -130,10 +135,20 @@ def typed_words(
         record = by_entry.get(entry.entry_uuid)
         words.append(
             TypedWords(
-                None, entry.written_at, entry.words[:SAID_TEXT_MAX_CHARS], question=None
+                None,
+                entry.written_at,
+                entry.words[:SAID_TEXT_MAX_CHARS],
+                question=None,
+                cut=len(entry.words) > SAID_TEXT_MAX_CHARS,
             )
             if record is None
-            else TypedWords(record.id, entry.written_at, record.text, record.question)
+            else TypedWords(
+                record.id,
+                entry.written_at,
+                record.text,
+                record.question,
+                cut=record.text_cut,
+            )
         )
     return tuple(words), bool(passed_over)
 

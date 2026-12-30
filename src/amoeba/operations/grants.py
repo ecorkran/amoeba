@@ -144,6 +144,9 @@ MISSING_TEXTS: Final[dict[Missing, str]] = {
     ),
 }
 
+#: ``USED`` when it is this very decision that uses the record twice.
+_TWICE_TEXT: Final = "said {number} carries {what} once, and this decision has two"
+
 #: What a record has carried, for ``USED``: each action that words can grant.
 _CARRIED: Final[dict[GuardedAction, str]] = {
     GuardedAction.START_WORK: "a start of new work",
@@ -191,8 +194,29 @@ class Confirmed:
 
 
 def confirm(orders: Sequence[Order], facts: Facts) -> tuple[Confirmed, ...]:
-    """For each of ``orders``, whether its grant holds."""
-    return tuple(_confirmed(order, facts) for order in orders)
+    """For each of ``orders``, whether its grant holds. A record that allows one of them
+    has carried that action for those after it."""
+    confirmed: list[Confirmed] = []
+    carried: set[tuple[int, GuardedAction]] = set()
+    for order in orders:
+        found = _confirmed(order, facts)
+        source = order.source
+        if (
+            found.missing is None
+            and source is not None
+            and source.kind is GrantKind.SAID
+        ):
+            use = (_number(source), order.action)
+            if use in carried:
+                found = _used_twice(order, use[0])
+            carried.add(use)
+        confirmed.append(found)
+    return tuple(confirmed)
+
+
+def _used_twice(order: Order, number: int) -> Confirmed:
+    why = _TWICE_TEXT.format(number=number, what=_CARRIED[order.action])
+    return Confirmed(order, Missing.USED, why)
 
 
 def _confirmed(order: Order, facts: Facts) -> Confirmed:
@@ -200,8 +224,8 @@ def _confirmed(order: Order, facts: Facts) -> Confirmed:
     if missing is None:
         return Confirmed(order)
     why = MISSING_TEXTS[missing]
-    if missing is Missing.USED:
-        number = _said_number(order)
+    if missing is Missing.USED and order.source is not None:
+        number = _number(order.source)
         why = why.format(
             number=number,
             what=_CARRIED[order.action],
@@ -232,14 +256,14 @@ def _missing(order: Order, facts: Facts) -> Missing | None:
 
 
 def _standing(source: Source, _action: GuardedAction, facts: Facts) -> Missing | None:
-    held = facts.standing.get(source.number or 0)
+    held = facts.standing.get(_number(source))
     if held is None:
         return Missing.WITHDRAWN
     return None if holds_words(held, source.words) else Missing.NO_SOURCE
 
 
 def _said(source: Source, action: GuardedAction, facts: Facts) -> Missing | None:
-    number = source.number or 0
+    number = _number(source)
     held = facts.said.get(number)
     if held is None:
         return Missing.NO_RECORD
@@ -274,11 +298,10 @@ def _over_amount(order: Order, source: Source, facts: Facts) -> Missing | None:
     return None if within else Missing.OVER_AMOUNT
 
 
-def _said_number(order: Order) -> int:
-    number = None if order.source is None else order.source.number
-    if number is None:
-        raise AssertionError("only a record of the user's words is ever used up")
-    return number
+def _number(source: Source) -> int:
+    if source.number is None:
+        raise AssertionError("only a rule has no number, and none is asked for")
+    return source.number
 
 
 def _letters(text: str) -> str:

@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test } from "vitest";
 
 import { hrefOf } from "../address/addresses";
+import { caseSchema } from "../data/case-schemas";
 import { BasisKind, CaseReason, CaseState } from "../data/constants";
 import { fullActivity, lineBody, listedBody, onlyList } from "../testing/activity";
 import { fullList } from "../testing/full-lists";
@@ -111,6 +112,17 @@ test("a case that rests on no record says that the judgment is Amoeba's", async 
   expect(list).toHaveTextContent("What decided it (Amoeba)Amoeba's own engineering judgment");
   expect(list).not.toHaveTextContent("PM");
   expect(within(list).queryByRole("link")).toBeNull();
+});
+
+test.each([
+  ["said", null, null],
+  ["look_up", 1, "CLAUDE.md"],
+  ["rule", null, null],
+  ["judgment", 1, null],
+])("a basis of the kind %s is refused with number %s and path %s", (kind, number, path) => {
+  const basis = { kind, number, path, given_at: "2026-12-29T12:00:00+00:00", text: "Go on.", question: null };
+  const [issue] = caseSchema.shape.based_on.safeParse([basis]).error?.issues ?? [];
+  expect(["number", "path"]).toContain(issue?.path.at(-1));
 });
 
 test("a rules file that only the judge named is shown by its path alone", async () => {

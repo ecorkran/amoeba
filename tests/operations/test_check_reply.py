@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -93,7 +94,7 @@ def test_a_message_with_no_record_can_grant_nothing() -> None:
     known = shown("Then push it.")
     [words] = known.words
     unrecorded = CheckInput(
-        (type(words)(None, words.written_at, words.text, None),),
+        (replace(words, number=None),),
         words_left_out=False,
         records=(),
         rules=NO_RULES,
