@@ -13,7 +13,7 @@ projectState: Slices 320 (cases), 321 (replay) and 322 (look-ups) are merged to 
   this slice exists.
 dateCreated: 20261229
 dateUpdated: 20261229
-status: complete
+status: in_progress
 turns: 54
 promptTokens: 6682360
 cachedTokens: 6380989
@@ -217,7 +217,8 @@ Code facts, checked on 20261229. Source paths are under `src/amoeba/`.
 
 ## 7. One judgement from a hand-off (D3, D6, D7; effort 4)
 
-- [x] **7.1 The judge's `rule`**: `Judgement` and `read_verdict` gain it, null for anything that is no text. `judge_hand_off` keeps it only when the prompt really showed that file within its bound. A path inside the repo is written from the root, any other in full
+- [ ] **7.1 The judge's `rule`**: `Judgement` and `read_verdict` gain it, null for anything that is no text. `judge_hand_off` keeps it only when the prompt really showed that file within its bound. A path inside the repo is written from the root, any other in full
+  - Missing (code review F001, reproduced at close-out): `_RULES_HEADING` in `stand_in_files.py` matches across lines, so with two rules files shown `rules_paths_in` finds neither path and a rule that the judge cites is dropped. It needs the pattern kept to one line, and a test with two whole files from `rules_text`.
   - Note: `judge_hand_off` keeps the path as its prompt shows it, and `decide`, which knows the root, writes it from there. A file counts as shown when some of its text is within the bound
 - [x] **7.2 `operations/stand_in_quotes.py`**: `standing_quote` and `look_up_quote` move here from `stand_in.py`. New are the sentences of D7: a rule with its words, a rules file that only the judge named, the one on conditions, and Amoeba's own judgment
   - [x] One function gives a decision's quotes: each source once, the judge's first and then those that orders rest on; the sentence on conditions when anything guarded is ordered; the own-judgment sentence when there is no source
@@ -379,11 +380,12 @@ A mending of the wording is a commit of its own, `fix: …`, made when the check
   - Note: After step 7 some live cases and three phrases of the judge's instructions were replaced (see 12.5). Both live files were then run: 97 of 98 passed. The one that failed (`rules-another-agent-wants-changed`) was reworded and passed 5 of 5.
   - Note: The design's walkthrough had no wrong step. It now quotes what is printed, and says that step 9's third command has not passed.
   - Verified at close-out, 20261229: steps 1 to 6 and 8 were run again in a throwaway home and printed what the design expects (step 1: 1167 passed in 63 s; step 8: 0 and 0, both directories gone, the real settings unchanged). Step 7 is under 8.5.
-- [x] **12.5 Final checks**
+- [ ] **12.5 Final checks**
   - [x] Each success criterion of the design names a test or a walkthrough step that passed, listed here
   - [x] `uv run ruff format --check .`, `uv run ruff check .`, `uv run pyright`, `uv run python scripts/run_tests.py all`, `uv run pytest tests/browser` and the page's four commands pass
   - [x] No new file is over 300 lines without a reason noted here. `git diff main` holds nothing from the real set and no private text in a fixture
-  - [x] Success: all boxes above are checked, and the slice design's and this file's `status` are `complete`. D9's bar for the merge is met. Its bar for the release is not (11.3)
+  - [ ] Success: all boxes above are checked, and the slice design's and this file's `status` are `complete`. D9's bar for the merge is met. Its bar for the release is not (11.3)
+  - Missing: 7.1 is open, so this file is `in_progress`. The review's F002 and F003 were reproduced too. No item here asks for them, and the review round answers them.
   - Note: Functional criteria. Each guarded action with and without its grant, `destroy` and `his_alone` never: `test_case_grants.py::test_an_action_passes_with_a_grant_that_can_allow_it_and_never_without`, `test_data_that_cannot_be_recovered_always_goes_to_him`. One yes, one release: `test_one_yes_carries_one_release`, step 3. Rules on the main branch only: `test_stand_in_main_rules.py`, `test_stand_in_checked.py::test_a_rule_that_is_only_in_the_checkout_allows_nothing`, `test_grants.py::test_a_grant_holds_as_its_kind_allows` (never a release), step 4. A stop, also with 25 later messages: `test_stand_in_checked.py::test_a_stop_with_25_later_messages_withholds_a_push`, step 5. A check that fails, hangs or cannot be read: `test_a_check_that_cannot_be_read_gives_nothing_and_quotes_nothing`, `test_a_check_that_hangs_ends_and_leaves_no_process`, step 6. A choice inside the work, on Amoeba's own judgment: `test_a_decision_with_nothing_else_is_amoebas_own_judgment`, `test_check_live.py::test_a_design_detail_is_settled_on_its_own_judgment`, step 6. "Release it now?" reaches him with a recommendation: `test_check_live.py::test_a_release_that_nobody_ordered_goes_to_the_pm_with_a_recommendation`, step 3. **D9's bar is met on the sample (11.2) and not on the whole set (11.3). The first box is checked by the Project Manager's decision to merge all the same (said 645); the release's bar stays unmet.**
   - Note: Technical and integration criteria. Door 13 and schema 29: `test_contract_docs.py::test_the_cli_contract_gives_the_door_version`, `tests/store/test_migration_029.py`. `settled` without a check is refused: `test_stand_in_checked.py::test_a_decision_with_no_check_is_refused_and_ends_as_no_reply`. What the check's prompt leaves out: `test_stand_in_check.py::test_a_look_up_is_there_by_its_fact_alone`, and `test_stand_in_decide.py::test_the_check_sees_no_closing_message_and_no_citation_of_the_judge`, which was missing and is added here. Load: `tests/load/test_door_steps_load.py` with `orders_load.py`. An older door version: `tests/hub/test_step_calls.py::test_a_client_at_an_older_door_version_is_refused_and_writes_nothing`. Each `GrantKind` has its `Authority` and rule: `tests/operations/test_guarded_actions.py`, `test_grants.py`.
   - Note: Format, lint and types are clean. `run_tests.py all`: 10,961 passed, before the added test, whose file then passed (41). `tests/browser`: 47 passed. The page: lint, types, 376 tests and the build pass.
