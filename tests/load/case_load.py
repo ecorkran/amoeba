@@ -1,7 +1,8 @@
 """The cases in the door load case (slice 320, 11.3): the ones the store holds, the
 page's read of them, and each session's hook, which opens and settles one every five
-seconds beside the session's ticks. Every text is of the greatest length. Each decision has as
-many look-ups as it may, and in one session as many orders (``orders_load``, slice 323).
+seconds beside the session's ticks. Every text is of the greatest length. Each decision
+has as many look-ups as it may, and in one session as many orders (``orders_load``,
+slice 323).
 """
 
 from __future__ import annotations

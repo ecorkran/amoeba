@@ -65,8 +65,8 @@ jobs:
       - name: Tests
         run: uv run python scripts/run_tests.py ${{ matrix.group }}
         env:
-          # The load's bounds are the hub's. The disk of a CI machine can stall for
-          # seconds, and every write waits for it, so the load's stores are in memory.
+          # The load's bounds are the hub's, so its stores are in memory and the disk of
+          # the CI machine has no part in them.
           TMPDIR: ${{ matrix.group == 'load' && '/dev/shm' || '/tmp' }}
 
   # The page (slice 380): lint, type-check, test and build the React app in `page/`.
