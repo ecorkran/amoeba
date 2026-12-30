@@ -375,6 +375,10 @@ None of its own. Each slice updates the contracts it changes (`docs/cli-contract
   - Those two were mended in the check's wording on 20261230: an opinion of an action beside an open question is no order, and a change to something already delivered is new work. On the same decisions, `opus` then held 8 of the 9 wrong, every time it was asked (9cd9af541ae5465e was asked only with a first wording, one sentence longer), and still 2 of the 24 good. The ninth is one wording of 578c6cd7409f5311, which can be argued either way. The wording is fitted to these decisions, so this says nothing of others.
   - Of the sample's 32 needless questions in 20261229T224438Z, the judge left 24 to the user itself, where the baseline's left 34, and the check held the other 8. Asked three times, `opus` held 6 of those 8 each time, one once and one never.
   - No sample or whole-set run has been made with `opus` as the check, so 323's bar for the release is still not met.
+- **What carrying on (325) would remove**, counted on 20261230 from the labels of the replay set, before 324 and 325 are designed. Of the 649 labelled hand-offs, 174 are about starting work and name a slice, a phase, a design or a pipeline. One reader sorted those by the label's right answer, so the counts are a judgment.
+  - 54 (8%) are the next step of a plan that the PM then wanted: 37 where he said to go on, and 17 where he started it himself. From 24 December on it is 34 of 177 (19%).
+  - In 22 he wanted to stop at that step: to read a design first, to change the order, or to drop the slice. From 24 December on it is 7. A mandate has to be easy to hold at the next step.
+  - About a dozen more, mostly restored sessions, do not show what he wanted, and are in neither count.
 
 ## Future Work
 
