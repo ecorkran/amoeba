@@ -19,7 +19,7 @@ MAIN_RULES_MAX_CHARS: Final = 60_000
 WORDS_MAX_CHARS: Final = 60_000
 #: The most characters of one message, so that a long one leaves room for those before
 #: it. Of a longer one the start and the end are shown, and then nothing grants.
-MESSAGE_MAX_CHARS: Final = 20_000
+TYPED_MESSAGE_MAX_CHARS: Final = 20_000
 _LEFT_OUT: Final = "\n[the middle of this message is left out]\n"
 
 
@@ -59,7 +59,7 @@ class TypedWords:
     #: Its record's number. Without one it can stop an action and grant none.
     number: int | None
     written_at: datetime
-    #: Whole up to ``MESSAGE_MAX_CHARS``. From a record alone it is cut as that is.
+    #: Whole up to ``TYPED_MESSAGE_MAX_CHARS``. From a record alone, cut as that is.
     text: str
     #: The agent's text it answered, as recorded; null when there was none, and for
     #: words with no record.
@@ -161,9 +161,9 @@ def typed_words(
 
 def _shown_text(words: str) -> tuple[str, bool]:
     """``words`` as the check sees them, and whether some are left out."""
-    if len(words) <= MESSAGE_MAX_CHARS:
+    if len(words) <= TYPED_MESSAGE_MAX_CHARS:
         return words, False
-    half = MESSAGE_MAX_CHARS // 2
+    half = TYPED_MESSAGE_MAX_CHARS // 2
     return f"{words[:half]}{_LEFT_OUT}{words[-half:]}", True
 
 

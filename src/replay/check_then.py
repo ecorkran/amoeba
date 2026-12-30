@@ -107,6 +107,7 @@ def why_withheld(
         decision=decision,
         standing={number: answer.text for number, answer in standing.items()},
         said={record.id: record.text for record in shown.records},
+        said_cut=frozenset(each.id for each in shown.records if each.text_cut),
         stopped=check.stopped,
         words_left_out=check.words_left_out,
     )

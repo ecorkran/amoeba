@@ -309,7 +309,7 @@ Both forms also print, for each guarded action, how many labels have it at stake
 
 ### Patterns and Conventions
 
-- `grants.py` answers with a reason for each missing grant, from an enum (`no_source`, `not_enough`, `withdrawn`, `no_record`, `used`, `over_amount`, `stopped`, `wrote_since`, `words_left_out`). The texts for `detail` are in one table beside it.
+- `grants.py` answers with a reason for each missing grant, from an enum (`no_source`, `not_enough`, `withdrawn`, `no_record`, `past_record`, `used`, `over_amount`, `stopped`, `wrote_since`, `words_left_out`). The texts for `detail` are in one table beside it.
 - No error, log line or refused request holds his words or a case's text. The errors of `reply_object` and `read_verdict` quote the model's reply today, and the hook prints them. They now say what is wrong and where, and the check's reader does the same.
 
 ## Implementation Details

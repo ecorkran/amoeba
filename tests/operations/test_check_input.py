@@ -67,8 +67,14 @@ def test_a_message_longer_than_a_record_is_shown_whole(recorded: bool) -> None:
     assert made.records == ((cut,) if recorded else ())
 
 
-def test_a_very_long_message_shows_its_ends_and_hides_no_earlier_one() -> None:
-    made = _input(typed("stop here", f"first{'x' * WORDS_MAX_CHARS}last"))
+@pytest.mark.parametrize("recorded", [True, False])
+def test_a_very_long_message_shows_its_ends_and_hides_no_earlier_one(
+    recorded: bool,
+) -> None:
+    whole = f"first{'x' * WORDS_MAX_CHARS}last"
+    kept = record(2, whole[:SAID_TEXT_MAX_CHARS]).model_copy(update={"text_cut": True})
+
+    made = _input(typed("stop here", whole), *([kept] if recorded else []))
 
     earlier, long = made.words
     assert earlier.text == "stop here"
