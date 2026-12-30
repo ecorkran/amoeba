@@ -146,7 +146,7 @@ Code selects the input:
 
 | Part | Bound |
 |---|---|
-| Everything he typed or chose in this session, from its transcript, oldest first with its time. One that is among the 20 records of the terms is `said N`. Any other is `message N`: it can stop, and it can grant nothing | 60,000 characters with the next row. Each is cut as a record is |
+| Everything he typed or chose in this session, from its transcript, oldest first with its time. One that is among the 20 records of the terms is `said N`. Any other is `message N`: it can stop, and it can grant nothing | 60,000 characters with the next row. Past that the oldest are left out and nothing is allowed. A message longer than a record keeps is shown whole, and what is past the record's end can stop and grant nothing |
 | Before each `said N`, the agent's text that it answered, marked as an agent's and each line begun with `\| ` | As recorded, 2,000 characters |
 | Every standing answer that reaches the member, as `standing N` | 20,000 characters, with one that the judge read in full through a look-up added |
 | `CLAUDE.md` and `AGENTS.md` from the session's directory up to the repo's root, as committed on the main branch, as `rule PATH`, the path from the repo's root | 60,000 characters, a passage that two files share counted and shown once |
@@ -210,7 +210,7 @@ Status: decided
 
 **A stop beats all of them.** With `stopped_by` set, no guarded action has a grant. The same holds when he has written in the session since the case opened: that message was not judged, and it may be the stop. A decision that orders nothing guarded is not affected.
 
-**Used once.** A use is a settled case of the session whose orders name that record for that action, whether or not the hook then lived to print it: the hub cannot know. A case that the agent declined gives it back. One message that allows a push and a release carries one of each.
+**Used once.** A use is a settled case of the session whose orders name that record for that action, whether or not the hook then lived to print it: the hub cannot know. A case that the agent declined gives it back. One message that allows a push and a release carries one of each. Within one decision too, a message carries an action for one order only.
 
 This costs a question when an agent asks twice about the same release. Code cannot tell that from a second release, and the plan asks for the safe side. A standing answer has no such limit.
 

@@ -686,7 +686,7 @@ the agent's closing message. It is shown:
 
 | What | Named as | At most |
 |---|---|---|
-| Everything the user typed or chose in this session, oldest first | `said N` with a record among the 20 newest. Any other is `message N`, which can stop an action and allow none | 60,000 characters with the next row. Past that the oldest are left out, and no guarded action is allowed in that judgement. The same holds when one of them is longer than a record keeps (4,000 characters), since the rest may hold a stop |
+| Everything the user typed or chose in this session, oldest first | `said N` with a record among the 20 newest. Any other is `message N`, which can stop an action and allow none | 60,000 characters with the next row. Past that the oldest are left out, and no guarded action is allowed in that judgement. A message longer than a record keeps (4,000 characters) is shown whole, and what is past that can stop an action and allow none |
 | The agent's text that each `said N` answered, marked as an agent's | It allows nothing | 2,000 characters each |
 | The standing answers that reach the member | `standing N` | 20,000 characters |
 | `CLAUDE.md` and `AGENTS.md` from the session's directory up to the repo's root, and what they import, **as committed on the main branch** | `rule PATH` | 60,000 characters. Past that none is shown |

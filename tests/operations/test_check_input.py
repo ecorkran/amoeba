@@ -55,20 +55,16 @@ def test_a_dialog_answer_is_one_of_their_words() -> None:
     assert "B" in words.text
 
 
-def test_a_message_with_no_record_is_cut_as_a_record_is() -> None:
-    made = _input(typed("x" * (SAID_TEXT_MAX_CHARS + 5)))
+@pytest.mark.parametrize("recorded", [True, False])
+def test_a_message_longer_than_a_record_is_shown_whole(recorded: bool) -> None:
+    kept = "x" * SAID_TEXT_MAX_CHARS
+    cut = record(1, kept).model_copy(update={"text_cut": True})
 
-    assert [words.text for words in made.words] == ["x" * SAID_TEXT_MAX_CHARS]
-    assert made.words_left_out
+    made = _input(typed(f"{kept} do not push"), *([cut] if recorded else []))
 
-
-def test_a_record_that_was_cut_counts_as_words_left_out() -> None:
-    whole = "x" * SAID_TEXT_MAX_CHARS
-    kept = record(1, whole)
-    cut = kept.model_copy(update={"text_cut": True})
-
-    assert not _input(typed(whole), kept).words_left_out
-    assert _input(typed(f"{whole} do not push"), cut).words_left_out
+    assert [words.text for words in made.words] == [f"{kept} do not push"]
+    assert not made.words_left_out
+    assert made.records == ((cut,) if recorded else ())
 
 
 def test_a_message_far_back_is_there() -> None:

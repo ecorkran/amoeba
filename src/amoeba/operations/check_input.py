@@ -10,7 +10,7 @@ from datetime import datetime
 from typing import Final
 
 from amoeba.operations.pm_requests import EVER, fresh_user_entries
-from amoeba.operations.said_models import SAID_TEXT_MAX_CHARS, SaidRecordView
+from amoeba.operations.said_models import SaidRecordView
 
 #: The most characters of rules the check is shown. Above it none is, and none grants.
 MAIN_RULES_MAX_CHARS: Final = 60_000
@@ -55,7 +55,7 @@ class TypedWords:
     #: Its record's number. Without one it can stop an action and grant none.
     number: int | None
     written_at: datetime
-    #: Cut as a record is.
+    #: Whole from a transcript. From a record alone it may be cut.
     text: str
     #: The agent's text it answered, as recorded; null when there was none, and for
     #: words with no record.
@@ -137,17 +137,18 @@ def typed_words(
             TypedWords(
                 None,
                 entry.written_at,
-                entry.words[:SAID_TEXT_MAX_CHARS],
+                entry.words,
                 question=None,
-                cut=len(entry.words) > SAID_TEXT_MAX_CHARS,
+                cut=False,
             )
             if record is None
             else TypedWords(
                 record.id,
                 entry.written_at,
-                record.text,
+                # The transcript has the rest of a text that the record cut.
+                entry.words if record.text_cut else record.text,
                 record.question,
-                cut=record.text_cut,
+                cut=False,
             )
         )
     return tuple(words), bool(passed_over)
