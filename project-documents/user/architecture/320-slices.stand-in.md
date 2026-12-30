@@ -96,7 +96,7 @@ Slice numbers are execution order. The first slice takes the plan's index (320).
    **Risk Level:** High. The judge reads text other agents wrote, and holds a turn open while it works.
    **Relative Effort:** 4
 
-4. [ ] **(323) The Check and the Grants** — The judge decides by default, and an order the PM did not give is not delivered.
+4. [x] **(323) The Check and the Grants** — The judge decides by default, and an order the PM did not give is not delivered.
    - **The check.** A second model call, whose input code selects, lists each guarded action a decision orders and whether the PM's words plainly authorize it. A decision that does not make sense by itself goes back to the judge once.
    - **The grants.** Code confirms each: a standing answer that stands and reaches this member; something he said, for that work and used once; a rule committed on the main branch. A later instruction of his to stop beats all of them. Destroying data and what is his alone need his reply to that very case, which a case judged at the end of a turn cannot have yet, so here they always go to him. A mandate joins the list in 325.
    - **Wider instructions.** The judge may now settle any choice inside work he asked for, on its own engineering judgment, and says what its decision rests on.
