@@ -173,7 +173,9 @@ def case_body(
     records: tuple[int, ...],
 ) -> Callable[[], list[float]]:
     """Session ``number``'s cases, one opened and settled every ``CASE_PERIOD_SECONDS``
-    from its first tick until ``stop_at``; the seconds each call took. ``records`` are
+    until ``stop_at``; the seconds each call took. The sessions take turns within the
+    period: agents do not all end a turn at once, and a hub that gets every case in the
+    second in which all else starts measures the machine it runs on. ``records`` are
     the session's words that allow what each decision orders. The model takes no time,
     so the two writes of a case come as close as they can."""
     member = session_member(number)
@@ -201,6 +203,7 @@ def case_body(
             return reply
 
         wait_for_first_tick(run, stop_at)
+        time.sleep(CASE_PERIOD_SECONDS * number / SESSIONS)
         due = time.monotonic()
         while time.monotonic() < stop_at:
             orders = next_orders(records, len(times) // CALLS_PER_CASE)
