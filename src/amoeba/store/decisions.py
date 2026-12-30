@@ -9,8 +9,10 @@ Cases have a marker of their own (320 D6); ``store.cases`` reads them.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
+from functools import cache, partial
 from typing import Final
 
 from amoeba.store import sql, sql_cases
@@ -137,22 +139,27 @@ def answers_since(
         statement += sql.DECISIONS_PROGRAM_CLAUSE
         parameters.append(program)
     rows = transaction.execute(statement + sql.DECISIONS_ORDER, parameters).fetchall()
-    return tuple(_decision(transaction, row) for row in rows)
+    # Each member's once: many answers, few members, and a statement for each.
+    programs = cache(partial(programs_of, transaction))
+    return tuple(_decision(row, programs) for row in rows)
 
 
 def decision_of(transaction: Transaction, seq: int) -> DecisionRow | None:
     """The one answer with this number."""
     row = transaction.execute(sql.SELECT_DECISION, (seq,)).fetchone()
-    return None if row is None else _decision(transaction, row)
+    return None if row is None else _decision(row, partial(programs_of, transaction))
 
 
-def _decision(transaction: Transaction, row: tuple[object, ...]) -> DecisionRow:
+def _decision(
+    row: tuple[object, ...], programs: Callable[[str], tuple[str, ...]]
+) -> DecisionRow:
+    """``row`` as an answer to its question; ``programs`` gives a member's."""
     question_end = _ANSWER_WIDTH + _QUESTION_WIDTH
     question = question_from_row(row[_ANSWER_WIDTH:question_end])
     return DecisionRow(
         answer=answer_from_row(row[:_ANSWER_WIDTH]),
         question=question,
-        programs=programs_of(transaction, question.member_id),
+        programs=programs(question.member_id),
         prior_answer_seq=optional_integer(row[question_end], "prior answer seq"),
     )
 
