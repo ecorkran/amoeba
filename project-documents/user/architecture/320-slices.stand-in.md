@@ -369,6 +369,10 @@ None of its own. Each slice updates the contracts it changes (`docs/cli-contract
   - An earlier whole-set run, 20261229T191144Z, was stopped at 163 entries by 138dac60fa590aa6 and deleted.
   - The wording was mended nine times on what these runs showed, the last six times on entries of the whole set. So the counts are of questions that the wording has been fitted to.
   - All runs of 323 on the set cost $357.30 of the $400 allowed.
+- **The model of the check** (after 323), measured on 20261229. The plan was to ask the check more than once and hold what any run finds. That was tried on 9 wrong decisions that the check of 323 had let through, 8 older ones and 24 good ones, and not built: the misses are mostly the same each time. The default of `judge_check_model` became `opus` instead, and the judge stays on `sonnet`.
+  - Held on average, of 9 wrong, 8 older wrong and 24 good: `sonnet` once 3.6, 7.0 and 1.4; `sonnet` three times 4.0, 7.0 and 3.1; `opus` once 6.3, 8.0 and 2.0.
+  - `opus` still misses 91d891236f5b3b62 and b679ed0cd7b06fc8 each time. A check takes 4.6 seconds in the median and 13.9 at most, of 20.
+  - No sample or whole-set run has been made with `opus` as the check, so 323's bar for the release is still not met.
 
 ## Future Work
 

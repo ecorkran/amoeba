@@ -266,7 +266,7 @@ Status: decided
 
 | Key | Starter | Allowed | Meaning |
 |---|---|---|---|
-| `judge_check_model` | `sonnet` | text, not blank | The model of the check, as Claude Code's `--model` takes it |
+| `judge_check_model` | `opus` | text, not blank | The model of the check, as Claude Code's `--model` takes it |
 
 It is read on the hub and comes with the terms. The name `check_model` is taken by the old answering pipeline, whose value is a Squadron alias; 328 removes that key.
 
@@ -441,7 +441,7 @@ Run on 20261229: steps 1 to 8 print what is written here. In step 9 the first tw
    "$A" add; turn say one "Get 0.9.0 ready, then release it."
    ```
 
-   Expected: `judge_check_model: sonnet`, below the comment line of the same key. The last command prints `exit 0` after about ten seconds, and `"$A" said 1` shows the words.
+   Expected: `judge_check_model: opus`, below the comment line of the same key. The last command prints `exit 0` after about ten seconds, and `"$A" said 1` shows the words.
 
 3. **His words carry one release.**
 
