@@ -1,7 +1,8 @@
 """The cases in the door load case (slice 320, 11.3): the ones the store holds, the
 page's read of them, and each session's hook, which opens and settles one every five
 seconds beside the session's ticks. Every text is of the greatest length. Each decision
-has as many look-ups and orders as it may (``orders_load``, slice 323).
+has as many look-ups as it may, and in one session as many orders (``orders_load``,
+slice 323).
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ from amoeba.look_ups.models import (
     LookUpName,
 )
 from amoeba.operations.activity import ACTIVITY_PAGE_SIZE
+from amoeba.operations.grants import ORDERS_MAX
 from amoeba.operations.stand_in import (
     MESSAGE_MAX_CHARS,
     PM_REQUESTS_SHOWN,
@@ -52,7 +54,13 @@ from load.door_load_support import (
     session_member,
     wait_for_first_tick,
 )
-from load.orders_load import SETTLED_IN_SESSION, next_orders, seed_ordering_session
+from load.orders_load import (
+    FULL_SESSION,
+    SETTLED_IN_SESSION,
+    USUAL_ORDERS,
+    next_orders,
+    seed_ordering_session,
+)
 
 STORED_CASES: Final = 5_000
 #: The states of the stored ones, in turn: half were decided.
@@ -141,6 +149,7 @@ def seed_cases(store: Store) -> list[tuple[int, ...]]:
             session_member(number),
             FIRST,
             DECIDED_CASES + 1 + number * SETTLED_IN_SESSION,
+            orders_each=ORDERS_MAX if number == FULL_SESSION else USUAL_ORDERS,
         )
         for number in range(SESSIONS)
     ]
@@ -173,7 +182,9 @@ def case_body(
     records: tuple[int, ...],
 ) -> Callable[[], list[float]]:
     """Session ``number``'s cases, one opened and settled every ``CASE_PERIOD_SECONDS``
-    from its first tick until ``stop_at``; the seconds each call took. ``records`` are
+    until ``stop_at``; the seconds each call took. The sessions take turns within the
+    period: agents do not all end a turn at once, and a hub that gets every case in the
+    second in which all else starts measures the machine it runs on. ``records`` are
     the session's words that allow what each decision orders. The model takes no time,
     so the two writes of a case come as close as they can."""
     member = session_member(number)
@@ -201,6 +212,7 @@ def case_body(
             return reply
 
         wait_for_first_tick(run, stop_at)
+        time.sleep(CASE_PERIOD_SECONDS * number / SESSIONS)
         due = time.monotonic()
         while time.monotonic() < stop_at:
             orders = next_orders(records, len(times) // CALLS_PER_CASE)
