@@ -53,8 +53,8 @@ export function When({ label, at }: { label: string; at: Date | null }): React.J
 
 interface TextProps {
   label: string;
-  /** Whose words it is. */
-  speaker: Speaker;
+  /** Whose words it is; none for a file's, which no one says here. */
+  speaker: Speaker | undefined;
   /** Whether the record itself holds only the start. */
   cut?: boolean;
   children: string | null;
@@ -66,7 +66,8 @@ export function Text({ label, speaker, cut = false, children }: TextProps): Reac
   return (
     <div className="flex flex-col gap-1">
       <p className="text-muted m-0 text-sm">
-        <span className="font-semibold">{label}</span> ({speaker})
+        <span className="font-semibold">{label}</span>
+        {speaker === undefined ? null : ` (${speaker})`}
       </p>
       <WholeText text={children} cut={cut} />
     </div>

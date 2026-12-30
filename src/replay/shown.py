@@ -7,12 +7,10 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Final
 
-from amoeba.operations.guarded_actions import DESCRIPTIONS
 from amoeba.operations.said_models import SaidRecordView
-from amoeba.operations.stand_in_prompt import standing_lines
+from amoeba.operations.stand_in_prompt import filled_instructions, standing_lines
 from replay.records import Entry, RepoThen
 
-_ACTIONS_MARK: Final = "{{ACTIONS}}"
 _NONE: Final = "(none)"
 #: Enough of a commit's name to tell it from others.
 _COMMIT_CHARS: Final = 12
@@ -21,11 +19,7 @@ _COMMIT_CHARS: Final = 12
 def instructions_of(name: str) -> str:
     """The instructions in the file ``name`` beside this module, with the guarded
     actions filled in from their one list."""
-    text = Path(__file__).with_name(name).read_text(encoding="utf-8")
-    actions = "\n".join(
-        f'- "{action}": {what}' for action, what in DESCRIPTIONS.items()
-    )
-    return text.replace(_ACTIONS_MARK, actions)
+    return filled_instructions(Path(__file__).with_name(name))
 
 
 def sections(parts: Mapping[str, str]) -> str:

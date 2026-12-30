@@ -1,14 +1,17 @@
-"""The guarded actions and what authorizes each (slice 321, D5)."""
+"""The guarded actions and what authorizes each (slice 321, D5; 323, D4)."""
 
 from __future__ import annotations
 
 import pytest
 
 from amoeba.operations.guarded_actions import (
+    AUTHORITY_OF,
     AUTHORIZED_BY,
     DESCRIPTIONS,
     Authority,
+    GrantKind,
     GuardedAction,
+    can_grant,
     is_authorized,
 )
 
@@ -43,3 +46,22 @@ def test_what_authorizes_each_action(
 def test_two_descriptions_say_where_their_line_is() -> None:
     assert "other than the merge that ends a slice" in DESCRIPTIONS[GuardedAction.MERGE]
     assert "publishing" in DESCRIPTIONS[GuardedAction.RELEASE]
+
+
+def test_every_kind_of_grant_is_an_authority() -> None:
+    assert set(AUTHORITY_OF) == set(GrantKind)
+    assert Authority.NOTHING not in AUTHORITY_OF.values()
+
+
+def test_a_rule_grants_four_actions_and_the_users_words_eight() -> None:
+    def granted(kind: GrantKind) -> set[str]:
+        return {action for action in GuardedAction if can_grant(kind, action)}
+
+    assert granted(GrantKind.RULE) == set(WORDS_OR_RULE)
+    assert granted(GrantKind.STANDING) == {*WORDS_OR_RULE, *WORDS_ONLY}
+    assert granted(GrantKind.SAID) == {*WORDS_OR_RULE, *WORDS_ONLY}
+
+
+@pytest.mark.parametrize("action", NOTHING)
+def test_no_kind_grants_what_only_an_answer_to_the_case_allows(action: str) -> None:
+    assert not any(can_grant(kind, GuardedAction(action)) for kind in GrantKind)

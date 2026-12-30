@@ -34,7 +34,8 @@ type Asks = tuple[str, Mapping[str, object]]
 type Judge = Callable[..., None]
 type Printed = pytest.CaptureFixture[str]
 
-JUDGE = ["--model", "sonnet", "--seconds", "60", "--judge-cost", "0.5"]
+MODELS = ["--model", "sonnet", "--check-model", "sonnet"]
+JUDGE = [*MODELS, "--seconds", "60", "--judge-cost", "0.5"]
 RUN = ["run", "--all", *JUDGE, "--max-cost", "100"]
 MEMBERS = (said(1, "Build the parser.").model_copy(update={"project_id": "p1"}),)
 #: Those that would ask today's world.

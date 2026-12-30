@@ -34,17 +34,22 @@ REASON_WORDS: Final = {
     CaseReason.OTHER_HOOK: "another hook sent the turn back",
     CaseReason.MEMBER_UNKNOWN: "cf failed, so its member is not known",
     CaseReason.DECISIONS_STOPPED: "decisions are switched off",
+    CaseReason.NO_GRANT: "it orders something that no words of yours allow",
+    CaseReason.UNCLEAR: "the check could not tell what the decision orders",
+    CaseReason.CHECK_FAILED: "the check of the decision failed",
 }
 CLOSED_WORDS: Final = {
     CaseClosedReason.HE_WROTE: "you wrote in that session",
     CaseClosedReason.AGED: "it waited too long",
 }
-#: Before the reason of a case no model gave a verdict on.
+#: Before the reason of a case with no verdict, or whose decision was not checked.
 NOT_JUDGED: Final = "not judged"
+#: What a kind that names something is called, before its number or its path.
 _BASIS_WORDS: Final = {
     BasisKind.STANDING: "standing answer",
     BasisKind.SAID: "your words in said",
     BasisKind.LOOK_UP: "look-up",
+    BasisKind.RULE: "the rules file",
 }
 _GAP: Final = "   "
 _DATE_FORMAT: Final = "%Y-%m-%d"
@@ -84,5 +89,11 @@ def reason_text(reason: CaseReason) -> str:
 
 
 def _basis(item: BasisView) -> str:
+    if item.kind is BasisKind.JUDGMENT:
+        return item.text  # Amoeba's own words, so nothing is quoted
+    words = _BASIS_WORDS[item.kind]
+    if item.kind is BasisKind.RULE:
+        named = f"{words} {item.path}"
+        return f'{named}: "{item.text}"' if item.text else named
     given = f"{item.given_at.astimezone(UTC):{_DATE_FORMAT}}"
-    return f'{_BASIS_WORDS[item.kind]} #{item.number}, given {given}: "{item.text}"'
+    return f'{words} #{item.number}, given {given}: "{item.text}"'

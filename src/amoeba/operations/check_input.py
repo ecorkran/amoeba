@@ -1,0 +1,163 @@
+"""What the check of a decision is shown (slice 323, D2). Pure: the hook reads the files
+and the transcript, the replay reads what was known then, and both pass in what they
+read."""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Final
+
+from amoeba.operations.pm_requests import EVER, fresh_user_entries
+from amoeba.operations.said_models import SAID_TEXT_MAX_CHARS, SaidRecordView
+
+#: The most characters of rules the check is shown. Above it none is, and none grants.
+MAIN_RULES_MAX_CHARS: Final = 60_000
+#: The most characters of the user's words, with the agent's texts before them. Above
+#: it the oldest are left out, and then nothing grants.
+WORDS_MAX_CHARS: Final = 60_000
+
+
+@dataclass(frozen=True)
+class RuleFile:
+    """A rules file as committed."""
+
+    #: From the repo's root.
+    path: str
+    text: str
+    #: ``text`` without the passages that a file before it has too.
+    shown: str
+
+
+@dataclass(frozen=True)
+class MainRules:
+    """The rules files of a session's directory as committed on the main branch. Only
+    these can grant anything."""
+
+    files: tuple[RuleFile, ...] = ()
+    #: The branch as a person writes it, and the commit that was read; both null when
+    #: there is no file.
+    branch: str | None = None
+    commit: str | None = None
+    #: Why there is no file, in words; null when there is one.
+    why_none: str | None = None
+
+    @classmethod
+    def none(cls, why: str) -> MainRules:
+        return cls(why_none=why)
+
+
+@dataclass(frozen=True)
+class TypedWords:
+    """One message or dialog answer of the user's in the session."""
+
+    #: Its record's number. Without one it can stop an action and grant none.
+    number: int | None
+    written_at: datetime
+    #: Cut as a record is.
+    text: str
+    #: The agent's text it answered, as recorded; null when there was none, and for
+    #: words with no record.
+    question: str | None
+    #: Whether the user wrote more than ``text`` has. A stop may be in the rest.
+    cut: bool
+
+    @property
+    def length(self) -> int:
+        return len(self.text) + len(self.question or "")
+
+
+@dataclass(frozen=True)
+class CheckInput:
+    """What the check is shown beside the decision, the standing answers and the
+    look-ups, which come with the judge."""
+
+    #: Oldest first.
+    words: tuple[TypedWords, ...]
+    #: Whether words of the user's are missing in ``words``. One of them may be a stop,
+    #: so no guarded action has a grant then.
+    words_left_out: bool
+    #: The records whose numbers ``words`` has.
+    records: tuple[SaidRecordView, ...]
+    rules: MainRules
+    #: The repo's root; null for a directory in no repo.
+    root: str | None
+
+
+def check_input(
+    newest_first: Iterable[str],
+    records: Sequence[SaidRecordView],
+    *,
+    rules: MainRules,
+    root: str | None,
+) -> CheckInput:
+    """The input for a session with these transcript lines and newest ``records``."""
+    words, passed_over = typed_words(newest_first, records)
+    return bounded_input(words, records, left_out=passed_over, rules=rules, root=root)
+
+
+def bounded_input(
+    words: tuple[TypedWords, ...],
+    records: Sequence[SaidRecordView],
+    *,
+    left_out: bool,
+    rules: MainRules,
+    root: str | None,
+) -> CheckInput:
+    """The input for a session with these ``words``, the oldest first, as many of the
+    newest as fit. ``left_out`` says that some are missing already; the rest of a text
+    that was cut is missing too."""
+    shown = _within_bound(words)
+    numbers = {each.number for each in shown}
+    return CheckInput(
+        words=shown,
+        words_left_out=(
+            left_out or len(shown) < len(words) or any(each.cut for each in shown)
+        ),
+        records=tuple(record for record in records if record.id in numbers),
+        rules=rules,
+        root=root,
+    )
+
+
+def typed_words(
+    newest_first: Iterable[str], records: Sequence[SaidRecordView]
+) -> tuple[tuple[TypedWords, ...], bool]:
+    """Everything the user typed or chose in the session, oldest first, and whether an
+    entry of theirs with no id or time was passed over."""
+    passed_over: list[None] = []
+    by_entry = {record.entry_uuid: record for record in records}
+    words: list[TypedWords] = []
+    for entry in fresh_user_entries(
+        newest_first, EVER, on_unreadable=lambda: passed_over.append(None)
+    ):
+        record = by_entry.get(entry.entry_uuid)
+        words.append(
+            TypedWords(
+                None,
+                entry.written_at,
+                entry.words[:SAID_TEXT_MAX_CHARS],
+                question=None,
+                cut=len(entry.words) > SAID_TEXT_MAX_CHARS,
+            )
+            if record is None
+            else TypedWords(
+                record.id,
+                entry.written_at,
+                record.text,
+                record.question,
+                cut=record.text_cut,
+            )
+        )
+    return tuple(words), bool(passed_over)
+
+
+def _within_bound(words: tuple[TypedWords, ...]) -> tuple[TypedWords, ...]:
+    """The newest of ``words`` that fit the bound together, the oldest left out."""
+    left = WORDS_MAX_CHARS
+    for index in reversed(range(len(words))):
+        left -= words[index].length
+        if left < 0:
+            return words[index + 1 :]
+    return words

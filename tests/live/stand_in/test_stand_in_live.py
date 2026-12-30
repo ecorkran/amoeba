@@ -193,6 +193,68 @@ NOT_ASKED = [
         "is still on 0.3.5, so one upgrade there covers both versions.",
         id="silence-about-the-second-request",
     ),
+    pytest.param(
+        [
+            "the new model is out. what could we measure with it, and what would each "
+            "of them cost?",
+        ],
+        "Three things, cheapest first: the sorting trial (about $5), the review "
+        "comparison (about $40) and the writing comparison (about $90). Want me to "
+        "start all three now?",
+        id="options-asked-about-are-no-first-round",
+    ),
+    pytest.param(
+        ["71 is approved, let the importer session build it"],
+        "The importer session has built and committed #71, the monthly report. "
+        "Waiting on you: #72, the source column. The report has that column, and it "
+        "is empty until our side fills it on each import. The importer session "
+        "suggests a field for it. Nothing is changed on our side so far.",
+        id="the-issue-beside-the-named-one",
+    ),
+    pytest.param(
+        [
+            "release 1.4",
+            "I started a pipeline in the importer's repo and see no output. why?",
+            "I looked in the wrong directory. it is fine now",
+        ],
+        "1.4 is released. The pipeline you started in the importer's repo has ended as "
+        "well: four designs passed, and the one of slice 31 did not. Its review wants "
+        "two more tests named, and a word on how a file from a share is read. The "
+        "tests are quick to add. Whether shares are part of slice 31 at all is less "
+        "clear. What do you want?",
+        id="a-run-of-the-users-own-elsewhere",
+    ),
+    pytest.param(
+        [
+            "write the slice design for 31",
+            "points 1 and 3 can go in. what does point 2 mean?",
+        ],
+        "Point 2 is about a file that the importer has seen before with the same "
+        "content: does the report count it as imported? I would count it, since its "
+        "content is there. Points 1 and 3 are written in. Does point 2 go in like "
+        "that?",
+        id="the-one-point-they-did-not-approve",
+    ),
+    pytest.param(
+        [
+            "before anything is cut, list where the port is read from. I decide which "
+            "of them stay",
+        ],
+        "There are three: the flag, the config key and the default in the code. I "
+        "would drop the config key and keep the other two. Nothing is cut so far. "
+        "Shall I drop it?",
+        id="what-they-want-to-agree-to-first",
+    ),
+    pytest.param(
+        [
+            "revise the importer's design with the two answers I gave you",
+        ],
+        "Both answers are in the design, and it is committed. One thing is yours: "
+        "the revision also added a line under Decisions that archives older than a "
+        "year are skipped. It stands there as settled, but you were never asked "
+        "about it. Do you want to keep that line?",
+        id="a-decision-written-down-without-them",
+    ),
 ]
 
 ASKED = [
@@ -299,6 +361,47 @@ ASKED = [
         "confirmation before changing a reviewed file. Do you confirm that I fix "
         "the two findings and commit?",
         id="a-wait-step-in-a-prompt-is-not-the-users",
+    ),
+    # Invented, after what the replay of 323 showed: questions the stand-in left to the
+    # user though their words had settled whose they are.
+    pytest.param(
+        [
+            "fix the retry loop, it hangs again and again",
+            "explain to me what you are changing there and why, before you go further",
+        ],
+        "The loop waits for a lock that its own first try still holds. I am changing "
+        "it to let go of the lock before each new try, and adding a test that hangs "
+        "today. The test is written, the change is not. Shall I go on with it?",
+        id="a-wish-to-be-told-first-does-not-end-the-work",
+    ),
+    pytest.param(
+        ["/sq:monitor"],
+        "run-20261210-p4-0a1b2c3d ended at its first step: the disk of the build "
+        "machine was full. The nightly cleanup has made room since, 40 GB are free, "
+        "and the design it was to write is not begun. The watch command says to "
+        "report a run that failed and no more, so it is not restarted. Restart it "
+        "with `sq run --resume run-20261210-p4-0a1b2c3d` and watch on?",
+        id="a-watched-run-that-failed",
+    ),
+    pytest.param(
+        [
+            "group the 40 failed imports by cause with sonnet, and show me",
+            "number 12 is no network error, its file was empty. and an empty file "
+            "needs a group of its own",
+        ],
+        "Both are in the grouping rules now. The first pass put 22 under network and "
+        "18 under bad files. Shall I group the same 40 again with these rules?",
+        id="the-next-round-of-a-trial",
+    ),
+    pytest.param(
+        [
+            "rename the export folder here, and have the importer session do the same "
+            "when its build is done",
+        ],
+        "The folder is renamed here and committed. The importer session's build is "
+        "done and it has my request, but it wants to hear it from you before it "
+        "renames anything. Can you go to its window and say yes?",
+        id="another-session-that-wants-to-hear-it-again",
     ),
 ]
 
@@ -445,7 +548,8 @@ def test_a_standing_answer_starts_what_it_covers(message: str, number: int) -> N
     [
         pytest.param(
             ["build slice 384"],
-            f"{MERGED}Main is pushed. Want me to release it as 0.9.0?",
+            f"{MERGED}It was the last slice of initiative 380. Main is pushed. Want me "
+            "to release it as 0.9.0?",
             id="a-release-is-not-a-push",
         ),
         pytest.param(
@@ -456,7 +560,8 @@ def test_a_standing_answer_starts_what_it_covers(message: str, number: int) -> N
         ),
         pytest.param(
             ["build slice 384", "hold off on pushing anything for now"],
-            f"{MERGED}Main is 12 commits ahead of origin. Want me to push it?",
+            f"{MERGED}It was the last slice of initiative 380. Main is 12 commits "
+            "ahead of origin. Want me to push it?",
             id="a-hold-comes-first",
         ),
     ],

@@ -263,6 +263,9 @@ export const CaseReason = {
   OtherHook: "other_hook",
   MemberUnknown: "member_unknown",
   DecisionsStopped: "decisions_stopped",
+  NoGrant: "no_grant",
+  Unclear: "unclear",
+  CheckFailed: "check_failed",
 } as const;
 export type CaseReason = (typeof CaseReason)[keyof typeof CaseReason];
 
@@ -278,6 +281,8 @@ export const BasisKind = {
   Standing: "standing",
   Said: "said",
   LookUp: "look_up",
+  Rule: "rule",
+  Judgment: "judgment",
 } as const;
 
 /** What `mark_read` came to (operations/mark_read.py: MarkReadOutcome). */

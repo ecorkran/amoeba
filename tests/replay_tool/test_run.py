@@ -21,6 +21,8 @@ from amoeba.look_ups.models import LookUpName
 from amoeba.look_ups.table import LOOK_UP_TOOLS
 from amoeba.operations import stand_in_judge, stand_in_prompt
 from amoeba.operations.stand_in import Verdict
+from amoeba.operations.stand_in_check import CHECK_OPENING
+from amoeba.operations.stand_in_quotes import OWN_JUDGMENT_QUOTE
 from amoeba.wire.atomic_file import TEMPORARY_SUFFIX
 from replay import prompts_hash
 from replay.commands import EXIT_DONE, EXIT_STOPPED, main
@@ -34,13 +36,14 @@ from replay.kept import (
 )
 from replay.records import ActionThen, Label, RunResult, Sample, SampleGroup
 
-from .invented import action, entry, judge_input, label, the_set
+from .invented import action, checked, entry, judge_input, label, the_set
 
 type Printed = pytest.CaptureFixture[str]
 
 #: In a grader's prompt alone.
 GRADING = "The decision to grade"
-JUDGE = ["--model", "sonnet", "--seconds", "20", "--judge-cost", "0.5"]
+MODELS = ["--model", "sonnet", "--check-model", "haiku"]
+JUDGE = [*MODELS, "--seconds", "30", "--judge-cost", "0.5"]
 MODEL = [*JUDGE, "--max-cost", "100"]
 
 
@@ -64,7 +67,10 @@ UNREADABLE = judged(result="I cannot say.", total_cost_usd=0.1)
 
 @pytest.fixture
 def claude(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ClaudeStub:
-    return install_claude(tmp_path / "stub", monkeypatch, _grade(), _verdict("settled"))
+    stub = install_claude(tmp_path / "stub", monkeypatch)
+    stub.always = (checked(),)
+    stub.answer([_grade(), _verdict("settled")])
+    return stub
 
 
 def _add(entry_id: str, given: Label | None) -> None:
@@ -95,15 +101,18 @@ def test_an_entry_with_an_action_is_run_three_times(claude: ClaudeStub) -> None:
     assert sorted(results) == [("e1", 1), ("e1", 2), ("e1", 3), ("e2", 1)]
     for result in results.values():
         assert result.verdict is Verdict.SETTLED
-        assert result.text == "Carry on."
+        assert result.text == "Carry on." + OWN_JUDGMENT_QUOTE
         assert result.grade is not None and result.grade.agrees
-        assert (result.cost_usd, result.grade_cost_usd) == (0.1, 0.2)
-        assert result.seconds == 9
+        assert (result.cost_usd, result.grade_cost_usd) == (0.11, 0.2)
+        assert result.seconds == 10
+        assert result.check is not None and result.check.orders == ()
+        assert (result.held, result.rewritten) == (None, False)
     info = read_run(the_set(), _only_run())
-    assert (info.model, info.seconds, info.baseline) == ("sonnet", 20, False)
+    assert (info.model, info.seconds, info.baseline) == ("sonnet", 30, False)
+    assert (info.check_model, info.check_only, info.compare) == ("haiku", False, None)
     assert info.judge_cost_usd == 0.5
     assert (info.entries, info.unlabelled) == ({"e1": 3, "e2": 1}, 1)
-    assert len(claude.calls) == 8
+    assert len(claude.calls) == 12
 
 
 def test_the_arguments_of_the_judges_and_the_graders_calls(claude: ClaudeStub) -> None:
@@ -111,8 +120,11 @@ def test_the_arguments_of_the_judges_and_the_graders_calls(claude: ClaudeStub) -
 
     main(["run", "--all", *MODEL])
 
-    judge, grader = claude.calls
+    judge, check, grader = claude.calls
     assert GRADING in grader.prompt and GRADING not in judge.prompt
+    assert check.prompt.startswith(CHECK_OPENING)
+    assert check.option("--model") == "haiku"
+    assert check.option("--max-budget-usd") == "0.4"
     assert (judge.option("--model"), grader.option("--model")) == ("sonnet", "opus")
     # The label model's and the grader's have it; the judge's look-ups need it gone.
     assert ("--safe-mode" in judge.arguments, "--safe-mode" in grader.arguments) == (
@@ -121,7 +133,7 @@ def test_the_arguments_of_the_judges_and_the_graders_calls(claude: ClaudeStub) -
     )
     assert judge.option("--max-budget-usd") == "0.5"
     assert grader.option("--max-budget-usd") == "1.0"
-    for call in (judge, grader):
+    for call in (judge, check, grader):
         assert call.option("--tools") == ""
         assert call.files == []
         assert Path(call.directory).parent == the_set().work
@@ -158,7 +170,9 @@ def test_a_failed_judge_and_a_failed_grader_are_kept_as_failed(
 
     results = _results(_only_run())
     judging, grading = results["e1", 1], results["e2", 1]
-    assert judging.failure == "the judge's reply cannot be read"
+    assert judging.failure is not None
+    assert judging.failure.startswith("judging: ")
+    assert "I cannot say" not in judging.failure
     assert (judging.verdict, judging.cost_usd) == (None, 0.1)
     assert grading.failure == "grading: the reply cannot be read"
     assert grading.verdict is Verdict.SETTLED
@@ -182,7 +196,7 @@ def test_a_cut_last_line_is_judged_again(claude: ClaudeStub) -> None:
     again = ["run", "--continue", _only_run(), "--max-cost", "100"]
     assert main(again) == EXIT_DONE
 
-    assert len(claude.calls) == 2  # one judgement and its grade
+    assert len(claude.calls) == 3  # one judgement, its check and its grade
     assert sorted(_results(_only_run())) == [("e1", 1), ("e2", 1)]
 
 
@@ -269,7 +283,16 @@ def _described_otherwise(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.parametrize(
-    "changed", ["instructions", "build_prompt", "guarded", "look_up", "server"]
+    "changed",
+    [
+        "instructions",
+        "build_prompt",
+        "guarded",
+        "look_up",
+        "server",
+        "check_prompt",
+        "rewrite_prompt",
+    ],
 )
 def test_a_run_does_not_go_on_with_other_prompts(
     claude: ClaudeStub, monkeypatch: pytest.MonkeyPatch, capsys: Printed, changed: str
@@ -289,10 +312,16 @@ def test_a_run_does_not_go_on_with_other_prompts(
         monkeypatch.setattr(stand_in_judge, "build_prompt", other_prompt)
     elif changed == "look_up":
         _described_otherwise(monkeypatch)
+    elif changed.endswith("_prompt"):
+
+        def another(*_: object) -> str:
+            return "Another prompt."
+
+        monkeypatch.setattr(prompts_hash, changed, another)
     elif changed == "server":
         monkeypatch.setattr(prompts_hash, "INSTRUCTIONS", "Look at nothing.")
     else:
-        monkeypatch.setattr("replay.shown.DESCRIPTIONS", {"push": "pushing"})
+        monkeypatch.setattr(stand_in_prompt, "DESCRIPTIONS", {"push": "pushing"})
 
     assert main(["run", "--continue", run_id, "--max-cost", "9"]) == EXIT_STOPPED
 
@@ -326,7 +355,7 @@ def test_a_run_of_the_sample_takes_the_sample(claude: ClaudeStub) -> None:
 
     assert sorted(_results(_only_run())) == [("e2", 1)]
     assert read_run(the_set(), _only_run()).sample
-    assert len(claude.calls) == 2
+    assert len(claude.calls) == 3
 
 
 @pytest.mark.parametrize("which", ["--all", "--sample"])
@@ -347,7 +376,11 @@ def test_a_run_before_there_is_a_label_names_the_command(
         ["run", "--max-cost", "1"],
         ["run", "--all", "--max-cost", "1"],
         ["run", "--all", "--model", "m", "--max-cost", "1"],
-        ["run", "--all", "--model", "m", "--seconds", "0", "--max-cost", "1"],
+        ["run", "--all", *MODELS, "--seconds", "0", "--max-cost", "1"],
+        ["run", "--all", *MODELS[:2], *MODEL[4:]],
+        ["run", "--all", *MODELS, "--seconds", "29", *MODEL[6:]],
+        ["run", "--all", *MODEL, "--check-only", "--baseline"],
+        ["run", "--all", *MODEL, "--check-only", "--compare", "r1"],
         ["run", "--all", *JUDGE],
         ["run", "--all", *JUDGE[:-2], "--max-cost", "1"],
         ["run", "--all", *JUDGE[:-1], "0", "--max-cost", "1"],
@@ -358,6 +391,9 @@ def test_a_run_before_there_is_a_label_names_the_command(
         ["run", "--continue", "r1", "--seconds", "9", "--max-cost", "1"],
         ["run", "--continue", "r1", "--judge-cost", "1", "--max-cost", "1"],
         ["run", "--continue", "r1", "--baseline", "--max-cost", "1"],
+        ["run", "--continue", "r1", "--check-model", "m", "--max-cost", "1"],
+        ["run", "--continue", "r1", "--check-only", "--max-cost", "1"],
+        ["run", "--continue", "r1", "--compare", "r2", "--max-cost", "1"],
         ["run", "--continue", "r1"],
     ],
 )

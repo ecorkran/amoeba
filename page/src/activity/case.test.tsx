@@ -2,7 +2,8 @@ import { screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test } from "vitest";
 
 import { hrefOf } from "../address/addresses";
-import { CaseReason, CaseState } from "../data/constants";
+import { caseSchema } from "../data/case-schemas";
+import { BasisKind, CaseReason, CaseState } from "../data/constants";
 import { fullActivity, lineBody, listedBody, onlyList } from "../testing/activity";
 import { fullList } from "../testing/full-lists";
 import { done } from "../testing/fake-hub";
@@ -52,6 +53,10 @@ test("each case of the list says what became of it in words, and whose each text
   expect(decided).toHaveTextContent("agent: Want me to run the review?");
   expect(decided).toHaveTextContent("Amoeba: Yes. Run the review, fix the real findings and commit.");
   expect(line(14, "case opened")).toHaveTextContent("being judged");
+  expect(line(17, "case opened")).toHaveTextContent("for you (not judged: the check of the decision failed)");
+  expect(line(16, "case opened")).toHaveTextContent("for you (the check could not tell what the decision orders)");
+  expect(line(15, "case opened")).toHaveTextContent("for you (it orders something that no words of yours allow)");
+  expect(line(15, "case opened")).toHaveTextContent("Amoeba: Release 0.9.1.");
   expect(line(12, "case opened")).toHaveTextContent("for you (Amoeba left it to you)");
   expect(line(11, "case opened")).toHaveTextContent("for you (the agent did not act on the decision)");
   expect(line(10, "case opened")).toHaveTextContent("for you (not judged: no judgement came back)");
@@ -61,10 +66,10 @@ test("each case of the list says what became of it in words, and whose each text
   expect(line(2, "case closed")).toHaveTextContent("closed (it waited too long)");
 });
 
-test("every state and reason has words, and six reasons say that nothing judged it", () => {
+test("every state and reason has words, and seven reasons say that nothing judged it", () => {
   expect(Object.keys(STATE_WORDS)).toEqual(Object.values(CaseState));
   expect(Object.keys(REASON_WORDS)).toEqual(Object.values(CaseReason));
-  expect(Object.values(CaseReason).filter((reason) => reasonWords(reason).startsWith("not judged: "))).toHaveLength(6);
+  expect(Object.values(CaseReason).filter((reason) => reasonWords(reason).startsWith("not judged: "))).toHaveLength(7);
 });
 
 test("a decided case is shown whole, with what it rests on by number and the message folded", async () => {
@@ -77,8 +82,11 @@ test("a decided case is shown whole, with what it rests on by number and the mes
   expect(fact("Took")).toBe("8.4 s");
   expect(text("Asked")).toHaveTextContent("(agent)Want me to run the review?");
   expect(text("Decided")).toHaveTextContent("(Amoeba)Yes. Run the review");
-  const [standing, said, lookUp] = within(screen.getByRole("list", { name: "What it rests on" })).getAllByRole("listitem");
-  if (standing === undefined || said === undefined || lookUp === undefined) throw new Error("it rests on three things");
+  const items = within(screen.getByRole("list", { name: "What it rests on" })).getAllByRole("listitem");
+  const [standing, said, lookUp, rule] = items;
+  if (standing === undefined || said === undefined || lookUp === undefined || rule === undefined) {
+    throw new Error("it rests on four things");
+  }
   expect(within(standing).getByRole("link", { name: "standing answer 8" })).toHaveAttribute("href", hrefTo("standing:8"));
   expect(standing).toHaveTextContent("(PM)Prefer the smaller change");
   expect(within(said).getByRole("link", { name: "the PM's words number 391" })).toHaveAttribute("href", hrefTo("said:391"));
@@ -87,10 +95,49 @@ test("a decided case is shown whole, with what it rests on by number and the mes
   expect(lookUp).toHaveTextContent("Rests onlook-up 1");
   expect(lookUp).toHaveTextContent("(Amoeba)read_file project-documents/user/reviews/<b>384-review.md</b>: no such file");
   expect(within(lookUp).queryByRole("link")).toBeNull();
+  expect(rule).toHaveTextContent("Rests onthe rules file project-documents/CLAUDE.md");
+  expect(rule).toHaveTextContent("What it saysCommit after each review, <b>never before</b>.");
+  expect(rule).not.toHaveTextContent("PM");
+  expect(within(rule).queryByRole("link")).toBeNull();
   expect(document.querySelector("b")).toBeNull();
   const message = screen.getByText("The agent's message", { selector: "summary" }).closest("details");
   expect(message).not.toHaveAttribute("open");
   expect(message).toHaveTextContent("The work is done and the checks pass.");
+});
+
+test("a case that rests on no record says that the judgment is Amoeba's", async () => {
+  await openCase(3);
+  const list = screen.getByRole("list", { name: "What it rests on" });
+  expect(list).toHaveTextContent("Rests onno record");
+  expect(list).toHaveTextContent("What decided it (Amoeba)Amoeba's own engineering judgment");
+  expect(list).not.toHaveTextContent("PM");
+  expect(within(list).queryByRole("link")).toBeNull();
+});
+
+test.each([
+  ["said", null, null],
+  ["look_up", 1, "CLAUDE.md"],
+  ["rule", null, null],
+  ["judgment", 1, null],
+])("a basis of the kind %s is refused with number %s and path %s", (kind, number, path) => {
+  const basis = { kind, number, path, given_at: "2026-12-29T12:00:00+00:00", text: "Go on.", question: null };
+  const [issue] = caseSchema.shape.based_on.safeParse([basis]).error?.issues ?? [];
+  expect(["number", "path"]).toContain(issue?.path.at(-1));
+});
+
+test("a rules file that only the judge named is shown by its path alone", async () => {
+  await openActivity(() => {
+    const route = fullActivity({ record: "case:13" });
+    if (route.kind !== "reply") return route;
+    const { result } = route.body as { result: { record: { case: { based_on: { kind: string }[] } } } };
+    const basis = result.record.case.based_on
+      .filter((item) => item.kind === BasisKind.Rule)
+      .map((item) => ({ ...item, text: "" }));
+    return done({ ...result, record: { ...result.record, case: { ...result.record.case, based_on: basis } } });
+  }, hrefTo("case:13"));
+  const list = screen.getByRole("list", { name: "What it rests on" });
+  expect(list).toHaveTextContent("the rules file project-documents/CLAUDE.md");
+  expect(list).not.toHaveTextContent("What it says");
 });
 
 test("a case left to the PM says why, and a declined one has the decision and the agent's reply", async () => {
@@ -103,6 +150,20 @@ test("a case left to the PM says why, and a declined one has the decision and th
   await settle();
   expect(text("Decided")).toHaveTextContent("(Amoeba)Keep the old name.");
   expect(text("Why it was declined")).toHaveTextContent("(agent)That name is taken");
+});
+
+test.each([
+  [15, "it orders something that no words of yours allow", "Release 0.9.1.", "Why it was withheld", "said 1 already carried a release, in case 1"],
+  [16, "the check could not tell what the decision orders", "Take the second.", "Why it was withheld", "does not say what the second one is"],
+  [17, "not judged: the check of the decision failed", "Yes. Rename it", "What failed", "the check gave no reply within 20 seconds"],
+])("case %i, whose decision was not given, says why and what Amoeba recommends", async (number, why, decision, label, detail) => {
+  await openCase(number);
+  expect(fact("State")).toBe("for you");
+  expect(fact("Why")).toBe(why);
+  expect(text("Amoeba recommends")).toHaveTextContent(`(Amoeba)${decision}`);
+  expect(text(label)).toHaveTextContent("(Amoeba)");
+  expect(text(label)).toHaveTextContent(detail);
+  expect(screen.queryByText("orders", { exact: false, selector: "dt, span" })).toBeNull();
 });
 
 test("a closed case has the words that closed it, or that it waited too long", async () => {

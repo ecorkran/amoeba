@@ -7,13 +7,18 @@ transcript and runs the child of ``amoeba record-said`` for it to its end, about
 seconds.
 
 ``stand_in_turn.py end SESSION MESSAGE
-[--reply settled|already_done|for_pm|fail|hang] [--ask NAME[:JSON]]... [--standing N]
-[--worked] [--kill-after SECONDS]`` ends the agent's turn on MESSAGE and
-runs ``amoeba stand-in`` as Claude Code does, with a ``claude`` on ``PATH`` that starts
-the look-ups' server it is given, makes the look-up of each ``--ask`` with the arguments
-in JSON, and gives that reply, which cites them all. ``already_done`` always says that a
-release is done. With ``hang`` it makes the look-ups and never replies. When the hook
-sends the turn back, its feedback is added to the transcript.
+[--reply settled|already_done|for_pm|fail|hang] [--text TEXT] [--ask NAME[:JSON]]...
+[--standing N] [--order ACTION[:SOURCE[:WORDS]]]... [--stopped SOURCE]
+[--check unclear|fail|hang] [--worked] [--kill-after SECONDS]`` ends the agent's turn on
+MESSAGE and runs ``amoeba stand-in`` as Claude Code does, with a ``claude`` on ``PATH``
+that starts the look-ups' server it is given, makes the look-up of each ``--ask`` with
+the arguments in JSON, and gives that reply, which cites them all, with TEXT as its
+decision. ``already_done`` always says that a release is done. With ``hang`` it makes
+the look-ups and never replies. As the check it lists each ``--order``, with the words
+that allow it as copied from SOURCE, such as ``said 1`` or ``rule CLAUDE.md``, and names
+the one of ``--stopped`` as a stop; with ``--check`` it cannot tell what is ordered,
+fails or never replies. When the hook sends the turn back, its feedback is added to the
+transcript.
 
 Both print what the command printed and its exit code, and ``end`` also how many times
 the model was asked. Everything kept is in ``.stand-in-turn/`` of the working directory.
@@ -36,6 +41,7 @@ from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from live_environment import process_environment
 from looking_claude import Script, write_looking_claude
+from operations.check_support import check_reply, listed
 from process_containment import contained_popen
 from transcript_entries import (
     TOOL_RESULT,
@@ -49,6 +55,7 @@ from transcript_entries import (
 from amoeba.cli.record_said_command import RECORD_SAID_COMMAND
 from amoeba.cli.stand_in_command import STAND_IN_COMMAND
 from amoeba.operations.already_done import Done
+from amoeba.operations.guarded_actions import GuardedAction
 from amoeba.operations.pm_requests import transcript_newest_first
 from amoeba.operations.stand_in import Verdict
 from amoeba.operations.turn_decisions import turn_decisions
@@ -99,15 +106,45 @@ class Session:
             transcript.writelines(f"{line}\n" for line in transcript_lines(*entries))
 
 
-def _script(reply: Reply, standing: int | None, asks: list[Ask]) -> Script:
-    """What the fixture ``claude`` does for ``reply``."""
+class Check(StrEnum):
+    """What the fixture ``claude`` does as the check, but list the orders."""
+
+    UNCLEAR = "unclear"
+    FAIL = "fail"
+    HANG = "hang"
+
+
+def _script(given: argparse.Namespace) -> Script:
+    """What the fixture ``claude`` does."""
+    reply: Reply = given.reply
     if reply not in _VERDICTS:
-        return Script(asks, hangs=reply is Reply.HANG)
-    verdict, text = _VERDICTS[reply]
-    said = {"verdict": verdict, "text": text, "standing": standing, "said": None}
+        return Script(given.ask, hangs=reply is Reply.HANG)
+    verdict, usual = _VERDICTS[reply]
+    text = given.text or usual
+    said = {"verdict": verdict, "text": text, "standing": given.standing, "said": None}
     if reply is Reply.ALREADY_DONE:
         said["done"] = Done.RELEASE
-    return Script(asks, said)
+    unclear = given.check is Check.UNCLEAR
+    checks = check_reply(
+        *given.order,
+        clear=not unclear,
+        why="it does not say which one it means" if unclear else None,
+        stopped_by=given.stopped,
+    )
+    return Script(
+        given.ask,
+        said,
+        checks=None if given.check is Check.FAIL else checks,
+        check_hangs=given.check is Check.HANG,
+        rewrites=text,
+    )
+
+
+def _order(given: str) -> dict[str, Any]:
+    """``ACTION``, ``ACTION:SOURCE`` or ``ACTION:SOURCE:WORDS`` as the check lists
+    it."""
+    action, source, words = (*given.split(":", 2), None, None)[:3]
+    return listed(GuardedAction(action), source, words)
 
 
 def _ask(given: str) -> Ask:
@@ -215,7 +252,11 @@ def _arguments() -> argparse.Namespace:
     # A turn that should not be judged needs no reply: one that is anyway fails.
     ending.add_argument("--reply", type=Reply, choices=list(Reply), default=Reply.FAIL)
     ending.add_argument("--ask", type=_ask, action="append", default=[])
+    ending.add_argument("--text")
     ending.add_argument("--standing", type=int)
+    ending.add_argument("--order", type=_order, action="append", default=[])
+    ending.add_argument("--stopped")
+    ending.add_argument("--check", type=Check, choices=list(Check))
     ending.add_argument("--worked", action="store_true")
     ending.add_argument("--kill-after", type=float)
     return parser.parse_args()
@@ -236,7 +277,7 @@ def main() -> None:
     end(
         session,
         given.message,
-        _script(given.reply, given.standing, given.ask),
+        _script(given),
         worked=given.worked,
         kill_after=given.kill_after,
     )

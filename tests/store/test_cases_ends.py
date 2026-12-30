@@ -382,6 +382,7 @@ def test_a_removed_members_cases_end_as_any_other(store: Store) -> None:
         (sql_cases.DELETE_EXPIRED_CASES, ["cases_expires"]),
         (sql_cases.CLOSE_CASES, ["cases_for_pm"]),
         (sql_cases.SETTLE_CASE, ["cases_decided"]),
+        (sql_cases.SELECT_ORDERS_OF_SESSION, ["cases_ordering"]),
         (
             sql_cases.SELECT_CASES_DUE,
             ["cases_judging", "cases_closing", "cases_expires"],

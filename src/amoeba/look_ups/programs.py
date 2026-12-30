@@ -9,6 +9,7 @@ from typing import Final
 
 from amoeba.look_ups.models import LookUpRepo, LookUpSources, NotKnown
 from amoeba.operations.here import git_root
+from amoeba.upstream.context_forge.cli_call import CfRun
 from amoeba.upstream.git_read import (
     GitReadFailure,
     GitReadResult,
@@ -61,25 +62,30 @@ def checkout(repo: LookUpRepo | None) -> Path:
     return root
 
 
-def git_result(root: Path, args: tuple[str, ...]) -> GitReadResult:
-    """What ``git`` answered, whatever its exit code.
+def git_result(
+    root: Path, args: tuple[str, ...], run: CfRun | None = None
+) -> GitReadResult:
+    """What ``git`` answered, whatever its exit code. ``run`` starts it, when given, in
+    the place of ``subprocess.run``.
 
     Raises:
         NotKnown: It took too long, is not there, or printed no text.
     """
-    answer = git_read(args, root, subprocess.run, PROGRAM_SECONDS, _GIT_ENVIRONMENT)
+    answer = git_read(
+        args, root, run or subprocess.run, PROGRAM_SECONDS, _GIT_ENVIRONMENT
+    )
     if isinstance(answer, GitReadFailure):
         raise NotKnown("git gave no answer that can be read")
     return answer
 
 
-def git_text(root: Path, args: tuple[str, ...]) -> str:
-    """What ``git`` printed.
+def git_text(root: Path, args: tuple[str, ...], run: CfRun | None = None) -> str:
+    """What ``git``, started by ``run`` as in ``git_result``, printed.
 
     Raises:
         NotKnown: It failed in any way.
     """
-    answer = git_result(root, args)
+    answer = git_result(root, args, run)
     if answer.exit_code != 0:
         raise NotKnown("git could not read the repo")
     return answer.stdout

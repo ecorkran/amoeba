@@ -1,19 +1,27 @@
-"""The steps of a case, as the end-of-turn hook calls them (slice 320, D2, D3, D5).
+"""The steps of a case, as the end-of-turn hook calls them (slice 320, D2, D3, D5; 323,
+D4, D7).
 
 ``case_open`` keeps the question and gives the judge its settings and records in one
-reply. ``case_settle`` keeps what the judge said, and only its answer ``settled`` lets
-the hook give a decision. ``case_decline`` keeps that an agent did not act on one.
+reply. ``case_settle`` keeps what the judge said and confirms what allows each guarded
+action it orders; only its answer ``settled`` lets the hook give a decision.
+``case_decline`` keeps that an agent did not act on one.
 """
 
 from __future__ import annotations
 
 from datetime import timedelta
+from typing import Final
 
 from amoeba.config.user_config import UserConfig
 from amoeba.operations.caller import find_caller
 from amoeba.operations.here_document import HereCaller, HereNotAProject
 from amoeba.operations.said_models import SAID_LIST_LIMIT, SaidRecordView
 from amoeba.operations.steps.case_basis import basis_of
+from amoeba.operations.steps.case_grants import (
+    NO_ORDERS,
+    CheckedOrders,
+    check_orders,
+)
 from amoeba.operations.steps.context import StepContext
 from amoeba.operations.steps.models_cases import (
     CaseDeclineOutcome,
@@ -59,6 +67,17 @@ from amoeba.wire.times import TICK_BOUND_SECONDS
 #: The time a judgement has beside the model's: the opening's reply and the settling's
 #: request.
 _CALLS_AROUND_THE_MODEL = timedelta(seconds=2 * TICK_BOUND_SECONDS)
+#: Why the case is the user's, for each verdict that leaves it to them.
+_REASON_OF: Final[dict[CaseVerdict, CaseReason]] = {
+    CaseVerdict.FOR_PM: CaseReason.LEFT_TO_PM,
+    CaseVerdict.FAILED: CaseReason.MODEL_FAILED,
+    CaseVerdict.UNCLEAR: CaseReason.UNCLEAR,
+    CaseVerdict.UNCHECKED: CaseReason.CHECK_FAILED,
+}
+#: The reasons with which nothing the judge said is kept as the case's decision.
+_NOTHING_KEPT: Final = frozenset(
+    {CaseReason.MODEL_FAILED, CaseReason.DECISIONS_STOPPED}
+)
 
 
 def case_open(context: StepContext, request: CaseOpenRequest) -> CaseOpenReply:
@@ -92,6 +111,7 @@ def case_open(context: StepContext, request: CaseOpenRequest) -> CaseOpenReply:
         transaction,
         new,
         config.judge_model,
+        check_model=config.judge_check_model,
         now=now,
         judge_by=judge_by,
         closes_at=judge_by + waits,
@@ -132,6 +152,7 @@ def _terms(context: StepContext, config: UserConfig, new: NewCase) -> CaseTerms:
     return CaseTerms(
         runtime=config.judge_runtime,
         model=config.judge_model,
+        check_model=config.judge_check_model,
         max_cost_usd=config.judge_max_cost_usd,
         seconds=config.judge_turn_seconds,
         standing=tuple(
@@ -180,16 +201,26 @@ def _repos(transaction: Transaction, member_id: str | None) -> tuple[CaseRepo, .
 def case_settle(context: StepContext, request: CaseSettleRequest) -> CaseSettleReply:
     """The step ``case_settle``. The switch is read again: with decisions stopped by
     now, the case is the user's and nothing of what the judge said is kept, only what it
-    cost and looked up."""
+    cost and looked up. A decision with one order that nothing allows is withheld
+    whole, and stays on the case as what Amoeba recommends (323, D4)."""
     name = CaseName(request.case, request.conversation)
     if not context.require_config().stand_in_decides:
         return _left(context, name, request, CaseReason.DECISIONS_STOPPED)
-    if request.verdict is CaseVerdict.FAILED:
-        return _left(context, name, request, CaseReason.MODEL_FAILED)
-    if request.verdict is CaseVerdict.FOR_PM:
-        return _left(context, name, request, CaseReason.LEFT_TO_PM)
-    judgement = _judgement(context, request)
-    if settle_case(context.transaction, name, judgement, context.now):
+    if request.verdict is not CaseVerdict.SETTLED:
+        return _left(context, name, request, _REASON_OF[request.verdict])
+    case = get_case(context.transaction, name.case_id, context.now)
+    if case is None:
+        return CaseSettleReply(outcome=CaseSettleOutcome.LATE)
+    checked = check_orders(context, case, request)
+    if checked.refused is not None:
+        return _left(context, name, request, CaseReason.NO_GRANT, checked)
+    if settle_case(
+        context.transaction,
+        name,
+        _judgement(context, request, checked, settled=True),
+        context.now,
+        keep_until=checked.keep_until,
+    ):
         return CaseSettleReply(outcome=CaseSettleOutcome.SETTLED)
     return CaseSettleReply(outcome=CaseSettleOutcome.LATE)
 
@@ -199,25 +230,26 @@ def _left(
     name: CaseName,
     request: CaseSettleRequest,
     reason: CaseReason,
+    checked: CheckedOrders = NO_ORDERS,
 ) -> CaseSettleReply:
     """End the judgement with the case the user's, closed at once when they wrote in
     that session while the judge worked (D5)."""
     transaction, now = context.transaction, context.now
     judgement = (
-        _judgement(context, request)
-        if reason is CaseReason.LEFT_TO_PM
-        else Judgement(
+        Judgement(
             cost_usd=request.cost_usd,
             seconds=request.seconds,
             look_ups=request.look_ups,
         )
+        if reason in _NOTHING_KEPT
+        else _judgement(context, request, checked, settled=False)
     )
     found = leave_case(
         transaction,
         name,
         judgement,
         reason,
-        detail=request.text if reason is CaseReason.MODEL_FAILED else None,
+        detail=_detail(request, reason, checked),
         now=now,
         closes_at=now + timedelta(days=context.require_config().case_open_days),
     )
@@ -238,13 +270,33 @@ def _left(
     return CaseSettleReply(outcome=CaseSettleOutcome.FOR_PM)
 
 
-def _judgement(context: StepContext, request: CaseSettleRequest) -> Judgement:
+def _detail(
+    request: CaseSettleRequest, reason: CaseReason, checked: CheckedOrders
+) -> str | None:
+    """What went wrong with the judgement; ``None`` when nothing did."""
+    if reason is CaseReason.MODEL_FAILED:
+        return request.text
+    if reason is CaseReason.NO_GRANT:
+        return checked.refused
+    if reason in (CaseReason.UNCLEAR, CaseReason.CHECK_FAILED):
+        return request.detail
+    return None
+
+
+def _judgement(
+    context: StepContext,
+    request: CaseSettleRequest,
+    checked: CheckedOrders,
+    *,
+    settled: bool,
+) -> Judgement:
     return Judgement(
         decision=request.text,
-        based_on=basis_of(context, request),
+        based_on=basis_of(context, request, checked.grants, settled=settled),
         cost_usd=request.cost_usd,
         seconds=request.seconds,
         look_ups=request.look_ups,
+        orders=checked.orders,
     )
 
 

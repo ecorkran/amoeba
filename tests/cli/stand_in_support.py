@@ -15,6 +15,7 @@ from typing import Any
 import pytest
 import yaml
 from cf_fixtures import OUTSIDE_ANY_PROJECT, fake_cf_run
+from operations.check_support import check_reply
 from ps_fakes import fake_ps
 from transcript_entries import TEXT, pm_prompt, stand_in_feedback, transcript_lines
 from user_configs import example_config_text
@@ -24,8 +25,10 @@ from amoeba.cli.stand_in_command import run_stand_in
 from amoeba.config.home import config_path, state_layout
 from amoeba.look_ups.models import LookUp, LookUpSources
 from amoeba.operations.local_store import open_state_store
-from amoeba.operations.stand_in import Judgement, Verdict
-from amoeba.operations.stand_in_reply import ModelReply
+from amoeba.operations.stand_in import Judgement, Verdict, reason_for
+from amoeba.operations.stand_in_quotes import OWN_JUDGMENT_QUOTE
+from amoeba.operations.stand_in_reply import CallResult, ModelReply
+from amoeba.store.case_values import BasisKind
 from amoeba.store.cases import Case, case_from_row
 from amoeba.store.sql_cases import CASE_COLUMNS
 from amoeba.store.standing import give_standing
@@ -41,6 +44,11 @@ HANDOFF = "Want me to run the task review too?"
 NO_PROJECT = fake_cf_run(OUTSIDE_ANY_PROJECT)
 COST_USD = 0.02
 SECONDS = 7.5
+#: The same of each check, and of a whole decision that took one.
+CHECK_COST_USD = 0.01
+CHECK_SECONDS = 2.5
+DECISION_COST_USD = COST_USD + CHECK_COST_USD
+DECISION_SECONDS = SECONDS + CHECK_SECONDS
 
 
 def configure(**changed: object) -> None:
@@ -96,12 +104,46 @@ class FakeModel:
     costs: list[float] = field(default_factory=lambda: list[float]())
 
 
+@dataclass
+class FakeCheck:
+    """What the calls with no tools were asked: each prompt, model name and limits."""
+
+    prompts: list[str] = field(default_factory=lambda: list[str]())
+    models: list[str] = field(default_factory=lambda: list[str]())
+    limits: list[float] = field(default_factory=lambda: list[float]())
+    costs: list[float] = field(default_factory=lambda: list[float]())
+
+
+def stub_check(monkeypatch: pytest.MonkeyPatch, *replies: str | Exception) -> FakeCheck:
+    """A check that gives each of ``replies`` in turn and the last one from then on, or
+    fails as told; with none it finds nothing guarded in any decision."""
+    asked_of = FakeCheck()
+    left = list(replies or [check_reply()])
+
+    def fake(
+        prompt: str, model: str, seconds: float, *, max_cost_usd: float
+    ) -> CallResult:
+        asked_of.prompts.append(prompt)
+        asked_of.models.append(model)
+        asked_of.limits.append(seconds)
+        asked_of.costs.append(max_cost_usd)
+        reply = left.pop(0) if len(left) > 1 else left[0]
+        if isinstance(reply, Exception):
+            raise reply
+        return CallResult(reply, CHECK_COST_USD, CHECK_SECONDS)
+
+    monkeypatch.setattr(stand_in_command, "ask_plain", fake)
+    return asked_of
+
+
 def stub_model(
     monkeypatch: pytest.MonkeyPatch,
     judgement: Judgement | Exception,
     *look_ups: LookUp,
 ) -> FakeModel:
-    """A model that gives ``judgement`` after ``look_ups``, or fails as told."""
+    """A model that gives ``judgement`` after ``look_ups``, or fails as told, and a
+    check that finds nothing guarded in it; ``stub_check`` after this gives another."""
+    stub_check(monkeypatch)
     asked_of = FakeModel()
 
     def fake(
@@ -134,6 +176,11 @@ def cases() -> list[Case]:
         return [case_from_row(row, datetime.now(UTC)) for row in rows]
 
 
+def basis_kinds() -> list[BasisKind]:
+    """What the first case rests on, by kind."""
+    return [basis.kind for basis in cases()[0].based_on]
+
+
 def give_standing_answer(
     text: str, reach: StandingReach = StandingReach.ALL, program: str | None = None
 ) -> int:
@@ -152,6 +199,11 @@ def sent_back(tmp_path: Path, *since: dict[str, Any], case: int) -> dict[str, An
     """A turn that case ``case`` sent back, and what the agent did ``since``."""
     entries = (ASKED, TEXT, stand_in_feedback("Run it.", case), *since)
     return {**session_input(tmp_path, *entries), "stop_hook_active": True}
+
+
+def own_reason(text: str, case: int) -> str:
+    """The reason for a decision that rests on nothing but Amoeba's own judgment."""
+    return reason_for(f"{text}{OWN_JUDGMENT_QUOTE}", case)
 
 
 def reason_in(out: str) -> str:

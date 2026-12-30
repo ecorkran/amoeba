@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import tempfile
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import replace
 from pathlib import Path
 from typing import Final
@@ -24,17 +24,19 @@ from amoeba.operations.judge_input import JudgeInput
 from amoeba.operations.stand_in import (
     Judgement,
     StandInError,
+    StandingAnswer,
     Verdict,
     VerdictError,
-    look_up_quote,
-    standing_quote,
 )
+from amoeba.operations.stand_in_files import rules_paths_in
 from amoeba.operations.stand_in_prompt import (
+    RULES_MAX_CHARS,
     build_prompt,
     standing_left_out,
     standing_lines,
     standing_shown,
 )
+from amoeba.operations.stand_in_quotes import look_up_quote, standing_quote
 from amoeba.operations.stand_in_reply import (
     ModelReply,
     cost_in,
@@ -128,26 +130,34 @@ def prompt_of(known: JudgeInput) -> str:
     )
 
 
+def standing_given(
+    answers: Sequence[StandingAnswer], look_ups: Iterable[LookUp]
+) -> dict[int, StandingAnswer]:
+    """The standing answers, by number, that the judge had: those its prompt shows, and
+    those that one of its ``look_ups`` gave it in full."""
+    looked_up = tuple(look_ups)
+    return standing_shown(tuple(answers)) | {
+        answer.number: answer
+        for answer in answers
+        if any(_gives_in_full(look_up, answer.number) for look_up in looked_up)
+    }
+
+
 def judge_hand_off(
     known: JudgeInput, model: str, seconds: float, ask: AskModel
 ) -> ModelReply:
     """The judgement on a hand-off as an agent and a case get it: its text cut to a
     case's bound, the user's words and the look-ups it rests on quoted, and only numbers
-    that were shown. One that says something is done, which no look-up it cites can
-    show, is the user's.
+    and a rules file that were shown. One that says something is done, which no look-up
+    it cites can show, is the user's.
 
     Raises:
         StandInError: The model call failed, or gave no readable verdict.
     """
     reply = ask(prompt_of(known), model, seconds)
     judgement = reply.judgement
-    shown = standing_shown(known.standing)
-    shown |= {
-        answer.number: answer
-        for answer in known.standing
-        if any(_gives_in_full(look_up, answer.number) for look_up in reply.look_ups)
-    }
-    answer = shown.get(judgement.standing or 0)
+    given = standing_given(known.standing, reply.look_ups)
+    answer = given.get(judgement.standing or 0)
     quote = choose_quote(judgement, known.said)
     cited = [
         look_up
@@ -155,6 +165,7 @@ def judge_hand_off(
         if look_up.known and look_up.number in judgement.look_ups
     ]
     judgement = _as_shown(judgement, cited)
+    rules_shown = rules_paths_in(known.rules[:RULES_MAX_CHARS])
     # Quoted by the code, word for word, so the agent can check it (not the model's
     # paraphrase of it).
     quotes = "" if answer is None else standing_quote(answer)
@@ -167,6 +178,7 @@ def judge_hand_off(
             standing=None if answer is None else answer.number,
             said=quote.number,
             look_ups=tuple(look_up.number for look_up in cited),
+            rule=judgement.rule if judgement.rule in rules_shown else None,
             quotes=quotes,
         ),
     )

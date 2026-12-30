@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import traceback
+
 import pytest
 
 from amoeba.operations.stand_in import (
@@ -126,17 +128,40 @@ def test_the_look_ups_numbers_are_read_leniently(
 
 
 @pytest.mark.parametrize(
-    "reply",
+    ("rule", "path"),
     [
-        "no object here",
-        '{"verdict": "maybe", "text": "x"}',
-        '{"verdict": "for_pm", "text": "  "}',
-        '{"verdict": "settled"',
+        ('"/repo/CLAUDE.md"', "/repo/CLAUDE.md"),
+        ('" `/repo/CLAUDE.md` "', "/repo/CLAUDE.md"),
+        ('""', None),
+        ("null", None),
+        ("7", None),
+        ('["/repo/CLAUDE.md"]', None),
     ],
 )
-def test_an_unreadable_verdict_raises(reply: str) -> None:
-    with pytest.raises(VerdictError):
+def test_a_rule_that_is_no_text_is_none(rule: str, path: str | None) -> None:
+    reply = f'{{"verdict": "settled", "text": "Go on.", "rule": {rule}}}'
+    assert read_verdict(reply).rule == path
+
+
+#: Replies that hold no verdict, each with a word that no error may repeat.
+UNREADABLE = {
+    "no JSON object": "I would say what the user said: marked",
+    "is not JSON: at its line 1, column 51": (
+        '{"verdict": "settled", "text": "The user: marked" "x"}'
+    ),
+    "the reply's verdict is none of those asked for": (
+        '{"verdict": "marked", "text": "x"}'
+    ),
+    "the verdict has no text": '{"verdict": "settled", "text": " ", "why": "marked"}',
+}
+
+
+@pytest.mark.parametrize(("why", "reply"), UNREADABLE.items())
+def test_an_unreadable_verdict_raises_and_is_not_quoted(why: str, reply: str) -> None:
+    with pytest.raises(VerdictError, match=why) as raised:
         read_verdict(reply)
+
+    assert "marked" not in "".join(traceback.format_exception(raised.value, limit=0))
 
 
 def test_the_reason_is_the_stand_ins_own_word_and_never_the_pms() -> None:

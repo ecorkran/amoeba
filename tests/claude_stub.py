@@ -141,11 +141,14 @@ class Call:
 class ClaudeStub:
     def __init__(self, directory: Path) -> None:
         self._directory = directory
+        #: Tried before those that ``answer`` is given.
+        self.always: tuple[Rule, ...] = ()
 
     def answer(self, rules: Sequence[Rule]) -> None:
         """Answer by ``rules`` from now on."""
         written = self._directory / "rules.json.new"
-        written.write_text(json.dumps([asdict(rule) for rule in rules]))
+        given = [asdict(rule) for rule in (*self.always, *rules)]
+        written.write_text(json.dumps(given))
         written.rename(self._directory / "rules.json")
 
     @property

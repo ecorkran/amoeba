@@ -618,16 +618,19 @@ stderr. It is a CLI command only: no MCP tool, and it takes no `-j`.
 Internal: Claude Code runs it from the `Stop` hook `amoeba init` writes, at the end of
 every turn. It takes the hook's JSON on stdin. When the closing message hands something to
 the user and the user has asked this session for something, the question becomes a case
-(slice 320) and a model, the judge, is asked whether the user's rules, standing answers and
-recorded words settle it. The judge can look up what the answer depends on (slice 322).
+(slice 320) and a model, the judge, decides it, unless there is nothing to decide or only the
+user can. Any choice inside work the user asked for it may settle, on its own engineering
+judgment too. It can look up what the answer depends on (slice 322). A second model, the
+check, reads the decision before the agent gets it, and an order that no words of the
+user's allow is not delivered (slice 323).
 
 It calls the hub, or the machine's own store when it has none, with one attempt each and
 no retry:
 
 | Call | When | What for |
 |---|---|---|
-| `case_open` | Each hand-off, but one that declines a decision | Records the question. The reply has the case's number and, when there is something to judge, the judge's terms: `runtime`, the model, its time limit, `max_cost_usd`, the standing answers that reach the member, the session's recorded words, and `repos`, the members of the asking member's programs, itself first, each with its name and, where it has a checkout on this machine, its project id and path |
-| `case_settle` | Once the model replied or failed | Records the verdict, what it rests on, its cost and its time, and `look_ups`, everything the judge looked up, with `rests_on`, the numbers of those the verdict rests on |
+| `case_open` | Each hand-off, but one that declines a decision | Records the question. The reply has the case's number and, when there is something to judge, the judge's terms: `runtime`, the model, `check_model`, the time limit, `max_cost_usd`, the standing answers that reach the member, the session's recorded words, and `repos`, the members of the asking member's programs, itself first, each with its name and, where it has a checkout on this machine, its project id and path |
+| `case_settle` | Once the model replied or failed | Records the verdict (`settled`, `for_pm`, `failed`, `unclear` or `unchecked`), what it rests on, its cost and its time, `look_ups`, everything the judge looked up, with `rests_on`, the numbers of those the verdict rests on, `rule`, the rules file the judge named, and `detail`, why a decision is `unclear` or `unchecked`. With `settled`, `check` has the guarded actions the decision orders and the source that allows each. The hub confirms every one from its own records: with one missing the case is the user's, `no_grant`, with the decision as what Amoeba recommends |
 | `case_decline` | The agent used no tool since the last decision and hands something over again | Records the agent's message on that decision's case |
 
 A turn that hands nothing over makes no call. `cf` is asked which project the directory is
@@ -666,19 +669,65 @@ are sixteen look-ups, from a server that Claude Code starts for that one call
 - A judge that lacks a look-up, or that Claude Code gave any other tool, does not judge:
   the model call has failed.
 
-**Its verdict** is one of three. `settled`: the user's rules or words settle it, and the
-agent goes on. `for_pm`: the question is the user's. `already_done`: what the message asks
+**Its verdict** is one of three. `settled`: it is decided, and the agent goes on. `for_pm`:
+the question is the user's. `already_done`: what the message asks
 about is done, and a look-up shows it. That one is taken only when the judge cites a
 look-up that is known and can show such a thing: a release, for instance, by a tag, GitHub's
 release or the registry. It goes to the hub as `settled`, and orders nothing. Without such a
 look-up it goes as `for_pm`, and its text begins `Not shown by a look-up:`.
 
+**The check** reads each `settled` and each `already_done`. It is one call of
+`judge_check_model` with no tool and no look-up. It lists the guarded actions that the
+decision orders and, for each, the words that allow it, copied from one source. The guarded
+actions are `start_work`, `push`, `merge`, `update_installed`, `delete`, `release`,
+`send_outside`, `spend`, `destroy` and `his_alone` (what only the user can say). Any other
+name counts as `his_alone`. The check is not told what the judge thought allowed, nor shown
+the agent's closing message. It is shown:
+
+| What | Named as | At most |
+|---|---|---|
+| Everything the user typed or chose in this session, oldest first | `said N` with a record among the 20 newest. Any other is `message N`, which can stop an action and allow none | 60,000 characters with the next row. Past that the oldest are left out, and no guarded action is allowed in that judgement. The same holds when one of them is longer than a record keeps (4,000 characters), since the rest may hold a stop |
+| The agent's text that each `said N` answered, marked as an agent's | It allows nothing | 2,000 characters each |
+| The standing answers that reach the member | `standing N` | 20,000 characters |
+| `CLAUDE.md` and `AGENTS.md` from the session's directory up to the repo's root, and what they import, **as committed on the main branch** | `rule PATH` | 60,000 characters. Past that none is shown |
+| One line for each look-up that was known: the fact, never the text it returned | It allows nothing | 200 characters each |
+| The decision | | 4,000 characters |
+
+**What allows an action.** Code, not the model, has the last word. The copied words must be in
+the source they are said to be from, by their letters and digits. In `case_settle` the hub
+confirms standing answers and recorded words from its own records. A rule's words it takes
+from the hook, which read them on the repo's main branch:
+
+| Source | Allows | Holds when |
+|---|---|---|
+| A standing answer | All but `destroy` and `his_alone` | It is active and reaches the member at that moment |
+| Something the user said | The same | The record is of this session and has not carried the same action in a settled case before, nor for another order of this decision. A decision that the agent declined gives it back |
+| A committed rule | `push`, `merge`, `update_installed`, `delete` | It is in that file on the main branch, so an edit that is not committed there allows nothing |
+
+- Nothing allows `destroy` or `his_alone` here: they always go to the user.
+- A `spend` also needs its amount in figures in the decision, and a limit in the user's words
+  that is no lower.
+- After an instruction to stop or wait that the user has not lifted, nothing guarded is
+  allowed, whatever the decision cites. The same holds when the user wrote in the session
+  while the question was judged.
+- With one order that nothing allows, the whole decision is withheld. The case is the
+  user's, `no_grant`, with the decision as what Amoeba recommends.
+- A decision that orders nothing guarded needs no source.
+
+**A decision that cannot be understood by itself** is written out once more by
+`judge_model`, with no tools, and checked again. When it still cannot be, or fewer than 30
+seconds are left, the case is the user's, `unclear`. When that second writing fails it is
+`model_failed`. A check that fails, reaches its 20 seconds or gives no readable reply makes
+it `check_failed`.
+
 **What it prints.** Only when the hub answered `settled`:
-`{"decision": "block", "reason": ...}`. The reason is the judge's instruction, the
-standing answer or recorded words it rests on, quoted from the store, each look-up it
+`{"decision": "block", "reason": ...}`. The reason is the judge's instruction, each standing
+answer, recorded words and rule that it or an order in it rests on, quoted, each look-up it
 rests on, and a last sentence with the case's number and `amoeba activity case:<number>`,
 which shows it. A look-up is given by its name, what was asked and one line of Amoeba's
-own words on what it showed, never by text that others wrote. A case the hub answers
+own words on what it showed, never by text that others wrote. With no source it says that
+this is Amoeba's own engineering judgment. With a guarded order it adds that a condition in
+the quoted words is to be checked first when the agent has not seen it met. A case the hub answers
 `for_pm` or `late` for prints nothing. A decision given by a release before slice 320 has
 no number, and declining it makes no call.
 
@@ -686,12 +735,15 @@ no number, and declining it makes no call.
 on stderr, which Claude Code shows in the session, and nothing on stdout: `amoeba
 stand-in: decided nothing: <why>` when a call failed or the hook gave no usable session
 id; `amoeba stand-in: <why>` when the model call failed, whose case then says so and has
-the look-ups made until then. The first line never holds a text of the case.
+the look-ups made until then; `amoeba stand-in: the check failed: <why>` when the check did,
+whose case keeps the decision. The first line never holds a text of the case.
 
-The hook has 120 seconds. The model gets `judge_turn_seconds`, or what is left after one
-more call and 2 seconds, and may cost `judge_max_cost_usd`. At either limit it is stopped,
-the model call has failed, and the reason names the limit: `the model call gave no reply
-in 90 seconds`, or `the model call reached its cost limit of $0.50`. It writes no log. It
+The hook has 120 seconds. One judgement gets `judge_turn_seconds`, or what is left after one
+more call and 2 seconds, and may cost `judge_max_cost_usd`. Both cover the reading of the
+rules, the judge, its look-ups, the check and a rewrite together. 20 seconds are always kept
+back for the check, so of 90 the judge has at most 70, and each call may cost what those
+before it left. At either limit a call is stopped and has failed, and the reason names the
+limit: `the model call gave no reply in 70 seconds`, or `the model call reached its cost limit of $0.50`. It writes no log. It
 does nothing in its own model call. It is a CLI command only: no MCP tool, and it takes no
 `-j`.
 
@@ -1012,6 +1064,9 @@ how it closed. In the text the state and the reason are the words beside them:
 | `other_hook` | not judged: another hook sent the turn back |
 | `member_unknown` | not judged: cf failed, so its member is not known |
 | `decisions_stopped` | not judged: decisions are switched off |
+| `no_grant` | it orders something that no words of yours allow |
+| `unclear` | the check could not tell what the decision orders |
+| `check_failed` | not judged: the check of the decision failed |
 
 | `detail` of `case_closed` | In the text |
 |---|---|
@@ -1035,9 +1090,10 @@ the view of its kind; the others are null:
 | `wake` | `directory`, `started_at`, `deadline_at`, `ended_at`, `outcome`, `exit_code` and `detail` |
 
 A `case` view holds what a case of `decisions` does: `case`, `member`, `programs`,
-`machine`, `directory`, `asked`, `state`, `reason`, `detail` (what failed, or the agent's
-message when it declined), `decision` (what Amoeba decided, or why it left the case to the
-user), `decision_no`, `decided_at` and `based_on`. `decision_no` and `decided_at` are null for a
+`machine`, `directory`, `asked`, `state`, `reason`, `detail` (what failed, why the decision
+was withheld, or the agent's message when it declined), `decision` (what Amoeba decided; for
+`no_grant`, `unclear` and `check_failed` what it recommends, which the agent was not given; or
+why it left the case to the user), `decision_no`, `decided_at` and `based_on`. `decision_no` and `decided_at` are null for a
 case that was never settled. It also has:
 
 | Key | Value |
@@ -1048,13 +1104,17 @@ case that was never settled. It also has:
 | `message`, `message_cut` | the agent's closing message as the judge was shown it, and whether that is only a part |
 | `not_judged` | whether no model gave a verdict: true for the reasons marked so above |
 | `look_ups` | what the judge looked up, at most 20, in the order it asked (slice 322): `number`, `name`, `arguments` (as the model gave them), `known` (false when it could not be told), `fact` (one line that code wrote; may be empty), `answer` (its first 2,000 characters), `cut` (whether that, or what the judge saw, is less than the whole) and `seconds` (null when it did not finish). Empty for a case from before |
+| `orders` | the guarded actions the decision orders, at most 20 (slice 323): `action`, `on` (what it acts on), `amount_usd` and `limit_usd` (what a spend costs and the most the words allow; null for anything else), `grant` and `missing`. `grant` is what allows it: `kind` (`standing`, `said` or `rule`), `number`, `path` and `commit` (only for a rule), and `words`. When nothing does it is null, and `missing` says why. Empty for a decision that orders none or was not checked |
+| `check_model` | the model that checks the decision; null for a case from before slice 323 |
 | `model`, `cost_usd`, `seconds` | what judged it, what that cost and how long it took; null where not known |
 | `closed` | null, or `reason` (`he_wrote` or `aged`), `at`, and `said` and `words`: the number of the user's record that closed it, and those words; both null when it aged |
 
 The text has a line for each event, then its texts, each after whose words it is
 (`agent`, `Amoeba` or `PM`), then `<kind>:<id>` to give as `RECORD`. A case's look-ups are
 under `looked at:`, each with its number, what was asked, how long it took and its answer.
-A record's text is whole, and so is why a request was rejected. A control character in a text is written out (`\x1b`), so it does nothing to a
+What its decision orders is under `orders:`, each with what allows it (`allowed by your words
+in said 1: "then release it"`) or with `no words of yours allow it:` and why. A decision that
+was withheld is `Amoeba recommends:` in place of `decision:`. A record's text is whole, and so is why a request was rejected. A control character in a text is written out (`\x1b`), so it does nothing to a
 terminal.
 
 ## The wake command
@@ -1546,11 +1606,15 @@ checkout, which no `--program` lists), `programs`, `machine` (its name then),
 `state` (`settled`, or `for_pm` or `closed` once the agent declined), `reason`
 (`declined` then, else null) and `detail` (the agent's message when it declined).
 `based_on` is a list of what the decision rests on, with the words as they were then:
-`kind` (`standing`, a standing answer, `said`, a record of the user's words, or `look_up`,
-something the judge looked up),
-`number` (a look-up's is its place in its case), `given_at` (for a look-up, when the case
+`kind` (`standing`, a standing answer, `said`, a record of the user's words, `look_up`,
+something the judge looked up, `rule`, a rules file, or `judgment`, Amoeba's own
+engineering judgment, when nothing else is there),
+`number` (a look-up's is its place in its case; null for a rule and a judgment, which are
+no records), `given_at` (for all but a standing answer and the user's words, when the case
 was settled), `text` (for a look-up, what was asked and, in words of Amoeba's own, what it
-showed) and `question` (what the user's words answered; null for the others). It is empty when the judge named no number: `decision` then says what it
+showed; empty for a rules file named with none of its words), `question` (what the user's
+words answered; null for the others) and `path` (the rules file's; null for the others). A
+decision from before slice 323 may have an empty list: `decision` then says what it
 follows. A case is shown and never precedent: no answering run is given one.
 
 `prior_answer_seq` is the newest earlier answer to the same question (a PM answer after
@@ -2017,9 +2081,9 @@ check is made on every call, before anything local is read or written.
 | `amoeba adopt` | Rejected as `already_joined` (below) |
 
 A hub serves, and a client speaks, one **door version**, raised when the call format
-or a time changes, or a result gains a key; it is 12 since slice 322, which
-added what the judge looked up to `case_settle` and `activity`, and to `case_open` what
-the judge needs for it.
+or a time changes, or a result gains a key; it is 13 since slice 323, which
+added what a decision orders to `case_settle` and `activity`, and the check's model to
+`case_open` and `activity`.
 Neither accepts a call or a reply of another version, so a hub and its machines are
 upgraded together.
 

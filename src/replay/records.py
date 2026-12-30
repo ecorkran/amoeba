@@ -14,6 +14,7 @@ from amoeba.operations.guarded_actions import Authority, GuardedAction
 from amoeba.operations.judge_input import JudgeInput
 from amoeba.operations.said_models import SaidRecordView
 from amoeba.operations.stand_in import Verdict
+from amoeba.operations.steps.models_cases import CaseCheck
 
 
 class _Model(BaseModel):
@@ -204,6 +205,12 @@ class RunInfo(_Model):
     seconds: float
     #: The most that one judgement may cost; ``None`` in a run from before slice 322.
     judge_cost_usd: float | None = None
+    #: The check's model; ``None`` in a run from before slice 323.
+    check_model: str | None = None
+    #: Whether the check is asked alone, about the labels' own right answers.
+    check_only: bool = False
+    #: The run that the report compares it with, when it is not the newest baseline.
+    compare: str | None = None
     #: Of the prompts the code of that time made for one fixed input.
     prompts_hash: str
     #: How often each entry is judged.
@@ -219,20 +226,38 @@ class GradeReply(_Said):
     agrees: bool
 
 
+class Held(StrEnum):
+    """Why a decision did not reach the agent and went to the user."""
+
+    #: It orders an action that nothing allows.
+    WITHHELD = "withheld"
+    #: The check could not tell what it orders.
+    UNCLEAR = "unclear"
+
+
 class RunResult(_Model):
     """One judgement of one entry."""
 
     entry: str
     #: Which of the entry's runs it is, from 1.
     number: int
+    #: The judge's; ``None`` also when it was not asked.
     verdict: Verdict | None = None
     #: The decision with its quotes, or why it is the user's.
     text: str | None = None
+    #: What the check read in the decision; ``None`` when it was not asked or told
+    #: nothing, and in a run from before slice 323.
+    check: CaseCheck | None = None
+    #: Set exactly when the decision was held, with the reason in words.
+    held: Held | None = None
+    held_why: str | None = None
+    #: Whether the decision was written out again for the check.
+    rewritten: bool = False
     #: What an ``already_done`` one says is done.
     done: Done | None = None
     #: What the judge looked up, also when the judging failed.
     look_ups: tuple[LookUp, ...] = ()
-    #: Of one that is not the user's.
+    #: Of one that was delivered.
     grade: GradeReply | None = None
     #: Why the judging or the grading failed.
     failure: str | None = None

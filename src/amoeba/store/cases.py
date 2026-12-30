@@ -61,11 +61,15 @@ class CaseBasis:
 
     kind: BasisKind
     #: The standing answer's or the record's number, or the look-up's in its case.
-    number: int
+    #: ``None`` for what is no record: a rule, and Amoeba's own judgment.
+    number: int | None
     given_at: datetime
+    #: Empty for a rules file that was named with none of its words.
     text: str
     #: What the user answered; only for recorded words, and only when there was one.
     question: str | None
+    #: The rules file's path; only for a rule.
+    path: str | None = None
 
 
 @dataclass(frozen=True)
@@ -121,6 +125,8 @@ class Case:
     #: Set once, when settled.
     decision_no: int | None
     model: str | None
+    #: The model that checks what a decision orders (slice 323).
+    check_model: str | None
     cost_usd: float | None
     seconds: float | None
     closed_said: int | None
@@ -147,13 +153,15 @@ def open_judging(  # noqa: PLR0913 - the case, its model, and one for each time
     new: NewCase,
     model: str,
     *,
+    check_model: str,
     now: datetime,
     judge_by: datetime,
     closes_at: datetime,
     expires_at: datetime,
 ) -> int:
-    """The number of a new case that ``model`` is to judge before ``judge_by``."""
-    opening = (CaseState.JUDGING.value, None, model)
+    """The number of a new case that ``model`` is to judge before ``judge_by``, with
+    ``check_model`` to check what it decides."""
+    opening = (CaseState.JUDGING.value, None, model, check_model)
     times = (now, now, judge_by, closes_at, expires_at)
     return _insert(transaction, new, opening, times)
 
@@ -168,7 +176,7 @@ def open_for_pm(  # noqa: PLR0913 - the case, its reason, and one for each time
     expires_at: datetime,
 ) -> int:
     """The number of a new case nobody judges: it is the user's from the start."""
-    opening = (CaseState.FOR_PM.value, reason.value, None)
+    opening = (CaseState.FOR_PM.value, reason.value, None, None)
     times = (now, now, None, closes_at, expires_at)
     return _insert(transaction, new, opening, times)
 
@@ -214,7 +222,7 @@ def decided_cases(
 def _insert(
     transaction: Transaction,
     new: NewCase,
-    opening: tuple[str, str | None, str | None],
+    opening: tuple[str, str | None, str | None, str | None],
     times: tuple[datetime | None, ...],
 ) -> int:
     # Asked for first, so a store with no caller names this table.
@@ -278,6 +286,7 @@ def case_from_row(row: Sequence[object], now: datetime) -> Case:
         based_on=_decode_basis(row[21]),
         decision_no=optional_integer(row[22], "cases.decision_no"),
         model=optional_text(row[23], "cases.model"),
+        check_model=optional_text(row[29], "cases.check_model"),
         cost_usd=optional_real(row[24], "cases.cost_usd"),
         seconds=optional_real(row[25], "cases.seconds"),
         closed_said=optional_integer(row[27], "cases.closed_said"),
@@ -334,6 +343,7 @@ def encode_basis(based_on: tuple[CaseBasis, ...]) -> str:
                 "given_at": encode_timestamp(item.given_at),
                 "text": item.text,
                 "question": item.question,
+                "path": item.path,
             }
             for item in based_on
         ]
@@ -345,10 +355,11 @@ def _decode_basis(value: object) -> tuple[CaseBasis, ...]:
     return tuple(
         CaseBasis(
             kind=vocabulary(item.get("kind"), BasisKind, column),
-            number=integer(item.get("number"), column),
+            number=optional_integer(item.get("number"), column),
             given_at=decode_timestamp(item.get("given_at"), column),
             text=text(item.get("text"), column),
             question=optional_text(item.get("question"), column),
+            path=optional_text(item.get("path"), column),  # none before slice 323
         )
         for item in _items(value, column)
     )

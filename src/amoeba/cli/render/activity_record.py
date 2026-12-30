@@ -7,12 +7,13 @@ user's words a message names, which ``amoeba said`` has whole.
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import cast
+from typing import Final, cast
 
 from pydantic import BaseModel
 
 from amoeba.cli.render.attached_said import said_lines
 from amoeba.cli.render.look_ups import look_up_lines
+from amoeba.cli.render.orders import order_lines
 from amoeba.cli.render.said import record_text_lines
 from amoeba.cli.render.style import Painter, Tone
 from amoeba.cli.render.text import (
@@ -24,9 +25,13 @@ from amoeba.cli.render.text import (
     wrapped,
 )
 from amoeba.operations.activity_models import VIEW_OF_KIND, ActivityRecord
-from amoeba.operations.case_models import LookUpView
+from amoeba.operations.case_models import CaseView, LookUpView, OrderView
 from amoeba.operations.decisions_models import MemberName
 from amoeba.operations.said_models import AttachedSaid, SaidRecordView
+from amoeba.store.case_values import WITHHELD_REASONS
+
+#: Before a decision that was not given to the agent; spaced as "Amoeba decided:" is.
+_RECOMMENDS: Final = "Amoeba recommends:  "
 
 
 def record_lines(record: ActivityRecord, paint: Painter) -> list[str]:
@@ -54,9 +59,17 @@ def _fields(view: BaseModel, depth: int) -> list[str]:
     lines: list[str] = []
     for name in type(view).model_fields:
         value = getattr(view, name)
-        if value is not None:
+        if value is None:
+            continue
+        if name == "decision" and _is_withheld(view):
+            lines += _labelled(_RECOMMENDS, value, depth)
+        else:
             lines += _field(name.replace("_", " "), value, depth)
     return lines
+
+
+def _is_withheld(view: BaseModel) -> bool:
+    return isinstance(view, CaseView) and view.reason in WITHHELD_REASONS
 
 
 def _field(label: str, value: object, depth: int) -> list[str]:
@@ -71,11 +84,15 @@ def _field(label: str, value: object, depth: int) -> list[str]:
                 return _text(label, NONE, depth)
             return [indented(f"{label}:", depth), *inner]
         case tuple():
-            # Texts share a line; models take a block each, and look-ups one for all.
+            # Texts share a line; models take a block each, but the look-ups and
+            # the orders of a case one for all.
             items = cast("tuple[object, ...]", value)
             look_ups = [item for item in items if isinstance(item, LookUpView)]
             if look_ups:
                 return look_up_lines(look_ups, depth)
+            orders = [item for item in items if isinstance(item, OrderView)]
+            if orders:
+                return order_lines(orders, depth)
             models = [item for item in items if isinstance(item, BaseModel)]
             if models:
                 return [line for item in models for line in _field(label, item, depth)]
@@ -87,10 +104,14 @@ def _field(label: str, value: object, depth: int) -> list[str]:
 
 
 def _text(label: str, text: str, depth: int) -> list[str]:
-    """``label: text``, or the label and the text below it when it is long."""
+    return _labelled(f"{label}: ", text, depth)
+
+
+def _labelled(label: str, text: str, depth: int) -> list[str]:
+    """``label`` and ``text``, or the label and the text below it when it is long."""
     if not text:
         return []
-    line = indented(f"{label}: {text}", depth)
+    line = indented(label + text, depth)
     if len(line) <= COLUMNS and len(text.splitlines()) == 1:
         return [line]
-    return [indented(f"{label}:", depth), *wrapped(text, depth + 1)]
+    return [indented(label.rstrip(), depth), *wrapped(text, depth + 1)]

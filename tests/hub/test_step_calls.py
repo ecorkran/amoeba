@@ -146,15 +146,16 @@ def test_with_a_broken_config_a_step_needing_it_is_a_hub_error(rig: HubRig) -> N
     assert "answering_wait_seconds" in refused.message
 
 
-def test_a_client_at_door_version_1_sending_is_refused_and_writes_nothing(
-    rig: HubRig,
+@pytest.mark.parametrize("version", [1, 12])
+def test_a_client_at_an_older_door_version_is_refused_and_writes_nothing(
+    rig: HubRig, version: int
 ) -> None:
     send = {"id": "ask", "to": "lint-name", "subject": "s", "body": "b"}
 
     reply = rig.call(
         "send",
         send,
-        headers={HEADER_DOOR_VERSION: "1"},
+        headers={HEADER_DOOR_VERSION: str(version)},
         extra={"here": {"project_id": CORE}, "logs_dir": "/machine/logs"},
     )
 

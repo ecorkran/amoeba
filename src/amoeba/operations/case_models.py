@@ -8,12 +8,13 @@ from its member's name and programs, which the caller reads.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Self
+from typing import Final, Self
 
-from pydantic import BaseModel, ConfigDict, JsonValue
+from pydantic import BaseModel, ConfigDict, JsonValue, model_validator
 
 from amoeba.look_ups.models import LookUp, LookUpName
 from amoeba.operations.member_name import MemberName
+from amoeba.store.case_orders import CaseOrder
 from amoeba.store.case_values import (
     NOT_JUDGED_REASONS,
     BasisKind,
@@ -24,9 +25,22 @@ from amoeba.store.case_values import (
 )
 from amoeba.store.cases import Case
 
+#: The kinds of basis that are no record and have no number.
+_UNNUMBERED: Final = frozenset({BasisKind.RULE, BasisKind.JUDGMENT})
+
 
 class _Model(BaseModel):
-    model_config = ConfigDict(frozen=True, extra="forbid")
+    """An error quotes no input, which may be the user's words."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
+
+
+def _check_names(kind: BasisKind, number: int | None, path: str | None) -> None:
+    """Raises ``ValueError`` unless a source of this ``kind`` is named as it must be."""
+    if (number is None) != (kind in _UNNUMBERED):
+        raise ValueError("number is null exactly for a rule and a judgment")
+    if (path is None) == (kind is BasisKind.RULE):
+        raise ValueError("path is set exactly for a rule")
 
 
 class BasisView(_Model):
@@ -34,11 +48,20 @@ class BasisView(_Model):
 
     kind: BasisKind
     #: The standing answer's or the record's number, or the look-up's in its case.
-    number: int
+    #: Null for a rule and for Amoeba's own judgment, which are no records.
+    number: int | None
     given_at: datetime
+    #: Empty for a rules file that was named with none of its words.
     text: str
     #: The agent's text the words answered; only for a record of the user's words.
     question: str | None
+    #: The rules file's path; only for a rule.
+    path: str | None
+
+    @model_validator(mode="after")
+    def _is_named(self) -> Self:
+        _check_names(self.kind, self.number, self.path)
+        return self
 
 
 class DecidedCase(_Model):
@@ -111,6 +134,43 @@ class LookUpView(_Model):
     seconds: float | None
 
 
+class GrantView(_Model):
+    """What allows an order, with the words that do."""
+
+    kind: BasisKind
+    #: The standing answer's or the record's; null for a rule.
+    number: int | None
+    #: The rules file and the commit it was read at; only for a rule.
+    path: str | None
+    commit: str | None
+    words: str
+
+    @model_validator(mode="after")
+    def _is_named(self) -> Self:
+        _check_names(self.kind, self.number, self.path)
+        return self
+
+
+class OrderView(_Model):
+    """One guarded action that a decision orders (slice 323, D7)."""
+
+    action: str
+    #: What it acts on.
+    on: str
+    #: What it costs and the most the words allow; only for a spend.
+    amount_usd: float | None
+    limit_usd: float | None
+    #: Null exactly when ``missing`` says why.
+    grant: GrantView | None
+    missing: str | None
+
+    @model_validator(mode="after")
+    def _is_allowed_or_says_why(self) -> Self:
+        if (self.grant is None) == (self.missing is None):
+            raise ValueError("an order has either a grant or why it has none")
+        return self
+
+
 class CaseClosing(_Model):
     """How the wait of a case for the user ended."""
 
@@ -138,11 +198,14 @@ class CaseView(_Model):
     message_cut: bool
     state: CaseState
     reason: CaseReason | None
-    #: Whether no model gave a verdict on it.
+    #: Whether no model gave a verdict on it, or its decision could not be checked.
     not_judged: bool
     detail: str | None
-    #: The judge's text: what it decided, or why it left the case to the user.
+    #: The judge's text: what it decided, what it recommends when that was withheld, or
+    #: why it left the case to the user.
     decision: str | None
+    #: The guarded actions the decision orders; empty for one that was not checked.
+    orders: tuple[OrderView, ...]
     #: Null, as ``decided_at`` is, for a case that was never settled.
     decision_no: int | None
     decided_at: datetime | None
@@ -150,6 +213,8 @@ class CaseView(_Model):
     #: In the order they were asked; empty for a case from before slice 322.
     look_ups: tuple[LookUpView, ...]
     model: str | None
+    #: The model of the check; null for a case from before slice 323.
+    check_model: str | None
     cost_usd: float | None
     seconds: float | None
     closed: CaseClosing | None
@@ -161,6 +226,7 @@ class CaseView(_Model):
         member: MemberName | None,
         programs: tuple[str, ...],
         look_ups: tuple[LookUp, ...],
+        orders: tuple[CaseOrder, ...],
     ) -> Self:
         opening, status = case.opening, case.status
         return cls(
@@ -180,6 +246,10 @@ class CaseView(_Model):
             not_judged=status.reason in NOT_JUDGED_REASONS,
             detail=case.detail,
             decision=case.decision,
+            orders=tuple(
+                OrderView.model_validate(order, from_attributes=True)
+                for order in orders
+            ),
             decision_no=case.decision_no,
             # A case left to the user was judged too, but decided nothing.
             decided_at=None if case.decision_no is None else case.judged_at,
@@ -188,6 +258,7 @@ class CaseView(_Model):
                 LookUpView.model_validate(look_up.model_dump()) for look_up in look_ups
             ),
             model=case.model,
+            check_model=case.check_model,
             cost_usd=case.cost_usd,
             seconds=case.seconds,
             closed=(

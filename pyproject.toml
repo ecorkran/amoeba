@@ -32,6 +32,9 @@ packages = ["src/amoeba"]
 artifacts = [
     "src/amoeba/answering/answering.yaml",
     "src/amoeba/config/starter_config.yaml",
+    "src/amoeba/operations/asked_for_work.md",
+    "src/amoeba/operations/check_instructions.md",
+    "src/amoeba/operations/rewrite_instructions.md",
     "src/amoeba/operations/stand_in_instructions.md",
     "src/amoeba/store/schema/*.sql",
     "src/amoeba/hub/hub.yaml.example",
@@ -44,6 +47,9 @@ artifacts = [
 artifacts = [
     "src/amoeba/answering/answering.yaml",
     "src/amoeba/config/starter_config.yaml",
+    "src/amoeba/operations/asked_for_work.md",
+    "src/amoeba/operations/check_instructions.md",
+    "src/amoeba/operations/rewrite_instructions.md",
     "src/amoeba/operations/stand_in_instructions.md",
     "src/amoeba/store/schema/*.sql",
     "src/amoeba/hub/hub.yaml.example",

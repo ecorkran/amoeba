@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Final
 
 from amoeba.look_ups.programs import git_text
+from amoeba.upstream.context_forge.cli_call import CfRun
 from amoeba.upstream.git_read import refs_args
 from amoeba.upstream.main_branch import (
     HEADS,
@@ -84,13 +85,14 @@ class Refs:
         return next((by_full[full] for full in (*tried, name) if full in by_full), None)
 
 
-def read_refs(root: Path) -> Refs:
-    """The checkout's refs.
+def read_refs(root: Path, run: CfRun | None = None) -> Refs:
+    """The checkout's refs. ``run`` starts git, when given, in the place of
+    ``subprocess.run``.
 
     Raises:
         NotKnown: Git failed.
     """
-    refs, origin_head = _read(root)
+    refs, origin_head = _read(root, run=run)
     there = {ref.full: ref for ref in refs}
     branches = [full for full in there if full.startswith((HEADS, REMOTES))]
     main = main_ref(main_branch(origin_head, branches), there)
@@ -108,14 +110,18 @@ def refs_held_by(root: Path, ref: Ref) -> Collection[str]:
 
 
 def _read(
-    root: Path, *, holding: str | None = None, held_by: str | None = None
+    root: Path,
+    *,
+    holding: str | None = None,
+    held_by: str | None = None,
+    run: CfRun | None = None,
 ) -> tuple[tuple[Ref, ...], str | None]:
     """The refs, without those that only name another, and what ``origin`` calls its
     main branch."""
     args = refs_args(_FIELDS, HEADS, REMOTES, TAGS, holding=holding, held_by=held_by)
     refs: list[Ref] = []
     origin_head: str | None = None
-    for line in git_text(root, args).split("\n"):
+    for line in git_text(root, args, run).split("\n"):
         if not line:
             continue
         full, target, peeled, kind, date, symbolic = line.split("\0")

@@ -27,6 +27,7 @@ from cli.stand_in_support import (
     SESSION,
     asked,
     run_stop,
+    stub_check,
     stub_model,
 )
 
@@ -89,6 +90,7 @@ def test_a_prompt_sent_while_the_model_is_asked_stays_working(
             _send(monkeypatch, _prompt(monkeypatch, tmp_path, "UserPromptSubmit"))
             return ModelReply(Judgement(Verdict.FOR_PM, "His."), None, None)
 
+        stub_check(monkeypatch)
         monkeypatch.setattr(stand_in_command, "ask_model", prompted_meanwhile)
         spawned = SpawnedReports()
 

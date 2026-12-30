@@ -1,5 +1,5 @@
 """The models of ``case_open``, ``case_settle`` and ``case_decline`` (320, D2, D3, D10;
-322, D8).
+322, D8; 323, D4, D7).
 
 No request holds a time or a machine: the hub stamps a case with its own clock and
 takes the machine from the caller. A refused document's error quotes no input, since
@@ -24,6 +24,7 @@ from pydantic import (
 
 from amoeba.config.setting_types import JudgeRuntime
 from amoeba.look_ups.models import LOOK_UPS_MAX, LookUp
+from amoeba.operations.grants import ORDERS_MAX, SOURCE_PATH_MAX_CHARS, Order
 from amoeba.operations.here_document import HereCaller, HereNotAProject
 from amoeba.operations.said_models import (
     SAID_TEXT_MAX_CHARS,
@@ -147,6 +148,8 @@ class CaseTerms(StepModel):
     #: What runs the judge.
     runtime: JudgeRuntime
     model: str
+    #: The model that checks what a decision orders.
+    check_model: str
     #: The most the judgement may cost at API prices.
     max_cost_usd: float
     #: The longest the model may take.
@@ -166,19 +169,38 @@ class CaseOpenReply(StepModel):
 
 
 class CaseVerdict(StrEnum):
-    """What came back from the model."""
+    """How a judgement ended."""
 
     SETTLED = "settled"
     FOR_PM = "for_pm"
     #: No verdict: the call failed, ran out of time or could not be read.
     FAILED = "failed"
+    #: A decision, but the check could not tell what it orders.
+    UNCLEAR = "unclear"
+    #: A decision, but the check itself failed.
+    UNCHECKED = "unchecked"
+
+
+#: The verdicts that hold a decision the check did not get through.
+_NOT_CHECKED: Final = frozenset({CaseVerdict.UNCLEAR, CaseVerdict.UNCHECKED})
+
+
+class CaseCheck(StepModel):
+    """What the check read in a decision (323, D2)."""
+
+    #: The user told the session to stop and has not lifted it.
+    stopped: StrictBool
+    #: Not all of the user's words could be shown to the check.
+    words_left_out: StrictBool
+    #: The guarded actions the decision orders, each with what allows it.
+    orders: tuple[Order, ...] = Field(max_length=ORDERS_MAX)
 
 
 class CaseSettleRequest(_CaseRequest):
     case: Number
     conversation: EntryId
     verdict: CaseVerdict
-    #: The decision, why it is the user's, or what failed.
+    #: The decision, why it is the user's, or what failed of the judge.
     text: CaseText
     #: The number the judge named and was shown.
     standing: Number | None
@@ -189,6 +211,21 @@ class CaseSettleRequest(_CaseRequest):
     look_ups: tuple[LookUp, ...] = Field(max_length=LOOK_UPS_MAX)
     #: The numbers of those the verdict rests on. One that names none adds nothing.
     rests_on: tuple[StrictInt, ...] = Field(max_length=LOOK_UPS_MAX)
+
+    #: Set exactly with ``settled``: no decision is given that was not checked.
+    check: CaseCheck | None
+    #: The rules file the judge named: from the repo's root, or in full for one outside.
+    rule: Annotated[str, Field(min_length=1, max_length=SOURCE_PATH_MAX_CHARS)] | None
+    #: Why the decision is not checked: set exactly with ``unclear`` and ``unchecked``.
+    detail: CaseText | None
+
+    @model_validator(mode="after")
+    def _the_check_fits_the_verdict(self) -> Self:
+        if (self.check is not None) != (self.verdict is CaseVerdict.SETTLED):
+            raise ValueError("check is set exactly with settled")
+        if (self.detail is not None) != (self.verdict in _NOT_CHECKED):
+            raise ValueError("detail is set exactly with unclear and unchecked")
+        return self
 
     @model_validator(mode="after")
     def _each_look_up_has_a_number_of_its_own(self) -> Self:

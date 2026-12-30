@@ -17,6 +17,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from hub_fixture import FIRST, SECOND, FixtureHub, two_machine_hub
+from operations.case_steps_support import check_document
 from store.case_support import OPENED_AT, judging_case
 from store.decision_support import CORE, LINT, at, automatic_answer, seed_programs
 from store.question_support import (
@@ -48,6 +49,7 @@ from load.door_load_support import (
     THINK_SECONDS,
     full_runs_document,
 )
+from load.orders_load import next_orders, seed_ordering_session
 from load.rules_reports import full_rules_document
 
 SEEDED_QUESTIONS = 500
@@ -147,11 +149,21 @@ def _seed_step_rows(store: Store) -> None:
     automatic_answer(store, ANSWERED, CORE, 1)
 
 
-def _seed(hub: FixtureHub) -> None:
+def _seed(hub: FixtureHub) -> tuple[int, ...]:
+    """The numbers of the user's words that allow what the settled case orders."""
     hub.seed(seed_programs)
     hub.seed(lambda store: _seed_machine(store, FIRST, LINT), FIRST)
     hub.seed(lambda store: _seed_machine(store, SECOND, CORE), SECOND)
     hub.seed(_seed_step_rows, FIRST)
+    records: list[int] = []
+    # The one case of ``_seed_step_rows`` that is settled is decision 1.
+    hub.seed(
+        lambda store: records.extend(
+            seed_ordering_session(store, CASE_CONVERSATION, CORE, FIRST, 2)
+        ),
+        FIRST,
+    )
+    return tuple(records)
 
 
 def _client(hub: FixtureHub, name: str) -> tuple[ClientFile, Path]:
@@ -228,7 +240,7 @@ def _finished_runs() -> dict[str, object]:
     return runs_to_document(full_runs_document(seeded))
 
 
-def _step_documents() -> list[tuple[str, object]]:
+def _step_documents(records: tuple[int, ...]) -> list[tuple[str, object]]:
     """Every step once, each on a seeded row; the steps that consume a row after the
     ones that read it."""
     passages: list[object] = []
@@ -391,6 +403,9 @@ def _step_documents() -> list[tuple[str, object]]:
                 "seconds": 5.0,
                 "look_ups": SENT_LOOK_UPS,
                 "rests_on": CITED_LOOK_UPS,
+                "check": check_document(*next_orders(records, 0)),
+                "rule": None,
+                "detail": None,
             },
         ),
         (
@@ -424,12 +439,12 @@ def test_each_step_once_on_the_idle_hub_has_a_median_under_the_bound(
 ) -> None:
     with two_machine_hub(tmp_path) as hub:
         hub.stop()
-        _seed(hub)
+        records = _seed(hub)
         hub.start()
         client, cert = _client(hub, FIRST)
         timings: dict[str, float] = {}
 
-        for name, document in _step_documents():
+        for name, document in _step_documents(records):
             timings[name], result = _timed(client, cert, name, document)
             if name in CASE_OUTCOMES:
                 assert result["outcome"] == CASE_OUTCOMES[name]

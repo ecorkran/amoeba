@@ -1,13 +1,20 @@
-"""What a judgement rests on, with its words (320 D6; 322 D8).
+"""What a judgement rests on, with its words (320 D6; 322 D8; 323 D7).
 
 A standing answer and a record of the user's words are read from the hub's own rows,
 and a look-up from those that came with the judgement. A number that names none of them
-by now, or a look-up that could not be told, adds nothing, and the decision stands.
+by now, or a look-up that could not be told, adds nothing, and the decision stands. Each
+source is there once, whether the judge named it or an order rests on it. A settled
+decision with none at all rests on Amoeba's own judgment, and says so.
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+from typing import Final
+
 from amoeba.look_ups.models import LookUp, one_line
+from amoeba.operations.grants import Source
+from amoeba.operations.guarded_actions import GrantKind
 from amoeba.operations.steps.context import StepContext
 from amoeba.operations.steps.models_cases import CaseSettleRequest
 from amoeba.store.case_values import BasisKind
@@ -15,12 +22,31 @@ from amoeba.store.cases import CaseBasis
 from amoeba.store.said import get_said
 from amoeba.store.standing import get_standing
 
+#: What a decision says it rests on when nothing else decides it.
+OWN_JUDGMENT: Final = "Amoeba's own engineering judgment"
 
-def basis_of(context: StepContext, request: CaseSettleRequest) -> tuple[CaseBasis, ...]:
-    """Everything ``request`` rests on that can be shown."""
-    return (
-        *_standing(context, request),
-        *_said(context, request),
+
+def basis_of(
+    context: StepContext,
+    request: CaseSettleRequest,
+    grants: Sequence[Source],
+    *,
+    settled: bool,
+) -> tuple[CaseBasis, ...]:
+    """Everything ``request`` rests on that can be shown: what the judge named, and
+    ``grants``, which allow its orders."""
+    found = (
+        *(
+            basis
+            for number in _numbers(request.standing, grants, GrantKind.STANDING)
+            for basis in _standing(context, number)
+        ),
+        *(
+            basis
+            for number in _numbers(request.said, grants, GrantKind.SAID)
+            for basis in _said(context, number, request.conversation)
+        ),
+        *_rules(context, request.rule, grants),
         *(
             CaseBasis(
                 BasisKind.LOOK_UP, look_up.number, context.now, _shown(look_up), None
@@ -29,14 +55,21 @@ def basis_of(context: StepContext, request: CaseSettleRequest) -> tuple[CaseBasi
             if look_up.known and look_up.number in request.rests_on
         ),
     )
+    if found or not settled:
+        return found
+    return (CaseBasis(BasisKind.JUDGMENT, None, context.now, OWN_JUDGMENT, None),)
 
 
-def _standing(
-    context: StepContext, request: CaseSettleRequest
-) -> tuple[CaseBasis, ...]:
-    if request.standing is None:
-        return ()
-    row = get_standing(context.transaction, request.standing)
+def _numbers(
+    named: int | None, grants: Sequence[Source], kind: GrantKind
+) -> tuple[int, ...]:
+    """The numbers of this kind, each once: the judge's first."""
+    numbers = [named, *(grant.number for grant in grants if grant.kind is kind)]
+    return tuple(dict.fromkeys(number for number in numbers if number is not None))
+
+
+def _standing(context: StepContext, number: int) -> tuple[CaseBasis, ...]:
+    row = get_standing(context.transaction, number)
     if row is None:
         return ()
     return (
@@ -44,16 +77,31 @@ def _standing(
     )
 
 
-def _said(context: StepContext, request: CaseSettleRequest) -> tuple[CaseBasis, ...]:
-    if request.said is None:
-        return ()
-    record = get_said(context.transaction, request.said, context.now)
-    if record is None or record.session_id != request.conversation:
+def _said(
+    context: StepContext, number: int, conversation: str
+) -> tuple[CaseBasis, ...]:
+    record = get_said(context.transaction, number, context.now)
+    if record is None or record.session_id != conversation:
         return ()
     return (
         CaseBasis(
             BasisKind.SAID, record.id, record.written_at, record.text, record.question
         ),
+    )
+
+
+def _rules(
+    context: StepContext, named: str | None, grants: Sequence[Source]
+) -> tuple[CaseBasis, ...]:
+    """Each rules file once, with every passage of it that allows an order. The one the
+    judge named has none of its own."""
+    passages: dict[str, dict[str, None]] = {} if named is None else {named: {}}
+    for grant in grants:
+        if grant.path is not None:
+            passages.setdefault(grant.path, {})[grant.words] = None
+    return tuple(
+        CaseBasis(BasisKind.RULE, None, context.now, "\n".join(words), None, path=path)
+        for path, words in passages.items()
     )
 
 

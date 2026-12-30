@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Iterator, Sequence
+from dataclasses import asdict
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -24,7 +25,7 @@ from store.activity_world import (
     at,
     remove_old_machine,
 )
-from store.case_support import look_up, stored_cases
+from store.case_support import case_order, look_up, stored_cases
 from store.user_message_support import STALE_SECONDS
 
 from amoeba.operations.activity_models import (
@@ -38,6 +39,7 @@ from amoeba.operations.member_name import MemberName
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
 from amoeba.operations.said_models import SAID_NOTICE
 from amoeba.store.case_look_ups import encode_look_ups
+from amoeba.store.case_orders import CaseOrder, encode_orders
 from amoeba.store.case_values import CaseClosedReason, CaseReason, CaseState
 from amoeba.store.cases import get_case
 from amoeba.store.message_sweep import sweep
@@ -114,7 +116,7 @@ def test_a_record_is_the_stored_case_whole(cases: Store) -> None:
     assert stored is not None
 
     assert _case(cases, 5) == CaseView.from_case(
-        stored, MemberName(id=TWO, name="two"), (BETA,), ()
+        stored, MemberName(id=TWO, name="two"), (BETA,), (), ()
     )
     record = _record(cases, 5)
     assert (record.machine, record.session) == (DESKTOP, None)
@@ -230,7 +232,39 @@ def test_a_case_from_before_the_look_ups_has_none(cases: Store) -> None:
     assert _case(cases, 5).look_ups == ()
 
 
-def test_only_the_record_of_a_case_reads_its_look_ups(
+def test_a_record_has_what_the_decision_orders_and_the_checks_model(
+    world: Store,
+) -> None:
+    orders = (
+        case_order("release", said=1),
+        CaseOrder("spend", "the replay", 5.0, None, None, "no limit is stated"),
+    )
+    with world.write() as transaction:
+        add_case(
+            transaction,
+            CaseState.SETTLED,
+            at(1),
+            orders=encode_orders(orders),
+            check_model="opus",
+        )
+
+    shown = _case(world, 1)
+
+    assert [each.model_dump() for each in shown.orders] == [
+        asdict(order) for order in orders
+    ]
+    assert shown.check_model == "opus"
+
+
+def test_a_case_from_before_the_check_has_no_orders_and_no_check_model(
+    cases: Store,
+) -> None:
+    shown = _case(cases, 5)
+
+    assert (shown.orders, shown.check_model) == ((), None)
+
+
+def test_only_the_record_of_a_case_reads_its_look_ups_and_orders(
     cases: Store, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     ran: list[str] = []
@@ -248,7 +282,9 @@ def test_only_the_record_of_a_case_reads_its_look_ups(
     assert listed(cases, kind="case").lines
     assert listed(cases, unread=True).lines
     assert ran
-    assert not [statement for statement in ran if "look_ups" in statement]
+    for column in ("look_ups", "orders"):
+        assert not [statement for statement in ran if column in statement]
 
     _case(cases, 5)
-    assert len([statement for statement in ran if "look_ups" in statement]) == 1
+    for column in ("look_ups", "orders"):
+        assert len([statement for statement in ran if column in statement]) == 1

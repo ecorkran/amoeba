@@ -15,7 +15,14 @@ import pytest
 
 from amoeba.store.case_values import CaseClosedReason, CaseReason, CaseState
 from amoeba.store.store import Store
-from operations.case_steps_support import JUDGED_FOR, KEEP_DAYS, OPEN_DAYS, CaseRig
+from operations.case_steps_support import (
+    JUDGED_FOR,
+    KEEP_DAYS,
+    OPEN_DAYS,
+    CaseRig,
+    check_document,
+    order_document,
+)
 from operations.message_support import open_message_store
 
 type Walk = Callable[[CaseRig], int]
@@ -59,6 +66,24 @@ def _failed(rig: CaseRig) -> int:
     return case
 
 
+def _no_grant(rig: CaseRig) -> int:
+    case = _judging(rig)
+    rig.settle(case, check=check_document(order_document("destroy")))
+    return case
+
+
+def _unclear(rig: CaseRig) -> int:
+    case = _judging(rig)
+    rig.settle(case, verdict="unclear", detail="It does not say which review.")
+    return case
+
+
+def _check_failed(rig: CaseRig) -> int:
+    case = _judging(rig)
+    rig.settle(case, verdict="unchecked", detail="the model took too long")
+    return case
+
+
 def _no_reply(rig: CaseRig) -> int:
     case = _judging(rig)
     rig.later(JUDGED_FOR)
@@ -95,6 +120,9 @@ TO_REASON: Final[dict[CaseReason, Walk]] = {
     CaseReason.OTHER_HOOK: lambda rig: rig.open(unjudged="other_hook").case,
     CaseReason.MEMBER_UNKNOWN: _unknown,
     CaseReason.DECISIONS_STOPPED: _stopped,
+    CaseReason.NO_GRANT: _no_grant,
+    CaseReason.UNCLEAR: _unclear,
+    CaseReason.CHECK_FAILED: _check_failed,
 }
 
 

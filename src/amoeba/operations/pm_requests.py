@@ -42,7 +42,7 @@ import os
 import re
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from itertools import islice
 from pathlib import Path
 from typing import Any, Final, cast
@@ -59,6 +59,8 @@ BLOCK_IMAGE: Final = "image"
 LINE_END: Final = b"\n"
 #: How much of the file ``newest_lines`` reads at a time, from its end.
 BLOCK_BYTES: Final = 64 * 1024
+#: Before every entry: a search from here on finds all of the user's.
+EVER: Final = datetime(2000, 1, 1, tzinfo=UTC)
 #: Entries are not strictly in time order, so the search for fresh ones goes on until
 #: one is this much older than the oldest wanted.
 SCAN_MARGIN_SECONDS: Final = 60

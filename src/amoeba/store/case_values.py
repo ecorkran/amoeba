@@ -1,5 +1,6 @@
 """The closed vocabularies of a case: a question the stand-in was asked to judge
-(slice 320). A leaf module; ``027_cases.sql`` holds the same values as ``CHECK`` lists.
+(slice 320). A leaf module; ``029_case_orders.sql`` holds the same values as
+``CHECK`` lists.
 """
 
 from __future__ import annotations
@@ -47,9 +48,16 @@ class CaseReason(StrEnum):
     MEMBER_UNKNOWN = "member_unknown"
     #: Decisions are switched off on the hub.
     DECISIONS_STOPPED = "decisions_stopped"
+    #: The decision orders a guarded action that nothing of the user's allows (323).
+    NO_GRANT = "no_grant"
+    #: The check could not tell what the decision orders.
+    UNCLEAR = "unclear"
+    #: The check failed, ran out of time or money, or gave no reply that could be read.
+    CHECK_FAILED = "check_failed"
 
 
-#: The reasons of a case no model gave a verdict on: it is shown as not judged.
+#: The reasons of a case with no verdict, or whose decision could not be checked: it is
+#: shown as not judged.
 NOT_JUDGED_REASONS: Final = frozenset(
     {
         CaseReason.MODEL_FAILED,
@@ -58,7 +66,14 @@ NOT_JUDGED_REASONS: Final = frozenset(
         CaseReason.OTHER_HOOK,
         CaseReason.MEMBER_UNKNOWN,
         CaseReason.DECISIONS_STOPPED,
+        CaseReason.CHECK_FAILED,
     }
+)
+
+#: The reasons of a decision that was withheld: the case has it as what Amoeba
+#: recommends.
+WITHHELD_REASONS: Final = frozenset(
+    {CaseReason.NO_GRANT, CaseReason.UNCLEAR, CaseReason.CHECK_FAILED}
 )
 
 
@@ -79,3 +94,8 @@ class BasisKind(StrEnum):
     SAID = "said"
     #: Something the judge looked up (slice 322).
     LOOK_UP = "look_up"
+    #: A rules file: one the judge named, or a committed rule that allows an order
+    #: (slice 323). It is no record and has a path instead of a number.
+    RULE = "rule"
+    #: Amoeba's own engineering judgment, when nothing else is there (slice 323).
+    JUDGMENT = "judgment"

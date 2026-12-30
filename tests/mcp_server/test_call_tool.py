@@ -295,6 +295,7 @@ def test_a_decided_case_is_listed_until_it_is_marked_read() -> None:
         "given_at": OPENED,
         "text": "Review first.",
         "question": None,
+        "path": None,
     }
     with open_local_store(store_path()) as store, store.write() as transaction:
         seed_members(transaction, "consumer")

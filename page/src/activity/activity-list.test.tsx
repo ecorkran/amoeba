@@ -33,6 +33,7 @@ test("every event of the fixture shows in the page's words, each line once", asy
   expect(names()).toHaveLength(50);
   await press("Show older");
   expect(new Set(names()).size).toBeGreaterThan(50);
+  await press("Show older");
   for (const { words } of Object.values(EVENTS)) {
     expect(within(everything()).getAllByRole("link", { name: new RegExp(`^\\d\\d:\\d\\d ${words}$`) }).length).toBeGreaterThan(0);
   }

@@ -1,7 +1,7 @@
-"""SQL for the cases of the stand-in (slice 320, D4, D5, D6).
+"""SQL for the cases of the stand-in (slice 320, D4, D5, D6; 323, D4).
 
 SQLite uses a partial index only for a query that states the index's condition in the
-same words, so each condition of ``027_cases.sql`` is written here once.
+same words, so each condition of ``029_case_orders.sql`` is written here once.
 """
 
 from __future__ import annotations
@@ -15,6 +15,8 @@ IS_JUDGING: Final = f"state = '{CaseState.JUDGING.value}'"
 IS_FOR_PM: Final = f"state = '{CaseState.FOR_PM.value}'"
 IS_CLOSED: Final = f"state = '{CaseState.CLOSED.value}'"
 IS_DECIDED: Final = "decision_no IS NOT NULL"
+#: Settled, with a guarded action ordered.
+ORDERED: Final = f"state = '{CaseState.SETTLED.value}' AND orders <> '[]'"
 
 #: Select order: ``store.cases.case_from_row`` reads these positionally.
 CASE_COLUMNS: Final = (
@@ -22,21 +24,29 @@ CASE_COLUMNS: Final = (
     "message, message_cut, requests, seen_entries, state, reason, detail, "
     "state_changed_at, opened_at, judge_by, judged_at, closes_at, expires_at, "
     "decision, based_on, decision_no, model, cost_usd, seconds, closed_reason, "
-    "closed_said, closed_words"
+    "closed_said, closed_words, check_model"
 )
 
 #: Parameters, in order: the columns named.
 INSERT_CASE: Final = """
 INSERT INTO cases (
     entry_point, member_id, machine, directory, conversation_id, asked, message,
-    message_cut, requests, seen_entries, state, reason, model, state_changed_at,
-    opened_at, judge_by, closes_at, expires_at, based_on, owner_id
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?)
+    message_cut, requests, seen_entries, state, reason, model, check_model,
+    state_changed_at, opened_at, judge_by, closes_at, expires_at, based_on, owner_id
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?)
 """
 #: Parameter: number.
 SELECT_CASE: Final = f"SELECT {CASE_COLUMNS} FROM cases WHERE case_id = ?"
 #: Apart from ``CASE_COLUMNS``, so no list reads it. Parameter: number.
 SELECT_LOOK_UPS: Final = "SELECT look_ups FROM cases WHERE case_id = ?"
+#: Apart from ``CASE_COLUMNS`` too. Parameter: number.
+SELECT_ORDERS: Final = "SELECT orders FROM cases WHERE case_id = ?"
+#: What the settled cases of a session ordered, the earliest first. Parameter: the
+#: conversation.
+SELECT_ORDERS_OF_SESSION: Final = (
+    f"SELECT case_id, orders FROM cases WHERE conversation_id = ? AND {ORDERED} "
+    "ORDER BY case_id"
+)
 
 #: The one case a call may change: its number, conversation and machine all match.
 _THIS_CASE: Final = "case_id = ? AND conversation_id = ? AND machine = ?"
@@ -78,19 +88,22 @@ DECIDED_PROGRAM_CLAUSE: Final = (
 DECIDED_ORDER: Final = " ORDER BY decision_no"
 
 #: The number is one no decision had and none the user has read. Parameters: time,
-#: time, decision, basis, look-ups, cost, seconds; case, conversation, machine, time.
+#: time, decision, basis, look-ups, orders, cost, seconds, the time before which it may
+#: not expire or null; case, conversation, machine, time.
 SETTLE_CASE: Final = f"""
 UPDATE cases SET state = '{CaseState.SETTLED.value}', state_changed_at = ?,
-    judged_at = ?, decision = ?, based_on = ?, look_ups = ?, cost_usd = ?,
-    seconds = ?, decision_no = 1 + {_HIGHEST_DECISION_NO}
+    judged_at = ?, decision = ?, based_on = ?, look_ups = ?, orders = ?,
+    cost_usd = ?, seconds = ?,
+    expires_at = MAX(expires_at, COALESCE(?, expires_at)),
+    decision_no = 1 + {_HIGHEST_DECISION_NO}
 WHERE {_STILL_JUDGING}
 """
-#: Parameters: reason, time, time, closes at, decision, detail, basis, look-ups, cost,
-#: seconds; case, conversation, machine, time.
+#: Parameters: reason, time, time, closes at, decision, detail, basis, look-ups,
+#: orders, cost, seconds; case, conversation, machine, time.
 LEAVE_CASE: Final = f"""
 UPDATE cases SET state = '{CaseState.FOR_PM.value}', reason = ?, state_changed_at = ?,
     judged_at = ?, closes_at = ?, decision = ?, detail = ?, based_on = ?,
-    look_ups = ?, cost_usd = ?, seconds = ?
+    look_ups = ?, orders = ?, cost_usd = ?, seconds = ?
 WHERE {_STILL_JUDGING}
 """
 #: Parameters: detail, time, closes at; case, conversation, machine.

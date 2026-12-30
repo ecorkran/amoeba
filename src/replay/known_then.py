@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from amoeba.operations.judge_input import JudgeInput, judge_input
 from amoeba.operations.pm_requests import (
     ENTRY_ATTACHMENT,
+    EVER,
     UserEntry,
     fresh_user_entries,
     session_entries,
@@ -32,7 +33,7 @@ from amoeba.store.vocabulary import SaidSource, StandingReach
 from replay.installed import Installed, Member, StandingGiven
 from replay.past_repo import file_at, holds
 from replay.records import HandOffRecord, RepoThen
-from replay.sources import EVER, FoundHandOff
+from replay.sources import FoundHandOff
 
 _ATTACHMENT_INSTRUCTIONS: Final = "instructions"
 #: In the line of every ``instructions`` entry, in any spacing: only such a line is

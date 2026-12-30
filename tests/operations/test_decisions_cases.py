@@ -30,6 +30,8 @@ from operations.case_steps_support import (
     KEEP_DAYS,
     OPEN_DAYS,
     CaseRig,
+    check_document,
+    order_document,
 )
 from operations.message_support import (
     RECIPIENT,
@@ -115,6 +117,7 @@ def test_a_settled_case_is_listed_with_what_it_rests_on(rig: CaseRig) -> None:
             "given_at": given,
             "text": "Review first.",
             "question": None,
+            "path": None,
         },
         {
             "kind": BasisKind.SAID,
@@ -122,6 +125,7 @@ def test_a_settled_case_is_listed_with_what_it_rests_on(rig: CaseRig) -> None:
             "given_at": NOW,
             "text": "Run every review.",
             "question": "Shall I go on?",
+            "path": None,
         },
     ]
     assert (result.cases_read_through, result.cases_marker) == (1, 0)
@@ -135,6 +139,12 @@ def test_a_declined_case_stays_listed_and_one_never_settled_is_not(
     assert rig.decline(declined) is CaseDeclineOutcome.DECLINED
     left, _ = rig.open_judged()
     rig.settle(left, verdict="for_pm", text="This one is yours.")
+    withheld, _ = rig.open_judged()
+    rig.settle(withheld, check=check_document(order_document("release")))
+    unclear, _ = rig.open_judged()
+    rig.settle(unclear, verdict="unclear", detail="Which one?")
+    unchecked, _ = rig.open_judged()
+    rig.settle(unchecked, verdict="unchecked", detail="the model took too long")
     rig.open_judged()
     rig.open(unjudged="turn_limit")
 

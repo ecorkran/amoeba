@@ -20,8 +20,11 @@ from amoeba.operations.steps.models_cases import (
     CaseTerms,
 )
 from amoeba.operations.steps.models_said import SaidRecordReply
+from amoeba.store.case_orders import CaseOrder, orders_of
 from amoeba.store.cases import Case, get_case
+from amoeba.store.standing import give_standing
 from amoeba.store.store import Store
+from amoeba.store.vocabulary import StandingReach
 from amoeba.wire.times import TICK_BOUND_SECONDS
 from operations.message_support import RECIPIENT
 
@@ -58,6 +61,8 @@ def open_document(**changed: Any) -> dict[str, Any]:
 
 
 def settle_document(case: int, **changed: Any) -> dict[str, Any]:
+    """A settling as the hook sends it: a decision has a check, which lists nothing."""
+    settled = changed.get("verdict", "settled") == "settled"
     return {
         "case": case,
         "conversation": CONVERSATION,
@@ -69,6 +74,56 @@ def settle_document(case: int, **changed: Any) -> dict[str, Any]:
         "seconds": 7.5,
         "look_ups": [],
         "rests_on": [],
+        "check": check_document() if settled else None,
+        "rule": None,
+        "detail": None,
+        **changed,
+    }
+
+
+def source_document(kind: str, words: str, **changed: Any) -> dict[str, Any]:
+    """Where an order is allowed: ``number``, or ``path`` and ``commit``."""
+    return {
+        "kind": kind,
+        "number": None,
+        "path": None,
+        "commit": None,
+        "words": words,
+        **changed,
+    }
+
+
+def said_source(number: int, words: str) -> dict[str, Any]:
+    return source_document("said", words, number=number)
+
+
+def standing_source(number: int, words: str) -> dict[str, Any]:
+    return source_document("standing", words, number=number)
+
+
+def rule_source(words: str, path: str = "CLAUDE.md") -> dict[str, Any]:
+    return source_document("rule", words, path=path, commit="f00ba4")
+
+
+def order_document(
+    action: str, source: dict[str, Any] | None = None, **changed: Any
+) -> dict[str, Any]:
+    return {
+        "action": action,
+        "on": "version 0.9.0",
+        "amount_usd": None,
+        "limit_usd": None,
+        "source": source,
+        **changed,
+    }
+
+
+def check_document(*orders: dict[str, Any], **changed: Any) -> dict[str, Any]:
+    """What the check read, as the hook sends it."""
+    return {
+        "stopped": False,
+        "words_left_out": False,
+        "orders": list(orders),
         **changed,
     }
 
@@ -143,6 +198,18 @@ class CaseRig:
         )
         assert isinstance(reply, SaidRecordReply)
         return reply.number
+
+    def stand(self, text: str) -> int:
+        """He gives a standing answer that reaches everything; its number."""
+        with self.store.write() as transaction:
+            number, _ = give_standing(
+                transaction, text, StandingReach.ALL, None, None, self.now
+            )
+        return number
+
+    def orders(self, number: int) -> tuple[CaseOrder, ...]:
+        with self.store.read() as transaction:
+            return orders_of(transaction, number)
 
     def case(self, number: int) -> Case:
         """The case as a read at the rig's time gives it."""

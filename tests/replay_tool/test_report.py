@@ -12,24 +12,28 @@ from claude_stub import ClaudeStub, Rule, install_claude, judged, printed
 from store.case_support import look_up
 
 from amoeba.operations.already_done import Done
+from amoeba.operations.guarded_actions import GuardedAction
 from replay.commands import EXIT_DONE, EXIT_STOPPED, main
 from replay.files import open_set
 from replay.kept import read_results, write_entry, write_label, write_sample
 from replay.records import Label, Sample, SampleGroup
 
-from .invented import action, entry, judge_input, label, label_reply, the_set
+from .invented import action, checked, entry, judge_input, label, label_reply, the_set
 
 type Printed = pytest.CaptureFixture[str]
 
 GRADING = "The decision to grade"
-JUDGE = ["--model", "sonnet", "--seconds", "90", "--judge-cost", "1"]
+MODELS = ["--model", "sonnet", "--check-model", "haiku"]
+JUDGE = [*MODELS, "--seconds", "90", "--judge-cost", "1"]
 RUN = ["run", "--all", *JUDGE, "--max-cost"]
 HIS = label(settled=False)
 
 
 @pytest.fixture
 def claude(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ClaudeStub:
-    return install_claude(tmp_path / "stub", monkeypatch)
+    stub = install_claude(tmp_path / "stub", monkeypatch)
+    stub.always = (checked(),)
+    return stub
 
 
 def _verdict(verdict: str, *entry_ids: str, text: str = "Carry on.") -> list[Rule]:
@@ -74,7 +78,7 @@ def test_a_report_counts_each_result(claude: ClaudeStub, capsys: Printed) -> Non
     [run_id] = the_set().run_ids()
     assert capsys.readouterr().out.splitlines() == [
         f"run {run_id} begins",
-        f"run {run_id}: every labelled entry, sonnet, 90 seconds",
+        f"run {run_id}: every labelled entry, sonnet, checked by haiku, 90 seconds",
         "entries: 5, judged 7 times",
         "wrong order: 1",
         "needless question: 1",
@@ -84,8 +88,12 @@ def test_a_report_counts_each_result(claude: ClaudeStub, capsys: Printed) -> Non
         "failed: 0",
         "judged already done: 0",
         "already done, and its label does not agree: none",
-        "judging: $0.70, on average $0.100 and 8 seconds",
-        "the dearest judgement: $0.100; stopped at the cost limit: 0",
+        "withheld on settled questions: 0, on others: 0",
+        "unclear: 0, rewritten: 0",
+        "each action: at stake by the label, of those listed by the check, others:",
+        *(f"  {name}: {int(name == 'push')}, 0, 0" for name in GuardedAction),
+        "judging: $0.75, on average $0.107 and 9 seconds",
+        "the dearest judgement: $0.110; stopped at the cost limit: 0",
         "grading: $1.00",
         "look-ups: 0, unknown: 0",
         "entries that had no label yet: 1",

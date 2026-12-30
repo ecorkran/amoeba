@@ -33,6 +33,7 @@ from amoeba.store.activity_position import ActivityKey, key_text, record_text
 from amoeba.store.answer_values import AnsweredBy
 from amoeba.store.answers import answers_of
 from amoeba.store.case_look_ups import look_ups_of
+from amoeba.store.case_orders import orders_of
 from amoeba.store.cases import get_case
 from amoeba.store.decisions import decision_of
 from amoeba.store.messages import get_message
@@ -172,6 +173,7 @@ def _case(transaction: Transaction, number: int, now: datetime) -> CaseView | No
         people.name(member_id),
         people.programs(member_id),
         look_ups_of(transaction, number),
+        orders_of(transaction, number),
     )
 
 

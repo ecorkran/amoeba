@@ -15,6 +15,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, JsonValue
 
 from amoeba.config.home import LOGS_DIR_NAME, claude_home, installed_state_home
 from amoeba.operations.pm_requests import (
+    EVER,
     agent_words,
     fresh_user_entries,
     session_entries,
@@ -27,8 +28,6 @@ from replay.settings import MATCH_SECONDS, REPLIES_KEPT
 
 #: Where the hook wrote its decisions until the release with cases.
 OLD_LOG_DIR_NAME: Final = "stand-in"
-#: Before every entry: all of the user's are asked for.
-EVER: Final = datetime(2000, 1, 1, tzinfo=UTC)
 _ID_CHARS: Final = 16
 
 

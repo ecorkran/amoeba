@@ -12,7 +12,12 @@ from amoeba.hub.view_page import BUILD_COMMAND
 
 BASELINE_MIGRATION = "amoeba/store/schema/001_baseline.sql"
 STARTER_CONFIG = "amoeba/config/starter_config.yaml"
-STAND_IN_INSTRUCTIONS = "amoeba/operations/stand_in_instructions.md"
+STAND_IN_INSTRUCTIONS = (
+    "amoeba/operations/asked_for_work.md",
+    "amoeba/operations/check_instructions.md",
+    "amoeba/operations/rewrite_instructions.md",
+    "amoeba/operations/stand_in_instructions.md",
+)
 ENTRY_POINT = "amoeba = amoeba.cli.main:main"
 HUB_CONFIG_EXAMPLE = "amoeba/hub/hub.yaml.example"
 HUB_TEMPLATES = ("amoeba/hub/hub.Dockerfile", "amoeba/hub/hub.compose.yaml")
@@ -31,7 +36,7 @@ def test_wheel_contains_the_baseline_migration_and_the_entry_point(
         )
     assert BASELINE_MIGRATION in names
     assert STARTER_CONFIG in names
-    assert STAND_IN_INSTRUCTIONS in names
+    assert set(STAND_IN_INSTRUCTIONS) <= set(names)
     assert ENTRY_POINT in entry_points
     assert "amoeba-start-gate" not in entry_points
     assert HUB_CONFIG_EXAMPLE in names

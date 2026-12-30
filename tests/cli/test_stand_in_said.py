@@ -92,7 +92,7 @@ def _stop(
     return json.loads(out)["reason"], prompt
 
 
-def _rests_on() -> list[tuple[BasisKind, int]]:
+def _rests_on() -> list[tuple[BasisKind, int | None]]:
     """What the one case the hook left rests on."""
     (case,) = cases()
     return [(basis.kind, basis.number) for basis in case.based_on]
@@ -159,7 +159,7 @@ def test_an_older_typed_message_is_no_dialog_answer(
 
     assert f"said {oldest}" not in prompt
     assert "This rests on" not in reason
-    assert _rests_on() == []
+    assert _rests_on() == [(BasisKind.JUDGMENT, None)]
 
 
 def test_a_dialog_answer_past_the_newest_records_is_not_listed_or_quoted(

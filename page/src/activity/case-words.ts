@@ -20,6 +20,9 @@ export const REASON_WORDS: Record<CaseReason, string> = {
   [CaseReason.OtherHook]: "another hook sent the turn back",
   [CaseReason.MemberUnknown]: "cf failed, so its member is not known",
   [CaseReason.DecisionsStopped]: "decisions are switched off",
+  [CaseReason.NoGrant]: "it orders something that no words of yours allow",
+  [CaseReason.Unclear]: "the check could not tell what the decision orders",
+  [CaseReason.CheckFailed]: "the check of the decision failed",
 };
 
 /** How a case closed, as in cli/render/case.py: CLOSED_WORDS. */
@@ -28,8 +31,28 @@ export const CLOSED_WORDS: Record<CaseClosedReason, string> = {
   [CaseClosedReason.Aged]: "it waited too long",
 };
 
-/** The reasons that a model gave a verdict before (store/case_values.py: all but NOT_JUDGED_REASONS). */
-const JUDGED_REASONS: readonly string[] = [CaseReason.LeftToPm, CaseReason.Declined];
+/** The reasons of a case that was judged, and its decision checked (store/case_values.py: all but NOT_JUDGED_REASONS). */
+const JUDGED_REASONS: readonly string[] = [
+  CaseReason.LeftToPm,
+  CaseReason.Declined,
+  CaseReason.NoGrant,
+  CaseReason.Unclear,
+];
+
+/** The reasons of a decision that was not given to the agent (store/case_values.py: WITHHELD_REASONS). */
+const WITHHELD_REASONS: readonly string[] = [CaseReason.NoGrant, CaseReason.Unclear, CaseReason.CheckFailed];
+
+/** What the judge's text is: its decision, what it recommends when that was withheld, or why it left the case. */
+export function decisionLabel({ reason, decision_no }: { reason: string | null; decision_no: number | null }): string {
+  if (reason !== null && WITHHELD_REASONS.includes(reason)) return "Amoeba recommends";
+  return decision_no === null ? "Why it was left" : "Decided";
+}
+
+/** What the detail of a case says. */
+export function detailLabel(reason: string | null): string {
+  if (reason === CaseReason.Declined) return "Why it was declined";
+  return reason === CaseReason.NoGrant || reason === CaseReason.Unclear ? "Why it was withheld" : "What failed";
+}
 
 /** An opened case that is settled, said as the decision it is (cli/render/activity.py: DECIDED_WORDS). */
 export const DECIDED_WORDS = "Amoeba decided";

@@ -14,11 +14,11 @@ from amoeba.operations.judge_input import JudgeInput, judge_input
 from amoeba.operations.stand_in import (
     Judgement,
     Verdict,
-    look_up_quote,
     read_verdict,
 )
 from amoeba.operations.stand_in_judge import judge_hand_off
 from amoeba.operations.stand_in_prompt import instructions
+from amoeba.operations.stand_in_quotes import look_up_quote
 from amoeba.operations.stand_in_reply import ModelReply
 from amoeba.operations.steps.models_cases import CASE_TEXT_MAX_CHARS
 

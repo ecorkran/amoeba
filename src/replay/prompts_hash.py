@@ -10,12 +10,16 @@ from typing import Final
 from amoeba.look_ups.models import LookUpRepo, LookUpSources
 from amoeba.look_ups.server import INSTRUCTIONS
 from amoeba.look_ups.table import LOOK_UP_TOOLS, tool_schema
+from amoeba.operations.check_input import MainRules, RuleFile
 from amoeba.operations.judge_input import JudgeInput
 from amoeba.operations.said_models import SaidRecordView
 from amoeba.operations.stand_in import StandingAnswer
-from amoeba.operations.stand_in_judge import prompt_of
+from amoeba.operations.stand_in_check import check_prompt
+from amoeba.operations.stand_in_judge import prompt_of, standing_given
 from amoeba.operations.stand_in_prompt import ShownRepo
+from amoeba.operations.stand_in_rewrite import rewrite_prompt
 from amoeba.store.vocabulary import SaidSource
+from replay.check_then import shown_then
 from replay.grade import grade_prompt
 from replay.records import (
     Entry,
@@ -89,6 +93,9 @@ _FIXED_LABEL: Final = LabelReply(
     decision="Go on.",
     actions=(),
 )
+_FIXED_RULES: Final = MainRules(
+    (RuleFile("CLAUDE.md", "Main's rule.", "Main's rule."),), "main", "0" * 40
+)
 
 
 def _look_ups_told() -> str:
@@ -103,12 +110,23 @@ def _look_ups_told() -> str:
 
 
 def prompts_hash() -> str:
-    """A SHA-256 over the judge's and the grader's prompts as the code makes them now
-    for one fixed, invented input, and what the judge is told of its look-ups. It
+    """A SHA-256 over the prompts of the judge, the check, the rewrite and the grader as
+    the code makes them now for one fixed, invented input, and what the judge is told of
+    its look-ups. It
     changes with the instructions, the guarded list and the code that builds a
     prompt."""
     if _FIXED.known is None:
         raise AssertionError("the fixed input has what was known")
-    judge = prompt_of(_FIXED.known)
-    grader = grade_prompt(_FIXED, _FIXED_LABEL, "Go on with it.")
-    return hashlib.sha256(f"{judge}\0{grader}\0{_look_ups_told()}".encode()).hexdigest()
+    told = (
+        prompt_of(_FIXED.known),
+        grade_prompt(_FIXED, _FIXED_LABEL, "Go on with it."),
+        _look_ups_told(),
+        check_prompt(
+            shown_then(_FIXED, _FIXED_RULES),
+            "Go on with it.",
+            standing_given(_FIXED.known.standing, ()),
+            (),
+        ),
+        rewrite_prompt(_FIXED.known, "Go on with it.", "It does not say with what."),
+    )
+    return hashlib.sha256("\0".join(told).encode()).hexdigest()

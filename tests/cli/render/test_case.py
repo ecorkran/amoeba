@@ -30,6 +30,7 @@ STANDING = BasisView(
     given_at=GIVEN,
     text="Always review before you commit.",
     question=None,
+    path=None,
 )
 CASE_TEXT = (
     "case 12   2026-12-27 21:20 UTC   squadron   on macbook   settled\n"
@@ -165,6 +166,42 @@ def test_a_look_up_is_named_as_that() -> None:
         "  rests on:        look-up #1, given 2026-12-20: "
         '"git_tags amoeba 0.9.0: v0.9.0, tagged 2026-12-27"\n'
     ) in text
+
+
+@pytest.mark.parametrize(
+    ("words", "shown"),
+    [
+        (
+            "Push main after a merge.",
+            'the rules file CLAUDE.md: "Push main after a merge."',
+        ),
+        ("", "the rules file CLAUDE.md"),
+    ],
+)
+def test_a_rule_is_named_by_its_path_and_has_no_number(words: str, shown: str) -> None:
+    rule = STANDING.model_copy(
+        update={
+            "kind": BasisKind.RULE,
+            "number": None,
+            "path": "CLAUDE.md",
+            "text": words,
+        }
+    )
+
+    text = _render(cases=(_case(based_on=(rule,)),))
+
+    assert f"  rests on:        {shown}\n" in text
+
+
+def test_amoebas_own_judgment_is_said_as_that_and_quoted_from_nobody() -> None:
+    own = "Amoeba's own engineering judgment"
+    judgment = STANDING.model_copy(
+        update={"kind": BasisKind.JUDGMENT, "number": None, "text": own}
+    )
+
+    text = _render(cases=(_case(based_on=(judgment,)),))
+
+    assert f"  rests on:        {own}\n" in text
 
 
 def test_markup_and_control_characters_are_shown_as_text() -> None:

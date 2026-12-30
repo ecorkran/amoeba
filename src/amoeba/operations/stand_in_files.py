@@ -7,6 +7,7 @@ stood at a past time.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Final
@@ -43,6 +44,16 @@ def rules_text(cwd: Path, read: FileReader) -> str:
     empty is left out."""
     read_files = ((path, read(path)) for path in rules_paths(cwd))
     return "\n\n".join(f"--- {path} ---\n{text}" for path, text in read_files if text)
+
+
+#: The heading ``rules_text`` gives a file, with the first character of its text.
+_RULES_HEADING: Final = re.compile(r"^--- (.+) ---\n(?=[\s\S])", re.MULTILINE)
+
+
+def rules_paths_in(text: str) -> frozenset[str]:
+    """The paths of the files that ``text``, the beginning of a ``rules_text``, shows
+    something of."""
+    return frozenset(_RULES_HEADING.findall(text))
 
 
 def memory_directory(cwd: Path) -> Path:

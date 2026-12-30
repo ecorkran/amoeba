@@ -7,7 +7,8 @@ page readers and one machine read as activity (slice 384). The page readers also
 how Amoeba is set up, with both rules reports at their limit (slice 385). Each session
 holds an open message of the user's, who writes another every second (slice 386). Each
 session also opens and settles a case every five seconds, over 5,000 stored ones, which
-the page readers read (slice 320). The bounds are the same for both, because no call a
+the page readers read (slice 320), and in a session with 200 settled ones that ordered
+something (slice 323). The bounds are the same for both, because no call a
 session makes may starve its tick.
 """
 
@@ -154,6 +155,7 @@ def _threads(
     hub: FixtureHub,
     load: SessionLoad,
     seqs: list[int],
+    words: list[tuple[int, ...]],
     codes: list[str],
     writer_code: str,
     stop_at: float,
@@ -175,7 +177,7 @@ def _threads(
     for number, run in enumerate(seen.runs):
         ticks = session_body(hub, number, run, stop_at, load.tick_period)
         work.append((ticks, []))
-        work.append((case_body(hub, number, run, stop_at), seen.cases))
+        work.append((case_body(hub, number, run, stop_at, words[number]), seen.cases))
     if load.report_period is not None:
         for number, run in enumerate(seen.runs):
             reports = report_body(hub, number, run, stop_at, load.report_period)
@@ -191,13 +193,14 @@ def hold_the_bounds(tmp_path: Path, load: SessionLoad) -> None:
     with two_machine_hub(tmp_path) as hub:
         hub.stop()
         seqs: list[int] = []
+        words: list[tuple[int, ...]] = []
 
         def seed(store: Store) -> None:
             seqs.append(seed_answers(store))
             seed_resumed(store, seqs[0])
             seed_old_answers(store)
             seed_session_members(store)
-            seed_cases(store)
+            words.extend(seed_cases(store))
             seed_read_session(store)
 
         hub.seed(seed)
@@ -210,7 +213,7 @@ def hold_the_bounds(tmp_path: Path, load: SessionLoad) -> None:
         let_reports_be_due_in(hub.layout.store_path)
         stop_at = time.monotonic() + SESSION_LOAD_SECONDS
         threads = _threads(
-            hub, load, seqs, codes, writer_code, stop_at, rules_files, seen
+            hub, load, seqs, words, codes, writer_code, stop_at, rules_files, seen
         )
         for thread in threads:
             thread.start()

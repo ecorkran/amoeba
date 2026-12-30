@@ -59,7 +59,8 @@ MACHINE_REPORT_SECONDS_MAX: Final = 60 * 60 * 24
 #: How long a judgement may hold an agent's turn open, in seconds (slice 320, D8).
 #: ``tests/cli/test_stand_in_case.py`` holds that the longest leaves room, in the time
 #: Claude Code gives the hook, for the two calls to the hub around it.
-MIN_JUDGE_TURN_SECONDS: Final = 10
+#: With less, the check's part would leave the judge no time (slice 323, D3).
+MIN_JUDGE_TURN_SECONDS: Final = 30
 MAX_JUDGE_TURN_SECONDS: Final = 90
 #: The longest a case waits for the user, and the longest one is kept: ten years, in
 #: days (slice 320, D8). Bounded as ``MAX_SAID_KEEP_DAYS`` is.
@@ -155,8 +156,12 @@ class UserConfig(BaseModel):
     max_wakes_per_day: Annotated[StrictInt, Field(ge=1)]
     #: The model that judges what an agent hands to the user at the end of its turn, as
     #: Claude Code's ``--model`` takes it: no Squadron alias (slice 320, D8). Read on
-    #: the hub for a joined machine, as the six below are.
+    #: the hub for a joined machine, as the seven below are.
     judge_model: NonBlank
+    #: The model that lists what a decision orders and the user's words for it, as
+    #: Claude Code's ``--model`` takes it (slice 323, D8). ``check_model`` is the old
+    #: answering pipeline's.
+    judge_check_model: NonBlank
     #: What runs the judge (slice 322, D6).
     judge_runtime: JudgeRuntime
     #: The most one judgement may cost, in US dollars at API prices.

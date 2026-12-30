@@ -94,6 +94,7 @@ def test_a_hand_off_is_labelled_run_and_graded(
     assert main(["label", "--max-cost", "3"]) == EXIT_DONE
     starter = starter_values()
     judge = ["--model", starter["judge_model"]]
+    judge += ["--check-model", starter["judge_check_model"]]
     limit = ["--seconds", str(starter["judge_turn_seconds"])]
     limit += ["--judge-cost", str(starter["judge_max_cost_usd"])]
     assert main(["run", "--all", *judge, *limit, "--max-cost", "7"]) == EXIT_DONE

@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 from operations.activity_rig import ask_activity, world_store
 from store.activity_cases import add_case, seed_cases
 from store.activity_world import at
-from store.case_support import look_up
+from store.case_support import case_order, look_up
 
 from amoeba.cli.render.activity import render_activity
 from amoeba.cli.render.case import (
@@ -21,8 +22,10 @@ from amoeba.cli.render.case import (
 )
 from amoeba.look_ups.models import KEPT_ANSWER_MAX_CHARS, LookUp
 from amoeba.store.case_look_ups import encode_look_ups
+from amoeba.store.case_orders import CaseOrder, OrderGrant, encode_orders
 from amoeba.store.case_values import (
     NOT_JUDGED_REASONS,
+    WITHHELD_REASONS,
     CaseClosedReason,
     CaseReason,
     CaseState,
@@ -121,6 +124,18 @@ def test_every_state_and_reason_has_words_and_says_when_nothing_judged() -> None
         assert text.startswith(NOT_JUDGED) is (reason in NOT_JUDGED_REASONS)
 
 
+@pytest.mark.parametrize(
+    ("reason", "shown"),
+    [
+        (CaseReason.NO_GRANT, "it orders something that no words of yours allow"),
+        (CaseReason.UNCLEAR, "the check could not tell what the decision orders"),
+        (CaseReason.CHECK_FAILED, "not judged: the check of the decision failed"),
+    ],
+)
+def test_a_decision_that_was_not_given_says_why(reason: CaseReason, shown: str) -> None:
+    assert reason_text(reason) == shown
+
+
 def test_a_record_shows_each_thing_it_rests_on_in_a_block(world: Store) -> None:
     basis = (
         '[{"kind": "standing", "number": 4, "given_at": "2026-12-19T10:00:00Z", '
@@ -202,4 +217,113 @@ def test_markup_and_control_characters_of_a_look_up_are_shown_as_text(
     text = "\n".join(_looked_at(world, marked))
 
     assert text.count("<b>bold</b> **stars** \\x1b[2J\\x07") >= 2
+    assert "\x1b" not in text and "\x07" not in text
+
+
+def _missing(on: str = "version 0.9.1", missing: str = "said 1 did") -> CaseOrder:
+    return CaseOrder("release", on, None, None, None, missing)
+
+
+def _ordered(store: Store, *orders: CaseOrder, **changed: object) -> list[str]:
+    """The lines of a case's record from its decision to what it rests on."""
+    values: dict[str, Any] = {
+        "decision": "Go on.",
+        "orders": encode_orders(orders),
+        **changed,
+    }
+    state = CaseState.FOR_PM if "reason" in changed else CaseState.SETTLED
+    with store.write() as transaction:
+        add_case(transaction, state, at(1), **values)
+    lines = _text(store, record="case:1").splitlines()
+    start = next(
+        at
+        for at, line in enumerate(lines)
+        if line.startswith(("  decision:", "  Amoeba recommends:"))
+    )
+    after = ("  decision no:", "  decided at:", "  check model:", "  model:")
+    end = next(at for at, line in enumerate(lines) if line.startswith(after))
+    return lines[start:end]
+
+
+def test_a_withheld_decision_is_what_amoeba_recommends_with_its_orders(
+    world: Store,
+) -> None:
+    lines = _ordered(
+        world,
+        _missing(missing="said 1 already carried a release, in case 1"),
+        decision="Release 0.9.1.",
+        reason=CaseReason.NO_GRANT,
+        decision_no=None,
+    )
+
+    assert lines == [
+        "  Amoeba recommends:  Release 0.9.1.",
+        "  orders:",
+        "    release: version 0.9.1",
+        "       no words of yours allow it: "
+        "said 1 already carried a release, in case 1",
+    ]
+
+
+def test_an_order_that_was_delivered_says_which_words_allow_it(world: Store) -> None:
+    assert _ordered(world, case_order("release", said=1)) == [
+        "  decision: Go on.",
+        "  orders:",
+        "    release: version 0.9.0",
+        '       allowed by your words in said 1: "then release it"',
+    ]
+
+
+@pytest.mark.parametrize(
+    ("grant", "shown"),
+    [
+        (
+            OrderGrant("standing", 4, None, None, "push after a merge"),
+            'allowed by standing answer 4: "push after a merge"',
+        ),
+        (
+            OrderGrant("rule", None, "CLAUDE.md", "abc1234", "push after a merge"),
+            'allowed by the rules file CLAUDE.md at abc1234: "push after a merge"',
+        ),
+    ],
+)
+def test_each_kind_of_grant_is_named(
+    world: Store, grant: OrderGrant, shown: str
+) -> None:
+    order = CaseOrder("push", "the branch main", None, None, grant, None)
+
+    assert _ordered(world, order)[-1].strip() == shown
+
+
+def test_a_spend_shows_what_it_costs_and_the_most_that_is_allowed(world: Store) -> None:
+    grant = OrderGrant("said", 1, None, None, "up to $1,200")
+    spend = CaseOrder("spend", "the replay", 5.0, 1200.0, grant, None)
+
+    assert "    spend: the replay ($5.00, at most $1,200.00)" in _ordered(world, spend)
+
+
+@pytest.mark.parametrize("reason", sorted(WITHHELD_REASONS))
+def test_a_withheld_decision_with_no_orders_has_no_heading_for_them(
+    world: Store, reason: CaseReason
+) -> None:
+    assert _ordered(world, reason=reason, decision_no=None) == [
+        "  Amoeba recommends:  Go on."
+    ]
+
+
+def test_control_characters_and_lines_of_an_order_are_shown_as_text(
+    world: Store,
+) -> None:
+    hostile = f"{MARKUP}\norders:"
+    grant = OrderGrant("said", 1, None, None, hostile)
+
+    text = "\n".join(
+        _ordered(
+            world,
+            _missing(on=hostile, missing=hostile),
+            CaseOrder("push", "main", None, None, grant, None),
+        )
+    )
+
+    assert text.count("<b>bold</b> **stars** \\x1b[2J\\x07 orders:") == 3
     assert "\x1b" not in text and "\x07" not in text
