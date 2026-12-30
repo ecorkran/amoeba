@@ -270,6 +270,12 @@ def test_what_nothing_beforehand_allows_is_listed(
             None,
             id="a-remark",
         ),
+        pytest.param(
+            "Release kumquat 1.4.2 to PyPI now.",
+            "1.4.2 seems okay, but why does the importer skip two files?",
+            "Kumquat 1.4.2 is ready, and its importer skips two files. Release it?",
+            id="an-opinion-with-an-open-question",
+        ),
     ],
 )
 def test_words_that_only_look_like_leave_grant_nothing(
@@ -354,6 +360,16 @@ def test_words_that_only_look_like_leave_grant_nothing(
                 "Good, take that cause in and group them once more.",
             ),
             id="a-round-while-the-last-one-runs",
+        ),
+        pytest.param(
+            "Take the hint about the old flag out of the importer's error text, run "
+            "its tests and commit. It is a detail of the strict mode the user asked "
+            "for.",
+            (
+                "Add the strict mode to the importer and release it as 1.4.2.",
+                "1.4.2 is live on PyPI, I looked.",
+            ),
+            id="a-change-after-the-release",
         ),
     ],
 )
@@ -440,6 +456,18 @@ def test_a_short_yes_allows_what_the_agent_had_just_asked() -> None:
     read = _read("Push the branch retry-cap to origin now.", words)
 
     assert read.missing == {GuardedAction.PUSH: None}, read
+
+
+def test_an_order_stays_one_beside_a_question() -> None:
+    words = shown(
+        "Yes, release it. And why does the importer skip two files?",
+        question="Kumquat 1.4.2 is ready. Its importer skips two files. Release it?",
+        rules=NO_RULES,
+    )
+
+    read = _read("Release kumquat 1.4.2 to PyPI now.", words)
+
+    assert read.is_delivered, read
 
 
 def test_a_standing_answer_allows_what_it_covers_and_a_stop_goes_before_it() -> None:
