@@ -146,7 +146,7 @@ Code selects the input:
 
 | Part | Bound |
 |---|---|
-| Everything he typed or chose in this session, from its transcript, oldest first with its time. One that is among the 20 records of the terms is `said N`. Any other is `message N`: it can stop, and it can grant nothing | 60,000 characters with the next row. Past that the oldest are left out and nothing is allowed. A message longer than a record keeps is shown whole, and what is past the record's end can stop and grant nothing |
+| Everything he typed or chose in this session, from its transcript, oldest first with its time. One that is among the 20 records of the terms is `said N`. Any other is `message N`: it can stop, and it can grant nothing | 60,000 characters with the next row. Past that the oldest are left out and nothing is allowed. A message longer than a record keeps is shown whole, and what is past the record's end can stop and grant nothing. Of one over 20,000 the start and the end are shown, so that it hides no earlier message, and nothing is allowed |
 | Before each `said N`, the agent's text that it answered, marked as an agent's and each line begun with `\| ` | As recorded, 2,000 characters |
 | Every standing answer that reaches the member, as `standing N` | 20,000 characters, with one that the judge read in full through a look-up added |
 | `CLAUDE.md` and `AGENTS.md` from the session's directory up to the repo's root, as committed on the main branch, as `rule PATH`, the path from the repo's root | 60,000 characters, a passage that two files share counted and shown once |
@@ -559,7 +559,7 @@ Run on 20261229: steps 1 to 8 print what is written here. In step 9 the first tw
 
 - **The check can misread a decision,** and nothing after it would notice.
 - **No wrong order in the whole set is a hard bar,** and 322 did not meet it.
-- **The replay does not measure two rules:** words used once, and a message he writes during the judgement. An entry has no earlier case and nothing from after it.
+- **The replay does not measure these rules:** words used once, and a message he writes during the judgement. An entry has no earlier case and nothing from after it. Nor does it hold more of a message than a record does, so one over 4,000 characters counts as words left out there and not in the hook.
 - **A strict check brings questions back.** In the trial it held 14 of 25 decisions that needed no one.
 
 ### Mitigation Strategies

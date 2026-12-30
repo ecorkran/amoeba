@@ -31,7 +31,9 @@ _BRANCHES: Final = ("refs/heads/", "refs/remotes/")
 
 
 def check_then(entry: Entry) -> CheckInput:
-    """What the hook would have shown the check at ``entry``'s hand-off."""
+    """What the hook would have shown the check at ``entry``'s hand-off, but for the
+    rest of a message longer than a record: an entry has no more of it, so it counts as
+    words left out."""
     return shown_then(entry, _rules_then(entry))
 
 

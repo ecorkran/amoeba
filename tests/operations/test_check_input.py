@@ -67,6 +67,15 @@ def test_a_message_longer_than_a_record_is_shown_whole(recorded: bool) -> None:
     assert made.records == ((cut,) if recorded else ())
 
 
+def test_a_very_long_message_shows_its_ends_and_hides_no_earlier_one() -> None:
+    made = _input(typed("stop here", f"first{'x' * WORDS_MAX_CHARS}last"))
+
+    earlier, long = made.words
+    assert earlier.text == "stop here"
+    assert long.text.startswith("first") and long.text.endswith("last")
+    assert long.cut and made.words_left_out
+
+
 def test_a_message_far_back_is_there() -> None:
     made = _input(typed("stop here", *(f"note {n}" for n in range(25))))
 
