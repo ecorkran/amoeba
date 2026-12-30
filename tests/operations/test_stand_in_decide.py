@@ -321,6 +321,20 @@ def test_with_no_money_left_the_check_fails_and_names_the_limit(
     assert decided.cost_usd == cost
 
 
+def test_a_judge_that_used_nearly_all_the_money_leaves_the_check_the_rest() -> None:
+    left = 0.01
+    stopped = _Reply(CostLimitReached("the model call reached its cost limit", left))
+    models = _Models(SETTLED, stopped, judge_cost=MAX_COST - left)
+
+    decided = models.decide()
+
+    assert models.who == ["judge", "check"]
+    assert models.calls[1].max_cost_usd == pytest.approx(left)
+    assert decided.verdict is CaseVerdict.UNCHECKED
+    assert decided.why is not None and "cost limit" in decided.why
+    assert decided.cost_usd == pytest.approx(MAX_COST)
+
+
 def test_a_check_that_names_no_cost_leaves_nothing_for_a_rewrite() -> None:
     models = _Models(SETTLED, _Reply(UNCLEAR, cost=None))
 
