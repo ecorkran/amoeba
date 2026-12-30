@@ -11,7 +11,7 @@ An action and the kind of a grant are text here: their vocabularies belong to
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, TypedDict
 
 from pydantic import TypeAdapter, ValidationError
 
@@ -54,8 +54,23 @@ class CaseOrder:
     missing: str | None
 
 
+class _GrantUse(TypedDict):
+    kind: str
+    number: int | None
+
+
+class _OrderUse(TypedDict):
+    """What of a stored order says which record it used."""
+
+    action: str
+    grant: _GrantUse | None
+
+
 _COLUMN: Final = "cases.orders"
 _ORDERS: Final = TypeAdapter(tuple[CaseOrder, ...])
+#: A settling reads every order of its session while the hub's other calls wait, so
+#: the long texts of an order are passed over.
+_USES: Final = TypeAdapter(tuple[_OrderUse, ...])
 
 
 def encode_orders(orders: tuple[CaseOrder, ...]) -> str:
@@ -70,7 +85,7 @@ def orders_of(transaction: Transaction, case_id: int) -> tuple[CaseOrder, ...]:
         StoreRowError: The stored list cannot be read.
     """
     row = transaction.execute(sql_cases.SELECT_ORDERS, (case_id,)).fetchone()
-    return () if row is None else _decode(row[0])
+    return () if row is None else _decode(row[0], _ORDERS)
 
 
 def uses_in(
@@ -86,23 +101,22 @@ def uses_in(
     rows = transaction.execute(
         sql_cases.SELECT_ORDERS_OF_SESSION, (conversation_id,)
     ).fetchall()
+    said = BasisKind.SAID.value
     uses: dict[tuple[int, str], int] = {}
-    for case_id, orders in rows:
-        for order in _decode(orders):
-            grant = order.grant
-            if (
-                grant is not None
-                and grant.kind == BasisKind.SAID.value
-                and grant.number is not None
-            ):
-                uses.setdefault(
-                    (grant.number, order.action), integer(case_id, "cases.case_id")
-                )
+    for stored_id, orders in rows:
+        case_id = integer(stored_id, "cases.case_id")
+        for order in _decode(orders, _USES):
+            grant = order["grant"]
+            if grant is None or grant["kind"] != said or grant["number"] is None:
+                continue
+            uses.setdefault((grant["number"], order["action"]), case_id)
     return uses
 
 
-def _decode(value: object) -> tuple[CaseOrder, ...]:
+def _decode[Read](
+    value: object, orders: TypeAdapter[tuple[Read, ...]]
+) -> tuple[Read, ...]:
     try:
-        return _ORDERS.validate_json(text(value, _COLUMN))
+        return orders.validate_json(text(value, _COLUMN))
     except ValidationError:
         raise StoreRowError(f"{_COLUMN} is not a JSON list of orders") from None
