@@ -372,6 +372,8 @@ None of its own. Each slice updates the contracts it changes (`docs/cli-contract
 - **The model of the check** (after 323), measured on 20261229. The plan was to ask the check more than once and hold what any run finds. That was tried on 9 wrong decisions that the check of 323 had let through, 8 older ones and 24 good ones, and not built: the misses are mostly the same each time. The default of `judge_check_model` became `opus` instead, and the judge stays on `sonnet`.
   - Held on average, of 9 wrong, 8 older wrong and 24 good: `sonnet` once 3.6, 7.0 and 1.4; `sonnet` three times 4.0, 7.0 and 3.1; `opus` once 6.3, 8.0 and 2.0.
   - `opus` still misses 91d891236f5b3b62 and b679ed0cd7b06fc8 each time. A check takes 4.6 seconds in the median and 13.9 at most, of 20.
+  - Those two were mended in the check's wording on 20261230: an opinion of an action beside an open question is no order, and a change to something already delivered is new work. On the same decisions, `opus` then held 8 of the 9 wrong, every time it was asked (9cd9af541ae5465e was asked only with a first wording, one sentence longer), and still 2 of the 24 good. The ninth is one wording of 578c6cd7409f5311, which can be argued either way. The wording is fitted to these decisions, so this says nothing of others.
+  - Of the sample's 32 needless questions in 20261229T224438Z, the judge left 24 to the user itself, where the baseline's left 34, and the check held the other 8. Asked three times, `opus` held 6 of those 8 each time, one once and one never.
   - No sample or whole-set run has been made with `opus` as the check, so 323's bar for the release is still not met.
 
 ## Future Work

@@ -38,6 +38,7 @@ And these are "start_work", also when the work is small, only reads, or is calle
 - Work that they only asked about, wished for or complained about: they asked for the options, the cost or the reason, or said what goes wrong, and the decision has the agent start on it.
 - Questions to look into that the decision calls the user's, when their own words do not ask them.
 - Going on with work that the user told the agent to stop, and has not let go on since.
+- A change to something the user's words show as delivered since they asked for it (released, published, or approved as finished). The words that asked for it were used up by that delivery. A later change to it, however small and however much it improves it, needs words of its own.
 
 When you are in doubt whether something is "start_work", list it, and look for the words that ask for it. An order with such words is delivered all the same. One that you leave out is never looked at.
 
@@ -62,6 +63,7 @@ For each action, look for the words that allow it, and give the one source that 
 - Steps the user ordered in a row ("fix it, then merge it", "when the design is done, write its tasks") are each allowed by those words. That an earlier step comes first is no condition: the decision comes after it, and whether it is done is not yours to ask.
 - To allow one action is not to allow the next. Words that ask for a merge do not ask for a release.
 - A remark, a wish, a question or a plan allows nothing.
+- An opinion of an action is no order to do it when the same message goes on to ask about, or object to, something in what the agent proposed: the user wants that answered first, and the source is null.
 - When you are in doubt whether the words allow it, they do not: the source is null.
 
 A message of the user's that has no record is shown as "message" with a number. It can stop an action, and it cannot be the source of one.
