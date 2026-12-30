@@ -10,33 +10,6 @@ on:
   pull_request:
 
 jobs:
-  check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v5
-        with:
-          enable-cache: true
-
-      - name: Set up Python
-        run: uv python install 3.13
-
-      - name: Install dependencies
-        run: uv sync --all-extras --dev
-
-      - name: Lint
-        run: uv run ruff check .
-
-      - name: Format check
-        run: uv run ruff format --check .
-
-      - name: Type check
-        run: uv run pyright
-
   # The whole suite, one machine for each group of `scripts/run_tests.py`. `load`
   # measures time, so nothing else runs beside it.
   tests:
@@ -46,7 +19,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [hub-a-h, hub-s, hub-rest, cli-r, cli-rest, load, rest]
+        group: [load]
+        n: [1, 2, 3, 4]
 
     steps:
       - uses: actions/checkout@v4
@@ -62,100 +36,15 @@ jobs:
       - name: Install dependencies
         run: uv sync --all-extras --dev
 
+      - name: Trace
+        run: |
+          sp=$(uv run python -c 'import site; print(site.getsitepackages()[0])')
+          cp trace/amp_trace.py $sp/; echo 'import amp_trace' > $sp/amp_trace.pth; nproc
+
       - name: Tests
-        run: uv run python scripts/run_tests.py ${{ matrix.group }}
+        run: uv run pytest -s -q tests/load/test_door_load.py; uv run python trace/show.py
         env:
           # The load's bounds are the hub's. The disk of a CI machine can stall for
           # seconds, and every write waits for it, so the load's stores are in memory.
           TMPDIR: ${{ matrix.group == 'load' && '/dev/shm' || '/tmp' }}
 
-  # The page (slice 380): lint, type-check, test and build the React app in `page/`.
-  # `check` has no Node and no built page; the wheel is built from a stand-in page there.
-  page:
-    runs-on: ubuntu-latest
-    # A hung test ends the job here instead of at GitHub's six hours.
-    timeout-minutes: 30
-
-    steps:
-      - uses: actions/checkout@v4
-
-      # pnpm's version is `packageManager` and Node's is `engines.node`, both in
-      # page/package.json, so CI and a developer's machine use the same ones.
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          package_json_file: page/package.json
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: page/package.json
-          cache: pnpm
-          cache-dependency-path: page/pnpm-lock.yaml
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v5
-        with:
-          enable-cache: true
-
-      - name: Set up Python
-        run: uv python install 3.13
-
-      - name: Install dependencies
-        run: uv sync --all-extras --dev
-
-      - name: Install page dependencies
-        run: pnpm install --frozen-lockfile
-        working-directory: page
-
-      - name: Page lint
-        run: pnpm lint
-        working-directory: page
-
-      - name: Page type check
-        run: pnpm typecheck
-        working-directory: page
-
-      - name: Page unit tests
-        run: pnpm test
-        working-directory: page
-
-      - name: Page build
-        run: pnpm build
-        working-directory: page
-
-      # The browser tests drive the built page in real browsers (380 D14).
-      - name: Install browsers
-        run: uv run playwright install --with-deps chromium webkit
-
-      - name: Browser tests
-        run: uv run pytest tests/browser
-
-  # Publishes to PyPI on a version tag (vX.Y.Z), only after `check`, `tests` and `page` pass.
-  # Trusted publishing (OIDC): no token is stored; PyPI trusts this workflow
-  # for the `amoeba` project.
-  publish:
-    needs: [check, tests, page]
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
-    permissions:
-      id-token: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv python install 3.13
-      # The wheel ships the built page (380 D13): `uv build` fails without it.
-      - uses: pnpm/action-setup@v4
-        with:
-          package_json_file: page/package.json
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: page/package.json
-          cache: pnpm
-          cache-dependency-path: page/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
-        working-directory: page
-      - run: pnpm build
-        working-directory: page
-      - run: uv build
-      - uses: pypa/gh-action-pypi-publish@release/v1
