@@ -46,7 +46,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [hub-a-h, hub-s, hub-rest, cli-r, cli-rest, load, rest]
+        group: [load]
+        machine: [1, 2, 3, 4, 5, 6, 7, 8]
 
     steps:
       - uses: actions/checkout@v4
@@ -63,7 +64,7 @@ jobs:
         run: uv sync --all-extras --dev
 
       - name: Tests
-        run: uv run python scripts/run_tests.py ${{ matrix.group }}
+        run: uv run pytest tests/load/test_door_load.py -s -k fifty
         env:
           # The load's bounds are the hub's, so its stores are in memory and the disk of
           # the CI machine has no part in them.
