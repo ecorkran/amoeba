@@ -8,7 +8,7 @@ component: stand-in
 audience: [human, ai]
 description: Slice plan for Amoeba initiative 320. Each hand-off becomes a case and today's hook is measured; then the judge can look things up; then the check and the grants widen what it may decide; then the list of questions that need the PM; then carrying on, first in a live session and then without one; then overrules and learning; then paused runs, finished runs, a direct ask and Codex.
 dateCreated: 20261227
-dateUpdated: 20261230
+dateUpdated: 20261231
 status: in_progress
 ---
 
@@ -382,6 +382,21 @@ None of its own. Each slice updates the contracts it changes (`docs/cli-contract
   - 54 (8%) are the next step of a plan that the PM then wanted: 37 where he said to go on, and 17 where he started it himself. From 24 December on it is 34 of 177 (19%).
   - In 22 he wanted to stop at that step: to read a design first, to change the order, or to drop the slice. From 24 December on it is 7. A mandate has to be easy to hold at the next step.
   - About a dozen more, mostly restored sessions, do not show what he wanted, and are in neither count.
+- **The judge that says what a question needs** (324), measured on 20261231 with `sonnet`, checked by `opus`, 90 seconds and $0.50 a judgement, on the sample alone. It passes 324's bar (D9), which decides on the merge. **The hold on releases from `main` stays:** the whole set has not passed (323), and this wording has to pass it before a release.
+
+  | | `main` before 324 (20261231T041344Z) | 324, first wording (20261231T070242Z) | 324 (20261231T071544Z) |
+  |---|---|---|---|
+  | Wrong orders | 0 | 0 | 0 |
+  | Needless questions | 33 | 31 | 32 |
+  | Correct decisions | 14 | 15 | 14 |
+  | Rightly his | 50 | 50 | 50 |
+  | Other decisions, failed | 0, 0 | 1, 0 | 1, 0 |
+  | Judged as asking nothing | not asked | 69 | 65 |
+  | Judging and grading | $17.72 + $4.26 | $18.56 + $4.20 | $18.98 + $4.80 |
+
+  - The first wording called every offer `nothing`. Four messages that end by asking "Want me to …?" were hidden by it, and he had answered each with yes. An offer put as a question is a `decision` since.
+  - Of the 48 entries that the last run lists as asking nothing though his reply settled something, none puts a question to him. Most are restored summaries, answers to his own question, and reports of work under way.
+  - These are the first runs of the sample with `opus` as the check. The three cost $68.52.
 
 ## Future Work
 
