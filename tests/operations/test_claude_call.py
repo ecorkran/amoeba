@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
+import threading
+import time
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -48,6 +52,7 @@ def _call(
     tools: str = NO_TOOLS,
     max_cost_usd: float = 1,
     look_ups: LookUpSources | None = None,
+    stopped: threading.Event | None = None,
 ) -> str:
     return call_claude(
         "What now?",
@@ -57,6 +62,7 @@ def _call(
         tools=tools,
         max_cost_usd=max_cost_usd,
         look_ups=look_ups,
+        stopped=stopped,
     )
 
 
@@ -219,3 +225,115 @@ def test_the_stub_prints_the_tools_as_claude_code_does() -> None:
     assert {key: first[key] for key in ("type", "subtype")} == {
         key: ours[key] for key in ("type", "subtype")
     }
+
+
+# --- a call that can be stopped (slice 325) ------------------------------------------
+
+#: Never replies, and has a child that would outlive it. It says who both are.
+_WITH_A_CHILD = """#!/bin/sh
+sleep 300 &
+echo "$$ $!" > "$(dirname "$0")/started.part"
+mv "$(dirname "$0")/started.part" "$(dirname "$0")/started"
+wait
+"""
+
+
+def _is_there(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
+
+
+def _until(done: Callable[[], bool]) -> None:
+    ends = time.monotonic() + 10
+    while not done():
+        assert time.monotonic() < ends
+        time.sleep(0.02)
+
+
+def test_a_call_that_is_stopped_ends_at_once_with_its_children(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    program = tmp_path / "claude"
+    program.write_text(_WITH_A_CHILD)
+    program.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
+    stopped = threading.Event()
+    failed: list[StandInError] = []
+
+    def call() -> None:
+        try:
+            _call(tmp_path, stopped=stopped)
+        except StandInError as error:
+            failed.append(error)
+
+    calling = threading.Thread(target=call)
+    calling.start()
+    started = tmp_path / "started"
+    _until(started.exists)
+
+    before = time.monotonic()
+    stopped.set()
+    calling.join(timeout=10)
+
+    assert time.monotonic() - before < 1
+    assert [str(error) for error in failed] == ["the model call was stopped"]
+    pids = [int(pid) for pid in started.read_text().split()]
+    _until(lambda: not any(map(_is_there, pids)))
+
+
+def test_a_call_that_can_be_stopped_and_is_not_gives_what_any_does(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stub = install_claude(tmp_path / "stub", monkeypatch, Rule(printed(), sleep=0.5))
+
+    assert _call(tmp_path, stopped=threading.Event()) == printed()
+
+    [call] = stub.calls
+    assert (call.prompt, call.child) == ("What now?", "1")
+
+
+@pytest.mark.parametrize(
+    ("rule", "seconds"),
+    [
+        pytest.param(Rule("", exit_code=3, stderr="no such model"), 30, id="exits"),
+        pytest.param(Rule(judged(look_up()), linger=20), 2, id="hangs"),
+        pytest.param(
+            Rule(printed(is_error=True, result="hit your limit"), exit_code=1),
+            30,
+            id="fails",
+        ),
+        pytest.param(
+            Rule((RECORDED / "cost_limit.jsonl").read_text("utf-8"), exit_code=1),
+            30,
+            id="reaches its cost",
+        ),
+        pytest.param(Rule("\xe9"), 30, id="is no UTF-8"),
+    ],
+)
+def test_a_failure_is_the_same_with_an_event(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, rule: Rule, seconds: float
+) -> None:
+    install_claude(tmp_path / "stub", monkeypatch, rule)
+    raised: list[StandInError] = []
+    for stopped in (None, threading.Event()):
+        with pytest.raises(StandInError) as error:
+            _call(tmp_path, seconds=seconds, stopped=stopped)
+        raised.append(error.value)
+
+    without, with_event = raised
+    assert type(with_event) is type(without)
+    assert str(with_event) == str(without)
+    assert with_event.cost_usd == without.cost_usd
+    assert with_event.look_ups == without.look_ups
+
+
+def test_a_call_that_can_be_stopped_and_cannot_start_failed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PATH", str(tmp_path))
+
+    with pytest.raises(StandInError, match="the model call failed"):
+        _call(tmp_path, stopped=threading.Event())

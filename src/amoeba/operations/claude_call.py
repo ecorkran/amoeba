@@ -12,8 +12,10 @@ import json
 import os
 import subprocess
 import sys
+import threading
+import time
 from collections.abc import Generator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from contextvars import ContextVar
 from pathlib import Path
 from typing import Final
@@ -24,6 +26,7 @@ from amoeba.look_ups.models import (
     LookUpSources,
     tool_name,
 )
+from amoeba.operations.processes import terminate_group
 from amoeba.operations.stand_in import (
     CHILD_ENV_VAR,
     CostLimitReached,
@@ -52,6 +55,11 @@ _WITH_LOOK_UPS: Final = (
     *("--allowedTools", tool_name("*")),
     *("--output-format", "stream-json", "--verbose"),
 )
+#: How often a call that can be stopped looks whether it was.
+_STOP_CHECK_SECONDS: Final = 0.1
+#: What a stopped call has printed is there at once; one of its children that left its
+#: process group could hold the pipe open.
+_LAST_OUTPUT_SECONDS: Final = 1
 _apart: Final = ContextVar("_apart", default=False)
 
 
@@ -76,13 +84,15 @@ def call_claude(  # noqa: PLR0913 - what a call may differ in
     tools: str,
     max_cost_usd: float,
     look_ups: LookUpSources | None,
+    stopped: threading.Event | None = None,
 ) -> str:
     """What Claude Code printed for one call to ``model`` in ``cwd``, given at most
     ``seconds`` and ``max_cost_usd``. ``tools`` are the names of its own tools that it
     may use, joined by commas. With ``look_ups`` it also has Amoeba's look-ups into
     those sources, and prints a line for each thing that happened. Half a character in
     ``prompt``, which a cut transcript may hold and no call can be sent, is sent as a
-    question mark.
+    question mark. Once ``stopped`` is set the call is ended with all that it started,
+    and fails.
 
     Raises:
         CostLimitReached: The call was stopped at ``max_cost_usd``.
@@ -101,16 +111,21 @@ def call_claude(  # noqa: PLR0913 - what a call may differ in
         *(() if look_ups is None else _WITH_LOOK_UPS),
     ]
     try:
-        completed = subprocess.run(  # noqa: S603 - fixed argv, prompt on stdin
-            argv,
-            input=prompt.encode("utf-8", errors="replace"),
-            capture_output=True,
-            cwd=cwd,
-            env=_environment(look_ups),
-            timeout=seconds,
-            check=False,
-            start_new_session=_apart.get(),
-        )
+        given = prompt.encode("utf-8", errors="replace")
+        environment = _environment(look_ups)
+        if stopped is None:
+            completed = subprocess.run(  # noqa: S603 - fixed argv, prompt on stdin
+                argv,
+                input=given,
+                capture_output=True,
+                cwd=cwd,
+                env=environment,
+                timeout=seconds,
+                check=False,
+                start_new_session=_apart.get(),
+            )
+        else:
+            completed = _run_until(stopped, argv, given, cwd, environment, seconds)
     except subprocess.TimeoutExpired as error:
         why = f"the model call gave no reply in {round(seconds, 1):g} seconds"
         raise _failed(why, error.stdout) from error
@@ -131,6 +146,69 @@ def call_claude(  # noqa: PLR0913 - what a call may differ in
         return completed.stdout.decode("utf-8")
     except UnicodeDecodeError as error:
         raise _failed(f"the model call failed: {error}", completed.stdout) from error
+
+
+def _run_until(  # noqa: PLR0913 - what ends it, and what a process is started with
+    stopped: threading.Event,
+    argv: list[str],
+    given: bytes,
+    cwd: Path,
+    environment: dict[str, str],
+    seconds: float,
+) -> subprocess.CompletedProcess[bytes]:
+    """The call in a session of its own, so that it can be ended with its children. When
+    this process is killed it goes on by itself, as far as its cost limit.
+
+    Raises:
+        StandInError: ``stopped`` was set.
+        subprocess.TimeoutExpired: ``seconds`` are over. It has what was printed.
+        OSError: It could not start.
+    """
+    ends = time.monotonic() + seconds
+    process = subprocess.Popen(  # noqa: S603 - fixed argv, prompt on stdin
+        argv,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        cwd=cwd,
+        env=environment,
+        start_new_session=True,
+    )
+    try:
+        # Asked again, ``communicate`` goes on where it was and takes no input twice.
+        prompt: bytes | None = given
+        while not stopped.is_set():
+            left = ends - time.monotonic()
+            if left <= 0:
+                terminate_group(process)
+                raise subprocess.TimeoutExpired(argv, seconds, _printed_by(process))
+            try:
+                out, err = process.communicate(prompt, min(left, _STOP_CHECK_SECONDS))
+            except subprocess.TimeoutExpired:
+                prompt = None  # it goes on: look again whether it is to end
+            else:
+                return subprocess.CompletedProcess(argv, process.returncode, out, err)
+        raise StandInError("the model call was stopped")
+    finally:
+        # Also for a Ctrl-C, which does not reach a session of its own.
+        if process.returncode is None:
+            terminate_group(process)
+        _close(process)
+
+
+def _printed_by(process: subprocess.Popen[bytes]) -> bytes | None:
+    """What an ended process had printed."""
+    try:
+        return process.communicate(timeout=_LAST_OUTPUT_SECONDS)[0]
+    except subprocess.TimeoutExpired as error:
+        return error.stdout  # a child of it holds the pipe; this is all there is
+
+
+def _close(process: subprocess.Popen[bytes]) -> None:
+    for pipe in (process.stdin, process.stdout, process.stderr):
+        if pipe is not None:
+            with suppress(BrokenPipeError):  # a prompt it did not read to its end
+                pipe.close()
 
 
 def _server_config() -> str:

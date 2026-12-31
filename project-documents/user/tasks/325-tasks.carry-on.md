@@ -196,20 +196,21 @@ Code facts, checked on 20261231. Source paths are under `src/amoeba/`.
 
 ## 5. Reading his words (D2, D8; effort 3)
 
-- [ ] **5.1 A model call can be stopped**: `call_claude` in `operations/claude_call.py` and `ask_plain` in `stand_in_check.py`, which hands it on, take an optional event
-  - [ ] A call with an event is started with `Popen` in a session of its own and waited for in short turns. Once the event is set, or its time is up, its process group is ended (`terminate_group` in `operations/processes.py`), and the call fails as a `StandInError`. A call with none behaves as today
-- [ ] **5.2 Tests of 5.1** (`tests/operations/test_claude_call.py`, whose cases stay as they are): a stub that never replies and has a child is stopped within a second, and no process is left; the time limit, the cost limit and a failed call with an event give what they give without one
-- [ ] **5.3 `operations/mandate_words.py`, `mandate_give.md` and `mandate_read.md`**: the two prompts and the strict reading of their replies
-  - [ ] Both go through `ask_plain`. The agent's text before his words is marked by the code that marks it in the check's prompt, which `stand_in_check.py` shares. Each file opens with a line of its own, a constant that `looking_claude.py` knows it by
-  - [ ] Neither prompt has an example of an answer where a model could copy it. The first is not told what the agent recorded
-  - [ ] The first reply: whether he orders it, the order or none, the last phase and slice, each passage that may be a stop with its slice and phase when it names one. The second gives the type of 4.1. A passage or copied words that are not in what he wrote make the first call fail, and the second a `hold`
-  - [ ] The comparison of D2 step 4: every difference with his words, more stops than he named are kept, and when the order does not matter (D2 step 5)
-  - [ ] `CLIENT_PART_MODULES` gains `mandate_words`
-- [ ] **5.4 `tests/looking_claude.py`, `turn_end_options.py` and `stand_in_turn.py`**: the replies of both calls, by the options of the design's walkthrough (`--reads-order`, `--reads-stop`, `--reads-nothing`, and `--reads` for `end`)
-- [ ] **5.5 Tests of 5.3 and 5.4** (`tests/operations/test_mandate_words.py`, `tests/test_stand_in_turn.py`)
-  - [ ] Test Cases: no order and one slice left; "Do the designs of 325 and 326". Each difference of D2 step 4 alone, a passage that names no slice and is no recorded condition, and a reply that is not JSON, has a field of another type, or names an unknown phase
-  - [ ] The two files are in the wheel (`tests/test_wheel_contents.py`)
-  - [ ] Success: checks pass
+- [x] **5.1 A model call can be stopped**: `call_claude` in `operations/claude_call.py` and `ask_plain` in `stand_in_check.py`, which hands it on, take an optional event
+  - [x] A call with an event is started with `Popen` in a session of its own and waited for in short turns. Once the event is set, or its time is up, its process group is ended (`terminate_group` in `operations/processes.py`), and the call fails as a `StandInError`. A call with none behaves as today
+- [x] **5.2 Tests of 5.1** (`tests/operations/test_claude_call.py`, whose cases stay as they are): a stub that never replies and has a child is stopped within a second, and no process is left; the time limit, the cost limit and a failed call with an event give what they give without one
+- [x] **5.3 `operations/mandate_words.py`, `mandate_give.md` and `mandate_read.md`**: the two prompts and the strict reading of their replies
+  - [x] Both go through `ask_plain`. The agent's text before his words is marked by the code that marks it in the check's prompt, which `stand_in_check.py` shares. Each file opens with a line of its own, a constant that `looking_claude.py` knows it by
+  - [x] Neither prompt has an example of an answer where a model could copy it. The first is not told what the agent recorded
+  - [x] The first reply: whether he orders it, the order or none, the last phase and slice, each passage that may be a stop with its slice and phase when it names one. The second gives the type of 4.1. A passage or copied words that are not in what he wrote make the first call fail, and the second a `hold`
+  - [x] The comparison of D2 step 4: every difference with his words, more stops than he named are kept, and when the order does not matter (D2 step 5)
+  - [x] `CLIENT_PART_MODULES` gains `mandate_words`
+  - Decided: the comparison is `mandate_compare.py` and what was read `mandate_orders.py`, both plain values. The first reading also gives a first slice ("the designs of 325 and 326"), so that no slice before it is started; it is in the design
+- [x] **5.4 `tests/looking_claude.py`, `turn_end_options.py` and `stand_in_turn.py`**: the replies of both calls, by the options of the design's walkthrough (`--reads-order`, `--reads-stop`, `--reads-nothing`, and `--reads` for `end`)
+- [x] **5.5 Tests of 5.3 and 5.4** (`tests/operations/test_mandate_words.py`, `tests/test_stand_in_turn.py`)
+  - [x] Test Cases: no order and one slice left; "Do the designs of 325 and 326". Each difference of D2 step 4 alone, a passage that names no slice and is no recorded condition, and a reply that is not JSON, has a field of another type, or names an unknown phase
+  - [x] The two files are in the wheel (`tests/test_wheel_contents.py`)
+  - [x] Success: checks pass
 
 **Commit**: `feat: read what the user says about carrying on`
 

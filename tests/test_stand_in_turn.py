@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import argparse
 import os
 import subprocess
 import sys
 import time
+from contextlib import suppress
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -16,19 +19,33 @@ from cli.stand_in_support import cases, give_standing_answer, reason_in
 from git_repo import git, make_repo
 from live_environment import process_environment
 from look_ups.support import Answer, put_on_path
+from looking_claude import Script, write_looking_claude
 from mcp_server.presence_rig import MEMBER_ID
 from stand_in_turn import KEPT_IN, Session
 from store.message_support import seed_members
 from store.seed import insert_checkout
 from transcript_entries import pm_prompt
+from turn_end_options import (
+    Reads,
+    TurnEnd,
+    add_carry_options,
+    add_end_options,
+    carry_script,
+)
 
 from amoeba.config.home import state_layout
 from amoeba.look_ups.models import LookUpName
+from amoeba.operations.check_input import TypedWords
 from amoeba.operations.local_store import open_state_store
-from amoeba.operations.stand_in import CHILD_ENV_VAR
+from amoeba.operations.mandate_orders import OrderRead, StopRead
+from amoeba.operations.mandate_outcomes import Reading
+from amoeba.operations.mandate_parts import MandateParts
+from amoeba.operations.mandate_words import WordsLimits, read_order, read_since
+from amoeba.operations.stand_in import CHILD_ENV_VAR, StandInError
 from amoeba.operations.stand_in_quotes import look_up_quote
 from amoeba.store.case_look_ups import look_ups_of
 from amoeba.store.case_values import CaseNeeds, CaseReason, CaseState
+from amoeba.store.mandate_values import StepPhase, WorkOrder
 
 SCRIPT = Path(__file__).parent / "stand_in_turn.py"
 RULE = "Always review before you commit."
@@ -286,3 +303,89 @@ def test_it_refuses_to_run_without_a_named_home(tmp_path: Path) -> None:
     assert done.returncode == 1
     assert "AMOEBA_HOME" in done.stderr
     assert not (tmp_path / KEPT_IN).exists()
+
+
+# --- the readings of what the user says about carrying on (slice 325) ----------
+
+WORDS = "Carry on with 100, all designs first, but stop before 102."
+
+
+def _read_by(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, script: Script
+) -> tuple[OrderRead | None, Reading | None]:
+    """What each reading gives with the ``claude`` of ``script``; null when it
+    failed."""
+    programs = write_looking_claude(tmp_path / "bin", tmp_path / "asked", script)
+    monkeypatch.setenv("PATH", f"{programs}{os.pathsep}{os.environ['PATH']}")
+    said = [TypedWords(1, datetime.now(UTC), WORDS, None, cut=False)]
+    limits = WordsLimits("sonnet", 30, 1)
+    parts = MandateParts(initiative=100, order=WorkOrder.SLICES)
+    order = since = None
+    with suppress(StandInError):  # null, as the docstring says
+        order = read_order(100, "Notes", said, limits)
+    with suppress(StandInError):  # likewise
+        since = read_since(parts, WORDS, None, said, limits)
+    return order, since
+
+
+def _carry_options(*given: str) -> Script:
+    parser = argparse.ArgumentParser()
+    add_carry_options(parser)
+    return carry_script(parser.parse_args(given))
+
+
+def test_carry_says_what_the_model_reads(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    script = _carry_options(
+        *("--reads-order", "phases", "--reads-through", "tasks", "--reads-last", "104"),
+        *("--reads-stop", "stop before 102:102", "--reads-stop", "all designs first"),
+        *("--reads-stop", "before 102:102:build"),
+    )
+
+    order, _ = _read_by(tmp_path, monkeypatch, script)
+
+    assert order == OrderRead(
+        orders_it=True,
+        order=WorkOrder.PHASES,
+        order_words=WORDS,
+        through=StepPhase.TASKS,
+        last_slice=104,
+        extent_words=WORDS,
+        stops=(
+            StopRead("stop before 102", 102),
+            StopRead("all designs first"),
+            StopRead("before 102", 102, StepPhase.BUILD),
+        ),
+    )
+
+
+def test_carry_can_find_no_order(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    order, since = _read_by(tmp_path, monkeypatch, _carry_options("--reads-nothing"))
+
+    assert order == OrderRead(orders_it=False)
+    assert since is None
+
+
+@pytest.mark.parametrize("reads", [None, *Reads])
+def test_end_says_how_the_new_words_are_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, reads: Reads | None
+) -> None:
+    parser = argparse.ArgumentParser()
+    add_end_options(parser)
+    script = TurnEnd.of(
+        parser.parse_args([] if reads is None else ["--reads", reads])
+    ).script
+
+    assert script.reads_hangs is (reads is Reads.HANG)
+    # One that hangs is stopped by whoever asked; here it only fails.
+    _, since = _read_by(tmp_path, monkeypatch, replace(script, reads_hangs=False))
+
+    if reads in (None, Reads.FAIL, Reads.HANG):
+        assert since is None
+    else:
+        assert since is not None
+        assert since.says == reads
+        assert since.words == (None if reads is Reads.NEITHER else WORDS)

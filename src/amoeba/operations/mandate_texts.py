@@ -60,16 +60,18 @@ def joined(words: Sequence[str]) -> str:
     return f"{', '.join(words[:-1])} and {words[-1]}"
 
 
+def order_words(order: WorkOrder, through: StepPhase) -> str:
+    phases = [phase_words(phase) for phase in PHASES[: PHASES.index(through) + 1]]
+    if order is WorkOrder.PHASES:
+        return ", then ".join(f"all {phase}s" for phase in phases)
+    if through is StepPhase.BUILD:
+        return "each slice end to end"
+    return f"the {joined(phases)} of each slice"
+
+
 def work_words(parts: MandateParts) -> str:
     """The order and how far it goes: ``each slice end to end, to the last merge``."""
-    phases = PHASES[: PHASES.index(parts.through) + 1]
-    if parts.order is WorkOrder.PHASES:
-        order = ", then ".join(f"all {phase_words(phase)}s" for phase in phases)
-    elif parts.through is StepPhase.BUILD:
-        order = "each slice end to end"
-    else:
-        named = joined([phase_words(phase) for phase in phases])
-        order = f"the {named} of each slice"
+    order = order_words(parts.order, parts.through)
     end = _END_WORDS[parts.through]
     if parts.last_slice is None:
         return f"{order}, to the last {end}"

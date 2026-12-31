@@ -10,7 +10,8 @@ seconds.
 [--reply settled|already_done|for_pm|fail|hang] [--text TEXT] [--ask NAME[:JSON]]...
 [--needs decision|release|by_hand|nothing] [--question TEXT] [--recommend TEXT]
 [--standing N] [--order ACTION[:SOURCE[:WORDS]]]... [--stopped SOURCE]
-[--check unclear|fail|hang] [--worked] [--kill-after SECONDS]`` ends the agent's turn on
+[--check unclear|fail|hang] [--reads go_on|hold|neither|fail|hang] [--worked]
+[--kill-after SECONDS]`` ends the agent's turn on
 MESSAGE and runs ``amoeba stand-in`` as Claude Code does, with a ``claude`` on ``PATH``
 that starts the look-ups' server it is given, makes the look-up of each ``--ask`` with
 the arguments in JSON, and gives that reply, which cites them all, with TEXT as its
@@ -19,11 +20,20 @@ needs of the user, the question and what Amoeba recommends. ``already_done`` alw
 that a release is done. With ``hang`` it makes the look-ups and never replies. As the
 check it lists each ``--order``, with the words that allow it as copied from SOURCE,
 such as ``said 1`` or ``rule CLAUDE.md``, and names the one of ``--stopped`` as a stop;
-with ``--check`` it cannot tell what is ordered, fails or never replies. When the hook
+with ``--check`` it cannot tell what is ordered, fails or never replies. ``--reads`` is
+what it reads the user's new words as in a session that carries on. When the hook
 sends the turn back, its feedback is added to the transcript.
 
-Both print what the command printed and its exit code, and ``end`` also how many times
-the model was asked. Everything kept is in ``.stand-in-turn/`` of the working directory.
+``stand_in_turn.py carry SESSION ARGUMENT... [--reads-order slices|phases]
+[--reads-through design|tasks|build] [--reads-last N]
+[--reads-stop WORDS[:SLICE[:PHASE]]]... [--reads-nothing]`` runs ``amoeba carry-on``
+with every ARGUMENT, as the session's agent does, with a ``claude`` that reads the
+user's order so; with ``--reads-nothing`` it finds none. SESSION only says where the
+``claude`` is kept: the records say whose words they are.
+
+All print what the command printed and its exit code, and ``end`` and ``carry`` also how
+many times the model was asked. Everything kept is in ``.stand-in-turn/`` of the working
+directory.
 
 ``browser/session_client.py`` ends a turn of its session with the same options.
 """
@@ -45,7 +55,7 @@ from typing import Any, Final
 from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from live_environment import process_environment
-from looking_claude import write_looking_claude
+from looking_claude import Script, write_looking_claude
 from process_containment import contained_popen
 from transcript_entries import (
     TOOL_RESULT,
@@ -55,7 +65,12 @@ from transcript_entries import (
     pm_prompt,
     transcript_lines,
 )
-from turn_end_options import TurnEnd, add_end_options
+from turn_end_options import (
+    TurnEnd,
+    add_carry_options,
+    add_end_options,
+    carry_script,
+)
 
 from amoeba.cli.record_said_command import RECORD_SAID_COMMAND
 from amoeba.cli.stand_in_command import STAND_IN_COMMAND
@@ -64,6 +79,8 @@ from amoeba.operations.turn_decisions import turn_decisions
 
 KEPT_IN: Final = ".stand-in-turn"
 HOME_VARIABLE: Final = "AMOEBA_HOME"
+#: The command that ``carry`` runs.
+CARRY_ON_COMMAND: Final = "carry-on"
 #: A line for each time the fixture ``claude`` was run.
 ASKED_FILE: Final = "asked.log"
 #: How often a hook that may be stopped looks whether it was.
@@ -215,7 +232,19 @@ def end(
         session.add(hook_feedback(json.loads(out)["reason"]))
 
 
-def _arguments() -> argparse.Namespace:
+def carry(session: Session, arguments: list[str], script: Script) -> None:
+    before = _times_asked(session.kept)
+    _run(
+        [CARRY_ON_COMMAND, *arguments],
+        first_on_path=write_looking_claude(
+            session.kept / "bin", session.kept / ASKED_FILE, script
+        ),
+    )
+    print(f"model asked: {_times_asked(session.kept) - before}")  # noqa: T201
+
+
+def _arguments() -> tuple[argparse.Namespace, list[str]]:
+    """The options of this script, and for ``carry`` the arguments that are not."""
     parser = argparse.ArgumentParser(description=__doc__)
     forms = parser.add_subparsers(dest="form", required=True)
     saying = forms.add_parser(say.__name__)
@@ -225,14 +254,23 @@ def _arguments() -> argparse.Namespace:
     ending.add_argument("session")
     ending.add_argument("message")
     add_end_options(ending)
-    return parser.parse_args()
+    carrying = forms.add_parser(carry.__name__)
+    carrying.add_argument("session")
+    add_carry_options(carrying)
+    given, others = parser.parse_known_args()
+    if others and given.form != carry.__name__:
+        parser.error(f"unrecognized arguments: {' '.join(others)}")
+    return given, others
 
 
 def main() -> None:
-    given = _arguments()
+    given, others = _arguments()
     session = Session.here(given.session)
     if given.form == say.__name__:
         say(session, given.text)
+        return
+    if given.form == carry.__name__:
+        carry(session, others, carry_script(given))
         return
     end(session, given.message, TurnEnd.of(given))
 

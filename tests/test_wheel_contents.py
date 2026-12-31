@@ -15,6 +15,8 @@ STARTER_CONFIG = "amoeba/config/starter_config.yaml"
 STAND_IN_INSTRUCTIONS = (
     "amoeba/operations/asked_for_work.md",
     "amoeba/operations/check_instructions.md",
+    "amoeba/operations/mandate_give.md",
+    "amoeba/operations/mandate_read.md",
     "amoeba/operations/rewrite_instructions.md",
     "amoeba/operations/stand_in_instructions.md",
 )

@@ -407,6 +407,7 @@ CLIENT_PART_MODULES = (
     "amoeba.operations.plan_gather",
     "amoeba.operations.plan_reads",
     "amoeba.operations.plan_runs",
+    "amoeba.operations.mandate_words",
 )
 #: The functions that run ``cf``; only the client part's modules import them.
 CF_CALL_FUNCTIONS = frozenset({"project_of", "project_details"})
