@@ -153,11 +153,12 @@ UPDATE cases SET state = '{CaseState.FOR_PM.value}',
 WHERE {IS_JUDGING} AND judge_by <= ?
 """
 #: The cases ``AGE_CASES`` is about to close that asked the user something, and what
-#: each asked. Parameter: the time.
+#: each asked, in the order they fell due: by number alone, SQLite reads every case.
+#: Parameter: the time.
 SELECT_AGING_QUESTIONS: Final = (
     "SELECT case_id, conversation_id, COALESCE(question, asked) FROM cases "
     f"WHERE {IS_FOR_PM} AND closes_at <= ? "
-    f"AND needs IS NOT '{CaseNeeds.NOTHING.value}' ORDER BY case_id"
+    f"AND needs IS NOT '{CaseNeeds.NOTHING.value}' ORDER BY closes_at, case_id"
 )
 AGE_CASES: Final = f"""
 UPDATE cases SET state = '{CaseState.CLOSED.value}',

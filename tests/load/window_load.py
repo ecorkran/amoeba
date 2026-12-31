@@ -269,6 +269,16 @@ def hold_inbox_bounds(took: list[float]) -> None:
     assert max(took) < MAX_CALL_SECONDS
 
 
+def wait_until_asked(asked: Sequence[float], errors: Sequence[object]) -> None:
+    """Return once every asking session's report was answered. A slow runner is still
+    writing the messages that these reports wait for when the load is nearly over."""
+    give_up = time.monotonic() + SESSION_LOAD_SECONDS
+    while len(asked) < ASKING_SESSIONS:
+        assert not errors, errors
+        assert time.monotonic() < give_up, f"{len(asked)} of {ASKING_SESSIONS} asked"
+        time.sleep(FIRST_TICK_POLL_SECONDS)
+
+
 def read_with_every_window(hub: FixtureHub, waiting: int) -> float:
     """``needs_you`` through the door while every session lives; the seconds it took.
     All ``waiting`` cases are listed, those of the asking sessions with their session,
@@ -285,7 +295,8 @@ def read_with_every_window(hub: FixtureHub, waiting: int) -> float:
         if each["case"]["session"] is not None
     }
     asking = range(FIRST_ASKING, FIRST_ASKING + ASKING_SESSIONS)
-    assert windows == {load_session_id(number) for number in asking}
+    missing = {load_session_id(number) for number in asking} ^ windows
+    assert not missing, missing
     alone = [each for each in shown["entries"] if each["kind"] == NeedsYouKind.SESSION]
     assert not alone, alone[0]
     return took
