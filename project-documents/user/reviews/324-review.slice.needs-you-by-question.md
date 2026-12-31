@@ -338,3 +338,26 @@ Confirmed: schema is at 29 (`src/amoeba/store/migrations.py:25`); DOOR_VERSION i
 - Finding-shaped matches — inside fences: 0
 - Finding-shaped matches — in findings section: 18
 - Finding-shaped matches — surviving validation: 18
+
+## Resolution
+
+All changes are in `324-slice.needs-you-by-question.md`. Nothing is deferred.
+
+- **Finding 1 (concern): fixed.** D6 no longer says "that very case". It quotes the architecture's rule that it builds: "When the agent asks again, it holds for the next case of that session." The architecture has settled the reading, so `BY_REPLY` stays.
+- **Finding 2 (concern): fixed.** D6 now says that "Do this" grants as a typed answer does, that its opening words stay in the record, so the check sees that Amoeba worded the rest, and that the check's instructions say what they mean.
+- **Finding 3 (concern): fixed.** Only a dismissal on the page hides the session (D2). After one from a terminal or over MCP the session stays in the list while it waits, and the result says so (D4). The tool's description says that the PM must have asked for it (D5). The success criterion is changed and a test case added.
+- **Finding 4 (concern): fixed, but not by refusing.** Sending again to another session that the PM picks is 386's contract, and an undelivered message's own session has ended. D4 now says so, and that the message takes its question along and has no case number. D6 says that a message sent again closes no case there. A test case covers both.
+- **Finding 5 (concern): fixed.** The migration adds the index `messages_notices`, and the load test has fifty sessions that read `inbox` with notices.
+- **Finding 6 (concern): fixed.** The session client keeps the ids it has printed and prints each notice once.
+- **Finding 7 (concern): fixed.** Walkthrough step 10 has the commands that make and remove the worktree, and says how a run that stopped at its limit is finished. It also unsets the `AMOEBA_HOME` that step 9 deleted.
+- **Finding 8 (concern): fixed.** Standing answer 7 was read on 20261230: "Run benchmarks on the subscription without asking if the estimated API cost is under $400." It limits an estimate and names no total for the initiative. D9 quotes it, and says that each slice counts its own runs and what the runs here come to.
+- **Finding 9 (concern): fixed.** One rule: `took_recommendation` is 1 only for "Do this" on the page. The column table now says so, as D8 and the walkthrough did.
+- **Finding 10 (concern): fixed.** The Page row names the changes to `AskedQuestion`, `pauseKey`, `askedOf`, `documentFor` and the entry schema, and a draft is kept under its case's number.
+- **Finding 11 (concern): fixed.** `stand_in_judge.py`, `stand_in_prompt.py`, `stand_in_check.py` and `check_instructions.md` are in the component table.
+- **Finding 12 (concern): fixed in part.** (b) The 200-character limit is out of the field's meaning, and the cut stays. (c) The measured 16 ms is deleted. (a) is rejected: Finding 1 keeps `BY_REPLY`, and the index `cases_answered` also serves `page_words`, which every page answer needs.
+- **Finding 13 (concern): fixed.** The test case is added.
+- **Finding 14 (note): fixed.** The state table is now said to be of a session's case. Runs' cases come with 328, as the scope says.
+- **Finding 15 (note): no change.** The requirement stands, and the task breakdown can name the module.
+- **Finding 16 (note): no change.** The design follows the slice plan, and names overrules as what 327 adds to the measure.
+- **Finding 17 (note): no change.** The requirement covers these tests in general terms (the door version, the store's columns), and the task breakdown can name the files.
+- **Finding 18 (pass): no change needed.**
