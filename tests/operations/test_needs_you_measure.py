@@ -136,6 +136,15 @@ def test_a_case_that_is_the_users_reached_them_whatever_the_reason(
     assert _periods(rig)[0] == REACHED
 
 
+@pytest.mark.parametrize("reason", sorted(MANDATE_REASONS))
+def test_what_amoeba_asks_about_a_mandate_is_not_counted(
+    rig: Rig, reason: CaseReason
+) -> None:
+    asks(rig, reason=reason.value, entry_point="mandate", mandate_id=1)
+
+    assert _periods(rig)[0] == NONE
+
+
 @pytest.mark.parametrize("state", [CaseState.FOR_PM, CaseState.CLOSED])
 @pytest.mark.parametrize("needs", [None, *CaseNeeds])
 def test_a_case_that_asks_nothing_did_not_reach_them(

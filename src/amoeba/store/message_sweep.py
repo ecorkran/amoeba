@@ -82,7 +82,7 @@ def sweep_due(
         or reports_due(transaction, cutoff)
         or user_messages_due(transaction, now, times.stale_seconds, cutoff)
         or notices_due(transaction, cutoff)
-        or cases_due(transaction, now)
+        or cases_due(transaction, now, times)
     )
 
 

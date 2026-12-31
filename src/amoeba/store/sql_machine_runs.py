@@ -18,6 +18,21 @@ _SELECT: Final = (
 )
 SELECT_MACHINE_RUNS: Final = f"{_SELECT} WHERE machine_runs.machine_id = ?"
 SELECT_ALL_MACHINE_RUNS: Final = f"{_SELECT} ORDER BY machines.name"
+#: Squadron's status text of a run that goes on (a test pins it to the listing reader's,
+#: which the store may not import).
+RUNNING_STATUS: Final = "running"
+#: When a machine last reported, if that report has a run as running. A document that is
+#: not JSON, or that holds something else where the runs are, has none. Parameters:
+#: machine name, run id.
+SELECT_RUNNING_AT: Final = (
+    "SELECT machine_runs.reported_at FROM machine_runs "
+    "JOIN machines ON machines.machine_id = machine_runs.machine_id, "
+    "json_each(CASE WHEN json_valid(machine_runs.document) "
+    "THEN machine_runs.document ELSE '{}' END, '$.open_runs') AS run "
+    "WHERE machines.name = ? AND CASE WHEN run.type = 'object' "
+    "THEN json_extract(run.value, '$.run_id') = ? "
+    f"AND json_extract(run.value, '$.status') = '{RUNNING_STATUS}' END"
+)
 DELETE_MACHINE_RUNS_BY_ID: Final = "DELETE FROM machine_runs WHERE machine_id = ?"
 
 # --- the claim on a machine's next report (383 D6) --------------------------------

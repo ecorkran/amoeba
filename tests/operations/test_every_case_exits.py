@@ -1,20 +1,22 @@
 """Every state of a case and every reason has an end nobody edits a file for (320).
 
 Each walk brings a case to its state, or to the user for its reason, with the steps
-alone. It then ends by their next message, an answer, a dismissal, or time. A member of
-an enum with no walk fails the first test.
+alone, or to the hold or the end of a mandate (325) with the store's functions. It then
+ends by their next message, an answer, a dismissal, time, or because what it asked about
+is over. A member of an enum with no walk fails the first test.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
+from itertools import product
 from pathlib import Path
 from typing import Final
 
 import pytest
 
 from amoeba.operations.sweep_times import sweep_times
-from amoeba.store.case_ends import close_answered, close_dismissed
+from amoeba.store.case_ends import CaseEnding, close_answered, close_dismissed
 from amoeba.store.case_sweep import sweep_cases
 from amoeba.store.case_values import CaseClosedReason, CaseReason, CaseState
 from amoeba.store.store import Store
@@ -27,6 +29,12 @@ from operations.case_steps_support import (
     CaseRig,
     check_document,
     order_document,
+)
+from operations.mandate_walks import (
+    age_a_mandate,
+    give_a_mandate,
+    hold_a_mandate,
+    lift_the_mandate,
 )
 from operations.message_support import open_message_store
 
@@ -128,6 +136,8 @@ TO_REASON: Final[dict[CaseReason, Walk]] = {
     CaseReason.NO_GRANT: _no_grant,
     CaseReason.UNCLEAR: _unclear,
     CaseReason.CHECK_FAILED: _check_failed,
+    CaseReason.MANDATE_HELD: hold_a_mandate,
+    CaseReason.MANDATE_ENDED: age_a_mandate,
 }
 
 
@@ -156,18 +166,30 @@ ENDINGS: Final[dict[CaseClosedReason, Callable[[CaseRig, int], object]]] = {
     CaseClosedReason.AGED: lambda rig, _: rig.later(OPEN_DAYS),
     CaseClosedReason.ANSWERED: _answer,
     CaseClosedReason.DISMISSED: _dismiss,
+    CaseClosedReason.MOVED_ON: lambda rig, _: give_a_mandate(rig),
 }
-
-
-#: What only a mandate brings a case to: pending until its walks are here (325).
-PENDING_REASONS: Final = {CaseReason.MANDATE_HELD, CaseReason.MANDATE_ENDED}
-PENDING_ENDINGS: Final = {CaseClosedReason.MOVED_ON}
+#: How the user ends the case of a hold: it lifts with the case, in one write.
+OF_A_HOLD: Final[dict[CaseClosedReason, Callable[[CaseRig, int], object]]] = {
+    CaseClosedReason.HE_WROTE: lambda rig, _: lift_the_mandate(
+        rig, CaseEnding(CaseClosedReason.HE_WROTE, 1, "Go on with it.")
+    ),
+    CaseClosedReason.ANSWERED: lambda rig, _: lift_the_mandate(
+        rig, CaseEnding(CaseClosedReason.ANSWERED, 1, "Go on.", Door.PAGE, True)
+    ),
+}
+#: The pairs that cannot be (325, D7): a hold is not dismissed, since its mandate would
+#: wait with nothing to answer, and only what a hold asked about is over by itself.
+RULED_OUT: Final = {(CaseReason.MANDATE_HELD, CaseClosedReason.DISMISSED)} | {
+    (reason, CaseClosedReason.MOVED_ON)
+    for reason in CaseReason
+    if reason is not CaseReason.MANDATE_HELD
+}
 
 
 def test_every_state_and_reason_has_a_walk() -> None:
     assert set(TO_STATE) == set(CaseState)
-    assert set(TO_REASON) == set(CaseReason) - PENDING_REASONS
-    assert set(ENDINGS) == set(CaseClosedReason) - PENDING_ENDINGS
+    assert set(TO_REASON) == set(CaseReason)
+    assert set(ENDINGS) == set(CaseClosedReason)
 
 
 @pytest.mark.parametrize("state", CaseState)
@@ -188,8 +210,9 @@ def test_a_case_in_each_state_ends_by_time_and_is_deleted(
     assert rig.count() == 0
 
 
-@pytest.mark.parametrize("reason", TO_REASON)
-@pytest.mark.parametrize("ending", ENDINGS)
+@pytest.mark.parametrize(
+    ("reason", "ending"), sorted(set(product(TO_REASON, ENDINGS)) - RULED_OUT)
+)
 def test_a_case_that_is_his_for_each_reason_ends_each_way(
     rig: CaseRig, reason: CaseReason, ending: CaseClosedReason
 ) -> None:
@@ -197,7 +220,8 @@ def test_a_case_that_is_his_for_each_reason_ends_each_way(
     status = rig.case(case).status
     assert (status.state, status.reason) == (CaseState.FOR_PM, reason)
 
-    ENDINGS[ending](rig, case)
+    endings = ENDINGS | (OF_A_HOLD if reason is CaseReason.MANDATE_HELD else {})
+    endings[ending](rig, case)
 
     status = rig.case(case).status
     assert (status.state, status.closed_reason) == (CaseState.CLOSED, ending)

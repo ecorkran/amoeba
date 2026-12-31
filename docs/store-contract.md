@@ -513,7 +513,7 @@ removal of a member and the sweep write it ("Mandates and who writes them").
 | `state_changed_at` | When it came to its state. |
 | `closes_at` | When it ends by age: `case_open_days` after the last change, or later while an open case keeps it waiting. |
 | `last_entry`, `last_page_said` | The last of the user's words that was read: the transcript's entry, and the number of their newest record from the page. Null when there is none. |
-| `lost_at` | Since when no live session carries it; null while one does. |
+| `lost_at` | Since when nothing was seen of the session that carries it; null while a live one does. A report of the machine that has the run of the claimed step as running moves it to that report's time, so `session_ended` comes `session_silent_seconds` after the last sign. |
 | `steps_left` | How many steps were left at the last look; null before the first one of a mandate given on the page. The plan itself is never read from here. |
 | `owner_id` | The owner; references `owners`; required by a trigger. |
 

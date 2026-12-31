@@ -10,6 +10,7 @@ from typing import Final
 
 from amoeba.store.case_values import (
     CaseClosedReason,
+    CaseEntryPoint,
     CaseNeeds,
     CaseReason,
     CaseState,
@@ -21,6 +22,11 @@ IS_FOR_PM: Final = f"state = '{CaseState.FOR_PM.value}'"
 IS_CLOSED: Final = f"state = '{CaseState.CLOSED.value}'"
 #: The open case that says why a mandate is held (slice 325).
 IS_HOLD: Final = f"reason = '{CaseReason.MANDATE_HELD.value}' AND {IS_FOR_PM}"
+#: Not the hold of a mandate, which the sweep of the mandates closes, with its mandate,
+#: and which the user's next words do not close.
+_NO_HOLD: Final = f"reason <> '{CaseReason.MANDATE_HELD.value}'"
+#: Opened by a question that a session's agent asked, and not about a mandate.
+FROM_AN_AGENT: Final = f"entry_point <> '{CaseEntryPoint.MANDATE.value}'"
 IS_DECIDED: Final = "decision_no IS NOT NULL"
 #: Settled, with a guarded action ordered.
 ORDERED: Final = f"state = '{CaseState.SETTLED.value}' AND orders <> '[]'"
@@ -143,11 +149,11 @@ _CLOSED_BY_WORDS: Final = (
     "closed_words = ?, closed_via = ?, state_changed_at = ?"
 )
 #: Words answer a case that was open when they were recorded, unless its transcript
-#: held them already. Parameters: said number, words, door or null, time;
-#: conversation, the record's time, entry.
+#: held them already, or it is the hold of a mandate (325, D7). Parameters: said
+#: number, words, door or null, time; conversation, the record's time, entry.
 CLOSE_CASES: Final = f"""
 {_CLOSED_BY_WORDS}
-WHERE conversation_id = ? AND {IS_FOR_PM} AND opened_at <= ?
+WHERE conversation_id = ? AND {IS_FOR_PM} AND {_NO_HOLD} AND opened_at <= ?
     AND NOT EXISTS (SELECT 1 FROM json_each(cases.seen_entries) WHERE value = ?)
 """
 #: Parameters: said number, words, door or null, time; case.
@@ -172,13 +178,13 @@ WHERE {IS_JUDGING} AND judge_by <= ?
 #: Parameter: the time.
 SELECT_AGING_QUESTIONS: Final = (
     "SELECT case_id, conversation_id, COALESCE(question, asked) FROM cases "
-    f"WHERE {IS_FOR_PM} AND closes_at <= ? "
+    f"WHERE {IS_FOR_PM} AND closes_at <= ? AND {_NO_HOLD} "
     f"AND needs IS NOT '{CaseNeeds.NOTHING.value}' ORDER BY closes_at, case_id"
 )
 AGE_CASES: Final = f"""
 UPDATE cases SET state = '{CaseState.CLOSED.value}',
     closed_reason = '{CaseClosedReason.AGED.value}', state_changed_at = closes_at
-WHERE {IS_FOR_PM} AND closes_at <= ?
+WHERE {IS_FOR_PM} AND closes_at <= ? AND {_NO_HOLD}
 """
 _EXPIRED: Final = (
     f"state IN ('{CaseState.SETTLED.value}', '{CaseState.CLOSED.value}') "
@@ -188,6 +194,7 @@ DELETE_EXPIRED_CASES: Final = f"DELETE FROM cases WHERE {_EXPIRED}"
 #: Parameters: the time, three times.
 SELECT_CASES_DUE: Final = (
     f"SELECT EXISTS (SELECT 1 FROM cases WHERE {IS_JUDGING} AND judge_by <= ?) "
-    f"OR EXISTS (SELECT 1 FROM cases WHERE {IS_FOR_PM} AND closes_at <= ?) "
+    f"OR EXISTS (SELECT 1 FROM cases WHERE {IS_FOR_PM} AND closes_at <= ? "
+    f"AND {_NO_HOLD}) "
     f"OR EXISTS (SELECT 1 FROM cases WHERE {_EXPIRED})"
 )

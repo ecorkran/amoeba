@@ -133,19 +133,20 @@ Code facts, checked on 20261231. Source paths are under `src/amoeba/`.
 
 **Commit**: `refactor: hand the sweeps their times as one value`
 
-- [ ] **2.7 The sweep of the mandates**, which `sweep_cases` runs first, in its transaction
-  - [ ] `lost_at` set and cleared by `live_session_of`; `session_ended` by D9; `aged` with its new case; ended ones deleted after the keep days. The general statements (`SELECT_AGING_QUESTIONS`, `AGE_CASES`, `SELECT_CASES_DUE`) skip `mandate_held`
-  - [ ] Whether the machine's last report has the run as running is read from `machine_runs.document` by one statement with `json_each` over `open_runs`. A document that is not JSON, or is older than the silent seconds, counts as not saying so
-  - [ ] `cases_due` counts what this sweep would do, so that a read alone starts it. The command of `session_ended` is not stored: 7.5 makes it when it lists the entry
-- [ ] **2.8 Tests of 2.7** (new `tests/store/test_mandate_sweep.py`)
-  - [ ] Test Cases: a hold's case reaches its `closes_at` (one sweep, no notice to the session); a case that is never answered ends by age with the mandate that waits for it, and one new case says so
-  - [ ] Test Cases of D9: no `amoeba-mcp` and a run that the report has as running for two hours, then one that it has not; `/clear` in the window. Also a laptop that wakes before the silent seconds are over, a report that cannot be read, and one that is too old
-- [ ] **2.9 What reads cases skips a mandate's**: `CLOSE_CASES` skips `mandate_held`; `SELECT_ANSWER_BEFORE` and `SELECT_MEASURE` skip the entry point `mandate`. `set_up_remove.py` ends the mandates of a removed member after `remove_member`
-- [ ] **2.10 Tests of 2.9, and the walks**
-  - [ ] He types in a session with a hold and an ordinary case: the ordinary one closes, the hold's stays. An answer to the case before a hold is still the reply to the next case. Test Case: `amoeba rm` of the member with a held mandate
-  - [ ] The three pending walks in `test_every_case_exits.py`: `moved_on` is reached by a mandate that is replaced while it is held. The test of each reason with each ending leaves out the pairs that D7 rules out, and names them
-  - [ ] Each `MandateState`, `HoldReason` and `MandateEnd` is reached in a walk, and every state that is not final has an end by time alone
-  - [ ] Success: checks pass
+- [x] **2.7 The sweep of the mandates**, which `sweep_cases` runs first, in its transaction
+  - [x] `lost_at` set and cleared by `live_session_of`; `session_ended` by D9; `aged` with its new case; ended ones deleted after the keep days. The general statements (`SELECT_AGING_QUESTIONS`, `AGE_CASES`, `SELECT_CASES_DUE`) skip `mandate_held`
+  - [x] Whether the machine's last report has the run as running is read from `machine_runs.document` by one statement with `json_each` over `open_runs`. A document that is not JSON, or is older than the silent seconds, counts as not saying so
+  - [x] `cases_due` counts what this sweep would do, so that a read alone starts it. The command of `session_ended` is not stored: 7.5 makes it when it lists the entry
+  - Decided: a report that has the run as running moves `lost_at` to its time, so `session_ended` comes the silent seconds after the last such report, and not at the first one without the run: the session's own turn's end follows the run closely. The liveness of a run is counted once 3.3 reads it
+- [x] **2.8 Tests of 2.7** (new `tests/store/test_mandate_sweep.py`)
+  - [x] Test Cases: a hold's case reaches its `closes_at` (one sweep, no notice to the session); a case that is never answered ends by age with the mandate that waits for it, and one new case says so
+  - [x] Test Cases of D9: no `amoeba-mcp` and a run that the report has as running for two hours, then one that it has not; `/clear` in the window. Also a laptop that wakes before the silent seconds are over, a report that cannot be read, and one that is too old
+- [x] **2.9 What reads cases skips a mandate's**: `CLOSE_CASES` skips `mandate_held`; `SELECT_ANSWER_BEFORE` and `SELECT_MEASURE` skip the entry point `mandate`. `set_up_remove.py` ends the mandates of a removed member after `remove_member`
+- [x] **2.10 Tests of 2.9, and the walks**
+  - [x] He types in a session with a hold and an ordinary case: the ordinary one closes, the hold's stays. An answer to the case before a hold is still the reply to the next case. Test Case: `amoeba rm` of the member with a held mandate
+  - [x] The three pending walks in `test_every_case_exits.py`: `moved_on` is reached by a mandate that is replaced while it is held. The test of each reason with each ending leaves out the pairs that D7 rules out, and names them
+  - [x] Each `MandateState`, `HoldReason` and `MandateEnd` is reached in a walk, and every state that is not final has an end by time alone
+  - [x] Success: checks pass
 
 **Commit**: `feat: end a mandate by time, and hold one whose session is gone`
 

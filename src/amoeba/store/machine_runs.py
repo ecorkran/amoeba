@@ -48,6 +48,17 @@ def put_machine_runs(transaction: Transaction, document: str, now: datetime) -> 
     transaction.execute(sql_machine_runs.END_REPORT_CLAIM, (None, acting.machine_id))
 
 
+def reported_running_at(
+    transaction: Transaction, machine: str, run_id: str
+) -> datetime | None:
+    """When the machine with this name last reported, if that report has the run as
+    running; else ``None``."""
+    row = transaction.execute(
+        sql_machine_runs.SELECT_RUNNING_AT, (machine, run_id)
+    ).fetchone()
+    return None if row is None else decode_timestamp(row[0], "machine_runs.reported_at")
+
+
 def report_due(
     transaction: Transaction, machine_id: int, now: datetime, seconds: float
 ) -> bool:

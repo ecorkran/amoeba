@@ -99,7 +99,7 @@ class Mandate:
     state_changed_at: datetime
     closes_at: datetime
     read: WordsRead
-    #: Since when no live session carries it.
+    #: Since when nothing was seen of the session that carries it.
     lost_at: datetime | None
     #: As of the last look; ``None`` before the first one of a mandate from the page.
     steps_left: int | None

@@ -42,6 +42,8 @@ RUNS_LIST_FLAGS: Final = ("--json", "--all")
 
 #: The listing's status for a paused run.
 PAUSED_STATUS: Final = "paused"
+#: The listing's status for a run that goes on.
+RUNNING_STATUS: Final = "running"
 #: The listing's status for a finished run.
 COMPLETED_STATUS: Final = "completed"
 

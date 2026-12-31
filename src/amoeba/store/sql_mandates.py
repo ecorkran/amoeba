@@ -87,6 +87,15 @@ UPDATE mandates SET state = '{MandateState.ENDED.value}', hold_reason = NULL,
 WHERE mandate_id = ? AND {NOT_ENDED}
 """
 
+#: Ended at or before a time. Parameter: the time.
+_OLD: Final = f"{IS_ENDED} AND state_changed_at <= ?"
+SELECT_OLD_MANDATE: Final = f"SELECT EXISTS (SELECT 1 FROM mandates WHERE {_OLD})"
+DELETE_STEPS_OF_OLD_MANDATES: Final = (
+    "DELETE FROM mandate_steps WHERE mandate_id IN "
+    f"(SELECT mandate_id FROM mandates WHERE {_OLD})"
+)
+DELETE_OLD_MANDATES: Final = f"DELETE FROM mandates WHERE {_OLD}"
+
 #: ``number`` is which step of its mandate it is, from 1, every attempt counted.
 _STEP_COLUMNS: Final = (
     "step_id, mandate_id, slice, phase, attempt, run_id, state, given, claimed_at, "

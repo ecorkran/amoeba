@@ -14,7 +14,9 @@ from store.question_support import NOW
 from amoeba.operations import run_lookups
 from amoeba.operations.calls_log import append_call, result_entry
 from amoeba.operations.runs_document import PAUSED_STATUS, LookupKind
+from amoeba.store.sql_machine_runs import RUNNING_STATUS
 from amoeba.upstream.squadron.run_list import PAUSED_STATUS as LIST_PAUSED_STATUS
+from amoeba.upstream.squadron.run_list import RUNNING_STATUS as LIST_RUNNING_STATUS
 from amoeba.upstream.squadron.run_list import RunListProblem
 from operations.run_gather_rig import GatherRunsRig, make_directories
 from operations.status_support import CfAnswer, FakeCf, in_directory, recorded_run
@@ -208,6 +210,10 @@ def test_the_documents_status_names_are_squadrons() -> None:
     """``runs_document`` may not import ``upstream``, so it names the paused status
     itself; this pins it to the listing reader's."""
     assert PAUSED_STATUS == LIST_PAUSED_STATUS
+
+
+def test_the_stores_status_name_is_squadrons() -> None:
+    assert RUNNING_STATUS == LIST_RUNNING_STATUS
 
 
 def test_an_open_run_the_listing_lacks_is_absent_only_when_its_file_is_gone(

@@ -17,7 +17,12 @@ from amoeba.store.case_values import CaseClosedReason, CaseNeeds, CaseReason
 from amoeba.store.cases import MandateCase, open_mandate_case
 from amoeba.store.mandate_steps import claimed_step, end_claimed_step
 from amoeba.store.mandate_values import HoldReason, MandateEnd, MandateState, StepState
-from amoeba.store.mandates import insert_mandate, mandate_for, pass_stop
+from amoeba.store.mandates import (
+    insert_mandate,
+    mandate_for,
+    mandates_of_member,
+    pass_stop,
+)
 from amoeba.store.row_values import encode_timestamp, integer
 
 if TYPE_CHECKING:
@@ -167,6 +172,14 @@ def end(
             mandate.mandate_id,
         ),
     )
+
+
+def end_mandates_of_member(
+    transaction: Transaction, member_id: str, now: datetime
+) -> None:
+    """End what a removed member's sessions carry."""
+    for mandate in mandates_of_member(transaction, member_id):
+        end(transaction, mandate, MandateEnd.MEMBER_REMOVED, now)
 
 
 def hold_case_of(transaction: Transaction, mandate_id: int) -> int | None:

@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Final
 
 from amoeba.store.case_values import CaseClosedReason
+from amoeba.store.sql_cases import FROM_AN_AGENT
 from amoeba.store.vocabulary import Door, MessageKind, SaidSource
 
 #: Select order: ``store.said._record`` reads these positionally.
@@ -91,11 +92,12 @@ SELECT_ANSWERS_A_CASE: Final = (
     f"AND {_ANSWERED_ON_PAGE} AND closed_said = ?)"
 )
 #: The record of the answer on the page to the case with the next lower number in the
-#: conversation; no row when that case was closed in another way. Parameters:
-#: conversation, case.
+#: conversation, those about a mandate left out; no row when that case was closed in
+#: another way. Parameters: conversation, case.
 SELECT_ANSWER_BEFORE: Final = (
     f"SELECT closed_said FROM cases WHERE {_ANSWERED_ON_PAGE} AND case_id = ("
-    "SELECT MAX(case_id) FROM cases WHERE conversation_id = ? AND case_id < ?)"
+    "SELECT MAX(case_id) FROM cases WHERE conversation_id = ? AND case_id < ? "
+    f"AND {FROM_AN_AGENT})"
 )
 #: ``sqlite_sequence`` keeps the highest number ever given, so it does not fall when
 #: rows are deleted. No row means none was ever given.

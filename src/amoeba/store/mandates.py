@@ -101,7 +101,8 @@ def forget_hold_run(transaction: Transaction, mandate_id: int) -> None:
 def set_lost_at(
     transaction: Transaction, mandate_id: int, lost_at: datetime | None
 ) -> None:
-    """Record since when no live session carries the mandate, or that one does."""
+    """Record since when nothing was seen of the session that carries the mandate,
+    or that it is there."""
     stamp = None if lost_at is None else encode_timestamp(lost_at)
     transaction.execute(sql_mandates.SET_LOST_AT, (stamp, mandate_id))
 
