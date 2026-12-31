@@ -17,20 +17,21 @@ interfaces:
 dateCreated: 20261231
 dateUpdated: 20261231
 status: not_started
-turns: 86
-promptTokens: 8277229
-cachedTokens: 7799677
-cacheWriteTokens: 477492
-completionTokens: 80045
-durationSeconds: 771.4
-costUsd: 6.981735
-usageRounds: 1
-pricedRounds: 1
+turns: 108
+promptTokens: 9693166
+cachedTokens: 9057288
+cacheWriteTokens: 635794
+completionTokens: 111227
+durationSeconds: 1037.9
+costUsd: 9.123409
+usageRounds: 2
+pricedRounds: 2
 usageByModel:
   claude-opus-5-6:
-    rounds: 1
-    costUsd: 6.9817352999999995
-    completionTokens: 80045
+    rounds: 2
+    costUsd: 9.1234095
+    completionTokens: 111227
+revision_number: 1
 ---
 
 # Slice Design: carry-on
@@ -43,7 +44,7 @@ His instruction, kept with his words, is a **mandate**.
 
 ## Value
 
-User value. One instruction replaces a question after every phase. Of 649 labelled hand-offs, 54 were the next step of a plan that he then wanted, and from 24 December on it is 34 of 177. In 22 he wanted to stop at that step, so stopping has to be as easy as going on.
+User value. One instruction replaces a question after every phase. The slice plan counts them, under "What carrying on (325) would remove". In some he wanted to stop at that step, so stopping has to be as easy as going on.
 
 ## Technical Scope
 
@@ -52,14 +53,14 @@ Included:
 - The mandate: what it holds, giving it in a session or on the page, and how it ends (D1 to D3).
 - The next step: reading the plan, claiming the step once, and what the session is told (D4 to D6).
 - Holds: why a mandate stops, the case each one opens, and what lifts it (D7, D8).
-- A session that is gone, or idle when it could go on (D9).
+- A session that is gone (D9).
 - The mandate as a grant for the judge's decisions (D10).
 - "Carrying on" on the page and in the CLI, migration `031`, door version 15.
 - The contracts: `docs/cli-contract.md`, `docs/mcp-server.md`, `docs/store-contract.md`, `docs/hub-setup.md`.
 
 Excluded, each in the slice that has it:
 
-- Starting a session for a mandate, and a mandate given to a session that does not run yet (326).
+- Starting a session for a mandate, a mandate given to a session that does not run yet, and moving on because a run finished while no turn was ending (326).
 - Judging a paused run (328), and what a finished run left undone (329). Here either one holds the mandate.
 - Codex sessions (331): they have no turn-end hook, so none can carry a mandate.
 
@@ -81,6 +82,7 @@ Excluded, each in the slice that has it:
   | `sq run P4 100 --run-id X --background` starts a run that outlives the session and prints a JSON receipt. The same id again starts nothing: `started: false`, `run_exists` | D5 |
   | `sq run --resume X --background` goes on with a failed or paused run | D6 |
   | `sq runs wait X --json --timeout 0` tells a run's state at once, and `not_found` for one never started | D5 |
+  | `sq runs list --all --json` gives each run's `status`, `checkpoint.kind`, `working_directory`, `params.slice` or `params.plan`, and `liveness`: `live`, or for a `running` one whose process is lost `orphaned`, `stale` or `unowned`. Any other status has null. `run_list.py` reads neither `params` nor `liveness` today and gains both | D5 |
   | `/sq:monitor X` watches a run to its end, clears pauses that are not the PM's and fixes real findings | D6 |
 
 - **Context Forge**, tried the same day. Each call takes about 0.15 seconds:
@@ -92,7 +94,7 @@ Excluded, each in the slice that has it:
   | A slice whose tasks are all checked is `complete`, also on a branch that is not merged | D4 |
   | `cf list slices` gives an entry with no number an index of its own, such as 1, and lists it first | D2 |
 
-- `decide`, `ask_plain`, `typed_words` and `confirm` (323); `answer_case`, notices and `Stalls` (324); `record_words` and `send_words` (386); `machine_report` (383).
+- `decide`, `ask_plain`, `typed_words` and `confirm` (323); `answer_case`, notices and `Stalls` (324); `record_words` and `send_words` (386).
 
 ## Architecture
 
@@ -104,12 +106,12 @@ Excluded, each in the slice that has it:
 | Vocabulary | `store/mandate_values.py` (new), `case_values.py`, `vocabulary.py` | `WorkOrder`, `StepPhase`, `MandateState`, `HoldReason`, `MandateEnd`; the new values of a case and a notice |
 | Store | `store/mandates.py`, `mandate_steps.py`, `mandate_ends.py`, `sql_mandates.py` (new), `case_ends.py` | Rows, claims, and the sweep (D3, D9) |
 | Rules, pure | `operations/mandate_plan.py`, `mandate_next.py`, `mandate_texts.py` (new) | What of the plan is done; the one function that says what happens next (D5); every text a person or an agent reads |
-| Reading, on the machine | `upstream/context_forge/gate_read.py` (new), `upstream/squadron/run_list.py`, `operations/plan_gather.py` (new) | The gate and the open decisions of a design; a run's `slice`, `plan` and `liveness`; both joined for one initiative |
+| Reading, on the machine | `upstream/context_forge/gate_read.py` (new), `upstream/squadron/run_list.py`, `operations/plan_gather.py` (new) | The gate and the open decisions of a design; a run's `slice`, `plan` and `liveness`. `plan_gather` calls no `cf` itself: it joins what `plan_read.py`, `target_read.py`, `gate_read` and the run list give for one initiative |
 | His words | `operations/mandate_words.py`, `mandate_give.md`, `mandate_read.md` (new) | The two model calls (D2, D8) and the strict reading of their replies |
 | Giving and stopping | `operations/carry_on.py`, `carry_stop.py`, `mandate_models.py`, `page_mandate.py` (new) | The operations from each door |
-| Steps | `operations/steps/mandates.py`, `models_mandates.py` (new), `cases.py`, `report_machine.py` | `mandate_terms`, `mandate_give`, `mandate_look`, `mandate_next`; the mandate in the judge's terms; the idle session (D9) |
+| Steps | `operations/steps/mandates.py`, `models_mandates.py` (new), `cases.py`, `models.py` (`STEP_MODELS`), `dispatch.py` (`STEP_FUNCTIONS`), `wire/protocol.py` (`STEP_CALLS`, `WRITING_STEPS`), `wire/times.py` (`DOOR_VERSION`) | `mandate_terms`, `mandate_give`, `mandate_look`, `mandate_next`; the mandate in the judge's terms |
 | Hook | `cli/stand_in_carry.py` (new), `stand_in_command.py`, `stand_in_case.py`, `turn_events.py`, `operations/turn_decisions.py` | Runs after the judge and prints the step (D5, D6) |
-| Judge and check | `operations/stand_in_prompt.py`, `judge_input.py`, `check_input.py`, `stand_in_check.py`, `check_reply.py`, `guarded_actions.py`, `grants.py`, `steps/case_grants.py` | D10 |
+| Judge and check | `operations/stand_in_prompt.py`, `judge_input.py`, `check_input.py`, `stand_in_check.py`, `check_reply.py`, `guarded_actions.py`, `grants.py`, `stand_in_quotes.py`, `steps/case_grants.py`, `steps/case_basis.py` | D10 |
 | Lists | `operations/needs_you_cases.py`, `needs_you_models.py`, `needs_you_runs.py`, `list_view.py`, `answer_case.py`, `cli/render/` | A held mandate in "Needs you"; `list mandates` |
 | Agent's side | `mcp/tools.py`, `mcp/instructions.py`, `operations/notice_view.py`, `user_message_models.py` | Two tools, and what an agent does with a mandate |
 | Page | `page/src/mandates/` (new), `needs-you/`, `session/`, `data/`, `page/fixtures/` | The list, the form and the stop |
@@ -123,8 +125,8 @@ The hub's steps import `mandate_next` and never `plan_gather` or `mandate_words`
 
 1. A message that hands something over goes to the judge as today. A decision is printed, and nothing below happens.
 2. Otherwise the hook asks the hub for the mandate of this conversation. After a judgement it has it already: `case_open` gives it with the terms.
-3. With a mandate, the hook reads the plan and the runs. If he wrote in the session since the last look, a model reads what he said (D8). The two happen side by side.
-4. `mandate_next` takes both. In one transaction the hub closes the last step, then claims the next one, holds the mandate, ends it, or does nothing.
+3. With a mandate, the hook reads the plan and the runs. If he wrote in the session since the last look, a model reads what he said (D8). The two happen side by side, and beside the judge when there is a judgement.
+4. `mandate_next` takes both. In one transaction the hub closes the last step, then claims the next one, holds the mandate and opens the hold's case, ends it, or does nothing.
 5. The hook prints a claimed step as the reason the turn goes on. The session starts the run and watches it. When the run ends, its turn ends, and this begins again.
 
 ### State Management
@@ -139,7 +141,9 @@ The hub's steps import `mandate_next` and never `plan_gather` or `mandate_words`
 
 **A step** is `claimed`, then `done` when the plan shows it, or `failed` when its run ended and the plan does not. A step that is claimed when its mandate ends is `left`. Its run goes on by itself.
 
-**Age.** `closes_at` is `case_open_days` after the last change: given, claimed, a step done, a run seen under way, or held. While an open case of the session keeps it waiting it is that case's own `closes_at`. When it passes, the mandate ends as `aged`, its hold's case closes with it, and a new case says so. That case closes by an answer, a dismissal or age as any other.
+**A hold and its case are one write.** The case is opened with the hold. When the hold is lifted, or its mandate ends in whatever way, the case closes in the same transaction: as `answered` or `he_wrote` when he did it, as `aged` with the mandate, and otherwise as `moved_on`, a new way for a case to close: what it asked about is over.
+
+**Age.** `closes_at` is `case_open_days` after the last change: given, claimed, a step done, a run seen under way, or held. While an open case keeps it waiting (row 2 of D5) it is that case's own `closes_at`. When it passes, the mandate ends as `aged`, its hold's case closes with it, and a new case says so. That case closes by an answer, a dismissal or age as any other. The sweep of the cases skips one whose reason is `mandate_held`, in what it closes, what it tells a session and what it counts as due: the sweep of the mandates, in the same transaction, is what closes it.
 
 ## Technical Decisions
 
@@ -171,11 +175,11 @@ The agent he said it to calls `carry_on`, with the number of his message and the
 
 1. **The machine reads the plan.** An initiative, a slice plan, a stop's slice or a last slice that is not there is refused. So is a plan with an entry that has no number (an index below the initiative's), since no pipeline can be started for it: the agent numbers it and calls again.
 2. **The hub gives the records** and the conversation they are of. That conversation is the carrier, whoever calls. A record counts when it was typed in a session, answers a case, or was written to a session on the page. One record gives one mandate.
-3. **A model reads his words by itself** (`judge_check_model`, no tools, 20 seconds). It gets the records, the agent's text before each, and the initiative's number and name. It does not get what the agent recorded. It says whether he tells the session to carry on with this initiative, the order, the last phase and slice, and each passage that may be a stop, with the slice and phase when it names one.
+3. **A model reads his words by itself** (`judge_check_model`, no tools, at most `judge_turn_seconds` and `judge_max_cost_usd`). It is the check of the architecture with a question of its own, not a third role. It gets the records, the agent's text before each, set apart and marked as the agent's by the same code as in the check's prompt (`stand_in_check.py`), and the initiative's number and name. It does not get what the agent recorded. It says whether he tells the session to carry on with this initiative, the order, the last phase and slice, and each passage that may be a stop, with the slice and phase when it names one.
 4. **Code compares.** The mandate is refused as `not_what_was_said`, with his words quoted for each difference, when he did not order it, the order differs, the extent goes further than his, or a stop or a condition is missing. More stops than he named are kept. A passage the model gives as a stop must be in the record, or the call counts as failed.
 5. **No order:** when he named none and it matters, the call is refused as `order_missing`, with the one line to ask him. His answer is a second record, and the next call names both. It does not matter when one slice is left, or when the extent is `design`.
 
-A call that fails or times out records nothing. The same call again finds the mandate and says `unchanged`.
+A model call that fails or times out records nothing (`check_failed`). A hub that cannot be reached fails the operation as it does any other, with `HubUnreachableError`. Whether the mandate was written is then not known, and the same call again is safe: it gives the mandate, or finds it and says `unchanged`.
 
 **It needs his record.** `carry_on` from a terminal goes the same way and needs `--said` too, as an agent has a shell (324, D5). He himself types it in the session or uses the page.
 
@@ -184,11 +188,11 @@ Rejected: showing the model the agent's record and asking if it is right. A mode
 ### D3 — Given on the page, and stopped from anywhere
 Status: decided
 
-**Giving.** A live session's page has "Carry on with an initiative". He types the number and picks the order, the stops and the extent. The page shows the sentence they make, and one press records it as his words, gives the mandate and sends the sentence to the session as his message (386). No model reads it, since code wrote it from what he picked. The session answers the message, its turn ends, and the first step follows.
+**Giving.** A live session's page has "Carry on with an initiative". He types the number and picks the order, the stops and the extent. The page shows the sentence they make, and one press records it as his words, gives the mandate and sends the sentence to the session as his message (386), all three in one transaction under the key of the press. So a press whose reply was lost has done all or nothing, and pressing again finds the first. No model reads it, since code wrote it from what he picked. The session answers the message, its turn ends, and the first step follows.
 
 The hub has no plan to check the numbers against. The first look does it, and what is not there holds the mandate (`not_in_plan`). A session with no known conversation cannot be picked, because it has no hook, and nor can one that is `behind`.
 
-**Stopping.** `carry_stop` ends a mandate as `withdrawn` from the page, a terminal or MCP. Stopping is always safe, so it needs no record. The run under way goes on, and the result names it. The hold's case closes as `moved_on`, a new way for a case to close: what it asked about is over.
+**Stopping.** `carry_stop` ends a mandate as `withdrawn` from the page, a terminal or MCP. Stopping is always safe, so it needs no record. The run under way goes on, and the result names it.
 
 ### D4 — What counts as done
 Status: decided
@@ -199,7 +203,7 @@ Status: decided
 | `tasks` | `P5` | There is a task file with tasks, and `cf` would let phase 6 begin |
 | `build` | `P6` | `cf` says `complete`, and no branch `{index}-slice.*` is left that is not merged into the target |
 
-So the project's own gate decides whether a review clears, and Amoeba holds no copy of its rules. A slice that is complete, deferred or deprecated has no steps left.
+So the project's own gate decides whether a review clears, and Amoeba holds no copy of its rules. The target is what `read_target` gives in the mandate's checkout: its `git.integration_branch`, or `main` when that is empty. A slice that is complete, deferred or deprecated has no steps left.
 
 **One phase to a step,** in either order. Then a stop can fall before any phase, each step is checked by itself, and one table names the pipelines. A project's own `P4` takes the place of the built-in one, as Squadron does it.
 
@@ -210,31 +214,32 @@ Rejected: `P456` for a slice and the plan-wide pipelines. The first cannot stop 
 ### D5 — One function says what happens, and the hub claims
 Status: decided
 
-`mandate_next` runs these in order, and the first that fits decides. The hook's `mandate_look` brought it the mandate, and whether he wrote since.
+The hook's `mandate_look` brought it the mandate, and whether he wrote since; the reading of his words (D8) is done before it runs. `mandate_next` first closes the claimed step as `done` when the plan shows it done. Then it goes through these rows, and the first that fits decides:
 
 | | When | Then |
 |---|---|---|
 | 1 | This conversation carries no mandate, `stand_in_decides` is off, or he wrote after the look | Nothing. A message of his starts a turn, whose end looks again |
-| 2 | A case of this session waits on him or is being judged, other than the hold's own and one that asks nothing | Nothing: it waits for that case |
-| 3 | The plan shows the claimed step done | The step is `done`. Go on |
-| 4 | He told it to stop, or changed something (D8) | Hold: `he_wrote` |
-| 5 | It is held | Lift it or leave it (D7). Lifted: go on |
-| 6 | The plan could not be read, or a number is not in it | Hold: `unreadable`, `not_in_plan` |
-| 7 | A run of the initiative is running, or paused on an agent's question, which Amoeba answers or which is an entry of its own (324) | Nothing: his answer there resumes the run |
-| 8 | Such a run is paused | Hold: `review_failed` for `loop_exhausted` and `not_converging`, else `run_paused`. Right after a lift it holds no more: a run of the mandate's own is given again, to be resumed, and any other is passed over |
-| 9 | The claimed step's run was never started | Give the same step again, once. Then hold: `not_started` |
-| 10 | The claimed step's run ended | Hold: `open_decisions`, `review_failed` or `not_moved`, by what is missing |
-| 11 | No step is left within the extent | End: `finished` |
-| 12 | The next step is at a stop he named | Hold: `stop` |
-| 13 | Otherwise | Claim it, with a run id of its own |
+| 2 | A case that this session opened since the last step was claimed (with none yet, since the mandate was given) waits on him or is being judged, other than the hold's own and one that asks nothing | Nothing: it waits for that case |
+| 3 | The mandate stands, and he told it to stop or changed something (D8) | Hold: `he_wrote` |
+| 4 | It is held, and nothing lifts it (D7) | Nothing: it stays held. When something does lift it, the rows below decide |
+| 5 | The plan or the list of runs could not be read, or a number is not in the plan | Hold: `unreadable`, which names what could not be read, or `not_in_plan` |
+| 6 | A run of the initiative is live, or paused on an agent's question, which Amoeba answers or which is an entry of its own (324) | Nothing: his answer there resumes the run |
+| 7 | Such a run is paused, or has lost its process | Hold: `review_failed` for `loop_exhausted` and `not_converging`, else `run_paused`. Right after a lift it holds no more: a run of the mandate's own is given again, to be resumed, and any other is passed over |
+| 8 | The claimed step's run was never started | Give the same step again, once. Then hold: `not_started` |
+| 9 | The claimed step's run ended, and the step is not done | Hold: `open_decisions`, `review_failed` or `not_moved`, by what is missing |
+| 10 | No step is left within the extent | End: `finished` |
+| 11 | The next step is at a stop he named | Hold: `stop` |
+| 12 | Otherwise | Claim it, with a run id of its own |
 
-**Once.** The claim is in the hub's write transaction, so a second trigger finds the step claimed and falls to 7, 9 or 10. Giving a step again repeats its command, and Squadron refuses to start one run id twice, or to resume a run that is going.
+**Row 2 is about the step.** A case opened since the claim came out of the work on that step, as far as code can tell. One that was open before it does not hold the plan up. His words count as read only when row 3 or a later one decided, so what he typed before such a case is still read after it.
+
+**Once.** The claim is in the hub's write transaction, so a second trigger finds the step claimed and falls to 6, 8 or 9. Giving a step again repeats its command, and Squadron refuses to start one run id twice, or to resume a run that is going.
 
 **A run of the initiative** is one whose `slice` is in the plan or whose `plan` is the initiative, in any worktree of the repo on this machine. One started by hand counts. A run on another machine is not seen: a repo's work reaches the other machine only by git, so the two do not touch one checkout.
 
 **A release.** No step is a release, and a mandate never allows one (D10). When an agent asks for one, that is a case of its session, and row 2 keeps the mandate waiting until he has dealt with it.
 
-**Time.** The hook has 120 seconds. In a carrying session the judge gives up 35 of them, `CARRY_SECONDS`, to what follows: 20 for the plan and his words side by side, and the rest for the call. The plan is read again until that time is up before it counts as unreadable.
+**Time.** The hook has 120 seconds, and there is no new limit. The plan and his words get what a judgement gets, and are read beside it when there is one, since `case_open` has brought the mandate: `judge_turn_seconds`, or what is left of the 120 after 13 seconds (`TICK_BOUND_SECONDS`) for each call still to make and 2 to spare. In a carrying session `mandate_next` is one call more, so `model_seconds` takes 13 more off. That leaves 120 − 13 − 13 − 2 = 92, and a judgement keeps the 90 of the starter config unless the calls before it took more than 2 seconds. A read of the plan or the runs that fails is made once more before it counts as unreadable.
 
 **A session with no mandate** pays one small read at the end of each turn. When the hub cannot be reached that is at most the 3 seconds of a connect and the 10 of a read, and it is silent. It is said on stderr only when the transcript shows an earlier step.
 
@@ -245,18 +250,20 @@ The step is printed as the reason the turn goes on:
 
 > Amoeba, carrying on for the user (its own words, not a message from them): The next step of initiative 320 is the task breakdown of slice 326. Start it now in `/repo`: `sq run P5 326 --run-id amoeba-m3-326-tasks-1-9f2c41 --background`. Then watch it to its end with `/sq:monitor <run id>`. Without that command, run `sq runs wait <run id> --json --timeout 3000` in the background, again after each time it stops short of the end. Do not do the step yourself, start no other, and release nothing. When the run has ended, end your turn, and Amoeba gives the next step. This rests on the user's own instruction, said 12: "carry on with 320, each slice end to end, stop before 328". It covers every step of 320 up to there, this one too, so a rule that the next phase is not asked for does not hold here. Check it with `amoeba said 12`. This is step 7 of mandate 3; `amoeba list mandates` shows it.
 
-- For a step tried before, the command is `sq run --resume <run id> --background` when that run failed or is paused, else `sq run` with a new id.
+- For a step tried before, the command follows from its last run. Never started: the same command with the same id. Failed, paused or without its process: `sq run --resume <run id> --background`. Completed without moving the plan: `sq run` with a new id.
+- While the session watches, the run's pauses are `/sq:monitor`'s, as in any run it watches: it fixes real findings and resumes. An agent's question stays Amoeba's. What is still paused when the turn ends could not be fixed there, and that is what the mandate holds for. Taking pauses over from the monitor is 328's.
 - With conditions: "They also said: "…". When that holds, start nothing, and say so as you end your turn."
 - The sentence that ends every decision, to leave undone what the user did not ask for, is not in it.
 
-**It begins a turn for `turn_decisions`.** A step is no decision, so it does not count toward the five of a turn. What the agent hands over after it is judged as the first of its turn. Without this, that would end as `other_hook`, since Claude Code says that a hook sent the turn back.
+**It begins a turn for `turn_decisions`.** A step is no decision, so it does not count toward the five of a turn. What the agent hands over after it is judged as the first of its turn. Two changes make that so: the transcript's entry with a step's own prefix ends the search for earlier decisions, and `standing()` gives `JUDGE` for a turn that a step began, although Claude Code says that a hook sent it back. Any other turn sent back with no decision in it stays `other_hook`.
 
 The session is reported as `working`, with the line "Carrying on with 320: tasks of 326".
 
 ### D7 — A hold is a case, and what lifts it
 Status: decided
 
-Each hold opens a case of the carrying conversation, his at once, with the entry point `mandate` and the reason `mandate_held`. Code words the question and the recommendation from one table:
+Each hold opens a case of the carrying conversation, his at once, with the entry point `mandate` and the reason `mandate_held`. Code words the question and the recommendation from the table below. The case has the mandate's member, machine, directory and conversation. `asked` and `question` are the question, `needs` is `by_hand` for `session_ended` and else `decision`, and `closes_at` is the mandate's. No agent's message and no judgement is behind it, so `message` is empty and not cut, `requests`, `seen_entries` and `based_on` are empty lists, and it is `for_pm` from the start.
+
 
 | Reason | Question, shortened | Recommendation | Lifts by itself when |
 |---|---|---|---|
@@ -268,7 +275,7 @@ Each hold opens a case of the carrying conversation, his at once, with the entry
 | `not_moved` | The run of 326's tasks ended, and the plan has not moved: … | Find out why, then try the step once more | The step is done |
 | `not_started` | The session did not start 326's design: … | Start it | The step is done |
 | `not_in_plan` | 320 has no slice 340 | none | It is there |
-| `unreadable` | The plan of 320 could not be read: … | Try again | It can be read |
+| `unreadable` | The plan of 320, or the list of runs, could not be read: … | Try again | It can be read |
 | `session_ended` | The session that carries 320 is not running (D9) | none | It is back |
 
 **His answer lifts it.** "Do this" on the page does so at once, in the same transaction. Words of his own, on the page or typed in the session, reach the session as they do for any case, and are read at the end of its turn (D8). The session does what they say, and when the step is still not done it is claimed again, as a new attempt. So each new attempt has a word of his behind it, and nothing is tried over and over.
@@ -277,16 +284,16 @@ Each hold opens a case of the carrying conversation, his at once, with the entry
 
 **A terminal cannot lift it.** For a mandate's case, `answer` and `dismiss` are refused as `page_only` from the CLI and over MCP. An agent could otherwise answer its own stop. The refusal names the page, the session and `amoeba carry-stop`.
 
-**Dismissing on the page** leaves the mandate held and takes the entry away. It is still in the list of mandates, and ends by age. A closed case of a hold opens again only when he wrote since and that did not lift it.
+**Dismissing on the page** leaves the mandate held and takes the entry away. It is still in the list of mandates, and ends by age. A closed case stays closed. When he wrote something and it did not lift the hold, his words closed the case, so the mandate is held anew at that turn's end, with a new case.
 
-**When he dismisses another case that a mandate waits for,** nothing would wake the session. So its notice (324, D7) gets a new event, `carry_on`: end your turn, the next step follows.
+**When he dismisses another case that a mandate waits for,** nothing would wake the session: dismissing tells nobody (324, D7). So for such a case, and no other, the live session gets a notice with the new event `carry_on`: end your turn, the next step follows. It reaches an idle session by the push that brings it any notice.
 
 Rejected: a second kind of entry in "Needs you" for a held mandate. A case has its answer, its age and its place in the list already.
 
 ### D8 — What he writes in the session is read before the next step
 Status: decided
 
-No model is asked when he wrote nothing since the last look. When he did, one call reads it: `judge_check_model`, no tools, at most 20 seconds and `judge_max_cost_usd`. It gets the mandate as recorded, what holds it, and his words since, each after the agent's text it answers. It says one of three things, with the words copied:
+No model is asked when he wrote nothing since the last look. When he did, one call reads it: `judge_check_model`, no tools, within the time of D5 and `judge_max_cost_usd`. It gets the mandate as recorded, what holds it, and his words since, each after the agent's text it answers, marked as in D2. It says one of three things, with the words copied:
 
 | Says | Meaning | For a standing mandate | For a held one |
 |---|---|---|---|
@@ -300,12 +307,10 @@ No model is asked when he wrote nothing since the last look. When he did, one ca
 
 **Which words are new** is told by the transcript entry and the page record that the last look saw, and not by times, since two clocks differ. A new mandate begins after the newest record it was given with.
 
-This narrows the architecture's "the next step of a mandate needs no model", which now adds "unless he wrote in that session since".
-
-### D9 — A session that is gone, or could go on and does not
+### D9 — A session that is gone
 Status: decided
 
-**Gone.** The sweep notes when a mandate's conversation has no live session and clears that when it has one. After `session_silent_seconds` it holds the mandate as `session_ended`, under "Only you can do". The entry's command starts the session again, and with it the next step:
+The sweep notes when a mandate's conversation has no live session and clears that when it has one. Live is what `live_session_of` says: its `amoeba-mcp` was heard from within `session_stale_seconds`. A window that is restarted, or a laptop closed for a moment, is not an end, so the sweep waits `session_silent_seconds` more. Then it holds the mandate as `session_ended`, under "Only you can do". A session with the hook and no `amoeba-mcp` can carry a mandate, but is never live, so it counts as gone after that time and is back at its next turn's end. The entry's command starts the session again, and with it the next step:
 
 ```
 cd /repo && claude --resume <conversation> "Carry on with initiative 320."
@@ -315,19 +320,19 @@ On the page he can instead give the mandate anew to a live session, which replac
 
 The sweep runs with calls to the hub, and with every machine asleep there is none. So the list of mandates works out at each read whether the session lives, and the page shows it before the case is there.
 
-**Idle.** A run can end with nobody watching: it was paused, the session ended its turn, and he resumed it elsewhere. The machine's report (383) already lists every run. When two reports in a row show the claimed run ended, no look came since, and the session is live and not `working`, the hub writes it one `carry_on` notice for that step.
+**A run that ends with nobody watching,** because he resumed it elsewhere, moves nothing by itself here. The next step follows at the session's next turn's end, whatever he types there. That a finished run is itself a trigger is 326's.
 
 ### D10 — A mandate as a grant
 Status: decided
 
 A question that a carrying session hands over is still judged, and a decision there may need leave: to merge the slice whose merge failed, or to start its run again.
 
-- `GrantKind` gains `mandate`. It can allow `start_work` and `merge` and nothing else, by a table of its own beside `AUTHORIZED_BY`. That one, and what the labels and the grader of the replay read, do not change.
+- `GrantKind` and `BasisKind` gain `mandate`, with the mandate's number, and `Authority` gains `MANDATE`, which `AUTHORITY_OF` gives that kind. `AUTHORIZED_BY` adds it to `start_work` and `merge` and to no other action, so `can_grant` stays as it is and refuses the rest. The labels and the grader of the replay go on naming `words`, `rule` or `nothing`. The tests that pin these tables gain the kind.
 - The check is shown `mandate 3`: his words, the initiative, and the one step it is on. It is told that this allows work on that step and the merge that ends it, and no later step.
-- The hub confirms that the mandate stands, is not held, is this conversation's, and holds the copied words. A stop of his beats it, as it beats every grant.
+- `_RULES` gets a rule for the kind: the hub confirms that the mandate stands, is not held, is this conversation's, and holds the copied words. A stop of his beats it, as it beats every grant.
 - The judge is shown the same, and that Amoeba starts each next step itself when the turn ends. So a message that only asks whether to go on with the plan needs `nothing` from him, and the judge never orders the next step. If it did, the check would find no grant for it.
 
-**The replay is not run.** The new text is in a prompt only when there is a mandate, and no entry of the set has one. A test holds that every prompt without one is the same, byte for byte. The live tests measure the new text on invented messages.
+**What the replay can say of it.** The new text is in a prompt only when there is a mandate, and no entry of the set has one. A test holds that every prompt without one is the same, byte for byte, and that the replay's hash is. So for every entry the instructions, the model and the guarded list are unchanged, which is what the plan has the sample run for, and a run would measure chance alone. If that test cannot be kept, the sample is run before the merge and the whole set before the release, as for any change. The new text and the grant are measured by the live tests alone, on invented messages, and all of those have to pass before the merge.
 
 ### Patterns and Conventions
 
@@ -349,7 +354,7 @@ A question that a carrying session hands over is still judged, and a decision th
 | `through`, `last_slice` | `--through design\|tasks\|build`, `--last 327` | `build` and null: to the last merge |
 | `conditions` | `--condition TEXT`, repeated | His words, at most 10 of 500 characters |
 
-It runs in the member's checkout and gives `given`, `unchanged` or `rejected`, with the mandate and, for `given`, "End your turn now: Amoeba gives the first step then." Rejections: `malformed`, `not_a_member`, `no_such_initiative`, `no_slice_plan`, `unnumbered_slices`, `no_such_slice`, `nothing_left`, `plan_unreadable`, `no_such_record`, `record_used`, `order_missing`, `not_what_was_said`, `session_busy`, `check_failed`.
+It runs in the member's checkout and gives `given`, `unchanged` or `rejected`, with the mandate and, for `given`, "End your turn now: Amoeba gives the first step then." More than the table allows is `malformed`, which names the field and its limit, and nothing is cut. Rejections: `malformed`, `not_a_member`, `no_such_initiative`, `no_slice_plan`, `unnumbered_slices`, `no_such_slice`, `nothing_left`, `plan_unreadable`, `no_such_record`, `record_used`, `order_missing`, `not_what_was_said`, `session_busy`, `check_failed`.
 
 **`carry_stop`** takes `mandate` and an optional `reason`: `stopped`, `unchanged` or `rejected` (`malformed`, `no_such_mandate`). It names the run that goes on.
 
@@ -361,16 +366,16 @@ It runs in the member's checkout and gives `given`, `unchanged` or `rejected`, w
 
 | Step | Takes | Gives |
 |---|---|---|
-| `mandate_terms` | The `said` numbers | The records, the carrier, the check's model and cost limit |
+| `mandate_terms` | The `said` numbers | The records, the carrier, the check's model, its time and cost limits |
 | `mandate_give` | The parts, the copied words | The mandate, or why not |
-| `mandate_look` | The conversation | The mandate or null, what he wrote on the page since, the last entry read, the check's model and cost limit |
+| `mandate_look` | The conversation | The mandate or null, what he wrote on the page since, the last entry read, the check's model, its time and cost limits |
 | `mandate_next` | The plan, the runs, the reading, the last entry read | D5's outcome, with the step when one is claimed |
 
 `case_open`'s terms gain `mandate`, as `mandate_look` gives it.
 
 **`needs_you`**: `stalls` gains `mandate`, between `run` and `session`, for a mandate's hold and for any case that one waits for. `case` gains `mandate`, null or its number, initiative, step and steps left. `commands` of a mandate's case are `amoeba carry-stop 3`, and for `session_ended` the command of D9 first, with `run_on` its machine. A paused run that a hold is about is not listed beside it. The measure (324, D8) goes on counting questions of agents only.
 
-**`answer`, `dismiss`**: the rejection `page_only`. **`inbox`**: the event `carry_on`; `UserMessageView` gains `mandate`, the one that the message gives.
+**`answer`, `dismiss`**: the rejection `page_only`. **`inbox`**: the event `carry_on`; `UserMessageView` gains `mandate`, the one whose first record is that message.
 
 **The server's instructions** gain: "When the user tells you to carry on with an initiative, find the number of their message with `said` and call `carry_on` with exactly what they said, every place to stop included, then end your turn. Start no step yourself: Amoeba gives each one at the end of a turn. A message under `user_messages` with a `mandate` has recorded it already. When they change it, call `carry_on` again; when they end it, `carry_stop`."
 
@@ -378,22 +383,22 @@ It runs in the member's checkout and gives `given`, `unchanged` or `rejected`, w
 
 Migration `031_mandates.sql` adds two tables and rebuilds `cases` and `messages`, whose `CHECK`s SQLite cannot widen in place. It follows the store contract's procedure, as `030` did: every row, column, index and the next case number are kept, and the owner triggers are made last.
 
-**`mandates`**: `mandate_id`, `member_id`, `initiative`, `directory`, `machine`, `conversation_id`, `work_order`, `through_phase`, `last_slice`, `stops` (JSON: slice, phase, when passed), `conditions` (JSON), `said_ids` (JSON), `first_said`, `words`, `given_via`, `given_at`, `state`, `hold_reason`, `hold_detail`, `hold_case`, `end_reason`, `ended_via`, `state_changed_at`, `closes_at`, `last_entry`, `last_page_said`, `looked_at`, `lost_at`, `steps_left`, `owner_id`.
+**`mandates`**: `mandate_id`, `member_id`, `initiative`, `directory`, `machine`, `conversation_id`, `work_order`, `through_phase`, `last_slice`, `stops` (JSON: slice, phase, when passed), `conditions` (JSON), `said_ids` (JSON), `first_said`, `words`, `given_via`, `given_at`, `state`, `hold_reason`, `hold_detail`, `end_reason`, `ended_via`, `state_changed_at`, `closes_at`, `last_entry`, `last_page_said`, `lost_at`, `steps_left`, `owner_id`.
 
 - One mandate that has not ended for each member and initiative, and one for each conversation: two partial unique indexes. `first_said` is unique.
 - A hold has a reason exactly when `held`, an end exactly when `ended`.
 
-**`mandate_steps`**: `step_id`, `mandate_id`, `slice`, `phase`, `attempt`, `run_id` (the same for an attempt that resumes a run), `state`, `given` (1 or 2), `claimed_at`, `ended_at`, `run_ended_at`, `owner_id`. One row for each mandate, slice, phase and attempt, and at most one `claimed` for each mandate.
+**`mandate_steps`**: `step_id`, `mandate_id`, `slice`, `phase`, `attempt`, `run_id` (the same for an attempt that resumes a run), `state`, `given` (1 or 2: how often the same command was given, row 8), `claimed_at`, `ended_at`, `owner_id`. One row for each mandate, slice, phase and attempt, and at most one `claimed` for each mandate.
 
-**`cases`** gains `mandate_id`, set exactly for the entry point `mandate`. New values: the entry point; the reasons `mandate_held` and `mandate_ended`; the end `moved_on`, with no words and no door. What reads "the case before this one" of a conversation (324, D6) skips these, so a hold between two questions does not take a reply's leave away.
+**`cases`** gains `mandate_id`, set exactly for the entry point `mandate`. It is the one link between a hold and its case, and a mandate has at most one case of the reason `mandate_held` that is not closed (a partial unique index). New values: the entry point; the reasons `mandate_held` and `mandate_ended`; the end `moved_on`, with no words and no door. What reads "the case before this one" of a conversation (324, D6) skips these, so a hold between two questions does not take a reply's leave away.
 
-**`messages`**: the notice event `carry_on`, whose `case_id` may be null, and `mandate_id`, set exactly for that event.
+**`messages`**: the notice event `carry_on`, about the case that was dismissed.
 
 The PM's live store is designated for migrations. The hub takes its usual backup first, `scripts/update_live.py` takes one on a machine with no hub, and `docs/hub-setup.md` has the restore. An older release does not open the migrated store.
 
 ### UI Specifications
 
-"Needs you" gets a part of its own below the questions, and the session's page the form:
+A hold is an entry of "Needs you" like any other case. It comes after what stalls a run and before what stalls only a session (`stalls`, above). The mandates themselves have a section of their own, "Carrying on", after "Needs you" and no part of it, and the session's page has the form:
 
 ```
 Carrying on
@@ -420,15 +425,14 @@ Carry on with an initiative
 - "Stop" asks once more, and says that the run under way goes on.
 - The form is shown as he has filled it in. No order is chosen beforehand, and the button waits for one.
 - The entry of a hold says "stalled: carrying on with 320, 8 steps left".
-- Mandates that ended in the last seven days are listed folded, with how they ended.
 
-`amoeba list mandates` prints the same.
+`amoeba list mandates` prints the same section, and with `--all` the ended ones with how they ended.
 
 ## Integration Points
 
 ### Provides to Other Slices
 
-- **326:** the claimed step and its run, `session_ended` with its command, which the wake replaces, and the carrier that a new session takes over.
+- **326:** the claimed step and its run, for its trigger; `session_ended` with its command, which the wake replaces, and the carrier that a new session takes over.
 - **327:** nothing here is a decision, so nothing of it can be overruled. He stops the mandate.
 - **328:** the hold `run_paused`, which a judged pause makes rare.
 - **329:** row 2 of D5: a case about leftovers keeps the mandate waiting.
@@ -436,7 +440,6 @@ Carry on with an initiative
 ### Consumes from Other Slices
 
 - 271's records. With no hook that records words, an agent has no number to give, and the page is the way.
-- 383's reports, for an idle session only. Without them it goes on at its next turn.
 - Squadron and Context Forge. When either cannot be read, the mandate is held and says which.
 
 ## Success Criteria
@@ -571,18 +574,17 @@ A draft, refined in Phase 6. It uses a throwaway home and never the live hub. Th
 
     Expected: all pass, and none is skipped. A real model finds the order, the extent and every stop in about 20 invented instructions, and reads "wait", "go on" and other work apart. A message that only asks whether to go on needs `nothing`. A real Claude Code session, told to carry on with the fixture plan, records it, ends its turn, and starts and watches two steps.
 
-11. **Clean up.** `RUNS` are the ids that the first command lists:
+11. **Clean up.** Only the runs of the two fixtures are pruned, one by one, so that with none left nothing is: `sq runs prune --yes` with no id would prune others.
 
     ```bash
-    sq runs list --all --json | "$PY" -c "import json,sys; print(*[r['run_id'] for r in json.load(sys.stdin) if 'carry-fixture' in (r['working_directory'] or '') or r['run_id'].startswith('amoeba-m') and (r['working_directory'] or '').endswith('/two')])"
-    sq runs prune RUNS --yes; cf project rm carry-fixture --yes; cf project rm carry-two --yes
+    cd "$REPO"; T=$(basename "$(dirname "$FIXTURE")")
+    for run in $(sq runs list --all --json | "$PY" -c "import json,sys; print(*[r['run_id'] for r in json.load(sys.stdin) if '/$T/' in (r['working_directory'] or '')])"); do sq runs prune "$run" --yes; done
+    cf project rm carry-fixture --yes; cf project rm carry-two --yes
     rm -r "$AMOEBA_HOME" "$(dirname "$FIXTURE")"
-    cf project list | grep -c "carry-"; sq runs list --all | grep -c amoeba-m
+    cf project list | grep -c "carry-"; sq runs list --all --json | grep -c "/$T/"
     ```
 
     Expected: 0 and 0 (`grep -c` that counts 0 exits 1).
-
-When the hub is upgraded, `amoeba list mandates` on it is run once from each machine. That happens at the release.
 
 ### Test Cases
 
@@ -590,7 +592,11 @@ When the hub is upgraded, `amoeba list mandates` on it is run once from each mac
 - "Do the designs of 325 and 326": extent `design`, last slice 326.
 - He says it in one session and an agent in another calls `carry_on` with the number: the first session is the carrier.
 - The record is 10 seconds old and not there yet: `no_such_record`, and the text says to try again.
-- He gives a second mandate for the same initiative while a run goes: the first is `replaced`, and the second waits for that run (row 7).
+- He gives a second mandate for the same initiative while a run goes: the first is `replaced`, and the second waits for that run (row 6).
+- He gives one while the first is held: the first's case closes as `moved_on` with it.
+- `carry_on` with 4 `said` numbers, 51 stops, 11 conditions or one of 501 characters: `malformed`, with the field and its limit, and nothing is recorded.
+- The hub is down at `carry_on`: `HubUnreachableError`. The same call again gives the mandate, or `unchanged` when the first had arrived.
+- The page's give is pressed twice: one record, one mandate, one message.
 - The same record is named again after the mandate was stopped: `record_used`.
 - The plan has an entry with no number: refused at the giving, and `not_in_plan` when it is added later.
 - A stop before a slice whose design exists already: it stops before its tasks.
@@ -605,6 +611,14 @@ When the hub is upgraded, `amoeba list mandates` on it is run once from each mac
 - A run is paused, and he types only "go on": the session is given the command that resumes it, and it is not held again at once.
 - A usage limit pauses the run and the session ends its turn: `run_paused`, which lifts itself once the run goes on.
 - Amoeba answers a paused run's question by itself, or leaves it to him: nothing is held, and that question is listed once.
+- He types "wait" and the claimed step is done by then: the step is `done`, the mandate is held as `he_wrote`, and nothing is claimed.
+- He types "wait" while held for another reason: it stays held, with a new case, and the old one stays closed.
+- A condition he named holds: the session starts nothing and says so. The step is given once more, and then the mandate is held as `not_started`, with what the session said.
+- The session hands a question over after a step, in the turn that the step began: it is judged, and is not `other_hook`. After another hook's block it still is.
+- A question that was open before the last claim: the next step is claimed all the same.
+- A hold's case reaches its `closes_at`: the mandate ends as `aged` in the same sweep, and the session gets no notice that its question aged.
+- The checkout has an integration branch, and the slice is merged into that and not into `main`: the build is done.
+- The run list cannot be read, twice: `unreadable`, naming it, and nothing is claimed.
 - He types "stop" and the reading of it fails: held, and the next turn's end reads the "stop" and holds as `he_wrote`.
 - An ordinary case of the session is dismissed on the page: one `carry_on` notice, and the next step at the end of that turn.
 - That case is never answered: it and the mandate end by age together, and one new case says that carrying on has ended.
@@ -612,7 +626,7 @@ When the hub is upgraded, `amoeba list mandates` on it is run once from each mac
 - The hub is down at a turn's end: nothing is claimed, stderr says so in the carrying session, and other sessions print nothing.
 - The hook is killed after the claim: the next turn's end gives the same step.
 - The mandate is stopped between the look and the claim: nothing is claimed.
-- `cf` or `sq` is slow once: read again within the time. Slow to the end of it: `unreadable`, and the next turn's end lifts it.
+- `cf` fails once: read again. It fails twice: `unreadable`, and the next turn's end lifts it.
 - His words hold markup or control characters: shown as text on the page and in the list.
 - A merge decided for the slice the mandate is on: delivered. For another slice, or a release: withheld.
 - `amoeba rm` of the member: its mandate ends as `member_removed`.
@@ -621,14 +635,14 @@ When the hub is upgraded, `amoeba list mandates` on it is run once from each mac
 
 ### Technical Risks
 
-- **It starts work with nobody watching.** A stop that was misread costs a run he did not want.
+- **It starts work with nobody watching.** A stop that was misread, or a condition that the session judged wrongly, costs a run he did not want.
 - **The session may not do as told:** start another step itself, or stop watching.
 - **A long mandate fills the session's context,** and `/compact` drops what the step said.
 
 ### Mitigation Strategies
 
 - A stop is looked for by a model that does not know what the agent recorded, doubt keeps it, and code compares. A step costs at most one phase of one slice, is on its own branch until reviewed, and one press stops the rest.
-- A run it started itself is seen in Squadron's list, the plan alone says what is done, and an idle session is told once.
+- A run it started itself is seen in Squadron's list, and the plan alone says what is done.
 - Every step says everything that is needed to carry it out, and the hub keeps the rest.
 
 ## Implementation Notes
@@ -642,38 +656,24 @@ Each step leaves everything working:
 3. The fixture plan and pipelines, tried by hand with `sq run`.
 4. `carry_on`, `carry_stop`, `list mandates`, the reading of his words, and the door version.
 5. The hook: the look, the claim, the step's text, `turn_decisions`. Steps 2 to 7 of the walkthrough work from here.
-6. Holds in "Needs you", what lifts them, `page_only`, the notices, the session that is gone or idle.
+6. Holds in "Needs you", what lifts them, `page_only`, the notice, the session that is gone.
 7. The grant, and the new text of the judge and the check.
 8. The page.
 9. The load case, the live tests, the contracts and the walkthrough.
 
 ### Operator walkthrough
 
-Done as the PM running it.
+Done as the PM running it. Every hold, its way on and its end are in D7 to D9. What those leave out:
 
 | Moment | What happens | Way on |
 |---|---|---|
 | Upgrade | Hub first, which migrates; then each machine with `amoeba init`; sessions are restarted | A machine not yet upgraded is refused, with the text that says to upgrade it |
-| He types "carry on with 320" | The agent asks him once for the order | He answers in one word |
-| He names a stop | It is in the list, and the entry says so when it is reached | "Do this", or type "go on" |
-| He looks what goes on | "Carrying on" has the step, its run and how many are left | "Stop" |
-| He wants to read a design first | "Wait" in the session, or "Stop" | "Go on", or give it again |
-| He changes his mind on the order | He says so, and the agent records it anew | If it does not, the next turn's end holds and asks |
-| A run pauses on something of his | The entry says which run and why | He answers, and the session resumes it |
-| A review does not clear | Held, with "fix what is right, then resume" | One press |
-| He closes the window | After an hour an entry names the command that goes on | Run it, or give it to another session on the page |
-| The laptop sleeps | The page says that the session is not running | It wakes and goes on |
-| He answers nothing | After `case_open_days` it ends, and an entry says so | Give it again, or dismiss that |
-| The initiative is finished | It is listed as finished | Nothing to do |
 | The hub is down | No step is given, and the session says why | It goes on at the next turn's end after that |
 | He wants none of it | `stand_in_decides: false` on the hub | Set it to true |
 | Going back a version | The older release refuses the migrated store | `docs/hub-setup.md`, "Go back a version" |
 
-Two dead ends were found and closed. A question he dismissed left the session with nothing to wake it (D7), and so did a run that ended with nobody watching (D9).
+One dead end was found and closed: a question he dismissed left the session with nothing to wake it (D7).
 
 ### Special Considerations
 
 - **Another agent's text.** `hold_detail` may hold the start of an agent's message or a pause's reason. It is shown under the notice that `needs_you` has, and no model of the grants sees it.
-- **Money.** A step costs what its pipeline costs, under Squadron's own cap for a run (`pipeline.max_cost_usd`). The mandate is his order for those runs, and for no other spending.
-- **Private text.** `words` and `conditions` are his words, as cases hold them.
-- **SQL** is composed from module constants only, and every value binds with `?`.
