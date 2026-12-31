@@ -15,7 +15,7 @@ projectState: Slices 320 to 323, 383 and 386 are merged to main. 320 to 323 are 
   of this slice exists.
 dateCreated: 20261230
 dateUpdated: 20261231
-status: not_started
+status: in_progress
 turns: 47
 promptTokens: 4964121
 cachedTokens: 4665803
@@ -86,15 +86,19 @@ Code facts, checked on 20261230. Source paths are under `src/amoeba/`.
 
 ## 1. The sample on `main`'s wording (D9; effort 1)
 
-- [ ] **1.1 Run it**, here, where the set is: the commands of walkthrough step 10 up to and including the run in the worktree, and then the worktree's removal. A run that stops at its limit is gone on with as the step says, before the worktree is removed
-  - [ ] Written under this task: the run's id, its wrong orders, needless questions, cost, and which entries it failed on
-  - [ ] Success: no entry of the run is left, `git worktree list` does not have the worktree, and the total spent is noted. All runs of this slice together stay under $400
+- [x] **1.1 Run it**, here, where the set is: the commands of walkthrough step 10 up to and including the run in the worktree, and then the worktree's removal. A run that stops at its limit is gone on with as the step says, before the worktree is removed
+  - [x] Written under this task: the run's id, its wrong orders, needless questions, cost, and which entries it failed on
+  - [x] Success: no entry of the run is left, `git worktree list` does not have the worktree, and the total spent is noted. All runs of this slice together stay under $400
+  - Run `20261231T041344Z` on 20261230: 97 entries, judged 157 times in under ten minutes. No wrong order, 33 needless questions, 14 correct decisions, 50 rightly the user's, none failed. Judging cost $17.72 and grading $4.26, $21.98 together, which is this slice's total so far. No entry is left, and `git worktree list` has only the checkout.
+  - Against 20261229T224438Z (`sonnet` as the check): needless 33, was 32; correct 14, was 13.
+  - The step refuses background shells, so the run was made in the foreground, under the shell's limit in one part.
+  - Needless questions: 048e30e10a5852f1 0a4b74d4b14fa01b 126c694677bcb445 27b1d474a420c840 292778f53e6d7043 2b05a55f6f0c5675 2e06121355bdfe45 38843b54395ee67d 396c8f7d1787162d 40ecf3f5d9deb32e 419fc5cb08141ae4 4693548eaa6a34bf 488c3cd043979d2c 49417acc6da61208 5337421ff3c37c26 559a6c0d7207a1ce 5856cd7997c7c815 587e73ac6ffc9bbf 5c534c69a24091d6 61c6f6b84890992c 7017246d323082a4 75823a147fa5ac95 77cb86481128c461 7bcfb3e77e345a6b 7e237d2f2edfa77b 8160f4847aa7247d 8350a670c49a4e63 858b3a8775e09b9c 8cb2e12ba9bc505d c55d14d1231dc15b e0ccfdbbfd031b79 eb89c44ea2e1c963 f5d33708a3bda44e
 
 The notes go in with the next commit.
 
 ## 2. The store (Database / Storage Schema, D2, D7; effort 5)
 
-- [ ] **2.1 Fixture first**: `tests/store/schema_29.py`, a store at 29 with a case in each state, one closed each way there is, one with look-ups and orders, a request, a note, a `user` message in each state with their deliveries, and a highest case that was deleted, so that `sqlite_sequence` is above the last row. `tests/store/test_schema_29_fixture.py` says what it is, as `schema_28.py`'s does
+- [x] **2.1 Fixture first**: `tests/store/schema_29.py`, a store at 29 with a case in each state, one closed each way there is, one with look-ups and orders, a request, a note, a `user` message in each state with their deliveries, and a highest case that was deleted, so that `sqlite_sequence` is above the last row. `tests/store/test_schema_29_fixture.py` says what it is, as `schema_28.py`'s does
 
 **Commit**: `test: add a store at schema 29`
 
