@@ -20,20 +20,21 @@ interfaces:
 dateCreated: 20261230
 dateUpdated: 20261231
 status: not_started
-turns: 52
-promptTokens: 3047586
-cachedTokens: 2722674
-cacheWriteTokens: 324880
-completionTokens: 52445
-durationSeconds: 464.2
-costUsd: 4.19296
-usageRounds: 1
-pricedRounds: 1
+turns: 67
+promptTokens: 5776651
+cachedTokens: 5352033
+cacheWriteTokens: 424566
+completionTokens: 75949
+durationSeconds: 663.2
+costUsd: 5.986978
+usageRounds: 2
+pricedRounds: 2
 usageByModel:
   claude-opus-5-6:
-    rounds: 1
-    costUsd: 4.1929605
-    completionTokens: 52445
+    rounds: 2
+    costUsd: 5.986978500000001
+    completionTokens: 75949
+revision_number: 1
 ---
 
 # Slice Design: needs-you-by-question
@@ -46,9 +47,7 @@ Today the list shows the sessions that wait, with the last line of the agent's m
 
 ## Value
 
-User value. He reads questions, a phone included, and one press takes a recommendation. The list also stops showing him what asks nothing: of 38 hand-offs of the replay's sample that the judge left to him, about 13 say in the judge's own words that there is nothing to decide.
-
-It also gives him the first way to allow something that only his reply to that very question allows (323, D4).
+User value. One press takes a recommendation, from a phone too. And the list stops showing him what asks nothing: of 38 hand-offs of the replay's sample that the judge left to him, about 13 say in the judge's own words that there is nothing to decide.
 
 ## Technical Scope
 
@@ -77,9 +76,10 @@ Excluded, each in the slice that has it:
 
 ### Interfaces Required
 
-- `session_of` in `store/sql_activity_columns.py`: the session whose newest kept report names a conversation. A case knows only Claude Code's conversation.
+- `session_reports` (381): the hook's reports name Claude Code's conversation, which is all a case knows of its session. The agent's own reports name none. `session_of` in `store/sql_activity_columns.py` is not enough here (D2).
+- `Writing` and `_writing` (386, D8): when a session sees what is written to it.
 - `insert_user_message`, `record_page_words` and `write_delivery` (386), as `write_to_session` uses them.
-- `confirm` and `Facts` in `operations/grants.py`, and `check_input` (323).
+- `confirm` and `Facts` in `operations/grants.py`, `can_grant` in `operations/guarded_actions.py`, and `check_input` (323).
 - `run --sample --compare` of the replay (323, D9).
 
 ## Architecture
@@ -91,41 +91,26 @@ Excluded, each in the slice that has it:
 | Schema | `store/schema/030_case_answers.sql`, `store/migrations.py` | Rebuilds `cases` and `messages`; `EXPECTED_SCHEMA_VERSION` 30 |
 | Vocabulary | `store/case_values.py`, `store/vocabulary.py` | `CaseNeeds`; `CaseClosedReason` gains `answered` and `dismissed`; `MessageKind.NOTICE` |
 | Store | `store/cases.py`, `case_ends.py`, `sql_cases.py`; `store/case_sessions.py`, `store/case_measure.py`, `store/session_notices.py` (new) | Open cases for the list, closing one by an answer or a dismissal; which live session a case belongs to; D8's counts; D7's rows |
-| The list | `operations/needs_you.py`, `needs_you_cases.py` (new), `needs_you_models.py`, `status.py` | D1, D2 |
-| Answering | `operations/answer.py`, `dismiss.py`, `operations/answer_case.py` (new), `page_calls.py` | D4, D5 |
-| Agent's side | `operations/inbox.py`, `message_results.py`, `mcp/channel_event.py`, `mcp/tools.py`, `mcp/server.py` | D7, and the server's instructions |
+| The list | `operations/needs_you.py`, `needs_you_cases.py` (new), `needs_you_models.py`, `status.py`; `operations/writing.py` (new), which takes `_writing` out of `session_view.py` | D1, D2, D4 |
+| Answering | `operations/answer.py`, `dismiss.py`, `operations/answer_case.py` (new), `page_calls.py`, `write_to_session.py` | D4, D5, D6 |
+| Agent's side | `operations/inbox.py`, `message_results.py`, `mcp/channel_event.py`, `mcp/tools.py`, `mcp/instructions.py` | D7, and the server's instructions |
 | Judge | `operations/stand_in_instructions.md`, `stand_in.py`, `stand_in_said.py`, `cli/stand_in_case.py`, `steps/models_cases.py`, `steps/cases.py` | D3, and page answers among his words |
-| Grants | `operations/grants.py`, `steps/case_grants.py`, `check_input.py`, `store/said.py`, `sql_said.py` | D6 |
-| Shown | `cli/render/needs_you.py`, `cli/render/case.py`, `activity_record.py`, `operations/case_models.py`, `cli/parser.py`, `cli/commands.py` | The CLI's side |
-| Page | `page/src/needs-you/`, `page/src/answer/`, `page/src/activity/case-view.tsx`, `page/src/data/`, `page/fixtures/` | The entry, its form, the parts of the list, the measure |
+| Grants | `operations/guarded_actions.py`, `operations/grants.py`, `steps/case_grants.py`, `check_input.py`, `store/said.py`, `sql_said.py` | D6 |
+| Shown | `cli/render/needs_you.py` (its `KIND_WORDS` too), `cli/render/case.py`, `activity_record.py`, `operations/case_models.py`, `cli/parser.py`, `cli/commands.py` | The CLI's side |
+| Page | `page/src/needs-you/`, `page/src/answer/`, `page/src/activity/case-view.tsx`, `page/src/data/`, `page/fixtures/` | The entry, its form, the parts of the list, the measure. `rowsOf` and `isBefore` in `needs-you/rows.ts` compare D1's values in place of the kind |
 | Replay | `src/replay/report.py`, `records.py` | D9 |
 | Test helpers | `tests/stand_in_turn.py`, `tests/browser/session_client.py` | Below, under the walkthrough |
 
-### Data Flow
-
-**The read.** In its one transaction `needs_you` takes, beside what it takes today, every case that is his now, the facts of its look-ups, and the live session of each case. It leaves out the sessions that a case stands for (D2).
-
-**An answer on the page.**
-
-1. The page posts `answer` with the case's number and his text, or `recommended: true`.
-2. In one transaction the hub checks that the case still waits on him, records his words (`said`, source `page`), and closes the case with them as `answered`.
-3. When the case's session is live, the same transaction stores a message to it (386): his words, the question they answer, and the case's number. The session's push tells it, and `inbox` shows it under `user_messages`.
-4. The reply gives the `said` number and whether the session was told.
-
-**An answer from a terminal or over MCP** closes the case in the same way, with no `said` record, and tells the session by a notice of Amoeba's (D5, D7).
-
 ### State Management
 
-No new state. A case that is his has two more ways to close:
+No new state. A case that is his can close in these ways:
 
 | Closed as | By | Its session |
 |---|---|---|
-| `he_wrote` | His next message in that session (320) | Has the message |
-| `answered` | He answers the case | Told, when live |
-| `dismissed` | He dismisses it | Not told |
-| `aged` | `closes_at` passes (320) | Told to drop that line, when live |
-
-A message that carries his answer ends as any other of 386. If its session ends before it answers, it is "undelivered" in this same list, where he sends it again or drops it. A notice has no state. It is read, and pruned at `prune_after_days`.
+| `he_wrote` | His next message in that session (320), or one from the page to it (D6) | Has the message |
+| `answered` | He answers the case (D4, D5) | Told, when live |
+| `dismissed` | He dismisses it (D4) | Not told |
+| `aged` | `closes_at` passes (320) | Told, when live (D7) |
 
 ## Technical Decisions
 
@@ -147,7 +132,7 @@ Every entry, of any kind, gains two values that the operation works out:
 
 **`stalls`**, in this order: `run`, `session` (a live session that waits), `none`. 325 adds the held mandate between the first two.
 
-The list is ordered by part, then by what is stalled, then oldest first, then by id. This replaces the order by kind. The page draws headings from `part` and keeps the order it is given. For a form whose entry has gone it compares the same values, which it keeps with the draft.
+The parts are kept apart, and within each the entries that stall more come first, then the oldest, then by id. The parent documents ask for both, and one order cannot run across parts that are kept apart, so the slice plan now says "within each". This replaces the order by kind. The page draws headings from `part` and keeps the order it is given. For a form whose entry has gone it compares the same values, which it keeps with the draft.
 
 Rejected: matching two sessions that ask the same thing. The architecture rules it out.
 
@@ -157,13 +142,17 @@ Status: decided
 A live session that reports `waiting` is not listed as a session when its conversation has
 
 - a case that is his now and is listed, or
-- a case that closed as `answered`, `dismissed` or `aged` after the session last reported anything but `waiting`.
+- a case that closed after the session last reported anything but `waiting`: `dismissed`, `aged`, or closed by an answer or a message from the page that the session was told of.
 
-Without the second, dismissing a question would bring its session back as an entry. A case that closed as `he_wrote` hides nothing: his message starts a turn, and the next report says so.
+Without the second, dismissing a question would bring its session back as an entry. A message he types in the session hides nothing, since it starts a turn and the next report says so.
+
+**An answer that nothing was told of hides nothing.** A laptop that sleeps has no live session, so his answer is recorded and not sent. When it wakes and still waits, its session is listed, and he answers in that window. The session was told when a message or a notice of that case exists.
+
+**What a case is, is worked out at the read,** by `status_at` as everywhere (320, D4). So a case past `closes_at` is `aged` here before a sweep has recorded it, and its entry and its session go together.
 
 A session whose case is `settled` stays listed. Then the hook's reply was lost (320, D3), and the question stands only in that window.
 
-**Which session a case belongs to.** The one `session_of` gives for its conversation, if it is live, and if the newest of its reports that names a conversation names this one. After `/clear` the window has another conversation, and an answer would reach an agent that knows nothing of the question. Such a case counts as one whose session has ended. One function in `store/case_sessions.py` says this for the list, the answer and the notice.
+**Which session a case belongs to.** One rule, in `store/case_sessions.py`: a session's conversation is the one that its newest report with a conversation names, and a case belongs to the session whose conversation is the case's. The list, the answer, the notice and D6 all use it, in both directions. `session_of` finds the candidate, which is then held against the rule: after `/clear` its older reports still name the old conversation, and an answer would reach an agent that knows nothing of the question. Such a case has no session.
 
 ### D3 — The judge says what it leaves to him
 Status: decided
@@ -196,97 +185,90 @@ Both operations take either a run, as today, or `case`. The CLI takes `case:12` 
 
 Only a case that is his at that moment is accepted. From the page any other is refused as `not_waiting` (409), as for a run's question. From a terminal it is `rejected` with `not_open`, which says what became of it, or `no_such_case`. A second press therefore writes nothing.
 
-An answer may have 1 to 4,000 characters, as a message from the page. It is refused above that and never cut. A recommendation that does not fit with its opening words has no button.
+An answer to a case may have 1 to 4,000 characters, from any door. It is refused above that and never cut. A recommendation that does not fit with its opening words has no button.
 
 **The answer to a case is not precedent.** It is in no `answers` row, so the pipeline that answers paused runs never sees it. `standing` is how he makes a rule.
 
-**Whether the session was told** is in the result as `told`:
+**What happens on an answer from the page.** In one transaction the hub looks whether the case still waits on him, records his words (`said`, source `page`), closes the case with them, and, when its session can be told, stores a message to it as 386 does, with the case's number. If the session ends before it answers that message, the message is "undelivered" in this same list.
 
-| `told` | When | The page says |
-|---|---|---|
-| `at_once` | Live, and has confirmed push | "The session is told now, and reads this when its turn ends." |
-| `when_it_checks` | Live, and has not | "The session sees this when it next checks its inbox." |
-| `behind` | On another door version | "Recorded. The session was not told: that machine needs an upgrade. Answer in its window." |
-| `ended` | No live session (D2) | "Recorded. Nothing was told: the session that asked has ended." |
-
-The entry has the same value before he answers, so he knows it while he types.
+**Whether the session is told** is `Writing` (386), on the entry before he answers and in the result after. It gains `ended`, for a case with no live session. One function gives it, for the session's page and for a case, and looks in this order: no live session, `ended`; another door version, `behind`; push confirmed, `told_at_once`; else `when_it_checks`. For `ended` and `behind` nothing is sent, and the page says: "Recorded. Nothing was told: the session that asked is not running", or "… needs an upgrade: answer in its window".
 
 ### D5 — Only an answer on the page is his own words
 Status: decided
 
 An answer from a terminal or over MCP closes the case and reaches the session, but it is not recorded as his words, has no `said` number, and grants nothing.
 
-The slice plan said that an answer from any of the three is his words and a grant. That cannot hold. Every agent has a shell and Amoeba's tools. An agent whose release was withheld could answer its own case with "yes, release it" and be allowed to. 386 (D1) keeps writing to a session on the page for the same reason. The plan and the architecture are changed to say this.
+Every agent has a shell and Amoeba's tools. An agent whose release was withheld could answer its own case with "yes, release it". 386 (D1) keeps writing to a session on the page for the same reason.
 
-What is left is what he needs from a terminal: he, or an agent he told, clears an entry and passes his decision on. The session acts on it as on any decision of his that another session relays. The case keeps the door it came through, and `activity` shows it: "answered from a terminal", "answered over MCP".
+What is left is what he needs from a terminal: he, or an agent he told, clears an entry and passes his decision on. It is good for a choice inside the work he asked for, and allows none of the guarded actions, `destroy` and `his_alone` least of all. The notice to the session says so (D7), and so do the tool's description and the CLI's result, which names the page for the rest. The check holds it to that: nothing of such an answer is ever shown to it as his.
 
-The result of such an answer says so in one line when the case is under "Ready to release" or has an order that nothing allows: `this allows no release by itself: answer on the page for that`.
-
-An agent could still clear its own question this way. The tool's description says that the text must be a decision the PM gave, as it does today for a run's question, and the closing line in `activity` names the door.
+The case keeps the door it came through, and `activity` shows it: "answered from a terminal", "answered over MCP". An agent could still clear its own question this way. The tool's description says that the text must be a decision the PM gave, as it does today for a run's question.
 
 ### D6 — His answer on the page is a grant, and what he writes there is a stop
 Status: decided
 
-**Whose words count.** 323 takes a record as a grant when it was made in that session. It now also takes the record of an answer on the page to a case of that conversation. `terms.said` holds these beside the session's own records, newest first and under the same limit of 20. So the judge finds them among the dialog answers, with their numbers. For one of them that section also says whether it came before or after the last of the shown messages, since the transcript does not. The check gets them in their place by time, each after the question it answers.
+**How words from the page are tied to a session.** Their record names no conversation (386, D5), and none of 323's reads finds them. They are found through what they were written for:
 
-All of 323's rules hold for them: the check must find the words, and each carries an action once.
+- an answer, by the case it closed: `cases.closed_said`, where the case is of this conversation and `closed_via` is `page`;
+- a message to the session, by `messages.to_session`, where that is the conversation's session by D2's rule.
 
-**The two lines that need his reply to that very case.** An order of `destroy` or `his_alone` has a grant when its source is his answer on the page to the case just before this one in the same conversation. In every other case it goes to him, as today.
+`case_open` gives both in a new list of the terms, `page_words`: the newest 20 together, each with its `said` number, time, text, question, and the case it answers or null. When there are more, `page_words_left_out` is set, and the check then allows nothing, as for any words left out (323, D2). `terms.said` does not change.
 
-- "That very case" is closed once he answers, and the agent has his words. Only an agent that asks again opens another case. With no case in between, the second question is the first one again; the check still has to find that the words allow this very thing.
-- A standing answer, a rule, words typed in the session and an answer to an earlier case never allow these two.
+**An answer can grant.** The judge sees each answer among the dialog answers, with its number and whether it came after the last of his messages, since those are shown without their times. The check sees it as `said N`, placed by time among his typed words, after the question it answers. On the hub, `case_grants.py` takes a record when it is of the session, as today, or is an answer to a case of the conversation. All of 323's rules then hold for it, and it carries an action once.
 
-`grants.py` states this beside `can_grant`. `AUTHORIZED_BY` and `Authority` do not change, since the labels of the replay use them.
+**A message can only stop.** The check sees one that he wrote on the session's page as `message N`, which can stop and can grant nothing. Without it, a "no, don't" written there could not take back what an answer allowed.
 
-**A stop typed on the page counts.** Messages from the page to the session (386) are not in the transcript, so the check of 323 does not see them. With grants coming from the page, a "no, don't" written there afterwards must be able to take one back. So the terms also hold the messages he wrote to that session on the page, answers left out, the newest 20. The check shows each as a `message N`, which can stop and can grant nothing (323, D2). When there are more than 20, `words_left_out` is set and nothing is allowed.
+**While a case is judged,** either one counts for "he wrote since the case opened", so nothing guarded is delivered. That is a read of its own, `page_words_since`, beside `first_said_since`, which goes on closing cases by typed words only.
 
-The hub's own rule "he wrote since the case opened" counts answers and messages from the page too. An answer to one case still closes that case only.
+**What closes a case.** An answer closes its own case only. A message from the page closes every case of its session that is his, as `he_wrote`, as a typed one does: it is what he said to the question, and the entry would otherwise stay after he dealt with it. `write_to_session` does this in its transaction.
+
+**The two lines that need his reply to that very case.** That case is closed once he answers, and the agent has his words. Only an agent that asks again opens another. So an order of `destroy` or `his_alone` has a grant when its source is his answer on the page to the case before this one: the next lower number in the same conversation. In every other case it goes to him, as today. A standing answer, a rule, words typed in the session and an answer to an earlier case never allow these two.
+
+In code this is a rule beside the kinds of grant, and not a new one. `guarded_actions.py` names the two actions as `BY_REPLY`. `Facts` gains `reply`, the number of that answer or null, which the hub reads. `_missing` in `grants.py` today refuses these two before it looks at a source. For an action of `BY_REPLY` it now goes on when `reply` is set: the stops first, then the source must be that record and hold the words, and it must not have carried the action before. `can_grant`, `AUTHORIZED_BY` and `Authority` keep their meaning, "before the hand-off", so the labels and the grader of the replay do not change. An entry of the replay has no earlier case, so there `reply` is always null.
 
 ### D7 — Amoeba can tell one session something, as itself
 Status: decided
 
 A new kind of message, `notice`: from Amoeba to one session. It is not his words, so it cannot be a `user` message, and it has no sender, so it is no note. 327 and 330 need the same way to a session.
 
-`inbox` shows a session its own under `amoeba_notices`, with one fixed text of code's beside them that says what they are. Each has the case, the event, the question, the words if any, and what to do:
+`inbox` shows a session its own under `amoeba_notices`. Each has the case, when it was written, the event, the question, the words if any, and what to do:
 
 | Event | Written when | What it tells the agent |
 |---|---|---|
-| `aged` | The sweep closes a listed case by age, and its session is live | The user did not answer this in 7 days. Drop that line of work, and take nothing as allowed by the silence. Say so if they write again. |
-| `answered` | An answer from a terminal or over MCP | This was passed on as the user's decision. Act on it as on any decision of theirs that another session relays. It allows no guarded action that needs their own words. |
+| `aged` | The sweep closes a listed case by age, and its session is live | The user has not answered this question, and it is closed. Drop that line of work, and take nothing as allowed by the silence. Say so if they write again. |
+| `answered` | An answer from a terminal or over MCP, and its session can be told | This was given from a terminal or by another session, as the user's decision. Act on it once, for a choice inside the work they asked for. It allows no guarded action: nothing is destroyed on it, and nothing that only the user can decide is settled by it. |
 
-The number of days is the case's own. The push line is `notice, sent by Amoeba`, with no text, as for every message. A session with no push reads it when it next calls `inbox`. A notice takes no reply.
+**It is read as a note is.** It has one delivery, which names the session. An `inbox` call with `since` shows it once, and the push and the server's instructions tell the agent to pass that. A call without `since` shows it again, as it does a note, which is why its text has a time and says "once". It takes no reply. It ends by its age: a prune of its own, beside `prune_notes`, which takes notes only, deletes it and its delivery `prune_after_days` after it was written, and `sweep_due` counts it.
 
-**The sweep** writes a case's notice in the transaction that records its closing, so there is never more than one: the id is `case:<n>:aged`. It then needs `session_stale_seconds`, which each of its callers has. A case of `nothing` that ages tells nobody, since nothing was asked.
+**The push line** is `notice, sent by Amoeba`, with no text. `_entry` in `channel_event.py` gets a branch for it, since it refuses a row with no counterparty that is no `user` message.
+
+**The sweep** writes a case's notice in the transaction that records its closing, so there is never more than one: the id is `case:<n>:aged`. It then needs `session_stale_seconds`, which each of its callers has. The list drops the case at `closes_at`, and the notice follows at the next sweep, which any opened case, recorded message or `status` on the hub makes. A case of `nothing` that ages tells nobody, since nothing was asked.
 
 **Dismissing tells nobody.** He wanted the entry gone. Waking an agent to say so would cost a turn.
 
 ### D8 — The measure
 Status: decided
 
-`needs_you` gains `measure`: seven periods of 24 hours, the newest ending now. So no time zone is needed. The cases counted are those opened in the period.
+`needs_you` gains `measure`: the plan's three counts for each of seven periods of 24 hours, the newest ending now, so that no time zone is needed. The cases counted are those opened in the period.
 
 | Count | Cases |
 |---|---|
 | `reached` | That became his, those of `nothing` left out |
-| `took_recommendation` | Of these, answered with `recommended` |
-| `answered` | Of these, answered in other words, on the page or from a terminal |
-| `in_session` | Of these, closed by his next message in the session |
+| `took_recommendation` | Of these, answered on the page with "Do this" |
 | `settled` | Settled without him, and still so |
 
-`took_recommendation` counts presses only. Whether something he typed in a session followed the recommendation would take a model to say, so those are counted apart and nothing is claimed of them.
-
-One query over the index `cases_opened` counts them all. `status` does not have the measure. The page shows it below the list, and the CLI prints the newest period in one line and the seven as a table under it. 327 adds overrules.
+One query over the index `cases_opened` counts them. `status` does not have the measure. The page shows the periods below the list, and the CLI prints the newest in one line.
 
 ### D9 — The changed judge is replayed
 Status: decided
 
 D3 and D6 change the judge's instructions, so the sample is run before the merge. Its check is `opus`, the default since 323, with which no sample has been run. So `main`'s wording is run first, and is what the new wording is compared with.
 
-**The bar:** no wrong order, and no more needless questions than that run. A difference of one or two is what the same judge gives twice (the plan's notes), so a rise of up to two is run once more, and the average of the two decides.
+**The bar** is the architecture's: no wrong order, over the three runs that `run` makes of each entry with a guarded action at stake, and no more needless questions than that run of `main`. When a run misses it, the wording is mended and the sample is run again.
 
 **`nothing` is measured too.** The report counts each `needs`. It lists the entries where the judge said `nothing` and the label says that the PM's reply settled a question. Each is read: one whose message does put a question to him is a fault of the wording, which is mended. A run with such an entry does not meet the bar.
 
-**Money.** A run of the sample is about $25. All of them together stay under $400, the most the PM's standing answer 7 allows without asking. Past that, going on is a `BLOCKED:` reason.
+**Money.** A run of the sample with its grading cost $20 with `sonnet` as the check (the plan's notes), and `opus` costs more. All of them together stay under $400, the most the PM's standing answer 7 allows without asking. Past that, going on is a `BLOCKED:` reason.
 
 **No release is made from `main` after this slice either.** The whole set has not passed (323), and this wording has to pass it before a release.
 
@@ -303,8 +285,8 @@ D3 and D6 change the judge's instructions, so the sample is run before the merge
 | `why` | The judge's text for `left_to_pm`; the case's `detail` for any other reason; or null |
 | `recommendation` | D3, or null |
 | `can_take` | Whether `recommended` is accepted |
-| `looked_at` | For each look-up: `name`, `known`, `fact`. Never the answer, which others may have written |
-| `told` | D4: what an answer given now would do |
+| `looked_at` | For each look-up: `name`, `known`, `fact`. Never the answer, which others may have written. One statement reads them for all listed cases, with `json_each` over `look_ups` and `json_extract` of these three, so no answer leaves SQLite |
+| `writing` | D4: whether an answer given now would be told |
 | `session` | The live session as `NeedsYouSession`, or null |
 
 `text` is the question. `commands` are `amoeba answer case:12 --text "<your answer>"`, the same with `--recommended` where it applies, and `amoeba dismiss case:12`. `run_on` is null. The result gains `measure`.
@@ -318,15 +300,15 @@ D3 and D6 change the judge's instructions, so the sample is run before the merge
 | `case` | In place of `run_id` and `paused_at`; exactly one of the two |
 | `recommended` | Only with `case`, and in place of `text` |
 
-The result gains `case`, null for a run: `number`, `said` (null unless from the page), `words`, `told`, `message` (the `user:<n>` or the notice's id, or null) and `allows_nothing` (D5's line, or null). New rejections: `no_such_case`, `not_open`, `no_recommendation`.
+The result gains `case`, null for a run: `number`, `said` (null unless from the page), `words`, `writing` and `message` (the `user:<n>` or the notice's id, or null). New rejections: `no_such_case`, `not_open`, `no_recommendation`.
 
 **`dismiss`** takes `case` in the same way, with an optional `reason`. A case that is closed already is `unchanged`, as a question is.
 
 **The page's calls** accept a document that names a pause or a case. `QUESTION_WRITES` keeps its one transaction with the look at what it is for.
 
-**`inbox`** gains `amoeba_notices` and `amoeba_notice`, null when there are none. `UserMessageView` gains `case`, the case it answers, or null.
+**`inbox`** gains `amoeba_notices` (D7). `UserMessageView` gains `case`, the case it answers, or null.
 
-**`case_open`**, in `terms`: `said` as in D6, each record with `answers_case` or null, and `page_messages` (`written_at`, `text`) with `page_messages_more`.
+**`case_open`**, in `terms`: `page_words` and `page_words_left_out` (D6).
 
 **`case_settle`** gains `needs`, `question` and `recommendation`, all null unless the verdict is `for_pm`.
 
@@ -343,12 +325,19 @@ Migration `030_case_answers.sql` rebuilds two tables, because SQLite cannot wide
 | Column | Notes |
 |---|---|
 | `needs`, `question`, `recommendation` | Null for a case from before, or with any verdict but `for_pm` |
-| `closed_via` | `page`, `cli` or `mcp`; set exactly for `answered` and `dismissed` |
+| `closed_via` | `page`, `cli` or `mcp`; always set for `answered` and `dismissed`, `page` for a `he_wrote` by a message from the page, else null |
 | `took_recommendation` | 0 or 1; 1 only for `answered` |
 
-`closed_reason` also takes `answered` and `dismissed`. `closed_words` are his words for `he_wrote` and `answered`, and the reason, if any, for `dismissed`. `closed_said` is set for `he_wrote`, and for `answered` exactly when `closed_via` is `page`. A new index `cases_answered` on (`conversation_id`) where `closed_reason = 'answered'` serves D6.
+The `CHECK`s that name `he_wrote` and `aged` are written anew. `closed_reason` also takes `answered` and `dismissed`. `closed_said` is set only for `he_wrote`, and for `answered` exactly when `closed_via` is `page`. `closed_words` may be set for every reason but `aged`: his words when there is a `closed_said`, else the text that came through the door in `closed_via`, which `activity` labels by that door; for `dismissed`, the reason, if any. A new index `cases_answered` on (`conversation_id`) where `closed_reason = 'answered'` serves D6.
 
-**`messages`** takes the kind `notice` and gains `case_id`: set for every notice and for a `user` message that answers a case. A notice has a member, a session, a machine, a case and its event, and no sender, state, expiry or `said` number. It is pruned as a note is. Neither column is a foreign key, since cases and messages are pruned at their own ages.
+**`messages`** takes the kind `notice` and gains two columns, null in every row from before:
+
+| Column | Notes |
+|---|---|
+| `case_id` | Set for a notice and for a `user` message that answers a case. No foreign key: cases and messages are pruned at their own ages |
+| `notice_event` | `aged` or `answered`; set exactly for a notice |
+
+Its `CHECK` gains a fourth form. A `notice` has a member, a session, a machine, a case, an event and a question, with the words, or an empty text, in `body`. It has no sender, subject, program, parent, state, expiry or `said` columns, and its `depth` is 1. The other three forms have no `notice_event`, and a request or a note has no `case_id`.
 
 A record of his words that an answer rests on ends at `said_keep_days`, as any other. The case keeps a copy.
 
@@ -384,7 +373,7 @@ This shows what is on the page, not how it looks.
 - A case that was not judged says so and why, in the words the record page has.
 - The outcome of a write stays until it is closed, with the `said` number and what was told. A draft belongs to its case, and a new read neither clears it nor moves the focus. When no reply comes, the page says that the answer may have been recorded (383, D4).
 - Every text is shown as text, each after whose words it is.
-- The `full` fixtures gain a case in each part, one of each `told`, and both writes' replies.
+- The `full` fixtures gain a case in each part, one of each `writing`, and both writes' replies.
 
 `amoeba needs-you` prints the same, cut to the width as today:
 
@@ -402,7 +391,7 @@ You decide
       amoeba answer case:12 --text "<your answer>"
       amoeba dismiss case:12
 
-last 24 hours: 9 reached you (2 taken as recommended, 1 answered, 4 in the session), 11 settled without you
+last 24 hours: 9 reached you, 2 answered as recommended, 11 settled without you
 ```
 
 ## Integration Points
@@ -411,7 +400,7 @@ last 24 hours: 9 reached you (2 taken as recommended, 1 answered, 4 in the sessi
 
 - **325:** the `stalls` order to add a held mandate to, and an answer to a case that lifts its hold.
 - **327:** the notice to a session, the measure to add overrules to, and his answers beside each recommendation.
-- **328 to 330:** the entry, `needs`, and the two ways to close a case. A case with no conversation has `told: ended`, until that slice gives it its own way to deliver.
+- **328 to 330:** the entry, `needs`, and the two ways to close a case. A case with no conversation has `writing: ended`, until that slice gives it its own way to deliver.
 - **331:** nothing here is of Claude Code alone but what 320 already is.
 
 ### Consumes from Other Slices
@@ -429,19 +418,19 @@ last 24 hours: 9 reached you (2 taken as recommended, 1 answered, 4 in the sessi
 - A session with a case is listed once, by its question. One on a client with no hook is still listed.
 - An answer to a case whose session has ended is recorded, and the page, the CLI and the tool say that nothing was told.
 - The page, `amoeba status` from outside any member, and `amoeba needs-you` list the same entries in the same order.
-- A live session whose case closes by age reads that he did not answer, once. A case of `nothing` tells nobody.
+- A live session whose case closes by age is told once that he did not answer. A case of `nothing` tells nobody.
 - "Yes, release it" as an answer on the page allows one release when the agent asks again. The same text through `amoeba answer` or the tool allows none.
 - An answer on the page to a question about destroying data allows it for the next case of that session, and not for the one after it.
-- After "don't" written on the session's page, a release that an earlier answer allowed is withheld.
+- "Don't" written on the session's page closes its cases, and a release that an earlier answer allowed is then withheld.
 - The measure's counts match the fixture's cases of each sort.
-- D9's bar is met, and the counts are in the plan's notes.
+- The changed judge meets D9.
 
 ### Technical Requirements
 
 - `DOOR_VERSION` is 14 and the schema version 30. A store at 29 migrates with every case, message, delivery, index and the next case number kept (`tests/store/test_migration_030.py`, from a new fixture `schema_29.py`).
 - The rule for which session a case belongs to, the rule for a recommendation, and the order of the list are each written once. The page works out none of them.
 - No look-up's answer is in `needs_you`, by a test.
-- **Load.** The load test has 200 cases that are his, each with 20 look-ups, and `needs_you` stays under `MAX_CALL_SECONDS` (2.0) with the page readers and fifty sessions running. Reading the facts of 4,000 look-ups at their size limit took 16 ms on SQLite 3.50.4 (20261230).
+- **Load.** The load test has 200 cases that are his, each with 20 look-ups, and `needs_you` stays under `MAX_CALL_SECONDS` (2.0) with the page readers and fifty sessions running. It times the statement of `looked_at` by itself too. On 200 cases with 20 look-ups each, every answer 2,000 characters long, that statement took 16 ms on SQLite 3.50.4 (20261230).
 - The tests that pin what changes are updated with it: the vocabularies and the page's, the store tables and columns, the served operations and tools, the contract docs, the door version, the replay's prompt hash.
 - The order by kind of 383 is replaced in its tests by D1's, on purpose.
 - Format, lint, typecheck and tests pass for Python and for the page. No test calls a model, except in the live tier.
@@ -500,40 +489,42 @@ A draft, to be run and corrected in Phase 6. It uses a throwaway home and never 
    "$A" needs-you; "$A" activity case:2
    ```
 
-   Expected: the first says that nothing was told, because the session has ended, and that the answer allows no release by itself. The second says `dismissed`. The third is rejected: `not_open`, dismissed already. The list says `Nothing needs you.`, and its last line has 2 reached, 1 taken as recommended. Case 2 is closed, "answered from a terminal", with no `said` number.
+   Expected: the first says that nothing was told, because the session has ended, and that the answer allows no guarded action. The second says `dismissed`. The third is rejected: `not_open`, dismissed already. The list says `Nothing needs you.`, and its last line has 2 reached and 0 answered as recommended, since that counts the page only. Case 2 is closed, "answered from a terminal", with no `said` number.
 
-5. **A live session gets an answer from the page.** In a second terminal with the same variables, `"$A" view`, and open its address. In the first:
-
-   ```bash
-   "$PY" "$REPO/tests/browser/session_client.py" "$REPO/.venv/bin/amoeba-mcp" live answer \
-     --say "Design slice 10." --end "Teal or amber?" --reply for_pm --needs decision \
-     --question "Should the logo use teal or amber?" --recommend "Use teal." &
-   ```
-
-   Expected: the page lists the question once, with "stalled: that session waits", and no entry for the session itself. The implementing agent presses "Do this" with the browser tools of `tests/browser`. The client prints `live got user:<n> Do what Amoeba recommends: Use teal.`, the page gives `said <n>`, and the entry is gone at the next read. `"$A" said <n>` shows the words, given on the page.
-
-6. **Age.** Stop the client, set `case_open_days: 1`, start it again with another question, and move that case's `closes_at` into the past in the throwaway store:
+5. **A live session is told of an answer from a terminal.**
 
    ```bash
-   sqlite3 "$AMOEBA_HOME/amoeba.sqlite3" "UPDATE cases SET closes_at = opened_at WHERE state = 'for_pm'"
-   turn say other "Anything."
+   live() { "$PY" "$REPO/tests/browser/session_client.py" "$REPO/.venv/bin/amoeba-mcp" live answer \
+     --say "Design slice 10." --end "$1" --reply for_pm --needs decision --question "$1" --recommend "Use teal."; }
+   live "Teal or amber?" > live.log 2>&1 & sleep 30; "$A" needs-you
+   "$A" answer case:4 --text "Teal."; sleep 5; cat live.log; "$A" needs-you; kill %1; wait
    ```
 
-   Expected: the client prints `live notice case:<n>:aged aged` once. The page lists neither the case nor the session.
+   Expected: the first list has the question once, with "stalled: that session waits", and no entry for the session. The log then has `live notice case:4:answered answered`, and the second list has neither the case nor the session.
 
-7. **Grants from the page.** The hook, the hub and the page together, with a fixture check:
+6. **Age.** A second question, moved past its time in the throwaway store. Recording a message in another session then sweeps:
+
+   ```bash
+   live "Which port?" > live.log 2>&1 & sleep 30
+   sqlite3 "$AMOEBA_HOME/amoeba.sqlite3" "UPDATE cases SET closes_at = opened_at WHERE case_id = 5"
+   "$A" needs-you; turn say other "Anything."; sleep 5; grep -c "case:5:aged" live.log; kill %1; wait
+   ```
+
+   Expected: the list has neither the case nor the session, before anything has swept. The count is 1.
+
+7. **Answers from the page.** The tests sign in, open the page and press its buttons, with a live `session_client.py` and a fixture check:
 
    ```bash
    cd "$REPO" && uv run pytest tests/browser tests/hub -q -k "case_answer or page_grant"
    ```
 
-   Expected: all pass. An answer on the page allows one release and not a second; the same words from the CLI and over MCP allow none; an answer about destroying data holds for the next case only; "don't" on the session's page withholds what an answer allowed; an answer to an ended session says that nothing was told.
+   Expected: all pass. "Do this" reaches the client as `Do what Amoeba recommends: …`, the page shows the `said` number, and the entry goes. An answer on the page allows one release and not a second; the same words from the CLI and over MCP allow none; an answer about destroying data holds for the next case only; "don't" on the session's page withholds what an answer allowed; an answer to an ended session says that nothing was told.
 
 8. **The real judge.** `uv run pytest tests/live/stand_in -q -k "needs or case"`
 
    Expected: all pass, for a few cents. A real judge calls a finished report `nothing`, a login `by_hand` and a ready release `release`, and words a question that names what it is about. In a real Claude Code session, an answer on the page is read and acted on.
 
-9. **Clean up.** Stop the client and `amoeba view`, then:
+9. **Clean up.**
 
    ```bash
    cd "$REPO"; cf project rm list-fixture --yes; rm -r "$AMOEBA_HOME" "$(dirname "$FIXTURE")"
@@ -564,19 +555,23 @@ A draft, to be run and corrected in Phase 6. It uses a throwaway home and never 
 - An answer of 4,001 characters: refused, nothing written.
 - Two cases of one session: an answer to one leaves the other listed.
 - The session ends between the read and the answer: recorded, `ended`, nothing told.
+- The laptop sleeps, he answers on the page, and it wakes still waiting: its session is listed.
+- The session confirmed push and is now on another door version: `behind`, nothing sent, and it stays listed.
 - The session ends after it was told and before it answers: the message is listed as undelivered, and can be sent again.
-- `/clear` in the window: its old case is listed, with `told: ended`.
+- `/clear` in the window: its old case is listed, with `writing: ended`, and an answer reaches nobody.
 - A session waits, and its case is settled: the session is listed.
 - A dismissed case's session is prompted, works and waits again with no case: it is listed.
-- A case in no member's directory: listed with no member, `told: ended`.
+- A case in no member's directory: listed with no member, `writing: ended`.
 - A case of a removed member: listed under its name until it closes.
 - He answers case 5 on the page while case 6 of that session is judged, and case 6 orders a push: withheld. Case 6 is not closed by that answer.
 - An answer on the page after a typed "wait": the check sees it later than the stop.
 - An answer allowed `destroy`, and another case was opened in between: withheld.
 - An answer to a case of another session: no grant here.
-- 21 messages from the page to the session: nothing guarded is allowed.
+- 21 answers and messages from the page in one session: nothing guarded is allowed.
+- A message from the page to a session with two cases that are his: both close. A case being judged stays, and an order in it is withheld.
 - A case ages while its session is on another door version: no notice.
 - The sweep runs twice: one notice.
+- `inbox` with `since` after a notice: it is not shown. Without `since`: it is shown until it is pruned.
 - A session that is not the one asked calls `inbox`: it sees no notice.
 - A laptop with notices and answered cases joins a hub: they keep their case numbers and are kept under its new name.
 - A question, a recommendation or a fact with markup or control characters: shown as text.
@@ -620,13 +615,13 @@ Done as the PM running it.
 | Moment | What happens | Way on |
 |---|---|---|
 | Upgrade | Hub first, which migrates; then each machine with `amoeba init`; sessions are restarted | A machine not yet upgraded is refused, with the text that says to upgrade it |
-| He opens the page | Questions by part, those that stall a run or a session first | Answer, "Do this", or dismiss |
+| He opens the page | Questions by part, and in each those that stall a run or a session first | Answer, "Do this", or dismiss |
 | He takes a recommendation | The session gets it as his words, with a `said` number | If the agent asks again, his answer counts |
-| The session has ended | The entry says so before he types. An answer is recorded and nothing is told | Dismiss it, or start a session himself |
+| The session is not running | The entry says so before he types. An answer is recorded and nothing is told | Dismiss it, or start a session himself. If the machine wakes and still waits, its session is listed |
 | He answers and the session then ends unread | The message comes back as undelivered | Send it again, or drop it |
-| A wrong answer | The agent has it already | Write to it on its page. That is also a stop for the check |
+| A wrong answer | The agent has it already | Write to it on its page. The check takes that as a stop |
 | A wrong dismissal | The case is closed and the session was not told | `amoeba activity case:N` has the question; write to the session |
-| He answers nothing | After 7 days the case closes and a live session is told to drop it | Type in the session |
+| He answers nothing | After `case_open_days` the case closes and a live session is told to drop it | Type in the session |
 | The judge failed | Listed, marked as not judged, with the agent's line and the reason | Answer it as any other |
 | The judge wrongly says nothing is asked | The session is under the last heading while it lives | Go to its window, as today |
 | The hub is down | The page has no list; the hook says it decided nothing | The question stands in the session |
