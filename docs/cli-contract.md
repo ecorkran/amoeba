@@ -1956,7 +1956,8 @@ Every result has `outcome`, `notice`, `rejection` (a code, null unless rejected)
 `problems` (one line per problem when rejected, empty otherwise). `send`, `reply` and
 `cancel` add `request`, a request view or null; `reply` also adds `user_message`, the
 user message view after an `answer`, null for a request and on rejection; `inbox` adds `member`, `since`,
-`as_of_seq`, `requests`, `notes`, `user_messages`, `user_notice` and `deliveries`. `send` also has `wake_problem` (slice 244):
+`as_of_seq`, `requests`, `notes`, `user_messages`, `user_notice`, `amoeba_notices` and
+`deliveries`. `send` also has `wake_problem` (slice 244):
 a string when the wake step of a stored request failed with a store error, so no wake
 was claimed or its start could not be recorded, and null otherwise. The request is
 written regardless, and the text output prints the line; a same-id retry while the
@@ -2053,6 +2054,23 @@ reads as `undelivered` or `expired` before anything records it, and `state_chang
 then the session's last heartbeat, or the expiry. The text output prints each one whole:
 its id, whom it is to, its times and state, then the question, the words and the answer,
 each saying whose it is.
+
+**Amoeba's notices (slice 324).** Amoeba tells a session what became of a question it
+asked. `inbox` gives a notice to that session alone, under `amoeba_notices`, by the rule
+of `user_messages`; `amoeba inbox` has no session and never has one. With `since`, those
+delivered after that number; without it, every one still held; oldest first. It is not
+the user's words and not another repo's text. It takes no reply: `reply` and `cancel` of
+its id are rejected. A notice view has `id` (`case:<number>:<event>`), `case` (the
+number: `amoeba activity case:<number>` shows it), `created_at`, `event`, `question` (the
+agent's own question), `words` (the answer, or null) and `what_to_do`. `event` is:
+
+| `event` | Written when | `what_to_do` |
+|---|---|---|
+| `aged` | The sweep closes the case by age, the case asked something (its `needs` is not `nothing`) and its session is live | The user has not answered this question, and it is closed. Drop that line of work, and take nothing as allowed by the silence. Say so if they write again. |
+| `answered` | An answer comes from a terminal or over MCP, and the session can be told | This was given from a terminal or by another session, as the user's decision. Act on it once, for a choice inside the work they asked for. It allows no guarded action: nothing is destroyed on it, and nothing that only the user can decide is settled by it. |
+
+A notice ends by its age: the sweep deletes it and its delivery `prune_after_days` after
+it was written, read or not.
 
 **Release notes.** `report-release` writes one note to each consumer that sees the
 report in `changes`, in the report's own transaction, for `recorded`, `versioned`,

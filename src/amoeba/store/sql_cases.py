@@ -8,7 +8,12 @@ from __future__ import annotations
 
 from typing import Final
 
-from amoeba.store.case_values import CaseClosedReason, CaseReason, CaseState
+from amoeba.store.case_values import (
+    CaseClosedReason,
+    CaseNeeds,
+    CaseReason,
+    CaseState,
+)
 
 #: The conditions of the partial indexes.
 IS_JUDGING: Final = f"state = '{CaseState.JUDGING.value}'"
@@ -147,6 +152,13 @@ UPDATE cases SET state = '{CaseState.FOR_PM.value}',
     reason = '{CaseReason.NO_REPLY.value}', state_changed_at = judge_by
 WHERE {IS_JUDGING} AND judge_by <= ?
 """
+#: The cases ``AGE_CASES`` is about to close that asked the user something, and what
+#: each asked. Parameter: the time.
+SELECT_AGING_QUESTIONS: Final = (
+    "SELECT case_id, conversation_id, COALESCE(question, asked) FROM cases "
+    f"WHERE {IS_FOR_PM} AND closes_at <= ? "
+    f"AND needs IS NOT '{CaseNeeds.NOTHING.value}' ORDER BY case_id"
+)
 AGE_CASES: Final = f"""
 UPDATE cases SET state = '{CaseState.CLOSED.value}',
     closed_reason = '{CaseClosedReason.AGED.value}', state_changed_at = closes_at

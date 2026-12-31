@@ -4,11 +4,12 @@ Open requests past ``expires_at`` become ``expired``, with a delivery to each pa
 Terminal requests (with their deliveries) and rejection rows older than the retention
 are deleted, and so are notes (with their deliveries) older than the retention, read or
 not (243 D6), and so are ``wakes`` rows started before it, ended or not (244 D10), and
-sessions' reports, all but the newest of a session that still has its row (381 D9). Open
-and accepted requests are never pruned: each leaves through expiry,
-``done``, ``decline`` or ``cancel``. The user's messages have steps of their own
-(``user_message_ends``, 386 D4), which need to know which sessions are live, and so do
-the cases of the stand-in (``case_ends``, 320 D4), which carry their own times.
+sessions' reports, all but the newest of a session that still has its row (381 D9), and
+Amoeba's notices to sessions, by their age alone (324 D7). Open and accepted requests
+are never pruned: each leaves through expiry, ``done``, ``decline`` or ``cancel``. The
+user's messages have steps of their own (``user_message_ends``, 386 D4), which need to
+know which sessions are live, and so do the cases of the stand-in (``case_ends``, 320
+D4), which carry their own times.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from amoeba.store.message_transitions import StateFields, change_state
 from amoeba.store.messages import message_from_row
 from amoeba.store.notes import prune_notes
 from amoeba.store.row_values import encode_timestamp, integer
+from amoeba.store.session_notices import notices_due, prune_notices
 from amoeba.store.session_reports import prune_reports, reports_due
 from amoeba.store.store import Transaction
 from amoeba.store.user_message_ends import sweep_user_messages, user_messages_due
@@ -56,7 +58,8 @@ def sweep(
     prune_wakes(transaction, cutoff)
     prune_reports(transaction, cutoff)
     sweep_user_messages(transaction, now, stale_seconds, cutoff)
-    sweep_cases(transaction, now)
+    prune_notices(transaction, cutoff)
+    sweep_cases(transaction, now, stale_seconds)
 
 
 def sweep_due(
@@ -77,6 +80,7 @@ def sweep_due(
         or wakes_due(transaction, cutoff)
         or reports_due(transaction, cutoff)
         or user_messages_due(transaction, now, stale_seconds, cutoff)
+        or notices_due(transaction, cutoff)
         or cases_due(transaction, now)
     )
 

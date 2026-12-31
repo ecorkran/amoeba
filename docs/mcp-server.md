@@ -105,7 +105,7 @@ on the CLI; it is not an error.
 | `report_release` | Takes `directory` (the caller's checkout, an absolute path) and `commit` (the full hash), `changed`, `touched`, `version`, and `mode` (`report`, `correct` or `withdraw`; `report` when absent). |
 | `changes` | Takes `directory` (the caller's checkout, an absolute path) and `since` (ISO-8601 with a UTC offset). Writes nothing. |
 | `send` | Asks another repo for work. Takes `directory` (the sender's checkout, an absolute path), `id` (yours; a retry with the same `id` is safe), `kind` (`request`, or `note` for information that needs no reply; `request` when absent), `to`, `to_program` (a note to every other member of a program, sent only by a member of it, else `sender_not_in_program`), `subject`, `body`, `parent`, `said` (the number of a record of the user's words, which the receiver is then shown) and `member`. Its result has `wake_problem` (slice 244): a line when the wake step for the recipient hit a store error, else null; the request is written either way. It also has `woke` (the wake claimed for the calling machine, which the server starts) and `wake_waiting_on` (the machines, each with `last_called_at`, that a due wake waits for; slice 262). |
-| `inbox` | Takes `directory` and optional `since` and `member`. Writes nothing; pass its `as_of_seq` back as `since`. Returns `requests`, `notes`, `user_messages` and `deliveries`. Each request and note has `said`: null, or the user's recorded words it names (or `expired`). `user_messages` is what the user wrote to this session on Amoeba's page (slice 386), with a notice of its own, `user_notice`. |
+| `inbox` | Takes `directory` and optional `since` and `member`. Writes nothing; pass its `as_of_seq` back as `since`. Returns `requests`, `notes`, `user_messages`, `amoeba_notices` and `deliveries`. Each request and note has `said`: null, or the user's recorded words it names (or `expired`). `user_messages` is what the user wrote to this session on Amoeba's page (slice 386), with a notice of its own, `user_notice`. `amoeba_notices` is what Amoeba tells this session about a question it asked (slice 324). |
 | `reply` | Takes `directory`, `id`, `action` (`accept`, `decline` or `done`; `answer` for a message of the user's), `text`, `commit`, `version` and `member`. With an `id` of `user:<number>`, from `inbox`'s `user_messages`, `answer` with `text` answers what the user wrote to this session (slice 386). Its result has `request` or `user_message`, whichever was answered. |
 | `cancel` | Takes `directory`, `id`, `reason` and `member`. |
 | `standing` | Records a standing answer (slice 230). Takes `text`, and `program` (a program id) or `member` (a member's name or id), never both; with neither it reaches every member. No `directory`. Like `answer`, `text` must be a ruling the PM actually gave, passed on as given. The same call again answers `unchanged` with the same id, so repeating a call that timed out is safe. |
@@ -155,6 +155,11 @@ no repo, give `member` instead.
   (`cli-contract.md`, "The user's messages"). The server's instructions tell the agent
   to do what they ask, to answer each with `reply`, action `answer`, and to give the
   number in the id, its `said` number, when it passes the decision on.
+- `inbox` gives this session Amoeba's own words to it under `amoeba_notices` (slice 324),
+  when a question it asked closed by age (`aged`) or was answered from a terminal or over
+  MCP (`answered`). Each says in `what_to_do` what follows, and takes no reply. The push
+  event names it as `notice, sent by Amoeba` and holds no word of it. It is deleted
+  `prune_after_days` after it was written (`cli-contract.md`, "Amoeba's notices").
 - A call can take up to 45 s (`send`, `inbox`, `reply` and `cancel`: one `cf get` of the
   caller's directory) when `cf` is slow, and the after-step that follows every call adds up
   to 15 s (slice 262: three store waits), and a `send`'s wake step 25 s more: 85 s at the

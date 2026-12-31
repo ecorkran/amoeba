@@ -931,6 +931,15 @@ deliveries until the prune. A release note is written by `report_release` inside
 report's own transaction, for `recorded`, `versioned`, `corrected` and `withdrawn`: if a
 note write fails the report rolls back with it.
 
+**Notices (slice 324).** A notice is a `messages` row of kind `notice` with no state and
+no expiry and one `sent` delivery that names its session. The sweep writes `aged` in the
+transaction that closes a case by age, when the case's `needs` is not `nothing` and a live
+session is in its conversation, so a case has one at the most. An answer to a case that
+comes from a terminal or over MCP writes `answered`. Nothing changes a notice afterwards.
+Its only exit is the prune: the sweep deletes notices whose `created_at` is older than
+`prune_after_days`, read or not, with their deliveries, and the sweep's due check counts
+an aged one. Removing a member leaves its notices until then.
+
 Text from other repos is data: `subject`, `body`, `result` and `reason` are written by
 other repos' agents and stored as given, with the limits of the CLI contract. Amoeba
 never acts on a request's text.

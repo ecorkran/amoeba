@@ -93,7 +93,7 @@ Excluded, each in the slice that has it:
 | Store | `store/cases.py`, `case_ends.py`, `sql_cases.py`; `store/case_list.py`, `store/case_sessions.py`, `store/case_measure.py`, `store/session_notices.py` (new) | Open cases for the list, closing one by an answer or a dismissal; which live session a case belongs to; D8's counts; D7's rows |
 | The list | `operations/needs_you.py`, `needs_you_cases.py`, `needs_you_order.py` and `case_recommendation.py` (new), `needs_you_models.py`, `status.py`; `operations/writing.py` (new), which takes `_writing` out of `session_view.py` | D1, D2, D4 |
 | Answering | `operations/answer.py`, `dismiss.py`, `operations/answer_case.py` (new), `page_calls.py`, `write_to_session.py` | D4, D5, D6 |
-| Agent's side | `operations/inbox.py`, `message_results.py`, `mcp/channel_event.py`, `mcp/tools.py`, `mcp/instructions.py` | D7, and the server's instructions |
+| Agent's side | `operations/inbox.py`, `message_results.py`, `notice_view.py` (new), `mcp/channel_event.py`, `mcp/tools.py`, `mcp/instructions.py` | D7, and the server's instructions |
 | Judge | `operations/stand_in_instructions.md`, `stand_in.py`, `stand_in_judge.py`, `stand_in_prompt.py`, `stand_in_said.py`, `cli/stand_in_case.py`, `steps/models_cases.py`, `steps/cases.py` | D3, and page answers among his words |
 | Grants | `operations/guarded_actions.py`, `operations/grants.py`, `steps/case_grants.py`, `steps/page_words.py` (new), `check_input.py`, `stand_in_check.py`, `check_instructions.md`, `store/said.py`, `sql_said.py` | D6 |
 | Shown | `cli/render/needs_you.py` (its `KIND_WORDS` too), `cli/render/case.py`, `activity_record.py`, `operations/case_models.py`, `cli/parser.py`, `cli/commands.py` | The CLI's side |

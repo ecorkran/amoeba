@@ -305,6 +305,7 @@ def test_the_inbox_and_reply_descriptions_say_whose_the_users_messages_are() -> 
     reply = _spec(OperationName.REPLY).description
 
     assert "`user_messages`" in inbox and "`user_notice`" in inbox
+    assert "`amoeba_notices`" in inbox
     assert "`answer`" in reply and "`user:<number>`" in reply
 
 

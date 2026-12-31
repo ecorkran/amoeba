@@ -27,6 +27,9 @@ _USER_MESSAGE_WORDS: Final[dict[DeliveryEvent, str]] = {
     DeliveryEvent.EXPIRED: "user message, expired",
 }
 
+#: Amoeba's own words to the session (324, D7), likewise.
+_NOTICE_WORDS: Final = "notice, sent by Amoeba"
+
 #: The notification method Claude Code listens on (channels reference, 20261116).
 CHANNEL_METHOD: Final = "notifications/claude/channel"
 #: The ``experimental`` capability key that registers the listener.
@@ -62,10 +65,12 @@ def _entry(row: EventRow) -> str:
 
     A ``sent`` delivery is always the counterparty's new message, so ``from``; every
     other event concerns a request between the two, so ``with``. A message of the
-    user's has no counterparty, and is worded as such.
+    user's and a notice of Amoeba's have no counterparty, and are worded as such.
     """
     if row.kind is MessageKind.USER:
         return _USER_MESSAGE_WORDS[row.event]
+    if row.kind is MessageKind.NOTICE:
+        return _NOTICE_WORDS
     if row.counterparty is None:
         raise ValueError(
             f"delivery {row.seq} of a {row.kind.value} has no counterparty"

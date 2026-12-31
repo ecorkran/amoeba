@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 from laptop_home import LaptopHome, make_laptop_home
+from store.case_support import case_row, insert_case_row
 from store_open import open_local_store
 
 from amoeba.cli.join_command import BACK_ON_OWN_STORE_LINE
@@ -21,6 +22,7 @@ from amoeba.cli.main import EXIT_OK, EXIT_REJECTED
 from amoeba.client.client_file import load_client_file
 from amoeba.hub.adoption import adoption_paths
 from amoeba.store.adoption import RECORD_TABLES
+from amoeba.store.case_values import CaseClosedReason, CaseState
 from amoeba.store.machine_runs import put_machine_runs
 from amoeba.store.machines import (
     LOCAL_MACHINE_NAME,
@@ -28,6 +30,7 @@ from amoeba.store.machines import (
     machine_for_token,
 )
 from amoeba.store.models import Session
+from amoeba.store.session_notices import NewNotice, write_notice
 from amoeba.store.session_reports import add_report
 from amoeba.store.set_aside import closed_mark_address
 from amoeba.store.view_sign_ins import (
@@ -37,7 +40,7 @@ from amoeba.store.view_sign_ins import (
     insert_code,
     insert_sign_in,
 )
-from amoeba.store.vocabulary import ReportSource, SessionState
+from amoeba.store.vocabulary import Door, NoticeEvent, ReportSource, SessionState
 from hub.adopt_support import (
     LAPTOP_MACHINE,
     adopt_json,
@@ -72,6 +75,32 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> LaptopHome:
 def hub(tmp_path: Path) -> Iterator[InProcessHub]:
     with InProcessHub(tmp_path / "hub", seeded=False) as running:
         yield running
+
+
+def _laptop_told_a_session_of_two_cases(home: LaptopHome) -> None:
+    """A case that aged and one answered from a terminal, and the notice of each."""
+    with open_local_store(home.store_path) as store, store.write() as transaction:
+        insert_case_row(transaction, case_row(CaseState.CLOSED))
+        answered = case_row(
+            CaseState.CLOSED,
+            closed_reason=CaseClosedReason.ANSWERED.value,
+            closed_words="Teal.",
+            closed_via=Door.CLI.value,
+        )
+        insert_case_row(transaction, answered)
+        rows = transaction.execute("SELECT case_id FROM cases ORDER BY case_id")
+        numbers = [int(str(row[0])) for row in rows.fetchall()][-2:]
+        for number, event in zip(numbers, NoticeEvent, strict=True):
+            new = NewNotice(
+                case_id=number,
+                event=event,
+                member_id="provider",
+                session_id="1" * 32,
+                machine=LOCAL_MACHINE_NAME,
+                question="Teal or red?",
+                words="Teal." if event is NoticeEvent.ANSWERED else "",
+            )
+            write_notice(transaction, new, NOW)
 
 
 def _hub_rows(hub: InProcessHub, query: str) -> list[tuple[object, ...]]:
@@ -293,3 +322,26 @@ def test_the_laptops_record_of_the_users_words_arrives_under_the_hubs_name(
 
     assert code == EXIT_OK, document
     assert _hub_rows(hub, columns) == [(*held[:-1], LAPTOP_MACHINE)]
+
+
+def test_the_laptops_notices_and_answered_cases_keep_their_numbers(
+    home: LaptopHome, hub: InProcessHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    notices = (
+        "SELECT message_id, case_id, notice_event, to_session, question, body, "
+        "to_machine FROM messages WHERE kind = 'notice' ORDER BY case_id"
+    )
+    cases = (
+        "SELECT case_id, state, closed_reason, closed_words, closed_via, machine "
+        "FROM cases ORDER BY case_id"
+    )
+    _laptop_told_a_session_of_two_cases(home)
+    with closing(sqlite3.connect(home.store_path)) as connection:
+        held = [connection.execute(query).fetchall() for query in (notices, cases)]
+
+    code, document, _err = adopt_json(capsys, hub)
+
+    assert code == EXIT_OK, document
+    assert [row[2] for row in held[0]] == ["aged", "answered"]
+    for query, rows in zip((notices, cases), held, strict=True):
+        assert _hub_rows(hub, query) == [(*row[:-1], LAPTOP_MACHINE) for row in rows]

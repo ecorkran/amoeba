@@ -86,7 +86,7 @@ def case_open(context: StepContext, request: CaseOpenRequest) -> CaseOpenReply:
     says."""
     config, now = context.require_config(), context.now
     transaction = context.transaction
-    sweep_cases(transaction, now)
+    sweep_cases(transaction, now, config.session_stale_seconds)
     member_id = _member_id(context, request.here)
     new = _new_case(request, member_id)
     waits = timedelta(days=config.case_open_days)

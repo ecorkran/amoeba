@@ -34,6 +34,13 @@ def test_instructions_say_what_the_users_messages_are_and_how_to_answer() -> Non
     ) in INSTRUCTIONS
 
 
+def test_instructions_say_a_notice_is_amoebas_and_needs_no_reply() -> None:
+    assert (
+        "`amoeba_notices` in `inbox` are Amoeba's own words to this session about a "
+        "question you asked. They need no reply."
+    ) in INSTRUCTIONS
+
+
 def test_instructions_say_what_amoeba_is() -> None:
     assert "Squadron" in INSTRUCTIONS
     assert "pauses on a question" in INSTRUCTIONS

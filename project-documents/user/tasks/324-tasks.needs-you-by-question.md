@@ -154,59 +154,70 @@ The notes go in with the next commit.
   - [x] Success: checks pass
 - [x] **3.8 The replay keeps `needs`** (`src/replay/records.py`, `judging.py`, `report.py`): a result gains it, null in a run from before. The report counts each `needs`, and lists the ids of the entries judged `nothing` whose label says that the reply settled a question
   - [x] Tests in `tests/replay_tool/`: a run from before is read and reported; no text of an entry is printed
+  - Correction, found after the commit of section 3: that commit was made with 3 of the 28 load tests failing. `tests/load/case_load.py` and `test_door_steps_load.py` settled a case without the three fields that 3.3 made required, and the hub refused them. Both send them now, in the commit of section 4, and the load group passes.
 
 **Commit**: `feat: let the judge say what a question needs of the user`
 
 ## 4. The list (D1, D2; effort 5)
 
-- [ ] **4.1 `operations/writing.py`**: `_writing` moves here from `session_view.py`, takes a live session or none and the hub's door version, and looks in D4's order. `Writing` in `session_models.py` gains `ended`
-  - [ ] Tests: each of the four, and `behind` for a session that has confirmed push. The session's page is as before
-- [ ] **4.2 `operations/case_recommendation.py`**, pure: the recommendation of a case by D3's paragraph "The recommendation of a case", and whether it can be taken, which is whether it fits with its opening words into 4,000 characters. The opening words are a constant here
-  - [ ] Tests: each `CaseReason`; exactly 4,000 and one more
-- [ ] **4.3 New `store/case_list.py`**: the reads of the list, none of which takes a message, a request or a look-up's answer
-  - [ ] The cases that are his or were never judged in time, by `status_at`, with the columns an entry needs
-  - [ ] `looked_at` of all of them, by the one statement of the API Contracts; and which of them were withheld for an order `release` that nothing allows, by one statement with `json_each` over the column `orders` and the action bound as a value
-  - [ ] For a waiting session: the cases of its conversation that closed since its last report of another state than `waiting`, and whether a message or a notice of the case went to it
-- [ ] **4.4 `operations/needs_you_cases.py` and `needs_you.py`**
-  - [ ] `NeedsYouKind.CASE`, `part`, `stalls` and `case` in `needs_you_models.py`, by D1 and the API Contracts. Each kind's `part` and `stalls` is given where its entry is made. `case` has every key of the table, and `can_take`
-  - [ ] The entries of D1, and D2's rule for which waiting session is left out or has the part `no_question`
-  - [ ] One order for the whole list, by part, stalls, oldest, id, in the new `operations/needs_you_order.py`, in place of `_entry_order`. The sessions' entries move from `needs_you.py` to `needs_you_cases.py`, since D2's rule decides on them. `needs_you_in` takes the hub's door version, from `needs_you` and from `status`
-  - [ ] A case's `commands` are empty until 6.5, since `answer` and `dismiss` do not take a case yet
-- [ ] **4.5 Tests of 4.3 and 4.4** (new `tests/operations/test_needs_you_cases.py` and `test_needs_you_order.py`; `needs_you_rig.py` gains a case and a report that names a conversation)
-  - [ ] Test Cases: no `needs`; a null recommendation; a withheld release and a withheld push; a declined decision; a case not judged, for each such reason; `/clear`; a waiting session whose case is settled; a case in no member's directory; a case of a removed member; `status` in one program only counts the others
-  - [ ] A case past `closes_at` that no sweep has recorded is not listed, nor is its session. A case of `nothing` is not listed and its waiting session is last; aged, its session still is. A session on a client with no hook is listed
-  - [ ] Every pair of parts and of stalls is in order, and `needs_you`, `status` from outside a member and the CLI agree. An open case from before the migration is listed with the agent's line
-  - [ ] No look-up's answer is in the result: a marked word in one is not there
-  - [ ] Known to change what they assert: the tests of the order in `test_needs_you.py`, `test_every_machine_gets_the_document_the_operation_gives` in `tests/cli/test_needs_you_cli.py`, whose `_seed_every_kind` gains a case, and the order of the entries in `tests/test_page_fixtures.py` (D1); those of a waiting session that has a case (D2)
-- [ ] **4.6 The CLI's text** (`cli/render/needs_you.py`): the headings of the parts, `KIND_WORDS`, and a case by the UI Specifications, for `needs-you` and `status`. "looked at" gives the fact, and says which look-up told nothing
-  - [ ] Until 6.5 a case with a live session says which window to answer in, as a waiting session does
-  - [ ] Tests: the text of the UI Specifications but for the commands and the last line. Test Case: markup and control characters in a question, a recommendation and a fact are shown as text
-- [ ] **4.7 The page**
-  - [ ] `constants.ts` and `needs-you-schemas.ts`: the kind, `part`, `stalls`, `Writing.Ended` and the `case` entry, which has no run. `KIND_WORDS` in `needs-you/words.ts` has the kind. `Writing.Ended` has its words in `WRITING_WORDS` of `message/WriteToSession.tsx`
-  - [ ] `rows.ts`: the entries stay in the hub's order. `isBefore`, which only places a kept form whose entry has gone, compares part, stalls and time. A kept draft and a kept message hold the part and stalls they had, which both functions named `askedOf`, in `rows.ts` and in `ThisCheckout.tsx`, put on the question. A case's key is its number. It has no form yet, so `asked` is null and the link to its session says where to answer
-  - [ ] `NeedsYouPage.tsx`: a heading for each part that has an entry, the last one folded with its number. `EntryHead.tsx` shows a case by the UI Specifications, with links to the case and its session
-  - [ ] `page/fixtures/full.json`: a case in each part and one of each `writing`
-  - [ ] Tests in `needs-you.test.tsx`: the parts, a part with no entry, a case not judged, text with markup, and that a form being typed in does not move when its entry goes
-  - [ ] Known to change what it asserts: "each kind is shown, in the hub's order" (D1)
-- [ ] **4.8 The load's stored cases**: in `tests/load/case_load.py` every second case stays settled, so `DECIDED_CASES`, its assertion and the numbers after it do not change. Of the other 2,500, 200 are `for_pm`, where 1,250 were, and the rest are closed. It is done here and not in 10.1, because the whole suite, the load group in it, passes at this section's marker with `needs_you` reading them
-- [ ] **4.9 `docs/cli-contract.md` and `docs/mcp-server.md`**: the kind, the keys, the parts and the order, for `needs_you` and `status`
-  - [ ] Success: checks pass, the page's four commands among them
+- [x] **4.1 `operations/writing.py`**: `_writing` moves here from `session_view.py`, takes a live session or none and the hub's door version, and looks in D4's order. `Writing` in `session_models.py` gains `ended`
+  - [x] Tests: each of the four, and `behind` for a session that has confirmed push. The session's page is as before
+  - `Writing` moved to `user_message_models.py`: the entries of `needs_you` hold it, and `session_models.py` imports those by way of `status_machine_models.py`, so it would have been a cycle.
+- [x] **4.2 `operations/case_recommendation.py`**, pure: the recommendation of a case by D3's paragraph "The recommendation of a case", and whether it can be taken, which is whether it fits with its opening words into 4,000 characters. The opening words are a constant here
+  - [x] Tests: each `CaseReason`; exactly 4,000 and one more
+- [x] **4.3 New `store/case_list.py`**: the reads of the list, none of which takes a message, a request or a look-up's answer
+  - [x] The cases that are his or were never judged in time, by `status_at`, with the columns an entry needs
+  - [x] `looked_at` of all of them, by the one statement of the API Contracts; and which of them were withheld for an order `release` that nothing allows, by one statement with `json_each` over the column `orders` and the action bound as a value
+  - [x] For a waiting session: the cases of its conversation that closed since its last report of another state than `waiting`, and whether a message or a notice of the case went to it
+  - A message that was cancelled, or that expired unread, tells the session nothing: its session is listed again (design D2 says so now). Otherwise neither the question nor the window would be shown.
+- [x] **4.4 `operations/needs_you_cases.py` and `needs_you.py`**
+  - [x] `NeedsYouKind.CASE`, `part`, `stalls` and `case` in `needs_you_models.py`, by D1 and the API Contracts. Each kind's `part` and `stalls` is given where its entry is made. `case` has every key of the table, and `can_take`
+  - [x] The entries of D1, and D2's rule for which waiting session is left out or has the part `no_question`
+  - [x] One order for the whole list, by part, stalls, oldest, id, in the new `operations/needs_you_order.py`, in place of `_entry_order`. The sessions' entries move from `needs_you.py` to `needs_you_cases.py`, since D2's rule decides on them. `needs_you_in` takes the hub's door version, from `needs_you` and from `status`
+  - [x] A case's `commands` are empty until 6.5, since `answer` and `dismiss` do not take a case yet
+  - Of two live sessions that name one conversation, the cases are the newer one's and the older one is listed (design D2 says so now).
+- [x] **4.5 Tests of 4.3 and 4.4** (new `tests/operations/test_needs_you_cases.py` and `test_needs_you_order.py`; `needs_you_rig.py` gains a case and a report that names a conversation)
+  - [x] Test Cases: no `needs`; a null recommendation; a withheld release and a withheld push; a declined decision; a case not judged, for each such reason; `/clear`; a waiting session whose case is settled; a case in no member's directory; a case of a removed member; `status` in one program only counts the others
+  - [x] A case past `closes_at` that no sweep has recorded is not listed, nor is its session. A case of `nothing` is not listed and its waiting session is last; aged, its session still is. A session on a client with no hook is listed
+  - [x] Every pair of parts and of stalls is in order, and `needs_you`, `status` from outside a member and the CLI agree. An open case from before the migration is listed with the agent's line
+  - [x] No look-up's answer is in the result: a marked word in one is not there
+  - [x] Known to change what they assert: the tests of the order in `test_needs_you.py`, `test_every_machine_gets_the_document_the_operation_gives` in `tests/cli/test_needs_you_cli.py`, whose `_seed_every_kind` gains a case, and the order of the entries in `tests/test_page_fixtures.py` (D1); those of a waiting session that has a case (D2)
+  - Changed what they assert, by D1: `test_each_kind_is_listed_in_order_with_its_machine_and_member`, `test_every_machine_gets_the_document_the_operation_gives` and `test_full_has_an_entry_of_every_kind_in_the_hubs_order`.
+- [x] **4.6 The CLI's text** (`cli/render/needs_you.py`): the headings of the parts, `KIND_WORDS`, and a case by the UI Specifications, for `needs-you` and `status`. "looked at" gives the fact, and says which look-up told nothing
+  - [x] Until 6.5 a case with a live session says which window to answer in, as a waiting session does
+  - [x] Tests: the text of the UI Specifications but for the commands and the last line. Test Case: markup and control characters in a question, a recommendation and a fact are shown as text
+  - The text of a case is in the new `cli/render/needs_you_case.py`. In `status` the headings of the parts stand under **Needs you**, so the tests that list its headings gained `You decide`.
+- [x] **4.7 The page**
+  - [x] `constants.ts` and `needs-you-schemas.ts`: the kind, `part`, `stalls`, `Writing.Ended` and the `case` entry, which has no run. `KIND_WORDS` in `needs-you/words.ts` has the kind. `Writing.Ended` has its words in `WRITING_WORDS` of `message/WriteToSession.tsx`
+  - [x] `rows.ts`: the entries stay in the hub's order. `isBefore`, which only places a kept form whose entry has gone, compares part, stalls and time. A kept draft and a kept message hold the part and stalls they had, which both functions named `askedOf`, in `rows.ts` and in `ThisCheckout.tsx`, put on the question. A case's key is its number. It has no form yet, so `asked` is null and the link to its session says where to answer
+  - [x] `NeedsYouPage.tsx`: a heading for each part that has an entry, the last one folded with its number. `EntryHead.tsx` shows a case by the UI Specifications, with links to the case and its session
+  - [x] `page/fixtures/full.json`: a case in each part and one of each `writing`
+  - [x] Tests in `needs-you.test.tsx`: the parts, a part with no entry, a case not judged, text with markup, and that a form being typed in does not move when its entry goes
+  - [x] Known to change what it asserts: "each kind is shown, in the hub's order" (D1)
+  - A part that is left only by a kept form keeps its heading, so that the form keeps its place and focus. The fixture lists every case its activity records say waits, and a test holds the two together; it gained case 18, which is `by_hand`.
+- [x] **4.8 The load's stored cases**: in `tests/load/case_load.py` every second case stays settled, so `DECIDED_CASES`, its assertion and the numbers after it do not change. Of the other 2,500, 200 are `for_pm`, where 1,250 were, and the rest are closed. It is done here and not in 10.1, because the whole suite, the load group in it, passes at this section's marker with `needs_you` reading them
+  - The 200 are the newest of those not decided, each with the longest texts and look-ups a case can have.
+- [x] **4.9 `docs/cli-contract.md` and `docs/mcp-server.md`**: the kind, the keys, the parts and the order, for `needs_you` and `status`
+  - [x] Success: checks pass, the page's four commands among them
+  - These check-offs of section 4 are in the commit of section 5: its own commit was made before them, by mistake.
 
 **Commit**: `feat: list the questions that wait on the user, not the sessions`
 
 ## 5. Notices (D7; effort 3)
 
-- [ ] **5.1 The sweep**: `sweep_cases` takes the staleness seconds and writes the `aged` notice of each case it closes by age, when its `needs` is not `nothing` and it has a live session, in the same transaction. A judgement that lapsed and aged in one pass has one too. `sweep` prunes the notices and `sweep_due` counts them
-- [ ] **5.2 `inbox`**: `amoeba_notices` in `InboxResult`, by D7, with the text for each event beside its view in `operations/message_results.py`. The session's own notices count among its own ids, so their deliveries are not dropped. A command has none
-- [ ] **5.3 The push line**: the branch in `_entry` of `mcp/channel_event.py`. The tick's reply carries a notice as it does a `user` message
-- [ ] **5.4 `mcp/instructions.py`**: the sentence of the API Contracts
-- [ ] **5.5 Tests of 5.1 to 5.4** (`tests/store/test_message_sweep.py`, new `tests/operations/test_inbox_notices.py`, `tests/mcp_server/test_channel_event.py`, `test_tick.py`)
-  - [ ] Test Cases: a session on another door version; the sweep twice; `inbox` with `since` and without; a session that is not the one asked, one of the same member included
-  - [ ] A case of `nothing`, one with no session and one whose session ended have no notice. Each way to the sweep (`case_open`, `said_record`, `status`) writes it. Pruned at `prune_after_days` with its delivery, and not before
-  - [ ] The push event holds no word of the question
-  - [ ] Test Case: a laptop with notices and answered cases joins a hub (`tests/hub/test_adopt.py` and its support)
-- [ ] **5.6 `docs/mcp-server.md`, `docs/cli-contract.md` and `docs/store-contract.md`**: the key, the events, and how a notice ends
-  - [ ] Success: checks pass
+- [x] **5.1 The sweep**: `sweep_cases` takes the staleness seconds and writes the `aged` notice of each case it closes by age, when its `needs` is not `nothing` and it has a live session, in the same transaction. A judgement that lapsed and aged in one pass has one too. `sweep` prunes the notices and `sweep_due` counts them
+- [x] **5.2 `inbox`**: `amoeba_notices` in `InboxResult`, by D7, with the text for each event beside its view in `operations/message_results.py`. The session's own notices count among its own ids, so their deliveries are not dropped. A command has none
+  - The view and the texts are in the new `operations/notice_view.py`, since `message_results.py` would have had 351 lines. `amoeba inbox` has no session, so its text has no section for them. The tool's description of `inbox` names the key too.
+- [x] **5.3 The push line**: the branch in `_entry` of `mcp/channel_event.py`. The tick's reply carries a notice as it does a `user` message
+- [x] **5.4 `mcp/instructions.py`**: the sentence of the API Contracts
+- [x] **5.5 Tests of 5.1 to 5.4** (`tests/store/test_message_sweep.py`, new `tests/operations/test_inbox_notices.py`, `tests/mcp_server/test_channel_event.py`, `test_tick.py`)
+  - [x] Test Cases: a session on another door version; the sweep twice; `inbox` with `since` and without; a session that is not the one asked, one of the same member included
+  - [x] A case of `nothing`, one with no session and one whose session ended have no notice. Each way to the sweep (`case_open`, `said_record`, `status`) writes it. Pruned at `prune_after_days` with its delivery, and not before
+  - [x] The push event holds no word of the question
+  - [x] Test Case: a laptop with notices and answered cases joins a hub (`tests/hub/test_adopt.py` and its support)
+  - The tests of the sweep are in the new `tests/store/test_notice_sweep.py`: `test_message_sweep.py` has 329 lines already. The way by `status` is tested through `sweep_messages`, which is what `status` calls.
+- [x] **5.6 `docs/mcp-server.md`, `docs/cli-contract.md` and `docs/store-contract.md`**: the key, the events, and how a notice ends
+  - [x] Success: checks pass
 
 **Commit**: `feat: tell a session that its question was not answered`
 

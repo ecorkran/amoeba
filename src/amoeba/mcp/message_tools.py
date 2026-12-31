@@ -94,6 +94,8 @@ MESSAGE_TOOLS: Final = (
             "`user_messages` holds what the user wrote to this session on Amoeba's "
             "page, their own words: `user_notice` says how to treat them, and the "
             "notice below does not cover them. "
+            "`amoeba_notices` holds what Amoeba itself tells this session about a "
+            "question it asked: each says what to do, and needs no reply. "
             "Keep `as_of_seq` and pass it as the next `since`. Writes nothing and "
             f"marks nothing read. {QUOTED_DATA_NOTICE} {_wait(OperationName.INBOX)} "
             "Same request and result as `amoeba inbox`."

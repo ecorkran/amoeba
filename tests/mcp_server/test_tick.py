@@ -20,8 +20,10 @@ from amoeba.mcp.presence import (
 )
 from amoeba.mcp.tick import run_ticks
 from amoeba.store.deliveries import write_delivery
+from amoeba.store.machines import LOCAL_MACHINE_NAME
 from amoeba.store.row_values import encode_timestamp
-from amoeba.store.vocabulary import DeliveryEvent, MessageKind
+from amoeba.store.session_notices import NewNotice, write_notice
+from amoeba.store.vocabulary import DeliveryEvent, MessageKind, NoticeEvent
 from amoeba.wiring_presence import LastReply, SessionIdentity, Way
 from mcp_server.presence_rig import (
     MEMBER_ID,
@@ -116,6 +118,36 @@ def test_a_users_message_to_this_session_is_an_event_with_no_text(
     (event,) = events_of(outbound)
     assert event["meta"] == {"first_seq": "2", "last_seq": "2", "count": "1"}
     assert "user message, sent by the user." in event["content"]
+    assert MARKER not in event["content"]
+
+
+def test_a_notice_to_this_session_is_an_event_with_no_word_of_the_question(
+    store_path: Path, tmp_path: Path
+) -> None:
+    state, deps, _ = setup(store_path, tmp_path)
+    outbound = RecordingOutbound()
+
+    async def scenario() -> None:
+        await eventually(replied(state), "the baseline")
+        with open_local_store(store_path) as store, store.write() as transaction:
+            for number, session_id in enumerate(("another-session", state.session_id)):
+                new = NewNotice(
+                    case_id=number,
+                    event=NoticeEvent.ANSWERED,
+                    member_id=MEMBER_ID,
+                    session_id=session_id,
+                    machine=LOCAL_MACHINE_NAME,
+                    question=MARKER,
+                    words=MARKER,
+                )
+                write_notice(transaction, new, START)
+        await eventually(lambda: bool(events_of(outbound)), "one event")
+
+    anyio.run(run_tick, deps, state, outbound, scenario)
+
+    (event,) = events_of(outbound)
+    assert event["meta"] == {"first_seq": "2", "last_seq": "2", "count": "1"}
+    assert "notice, sent by Amoeba." in event["content"]
     assert MARKER not in event["content"]
 
 

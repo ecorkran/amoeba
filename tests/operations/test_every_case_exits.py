@@ -18,6 +18,7 @@ from amoeba.store.case_values import CaseClosedReason, CaseReason, CaseState
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import Door
 from operations.case_steps_support import (
+    CONFIG,
     JUDGED_FOR,
     KEEP_DAYS,
     OPEN_DAYS,
@@ -130,7 +131,9 @@ TO_REASON: Final[dict[CaseReason, Walk]] = {
 
 def _answer(rig: CaseRig, case: int) -> None:
     with rig.store.write() as transaction:
-        sweep_cases(transaction, rig.now)  # as every caller has
+        sweep_cases(
+            transaction, rig.now, CONFIG.session_stale_seconds
+        )  # as every caller has
         assert close_answered(
             transaction,
             case,
@@ -144,7 +147,7 @@ def _answer(rig: CaseRig, case: int) -> None:
 
 def _dismiss(rig: CaseRig, case: int) -> None:
     with rig.store.write() as transaction:
-        sweep_cases(transaction, rig.now)
+        sweep_cases(transaction, rig.now, CONFIG.session_stale_seconds)
         assert close_dismissed(transaction, case, None, door=Door.CLI, now=rig.now)
 
 

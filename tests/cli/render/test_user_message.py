@@ -114,6 +114,7 @@ def _inbox(messages: tuple[UserMessageView, ...], notice: str | None) -> str:
         notes=(),
         user_messages=messages,
         user_notice=notice,
+        amoeba_notices=(),
         deliveries=(),
         problems=(),
     )

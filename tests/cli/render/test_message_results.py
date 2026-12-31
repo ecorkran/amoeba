@@ -93,6 +93,7 @@ def test_a_rejected_result_without_a_code_is_a_bug_not_an_empty_code() -> None:
                 notes=(),
                 user_messages=(),
                 user_notice=None,
+                amoeba_notices=(),
                 deliveries=(),
                 problems=("p",),
             ),

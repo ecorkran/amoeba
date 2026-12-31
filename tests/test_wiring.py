@@ -433,6 +433,7 @@ def _message_result(name: OperationName) -> wiring.OperationResult:
                 notes=(),
                 user_messages=(),
                 user_notice=None,
+                amoeba_notices=(),
                 deliveries=(),
                 problems=(),
             )
@@ -537,6 +538,7 @@ def test_the_message_documents_are_json_with_enums_as_strings() -> None:
         "notes",
         "user_messages",
         "user_notice",
+        "amoeba_notices",
         "deliveries",
         "problems",
     }

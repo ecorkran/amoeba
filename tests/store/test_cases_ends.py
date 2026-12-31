@@ -212,7 +212,7 @@ def test_a_decision_is_numbered_above_the_marker_when_the_highest_is_gone(
         for _ in range(3):
             _settled(transaction)
         transaction.execute("UPDATE pm_marker SET last_seen_decision = 3")
-        sweep_cases(transaction, KEEP_UNTIL)
+        sweep_cases(transaction, KEEP_UNTIL, STALE_SECONDS)
         assert transaction.execute("SELECT COUNT(*) FROM cases").fetchone() == (0,)
         name = _settled(transaction)
 

@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Protocol
 
 from amoeba.store import sql_user_messages
 from amoeba.store.messages import ROOT_DEPTH
@@ -142,8 +142,19 @@ def state_since(message: UserMessage, now: datetime) -> datetime:
     return message.state_changed_at
 
 
+class ToOneSession(Protocol):
+    """A message that names the one session it is for: the user's, or a notice."""
+
+    @property
+    def session_id(self) -> str: ...
+    @property
+    def member_id(self) -> str: ...
+    @property
+    def machine(self) -> str: ...
+
+
 def is_addressed_to(
-    message: UserMessage, *, session_id: str | None, member_id: str, machine: str
+    message: ToOneSession, *, session_id: str | None, member_id: str, machine: str
 ) -> bool:
     """Whether the caller is the one session the message is for: its id, for the member
     and on the machine the message names (D3). A caller with no session is not."""

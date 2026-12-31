@@ -7,7 +7,8 @@ caller keeps ``as_of_seq`` and passes it back as ``since``, so two worktrees of 
 member each see every delivery after their own point.
 
 What the user wrote on Amoeba's page is there for the one session it was written to
-(slice 386, D3): the session, its member and its machine must all be the message's.
+(slice 386, D3), and so is a notice of Amoeba's (slice 324, D7): the session, its member
+and its machine must all be the message's.
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ from amoeba.operations.message_results import (
     RequestDirection,
     RequestView,
 )
+from amoeba.operations.notice_view import AmoebaNoticeView
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
 from amoeba.operations.reject_codes import RejectCode, validation_problems
 from amoeba.operations.said import attached_said
@@ -38,6 +40,7 @@ from amoeba.store.machines import acting_machine_name
 from amoeba.store.messages import requests_changed_since, requests_of
 from amoeba.store.models import Message
 from amoeba.store.notes import received_notes
+from amoeba.store.session_notices import SessionNotice, notices_of_session
 from amoeba.store.store import Store, Transaction
 from amoeba.store.user_messages import (
     UserMessage,
@@ -115,9 +118,10 @@ def _read(
     # each note's ``sent`` row when ``since`` is given.
     notes = received_notes(transaction, member, since)
     own = _own_messages(transaction, reader, now)
-    # A delivery that names the session is of one of its own messages, or, from another
-    # machine that sent the same id, of none it may see.
-    own_ids = {message.message_id for message in own}
+    notices = _own_notices(transaction, reader, since)
+    # A delivery that names the session is of one of its own messages or notices, or,
+    # from another machine that sent the same id, of none it may see.
+    own_ids = {each.message_id for each in (*own, *notices)}
     deliveries = tuple(
         item
         for item in deliveries
@@ -141,6 +145,7 @@ def _read(
             user_message_view(transaction, message, now) for message in own
         ),
         user_notice=USER_NOTICE if own else None,
+        amoeba_notices=tuple(AmoebaNoticeView.from_notice(item) for item in notices),
         deliveries=tuple(DeliveryView.from_delivery(item) for item in deliveries),
         problems=(),
     )
@@ -161,6 +166,27 @@ def _own_messages(
         for message in reversed(held)
         if is_addressed_to(
             message,
+            session_id=reader.session_id,
+            member_id=reader.member,
+            machine=machine,
+        )
+    )
+
+
+def _own_notices(
+    transaction: Transaction, reader: _Reader, since: int | None
+) -> tuple[SessionNotice, ...]:
+    """Amoeba's notices to the calling session, oldest first; with ``since``, those
+    delivered after it."""
+    if reader.session_id is None:
+        return ()
+    held = notices_of_session(transaction, reader.session_id, since)
+    machine = acting_machine_name(transaction)
+    return tuple(
+        item
+        for item in reversed(held)
+        if is_addressed_to(
+            item.notice,
             session_id=reader.session_id,
             member_id=reader.member,
             machine=machine,
