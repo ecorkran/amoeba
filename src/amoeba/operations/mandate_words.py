@@ -23,6 +23,7 @@ from amoeba.operations.mandate_orders import OrderRead, StopRead
 from amoeba.operations.mandate_outcomes import Reading, WordsSay
 from amoeba.operations.mandate_parts import MandateParts
 from amoeba.operations.mandate_texts import parts_words
+from amoeba.operations.said_models import SAID_TEXT_MAX_CHARS
 from amoeba.operations.stand_in import StandInError, VerdictError, reply_object
 from amoeba.operations.stand_in_check import ask_plain, words_text
 from amoeba.store.mandate_values import StepPhase, WorkOrder
@@ -197,10 +198,15 @@ def since_in(reply: str, typed: Sequence[TypedWords]) -> Reading:
         return Reading(says=read.says)
     copied = (read.words or "").strip()
     theirs = _wrote(typed, copied)
-    if read.says is WordsSay.GO_ON and theirs and not any(one.cut for one in typed):
-        return Reading(says=read.says, words=copied)
+    goes_on = (
+        read.says is WordsSay.GO_ON and theirs and not any(one.cut for one in typed)
+    )
     # What the question of the hold quotes is always something they wrote.
-    return Reading(says=WordsSay.HOLD, words=copied if theirs else typed[-1].text)
+    words = copied if theirs else typed[-1].text
+    return Reading(
+        says=WordsSay.GO_ON if goes_on else WordsSay.HOLD,
+        words=words[:SAID_TEXT_MAX_CHARS],
+    )
 
 
 # --- Both --------------------------------------------------------------------------

@@ -243,7 +243,7 @@ def _by_claimed_step(look: Look) -> GiveAgain | Held | None:
     if run is None:
         if claimed.given < TIMES_GIVEN:
             return GiveAgain(claimed)
-        return Held(HoldReason.NOT_STARTED, step=step)
+        return Held(HoldReason.NOT_STARTED, step=step, agent_said=look.agent_said)
     found = look.plan.slice(step.slice)
     missing = () if found is None else found.missing(step.phase)
     kinds = {one.kind for one in missing}

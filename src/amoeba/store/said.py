@@ -160,6 +160,17 @@ def said_of_session(
     return [_record(row) for row in rows]
 
 
+def newest_entry_up_to(
+    transaction: Transaction, session_id: str, number: int, now: datetime
+) -> str | None:
+    """The transcript entry of the session's newest record that is no newer than the
+    record ``number``."""
+    row = transaction.execute(
+        sql_said.SELECT_ENTRY_UP_TO, (session_id, number, encode_timestamp(now))
+    ).fetchone()
+    return None if row is None else text(row[0], "said_records.entry_uuid")
+
+
 def first_said_since(
     transaction: Transaction,
     session_id: str,

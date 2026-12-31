@@ -34,6 +34,7 @@ def give_a_mandate(rig: CaseRig) -> int:
             transaction,
             terms,
             READ,
+            first_said=said,
             steps_left=9,
             now=rig.now,
             closes_at=rig.now + OPEN_DAYS,

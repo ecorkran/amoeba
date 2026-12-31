@@ -91,6 +91,10 @@ STEP_CALLS: Final[tuple[str, ...]] = (
     "case_open",
     "case_settle",
     "case_decline",
+    "mandate_terms",
+    "mandate_give",
+    "mandate_look",
+    "mandate_next",
     "view_code",
     "view_sign_out_all",
 )
@@ -110,6 +114,7 @@ WRITING_STEPS: Final[frozenset[str]] = frozenset(
         "claim_work",
         "wake_set_pid",
         "wake_finish",
+        "mandate_give",
     }
 )
 #: The door's own call: a token check that returns the machine's name. Not an operation.

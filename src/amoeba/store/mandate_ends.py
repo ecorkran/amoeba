@@ -50,23 +50,31 @@ class Hold:
     run: str | None = None
 
 
-def give_mandate(  # noqa: PLR0913 - the terms, what was read, and two times
+def give_mandate(  # noqa: PLR0913 - the terms, their record, what was read, two times
     transaction: Transaction,
     terms: MandateTerms,
     read: WordsRead,
     *,
+    first_said: int,
     steps_left: int | None,
     now: datetime,
     closes_at: datetime,
 ) -> int:
     """The number of a new mandate, which stands. The member's other one for the
-    initiative ends as ``replaced``. ``read`` is the newest of the user's words that it
-    was given with."""
+    initiative ends as ``replaced``. ``first_said`` is the lowest of its records that
+    gave none before, and ``read`` the newest of the user's words that it was given
+    with."""
     other = mandate_for(transaction, terms.member_id, terms.initiative)
     if other is not None:
         end(transaction, other, MandateEnd.REPLACED, now)
     return insert_mandate(
-        transaction, terms, read, steps_left=steps_left, now=now, closes_at=closes_at
+        transaction,
+        terms,
+        read,
+        first_said=first_said,
+        steps_left=steps_left,
+        now=now,
+        closes_at=closes_at,
     )
 
 

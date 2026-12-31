@@ -176,7 +176,8 @@ END;
 -- mandates.stops: JSON list of objects: slice, phase and passed_at (null until the user
 -- lifts the hold at it). conditions: JSON list of the user's words on anything else to
 -- stop at. said_ids: JSON list of the records it was given with; first_said is the
--- lowest, and words holds their texts, since a record can expire first. directory: the
+-- lowest that gave none before, and words holds their texts, since a record can expire
+-- first. directory: the
 -- member's checkout on that machine. hold_run: the run a hold is about; it stays when
 -- the user lifts the hold, and through a later hold about no run, so that the same
 -- pause does not hold the mandate again.

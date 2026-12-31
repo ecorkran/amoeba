@@ -118,6 +118,8 @@ SELECT_CLAIMED_STEP: Final = f"{_SELECT_STEP} WHERE mandate_id = ? AND {IS_CLAIM
 SELECT_LAST_STEP: Final = (
     f"{_SELECT_STEP} WHERE mandate_id = ? ORDER BY step_id DESC LIMIT 1"
 )
+#: Parameter: mandate.
+SELECT_STEPS: Final = f"{_SELECT_STEP} WHERE mandate_id = ? ORDER BY step_id"
 #: Parameters: mandate, slice, phase.
 SELECT_LAST_ATTEMPT: Final = (
     f"{_SELECT_STEP} WHERE mandate_id = ? AND slice = ? AND phase = ? "

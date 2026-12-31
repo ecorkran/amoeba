@@ -23,6 +23,7 @@ from amoeba.operations.steps.case_grants import (
     check_orders,
 )
 from amoeba.operations.steps.context import StepContext
+from amoeba.operations.steps.mandate_steps import carried_mandate
 from amoeba.operations.steps.models_cases import (
     CaseDeclineOutcome,
     CaseDeclineReply,
@@ -176,6 +177,7 @@ def _terms(context: StepContext, config: UserConfig, new: NewCase) -> CaseTerms:
         page_words=page_words,
         page_words_left_out=page_words_left_out,
         repos=_repos(transaction, new.member_id),
+        mandate=carried_mandate(context, new.conversation_id),
     )
 
 

@@ -54,7 +54,8 @@ def mandate_for(
 
 
 def given_with(transaction: Transaction, first_said: int) -> Mandate | None:
-    """The mandate that this record of the user's gave, ended or not."""
+    """The mandate that this record of the user's gave, ended or not. A record that was
+    only named beside the one that gave it is not found."""
     return _one(transaction, sql_mandates.SELECT_GIVEN_WITH, (first_said,))
 
 
@@ -127,11 +128,12 @@ def pass_stop(
     transaction.execute(sql_mandates.SET_STOPS, parameters)
 
 
-def insert_mandate(  # noqa: PLR0913 - the terms, what was read, and two times
+def insert_mandate(  # noqa: PLR0913 - the terms, their record, what was read, two times
     transaction: Transaction,
     terms: MandateTerms,
     read: WordsRead,
     *,
+    first_said: int,
     steps_left: int | None,
     now: datetime,
     closes_at: datetime,
@@ -155,7 +157,7 @@ def insert_mandate(  # noqa: PLR0913 - the terms, what was read, and two times
             encode_stops(terms.stops),
             encode_string_list(terms.conditions),
             encode_integer_list(terms.said_ids),
-            min(terms.said_ids),
+            first_said,
             terms.words,
             terms.given_via.value,
             stamp,

@@ -218,17 +218,19 @@ Code facts, checked on 20261231. Source paths are under `src/amoeba/`.
 
 Each step is registered in `STEP_MODELS`, `STEP_FUNCTIONS`, `STEP_CALLS` and, when it writes, `WRITING_STEPS`.
 
-- [ ] **6.1 `mandate_terms` and `mandate_give`** (`operations/steps/models_mandates.py` and `mandates.py`)
-  - [ ] `mandate_terms`: the records that count (D2 step 2) and the conversation they are of, the check's model with its limits, the mandate that the first of them gave already, and the one the conversation carries. `mandate_give`: writes it, or says why not. It keeps its result, so a repeated call is safe
-  - [ ] `DOOR_VERSION` is 15, in the code, `tests/wire/test_times.py` and `docs/cli-contract.md`, whose sentence says what changed in this slice
-- [ ] **6.2 Tests of 6.1** (`tests/operations/test_mandate_giving_steps.py`): each kind of record, each refusal of the hub, the same call twice. A machine on door version 14 is refused with the text that says to upgrade it
-- [ ] **6.3 `mandate_look` and `mandate_next`** by the API Contracts. Both are called once and not repeated, as `case_open` is. `mandate_next` runs 4.1 on the hub's own rows, applies the outcome with section 2's functions, and sets `closes_at` by State Management. `case_open`'s terms gain `mandate`, null for most
-- [ ] **6.4 Tests of 6.3** (`tests/operations/test_mandate_next_step.py`, `tests/hub/test_mandate_across_machines.py`)
-  - [ ] Two machines call `mandate_next` at once: one step is claimed. Test Case: the mandate is stopped between the look and the claim, and nothing is claimed. He wrote on the page after the look: nothing
-  - [ ] Test Case: the reply of `mandate_next` is lost, and the next call gives the same step with the same run id
-  - [ ] His words count as read only when row 3 or a later one decided, and not when their reading failed
-- [ ] **6.5 The steps in `docs/cli-contract.md`**
-  - [ ] Success: checks pass
+- [x] **6.1 `mandate_terms` and `mandate_give`** (`operations/steps/models_mandates.py` and `mandates.py`)
+  - [x] `mandate_terms`: the records that count (D2 step 2) and the conversation they are of, the check's model with its limits, the mandate that the first of them gave already, and the one the conversation carries. `mandate_give`: writes it, or says why not. It keeps its result, so a repeated call is safe
+  - [x] `DOOR_VERSION` is 15, in the code, `tests/wire/test_times.py` and `docs/cli-contract.md`, whose sentence says what changed in this slice
+  - Decided: both steps take the parts, so that the hub alone says which mandate the same call gave. A record that gave one can be named again beside newer words that change it, since "stop before 330 too" alone orders nothing (`first_said` is then the lowest new one). The hub copies the words from its own records. All of it is in the design
+- [x] **6.2 Tests of 6.1** (`tests/operations/test_mandate_giving_steps.py`): each kind of record, each refusal of the hub, the same call twice. A machine on door version 14 is refused with the text that says to upgrade it
+- [x] **6.3 `mandate_look` and `mandate_next`** by the API Contracts. Both are called once and not repeated, as `case_open` is. `mandate_next` runs 4.1 on the hub's own rows, applies the outcome with section 2's functions, and sets `closes_at` by State Management. `case_open`'s terms gain `mandate`, null for most
+  - Decided: these two are in `steps/mandate_steps.py`. `mandate_look` writes nothing, as every session calls it. `mandate_next` also takes the start of the session's last message, which the question of `not_started` quotes
+- [x] **6.4 Tests of 6.3** (`tests/operations/test_mandate_next_step.py`, `tests/hub/test_mandate_across_machines.py`)
+  - [x] Two machines call `mandate_next` at once: one step is claimed. Test Case: the mandate is stopped between the look and the claim, and nothing is claimed. He wrote on the page after the look: nothing
+  - [x] Test Case: the reply of `mandate_next` is lost, and the next call gives the same step with the same run id
+  - [x] His words count as read only when row 3 or a later one decided, and not when their reading failed
+- [x] **6.5 The steps in `docs/cli-contract.md`**
+  - [x] Success: checks pass
 
 **Commit**: `feat: give a mandate and claim its next step on the hub`
 

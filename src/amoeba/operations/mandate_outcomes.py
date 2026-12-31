@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from amoeba.operations.mandate_plan import (
     Missing,
@@ -20,6 +20,7 @@ from amoeba.operations.mandate_plan import (
     Step,
     Unread,
 )
+from amoeba.operations.said_models import SAID_TEXT_MAX_CHARS
 from amoeba.store.mandate_rows import Mandate
 from amoeba.store.mandate_steps import MandateStep
 from amoeba.store.mandate_values import HoldReason, StepState
@@ -41,11 +42,11 @@ class WordsSay(StrEnum):
 class Reading(BaseModel):
     """What one reading of their words found."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
 
     says: WordsSay
     #: The words it rests on, copied; ``None`` when it failed or found none.
-    words: str | None = None
+    words: str | None = Field(default=None, max_length=SAID_TEXT_MAX_CHARS)
 
 
 @dataclass(frozen=True)
@@ -65,6 +66,8 @@ class Look:
     wrote_after: bool
     #: Whether a case that the mandate waits for is open, its own hold's not counted.
     case_waits: bool
+    #: How the session's last message begins; ``None`` when it wrote none.
+    agent_said: str | None = None
 
     @property
     def last(self) -> MandateStep | None:
@@ -128,6 +131,8 @@ class Held:
     no_plan: NoPlan | None = None
     #: What they wrote, for ``he_wrote``.
     words: str | None = None
+    #: How the session's last message begins, for ``not_started``.
+    agent_said: str | None = None
     #: Whether the claimed step's run has ended, and the step with it.
     step_failed: bool = False
 

@@ -629,7 +629,7 @@ no retry:
 
 | Call | When | What for |
 |---|---|---|
-| `case_open` | Each hand-off, but one that declines a decision | Records the question. The reply has the case's number and, when there is something to judge, the judge's terms: `runtime`, the model, `check_model`, the time limit, `max_cost_usd`, the standing answers that reach the member, the session's recorded words, `page_words` and `page_words_left_out` (below), and `repos`, the members of the asking member's programs, itself first, each with its name and, where it has a checkout on this machine, its project id and path |
+| `case_open` | Each hand-off, but one that declines a decision | Records the question. The reply has the case's number and, when there is something to judge, the judge's terms: `runtime`, the model, `check_model`, the time limit, `max_cost_usd`, the standing answers that reach the member, the session's recorded words, `page_words` and `page_words_left_out` (below), and `repos`, the members of the asking member's programs, itself first, each with its name and, where it has a checkout on this machine, its project id and path. `mandate` is what `mandate_look` gives, null for a session that carries none |
 | `case_settle` | Once the model replied or failed | Records the verdict (`settled`, `for_pm`, `failed`, `unclear` or `unchecked`), with `for_pm` also `needs`, `question` and `recommendation` (below), what it rests on, its cost and its time, `look_ups`, everything the judge looked up, with `rests_on`, the numbers of those the verdict rests on, `rule`, the rules file the judge named, and `detail`, why a decision is `unclear` or `unchecked`. With `settled`, `check` has the guarded actions the decision orders and the source that allows each. The hub confirms every one from its own records: with one missing the case is the user's, `no_grant`, with the decision as what Amoeba recommends |
 | `case_decline` | The agent used no tool since the last decision and hands something over again | Records the agent's message on that decision's case |
 
@@ -772,6 +772,35 @@ does nothing in its own model call. It is a CLI command only: no MCP tool, and i
 **The report of the turn's end** is sent by the child `report-turn` starts: `working` with
 the decision's first line only when the decision was printed; otherwise by the closing
 message, as the next section says. It never changes the output or the exit code.
+
+## The steps of a mandate (slice 325)
+
+A **mandate** is the user's instruction to one session to carry on with an initiative: its
+slices one after another, each by its design, its task breakdown and its build with the
+merge. Four steps, called by commands and hooks of this machine, are the hub's side of it.
+None of them reads a plan: the hub has no checkout.
+
+| Step | Called by | Takes | Gives |
+|---|---|---|---|
+| `mandate_terms` | `amoeba carry-on` | `here`; `parts`: `initiative`, `order`, `through`, `last_slice`, `stops` and `conditions`; `said`, 1 to 3 records of the user's words | One of three. `refused`: a `rejection` and its `problem`. `given`: the mandate that the same call gave already. `terms`: the `records`, oldest first, the `conversation` they are of, which will carry it, and `limits`, the model that reads the user's words (`judge_check_model`) with its `seconds` (`judge_turn_seconds`) and `max_cost_usd` (`judge_max_cost_usd`) |
+| `mandate_give` | `amoeba carry-on`, once the words were read | The same, with `steps_left` and `via`, the door | `mandate`, with `unchanged` when it was given before, or `refused`. The hub looks again, since a model was asked in between, and copies the words from its own records. Its result is kept, so a repeated call gives one mandate |
+| `mandate_look` | The `Stop` hook | `conversation` | `carried`, null for a session that carries none and with `stand_in_decides` off. Else the `mandate`, `read` (the last transcript `entry` that was read, and `page_said`, the number up to which the user's records from the page were), `page_words` and `page_words_left_out` as in `case_open` but only those since, and `limits`. It writes nothing |
+| `mandate_next` | The `Stop` hook | `conversation`, the `mandate`'s number, `plan` (the slices with what each phase lacks, and the runs), `reading` (what the user's words since the last look say, or null), `read` (the newest words it knows of), `wrote_after` and `agent_said`, the first 500 characters of the session's last message | `outcome`: `step`, `held`, `finished` or `nothing`, with the `mandate` as it is now. `step` has the `slice`, the `phase`, which `number` of the mandate's steps it is, the `run_id` and whether that run `resumes`. `rest` says why nothing happens: `not_now`, `case_waits`, `still_held` or `run_goes` |
+
+- The first two give the same refusals: `not_a_member`, `no_such_record`, `record_used`,
+  `session_busy`, and `malformed` for records of two sessions.
+- **Which records count.** Words the user typed in a session, their answer on the page to a
+  case, and their message from the page to a session. The session they were said to carries
+  the mandate, whoever calls. The member is the caller's, and its checkout is the one on that
+  session's machine.
+- **One record gives one mandate.** It can be named again only beside newer words that change
+  its mandate, while that goes on. Another mandate for the same initiative of the member
+  replaces the first.
+- **One claim.** `mandate_next` decides and claims in one transaction. A step whose reply was
+  lost is given again with the same `run_id`, once. The call is made once and not repeated.
+- A mandate that was stopped or replaced since the look, and words the user wrote since, give
+  `nothing`.
+- A mandate that nothing went on with for `case_open_days` ends.
 
 ## `amoeba report-turn`
 
@@ -2212,8 +2241,8 @@ check is made on every call, before anything local is read or written.
 | `amoeba adopt` | Rejected as `already_joined` (below) |
 
 A hub serves, and a client speaks, one **door version**, raised when the call format
-or a time changes, or a result gains a key; it is 14 since slice 324, which
-added what a question needs of the user to `case_settle` and `activity`.
+or a time changes, or a result gains a key; it is 15 since slice 325, which
+added the steps of a mandate and `mandate` in the terms of `case_open`.
 Neither accepts a call or a reply of another version, so a hub and its machines are
 upgraded together.
 

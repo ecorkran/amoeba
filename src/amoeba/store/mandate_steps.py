@@ -98,6 +98,12 @@ def last_step(transaction: Transaction, mandate_id: int) -> MandateStep | None:
     return _one(transaction, sql_mandates.SELECT_LAST_STEP, (mandate_id,))
 
 
+def steps_of(transaction: Transaction, mandate_id: int) -> tuple[MandateStep, ...]:
+    """Every step claimed for the mandate, oldest first."""
+    rows = transaction.execute(sql_mandates.SELECT_STEPS, (mandate_id,)).fetchall()
+    return tuple(_step(row) for row in rows)
+
+
 def last_attempt(
     transaction: Transaction, mandate_id: int, slice_number: int, phase: StepPhase
 ) -> MandateStep | None:

@@ -24,7 +24,7 @@ from amoeba.store.mandate_ends import Hold
 from amoeba.store.mandate_rows import step_name
 from amoeba.store.mandate_values import HoldReason, StepPhase
 
-#: How much of what they wrote a question quotes.
+#: How much of what they, or the session, wrote a question quotes.
 _WROTE_MAX_CHARS: Final = 300
 
 type _Asked = tuple[str, str | None]
@@ -117,9 +117,11 @@ def _not_moved(held: Held, initiative: int) -> _Asked:
 
 
 def _not_started(held: Held, initiative: int) -> _Asked:
+    said = held.agent_said
+    ended = "" if said is None else f" It ended with {quoted(said, _WROTE_MAX_CHARS)}."
     return (
         f"The session did not start {_whose(_step(held))}: it was given the step "
-        "twice, and there is no run of it.",
+        f"twice, and there is no run of it.{ended}",
         "Start it",
     )
 

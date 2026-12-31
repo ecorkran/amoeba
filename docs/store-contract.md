@@ -500,7 +500,7 @@ removal of a member and the sweep write it ("Mandates and who writes them").
 | `last_slice` | The last slice; null for the whole plan. |
 | `stops` | JSON list of the places to stop before: `slice`, `phase` and `passed_at`, null until the user lifts the hold there. |
 | `conditions` | JSON list of the user's words on anything else to stop at. |
-| `said_ids`, `first_said` | JSON list of the records it was given with, and the lowest of them. Unique: one record gives one mandate. |
+| `said_ids`, `first_said` | JSON list of the records it was given with, and the lowest of them that gave no mandate before. `first_said` is unique: one record gives one mandate. A record that gave one can be named again only beside newer words that change it, while it goes on. |
 | `words` | The records' text, copied in, since a record can expire first. |
 | `given_via` | The door it was given through (`Door`, a `CHECK`). |
 | `given_at` | When. |
@@ -512,7 +512,7 @@ removal of a member and the sweep write it ("Mandates and who writes them").
 | `ended_via` | The door it was stopped through; set exactly for `withdrawn`. |
 | `state_changed_at` | When it came to its state. |
 | `closes_at` | When it ends by age: `case_open_days` after the last change, or later while an open case keeps it waiting. |
-| `last_entry`, `last_page_said` | The last of the user's words that was read: the transcript's entry, and the number of their newest record from the page. Null when there is none. |
+| `last_entry`, `last_page_said` | The last of the user's words that was read: the transcript's entry, and the number up to which their records from the page were read (for a new mandate, its newest record). Null when there is none. |
 | `lost_at` | Since when nothing was seen of the session that carries it; null while a live one does. A report of the machine that has the run of the claimed step as running moves it to that report's time, so `session_ended` comes `session_silent_seconds` after the last sign. |
 | `steps_left` | How many steps were left at the last look; null before the first one of a mandate given on the page. The plan itself is never read from here. |
 | `owner_id` | The owner; references `owners`; required by a trigger. |

@@ -136,7 +136,13 @@ def given(
 ) -> Mandate:
     """A new mandate that stands."""
     number = give_mandate(
-        transaction, terms, READ, steps_left=9, now=now, closes_at=closes_at
+        transaction,
+        terms,
+        READ,
+        first_said=min(terms.said_ids),
+        steps_left=9,
+        now=now,
+        closes_at=closes_at,
     )
     return read_back(transaction, number)
 

@@ -178,12 +178,12 @@ Status: decided
 The agent he said it to calls `carry_on`, with the number of his message and the parts it understood. In this order:
 
 1. **The machine reads the plan.** An initiative, a slice plan, a stop's slice or a last slice that is not there is refused. So is a plan with an entry that has no number (an index below the initiative's), since no pipeline can be started for it: the agent numbers it and calls again. One that is complete, deferred or deprecated needs none and does not count.
-2. **The hub gives the records** and the conversation they are of. That conversation is the carrier, whoever calls. A record counts when it was typed in a session, answers a case, or was written to a session on the page. One record gives one mandate.
+2. **The hub gives the records** and the conversation they are of. That conversation is the carrier, whoever calls. A record counts when it was typed in a session, answers a case, or was written to a session on the page. Records of two sessions are `malformed`. One record gives one mandate. It can be named again only beside newer words that change its mandate, while that goes on: "stop before 330 too" says nothing without the words it changes.
 3. **A model reads his words by itself** (`judge_check_model`, no tools, at most `judge_turn_seconds` and `judge_max_cost_usd`). It is the check of the architecture with a question of its own, not a third role. It gets the records, the agent's text before each, set apart and marked as the agent's by the same code as in the check's prompt (`stand_in_check.py`), and the initiative's number and name. It does not get what the agent recorded. It says whether he tells the session to carry on with this initiative, the order, the last phase, the first and last slice when he names them, and each passage that may be a stop, with the slice and phase when it names one.
 4. **Code compares.** The mandate is refused as `not_what_was_said`, with his words quoted for each difference, when he did not order it, the order differs, the extent goes further than his, or a stop or a condition is missing. More stops than he named are kept. The extent also goes further than his when he names a first slice and one before it has steps left. A stop that the mandate never reaches need not be recorded. Every passage the model copies must be in the record, or the call counts as failed; so it does when only a part of a long message is recorded, since a stop may be in the rest.
 5. **No order:** when he named none and it matters, the call is refused as `order_missing`, with the one line to ask him. His answer is a second record, and the next call names both. It does not matter when one slice is left, or when the extent is `design`.
 
-What needs no model is refused before one is asked: `record_used`, `session_busy` and an order that he has to be asked for. The records come with the mandate they have given already, so the same call again is `unchanged` with no second reading.
+What needs no model is refused before one is asked: `record_used`, `session_busy` and an order that he has to be asked for. The hub gets the parts with the numbers and says which mandate the same call gave already, so that call again is `unchanged` with no second reading.
 
 A model call that fails or times out records nothing (`check_failed`). A hub that cannot be reached fails the operation as it does any other, with `HubUnreachableError`. Whether the mandate was written is then not known, and the same call again is safe: it gives the mandate, or finds it and says `unchanged`.
 
@@ -372,10 +372,10 @@ It runs in the member's checkout and gives `given`, `unchanged` or `rejected`, w
 
 | Step | Takes | Gives |
 |---|---|---|
-| `mandate_terms` | The `said` numbers | The records, the carrier, the check's model, its time and cost limits |
-| `mandate_give` | The parts, the copied words | The mandate, or why not |
+| `mandate_terms` | The caller's project, the parts, the `said` numbers | Why there can be none, the mandate that the same call gave already, or the records, the carrier, the check's model, its time and cost limits |
+| `mandate_give` | The same, how many steps are left, the door | The mandate, or why not. The hub copies the words from its own records |
 | `mandate_look` | The conversation | The mandate or null, what he wrote on the page since, the last entry read, the check's model, its time and cost limits |
-| `mandate_next` | The plan, the runs, the reading, the last entry read | D5's outcome, with the step when one is claimed |
+| `mandate_next` | The mandate's number, the plan, the runs, the reading, the last words read, whether he typed after them, the start of the session's last message | D5's outcome, with the mandate as it is now, and the step when one is claimed |
 
 `case_open`'s terms gain `mandate`, as `mandate_look` gives it.
 

@@ -54,6 +54,11 @@ SELECT_FIRST_SAID_SINCE: Final = (
     f"AND {_LIVE} AND entry_uuid NOT IN (SELECT value FROM json_each(?)) "
     "ORDER BY id LIMIT 1"
 )
+#: The newest entry of a session up to a record. Parameters: session, number, time.
+SELECT_ENTRY_UP_TO: Final = (
+    f"SELECT entry_uuid FROM said_records WHERE session_id = ? AND id <= ? AND {_LIVE} "
+    "ORDER BY id DESC LIMIT 1"
+)
 #: The records of every conversation a kept report of one session names (382, D1).
 #: Parameters: Amoeba's session, time, limit.
 SELECT_SAID_OF_REPORTED_CONVERSATIONS: Final = (
@@ -90,6 +95,15 @@ SELECT_PAGE_WORDS: Final = (
 SELECT_ANSWERS_A_CASE: Final = (
     "SELECT EXISTS (SELECT 1 FROM cases WHERE conversation_id = ? "
     f"AND {_ANSWERED_ON_PAGE} AND closed_said = ?)"
+)
+#: The conversation of the case that a record answers, and the session that a record
+#: was sent to. Parameter: number.
+SELECT_CONVERSATION_ANSWERED: Final = (
+    f"SELECT conversation_id FROM cases WHERE {_ANSWERED_ON_PAGE} AND closed_said = ?"
+)
+SELECT_SESSION_WRITTEN_TO: Final = (
+    "SELECT to_session FROM messages "
+    f"WHERE kind = '{MessageKind.USER.value}' AND said_id = ?"
 )
 #: The record of the answer on the page to the case with the next lower number in the
 #: conversation, those about a mandate left out; no row when that case was closed in

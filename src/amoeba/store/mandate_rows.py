@@ -74,7 +74,7 @@ class WordsRead:
 
     #: The transcript's entry.
     entry: str | None
-    #: Their newest record from the page.
+    #: Every record of theirs from the page up to this number.
     page_said: int | None
 
 

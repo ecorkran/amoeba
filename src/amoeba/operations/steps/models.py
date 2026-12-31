@@ -18,6 +18,12 @@ from amoeba.operations.steps.models_cases import (
     CASE_OPEN,
     CASE_SETTLE,
 )
+from amoeba.operations.steps.models_mandates import (
+    MANDATE_GIVE,
+    MANDATE_LOOK,
+    MANDATE_NEXT,
+    MANDATE_TERMS,
+)
 from amoeba.operations.steps.models_pause import (
     PAUSE_BEGIN,
     PAUSE_SOURCES,
@@ -58,6 +64,10 @@ __all__ = [
     "CLAIM_WORK",
     "MACHINE_REPORT",
     "MACHINE_RULES",
+    "MANDATE_GIVE",
+    "MANDATE_LOOK",
+    "MANDATE_NEXT",
+    "MANDATE_TERMS",
     "OPEN_RUNS",
     "WAKE_FINISH",
     "WAKE_READ",
@@ -123,6 +133,10 @@ STEP_MODELS: Final[dict[str, Step[Any, Any]]] = {
         CASE_OPEN,
         CASE_SETTLE,
         CASE_DECLINE,
+        MANDATE_TERMS,
+        MANDATE_GIVE,
+        MANDATE_LOOK,
+        MANDATE_NEXT,
         VIEW_CODE,
         VIEW_SIGN_OUT_ALL,
     )
