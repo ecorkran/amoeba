@@ -384,3 +384,31 @@ The step is printed "after the judge" (line 126). But `run_stand_in` prints only
 - Finding-shaped matches — inside fences: 0
 - Finding-shaped matches — in findings section: 23
 - Finding-shaped matches — surviving validation: 23
+
+## Resolution
+
+Design: `project-documents/user/slices/325-slice.carry-on.md`, revised 20261231. No further review was run.
+
+1. **Fixed.** D5 now says that "the last step" is the one claimed before the one in question, so what its work left over is asked after that claim and holds the next. The timing was already so; the wording hid it. The entry for 329 says that 329 adds the cases of the claimed step's run to row 2.
+2. **Fixed.** D1 and row 11: a stop is reached by its phase and by any later phase of that slice.
+3. **Fixed.** Row 5 looks for an entry with no number at every read and holds as `unnumbered`, a new reason. It is still told by an index below the initiative's: Context Forge 0.19.39 knows which entries have none, but its JSON does not say. The test case is split in two.
+4. **Fixed.** D5: every call of the hook uses `TICK_TIMES`, one attempt. A lost reply of `mandate_next` is in the test cases.
+5. **Fixed.** D7: writing in the session does not close a hold's case. It closes only when the reading of his words lifts the hold.
+6. **Fixed.** D7: a case that a mandate waits for cannot be dismissed (`mandate_waits`). The page offers "Stop carrying on" there.
+7. **Fixed.** D9: no `session_ended` while the machine's last report has the claimed step's run as running.
+8. **Fixed.** `not_converging` is a kind of Squadron 0.26.15 (`pipeline/pause_kind.py`). `CheckpointKind` gains it, and row 7 says that a kind this code does not know is `run_paused`.
+9. **Fixed.** D7 names a writer of its own, `open_mandate_case`, which also takes the mandate's machine.
+10. **Fixed.** The departure is kept, with its reason in D3: the hub has no checkout, and the machine checks the numbers at the first look, before any step is claimed.
+11. **Fixed.** D10: the sample is replayed with an invented mandate in every prompt (`run --mandate`) before the merge, against 324's run. It is step 12 of the walkthrough.
+12. **Fixed.** `--steps` and `--reads` are defined for `carrying_session.py`, and the changed helpers are in the component table.
+13. **Fixed.** Both tables are listed as `RECORD`, and the load renames `mandates.machine`. Both files are in the component table.
+14. **Fixed.** `set_up_remove.py` ends the mandates after `remove_member`, in the same transaction.
+15. **Fixed.** D6 and D9: the commands come from `build_argv` and `resume_argv` with `--background` added, and are quoted with `shlex`.
+16. **Fixed in part.** Cut: most functional requirements, the time arithmetic, the `/clear` and no-`amoeba-mcp` prose (now test cases), the numbered development approach, and the `carry_on` notice with the rebuild of `messages`. Kept: `steps_left`, since the hub has no plan to count from; it is stated to be as of the last look.
+17. **Deferred to the task breakdown (note).** Such a mandate has an exit already, by age or `carry_stop`.
+18. **Fixed (note).** The replay files are in the component table, because finding 11 changes them.
+19. **Fixed (note).** 321 is named under the prerequisites.
+20. **Rejected (note).** The facts were tried on 20261231 against the installed versions. In this round the parser of Context Forge and the pause kinds of Squadron were read again in their installed source.
+21. **Deferred to the task breakdown (note).** Null defaults are how `run_list.py` treats its newer keys already.
+22. **Deferred to the task breakdown (note).** The design says "in the same transaction"; where the call goes is a detail of the code.
+23. **Deferred to the task breakdown (note).** The data flow gives the order: after the judge, and only when no decision is printed.
