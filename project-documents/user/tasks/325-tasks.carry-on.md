@@ -14,7 +14,7 @@ projectState: Slices 320 to 324, 383 and 386 are merged and released in 0.10.0. 
   checkout has schema 30 and door version 14. No code of this slice exists.
 dateCreated: 20261231
 dateUpdated: 20261231
-status: not_started
+status: in_progress
 turns: 35
 promptTokens: 6112614
 cachedTokens: 5876434
@@ -83,7 +83,7 @@ Code facts, checked on 20261231. Source paths are under `src/amoeba/`.
 
 ## 1. The schema (Database / Storage Schema; effort 4)
 
-- [ ] **1.1 Fixture first**: `tests/store/schema_30.py`, a store at 30 with a case in each state, one closed each way there is, one with look-ups and orders, a notice and a `user` message with a `case_id`, and a highest case that was deleted, so that `sqlite_sequence` is above the last row. `tests/store/test_schema_30_fixture.py` says what it is, as `test_schema_29_fixture.py` does
+- [x] **1.1 Fixture first**: `tests/store/schema_30.py`, a store at 30 with a case in each state, one closed each way there is, one with look-ups and orders, a notice and a `user` message with a `case_id`, and a highest case that was deleted, so that `sqlite_sequence` is above the last row. `tests/store/test_schema_30_fixture.py` says what it is, as `test_schema_29_fixture.py` does
 
 **Commit**: `test: add a store at schema 30`
 
