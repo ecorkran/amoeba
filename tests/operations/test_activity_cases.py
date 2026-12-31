@@ -26,7 +26,7 @@ from store.activity_world import (
     remove_old_machine,
 )
 from store.case_support import case_order, look_up, stored_cases
-from store.user_message_support import STALE_SECONDS
+from store.sweep_support import TIMES
 
 from amoeba.operations.activity_models import (
     ActivityLineView,
@@ -84,7 +84,7 @@ def _only(store: Store, event: ActivityEvent, now: datetime) -> ActivityLineView
 
 def _sweep(store: Store, now: datetime) -> None:
     with store.write() as transaction:
-        sweep(transaction, now, KEEP_DAYS, STALE_SECONDS)
+        sweep(transaction, now, KEEP_DAYS, TIMES)
 
 
 def test_a_record_and_its_lines_say_the_same_of_every_case(cases: Store) -> None:

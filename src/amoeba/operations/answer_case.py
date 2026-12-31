@@ -16,11 +16,13 @@ from uuid import uuid4
 
 from amoeba.operations.case_recommendation import recommendation_of, taken_words
 from amoeba.operations.shown_commands import case_command
+from amoeba.operations.sweep_times import sweep_times
 from amoeba.operations.user_message_models import Writing
 from amoeba.operations.user_words import record_words, send_words
 from amoeba.operations.writing import writing_to
-from amoeba.store.case_ends import close_answered, close_dismissed, sweep_cases
+from amoeba.store.case_ends import close_answered, close_dismissed
 from amoeba.store.case_sessions import live_session_of
+from amoeba.store.case_sweep import sweep_cases
 from amoeba.store.case_values import CaseClosedReason, CaseState
 from amoeba.store.cases import Case, get_case
 from amoeba.store.session_notices import NewNotice, write_notice
@@ -176,7 +178,7 @@ def dismiss_case(
 def _swept_case(
     transaction: Transaction, call: CaseCall, number: int
 ) -> Case | CaseRefused:
-    sweep_cases(transaction, call.now, call.config.session_stale_seconds)
+    sweep_cases(transaction, call.now, sweep_times(call.config))
     case = get_case(transaction, number, call.now)
     if case is None:
         return CaseRefused(CaseRefusal.NO_SUCH_CASE, f"no case has the number {number}")

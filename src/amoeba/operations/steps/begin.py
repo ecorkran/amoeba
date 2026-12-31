@@ -30,6 +30,7 @@ from amoeba.operations.steps.models_pause import (
     PauseBeginRequest,
 )
 from amoeba.operations.steps.pause import request_facts
+from amoeba.operations.sweep_times import sweep_times
 from amoeba.store.answers import automatic_answer_count, latest_answer
 from amoeba.store.errors import StoreRowError
 from amoeba.store.machines import acting_machine_id, question_machine
@@ -99,13 +100,13 @@ def _sweep(
         ]
         swept = judge_in(transaction, config, judged, context.now)
     if sweep_due(
-        transaction, context.now, config.prune_after_days, config.session_stale_seconds
+        transaction, context.now, config.prune_after_days, sweep_times(config)
     ):
         sweep(
             transaction,
             context.now,
             config.prune_after_days,
-            config.session_stale_seconds,
+            sweep_times(config),
         )
     return swept
 

@@ -21,8 +21,8 @@ from amoeba.store.case_ends import (
     decline_case,
     leave_case,
     settle_case,
-    sweep_cases,
 )
+from amoeba.store.case_sweep import sweep_cases
 from amoeba.store.case_values import CaseClosedReason, CaseReason, CaseState
 from amoeba.store.cases import CaseStatus, get_case
 from amoeba.store.message_sweep import sweep, sweep_due
@@ -49,6 +49,7 @@ from store.case_support import (
     judging_case,
     stored_cases,
 )
+from store.sweep_support import TIMES
 
 SOON = OPENED_AT + timedelta(seconds=20)
 LATER = SOON + timedelta(minutes=2)
@@ -56,7 +57,6 @@ TICK = timedelta(microseconds=1)
 DECISION = Judgement("Take the second.")
 OTHER_CONVERSATION = "conversation-2"
 RETENTION_DAYS = 30
-STALE_SECONDS = 30.0
 
 
 @pytest.fixture
@@ -212,7 +212,7 @@ def test_a_decision_is_numbered_above_the_marker_when_the_highest_is_gone(
         for _ in range(3):
             _settled(transaction)
         transaction.execute("UPDATE pm_marker SET last_seen_decision = 3")
-        sweep_cases(transaction, KEEP_UNTIL, STALE_SECONDS)
+        sweep_cases(transaction, KEEP_UNTIL, TIMES)
         assert transaction.execute("SELECT COUNT(*) FROM cases").fetchone() == (0,)
         name = _settled(transaction)
 
@@ -425,12 +425,12 @@ def test_the_first_words_since_an_opening(store: Store) -> None:
 
 def _due(store: Store, now: datetime) -> bool:
     with store.read() as transaction:
-        return sweep_due(transaction, now, RETENTION_DAYS, STALE_SECONDS)
+        return sweep_due(transaction, now, RETENTION_DAYS, TIMES)
 
 
 def _sweep(store: Store, now: datetime) -> None:
     with store.write() as transaction:
-        sweep(transaction, now, RETENTION_DAYS, STALE_SECONDS)
+        sweep(transaction, now, RETENTION_DAYS, TIMES)
 
 
 def test_the_sweep_stores_what_a_read_says(store: Store) -> None:

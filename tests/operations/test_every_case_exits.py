@@ -13,7 +13,9 @@ from typing import Final
 
 import pytest
 
-from amoeba.store.case_ends import close_answered, close_dismissed, sweep_cases
+from amoeba.operations.sweep_times import sweep_times
+from amoeba.store.case_ends import close_answered, close_dismissed
+from amoeba.store.case_sweep import sweep_cases
 from amoeba.store.case_values import CaseClosedReason, CaseReason, CaseState
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import Door
@@ -131,9 +133,7 @@ TO_REASON: Final[dict[CaseReason, Walk]] = {
 
 def _answer(rig: CaseRig, case: int) -> None:
     with rig.store.write() as transaction:
-        sweep_cases(
-            transaction, rig.now, CONFIG.session_stale_seconds
-        )  # as every caller has
+        sweep_cases(transaction, rig.now, sweep_times(CONFIG))  # as every caller has
         assert close_answered(
             transaction,
             case,
@@ -147,7 +147,7 @@ def _answer(rig: CaseRig, case: int) -> None:
 
 def _dismiss(rig: CaseRig, case: int) -> None:
     with rig.store.write() as transaction:
-        sweep_cases(transaction, rig.now, CONFIG.session_stale_seconds)
+        sweep_cases(transaction, rig.now, sweep_times(CONFIG))
         assert close_dismissed(transaction, case, None, door=Door.CLI, now=rig.now)
 
 

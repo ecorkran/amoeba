@@ -18,6 +18,7 @@ from amoeba.operations.deps import Deps
 from amoeba.operations.message_models import InboxOutcome
 from amoeba.operations.message_results import InboxResult, RequestDirection
 from amoeba.operations.reject_codes import RejectCode
+from amoeba.operations.sweep_times import sweep_times
 from amoeba.store.deliveries import highest_assigned_seq
 from amoeba.store.message_sweep import sweep
 from amoeba.store.store import Store
@@ -188,7 +189,7 @@ def test_an_unswept_expiry_shows_at_once_and_its_delivery_follows_a_sweep(
             transaction,
             clock.now,
             CONFIG.prune_after_days,
-            CONFIG.session_stale_seconds,
+            sweep_times(CONFIG),
         )
 
     swept = _as_sender(store, sender_deps, since=start.as_of_seq)
@@ -211,7 +212,7 @@ def test_as_of_seq_does_not_fall_when_deliveries_are_pruned(
             transaction,
             clock.now,
             CONFIG.prune_after_days,
-            CONFIG.session_stale_seconds,
+            sweep_times(CONFIG),
         )
         assert count(transaction, "deliveries") == 0
 

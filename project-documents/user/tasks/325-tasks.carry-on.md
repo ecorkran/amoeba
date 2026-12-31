@@ -128,7 +128,8 @@ Code facts, checked on 20261231. Source paths are under `src/amoeba/`.
 
 **Commit**: `feat: hold, lift and end a mandate`
 
-- [ ] **2.6 `SweepTimes`** (stale, silent, open days, keep days) in `store/case_ends.py`, made from the config by one function in `operations`, in place of the staleness seconds in `sweep_cases`, `cases_due`, `sweep`, `sweep_due` and every caller. Nothing else changes, and the tests of the sweeps pass with mechanical updates alone
+- [x] **2.6 `SweepTimes`** (stale, silent, open days, keep days) in `store/case_ends.py`, made from the config by one function in `operations`, in place of the staleness seconds in `sweep_cases`, `cases_due`, `sweep`, `sweep_due` and every caller. Nothing else changes, and the tests of the sweeps pass with mechanical updates alone
+  - Decided: `SweepTimes` is in `store/sweep_times.py` and the sweep of the cases in `store/case_sweep.py`: `mandate_ends` uses `case_ends`, so a sweep there that also ends mandates would import in a circle. `operations/sweep_times.py` makes the value
 
 **Commit**: `refactor: hand the sweeps their times as one value`
 

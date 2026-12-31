@@ -2,9 +2,8 @@
 
 A judgement ends in ``settle_case`` or ``leave_case``, and a decision the agent did
 not act on in ``decline_case``. A case that is the user's is closed by their next words
-in that conversation, by an answer to it, by a dismissal (324, D4) or by age. The sweep
-records what no step did: a judgement that never came back, and a wait that lasted too
-long, each at the time it fell due.
+in that conversation, by an answer to it, by a dismissal (324, D4) or by age, which
+``case_sweep`` records.
 """
 
 from __future__ import annotations
@@ -16,14 +15,10 @@ from typing import TYPE_CHECKING
 from amoeba.store import sql_cases
 from amoeba.store.case_look_ups import encode_look_ups
 from amoeba.store.case_orders import CaseOrder, encode_orders
-from amoeba.store.case_sessions import live_session_of
 from amoeba.store.case_values import CaseClosedReason, CaseNeeds, CaseReason
 from amoeba.store.cases import CaseBasis, encode_basis
 from amoeba.store.machines import acting_machine_name
-from amoeba.store.row_values import encode_timestamp, integer, text
-from amoeba.store.session_notices import NewNotice, write_notice
-from amoeba.store.sessions import session_machine_names
-from amoeba.store.vocabulary import NoticeEvent
+from amoeba.store.row_values import encode_timestamp
 
 if TYPE_CHECKING:
     from amoeba.look_ups.models import LookUp
@@ -240,51 +235,6 @@ def end_case(
         sql_cases.END_CASE, (*closing, encode_timestamp(when), case_id)
     )
     return cursor.rowcount == 1
-
-
-def sweep_cases(transaction: Transaction, now: datetime, stale_seconds: float) -> None:
-    """Record what fell due, then delete what is past its keep time. In this order one
-    pass brings a judgement that died long ago to its end. A session that asked and is
-    live, by ``stale_seconds``, is told that its question closed by age (324, D7)."""
-    stamp = encode_timestamp(now)
-    transaction.execute(sql_cases.LAPSE_JUDGEMENTS, (stamp,))
-    _tell_of_age(transaction, now, stale_seconds)
-    transaction.execute(sql_cases.AGE_CASES, (stamp,))
-    transaction.execute(sql_cases.DELETE_EXPIRED_CASES, (stamp,))
-
-
-def cases_due(transaction: Transaction, now: datetime) -> bool:
-    """Whether ``sweep_cases`` has anything to do; reads only."""
-    stamp = encode_timestamp(now)
-    row = transaction.execute(
-        sql_cases.SELECT_CASES_DUE, (stamp, stamp, stamp)
-    ).fetchone()
-    if row is None:
-        raise AssertionError("the due check of the cases returned no row")
-    return integer(row[0], "sweep due") == 1
-
-
-def _tell_of_age(transaction: Transaction, now: datetime, stale_seconds: float) -> None:
-    """Write the notice of each question that is about to close by age. It is written
-    once, since the same transaction closes the case."""
-    aging = transaction.execute(
-        sql_cases.SELECT_AGING_QUESTIONS, (encode_timestamp(now),)
-    ).fetchall()
-    for row in aging:
-        conversation = text(row[1], "cases.conversation_id")
-        session = live_session_of(transaction, conversation, now, stale_seconds)
-        if session is None:
-            continue
-        new = NewNotice(
-            case_id=integer(row[0], "cases.case_id"),
-            event=NoticeEvent.AGED,
-            member_id=session.member_id,
-            session_id=session.session_id,
-            machine=session_machine_names(transaction)[session.session_id],
-            question=text(row[2], "cases.question"),
-            words="",
-        )
-        write_notice(transaction, new, now)
 
 
 def _closing(

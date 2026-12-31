@@ -23,7 +23,7 @@ from amoeba.store.store import Store
 from amoeba.store.vocabulary import ReportSource, SessionState
 from amoeba.wire.times import DOOR_VERSION
 from store.message_support import ADDRESSEE, NOW, SENDER, seed_members
-from store.user_message_support import STALE_SECONDS
+from store.sweep_support import TIMES
 
 RETENTION_DAYS = 30
 LONG_AFTER = NOW + timedelta(days=RETENTION_DAYS + 1)
@@ -95,7 +95,7 @@ def _lines(store: Store) -> list[str | None]:
 
 def _sweep(store: Store, when: datetime) -> None:
     with store.write() as transaction:
-        sweep(transaction, when, RETENTION_DAYS, STALE_SECONDS)
+        sweep(transaction, when, RETENTION_DAYS, TIMES)
 
 
 def test_the_newest_report_of_each_session_is_read(store: Store) -> None:
@@ -189,15 +189,15 @@ def test_the_sweep_is_due_when_only_reports_are(store: Store) -> None:
     _serve(store, session)
     _report(store, session, SessionState.WAITING, "the state")
     with store.read() as transaction:
-        assert not sweep_due(transaction, LONG_AFTER, RETENTION_DAYS, STALE_SECONDS)
+        assert not sweep_due(transaction, LONG_AFTER, RETENTION_DAYS, TIMES)
 
     _report(store, session, SessionState.WORKING, "newer")
 
     with store.read() as transaction:
         assert not sweep_due(
-            transaction, NOW + timedelta(days=1), RETENTION_DAYS, STALE_SECONDS
+            transaction, NOW + timedelta(days=1), RETENTION_DAYS, TIMES
         )
-        assert sweep_due(transaction, LONG_AFTER, RETENTION_DAYS, STALE_SECONDS)
+        assert sweep_due(transaction, LONG_AFTER, RETENTION_DAYS, TIMES)
 
 
 @pytest.mark.parametrize(

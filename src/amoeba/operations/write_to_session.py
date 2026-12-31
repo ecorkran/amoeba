@@ -20,6 +20,7 @@ from amoeba.config.user_config import UserConfig
 from amoeba.operations.reject_codes import validation_problems
 from amoeba.operations.served_types import ServedEdges
 from amoeba.operations.status_machines import differs_from_hub
+from amoeba.operations.sweep_times import sweep_times
 from amoeba.operations.user_message_models import (
     WriteToSessionOutcome,
     WriteToSessionRejection,
@@ -28,8 +29,9 @@ from amoeba.operations.user_message_models import (
     user_message_view,
 )
 from amoeba.operations.user_words import record_words, send_words
-from amoeba.store.case_ends import close_cases, sweep_cases
+from amoeba.store.case_ends import close_cases
 from amoeba.store.case_sessions import conversation_of, session_in
+from amoeba.store.case_sweep import sweep_cases
 from amoeba.store.models import Session
 from amoeba.store.programs import get_member
 from amoeba.store.said import get_said
@@ -179,7 +181,7 @@ def _close_cases(
     """Close what waits on the user in the session with the record they just made, as
     words typed there do (324, D6)."""
     # First, so a case that waited too long is closed as aged, not by these words.
-    sweep_cases(transaction, now, config.session_stale_seconds)
+    sweep_cases(transaction, now, sweep_times(config))
     conversation = conversation_of(transaction, session_id)
     # A conversation that is open in two windows has its cases in the newer one.
     if conversation is None or session_in(transaction, conversation) != session_id:

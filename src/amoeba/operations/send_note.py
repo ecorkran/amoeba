@@ -25,6 +25,7 @@ from amoeba.operations.send_write import (
     same_content,
     sent_result,
 )
+from amoeba.operations.sweep_times import sweep_times
 from amoeba.store.memberships import is_in_program, programs_of
 from amoeba.store.message_sweep import sweep
 from amoeba.store.messages import get_message
@@ -52,7 +53,7 @@ def write_note(
         StoreError: The store cannot be used.
     """
     with store.write() as transaction:
-        sweep(transaction, now, config.prune_after_days, config.session_stale_seconds)
+        sweep(transaction, now, config.prune_after_days, sweep_times(config))
         note = NewNote(
             message_id=request.id,
             from_member=sender,

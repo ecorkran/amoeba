@@ -38,6 +38,7 @@ from amoeba.operations.steps.models_cases import (
     ReachingStanding,
 )
 from amoeba.operations.steps.page_words import shown_page_words
+from amoeba.operations.sweep_times import sweep_times
 from amoeba.store.case_ends import (
     CaseName,
     Judgement,
@@ -45,8 +46,8 @@ from amoeba.store.case_ends import (
     decline_case,
     leave_case,
     settle_case,
-    sweep_cases,
 )
+from amoeba.store.case_sweep import sweep_cases
 from amoeba.store.case_values import CaseEntryPoint, CaseNeeds, CaseReason
 from amoeba.store.cases import (
     CaseRequest,
@@ -87,7 +88,7 @@ def case_open(context: StepContext, request: CaseOpenRequest) -> CaseOpenReply:
     says."""
     config, now = context.require_config(), context.now
     transaction = context.transaction
-    sweep_cases(transaction, now, config.session_stale_seconds)
+    sweep_cases(transaction, now, sweep_times(config))
     member_id = _member_id(context, request.here)
     new = _new_case(request, member_id)
     waits = timedelta(days=config.case_open_days)

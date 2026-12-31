@@ -105,7 +105,7 @@ Excluded, each in the slice that has it:
 |---|---|---|
 | Schema | `store/schema/031_mandates.sql`, `store/migrations.py` | Two tables; rebuilds `cases` |
 | Vocabulary | `store/mandate_values.py` (new), `case_values.py`, `vocabulary.py` | `WorkOrder`, `StepPhase`, `MandateState`, `HoldReason`, `MandateEnd`; the new values of a case |
-| Store | `store/mandates.py`, `mandate_steps.py`, `mandate_ends.py`, `sql_mandates.py` (new), `cases.py`, `case_ends.py`, `adoption.py`, `hub/adoption_load.py` | Rows, claims, the writer of a hold's case (D7), the sweep (D9), adoption (below, under the schema) |
+| Store | `store/mandates.py`, `mandate_steps.py`, `mandate_ends.py`, `mandate_sweep.py`, `sql_mandates.py` (new), `cases.py`, `case_ends.py`, `case_sweep.py`, `adoption.py`, `hub/adoption_load.py` | Rows, claims, the writer of a hold's case (D7), the sweep (D9), adoption (below, under the schema) |
 | Rules, pure | `operations/mandate_plan.py`, `mandate_next.py`, `mandate_texts.py` (new) | What of the plan is done; the one function that says what happens next (D5); every text a person or an agent reads |
 | Reading, on the machine | `upstream/context_forge/gate_read.py` (new), `upstream/squadron/run_list.py`, `checkpoint_kind.py`, `operations/plan_gather.py` (new) | The gate and the open decisions of a design; a run's `slice`, `plan` and `liveness`. `plan_gather` calls no `cf` itself: it joins what `plan_read.py`, `target_read.py`, `gate_read` and the run list give for one initiative |
 | His words | `operations/mandate_words.py`, `mandate_give.md`, `mandate_read.md` (new) | The two model calls (D2, D8) and the strict reading of their replies |

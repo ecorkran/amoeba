@@ -30,6 +30,7 @@ from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
 from amoeba.operations.reject_codes import NotARequest, RejectCode, as_request
 from amoeba.operations.said import attached_said, named_record
 from amoeba.operations.steps.limits import wake_limits
+from amoeba.operations.sweep_times import sweep_times
 from amoeba.store.deliveries import write_delivery
 from amoeba.store.message_sweep import sweep
 from amoeba.store.messages import (
@@ -70,7 +71,7 @@ def write_send(
         StoreError: The store cannot be used.
     """
     with store.write() as transaction:
-        sweep(transaction, now, config.prune_after_days, config.session_stale_seconds)
+        sweep(transaction, now, config.prune_after_days, sweep_times(config))
         existing = get_message(transaction, request.id)
         if existing is not None:
             return _resend(

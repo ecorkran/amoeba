@@ -45,6 +45,7 @@ from amoeba.operations.reject_codes import (
 )
 from amoeba.operations.reply_user_message import reply_to_user_message
 from amoeba.operations.said import attached_said
+from amoeba.operations.sweep_times import sweep_times
 from amoeba.store.message_sweep import sweep
 from amoeba.store.message_transitions import StateFields, change_state
 from amoeba.store.messages import effective_state, get_message
@@ -117,7 +118,7 @@ def _apply(
     now: datetime,
 ) -> ReplyResult:
     with store.write() as transaction:
-        sweep(transaction, now, config.prune_after_days, config.session_stale_seconds)
+        sweep(transaction, now, config.prune_after_days, sweep_times(config))
         message = get_message(transaction, request.id)
         problem = _problem(message, request, caller, now)
         if problem is not None:

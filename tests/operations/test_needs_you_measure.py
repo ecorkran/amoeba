@@ -11,8 +11,9 @@ from typing import Any, cast
 import pytest
 
 from amoeba.operations.needs_you_models import NeedsYouPeriod
-from amoeba.store.case_ends import sweep_cases
+from amoeba.operations.sweep_times import sweep_times
 from amoeba.store.case_measure import PERIOD, PERIODS, SELECT_MEASURE
+from amoeba.store.case_sweep import sweep_cases
 from amoeba.store.case_values import (
     MANDATE_REASONS,
     CaseClosedReason,
@@ -114,9 +115,8 @@ def test_when_cases_are_kept_for_less_than_a_week_older_periods_count_the_kept(
         asks(rig, CONVERSATION, CaseState.SETTLED, decision_no=days, **times)
         if days == 5:  # one that still waits for the user is never deleted
             asks(rig, **times)
-    stale = float(CONFIG.session_stale_seconds)
     with rig.store.write() as transaction:
-        sweep_cases(transaction, rig.now, stale)
+        sweep_cases(transaction, rig.now, sweep_times(CONFIG))
 
     assert _periods(rig) == [SETTLED, SETTLED, NONE, NONE, REACHED, NONE, NONE]
 

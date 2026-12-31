@@ -14,7 +14,9 @@ from datetime import timedelta
 from amoeba.operations.here_document import HereCaller
 from amoeba.operations.steps.context import StepContext
 from amoeba.operations.steps.models_said import SaidRecordReply, SaidRecordRequest
-from amoeba.store.case_ends import close_cases, sweep_cases
+from amoeba.operations.sweep_times import sweep_times
+from amoeba.store.case_ends import close_cases
+from amoeba.store.case_sweep import sweep_cases
 from amoeba.store.said import NewSaid, delete_expired_said, get_said, record_said
 
 
@@ -25,7 +27,7 @@ def said_record(context: StepContext, request: SaidRecordRequest) -> SaidRecordR
     config = context.require_config()
     transaction, now = context.transaction, context.now
     # First, so a case that waited too long is closed as aged, not by these words.
-    sweep_cases(transaction, now, config.session_stale_seconds)
+    sweep_cases(transaction, now, sweep_times(config))
     delete_expired_said(transaction, now)
     here = request.here
     number = record_said(

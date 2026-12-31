@@ -42,6 +42,7 @@ from amoeba.operations.reject_codes import (
     validation_problems,
 )
 from amoeba.operations.said import attached_said
+from amoeba.operations.sweep_times import sweep_times
 from amoeba.store.message_sweep import sweep
 from amoeba.store.message_transitions import StateFields, change_state
 from amoeba.store.messages import effective_state, get_message
@@ -95,7 +96,7 @@ def _apply(
 ) -> CancelResult:
     actor_id = actor.member_id if isinstance(actor, Caller) else None
     with store.write() as transaction:
-        sweep(transaction, now, config.prune_after_days, config.session_stale_seconds)
+        sweep(transaction, now, config.prune_after_days, sweep_times(config))
         message = get_message(transaction, request.id)
         problem = _problem(message, request, actor_id, now)
         if problem is not None:

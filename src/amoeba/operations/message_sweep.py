@@ -12,6 +12,7 @@ import logging
 from datetime import datetime
 
 from amoeba.config.user_config import UserConfig
+from amoeba.operations.sweep_times import sweep_times
 from amoeba.store.errors import StoreBusyError
 from amoeba.store.message_sweep import sweep, sweep_due
 from amoeba.store.store import Store
@@ -32,14 +33,12 @@ def sweep_messages(store: Store, config: UserConfig, now: datetime) -> str | Non
     try:
         with store.read() as transaction:
             due = sweep_due(
-                transaction, now, config.prune_after_days, config.session_stale_seconds
+                transaction, now, config.prune_after_days, sweep_times(config)
             )
         if not due:
             return None
         with store.write() as transaction:
-            sweep(
-                transaction, now, config.prune_after_days, config.session_stale_seconds
-            )
+            sweep(transaction, now, config.prune_after_days, sweep_times(config))
     except StoreBusyError as error:
         # The store is busy, not broken: the caller still returns its read, which
         # applies effective_state, and a later call sweeps what was due.

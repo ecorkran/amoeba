@@ -18,6 +18,7 @@ from amoeba.operations.message_results import ReplyResult
 from amoeba.operations.names import OperationName
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
 from amoeba.operations.reject_codes import RejectCode
+from amoeba.operations.sweep_times import sweep_times
 from amoeba.operations.user_message_models import user_message_view
 from amoeba.store.machines import acting_machine_name
 from amoeba.store.message_sweep import sweep
@@ -48,7 +49,7 @@ def reply_to_user_message(
     """
     stale_seconds = config.session_stale_seconds
     with store.write() as transaction:
-        sweep(transaction, now, config.prune_after_days, stale_seconds)
+        sweep(transaction, now, config.prune_after_days, sweep_times(config))
         message = user_message(transaction, request.id, now, stale_seconds)
         is_own = message is not None and is_addressed_to(
             message,

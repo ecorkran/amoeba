@@ -22,7 +22,8 @@ from amoeba.store.vocabulary import NoticeEvent, ReportSource, SessionState
 from amoeba.wire.times import DOOR_VERSION
 from store.case_support import CONVERSATION, case_row, insert_case_row
 from store.message_support import ADDRESSEE, NOW, SENDER, count, seed_members
-from store.user_message_support import SESSION, STALE, STALE_SECONDS, beat
+from store.sweep_support import TIMES
+from store.user_message_support import SESSION, STALE, beat
 
 RETENTION_DAYS = 30
 TICK = timedelta(microseconds=1)
@@ -66,12 +67,12 @@ def _case(store: Store, state: CaseState = CaseState.FOR_PM, **columns: object) 
 
 def _sweep(store: Store, now: datetime = NOW) -> None:
     with store.write() as transaction:
-        sweep(transaction, now, RETENTION_DAYS, STALE_SECONDS)
+        sweep(transaction, now, RETENTION_DAYS, TIMES)
 
 
 def _due(store: Store, now: datetime) -> bool:
     with store.read() as transaction:
-        return sweep_due(transaction, now, RETENTION_DAYS, STALE_SECONDS)
+        return sweep_due(transaction, now, RETENTION_DAYS, TIMES)
 
 
 def _notices(store: Store) -> tuple[SessionNotice, ...]:
