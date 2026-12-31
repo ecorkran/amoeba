@@ -144,7 +144,7 @@ Slice numbers are execution order. The first slice takes the plan's index (320).
 6. [ ] **(325) Carry On** — He names an initiative once, and the session he told keeps going through its plan.
    - **The mandate.** The member, the initiative, the order, the stops, how far it goes and the session that carries it, with his words. He gives it in a session, where the agent records it by his `said` number, or on the page for a live session he picks. Code checks that the parts exist and the check compares them with his words. If he gives no order he is asked once.
    - **The next step.** When the carrying session's turn ends, code reads the plan, works out the step and claims it on the hub, once. The session is told to start Squadron's pipeline for it in the background.
-   - **Stopping.** At each stop he named, at a release, and at a review that failed and could not be fixed. A step that ends without moving the plan holds the mandate. Each of these opens a case, and his answer lifts the hold.
+   - **Stopping.** At each stop he named, at a release, and at a review that failed and could not be fixed. A step that ends without moving the plan holds the mandate. Each of these opens a case, and his answer lifts the hold, on the page or typed in the session and from nowhere else. What he writes in the session is read before the next step, so a "wait" holds it too.
    - **Ending.** The plan is finished, he withdraws it, a new one replaces it, or it closes by age with a case that says so.
    - **On the page.** Each mandate, its step, and one control to stop it. A held one sorts high in "Needs you".
    - **If the session has ended,** a case names the command that starts the next step.
@@ -159,7 +159,7 @@ Slice numbers are execution order. The first slice takes the plan's index (320).
    - Withdrawing it stops the next step, and a run under way finishes.
 
    **Dependencies:** [323, 324]
-   **Interfaces:** Provides the mandate as a grant, and the claimed step. Adds operations to give, list and withdraw one, and changes `needs_you` and the door version.
+   **Interfaces:** Provides the mandate as a grant, and the claimed step. Adds operations to give, list and withdraw one, and changes `needs_you`, `answer`, `dismiss`, `inbox`, the judge's terms and the door version.
    **Risk Level:** High. It starts work, a step at a time, with nobody watching.
    **Relative Effort:** 5
 

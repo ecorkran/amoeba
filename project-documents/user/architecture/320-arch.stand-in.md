@@ -12,7 +12,7 @@ riskLevel: high
 audience: [human, ai]
 description: Architecture for the stand-in, which takes what an agent would hand to the PM and settles it when his record or the facts settle it. One judge with read-only look-ups serves every entry point (the end of a turn, a paused run, a finished run, a direct ask). A second model call, given only what code selects, names what each decision orders, and code delivers a guarded action only on the PM's own words. He can tell it to carry on with a named initiative. Every hand-off is a case he can overrule, and past cases are searched before a new one is decided. It replaces the answering pipeline. It keeps no agent running, which is initiative 400's.
 dateCreated: 20261227
-dateUpdated: 20261230
+dateUpdated: 20261231
 status: in_progress
 ---
 
@@ -161,7 +161,7 @@ Everything else is a choice inside work he asked for: a design detail, a finding
 
 **Then code decides.** A guarded action passes only when its grant holds:
 
-- *A mandate* names this member and this initiative, still stands, and has not reached a stop.
+- *A mandate* names this member and this initiative, still stands, and has not reached a stop. It allows work on the step it is on and the merge that ends it. Code alone starts the next one.
 - *A standing answer* still stands and reaches this member, and the check confirmed that its words cover this.
 - *Something he said* exists as a `said` record, he has not told the session to stop since, and the check confirmed it. It is good for the work it was said about and is used once for each action: a "yes, release it" that a settled case has rested on cannot carry a second release. A case the agent declined gives it back.
 - *A project rule* is in the rules file as committed on the main branch, so an edit in an agent's checkout grants nothing. One that an agent commits to the main branch itself does count, which is why a rule can grant only what the table above gives it.
@@ -193,7 +193,7 @@ It always stops at a release, and at a review that failed and could not be fixed
 
 **Where it runs:** in the session that carries it; if that session has ended, through the member's wake command (244), which starts a new one that carries it from then on; if the member has none, it becomes a case for the PM that names the command to run. It is never put into some other session that happens to be open in that checkout, which has work of its own. Wakes for mandates and leftovers have a daily limit of their own in config, apart from the one for messages between repos. When it is reached, both wait for the next day, and the page says so.
 
-**Its own limit.** Steps of a mandate do not count toward the limit on sending one turn back, since a plan has more steps than that. Instead each step must move the plan, by what Context Forge and the review files say: a design or a task breakdown exists with a review that clears the project's threshold, or a slice is merged and checked off. When a step ends without that, the mandate is held and a case says why. His answer to that case lifts the hold.
+**Its own limit.** Steps of a mandate do not count toward the limit on sending one turn back, since a plan has more steps than that. Instead each step must move the plan, by what Context Forge and the review files say: a design or a task breakdown exists with a review that clears the project's threshold, or a slice is merged and checked off. When a step ends without that, the mandate is held and a case says why. His answer to that case lifts the hold. It has to be his own, on the page or typed in the session: an answer from a command line or a tool is refused there, since an agent could give it to its own stop.
 
 **How it ends.** The plan is finished; he withdraws it; he gives another for the same initiative, which replaces it; or it has been held or idle for a number of days set in config, and then it closes and a case says so. The page lists each mandate with the step it is on and one control to stop it.
 
@@ -209,7 +209,7 @@ The shared project rules say that the next phase is not asked for unless a pipel
 
 ### The entry points
 
-- **The end of a turn,** on Claude Code, and on Codex with the same contract. The judge runs when the closing message may hand something over, by today's pattern test, or when the PM has written since a decision was delivered in that session. The next step of a mandate needs no model. `amoeba init` installs both and says when Codex has not yet trusted its hook. The turn is held while the judge works, up to its limit. One turn can be sent back a limited number of times (five today); at the limit the question goes to the PM. An agent that hands something over again without having done anything since the decision has declined it. One that only acknowledges the decision has accepted it.
+- **The end of a turn,** on Claude Code, and on Codex with the same contract. The judge runs when the closing message may hand something over, by today's pattern test, or when the PM has written since a decision was delivered in that session. The next step of a mandate needs no model, unless he wrote in that session since: then one reads whether he told it to go on, to stop or something else. `amoeba init` installs both and says when Codex has not yet trusted its hook. The turn is held while the judge works, up to its limit. One turn can be sent back a limited number of times (five today); at the limit the question goes to the PM. An agent that hands something over again without having done anything since the decision has declined it. One that only acknowledges the decision has accepted it.
 - **A paused run.** Every kind of pause becomes a case, and the decision reaches the run as the instructions it is resumed with. Amoeba edits nothing in the repo.
   - An agent's question is answered.
   - A `BLOCKED:` line is judged like any hand-off. When it is settled, the resumed agent is told the decision, and to remove the line and note the decision and its case number under the task. Squadron runs the stopped step again after such a pause, and pauses again if the line is still there.
