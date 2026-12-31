@@ -506,7 +506,7 @@ removal of a member and the sweep write it ("Mandates and who writes them").
 | `given_at` | When. |
 | `state` | `standing`, `held` or `ended` (`MandateState`, a `CHECK`). |
 | `hold_reason` | Why it is held (`HoldReason`, a `CHECK`): `stop`, `he_wrote`, `open_decisions`, `review_failed`, `run_paused`, `not_moved`, `not_started`, `not_in_plan`, `unnumbered`, `unreadable` or `session_ended`. Set exactly when `held`. |
-| `hold_detail` | What the hold is about, in words; may hold the start of an agent's message or a pause's reason. Only when `held`. |
+| `hold_detail` | What the hold is about, in words; may hold the start of an agent's message or a pause's reason. For a `stop` it is the step the mandate stopped before, as `324:design`, which says which stops a lift passes. Only when `held`. |
 | `hold_run` | The run a hold is about, or null. It stays when the user lifts the hold, so that the same pause does not hold the mandate again. |
 | `end_reason` | How it ended (`MandateEnd`, a `CHECK`): `finished`, `withdrawn`, `replaced`, `aged` or `member_removed`. Set exactly when `ended`. |
 | `ended_via` | The door it was stopped through; set exactly for `withdrawn`. |

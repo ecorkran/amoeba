@@ -59,6 +59,20 @@ class Judgement:
     recommendation: str | None = None
 
 
+@dataclass(frozen=True)
+class CaseEnding:
+    """How a case that is the user's closes."""
+
+    reason: CaseClosedReason
+    #: The record of the user's own words.
+    said: int | None = None
+    #: Their words, or the text that came through ``door``.
+    words: str | None = None
+    door: Door | None = None
+    #: Whether they pressed "Do this" on the page.
+    took: bool = False
+
+
 def settle_case(
     transaction: Transaction,
     name: CaseName,
@@ -197,8 +211,8 @@ def close_answered(  # noqa: PLR0913 - the case, the answer, and how it came
     words, which only the page makes (324, D5), and ``took`` is whether they pressed
     "Do this" there. False, with nothing changed, unless the stored case is theirs:
     the caller has swept."""
-    ending = (CaseClosedReason.ANSWERED.value, said, words, door.value, int(took))
-    return _end(transaction, case_id, ending, now)
+    ending = CaseEnding(CaseClosedReason.ANSWERED, said, words, door, took)
+    return end_case(transaction, case_id, ending, now)
 
 
 def close_dismissed(
@@ -211,8 +225,21 @@ def close_dismissed(
 ) -> bool:
     """Close the case with no answer. False, with nothing changed, as
     ``close_answered``."""
-    ending = (CaseClosedReason.DISMISSED.value, None, reason, door.value, 0)
-    return _end(transaction, case_id, ending, now)
+    ending = CaseEnding(CaseClosedReason.DISMISSED, None, reason, door)
+    return end_case(transaction, case_id, ending, now)
+
+
+def end_case(
+    transaction: Transaction, case_id: int, ending: CaseEnding, when: datetime
+) -> bool:
+    """Close the case as ``ending`` says. False, with nothing changed, unless the
+    stored case is the user's."""
+    door = None if ending.door is None else ending.door.value
+    closing = (ending.reason.value, ending.said, ending.words, door, int(ending.took))
+    cursor = transaction.execute(
+        sql_cases.END_CASE, (*closing, encode_timestamp(when), case_id)
+    )
+    return cursor.rowcount == 1
 
 
 def sweep_cases(transaction: Transaction, now: datetime, stale_seconds: float) -> None:
@@ -258,15 +285,6 @@ def _tell_of_age(transaction: Transaction, now: datetime, stale_seconds: float) 
             words="",
         )
         write_notice(transaction, new, now)
-
-
-def _end(
-    transaction: Transaction, case_id: int, ending: tuple[object, ...], now: datetime
-) -> bool:
-    cursor = transaction.execute(
-        sql_cases.END_CASE, (*ending, encode_timestamp(now), case_id)
-    )
-    return cursor.rowcount == 1
 
 
 def _closing(

@@ -1,18 +1,34 @@
-"""Mandates for the tests: rows by plain SQL, as they are stored."""
+"""Mandates for the tests: rows by plain SQL, as they are stored, and mandates given
+and held through the store."""
 
 from __future__ import annotations
 
 import sqlite3
+from dataclasses import replace
+from datetime import datetime
 from typing import Final
 
+from amoeba.store.mandate_ends import Hold, give_mandate, hold
+from amoeba.store.mandate_rows import Mandate, MandateStop, MandateTerms, WordsRead
 from amoeba.store.mandate_values import (
     HoldReason,
     MandateEnd,
     MandateState,
+    StepPhase,
     StepState,
+    WorkOrder,
 )
+from amoeba.store.mandates import get_mandate
 from amoeba.store.store import Transaction
-from store.case_support import CLOSES, OPENED
+from amoeba.store.vocabulary import Door
+from store.case_support import (
+    CLOSE_AT,
+    CLOSES,
+    CONVERSATION,
+    KEEP_UNTIL,
+    OPENED,
+    OPENED_AT,
+)
 
 #: What each state adds to a row that is standing.
 FIELDS_OF_STATE: Final[dict[MandateState, dict[str, object]]] = {
@@ -79,3 +95,72 @@ def insert_row(
     )
     assert cursor.lastrowid is not None
     return cursor.lastrowid
+
+
+#: A mandate as an agent gave it, for the member that ``case_support`` names.
+TERMS: Final = MandateTerms(
+    member_id="consumer",
+    initiative=100,
+    directory="/work/consumer",
+    machine="laptop",
+    conversation_id=CONVERSATION,
+    order=WorkOrder.SLICES,
+    through=StepPhase.BUILD,
+    last_slice=None,
+    stops=(MandateStop(102, StepPhase.DESIGN),),
+    conditions=("not if a design gets over 600 lines",),
+    said_ids=(12, 9),
+    words="carry on with 100, each slice end to end, stop before 102",
+    given_via=Door.MCP,
+)
+READ: Final = WordsRead(entry="entry-1", page_said=None)
+STOPPED: Final = Hold(
+    HoldReason.STOP,
+    "Stopped before 102, as you asked. Go on with its design?",
+    "Go on with the design of 102",
+    detail="102:design",
+)
+
+
+def another(terms: MandateTerms = TERMS, **changed: object) -> MandateTerms:
+    """``terms`` with some changed, for a second mandate."""
+    return replace(terms, **changed)  # type: ignore[arg-type]
+
+
+def given(
+    transaction: Transaction,
+    terms: MandateTerms = TERMS,
+    *,
+    now: datetime = OPENED_AT,
+    closes_at: datetime = CLOSE_AT,
+) -> Mandate:
+    """A new mandate that stands."""
+    number = give_mandate(
+        transaction, terms, READ, steps_left=9, now=now, closes_at=closes_at
+    )
+    return read_back(transaction, number)
+
+
+def held(
+    transaction: Transaction,
+    mandate: Mandate,
+    why: Hold = STOPPED,
+    *,
+    now: datetime = OPENED_AT,
+    closes_at: datetime = CLOSE_AT,
+) -> int:
+    """Hold the mandate; the number of its case."""
+    return hold(
+        transaction,
+        mandate,
+        why,
+        now=now,
+        closes_at=closes_at,
+        expires_at=KEEP_UNTIL,
+    )
+
+
+def read_back(transaction: Transaction, number: int) -> Mandate:
+    found = get_mandate(transaction, number)
+    assert found is not None
+    return found

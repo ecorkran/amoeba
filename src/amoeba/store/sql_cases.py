@@ -19,6 +19,8 @@ from amoeba.store.case_values import (
 IS_JUDGING: Final = f"state = '{CaseState.JUDGING.value}'"
 IS_FOR_PM: Final = f"state = '{CaseState.FOR_PM.value}'"
 IS_CLOSED: Final = f"state = '{CaseState.CLOSED.value}'"
+#: The open case that says why a mandate is held (slice 325).
+IS_HOLD: Final = f"reason = '{CaseReason.MANDATE_HELD.value}' AND {IS_FOR_PM}"
 IS_DECIDED: Final = "decision_no IS NOT NULL"
 #: Settled, with a guarded action ordered.
 ORDERED: Final = f"state = '{CaseState.SETTLED.value}' AND orders <> '[]'"
@@ -30,7 +32,7 @@ CASE_COLUMNS: Final = (
     "state_changed_at, opened_at, judge_by, judged_at, closes_at, expires_at, "
     "decision, based_on, decision_no, model, cost_usd, seconds, closed_reason, "
     "closed_said, closed_words, check_model, needs, question, recommendation, "
-    "closed_via, took_recommendation"
+    "closed_via, took_recommendation, mandate_id"
 )
 
 #: Parameters, in order: the columns named.
@@ -38,11 +40,24 @@ INSERT_CASE: Final = """
 INSERT INTO cases (
     entry_point, member_id, machine, directory, conversation_id, asked, message,
     message_cut, requests, seen_entries, state, reason, model, check_model,
-    state_changed_at, opened_at, judge_by, closes_at, expires_at, based_on, owner_id
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?)
+    state_changed_at, opened_at, judge_by, closes_at, expires_at, needs, question,
+    recommendation, mandate_id, owner_id, based_on
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]')
 """
 #: Parameter: number.
 SELECT_CASE: Final = f"SELECT {CASE_COLUMNS} FROM cases WHERE case_id = ?"
+#: The number of the open case that holds a mandate. Parameter: the mandate.
+SELECT_HOLD_CASE: Final = (
+    f"SELECT case_id FROM cases WHERE mandate_id = ? AND {IS_HOLD}"
+)
+#: The open cases that a session opened since a time, but for those that ask nothing.
+#: Parameters: conversation, time.
+SELECT_WAITING_SINCE: Final = (
+    f"SELECT {CASE_COLUMNS} FROM cases WHERE conversation_id = ? AND opened_at >= ? "
+    f"AND state IN ('{CaseState.JUDGING.value}', '{CaseState.FOR_PM.value}') "
+    f"AND mandate_id IS NULL AND needs IS NOT '{CaseNeeds.NOTHING.value}' "
+    "ORDER BY case_id"
+)
 #: Apart from ``CASE_COLUMNS``, so no list reads it. Parameter: number.
 SELECT_LOOK_UPS: Final = "SELECT look_ups FROM cases WHERE case_id = ?"
 #: Apart from ``CASE_COLUMNS`` too. Parameter: number.

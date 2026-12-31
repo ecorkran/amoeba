@@ -109,20 +109,22 @@ Code facts, checked on 20261231. Source paths are under `src/amoeba/`.
 
 ## 2. The store's functions and the sweep (State Management, D3, D7, D9; effort 5)
 
-- [ ] **2.1 `store/mandates.py`, `mandate_steps.py` and `sql_mandates.py`**
-  - [ ] A stored `Mandate` and its reads: by number; the one of a conversation that has not ended; the one of a member and initiative that has not ended; the one a `said` record gave; all that have not ended, and all of them
-  - [ ] Setting `closes_at`, `last_entry`, `last_page_said` and `steps_left`, and marking a stop as passed
-  - [ ] Claiming a step (the run id by D6's form, with a random end), giving it again, and ending it as `done`, `failed` or `left`. A new attempt keeps the run id when it is told to
-- [ ] **2.2 Tests of 2.1** (new `tests/store/test_mandates.py`, `test_mandate_steps.py`): each read and write; two claims of one step give one; each statement searches an index
-- [ ] **2.3 `open_mandate_case` in `store/cases.py`**: by D7's first paragraph. `INSERT_CASE` gains `needs`, `question`, `recommendation` and `mandate_id`, and `_insert` takes the machine: `open_judging` and `open_for_pm` pass null for the four and the acting machine, as today, and the new writer passes the mandate's own. `CASE_COLUMNS` and `Case` gain `mandate_id`
-  - [ ] Tests in `tests/store/test_cases.py`: a hold's case written by another machine has the mandate's; the cases of the other two writers are as before
-- [ ] **2.4 `store/mandate_ends.py`**: the only functions that change a mandate's state. Each also writes its case, in the caller's transaction
-  - [ ] Giving one ends the member's other mandate for that initiative as `replaced`. `first_said` is the lowest of its records, `last_entry` and `last_page_said` the newest it was given with
-  - [ ] Hold (reason, detail, run, question, recommendation); lift (by his record, by "Do this", or by itself); end (`finished`, `withdrawn`, `replaced`, `aged`, `member_removed`). The hold's case closes as State Management says, and a claimed step of an ended mandate is `left`
-  - [ ] One function that says which mandate, if any, waits for a given case: as its own hold, or by row 2. Row 2 in 4.1 and the tasks of section 7 use it
-- [ ] **2.5 Tests of 2.4** (new `tests/store/test_mandate_ends.py`)
-  - [ ] Test Cases: a second mandate for the initiative while a run goes (the first `replaced`, its claimed step `left`); a second one while the first is held (its case `moved_on`)
-  - [ ] The hold and its case are both there or neither, when the write fails between them. Each lift and each end, with how the case closed
+- [x] **2.1 `store/mandates.py`, `mandate_steps.py` and `sql_mandates.py`**
+  - [x] A stored `Mandate` and its reads: by number; the one of a conversation that has not ended; the one of a member and initiative that has not ended; the one a `said` record gave; all that have not ended, and all of them
+  - [x] Setting `closes_at`, `last_entry`, `last_page_said` and `steps_left`, and marking a stop as passed
+  - [x] Claiming a step (the run id by D6's form, with a random end), giving it again, and ending it as `done`, `failed` or `left`. A new attempt keeps the run id when it is told to
+- [x] **2.2 Tests of 2.1** (new `tests/store/test_mandates.py`, `test_mandate_steps.py`): each read and write; two claims of one step give one; each statement searches an index
+- [x] **2.3 `open_mandate_case` in `store/cases.py`**: by D7's first paragraph. `INSERT_CASE` gains `needs`, `question`, `recommendation` and `mandate_id`, and `_insert` takes the machine: `open_judging` and `open_for_pm` pass null for the four and the acting machine, as today, and the new writer passes the mandate's own. `CASE_COLUMNS` and `Case` gain `mandate_id`
+  - [x] Tests in `tests/store/test_cases.py`: a hold's case written by another machine has the mandate's; the cases of the other two writers are as before
+- [x] **2.4 `store/mandate_ends.py`**: the only functions that change a mandate's state. Each also writes its case, in the caller's transaction
+  - [x] Giving one ends the member's other mandate for that initiative as `replaced`. `first_said` is the lowest of its records, `last_entry` and `last_page_said` the newest it was given with
+  - [x] Hold (reason, detail, run, question, recommendation); lift (by his record, by "Do this", or by itself); end (`finished`, `withdrawn`, `replaced`, `aged`, `member_removed`). The hold's case closes as State Management says, and a claimed step of an ended mandate is `left`
+  - [x] One function that says which mandate, if any, waits for a given case: as its own hold, or by row 2. Row 2 in 4.1 and the tasks of section 7 use it
+- [x] **2.5 Tests of 2.4** (new `tests/store/test_mandate_ends.py`)
+  - [x] Test Cases: a second mandate for the initiative while a run goes (the first `replaced`, its claimed step `left`); a second one while the first is held (its case `moved_on`)
+  - [x] The hold and its case are both there or neither, when the write fails between them. Each lift and each end, with how the case closed
+
+  - Decided: what a mandate is and how its row is read is in `store/mandate_rows.py`, and which cases it waits for in `store/mandate_waits.py`, so that each file stays short. `hold_detail` of a `stop` is the step it is before (`102:design`), which says what a lift passes
 
 **Commit**: `feat: hold, lift and end a mandate`
 

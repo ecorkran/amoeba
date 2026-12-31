@@ -94,6 +94,22 @@ class NewCase:
 
 
 @dataclass(frozen=True)
+class MandateCase:
+    """What Amoeba asks the user about a mandate (325, D7). No agent's message and no
+    judgement is behind it."""
+
+    mandate_id: int
+    member_id: str
+    #: The mandate's, whichever machine's call opens the case.
+    machine: str
+    directory: str
+    conversation_id: str
+    needs: CaseNeeds
+    question: str
+    recommendation: str | None
+
+
+@dataclass(frozen=True)
 class CaseStatus:
     """What a case is, why, and since when."""
 
@@ -146,6 +162,8 @@ class Case:
     closed_via: Door | None
     #: Whether the answer was "Do this" on the page.
     took_recommendation: bool
+    #: The mandate it is about; only for a case that Amoeba opened for one.
+    mandate_id: int | None
 
 
 def status_at(
@@ -196,6 +214,34 @@ def open_for_pm(  # noqa: PLR0913 - the case, its reason, and one for each time
     return _insert(transaction, new, opening, times)
 
 
+def open_mandate_case(  # noqa: PLR0913 - the case, its reason, and one for each time
+    transaction: Transaction,
+    new: MandateCase,
+    reason: CaseReason,
+    *,
+    now: datetime,
+    closes_at: datetime,
+    expires_at: datetime,
+) -> int:
+    """The number of a new case about a mandate: the user's from the start, with the
+    question and what Amoeba recommends."""
+    opened = NewCase(
+        entry_point=CaseEntryPoint.MANDATE,
+        member_id=new.member_id,
+        directory=new.directory,
+        conversation_id=new.conversation_id,
+        asked=new.question,
+        message="",
+        message_cut=False,
+        requests=(),
+        seen_entries=(),
+    )
+    opening = (CaseState.FOR_PM.value, reason.value, None, None)
+    times = (now, now, None, closes_at, expires_at)
+    asks = (new.needs.value, new.question, new.recommendation, new.mandate_id)
+    return _insert(transaction, opened, opening, times, machine=new.machine, asks=asks)
+
+
 def get_case(transaction: Transaction, case_id: int, now: datetime) -> Case | None:
     """The case with this number, as it is at ``now``."""
     row = transaction.execute(sql_cases.SELECT_CASE, (case_id,)).fetchone()
@@ -234,12 +280,18 @@ def decided_cases(
     return tuple(case_from_row(row, now) for row in rows)
 
 
-def _insert(
+def _insert(  # noqa: PLR0913 - the columns, in the groups their writers fill
     transaction: Transaction,
     new: NewCase,
     opening: tuple[str, str | None, str | None, str | None],
     times: tuple[datetime | None, ...],
+    *,
+    machine: str | None = None,
+    asks: tuple[object, ...] = (None, None, None, None),
 ) -> int:
+    """``machine`` is the acting one when none is given. ``asks`` is what
+    the case needs, its question, what is recommended, and its mandate: null until a
+    judgement says the first three."""
     # Asked for first, so a store with no caller names this table.
     owner_id = transaction.owner_for("cases")
     cursor = transaction.execute(
@@ -247,7 +299,7 @@ def _insert(
         (
             new.entry_point.value,
             new.member_id,
-            acting_machine_name(transaction),
+            acting_machine_name(transaction) if machine is None else machine,
             new.directory,
             new.conversation_id,
             new.asked,
@@ -257,6 +309,7 @@ def _insert(
             encode_string_list(new.seen_entries),
             *opening,
             *(None if time is None else encode_timestamp(time) for time in times),
+            *asks,
             owner_id,
         ),
     )
@@ -309,6 +362,7 @@ def case_from_row(row: Sequence[object], now: datetime) -> Case:
         recommendation=optional_text(row[32], "cases.recommendation"),
         closed_via=optional_vocabulary(row[33], Door, "cases.closed_via"),
         took_recommendation=bool(integer(row[34], "cases.took_recommendation")),
+        mandate_id=optional_integer(row[35], "cases.mandate_id"),
     )
 
 
