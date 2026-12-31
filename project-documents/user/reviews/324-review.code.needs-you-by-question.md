@@ -3,7 +3,7 @@ docType: review
 layer: project
 reviewType: code
 slice: needs-you-by-question
-projectRules: [general.md, python.md, react.md, sql.md, testing.md, typescript.md]
+projectRules: [general.md, python.md, sql.md, testing.md]
 project: amoeba
 verdict: CONCERNS
 verdictSource: derived
@@ -14,10 +14,11 @@ recipeComplete: true
 status: complete
 dateCreated: 20261231
 dateUpdated: 20261231
-reviewedSha: 95a65f0d9e334ad5a2d55b9ab9b03833dd974bbc
-reviewedTree: dac3342c5d316e961edcd025f889745a0d5cdb5d
+reviewedSha: b5ee6d1bf13a4dd1b152a36068838119e5d48dcd
+reviewedTree: 973cc1e17d6b8d06e38bb980b90f749ad54c40ad
 reviewedBlob: 4cda5605b5fdd39f2e9d5c0932612bd7ae125efb
 reviewedBlobCurrent: true
+revision_number: 1
 injected:
   - key: conventions
     path: "AGENTS.md"
@@ -25,89 +26,34 @@ injected:
     sha256: d5ab259fac3abca19c4612d1116b19423dd5a38fcde2014daf19c79549f4a878
     whole: true
 filesRead:
-  - "src/amoeba/operations/needs_you_cases.py"
-  - "src/amoeba/operations/answer_case.py"
-  - "src/amoeba/store/case_ends.py"
-  - "src/amoeba/store/sql_cases.py"
-  - "src/amoeba/store/sql_said.py"
-  - "src/amoeba/store/said.py"
+  - "tests/live/channels/test_reports_live.py"
+  - "tests/live/channels/signed_in_page.py"
+  - "tests/live/channels/world.py"
+  - "tests/live/claude_sessions.py"
   - "src/amoeba/store/case_list.py"
   - "src/amoeba/store/sql_case_list.py"
-  - "src/amoeba/operations/write_to_session.py"
-  - "src/amoeba/operations/steps/case_grants.py"
-  - "src/amoeba/operations/grants.py"
-  - "src/amoeba/operations/check_input.py"
-  - "src/amoeba/operations/steps/cases.py"
-  - "src/amoeba/store/cases.py"
-  - "src/amoeba/operations/inbox.py"
-  - "src/amoeba/store/sql_activity_columns.py"
-  - "page/src/answer/drafts.tsx"
-  - "page/src/needs-you/rows.ts"
-  - "page/src/needs-you/NeedsYouPage.tsx"
-  - "src/amoeba/cli/render/activity_record.py"
-  - "src/amoeba/operations/steps/page_words.py"
-  - "src/amoeba/operations/steps/case_basis.py"
-  - "src/amoeba/operations/stand_in_said.py"
-  - "src/amoeba/store/case_sessions.py"
-  - "page/src/data/writes.ts"
-  - "src/amoeba/cli/render/needs_you.py"
-  - "project-documents/user/slices/324-slice.needs-you-by-question.md"
-  - "src/amoeba/wiring.py"
-  - "src/amoeba/cli/render/runs.py"
-  - "src/amoeba/operations/check_instructions.md"
   - "src/amoeba/cli/turn_events.py"
-  - "src/amoeba/operations/steps/report.py"
-  - "src/amoeba/cli/claude_hooks.py"
-  - "project-documents/user/reviews/pr-60-review.code.md"
-  - "project-documents/user/reviews/324-review.slice.needs-you-by-question.md"
-  - "docs/cli-contract.md"
+  - "tests/live/channels/harness.py"
+  - "project-documents/user/slices/324-slice.needs-you-by-question.md"
 searches:
-  - "grep words_left_out|bounded_input in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep MessageKind\\.|kind <>|kind !=|kind = '|FROM messages in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep adoption|RECORD_TABLES|MessageKind in /Users/manta/source/repos/manta/amoeba/src/amoeba/store/adoption.py"
-  - "grep said_entry_uuid|to_machine|cases\\b in /Users/manta/source/repos/manta/amoeba/src/amoeba/store"
-  - "grep delete_session|DELETE FROM sessions|delete_stale in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep Section\\b.*level|level\\??:|function Section in /Users/manta/source/repos/manta/amoeba/page/src/look/Section.tsx"
-  - "grep sendAnswer|sendDismissal in /Users/manta/source/repos/manta/amoeba/page/src"
-  - "grep def (wrapped|indented|prose_line)\\b in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/render/text.py"
-  - "grep session_said\\(|judge_input\\(|page_words in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep needs|recommendation|Recommend in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/stand_in_prompt.py"
-  - "grep page_calls|QUESTION_WRITES|run_page_write in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep closed_words|closed_said in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep def run_recorded_answer in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/answer.py"
-  - "grep \\[\"run_id\"\\]|\\.run_id\\b.*document|document.*\"run_id\"|get\\(\"run_id\"\\)|DismissResult|result\\.key\\b in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep def printable_model|def printable\\b in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli/render/printable.py"
-  - "list_files project-documents/user/**/*324* in ."
-  - "grep DISMISS|dismiss\\(|answer_module|answer\\( in /Users/manta/source/repos/manta/amoeba/src/amoeba/wiring.py"
-  - "grep render_status|needs_you_lines|status_needs|ScopedNeeds|\\.needs_you\\b in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep for_pm|needs|recommendation|by_hand|question in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/stand_in_instructions.md"
-  - "grep page|Do what Amoeba recommends|message N|said N in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/check_instructions.md"
-  - "grep amoeba_notices|DOOR_VERSION|case:|not_open|no_recommendation|measure|took_recommendation in /Users/manta/source/repos/manta/amoeba/docs/cli-contract.md"
-  - "grep notice|030|answered|dismissed|schema 29|version 30 in /Users/manta/source/repos/manta/amoeba/docs/store-contract.md"
-  - "grep 324|needs.you|case in /Users/manta/source/repos/manta/amoeba/CHANGELOG.md"
-  - "grep NOT_ENOUGH|destroy|his_alone|words_left_out|source in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/stand_in_check.py"
-  - "grep can_grant|BY_REPLY|AUTHORIZED_BY in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep TAKEN_OPENING|Do what Amoeba recommends in /Users/manta/source/repos/manta/amoeba"
-  - "grep SAID_TEXT_MAX_CHARS\\b.*=|SAID_LIST_LIMIT\\b.*=|MAX_BODY_LENGTH\\b.*=|CASE_TEXT_MAX_CHARS\\b.*=|REPORT_LINE_MAX_CHARS\\b.*= in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep WRITE_TO_SESSION_TEXT|text.*max_length|MAX_BODY_LENGTH in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/user_message_models.py"
-  - "grep page_words|PageWordsView|class CaseTerms|CASE_OPEN_REPLY|max_bytes|MAX_REPLY|RESPONSE_MAX|MAX_BYTES in /Users/manta/source/repos/manta/amoeba/src/amoeba/wire"
-  - "grep sweep_cases\\(|\\bsweep\\(transaction|sweep_due\\( in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep session_said\\(|writing_to\\(|_writing\\( in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep writing|session_behind|differs_from_hub|send in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/session_view.py"
-  - "grep export function reasonWords in /Users/manta/source/repos/manta/amoeba/page/src/activity/case-words.ts"
-  - "grep looked_at.*name|LookUpName|reason: z\\. in /Users/manta/source/repos/manta/amoeba/page/src/data"
-  - "grep SessionState\\.|UserPromptSubmit|PreToolUse|PostToolUse|Notification|\"Stop\" in /Users/manta/source/repos/manta/amoeba/src/amoeba"
-  - "grep channel in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli"
-  - "grep UserPromptSubmit|channel.*(hook|prompt|turn)|(hook|prompt).*channel in /Users/manta/source/repos/manta/amoeba/project-documents/user"
-  - "grep origin|isMeta|queue|channel in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations/pm_requests.py"
-  - "grep case_facts|needs-you.*behind|upgrade, so answer in /Users/manta/source/repos/manta/amoeba/src/amoeba/cli"
-turns: 76
-promptTokens: 10651626
-cachedTokens: 10117805
-cacheWriteTokens: 533775
-completionTokens: 38030
-durationSeconds: 255.4
-costUsd: 3.677418
+  - "grep _listed|_waiting|LISTED_COLUMNS|LIST_CASES|sql_case_list in /Users/manta/source/repos/manta/amoeba"
+  - "grep def confirm_push|def hook_reports|class HookReport|def session_in|def sessions_of|def wait_until|def _started|PROMPTED_CALL_WAIT_SECONDS\\s*[:=] in /Users/manta/source/repos/manta/amoeba/tests"
+  - "grep _waiting|_listed|_LISTED|LIST_CASES|sql_case_list in /Users/manta/source/repos/manta/amoeba/src/amoeba/store"
+  - "grep channel_world|confirm_push|PROMPTED_CALL_WAIT_SECONDS|def session_of|test_reports_live in /Users/manta/source/repos/manta/amoeba/tests/live/channels"
+  - "grep channel event|a_turn_that_a_channel|UserPromptSubmit in /Users/manta/source/repos/manta/amoeba"
+  - "grep event that the session reports|channel event|reports that it works|live test|test_reports_live|D2 in /Users/manta/source/repos/manta/amoeba/project-documents/user"
+  - "grep woken|channel.event|channel event|UserPromptSubmit in /Users/manta/source/repos/manta/amoeba/project-documents/user/slices/324-slice.needs-you-by-question.md"
+  - "grep says it works|reports that it works|until it (reports|says)|reports working|`working` in /Users/manta/source/repos/manta/amoeba/project-documents/user/slices/324-slice.needs-you-by-question.md"
+  - "grep as_channel|channel_world|live/channels|AMOEBA_LIVE_CHANNEL_MODEL|waiting session|left out in /Users/manta/source/repos/manta/amoeba/project-documents/user/slices/324-slice.needs-you-by-question.md"
+  - "grep ^(from|import) |^def code_of in /Users/manta/source/repos/manta/amoeba/tests/browser/page_support.py"
+  - "grep signed_in_page|confirm_push in /Users/manta/source/repos/manta/amoeba/tests"
+turns: 21
+promptTokens: 408407
+cachedTokens: 346406
+cacheWriteTokens: 61985
+completionTokens: 5722
+durationSeconds: 40.1
+costUsd: 0.341217
 runId: run-20261231-p456-3b21308a
 squadronVersion: 0.26.15
 findings:
@@ -117,26 +63,22 @@ findings:
     summary: "An earlier answered, dismissed or aged case can hide a later wait"
     location: "src/amoeba/operations/needs_you_cases.py:237-240"
   - id: F002
-    severity: note
-    category: consistency-rot
-    summary: "The \"Do this\" opening words are written out a second time in the check's instructions"
-    location: "src/amoeba/operations/check_instructions.md:62"
-  - id: F003
-    severity: note
-    category: documentation-drift
-    summary: "A comment names a function that does not exist"
-    location: "src/amoeba/store/sql_case_list.py:14"
-  - id: F004
     severity: pass
-    category: correctness
-    summary: "Answering, grants and page words hold up on reading"
-    location: "src/amoeba/operations/answer_case.py:107-151"
+    category: documentation-drift
+    summary: "Comment now names the function that reads the columns"
+    location: "src/amoeba/store/sql_case_list.py:14"
+  - id: F003
+    severity: pass
+    category: test-debt
+    summary: "The new live test can tell the two outcomes apart"
+    location: "tests/live/channels/test_reports_live.py:140-157"
 ---
 
 # Review: code — slice 324
 
 **Verdict:** CONCERNS
 **Model:** sonnet-high-behavior
+**Earlier findings:** carried 1, new 2, closed 0
 
 ## Recipe
 
@@ -144,11 +86,20 @@ Recipe `sonnet-high-behavior`; complete: yes.
 
 | Stage | Kind | Alias | Answering model | Outcome | Findings | Cost |
 |---|---|---|---|---|---|---|
-| review sonnet-high | review | sonnet-high | claude-sonnet-5-6 | ok | 4 findings | $3.6774 |
+| review sonnet-high | review | sonnet-high | claude-sonnet-5-6 | ok | 2 findings | $0.3412 |
+
+## Earlier findings
+
+Round diff: 95a65f0d9e334ad5a2d55b9ab9b03833dd974bbc..b5ee6d1bf13a4dd1b152a36068838119e5d48dcd.
+
+| Id | Severity | Location | Title | Result | Decided by | Note |
+|---|---|---|---|---|---|---|
+| F001 | CONCERN | src/amoeba/operations/needs_you_cases.py:237-240 | An earlier answered, dismissed or aged case can hide a later wait | open | judge | claimed addressed over untouched src/amoeba/operations/needs_you_cases.py:237-240 |
 
 ## Findings
 
 ### [CONCERN] An earlier answered, dismissed or aged case can hide a later wait
+carried-from: 0
 
 `_part_of_session` returns `None` when any case of the conversation was dealt with after the session's last report that was not `waiting` (`SELECT_LAST_WORKED`, `src/amoeba/store/sql_case_list.py:49-52`). It does this even if the session has started a new wait since that case closed.
 
@@ -167,30 +118,26 @@ A possible fix is to let an ended case hide only the wait it closed. `_session_e
 
 Reviewer: sonnet-high
 
-### [NOTE] The "Do this" opening words are written out a second time in the check's instructions
+### [PASS] Comment now names the function that reads the columns
 
-`TAKEN_OPENING` (`src/amoeba/operations/case_recommendation.py:15`) is repeated as a literal in the check's instructions. The check uses those words to decide that a recommendation the user accepted can allow a guarded action. I found no test that ties the two together. If the constant changes, the instructions silently stop matching. Fill the text from the constant, as `{{ACTIONS}}` is filled, or assert in a test that the instructions contain it.
-
-Reviewer: sonnet-high
-
-### [NOTE] A comment names a function that does not exist
-
-The comment says `store.case_list._listed` reads these columns by position. The function is `_waiting` (`src/amoeba/store/case_list.py:149`).
+The comment now points to `store.case_list._waiting`, which does read the columns by position (`src/amoeba/store/case_list.py:149-175`). The column order matches indices 0–14 there. The old name `_listed` no longer exists under `src/amoeba/store`.
 
 Reviewer: sonnet-high
 
-### [PASS] Answering, grants and page words hold up on reading
+### [PASS] The new live test can tell the two outcomes apart
 
-- **One write:** an answer sweeps, checks the case, records the words, closes it and sends them inside the caller's single transaction.
-- **Doors:** only the page creates a `said` record. An answer from the CLI or MCP becomes a notice.
-- **Guarded actions:** `destroy` and `his_alone` are allowed only by the page answer to the case just before this one. The stop, wrote-since and words-left-out checks still run first (`src/amoeba/operations/grants.py:256-279`).
-- **SQL:** the new statements I read are built from module constants and bind their values.
+The test asserts that the first hook report is `working` with no line. In `src/amoeba/cli/turn_events.py:62-70`, `UserPromptSubmit` produces exactly that report. If a channel event did not fire it, I would expect the first report to be the turn-end one instead, and the assertion would fail.
+
+The other parts also hold up:
+- `_started` waits for a live session before the note is sent.
+- `confirm_push` (`tests/live/channels/signed_in_page.py:78-99`) sends the note without typing a prompt.
+- The session is terminated in `finally`.
 
 Reviewer: sonnet-high
 
 ### Run Digest
 
-- Response length: 3658 chars
+- Response length: 1240 chars
 - Response is newline-free: no
 - Tool calls made: not offered
 - Tool calls failed: not computed
@@ -200,10 +147,10 @@ Reviewer: sonnet-high
 - Settings sources: not computed
 - Reasoning characters: not computed
 - Effort: backend default
-- Turns: 76
-- Tokens — prompt / cached / cache write / completion / reasoning: 10651626 / 10117805 / 533775 / 38030 / not computed
-- Duration: 255.4 s
-- Cost: $3.68
+- Turns: 21
+- Tokens — prompt / cached / cache write / completion / reasoning: 408407 / 346406 / 61985 / 5722 / not computed
+- Duration: 40.1 s
+- Cost: $0.34
 - `## Summary` located: not computed
 - `## Findings` located: not computed
 - Finding-shaped matches — whole response: not computed
