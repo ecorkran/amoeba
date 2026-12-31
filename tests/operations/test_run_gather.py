@@ -14,8 +14,13 @@ from store.question_support import NOW
 
 from amoeba.operations import run_lookups
 from amoeba.operations.calls_log import append_call, result_entry
-from amoeba.operations.runs_document import PAUSED_STATUS, LookupKind
+from amoeba.operations.runs_document import (
+    COMPLETED_STATUS,
+    PAUSED_STATUS,
+    LookupKind,
+)
 from amoeba.store.sql_machine_runs import LIVE, RUNNING_STATUS
+from amoeba.upstream.squadron.run_list import COMPLETED_STATUS as LIST_COMPLETED_STATUS
 from amoeba.upstream.squadron.run_list import LIVE as LIST_LIVE
 from amoeba.upstream.squadron.run_list import PAUSED_STATUS as LIST_PAUSED_STATUS
 from amoeba.upstream.squadron.run_list import RUNNING_STATUS as LIST_RUNNING_STATUS
@@ -212,6 +217,7 @@ def test_the_documents_status_names_are_squadrons() -> None:
     """``runs_document`` may not import ``upstream``, so it names the paused status
     itself; this pins it to the listing reader's."""
     assert PAUSED_STATUS == LIST_PAUSED_STATUS
+    assert COMPLETED_STATUS == LIST_COMPLETED_STATUS
 
 
 def test_the_stores_words_for_a_run_that_goes_are_squadrons() -> None:

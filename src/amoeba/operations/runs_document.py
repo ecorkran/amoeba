@@ -32,6 +32,7 @@ RUNS_KEY: Final = "runs"
 #: Squadron's listing statuses the hub part needs by name (a test pins these against
 #: ``upstream.squadron.run_list``, which this module may not import).
 PAUSED_STATUS: Final = "paused"
+COMPLETED_STATUS: Final = "completed"
 #: Room kept for the counts and the problem texts the builder adds after the runs.
 _TAIL_ALLOWANCE_BYTES: Final = 4096
 #: The comma between two array elements.

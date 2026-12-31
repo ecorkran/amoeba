@@ -178,7 +178,8 @@ END;
 -- stop at. said_ids: JSON list of the records it was given with; first_said is the
 -- lowest, and words holds their texts, since a record can expire first. directory: the
 -- member's checkout on that machine. hold_run: the run a hold is about; it stays when
--- the user lifts the hold, so that the same pause does not hold the mandate again.
+-- the user lifts the hold, and through a later hold about no run, so that the same
+-- pause does not hold the mandate again.
 -- last_entry and last_page_said: the last of the user's words that was read, in the
 -- transcript and on the page. lost_at: since when nothing was seen of the
 -- session that carries it: no live session, no turn's end, and no report that the run of

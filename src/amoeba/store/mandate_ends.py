@@ -45,7 +45,8 @@ class Hold:
     #: What it is about; for a ``stop``, the step it is before, as ``step_name``
     #: writes it.
     detail: str | None = None
-    #: The run it is about.
+    #: The run it is about; ``None`` for a hold about none, which keeps the one of the
+    #: hold before it.
     run: str | None = None
 
 
@@ -88,7 +89,9 @@ def hold(
         (
             why.reason.value,
             why.detail,
-            why.run,
+            # The last hold's run stays, or it would hold the mandate a second time once
+            # a hold that is about no run is over.
+            mandate.hold_run if why.run is None else why.run,
             encode_timestamp(now),
             encode_timestamp(closes_at),
             mandate.mandate_id,

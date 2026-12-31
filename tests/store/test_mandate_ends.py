@@ -225,6 +225,21 @@ def test_his_word_gives_up_an_attempt_that_did_not_go_on(
     assert step.state is state
 
 
+def test_a_hold_about_no_run_keeps_the_run_of_the_one_before(store: Store) -> None:
+    """Or a pause that the user dealt with would hold the mandate again once their
+    session is back, or their "wait" is lifted."""
+    paused = Hold(HoldReason.RUN_PAUSED, "Paused. How?", None, run="run-1")
+    with store.write() as transaction:
+        mandate = given(transaction)
+        held(transaction, mandate, paused)
+        waiting = read_back(transaction, mandate.mandate_id)
+        lift(transaction, waiting, DO_THIS, now=SOON, closes_at=LATER)
+
+        held(transaction, read_back(transaction, mandate.mandate_id), STOPPED)
+
+        assert read_back(transaction, mandate.mandate_id).hold_run == "run-1"
+
+
 # --- ending -------------------------------------------------------------------
 
 

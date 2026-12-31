@@ -179,16 +179,18 @@ Code facts, checked on 20261231. Source paths are under `src/amoeba/`.
 
 ## 4. What happens next (D5, D6, D7; effort 4)
 
-- [ ] **4.1 `operations/mandate_next.py`**, pure: the mandate with its claimed step, 3.1's plan and runs, the reading of his words (its type is defined here: `go_on`, `hold`, `neither`, or failed, with the copied words), whether he wrote after the look and whether a case waits go in, and one outcome comes out (nothing, hold, lift, end, claim, give again). D5's paragraph before the table and its twelve rows in their order, D7's column "Lifts by itself when" and D8's table
-  - [ ] A failed reading holds as `unreadable` by row 3, and his words stay unread. Once they can be read that hold is over, and they count as for a standing mandate (D8)
-- [ ] **4.2 Tests of 4.1** (`tests/operations/test_mandate_next.py`): one test for each row that shows it decides before the rows below it, and one for each pair of D8's table
-  - [ ] Test Cases: a second mandate for the initiative while a run of the first goes (row 6); "stop" whose reading fails, and the next look that reads it; "wait" when the claimed step is done; a question open before the last claim; a run started under another id; a paused run and "go on"; a usage limit that lifts itself; a pause on an agent's question; the merge done and a task unchecked; an entry with no number added later; the run list not read; `stand_in_decides` off
-  - [ ] A pause of a kind this code does not know is `run_paused`. A `running` run that is not `live` is held, and after a lift resumed
-  - [ ] Each `HoldReason` is reached, and each has a rule for lifting
-- [ ] **4.3 `operations/mandate_texts.py`**, pure: the step's text by D6 with its opening words as a constant, the question and recommendation of each hold by D7, the line of the session's report, the one line that asks for the order, the sentence of the page's form (D3), and the mandate in words for the CLI and the models
-  - [ ] It takes the command as text. New in `operations/shown_commands.py`: `carry-stop N` and the command of D9, quoted with `shlex.quote`
-- [ ] **4.4 Tests of 4.3**: each text; conditions; several `said` numbers. The step's text does not hold the sentence that ends every decision (`asked_for_work.md`). Test Case: a path with a space and a quote, by running D9's command through a shell with a stub `claude`
-  - [ ] Success: checks pass
+- [x] **4.1 `operations/mandate_next.py`**, pure: the mandate with its claimed step, 3.1's plan and runs, the reading of his words (its type is defined here: `go_on`, `hold`, `neither`, or failed, with the copied words), whether he wrote after the look and whether a case waits go in, and one outcome comes out (nothing, hold, lift, end, claim, give again). D5's paragraph before the table and its twelve rows in their order, D7's column "Lifts by itself when" and D8's table
+  - [x] A failed reading holds as `unreadable` by row 3, and his words stay unread. Once they can be read that hold is over, and they count as for a standing mandate (D8)
+  - Decided: a finished step, a lift and a run that went on are outcomes of their own, which the hub (6.3) stores and then asks again. The types are in `mandate_outcomes.py`, how the runs stand in `mandate_runs.py`. "Wait" on a hold that would lift by itself makes it `he_wrote`, and a hold about no run keeps `hold_run` (in `mandate_ends.hold`); both are in the design
+- [x] **4.2 Tests of 4.1** (`tests/operations/test_mandate_next.py`): one test for each row that shows it decides before the rows below it, and one for each pair of D8's table
+  - [x] Test Cases: a second mandate for the initiative while a run of the first goes (row 6); "stop" whose reading fails, and the next look that reads it; "wait" when the claimed step is done; a question open before the last claim; a run started under another id; a paused run and "go on"; a usage limit that lifts itself; a pause on an agent's question; the merge done and a task unchecked; an entry with no number added later; the run list not read; `stand_in_decides` off
+  - [x] A pause of a kind this code does not know is `run_paused`. A `running` run that is not `live` is held, and after a lift resumed
+  - [x] Each `HoldReason` is reached, and each has a rule for lifting
+- [x] **4.3 `operations/mandate_texts.py`**, pure: the step's text by D6 with its opening words as a constant, the question and recommendation of each hold by D7, the line of the session's report, the one line that asks for the order, the sentence of the page's form (D3), and the mandate in words for the CLI and the models
+  - [x] It takes the command as text. New in `operations/shown_commands.py`: `carry-stop N` and the command of D9, quoted with `shlex.quote`
+  - Decided: what a hold asks is in `mandate_questions.py`, and the parts of a mandate as the doors give them in `mandate_parts.py`, so that each file stays under 300 lines
+- [x] **4.4 Tests of 4.3**: each text; conditions; several `said` numbers. The step's text does not hold the sentence that ends every decision (`asked_for_work.md`). Test Case: a path with a space and a quote, by running D9's command through a shell with a stub `claude`
+  - [x] Success: checks pass
 
 **Commit**: `feat: work out the next step of a mandate`
 
