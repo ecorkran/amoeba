@@ -12,7 +12,7 @@ riskLevel: high
 audience: [human, ai]
 description: Architecture for the stand-in, which takes what an agent would hand to the PM and settles it when his record or the facts settle it. One judge with read-only look-ups serves every entry point (the end of a turn, a paused run, a finished run, a direct ask). A second model call, given only what code selects, names what each decision orders, and code delivers a guarded action only on the PM's own words. He can tell it to carry on with a named initiative. Every hand-off is a case he can overrule, and past cases are searched before a new one is decided. It replaces the answering pipeline. It keeps no agent running, which is initiative 400's.
 dateCreated: 20261227
-dateUpdated: 20261229
+dateUpdated: 20261230
 status: in_progress
 ---
 
@@ -101,7 +101,7 @@ A run's question keeps its own record, because that record drives the resume. It
 A case for the PM closes when:
 
 1. he answers it on the page or from the command line;
-2. he types his next message in the session that asked, since that message is what he said to the question, as his recorded words already show;
+2. he types his next message in the session that asked, or writes to it on its page, since that message is what he said to the question, as his recorded words already show;
 3. he dismisses it;
 4. its run has left that pause, as the machine's report shows;
 5. it reaches an age set in config.
@@ -165,7 +165,7 @@ Everything else is a choice inside work he asked for: a design detail, a finding
 - *A standing answer* still stands and reaches this member, and the check confirmed that its words cover this.
 - *Something he said* exists as a `said` record, he has not told the session to stop since, and the check confirmed it. It is good for the work it was said about and is used once for each action: a "yes, release it" that a settled case has rested on cannot carry a second release. A case the agent declined gives it back.
 - *A project rule* is in the rules file as committed on the main branch, so an edit in an agent's checkout grants nothing. One that an agent commits to the main branch itself does count, which is why a rule can grant only what the table above gives it.
-- *An answer to this case* is his reply recorded against this case.
+- *An answer to this case* is his reply on the page, recorded against this case. When the agent asks again, it holds for the next case of that session. An answer from the command line or a tool closes a case and reaches the session, and grants nothing: an agent could give it to its own question.
 
 When a grant is missing, the decision is not delivered. The case goes to the PM with the decision as its recommendation.
 
@@ -224,7 +224,7 @@ When the hub cannot be reached, a pause or a finished run is not lost: the machi
 
 ### What the PM sees
 
-- **Needs you** lists cases, not sessions. Each has the question in one line, the recommendation, what was looked at, and what is stalled behind it: a paused run, a held mandate with the steps it has left, or only the session. Those come first in that order, then the oldest. It keeps apart what he decides, what is ready to release, and what he must do by hand. A session that reports waiting and has no case (a client with no hook) is still listed as a session. Two sessions that ask the same thing are two entries: matching them would be a guess, and a wrong match hides a question.
+- **Needs you** lists cases, not sessions. Each has the question in one line, the recommendation, what was looked at, and what is stalled behind it: a paused run, a held mandate with the steps it has left, or only the session. It keeps apart what he decides, what is ready to release, and what he must do by hand. Within each, those come first in that order, then the oldest. A session that reports waiting and has no case (a client with no hook) is still listed as a session. Two sessions that ask the same thing are two entries: matching them would be a guess, and a wrong match hides a question. A case where the judge finds that nothing waits on him is no entry; its session is listed last, while it waits.
 - **Decided for you** is the existing list of what was decided, now for every entry point, each with its basis and an overrule control.
 - **The measure**, on the same page: questions that reached him each day, how many he answered by simply taking the recommendation, and overrules.
 

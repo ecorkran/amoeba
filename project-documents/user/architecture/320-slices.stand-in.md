@@ -119,7 +119,7 @@ Slice numbers are execution order. The first slice takes the plan's index (320).
    **Relative Effort:** 4
 
 5. [ ] **(324) Needs You, by Question** — The list shows the question and a recommendation, and he can clear each from the page.
-   - **The entry.** One line for the question, the recommendation, what was looked at, and what is stalled behind it. Entries that stall more come first. What he decides, what is ready to release and what he must do by hand are kept apart.
+   - **The entry.** One line for the question, the recommendation, what was looked at, and what is stalled behind it. What he decides, what is ready to release and what he must do by hand are kept apart, and within each the entries that stall more come first.
    - **Clearing it.** He answers or dismisses a case on the page, in the CLI or over MCP, and an answer reaches the live session that asked. One from the page is his own words, the way a message from the page is (386), and is his answer to that very case for the grants. One from the CLI or over MCP is passed on as his decision and grants nothing, since any agent could run that command for its own question.
    - **What asks nothing.** The judge says what each case it leaves to him needs. One where nothing waits on him is no entry: only its session is listed, last, while it waits.
    - **Age.** A live session whose case closes by age is told that he did not answer and to drop that line of work.
