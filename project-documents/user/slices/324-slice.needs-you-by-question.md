@@ -445,10 +445,12 @@ last 24 hours: 9 reached you, 2 answered as recommended, 11 settled without you
 
 ### Verification Walkthrough
 
-A draft, to be run and corrected in Phase 6. It uses a throwaway home and never the live hub, and is for zsh or bash. This slice adds what it needs to two test scripts:
+Run in Phase 6 on 20261231: steps 1 to 9 as written here, steps 2 to 6 and 9 in both zsh and bash, and step 10 when the judge's wording was settled (its counts are in the plan's notes). It uses a throwaway home and never the live hub. This slice adds what it needs to two test scripts:
 
 - `tests/stand_in_turn.py end … --reply for_pm` takes `--needs`, `--question` and `--recommend`.
-- `tests/browser/session_client.py SERVER NAME MODE` takes `--say TEXT` and `--end MESSAGE` with the options of `stand_in_turn.py end`. It then acts as that session's client: it runs both hooks as its own children, so the session's report names the conversation. It also prints each notice once, as `<NAME> notice <id> <event>`: it keeps the ids it has printed, as it does for messages.
+- `tests/browser/session_client.py SERVER NAME MODE` takes `--say TEXT` and `--end MESSAGE` with the options of `stand_in_turn.py end`. It then acts as that session's client: it runs both hooks as its own children, so the session's report names the conversation. It also prints each notice once, as `<NAME> notice <id> <event>`: it keeps the ids it has printed, as it does for messages. Its case is there 12 to 15 seconds after it starts.
+
+The throwaway home does not hold Squadron's records. Paused runs that this machine really has are listed under "Only you can do" in every list below. They are not of the walkthrough: leave them alone.
 
 1. **The tests.**
 
@@ -456,7 +458,7 @@ A draft, to be run and corrected in Phase 6. It uses a throwaway home and never 
    uv run pytest tests/operations tests/store tests/cli -q -k "needs_you or case or answer or dismiss or grant"
    ```
 
-   Expected: all pass.
+   Expected: all pass, in about a minute.
 
 2. **Set up.**
 
@@ -482,7 +484,7 @@ A draft, to be run and corrected in Phase 6. It uses a throwaway home and never 
    "$A" needs-you; "$A" status
    ```
 
-   Expected: both print case 1 under "You decide" with "recommends: Use layout A.", then case 2 under "Ready to release", in the same order. Case 3 is in neither. `"$A" activity case:3` shows `needs: nothing`.
+   Expected: each `turn end` prints `exit 0` and `model asked: 1`. Both lists print case 1 under "You decide" with "recommends: Use layout A.", then case 2 under "Ready to release", in the same order. Case 3 is in neither. The list ends with `last 24 hours: 2 reached you, 0 answered as recommended, 0 settled without you`. `"$A" activity case:3` shows `needs: nothing`.
 
 4. **Answer from a terminal, and dismiss.**
 
@@ -491,25 +493,27 @@ A draft, to be run and corrected in Phase 6. It uses a throwaway home and never 
    "$A" needs-you; "$A" activity case:2
    ```
 
-   Expected: the first says that nothing was told, because the session has ended, and that the answer allows no guarded action. The second says `dismissed`. The third is rejected: `not_open`, dismissed already. The list says `Nothing needs you.`, and its last line has 2 reached and 0 answered as recommended, since that counts the page only. Case 2 is closed, "answered from a terminal", with no `said` number.
+   Expected: the first prints `told: nobody: the session that asked is not running`, and that an answer from a terminal allows no guarded action. The second prints `dismissed: case 1`. The third exits 1 with `rejected: not_open: case 1 does not wait on you: it was dismissed.` The list has no case (`Nothing needs you.` on a machine with no paused run), and its last line still has 2 reached and 0 answered as recommended, since that counts the page only. Case 2 is `state: closed`, `reason: answered`, with `answered from a terminal: Do what Amoeba recommends: Release 0.9.0.`, `via: cli` and no `said` number.
 
 5. **A live session is told of an answer from a terminal.**
 
    ```bash
-   live() { "$PY" "$REPO/tests/browser/session_client.py" "$REPO/.venv/bin/amoeba-mcp" live answer \
+   live() { exec "$PY" "$REPO/tests/browser/session_client.py" "$REPO/.venv/bin/amoeba-mcp" live answer \
      --say "Design slice 10." --end "$1" --reply for_pm --needs decision --question "$1" --recommend "Use teal."; }
    live "Teal or amber?" > live.log 2>&1 & sleep 30; "$A" needs-you
-   "$A" answer case:4 --text "Teal."; sleep 5; cat live.log; "$A" needs-you; kill %1; wait
+   "$A" answer case:4 --text "Teal."; sleep 5; cat live.log; "$A" needs-you; kill $!; wait
    ```
 
-   Expected: the first list has the question once, with "stalled: that session waits", and no entry for the session. The log then has `live notice case:4:answered answered`, and the second list has neither the case nor the session.
+   `live` is only for the background: `exec` makes the client the process that `kill` ends, and called in the foreground it would replace the shell.
+
+   Expected: the first list has the question once, with "stalled: that session waits", and no entry for the session. The answer prints `told: the session, which reads it when it next checks`. The log then has, among the server's own lines, `live notice case:4:answered answered`, and the second list has neither the case nor the session.
 
 6. **Age.** A second question, moved past its time in the throwaway store. Recording a message in another session then sweeps:
 
    ```bash
    live "Which port?" > live.log 2>&1 & sleep 30
    sqlite3 "$AMOEBA_HOME/amoeba.sqlite3" "UPDATE cases SET closes_at = opened_at WHERE case_id = 5"
-   "$A" needs-you; turn say other "Anything."; sleep 5; grep -c "case:5:aged" live.log; kill %1; wait
+   "$A" needs-you; turn say other "Anything."; sleep 5; grep -c "case:5:aged" live.log; kill $!; wait
    ```
 
    Expected: the list has neither the case nor the session, before anything has swept. The count is 1.
@@ -520,11 +524,11 @@ A draft, to be run and corrected in Phase 6. It uses a throwaway home and never 
    cd "$REPO" && uv run pytest tests/browser tests/hub -q -k "case_answer or page_grant"
    ```
 
-   Expected: all pass. "Do this" reaches the client as `Do what Amoeba recommends: …`, the page shows the `said` number, and the entry goes. An answer on the page allows one release and not a second; the same words from the CLI and over MCP allow none; an answer about destroying data holds for the next case only; "don't" on the session's page withholds what an answer allowed; an answer to an ended session says that nothing was told.
+   Expected: all pass, in about three minutes. "Do this" reaches the client as `Do what Amoeba recommends: …`, the page shows the `said` number, and the entry goes. An answer on the page allows one release and not a second; the same words from the CLI and over MCP allow none; an answer about destroying data holds for the next case only; "don't" on the session's page withholds what an answer allowed; an answer to an ended session says that nothing was told.
 
-8. **The real judge.** `uv run pytest tests/live/stand_in -q -k "needs or case"`
+8. **The real judge.** `AMOEBA_LIVE_CHANNEL_MODEL=sonnet uv run pytest tests/live/stand_in -q -k "needs or case"`, with `AMOEBA_LIVE_ANSWER_MODEL`, `AMOEBA_LIVE_CHECK_MODEL` and `AMOEBA_LIVE_MAX_COST_USD` set as for every live test.
 
-   Expected: all pass, for a few cents. A real judge calls a finished report `nothing`, a login `by_hand` and a ready release `release`, and words a question that names what it is about. In a real Claude Code session, an answer on the page is read and acted on.
+   Expected: all pass, and none is skipped. A real judge calls a finished report `nothing`, an offer made as a remark `nothing` and one put as a question a `decision`, a login `by_hand` and a ready release `release`, and words a question that names what it is about. In a real Claude Code session, an answer on the page is read and acted on.
 
 9. **Clean up.**
 
@@ -533,7 +537,7 @@ A draft, to be run and corrected in Phase 6. It uses a throwaway home and never 
    cf project list | grep -c list-fixture; sq runs list --all | grep -c list-fixture
    ```
 
-   Expected: 0 and 0. No Squadron run was started.
+   Expected: 0 and 0 (`grep -c` that counts 0 exits 1). `sq` may add a line on reviews that are not listed. No Squadron run was started.
 
 10. **The replay,** on the PM's Mac, where the set is: first in a worktree of the commit this slice's branch was made from, then in the checkout. Each run prints its id first, in `run <id> begins`; the second command takes the id of the first run in place of `RUN`.
 

@@ -14,16 +14,27 @@ from amoeba.operations.answer_case import AnsweredCase
 from amoeba.operations.dismiss import DismissResult, dismiss
 from amoeba.operations.page_calls import run_page_call
 from amoeba.operations.served_types import ServedEdges
+from amoeba.store.case_values import CaseNeeds
 from amoeba.store.cases import Case, get_case
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import Door, SessionState
 from amoeba.wire.times import DOOR_VERSION
-from operations.needs_you_rig import CONVERSATION, session_says
+from operations.needs_you_rig import CONVERSATION, SESSION, asks, session_says
 from operations.work_support import CONFIG, Rig
 
-SESSION = "a" * 32
 QUESTION = "Should the page keep the old layout?"
+RECOMMENDED = "Use the new layout."
 TEXT = "Keep the old one."
+
+
+def asks_to_decide(rig: Rig, recommendation: str | None = RECOMMENDED) -> int:
+    """A case that leaves ``QUESTION`` to the user, with its number."""
+    return asks(
+        rig,
+        needs=CaseNeeds.DECISION.value,
+        question=QUESTION,
+        recommendation=recommendation,
+    )
 
 
 def edges_of(rig: Rig) -> ServedEdges:

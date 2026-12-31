@@ -379,9 +379,24 @@ columns and three more reasons, and keeps every row). `judge_turn_seconds` may n
 under 30: set a lower one to 30 or more first, or the config is refused. The hub goes first: `amoeba hub init` adds the key, and the first start migrates. Then upgrade each
 machine **at once**, run `amoeba init` there, and restart the open sessions on it. Until a
 machine is upgraded, every call from it is refused, as above, and it decides nothing: a
-question an agent ends its turn on comes to you, and no case is kept of it. When one release
-brings this together with the two before it, do these steps once: `amoeba hub init` adds the
-keys of all three.
+question an agent ends its turn on comes to you, and no case is kept of it.
+
+**The release that lists each question under "Needs you"** changes the door version to 14 and
+migrates the store (030 rebuilds the tables of cases and of messages, adds columns to both,
+and keeps every row). It adds no config key and changes no hook. The hub goes first: its
+first start migrates, and leaves a backup from before it. Then upgrade each machine **at
+once** and restart the open sessions on it. Between the hub's upgrade and a machine's:
+
+- Every call from that machine is refused, as above, and it decides nothing: a question an
+  agent ends its turn on comes to you, and no case is kept of it.
+- A case that came from it before is listed on the hub, with the agent's own line as its
+  question and no recommendation. You can answer it. A session there is not told while it
+  runs the older release: the page says so by the question, and `amoeba answer` when you
+  answer.
+
+When one release brings this together with the three before it, do the steps once:
+`amoeba hub init` adds the keys of those three, and each machine still needs its
+`amoeba init`. To go back, see "Go back a version": this release had a migration.
 
 Each rebuild leaves the previous image untagged. `docker image prune -f` removes it,
 **with every other untagged image on the machine**.
@@ -439,8 +454,10 @@ then included**: a run that was already resumed with one goes on, and one that w
 for its answer again. The messages you wrote to sessions since then are lost with their
 answers and the record of your words. An agent that has read one keeps what it read. The
 cases since then are lost as well: an agent that was sent back with a decision goes on
-with it, and nothing lists it any more. When the newer release also
-added a config key, the older hub does not start and names the key: delete that line.
+with it, and nothing lists it any more. A case from before the backup is open again,
+whatever you answered since, and that answer allows nothing any more. When the newer
+release also added a config key, the older hub does not start and names the key: delete
+that line.
 The release that added the page added `view_sign_in_hours`, the one that added
 session reports added `session_silent_seconds`, the one that added "Needs you" added
 `machine_report_seconds`, the one that added cases added `judge_model`,

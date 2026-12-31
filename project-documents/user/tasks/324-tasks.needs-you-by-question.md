@@ -365,10 +365,37 @@ A mending of the wording is a commit of its own, `fix: …`, made when the check
 
 **Commit**: `test: answer a case in a real browser`
 
-- [ ] **11.4 `docs/hub-setup.md`**: this release's paragraph, as 323's is: the door version, the migration of the hub first and then each machine at once, that sessions are restarted, that no config key is added, and going back a version
-- [ ] **11.5 Run the walkthrough**, steps 1 to 9, in the design's throwaway home. Correct the design where a command or an expected output was wrong, and take out the word "draft"
-  - [ ] Step 9 leaves nothing behind: its two counts are 0
-- [ ] **11.6 Close-out**: each Success Criterion of the design has a test or a noted check, named here in one line each. No file of this slice is over 300 lines without a note why
-  - [ ] Success: the whole suite passes, and the page's four commands
+- [x] **11.4 `docs/hub-setup.md`**: this release's paragraph, as 323's is: the door version, the migration of the hub first and then each machine at once, that sessions are restarted, that no config key is added, and going back a version
+  - Decided: the sentence on several releases together moved from 323's paragraph to the end of this one, and "Go back a version" says what becomes of the cases answered since the backup
+- [x] **11.5 Run the walkthrough**, steps 1 to 9, in the design's throwaway home. Correct the design where a command or an expected output was wrong, and take out the word "draft"
+  - [x] Step 9 leaves nothing behind: its two counts are 0
+  - Run in zsh and bash. Corrected: `live` uses `exec` and `kill $!`, since `kill %1` could leave the client running; the machine's own paused runs are listed too, so the list does not say `Nothing needs you.`; the texts of steps 3 to 5 and 8 are the real ones
+- [x] **11.6 Close-out**: each Success Criterion of the design has a test or a noted check, named here in one line each. No file of this slice is over 300 lines without a note why
+  - [x] Success: the whole suite passes, and the page's four commands
+  - Functional, one line for each criterion in the design's order:
+  - An answer on the page reaches the session and closes the case with its `said` number: `test_answer_case.py::test_an_answer_on_the_page_is_recorded_as_his_and_sent_to_the_session`, and in a browser `test_case_answer.py`
+  - Each way a case can close, and its entry gone at the next read: `test_every_case_exits.py`, `test_needs_you_case_sessions.py`, `test_dismiss_case.py`
+  - A session listed once by its question, and one with no hook still listed: `test_needs_you_case_sessions.py` (`test_a_session_whose_client_has_no_hook_is_listed`)
+  - An answer to a session that ended: `test_answer_case.py` (the operation), `test_question_arguments.py` (the CLI), `test_case_answer.py` (the page)
+  - The same entries in the same order for each reader: `test_needs_you_order.py::test_every_reader_gives_the_same_order`, and the page keeps it (`needs-you.test.tsx`)
+  - Told once that he did not answer, and nobody told of a `nothing`: `test_notice_sweep.py`
+  - "Yes, release it" allows one release from the page and none from elsewhere: `test_page_grant.py`, `test_reply_grants.py`
+  - An answer about destroying data holds for the next case only: the same two files
+  - "Don't" on the session's page: `test_page_words.py::test_a_message_closes_what_waits_and_withholds_what_is_judged`, `test_page_grant.py`
+  - The measure's counts: `test_needs_you_measure.py`
+  - D9: run `20261231T071544Z` (9.2)
+  - Technical: door version 14 and schema 30: `test_migration_030.py`, `test_schema_29_start.py`
+  - The three rules are each written once on the hub: read in the code (`store/case_sessions.py`, `operations/case_recommendation.py`, the order in `needs_you`), and the page's order is held by `needs-you.test.tsx`
+  - No look-up's answer in `needs_you`: `test_needs_you_cases.py::test_a_case_says_what_is_asked_and_what_amoeba_makes_of_it`
+  - Load: `test_door_load.py` and `test_door_steps_load.py` (10.1)
+  - The pinning tests and 383's order were updated with what they pin; the whole suite passes, and no test outside `tests/live` calls a model
+  - Integration: door version 13 is refused: `test_step_calls.py` now takes the version just before this one (it had 1 and 12), and the text is held by `test_cases_across_machines.py` and `test_call.py`
+  - `answer` and `dismiss` for a run: `test_answer.py` and `test_dismiss.py` differ only in how they make the call, which now takes the config, the door and the door version; what they assert is unchanged
+  - An open case from before the upgrade: `test_needs_you_cases.py::test_a_case_from_before_the_judge_said_what_it_needs`, `test_answer_case.py::test_an_open_case_from_before_the_judge_said_what_it_needs`
+  - Split here, no test changed or lost: `test_needs_you_cases.py` (479 lines) gave `test_needs_you_case_sessions.py`, and `test_answer_case.py` (413) gave `test_answer_case_refused.py`
+  - New files over 300 lines, each about one thing: `test_migration_030.py` (389, one migration), `window_load.py` (309, one set of sessions), `test_needs_you_case_sessions.py` (306, one rule)
+  - Files that this slice took over 300: `operations/answer.py` (306) and `operations/message_results.py` (306), whose new parts are already in `answer_case.py` and `notice_view.py`; `steps/models_cases.py` (313), the requests and replies of one set of steps; `session_load.py` (328, under 10.1); the page's `constants.ts` (331), `samples.ts` (356) and `needs-you.test.tsx` (313), each a list of values or of tests of one view. Of the tests, `test_adopt.py` (347), `test_grants.py` (312) and `test_stand_in_judge.py` (340), each still the tests of one module
+  - Files over 300 before it grew by at most 24 lines: `served_runners.py`, `user_messages.py`, `store/cases.py`, `grants.py`, `mcp/tools.py`, `steps/cases.py` and others by less. Splitting them is no part of this slice
+  - The whole suite, the load group and the page's four commands passed; after the split, the tests of `tests/operations`, `test_step_calls.py` and `test_view_case_writes.py` passed again
 
 **Commit**: `docs: describe the upgrade and the walkthrough of slice 324`

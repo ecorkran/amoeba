@@ -51,6 +51,7 @@ DIRECTORY = "/work/a"
 CF_ID = "cf-member-a"
 REFUSED_DETAIL = "the run is not paused"
 CONVERSATION = "conversation-1"
+SESSION = "a" * 32
 ASKED = "Which one should I take?"
 CASE_WAITS = timedelta(days=7)
 
@@ -254,3 +255,10 @@ def reports_text(rig: Rig, machine: ActingMachine, document: str) -> None:
             put_machine_runs(transaction, document, rig.now)
 
     seed_as(rig, machine, seed)
+
+
+def session_waits(rig: Rig, conversation: str | None = CONVERSATION) -> None:
+    """The session waits, having asked in the conversation."""
+    session_says(
+        rig, SESSION, SessionState.WAITING, "Say the word.", conversation=conversation
+    )
