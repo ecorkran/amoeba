@@ -42,6 +42,7 @@ from amoeba.operations.list_registry import (
 from amoeba.operations.list_rules import RulesView
 from amoeba.operations.list_sessions import SessionsView
 from amoeba.operations.list_view import DefaultListView, ListRequest, ListSubject
+from amoeba.operations.mandate_models import CarryStopResult, MandatesView
 from amoeba.operations.mark_read import MarkReadResult
 from amoeba.operations.message_results import (
     CancelResult,
@@ -71,6 +72,7 @@ from amoeba.operations.served_runners import (
     run_add,
     run_answer,
     run_cancel,
+    run_carry_stop,
     run_changes,
     run_decisions,
     run_dismiss,
@@ -187,6 +189,9 @@ SERVED: Final[dict[str, ServedOperation]] = {
     OperationName.ACTIVITY: ServedOperation(
         run_activity, ActivityResult, needs_config=True
     ),
+    OperationName.CARRY_STOP: ServedOperation(
+        run_carry_stop, CarryStopResult, needs_config=True, gathers=gather_door
+    ),
 }
 
 
@@ -231,8 +236,8 @@ def client_values_from_body(
 
 
 def _parse_via(value: object) -> Door:
-    """The door of ``answer`` or ``dismiss`` from the body, or ``malformed_call``:
-    only the hub's page handler may say ``page`` (383 D5)."""
+    """The door of ``answer``, ``dismiss`` or ``carry_stop`` from the body, or
+    ``malformed_call``: only the hub's page handler may say ``page`` (383 D5)."""
     if isinstance(value, str) and value in MACHINE_DOORS:
         return Door(value)
     raise CallRefused(
@@ -302,6 +307,7 @@ _LIST_VIEWS: Final[dict[ListSubject, type[ServedResult]]] = {
     ListSubject.MACHINES: MachinesView,
     ListSubject.SESSIONS: SessionsView,
     ListSubject.RULES: RulesView,
+    ListSubject.MANDATES: MandatesView,
 }
 
 

@@ -362,7 +362,7 @@ A question that a carrying session hands over is still judged, and a decision th
 
 It runs in the member's checkout and gives `given`, `unchanged` or `rejected`, with the mandate and, for `given`, "End your turn now: Amoeba gives the first step then." More than the table allows is `malformed`, which names the field and its limit, and nothing is cut. Rejections: `malformed`, `not_a_member`, `no_such_initiative`, `no_slice_plan`, `unnumbered_slices`, `no_such_slice`, `nothing_left`, `plan_unreadable`, `no_such_record`, `record_used`, `order_missing`, `not_what_was_said`, `session_busy`, `check_failed`.
 
-**`carry_stop`** takes `mandate` and an optional `reason`: `stopped`, `unchanged` or `rejected` (`malformed`, `no_such_mandate`). It names the run that goes on.
+**`carry_stop`** takes `mandate`: `stopped`, `unchanged` or `rejected` (`malformed`, `no_such_mandate`). It names the run that goes on.
 
 **`list mandates`** gives those that stand or are held, and with `--all` the ended ones too: the parts of D1, the state and its reason, the step with its run and since when, how many steps are left, whether the session lives, and the case. It also says when `stand_in_decides` is off, since no step is given then.
 
@@ -408,12 +408,12 @@ A hold is an entry of "Needs you" like any other case. It comes after what stall
 
 ```
 Carrying on
-  320 Stand-in · amoeba · on macbook                      [ Stop ]
+  320 · amoeba · on macbook                               [ Stop ]
   build of 326 · running for 41m · 8 steps left
   each slice end to end, to the last merge · stops before 328
   "carry on with 320, each slice end to end, …" said 12 · session
 
-  140 Quotes · trading-data · on macbook                  [ Stop ]
+  140 · trading-data · on macbook                         [ Stop ]
   held: stopped before 144, as you asked · the question
 ```
 
@@ -432,7 +432,7 @@ Carry on with an initiative
 - The form is shown as he has filled it in. No order is chosen beforehand, and the button waits for one.
 - The entry of a hold says "stalled: carrying on with 320, 8 steps left".
 
-`amoeba list mandates` prints the same section, and with `--all` the ended ones with how they ended.
+`amoeba list mandates` prints the same section, and with `--all` the ended ones with how they ended. No initiative is named beside its number: the hub has no plan to know its name from.
 
 ## Integration Points
 

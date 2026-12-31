@@ -49,7 +49,7 @@ Removing the color gives exactly the plain text.
 ## Names
 
 A command's name is its operation's name with `_` as `-`: `handle-pause`,
-`mark-read` and `report-release`; the others (`add`, `rm`, `list`, `answer`, `status`, `decisions`,
+`mark-read`, `report-release`, `carry-on` and `carry-stop`; the others (`add`, `rm`, `list`, `answer`, `status`, `decisions`,
 `dismiss`, `retract`, `changes`, `standing`, `withdraw`, `said`,
 `session`, `activity`) have no underscore. `rm` also answers to `remove`. MCP tool names
 stay snake_case (`handle_pause`, `mark_read`), and so does the `operation` in JSON
@@ -94,8 +94,8 @@ deleted, and no store or config is made; `handle-pause` writes only its calls lo
 
 | Code | Meaning | Causes |
 |---|---|---|
-| 0 | The operation ran | `add` or `rm` applied or unchanged; `list` and `status` listed; `handle-pause` any outcome, including `skipped`; `answer` recorded; `dismiss` dismissed or unchanged; `retract` retracted or unchanged; `decisions` listed; `mark-read` moved or unchanged; `report-release` recorded, versioned, corrected, unchanged or withdrawn; `changes` listed; `send` sent or unchanged; `inbox` listed; `reply` applied; `cancel` cancelled; `said` shown or listed; `activity` listed or shown; `hub init` wrote the hub directory |
-| 1 | The operation refused the request; the result says why | `add`, `rm`, `list`, `answer`, `dismiss`, `retract`, `status`, `decisions`, `mark-read`, `report-release`, `changes`, `send`, `inbox`, `reply`, `cancel`, `said` or `activity` rejected; `said` expired; `hub init` rejected |
+| 0 | The operation ran | `add` or `rm` applied or unchanged; `list` and `status` listed; `handle-pause` any outcome, including `skipped`; `answer` recorded; `dismiss` dismissed or unchanged; `retract` retracted or unchanged; `decisions` listed; `mark-read` moved or unchanged; `report-release` recorded, versioned, corrected, unchanged or withdrawn; `changes` listed; `send` sent or unchanged; `inbox` listed; `reply` applied; `cancel` cancelled; `said` shown or listed; `activity` listed or shown; `carry-on` given or unchanged; `carry-stop` stopped or unchanged; `hub init` wrote the hub directory |
+| 1 | The operation refused the request; the result says why | `add`, `rm`, `list`, `answer`, `dismiss`, `retract`, `status`, `decisions`, `mark-read`, `report-release`, `changes`, `send`, `inbox`, `reply`, `cancel`, `said`, `activity`, `carry-on` or `carry-stop` rejected; `said` expired; `hub init` rejected |
 | 2 | Usage | bad arguments (`mark-read` with neither number or a non-integer one, an old command name, `--all` with `list members`, `--file` with another `add` flag, mutually exclusive rules flags, an empty side of `--concept`), or an `add --file` request file that cannot be read, is not UTF-8 or is not YAML, a `send --body-file` that cannot be read or is not UTF-8, or `send --body` with `--body-file` |
 | 3 | Operational failure; message on stderr as `error: <ExceptionName>: <message>`. A missing `config.yaml` is the one exception: `error: no config at <path>; run \`amoeba init\` to create one`, with no exception name | `ConfigError`, `AmoebaHomeError`, `ContextForgeError`, `SquadronError`, any `StoreError` (including the refusal of pre-228 state, `StoreRelocateError`, a store that could not be set aside or put back, `LocalStoreClosedError`, `HubHomeError`, `NoActingMachineError` and `HubStoreMissingError`); and, from slice 260, `JoinError`, `ClientFileError`, `HubUnreachableError`, `HubCertificateError`, `HubRefusedError`, `HubConfigError`, `HubStartError` and `BackupError` (see "The hub and joined machines") |
 
@@ -327,7 +327,7 @@ amoeba list [SUBJECT] [--all] [--program ID] [-j]
 
 Every member, or what is registered. `SUBJECT` is `programs`, `members` or
 `dependencies` (the singular forms work too), `standing`, `machines` (or `machine`),
-`sessions` (or `session`), or `rules` (or `rule`); with none it is the default view. The
+`sessions` (or `session`), `rules` (or `rule`), or `mandates` (or `mandate`); with none it is the default view. The
 MCP `list` tool takes the same as `subject`, `all` and `program`, plus `directory`. What needs the PM is in `needs-you`; runs, sessions, requests and waking are in
 `status`.
 
@@ -458,6 +458,33 @@ how old each machine's report is (or that it has reported none of these yet), an
 naming `amoeba list rules -j`, which has the paths of the checkouts. `No members.` when
 there are no rows. `--program` keeps the members in that program. A hub older than this
 machine rejects the subject as it does `sessions`.
+
+**`mandates`** (slice 325; or `mandate`): `{decides, notice, mandates: [{mandate, member,
+machine, directory, conversation, parts, said, words, given_via, given_at, state, hold,
+end_reason, ended_via, state_changed_at, closes_at, steps_left, step, session_lives}]}`: what
+the user told sessions to carry on with ("`amoeba carry-on`"). Those that stand or are held, in
+the order they were given; `--all` adds the ended ones after them, newest first, for as long as
+`case_keep_days`. `decides` is `stand_in_decides` of the hub's config: when it is false no step
+is given. `notice` is set when a hold is shown, whose question can quote an agent.
+
+| Field | Meaning |
+|---|---|
+| `mandate` | its number, which `carry-stop` takes |
+| `member`, `machine`, `directory`, `conversation` | whose plan it is (`id` and `name`), and the checkout and the session that carry it |
+| `parts` | `initiative`, `order`, `through`, `last_slice`, `stops` (each `slice`, `phase` and `passed`: whether the user had it go on there) and `conditions` |
+| `said`, `words`, `given_via`, `given_at` | the user's records and their words, and the door and time it was given |
+| `state` | `standing`, `held` or `ended` |
+| `hold` | set exactly when `held`: `reason` (`stop`, `he_wrote`, `open_decisions`, `review_failed`, `run_paused`, `not_moved`, `not_started`, `not_in_plan`, `unnumbered`, `unreadable`, `session_ended`), `detail`, the `run` it is about, and the `case` in "Needs you" with its `question` |
+| `end_reason`, `ended_via` | when `ended`: `finished`, `withdrawn` (with the door), `replaced`, `aged` or `member_removed` |
+| `state_changed_at`, `closes_at` | since when it is in that state, and when it ends if nothing goes on with it |
+| `steps_left` | as of the last look at the plan |
+| `step` | the step claimed last, null before the first: `slice`, `phase`, `number`, `attempt`, `run_id`, `state` (`claimed`, `done`, `failed` or `left`), `claimed_at` and `ended_at` |
+| `session_lives` | whether the session runs, worked out at each read; null when `ended` |
+
+The text has a block for each under **Carrying on**: where it stands and its last step, its
+question when it is held, a line when its session is not running, the parts, the user's words,
+and the command that stops it; `No session is carrying on with an initiative.` when there are
+none. `--program` does not apply and is `rejected`, `malformed`.
 
 `--all` with `members`, `dependencies`, `machines`, `sessions` or `rules` is a usage
 error, exit 2 (as an operation it is `rejected`, `malformed`). The registered views read the store and run no `cf`. An unknown `--program` is `rejected` with
@@ -772,6 +799,84 @@ does nothing in its own model call. It is a CLI command only: no MCP tool, and i
 **The report of the turn's end** is sent by the child `report-turn` starts: `working` with
 the decision's first line only when the decision was printed; otherwise by the closing
 message, as the next section says. It never changes the output or the exit code.
+
+## `amoeba carry-on INITIATIVE --said NUMBER`
+
+```
+amoeba carry-on INITIATIVE --said NUMBER [--said NUMBER]... [--order slices|phases]
+    [--stop SLICE[:PHASE]]... [--through design|tasks|build] [--last SLICE]
+    [--condition TEXT]... [-j]
+```
+
+Records that the user told a session to carry on with an initiative (slice 325): a
+**mandate**. An agent runs it, in the member's checkout, with what the user said and nothing
+else. Amoeba then gives that session each step at the end of a turn. The MCP tool `carry_on`
+takes the same fields and `directory`.
+
+| Field | Flag | Value |
+|---|---|---|
+| `initiative` | the argument | The initiative's number |
+| `said` | `--said`, required, repeatable | 1 to 3 numbers of the user's records (`amoeba said`). The session they were said to does the work, whoever calls |
+| `order` | `--order` | `slices`: each slice end to end. `phases`: every design, then every task breakdown, then every build. Null when the user named none |
+| `stops` | `--stop`, repeatable | At most 50, each a `slice` and the `phase` to stop before (`design`, `tasks` or `build`; `design` when none is named). It holds for that phase and any later one of the slice |
+| `through` | `--through` | The last phase of each slice, `build` when absent, which includes the merge |
+| `last_slice` | `--last` | The last slice; every one when absent |
+| `conditions` | `--condition`, repeatable | Anything else to stop at, in the user's own words: at most 10 of 500 characters. They are quoted to the session with every step |
+
+**What it does, in order.** It reads the plan with `cf` (60 s at the most). It asks the hub for
+the records. A model (`judge_check_model` of the hub's config) reads the user's words by itself,
+without being shown the request, and code compares what it found with the request. Then the hub
+writes the mandate. Nothing is written before all of that agrees, and a rejection that needs no
+model is given before one is asked. It runs on the calling machine and calls the hub's steps
+("The steps of a mandate"), so it is not a served operation.
+
+Result (`CarryOnResult`):
+
+| Field | Meaning |
+|---|---|
+| `outcome` | `given`, `unchanged` (the same call gave it before) or `rejected` |
+| `rejection` | with `rejected`, a code of the next table |
+| `problems` | one line per problem when `rejected` |
+| `mandate` | the mandate, as `amoeba list mandates` gives it; null when `rejected` |
+| `next` | with `given`: "End your turn now: Amoeba gives the first step then." |
+
+| Rejection | When |
+|---|---|
+| `malformed` | A field is missing, unknown or over its limit, which the problem names; or the records are of two sessions |
+| `not_a_member` | The directory is in no Context Forge project or its project is no member; or the member has no checkout on the machine of the session that was told |
+| `no_such_initiative`, `no_slice_plan` | Context Forge has no such initiative, or it has no slice plan yet |
+| `unnumbered_slices` | An entry of the plan that is not over has no number, so no pipeline can be started for it |
+| `no_such_slice` | A stop or `last_slice` names a slice that is not in the plan |
+| `nothing_left` | Everything within the extent is done |
+| `plan_unreadable` | `cf` or `git` failed twice, or took too long |
+| `no_such_record` | No record has the number, or it has expired. One is written a moment after the user sends the message, so try again after a few seconds |
+| `record_used` | The words gave a mandate already. They can be named again only beside newer ones that change it, while it goes on |
+| `session_busy` | The session carries another initiative |
+| `order_missing` | The user named no order and it matters: more than one slice is left, and more than designs is to be done. The problem has the question to ask them; name their answer's number too |
+| `not_what_was_said` | The user did not order it, the order differs, it goes further than they said, or a place to stop is missing. Each problem quotes their words. No other rejection does |
+| `check_failed` | Their words could not be read. Nothing is recorded; call again |
+
+Exit 1 when `rejected`, else 0. When the hub cannot be reached it fails with
+`HubUnreachableError`, exit 3, and whether the mandate was written is not known: the same call
+again is safe. The text gives a rejection whole, never cut.
+
+## `amoeba carry-stop MANDATE`
+
+Ends a mandate as `withdrawn` (slice 325). `MANDATE` is its number, from
+`amoeba list mandates`. It needs no record of the user's words, since stopping is always safe.
+No further step is given. The run under way is Squadron's and goes on by itself. Result
+(`CarryStopResult`):
+
+| Field | Meaning |
+|---|---|
+| `outcome` | `stopped`, `unchanged` (it had ended) or `rejected` |
+| `rejection` | with `rejected`: `no_such_mandate` or `malformed` |
+| `problems` | one line per problem when `rejected` |
+| `mandate` | the mandate as it is now; null when `rejected` |
+| `run` | the run of the step it was on when it ended, which goes on; null when it was on none |
+
+Exit 1 when `rejected`, else 0. Repeating it is safe. When it was held, its question in "Needs
+you" closes with it.
 
 ## The steps of a mandate (slice 325)
 
@@ -2233,8 +2338,8 @@ check is made on every call, before anything local is read or written.
 
 | On a joined machine | Result |
 |---|---|
-| `decisions`, `mark-read`, `dismiss`, `retract`, `standing`, `withdraw`, (slice 261) `add`, `rm`, `list`, `status`, `send`, `inbox`, `reply`, `cancel`, `changes`, `report-release`, and (slice 262) `answer` | Run on the hub's store. The text, `-j` JSON and exit codes are the ones the local way gives. Members show by name |
-| `handle-pause`, `wake-run`, `resume-run` (slice 262), `report-machine` (slice 383) | Run on this machine, each store step a door call (below). No local `config.yaml` is read: the hub's settings come with the first step |
+| `decisions`, `mark-read`, `dismiss`, `retract`, `standing`, `withdraw`, (slice 261) `add`, `rm`, `list`, `status`, `send`, `inbox`, `reply`, `cancel`, `changes`, `report-release`, (slice 262) `answer`, and (slice 325) `carry-stop` | Run on the hub's store. The text, `-j` JSON and exit codes are the ones the local way gives. Members show by name |
+| `handle-pause`, `wake-run`, `resume-run` (slice 262), `report-machine` (slice 383), `carry-on` (slice 325) | Run on this machine, each store step a door call (below). No local `config.yaml` is read: the hub's settings come with the first step |
 | `amoeba-mcp` start | Starts: reads the client file and saved certificate, nothing local, and calls no hub (a hub that is down skips ticks, `mcp-server.md`). A client file that does not load: `ClientFileError`, exit 3 |
 | `amoeba hub ...` | `LocalStoreClosedError` naming the hub, before `hub.yaml` is read or any file is written |
 | `amoeba join`, `amoeba leave` | Run (below) |
@@ -2246,8 +2351,8 @@ added the steps of a mandate and `mandate` in the terms of `case_open`.
 Neither accepts a call or a reply of another version, so a hub and its machines are
 upgraded together.
 
-**Commands that run here (slice 262).** `handle-pause`, `wake-run`, `resume-run` and
-`report-machine` read this machine's run files, repos and scratch, so they run here; each store transaction
+**Commands that run here (slice 262).** `handle-pause`, `wake-run`, `resume-run`,
+`report-machine` and `carry-on` read this machine's run files, repos and scratch, so they run here; each store transaction
 they make is one door call (a step). A command decides once, when it starts, whether it
 uses the door (a client file exists) or the local store, and keeps that to its end. If
 the client file goes partway, the next step fails with `ClientFileError` and no local

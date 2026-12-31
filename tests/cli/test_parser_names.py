@@ -72,6 +72,8 @@ def test_the_operation_names_are_the_ones_the_contract_lists() -> None:
         "session",
         "needs_you",
         "activity",
+        "carry_on",
+        "carry_stop",
     }
 
 
@@ -141,6 +143,8 @@ def test_every_command_takes_json_after_its_name() -> None:
         "cancel": ["cancel", "an-id"],
         "standing": ["standing", "--text", "t"],
         "withdraw": ["withdraw", "1", "--reason", "x"],
+        "carry-on": ["carry-on", "320", "--said", "1"],
+        "carry-stop": ["carry-stop", "1"],
         "said": ["said"],
         "session": ["session", "an-id"],
         "needs-you": ["needs-you"],

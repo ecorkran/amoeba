@@ -19,6 +19,9 @@ observed on Context Forge 0.19.x (20261020), from the directory ``CF_STUB_PLAN_D
 ``config get`` (slice 128), ``build`` and ``validate design`` (slice 325) are in
 ``cf_stub_gates.py``.
 
+``cf get --json`` prints the project whose id is ``CF_STUB_PROJECT`` (slice 325), and is
+an unexpected invocation without that.
+
 ``CF_STUB_MODE`` selects a failure; ``CF_STUB_LOG`` appends each invocation's
 arguments. ``write_cf_stub`` is the only definition; a test puts the returned
 directory first on ``PATH``.
@@ -42,6 +45,7 @@ SLICE_ERROR_FIXTURE = (
 MODE_ENV = "CF_STUB_MODE"
 LOG_ENV = "CF_STUB_LOG"
 PLAN_DIR_ENV = "CF_STUB_PLAN_DIR"
+PROJECT_ENV = "CF_STUB_PROJECT"
 STUB_NAME = "cf"
 
 
@@ -75,6 +79,12 @@ _SCRIPT = textwrap.dedent(
     arguments = sys.argv[1:]
     mode = os.environ.get({mode_env!r}, {good!r})
 
+    project = os.environ.get({project_env!r})
+    if arguments == ["get", "--json"] and project:
+        import json
+
+        print(json.dumps(dict(id=project, name="demo", projectPath=os.getcwd())))
+        sys.exit(0)
     {gate_commands}
     if len(arguments) < 3 or arguments[-2] != "-p" or "--json" not in arguments:
         print("stub cf: unexpected arguments", arguments, file=sys.stderr)
@@ -146,6 +156,7 @@ def write_cf_stub(bin_dir: Path) -> Path:
             python=sys.executable,
             gate_commands=gate_commands_script(PLAN_DIR_ENV, CfMode.GOOD.value),
             log_env=LOG_ENV,
+            project_env=PROJECT_ENV,
             mode_env=MODE_ENV,
             good=CfMode.GOOD.value,
             fail=CfMode.FAIL.value,

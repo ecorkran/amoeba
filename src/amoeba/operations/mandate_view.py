@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime
 from typing import TYPE_CHECKING
 
@@ -16,7 +17,7 @@ from amoeba.store.case_sessions import live_session_of
 from amoeba.store.cases import get_case
 from amoeba.store.mandate_ends import hold_case_of
 from amoeba.store.mandate_steps import last_step
-from amoeba.store.mandate_values import MandateState
+from amoeba.store.mandate_values import MandateEnd, MandateState, StepState
 from amoeba.store.programs import get_member_any
 
 if TYPE_CHECKING:
@@ -31,11 +32,23 @@ def mandate_view(
     """``mandate`` with its last step, the case of its hold and whether its session
     lives, which is worked out here: the sweep that would say so runs only with calls to
     the hub (D9)."""
+    due = mandate.state is not MandateState.ENDED and mandate.closes_at <= now
+    if due:
+        # As the sweep will write it, which comes only with a call that writes.
+        mandate = replace(
+            mandate,
+            state=MandateState.ENDED,
+            hold_reason=None,
+            end_reason=MandateEnd.AGED,
+            state_changed_at=mandate.closes_at,
+        )
     terms = mandate.terms
     member = get_member_any(transaction, terms.member_id)
     if member is None:
         raise AssertionError(f"the member of mandate {mandate.mandate_id} is not there")
     step = last_step(transaction, mandate.mandate_id)
+    if due and step is not None and step.state is StepState.CLAIMED:
+        step = replace(step, state=StepState.LEFT, ended_at=mandate.closes_at)
     ended = mandate.state is MandateState.ENDED
     live = (
         None

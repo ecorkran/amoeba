@@ -15,6 +15,7 @@ import pytest
 
 from amoeba.cli.parser import build_parser
 from amoeba.cli.wake_command import CLI_ONLY_COMMANDS
+from amoeba.mcp.mandate_tools import AGAIN_ADVICE, MANDATE_TOOLS
 from amoeba.mcp.message_tools import SEND_ADVICE, STATE_CHANGE_ADVICE
 from amoeba.mcp.standing_tools import PM_RULING_RULE
 from amoeba.mcp.tools import (
@@ -49,6 +50,7 @@ DIRECTORY_TOOLS = {
     OperationName.REPORT_RELEASE,
     OperationName.CHANGES,
     OperationName.SAID,
+    OperationName.CARRY_ON,
     *MESSAGE_TOOL_NAMES,
 }
 READ_TOOLS = {
@@ -118,6 +120,8 @@ def test_every_in_process_tool_has_advice_and_handle_pause_has_none() -> None:
                 expected = SEND_ADVICE
             elif tool.name in MESSAGE_WRITE_TOOLS:
                 expected = STATE_CHANGE_ADVICE
+            elif tool in MANDATE_TOOLS:
+                expected = AGAIN_ADVICE
             else:
                 expected = READ_ADVICE if tool.name in READ_TOOLS else WRITE_ADVICE
             assert tool.timeout_advice == expected, tool.name
@@ -137,7 +141,7 @@ def test_each_schema_is_an_object_schema(tool: ToolSpec) -> None:
 
 
 @pytest.mark.parametrize("tool", TOOLS, ids=lambda tool: tool.name.value)
-def test_directory_is_required_exactly_for_the_three_directory_tools(
+def test_directory_is_required_exactly_for_the_directory_tools(
     tool: ToolSpec,
 ) -> None:
     schema = input_schema(tool)

@@ -19,6 +19,13 @@ from amoeba.operations.list_registry import (
 from amoeba.operations.list_rules import RulesView
 from amoeba.operations.list_sessions import SessionsView
 from amoeba.operations.list_view import DefaultListView
+from amoeba.operations.mandate_models import (
+    CarryOnOutcome,
+    CarryOnResult,
+    CarryStopOutcome,
+    CarryStopResult,
+    MandatesView,
+)
 from amoeba.operations.mark_read import MarkReadOutcome, MarkReadResult
 from amoeba.operations.message_models import (
     CancelOutcome,
@@ -82,6 +89,9 @@ type OperationResult = (
     | SessionResult
     | NeedsYouResult
     | ActivityResult
+    | CarryOnResult
+    | CarryStopResult
+    | MandatesView
 )
 
 
@@ -116,6 +126,8 @@ def is_rejected(result: OperationResult) -> bool:
             | SessionResult(outcome=SessionOutcome.REJECTED)
             | NeedsYouResult(outcome=NeedsYouOutcome.REJECTED)
             | ActivityResult(outcome=ActivityOutcome.REJECTED)
+            | CarryOnResult(outcome=CarryOnOutcome.REJECTED)
+            | CarryStopResult(outcome=CarryStopOutcome.REJECTED)
         ):
             return True
         case _:

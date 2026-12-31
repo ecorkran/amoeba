@@ -20,6 +20,7 @@ from amoeba.operations.add import AddRequest, add, names_no_member
 from amoeba.operations.answer import record_answer
 from amoeba.operations.answer_case import is_for_case
 from amoeba.operations.cancel import cancel
+from amoeba.operations.carry_stop import carry_stop
 from amoeba.operations.changes import changes
 from amoeba.operations.deadline import check_within_deadline
 from amoeba.operations.decisions import decisions
@@ -352,4 +353,16 @@ def run_activity(
         document,
         edges.clock,
         stale_seconds=edges.load_config().session_stale_seconds,
+    )
+
+
+def run_carry_stop(
+    store: Store, document: object, edges: ServedEdges, values: ClientValues
+) -> ServedResult:
+    return carry_stop(
+        store,
+        edges.load_config(),
+        document,
+        now=edges.clock(),
+        via=_door(OperationName.CARRY_STOP, values),
     )

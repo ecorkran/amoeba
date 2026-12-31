@@ -234,22 +234,25 @@ Each step is registered in `STEP_MODELS`, `STEP_FUNCTIONS`, `STEP_CALLS` and, wh
 
 **Commit**: `feat: give a mandate and claim its next step on the hub`
 
-- [ ] **6.6 `carry_on`**: `operations/mandate_models.py` (the request, its limits, the result and its rejections), `operations/carry_on.py` (D2 in its order) and `wiring_carry.py`, which gives it the door's steps or the local ones. `wiring.invoke` sends `CARRY_ON` there before it asks `route`
-  - [ ] The errors of the hub and of the store pass as for any operation. A failed or late model call is `check_failed`. `not_what_was_said` quotes his words for each difference; no other rejection has any
-- [ ] **6.7 Tests of 6.6** (`tests/operations/test_carry_on.py`), with the stubs and the fixture `claude`
-  - [ ] Test Cases: another session's agent calls with the number; a record that is not there yet; the four limits (`malformed`, naming the field); the hub down, then the same call again; `record_used`; `unnumbered_slices`
-  - [ ] Each rejection of the API Contracts, with nothing written. `record_used`, `session_busy` and an order he must be asked for ask no model, and `unchanged` asks none
-  - [ ] The longest `carry_on` a config allows is below `MCP_CALL_DEADLINE_SECONDS`: held by a test, as `answer`'s is
-- [ ] **6.8 `carry_stop`** (`operations/carry_stop.py`): served, with its entries in `SERVED`, `SERVED_OPERATIONS`, `WRITING_CALLS` and `UNKNOWN_ADVICE`. It names the run that goes on
-- [ ] **6.9 Tests of 6.8** (`tests/operations/test_carry_stop.py`): a standing, a held and an ended mandate, and none with the number. Test Case: he withdraws while the run goes
-- [ ] **6.10 `list mandates`**: `ListSubject.MANDATES` with its singular, a view in the new `operations/list_mandates.py`, which `_LIST_VIEWS` in `operations/served.py` and the result types of `list_view.py` and `wiring_results.py` name too, `all` for the ended ones, `program` not accepted. It works out at each read whether the session lives (D9), and says when `stand_in_decides` is off
-- [ ] **6.11 Tests of 6.10** (`tests/operations/test_list_mandates.py`, and through the door in `tests/hub/test_mandate_across_machines.py`): a mandate in each state, `all`, a session that is gone before the sweep says so, decisions off
-- [ ] **6.12 The CLI**: `carry-on` and `carry-stop` with their flags in the new `cli/registration_mandates.py`, which `build_parser` in `cli/parser.py` and the documents in `cli/commands.py` call, and the text of the three results in the new `cli/render/mandates.py`, by the UI Specifications
-- [ ] **6.13 Tests of 6.12** (`tests/cli/test_mandate_cli.py`): each flag, exit code and text. Test Case: markup and control characters in his words
-- [ ] **6.14 MCP**: the two tools in the new `mcp/mandate_tools.py`, put into `TOOLS` in `mcp/tools.py` as `STANDING_TOOLS` is; `carry_on` takes `directory`. `mcp/instructions.py` gains the design's sentences but for the one on `user_messages`, which comes in 11.3
-- [ ] **6.15 Tests of 6.14** (`tests/mcp_server/test_mandate_tools.py`): both tools are listed and called through the server
-- [ ] **6.16 `docs/cli-contract.md` and `docs/mcp-server.md`**: the commands, tools, requests, results, rejections and exit codes, the subject
-  - [ ] Success: checks pass
+- [x] **6.6 `carry_on`**: `operations/mandate_models.py` (the request, its limits, the result and its rejections), `operations/carry_on.py` (D2 in its order) and `wiring_carry.py`, which gives it the door's steps or the local ones. `wiring.invoke` sends `CARRY_ON` there before it asks `route`
+  - [x] The errors of the hub and of the store pass as for any operation. A failed or late model call is `check_failed`. `not_what_was_said` quotes his words for each difference; no other rejection has any
+  - Decided: the runs are not read, since they do not say whether it can be given. A rejection's text is never cut at a terminal: it says what to ask the user. The longest call is 266 s
+- [x] **6.7 Tests of 6.6** (`tests/operations/test_carry_on.py`), with the stubs and the fixture `claude`
+  - [x] Test Cases: another session's agent calls with the number; a record that is not there yet; the four limits (`malformed`, naming the field); the hub down, then the same call again; `record_used`; `unnumbered_slices`
+  - [x] Each rejection of the API Contracts, with nothing written. `record_used`, `session_busy` and an order he must be asked for ask no model, and `unchanged` asks none
+  - [x] The longest `carry_on` a config allows is below `MCP_CALL_DEADLINE_SECONDS`: held by a test, as `answer`'s is
+- [x] **6.8 `carry_stop`** (`operations/carry_stop.py`): served, with its entries in `SERVED`, `SERVED_OPERATIONS`, `WRITING_CALLS` and `UNKNOWN_ADVICE`. It names the run that goes on
+  - Decided: it takes no `reason`. The schema keeps none, and what is kept nowhere is not asked for. The design's API Contracts say so now
+- [x] **6.9 Tests of 6.8** (`tests/operations/test_carry_stop.py`): a standing, a held and an ended mandate, and none with the number. Test Case: he withdraws while the run goes
+- [x] **6.10 `list mandates`**: `ListSubject.MANDATES` with its singular, a view in the new `operations/list_mandates.py`, which `_LIST_VIEWS` in `operations/served.py` and the result types of `list_view.py` and `wiring_results.py` name too, `all` for the ended ones, `program` not accepted. It works out at each read whether the session lives (D9), and says when `stand_in_decides` is off
+  - Decided: a mandate past its `closes_at` is shown as ended before the sweep writes it (`mandate_view.py`), as a case is. The hub does not know an initiative's name, so the list has its number alone
+- [x] **6.11 Tests of 6.10** (`tests/operations/test_list_mandates.py`, and through the door in `tests/hub/test_mandate_across_machines.py`): a mandate in each state, `all`, a session that is gone before the sweep says so, decisions off
+- [x] **6.12 The CLI**: `carry-on` and `carry-stop` with their flags in the new `cli/registration_mandates.py`, which `build_parser` in `cli/parser.py` and the documents in `cli/commands.py` call, and the text of the three results in the new `cli/render/mandates.py`, by the UI Specifications
+- [x] **6.13 Tests of 6.12** (`tests/cli/test_mandate_cli.py`): each flag, exit code and text. Test Case: markup and control characters in his words
+- [x] **6.14 MCP**: the two tools in the new `mcp/mandate_tools.py`, put into `TOOLS` in `mcp/tools.py` as `STANDING_TOOLS` is; `carry_on` takes `directory`. `mcp/instructions.py` gains the design's sentences but for the one on `user_messages`, which comes in 11.3
+- [x] **6.15 Tests of 6.14** (`tests/mcp_server/test_mandate_tools.py`): both tools are listed and called through the server
+- [x] **6.16 `docs/cli-contract.md` and `docs/mcp-server.md`**: the commands, tools, requests, results, rejections and exit codes, the subject
+  - [x] Success: checks pass
 
 **Commit**: `feat: give, list and stop a mandate`
 

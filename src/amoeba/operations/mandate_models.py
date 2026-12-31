@@ -1,5 +1,5 @@
-"""What ``carry_on`` is asked and answers, and a mandate as every view shows it (slice
-325, API Contracts).
+"""What ``carry_on`` and ``carry_stop`` are asked and answer, and a mandate as every
+view shows it (slice 325, API Contracts).
 
 No error of a request quotes what it was given: it may be the user's words.
 """
@@ -10,7 +10,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Final, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 from amoeba.operations.mandate_parts import (
     CONDITIONS_MAX,
@@ -22,6 +22,7 @@ from amoeba.operations.mandate_parts import (
 )
 from amoeba.operations.member_name import MemberName
 from amoeba.operations.said_models import SaidNumber
+from amoeba.store.activity_position import MAX_ROW_NUMBER
 from amoeba.store.mandate_values import (
     HoldReason,
     MandateEnd,
@@ -111,6 +112,13 @@ class MandateView(_Model):
 # --- carry_on ----------------------------------------------------------------------
 
 
+class StopNamed(_Model):
+    """A place to stop before, as the user named it."""
+
+    slice: PlanNumber
+    phase: StepPhase = StepPhase.DESIGN
+
+
 class CarryOnRequest(_Model):
     """What an agent records of what the user said."""
 
@@ -118,7 +126,7 @@ class CarryOnRequest(_Model):
     said: SaidNumbers
     #: Null when the user named none.
     order: WorkOrder | None = None
-    stops: tuple[StopPart, ...] = Field(default=(), max_length=STOPS_MAX)
+    stops: tuple[StopNamed, ...] = Field(default=(), max_length=STOPS_MAX)
     through: StepPhase = StepPhase.BUILD
     last_slice: PlanNumber | None = None
     conditions: tuple[Condition, ...] = Field(default=(), max_length=CONDITIONS_MAX)
@@ -129,7 +137,6 @@ class CarryOnRequest(_Model):
             order=order,
             through=self.through,
             last_slice=self.last_slice,
-            # Nothing is passed when a mandate is given.
             stops=tuple(StopPart(slice=s.slice, phase=s.phase) for s in self.stops),
             conditions=self.conditions,
         )
@@ -178,3 +185,55 @@ class CarryOnResult(_Model):
         return cls(
             outcome=CarryOnOutcome.REJECTED, rejection=rejection, problems=problems
         )
+
+
+# --- carry_stop --------------------------------------------------------------------
+
+
+class CarryStopRequest(_Model):
+    mandate: Annotated[StrictInt, Field(ge=1, le=MAX_ROW_NUMBER)]
+
+
+class CarryStopOutcome(StrEnum):
+    STOPPED = "stopped"
+    #: It had ended already.
+    UNCHANGED = "unchanged"
+    REJECTED = "rejected"
+
+
+class CarryStopRejection(StrEnum):
+    MALFORMED = "malformed"
+    NO_SUCH_MANDATE = "no_such_mandate"
+
+
+class CarryStopResult(_Model):
+    """What ``carry_stop`` returns."""
+
+    outcome: CarryStopOutcome
+    rejection: CarryStopRejection | None = None
+    problems: tuple[str, ...] = ()
+    #: As it is now; null when it was rejected.
+    mandate: MandateView | None = None
+    #: The run of the step it was on when it ended, which goes on by itself; null when
+    #: it was on none.
+    run: str | None = None
+
+    @classmethod
+    def rejected(cls, rejection: CarryStopRejection, *problems: str) -> Self:
+        return cls(
+            outcome=CarryStopOutcome.REJECTED, rejection=rejection, problems=problems
+        )
+
+
+# --- list mandates -----------------------------------------------------------------
+
+
+class MandatesView(_Model):
+    """``list mandates``: those that go on in the order they were given, then with
+    ``all`` the ended ones, the newest first."""
+
+    #: Whether steps are given at all: ``stand_in_decides`` in the hub's config.
+    decides: bool
+    #: Set when a hold's question is shown, which can quote an agent.
+    notice: str | None
+    mandates: tuple[MandateView, ...]

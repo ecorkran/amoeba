@@ -231,7 +231,7 @@ def _first_unused(
     if not used:
         return min(numbers)
     newest = max(used.values(), key=lambda mandate: mandate.mandate_id)
-    goes_on = newest.state is not MandateState.ENDED
+    goes_on = newest.state is not MandateState.ENDED and newest.closes_at > context.now
     if goes_on and _is_for(newest, member_id, parts):
         its_own = set(newest.terms.said_ids)
         if numbers <= its_own and parts.same_as(parts_of(newest.terms)):

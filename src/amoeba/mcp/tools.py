@@ -15,6 +15,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Final
 
+from amoeba.mcp.mandate_tools import MANDATE_TOOLS
 from amoeba.mcp.message_tools import MESSAGE_TOOLS
 from amoeba.mcp.standing_tools import STANDING_TOOLS
 from amoeba.mcp.tool_spec import READ_ADVICE, WRITE_ADVICE, RunMode, ToolSpec
@@ -98,9 +99,10 @@ TOOLS: Final = (
             "`dependencies` show what is registered; `standing` shows the standing "
             "answers (with `all`, withdrawn ones too); `machines` shows who is on the "
             "hub; `sessions` shows every live session of an active member; `rules` "
-            "shows the rules files Amoeba reads in each checkout. What needs "
-            f"the PM is `needs_you`. {QUOTED_DATA_NOTICE} Same request and result as "
-            "`amoeba list -j`."
+            "shows the rules files Amoeba reads in each checkout; `mandates` shows the "
+            "initiatives that sessions carry on with (with `all`, ended ones too). "
+            f"What needs the PM is `needs_you`. {QUOTED_DATA_NOTICE} Same request and "
+            "result as `amoeba list -j`."
         ),
         timeout_advice=READ_ADVICE,
     ),
@@ -306,6 +308,7 @@ TOOLS: Final = (
     ),
     *MESSAGE_TOOLS,
     *STANDING_TOOLS,
+    *MANDATE_TOOLS,
 )
 
 

@@ -39,6 +39,7 @@ SERVED_OPERATIONS: Final[tuple[str, ...]] = (
     "session",
     "needs_you",
     "activity",
+    "carry_stop",
 )
 #: Served operations that write, so their results are kept for a repeated call (D9).
 #: ``inbox``, ``changes``, ``list``, ``session``, ``needs_you`` and ``activity`` read.
@@ -59,6 +60,7 @@ WRITING_CALLS: Final[frozenset[str]] = frozenset(
         "report_release",
         "send",
         "answer",
+        "carry_stop",
     }
 )
 #: The steps (262 D3, D4): the hub side of each store transaction a client-run
@@ -355,6 +357,7 @@ _OPERATION_ADVICE: Final[dict[str, str]] = {
         "that was answered is no longer in `amoeba needs-you`, and a second answer to "
         "it is refused."
     ),
+    "carry_stop": "Run it again; `unchanged` means the mandate has ended.",
 }
 #: The one advice for every writing step (262 D11): the command stopped there, and the
 #: store says what happens next.

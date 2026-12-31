@@ -7,8 +7,9 @@ sweeps nothing. The subjects ``programs``, ``members`` and ``dependencies`` give
 registered views of ``list_registry``, and ``standing`` the standing answers (slice 230,
 D4), with ``all`` adding withdrawn ones. ``machines`` is every machine that may call,
 and ``sessions`` every live session of an active member (380 D7). ``rules`` is the rules
-files each machine last reported (385 D1). A rejected ``list`` is a rejected ``status``
-result.
+files each machine last reported (385 D1), and ``mandates`` what the user told sessions
+to carry on with, with ``all`` the ended ones too (325). A rejected ``list`` is a
+rejected ``status`` result.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from pydantic import ValidationError, field_validator
 
 from amoeba.config.user_config import NonBlank, UserConfig
 from amoeba.operations.here_document import HereCaller, HereNotAProject
+from amoeba.operations.list_mandates import list_mandates
 from amoeba.operations.list_registry import (
     DependenciesView,
     MachinesView,
@@ -37,6 +39,7 @@ from amoeba.operations.list_registry import (
 )
 from amoeba.operations.list_rules import RulesView, rules_view
 from amoeba.operations.list_sessions import SessionsView, list_sessions
+from amoeba.operations.mandate_models import MandatesView
 from amoeba.operations.reject_codes import (
     RejectCode,
     unknown_program_problem,
@@ -63,6 +66,7 @@ class ListSubject(StrEnum):
     MACHINES = "machines"
     SESSIONS = "sessions"
     RULES = "rules"
+    MANDATES = "mandates"
 
 
 #: The singular forms the CLI and the tool also take; each names one subject.
@@ -73,6 +77,7 @@ SUBJECT_ALIASES: Final[Mapping[str, ListSubject]] = {
     "machine": ListSubject.MACHINES,
     "session": ListSubject.SESSIONS,
     "rule": ListSubject.RULES,
+    "mandate": ListSubject.MANDATES,
 }
 #: The subjects ``all`` does not apply to.
 ALL_NOT_ACCEPTED: Final = frozenset(
@@ -86,9 +91,14 @@ ALL_NOT_ACCEPTED: Final = frozenset(
 )
 #: The subjects ``program`` does not apply to: a standing answer of reach ``all``
 #: reaches every program, so no program narrows the list honestly; and a machine is
-#: not a program's; nor is a session (it lists every active member's).
+#: not a program's; nor is a session (it lists every active member's) or a mandate.
 PROGRAM_NOT_ACCEPTED: Final = frozenset(
-    {ListSubject.STANDING, ListSubject.MACHINES, ListSubject.SESSIONS}
+    {
+        ListSubject.STANDING,
+        ListSubject.MACHINES,
+        ListSubject.SESSIONS,
+        ListSubject.MANDATES,
+    }
 )
 
 
@@ -152,6 +162,7 @@ type ListOutcome = (
     | MachinesView
     | SessionsView
     | RulesView
+    | MandatesView
 )
 
 
@@ -215,6 +226,8 @@ def list_view(
             return list_sessions(store, config, clock, door_version)
         case ListSubject.RULES:
             return rules_view(store, program=request.program)
+        case ListSubject.MANDATES:
+            return list_mandates(store, config, clock(), include_ended=request.all)
 
 
 def _default_view(

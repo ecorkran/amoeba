@@ -47,7 +47,7 @@ def test_hello_is_not_an_operation() -> None:
 def test_writing_calls_are_served_and_decisions_is_not_one() -> None:
     assert WRITING_CALLS <= set(SERVED_OPERATIONS)
     assert "decisions" not in WRITING_CALLS
-    assert len(WRITING_CALLS) == 12
+    assert len(WRITING_CALLS) == 13
 
 
 def test_every_writing_call_has_advice() -> None:

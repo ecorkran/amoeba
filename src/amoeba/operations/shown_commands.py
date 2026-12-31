@@ -28,8 +28,6 @@ VIEW_COMMAND: Final = "view"
 #: Opens the page. It is no operation: it has no tool, and its result is the page.
 VIEW_SHOWN: Final = f"{PROGRAM_NAME} {VIEW_COMMAND}"
 
-_CARRY_STOP: Final = "carry-stop"
-
 #: Squadron's command that removes a run's record; it previews without ``--yes``.
 SQ_RUNS_PRUNE_WORDS: Final = ("runs", "prune")
 
@@ -105,7 +103,7 @@ def prune_run_command(run_id: str) -> str:
 
 def carry_stop_command(mandate_id: int) -> str:
     """Ends a mandate; its run under way goes on (325, D3)."""
-    return " ".join((PROGRAM_NAME, _CARRY_STOP, str(mandate_id)))
+    return amoeba_command(OperationName.CARRY_STOP, str(mandate_id))
 
 
 def carry_on_again_command(

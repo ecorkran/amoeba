@@ -1,4 +1,5 @@
-"""With a client file every operation but ``handle_pause`` goes to the hub, and the
+"""With a client file every operation but ``handle_pause`` and ``carry_on``, which run
+on the machine and call the hub's steps, goes to the hub, and the
 door has no "not served yet" answer of its own (slice 263, D14)."""
 
 from __future__ import annotations
@@ -20,10 +21,10 @@ SOURCE = Path(__file__).parents[2] / "src"
 HANDLE_PAUSE = OperationName.HANDLE_PAUSE
 
 
-def test_every_operation_but_handle_pause_is_served() -> None:
+def test_every_operation_but_the_two_that_run_here_is_served() -> None:
     unserved = {name for name in OperationName if name.value not in SERVED_OPERATIONS}
 
-    assert unserved == {HANDLE_PAUSE}
+    assert unserved == {HANDLE_PAUSE, OperationName.CARRY_ON}
 
 
 def test_no_source_file_names_not_served_error() -> None:
