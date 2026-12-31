@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import Final
 
 from amoeba.cli.render.case import reason_text
+from amoeba.cli.render.mandates import steps_left_words
 from amoeba.operations.needs_you_models import LookedAtView, NeedsYouCase, Stalls
 from amoeba.store.case_values import CaseReason
 
@@ -27,8 +28,18 @@ def case_facts(
         (RECOMMENDS_LABEL, case.recommendation),
         (WHY_LABEL, _why(case)),
         (LOOKED_AT_LABEL, looked_at or None),
-        (STALLED_LABEL, STALLED_WORDS if stalls is Stalls.SESSION else None),
+        (STALLED_LABEL, _stalled(case, stalls)),
     )
+
+
+def _stalled(case: NeedsYouCase, stalls: Stalls) -> str | None:
+    if case.mandate is not None:
+        carrying = f"carrying on with {case.mandate.initiative}"
+        left = case.mandate.steps_left
+        if left is None:
+            return carrying
+        return f"{carrying}, {steps_left_words(left)}"
+    return STALLED_WORDS if stalls is Stalls.SESSION else None
 
 
 def _why(case: NeedsYouCase) -> str:

@@ -65,6 +65,7 @@
       }
     }
   },
+  "carryStop": {"byId": {}, "other": {"status": 401, "body": {"outcome": "refused", "code": "signed_out", "message": "sign in with amoeba view"}}},
   "writeToSession": {
     "byId": {},
     "other": {

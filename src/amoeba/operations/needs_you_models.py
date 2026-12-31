@@ -11,6 +11,7 @@ from enum import StrEnum
 
 from amoeba.look_ups.models import LookUpName
 from amoeba.operations.decisions_models import MemberName
+from amoeba.operations.mandate_models import MandateStepView
 from amoeba.operations.reject_codes import RejectCode
 from amoeba.operations.set_up_models import FrozenModel
 from amoeba.operations.user_message_models import UserMessageView, Writing
@@ -51,6 +52,8 @@ class Stalls(StrEnum):
 
     #: A pipeline run.
     RUN = "run"
+    #: An initiative that a session carries on with (325).
+    MANDATE = "mandate"
     #: A live session that waits.
     SESSION = "session"
     NONE = "none"
@@ -102,6 +105,18 @@ class LookedAtView(FrozenModel):
     fact: str
 
 
+class NeedsYouMandate(FrozenModel):
+    """The mandate that waits for a case (325, D7)."""
+
+    #: Its number.
+    mandate: int
+    initiative: int
+    #: The step claimed last; null before the first.
+    step: MandateStepView | None
+    #: As of the last look at the plan; null before the first.
+    steps_left: int | None
+
+
 class NeedsYouCase(FrozenModel):
     """The case of an entry: what Amoeba makes of the question."""
 
@@ -123,6 +138,8 @@ class NeedsYouCase(FrozenModel):
     writing: Writing
     #: The session that asked; null when none is running.
     session: NeedsYouSession | None
+    #: The mandate that goes on once the case is answered; null when none waits for it.
+    mandate: NeedsYouMandate | None = None
 
 
 class NeedsYouEntry(FrozenModel):

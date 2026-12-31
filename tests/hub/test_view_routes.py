@@ -128,6 +128,7 @@ PAGE_NAMES = {
     OperationName.NEEDS_YOU,
     OperationName.ANSWER,
     OperationName.DISMISS,
+    OperationName.CARRY_STOP,
     OperationName.ACTIVITY,
     OperationName.MARK_READ,
 }

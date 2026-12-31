@@ -46,6 +46,7 @@ from amoeba.operations.status_runs import held_request_states, pause_of
 from amoeba.operations.steps.limits import pause_claim_seconds
 from amoeba.store.checkouts import checkouts_on_machine
 from amoeba.store.machine_runs import all_machine_runs
+from amoeba.store.mandate_waits import paused_runs_asked_about
 from amoeba.store.models import Member
 from amoeba.store.programs import get_member
 from amoeba.store.questions import latest_rows_of_runs
@@ -116,15 +117,19 @@ def paused_run_entries(
     config: UserConfig,
     now: datetime,
 ) -> list[NeedsYouEntry]:
-    """Every paused run of the reports that needs a person, in no order."""
+    """Every paused run of the reports that needs a person, in no order. One that a held
+    mandate asks about is left out: that question is an entry of its own (325, D7)."""
     machines = [place_paused(transaction, report) for report in reports]
     runs = [run for machine in machines for run in machine.runs]
     rows = latest_rows_of_runs(transaction, [run.run_id for run in runs])
     requests = held_request_states(transaction, rows, now)
     limit = pause_claim_seconds(config)
+    asked_about = paused_runs_asked_about(transaction, now)
     entries: list[NeedsYouEntry] = []
     for machine in machines:
         for placed in machine.placed:
+            if (machine.machine, placed.run.run_id) in asked_about:
+                continue
             pause, detail = pause_of(placed.run, rows, requests, limit, now)
             if pause is not None and pause in NEEDS_A_PERSON:
                 member = members.of(placed.member.project_id)
@@ -132,6 +137,8 @@ def paused_run_entries(
                     _placed_entry(machine.machine, placed.run, pause, detail, member)
                 )
         for unplaced in machine.unplaced:
+            if (machine.machine, unplaced.run.run_id) in asked_about:
+                continue
             pause, _ = pause_of(unplaced.run, rows, requests, limit, now)
             if pause is not None and pause in NEEDS_A_PERSON:
                 entries.append(unplaced_entry(machine.machine, unplaced))

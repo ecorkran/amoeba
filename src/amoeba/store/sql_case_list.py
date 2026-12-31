@@ -15,7 +15,7 @@ from amoeba.store.vocabulary import MessageKind, SessionState, UserMessageState
 _LISTED_COLUMNS: Final = (
     "case_id, member_id, machine, conversation_id, asked, state, reason, "
     "state_changed_at, judge_by, closes_at, detail, decision, needs, question, "
-    "recommendation"
+    "recommendation, mandate_id, opened_at"
 )
 #: The user's cases, and those whose judgement ran out of time. Each half searches its
 #: own partial index. Parameters: the time, twice.

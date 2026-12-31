@@ -139,7 +139,7 @@ def _state(mandate: MandateView, now: datetime) -> str:
         parts.append(f"held {since} ago")
     parts.append(NO_STEP if mandate.step is None else _step(mandate.step, now))
     if mandate.steps_left is not None:
-        parts.append(_left(mandate.steps_left))
+        parts.append(steps_left_words(mandate.steps_left))
     return SEPARATOR.join(parts)
 
 
@@ -151,7 +151,7 @@ def _step(step: MandateStepView, now: datetime) -> str:
     )
 
 
-def _left(steps: int) -> str:
+def steps_left_words(steps: int) -> str:
     return "1 step left" if steps == 1 else f"{steps} steps left"
 
 

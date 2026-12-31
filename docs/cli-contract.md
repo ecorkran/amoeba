@@ -1065,11 +1065,12 @@ each part with an entry, in this order (slice 324):
 |---|---|---|
 | `decide` | You decide | every entry but those below |
 | `release` | Ready to release | a case that needs only a yes to a release, or whose decision to release was withheld because no words of the PM's allow it |
-| `by_hand` | Only you can do | a case that needs something only the PM can do, such as a login; a paused run |
+| `by_hand` | Only you can do | a case that needs something only the PM can do, such as a login; a paused run; a mandate whose session is gone (slice 325) |
 | `no_question` | Waiting, with nothing asked | a waiting session whose case asks nothing |
 
 `stalls` says what stands still until it is cleared, and orders the entries of a part:
-`run` (a pipeline run), `session` (a live session that waits), then `none`.
+`run` (a pipeline run), `mandate` (an initiative that a session carries on with, slice
+325), `session` (a live session that waits), then `none`.
 
 `kind` of an entry is one of these:
 
@@ -1085,6 +1086,14 @@ each part with an entry, in this order (slice 324):
 A paused run of a prompt-only pipeline is not listed, as the agent driving it handles it,
 and neither is one whose question was dismissed or one in a project that is no member's.
 
+**A mandate that is held (slice 325)** is a `case` with the reason `mandate_held`, and
+its question says why. `amoeba answer` and `amoeba dismiss` refuse it: only the user lets
+it go on, on the page or in its session, and `amoeba carry-stop` ends it. It has
+`stalls` `mandate`, and so has a question that the session handed over since the
+mandate's last step, for which the mandate waits too. The paused run that a hold asks
+about is not listed beside it. The measure counts no hold. The text says what stands
+still: `stalled: carrying on with 320, 8 steps left`.
+
 Each entry holds:
 
 | Key | Value |
@@ -1094,7 +1103,7 @@ Each entry holds:
 | `member`, `programs` | `{id, name}`, null for a run with none, and every program the member is in |
 | `machine` | the machine it is on, for a message its session's and for a case the one it opened on; null for a question whose machine was removed |
 | `text` | the question (a case's in one sentence, as the judge put it, or the agent's own line when it did not), the session's line, or why the run stopped; null when there is none, shown as `stop reason not recorded`, and for a message, whose words are the user's own and stand in `message` |
-| `commands` | what clears it, ready to copy; empty for a session. A case's are the answer that takes the recommendation, when `can_take`, the answer with a text and the dismissal |
+| `commands` | what clears it, ready to copy; empty for a session. A case's are the answer that takes the recommendation, when `can_take`, the answer with a text and the dismissal. While a mandate waits for it, `amoeba carry-stop` stands in the place of the dismissal; a held mandate has that alone, and before it, when its session is gone, the command that starts the session again (slice 325) |
 | `run_on` | the machine the commands must run on; null when any joined machine will do |
 | `run` | null for a case, a session and a message, otherwise `run_id`, `paused_at` (with `run_id` the key for `answer` and `dismiss`) and `directory`, and what applies: `slice_label`, `waiting_reason`, `waiting_detail`, `answer` and `resume_detail` (a refused resume), `pipeline` and `checkpoint_kind` (Squadron's own word, for a paused run) and `problem` (what could not be read or found of it) |
 | `session` | for a session `session_id`, `client` and `directory`, which with `machine` name the window to answer in; otherwise null |
@@ -1109,6 +1118,7 @@ Each entry holds:
 | `reason`, `not_judged` | why it is the PM's, and whether no model gave a verdict or its decision could not be checked, as in `activity` |
 | `why` | the judge's text when it left the case to the PM; for any other reason what failed, or the agent's message when it declined; null when there is none |
 | `recommendation` | what Amoeba would do: the decision that was withheld or declined, or what the judge recommended when it left the case; null when it has none, as for most cases that were not judged |
+| `mandate` | the mandate that waits for the case (slice 325): `mandate` (its number), `initiative`, `step` (the one claimed last, as in `list mandates`; null before the first) and `steps_left` (as of the last look at the plan; null before it); null when none does |
 | `can_take` | whether the recommendation can be taken whole: it fits, with the words that open such an answer, into 4,000 characters |
 | `looked_at` | what the judge looked up, in the order it asked: `name`, `known` (false when it could not be told) and `fact`, one line that Amoeba's code wrote, or an empty text. Never the answer, which others may have written |
 | `writing` | whether the session would be told of something written to it now, as in `amoeba session`, or `ended` when none is running |
@@ -1504,10 +1514,18 @@ holds:
 | `words` | the answer, as recorded |
 | `writing` | whether its session is told, and when it sees it: `told_at_once`, `when_it_checks`, `behind` or `ended`, as on the entry. With the last two nothing is sent |
 | `message` | what tells it: from the page the id of the user's message to it (`user:<number>`), else Amoeba's notice (`case:<number>:answered`); null when nothing is sent |
+| `stays_open` | whether the case still waits: true for the user's own words to a held mandate, below |
 
 `rejection` can also be `no_such_case`, `not_open` (the case does not wait on the PM; the
-problem says what became of it) and `no_recommendation` (Amoeba recommends nothing, or
-something too long for an answer, which is never cut).
+problem says what became of it), `no_recommendation` (Amoeba recommends nothing, or
+something too long for an answer, which is never cut) and `page_only`.
+
+**A case about a mandate is answered on the page alone (slice 325).** From a terminal or
+over MCP it is `page_only`, or an agent could answer its own stop; the problem names the
+page, the session and `amoeba carry-stop`. On the page the recommendation lets the held
+mandate go on at once and closes the case. The user's own words are recorded and sent to
+the session, and leave the case open (`stays_open`): Amoeba reads them at the end of the
+session's turn, and only then goes on or not.
 
 **Only an answer on the page is the user's own words.** One from a terminal or over MCP
 closes the case and tells the session, but has no `said` number and allows no guarded
@@ -1524,7 +1542,7 @@ continues it. The reason is stored and returned as data. Result (`DismissResult`
 | Field | Meaning |
 |---|---|
 | `outcome` | `dismissed`, `unchanged` or `rejected` |
-| `rejection` | with `rejected`: `no_such_question`, `malformed` (blank reason, unknown field, bad type) or `not_open` |
+| `rejection` | with `rejected`: `no_such_question`, `malformed` (blank reason, unknown field, bad type), `not_open`, or for a case also `no_such_case` or `mandate_waits` |
 | `key` | the question |
 | `closed_reason`, `closed_detail` | with `dismissed` or `unchanged`: why the question is closed (`dismissed` and the reason, or what closed it before) |
 | `problems` | one line per problem when `rejected` |
@@ -1545,7 +1563,9 @@ for a run it is a usage error to. Nobody is told. In the result `key`, `closed_r
 `closed_detail` are null and `case` holds `number`, `closed` (how it closed, one of the
 reasons of `closed` in `activity`) and `words` (the reason, or what closed it before). A
 case that is closed already is `unchanged`; one that is being judged or was settled is
-`not_open`; a number no case has is `no_such_case`. A dismissal on the page also hides the
+`not_open`; a number no case has is `no_such_case`. One that a mandate waits for is
+`mandate_waits` at every door (slice 325), or the mandate would wait for nothing: the
+problem names the two ways on, an answer or `amoeba carry-stop`. A dismissal on the page also hides the
 session until it works again and waits anew. One from a terminal or over MCP does not, so
 that no agent can hide its own window: the text says so.
 
@@ -2608,7 +2628,7 @@ plain HTTP). Done and refused replies to `/view/call/` carry `Amoeba-Hub-Time`, 
 hub's clock. `/view/call/` serves the reads `list` of `machines`, `sessions`, `programs`,
 `members`, `standing` and `rules` (with no other key, but for `programs` `all` true),
 `session`, `needs_you` and `activity`, and the writes `answer`, `dismiss`,
-`mark_read`, `write_to_session` and `cancel_message` (below); any other call is
+`mark_read`, `carry_stop` (slice 325, recorded with `via` `page`), `write_to_session` and `cancel_message` (below); any other call is
 `not_served`. An `answer` or a
 `dismiss` must hold the `paused_at` of its question, or its `case`, and one with neither is
 `malformed_call`. A `mark_read` is what it is from a terminal: `beyond_last_record` is a

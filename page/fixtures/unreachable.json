@@ -30,6 +30,7 @@
       "drop": true
     }
   },
+  "carryStop": {"byId": {}, "other": {"drop": true}},
   "writeToSession": {
     "byId": {},
     "other": {

@@ -379,9 +379,9 @@ It runs in the member's checkout and gives `given`, `unchanged` or `rejected`, w
 
 `case_open`'s terms gain `mandate`, as `mandate_look` gives it.
 
-**`needs_you`**: `stalls` gains `mandate`, between `run` and `session`, for a mandate's hold and for any case that one waits for. `case` gains `mandate`, null or its number, initiative, step and steps left. `commands` of a mandate's case are `amoeba carry-stop 3`, and for `session_ended` the command of D9 first, with `run_on` its machine. A paused run that a hold is about is not listed beside it. The measure (324, D8) goes on counting questions of agents only.
+**`needs_you`**: `stalls` gains `mandate`, between `run` and `session`, for a mandate's hold and for any case that one waits for. `case` gains `mandate`, null or its number, initiative, step and steps left. `commands` of a mandate's case are `amoeba carry-stop 3`, and for `session_ended` the command of D9 first, with `run_on` its machine. For a case that its session handed over, `amoeba carry-stop 3` stands in the place of the dismissal. A paused run that a hold is about is not listed beside it. The measure (324, D8) goes on counting questions of agents only.
 
-**`answer`**: the rejection `page_only`. **`dismiss`**: `mandate_waits`. **`inbox`**: `UserMessageView` gains `mandate`, the one whose first record is that message.
+**`answer`**: the rejection `page_only`, and in the result's `case` the key `stays_open`, true for his own words to a held mandate. **`dismiss`**: `mandate_waits`. **`inbox`**: `UserMessageView` gains `mandate`, the one whose first record is that message.
 
 **The server's instructions** gain: "When the user tells you to carry on with an initiative, find the number of their message with `said` and call `carry_on` with exactly what they said, every place to stop included, then end your turn. Start no step yourself: Amoeba gives each one at the end of a turn. A message under `user_messages` with a `mandate` has recorded it already. When they change it, call `carry_on` again; when they end it, `carry_stop`."
 

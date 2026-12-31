@@ -8,7 +8,9 @@ from typing import Any
 
 import pytest
 from operations.answer_case_rig import QUESTION, SESSION, TEXT, session_reports
-from operations.needs_you_rig import CONVERSATION, asks
+from operations.needs_you_rig import CASE_WAITS, CONVERSATION, asks
+from store.mandate_support import another, given, held
+from store.question_support import MEMBER_ID
 
 from amoeba.store.case_ends import close_cases
 from amoeba.store.case_values import CaseClosedReason, CaseNeeds, CaseState
@@ -69,6 +71,7 @@ def test_an_answer_closes_the_case_records_it_and_sends_it_in_one_write(
         "words": TEXT,
         "writing": "when_it_checks",
         "message": "user:1",
+        "stays_open": False,
     }
     # The owner has no machine: the message names the session's.
     sent = "SELECT to_session, to_machine, case_id, body FROM messages"
@@ -193,3 +196,56 @@ def test_an_answer_over_4000_characters_is_rejected_and_records_nothing(
 
     assert (result["outcome"], result["rejection"]) == ("rejected", "malformed")
     assert _stored(page) == before
+
+
+# --- a held mandate (325, D7) ------------------------------------------------------
+
+
+def _holds(page: Page) -> int:
+    """A mandate of the session is stopped where the user said; the number of its
+    case."""
+    session_reports(page.rig)
+    now = page.rig.now
+    terms = another(member_id=MEMBER_ID, conversation_id=CONVERSATION, machine="alpha")
+    closes_at = now + CASE_WAITS
+    with page.rig.store.write() as transaction:
+        mandate = given(transaction, terms, now=now, closes_at=closes_at)
+        return held(transaction, mandate, now=now, closes_at=closes_at)
+
+
+def test_do_this_on_the_page_lets_a_held_mandate_go_on(page: Page) -> None:
+    number = _holds(page)
+    (entry,) = _entries(page)
+    assert (entry["stalls"], entry["case"]["mandate"]["mandate"]) == ("mandate", 1)
+
+    result = page.done("answer", {"case": number, "recommended": True})["result"]
+
+    assert not result["case"]["stays_open"]
+    assert page.hub.rows("SELECT state, hold_reason FROM mandates") == [
+        ("standing", None)
+    ]
+    assert page.opened["write"] == 1
+    assert _entries(page) == []
+
+
+def test_his_own_words_on_the_page_leave_the_hold_as_it_is(page: Page) -> None:
+    number = _holds(page)
+
+    result = page.done("answer", {"case": number, "text": TEXT})["result"]
+
+    assert result["case"]["stays_open"]
+    assert page.hub.rows("SELECT state FROM mandates") == [("held",)]
+    assert [entry["case"]["case"] for entry in _entries(page)] == [number]
+
+
+def test_a_hold_is_not_dismissed_but_stopped_on_the_page(page: Page) -> None:
+    number = _holds(page)
+
+    refused = page.done("dismiss", {"case": number})
+    assert (refused["outcome"], refused["rejection"]) == ("rejected", "mandate_waits")
+
+    stopped = page.done("carry_stop", {"mandate": 1})
+
+    assert (stopped["outcome"], stopped["mandate"]["ended_via"]) == ("stopped", "page")
+    # Its session still sits at its prompt, and nothing says any more what for.
+    assert [entry["kind"] for entry in _entries(page)] == ["session"]

@@ -22,7 +22,7 @@ from amoeba.operations.activity_models import (
     ActivityResult,
 )
 from amoeba.operations.answer import AnswerOutcome, AnswerRecorded
-from amoeba.operations.dismiss import DismissOutcome, DismissResult
+from amoeba.operations.dismiss import DismissOutcome, DismissRejection, DismissResult
 from amoeba.operations.list_registry import (
     MachinesView,
     MembersView,
@@ -37,11 +37,13 @@ from amoeba.operations.list_sessions import (
     board_key,
     board_state,
 )
+from amoeba.operations.mandate_models import CarryStopOutcome, CarryStopResult
 from amoeba.operations.mark_read import MarkReadResult
 from amoeba.operations.needs_you_models import (
     NeedsYouKind,
     NeedsYouPart,
     NeedsYouResult,
+    Stalls,
     WaitingWorkKind,
 )
 from amoeba.operations.needs_you_order import in_order
@@ -94,6 +96,7 @@ READS: dict[str, type[BaseModel]] = {
 WRITES: dict[str, TypeAdapter[Any]] = {
     "answer": TypeAdapter(AnswerRecorded),
     "dismiss": TypeAdapter(DismissResult),
+    "carryStop": TypeAdapter(CarryStopResult),
     "writeToSession": TypeAdapter(WriteToSessionResult),
     "cancelMessage": TypeAdapter(CancelMessageResult),
 }
@@ -439,12 +442,39 @@ def test_full_answers_and_dismisses_each_case_it_lists() -> None:
         route = fixture["answer"]["byCase"][number]
         done = WRITES["answer"].validate_python(route["body"]["result"]).result.case
         assert (done.number, done.writing) == (case.case, case.writing)
+        # The user's own words close every case but that of a held mandate.
+        assert done.stays_open == (case.reason is CaseReason.MANDATE_HELD)
         told = case.writing in (Writing.TOLD_AT_ONCE, Writing.WHEN_IT_CHECKS)
         assert done.message == (f"user:{done.said}" if told else None)
         route = fixture["dismiss"]["byCase"][number]
         closed = WRITES["dismiss"].validate_python(route["body"]["result"])
+        if case.mandate is not None:
+            assert closed.rejection is DismissRejection.MANDATE_WAITS
+            continue
         assert closed.outcome is DismissOutcome.DISMISSED
         assert closed.case.number == case.case
+
+
+def test_full_stops_each_mandate_that_waits_for_a_case() -> None:
+    fixture = _fixture(FIXTURE_DIRECTORY / "full.json")
+    entries = _full_result("needsYou", NeedsYouResult).entries
+    waiting = {
+        str(entry.case.mandate.mandate): entry
+        for entry in entries
+        if entry.case is not None and entry.case.mandate is not None
+    }
+
+    assert set(fixture["carryStop"]["byId"]) == set(waiting)
+    # One that is stopped as asked, and one whose session has to be started again.
+    assert {entry.run_on for entry in waiting.values()} == {None, "laptop"}
+    for number, entry in waiting.items():
+        assert entry.stalls is Stalls.MANDATE
+        assert entry.commands[-1] == f"amoeba carry-stop {number}"
+        route = fixture["carryStop"]["byId"][number]
+        stopped = WRITES["carryStop"].validate_python(route["body"]["result"])
+        assert stopped.outcome is CarryStopOutcome.STOPPED
+        assert str(stopped.mandate.mandate) == number
+        assert stopped.mandate.machine == entry.machine
 
 
 def test_full_has_a_message_in_every_state_and_a_session_for_each_writing() -> None:

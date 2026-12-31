@@ -64,6 +64,10 @@ class HoldReason(StrEnum):
     SESSION_ENDED = "session_ended"
 
 
+#: The reasons that are about a run which may be paused.
+ABOUT_A_RUN: Final = frozenset({HoldReason.REVIEW_FAILED, HoldReason.RUN_PAUSED})
+
+
 class MandateEnd(StrEnum):
     """How a mandate ended."""
 

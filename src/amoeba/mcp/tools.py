@@ -162,7 +162,7 @@ TOOLS: Final = (
             "asked is told, and the answer is no precedent. It must be the PM's "
             "decision too. It is not recorded as the PM's own words, so it allows no "
             "guarded action, such as a release or a deletion: the PM gives that answer "
-            "on Amoeba's page."
+            "on Amoeba's page. A case about carrying on is answered there alone."
         ),
         timeout_advice=WRITE_ADVICE,
     ),
@@ -176,7 +176,7 @@ TOOLS: Final = (
             "With `case` in place of `run_id` it closes a question that an agent left "
             "at the end of its turn, with or without a `reason`: only when the PM "
             "asked for it. Nobody is told, and a session that waits stays in "
-            "`needs_you`."
+            "`needs_you`. One that a mandate waits for is refused."
         ),
         timeout_advice=WRITE_ADVICE,
     ),

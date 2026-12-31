@@ -9,7 +9,8 @@ from pathlib import Path
 
 import pytest
 from store.case_support import case_order
-from store.question_support import NOW
+from store.mandate_support import another, given, held
+from store.question_support import MEMBER_ID, NOW
 
 from amoeba.cli.render.needs_you import render_needs_you
 from amoeba.operations.needs_you_models import (
@@ -26,6 +27,7 @@ from amoeba.store.case_values import CaseNeeds, CaseReason
 from amoeba.store.vocabulary import SessionState
 from amoeba.wire.times import DOOR_VERSION
 from operations.needs_you_rig import (
+    CASE_WAITS,
     asks,
     has_checkout,
     paused_run,
@@ -115,12 +117,14 @@ def _seed_each_part(rig: Rig) -> list[tuple[NeedsYouKind, int | None]]:
     asks(rig, "quiet", needs=CaseNeeds.NOTHING.value)
     rig.advance(timedelta(minutes=5))
     session_says(rig, "a" * 32, SessionState.WAITING, conversation="quiet")
+    stopped = _carrying_on_has_stopped(rig)
     live = asks(rig, "live", needs=CaseNeeds.DECISION.value)
     session_says(rig, "b" * 32, SessionState.WAITING, conversation="live")
     wait_on_pm(rig, key_n(1), at=rig.now)
     reports(rig, rig.beta, paused_run("run-9"))
     return [
         (NeedsYouKind.QUESTION, None),
+        (NeedsYouKind.CASE, stopped),
         (NeedsYouKind.CASE, live),
         (NeedsYouKind.CASE, ended),
         (NeedsYouKind.CASE, ready),
@@ -129,6 +133,15 @@ def _seed_each_part(rig: Rig) -> list[tuple[NeedsYouKind, int | None]]:
         (NeedsYouKind.CASE, by_hand),
         (NeedsYouKind.SESSION, None),
     ]
+
+
+def _carrying_on_has_stopped(rig: Rig) -> int:
+    """A held mandate, older than what stalls a run; the number of its case."""
+    terms = another(member_id=MEMBER_ID, conversation_id="carried", machine="local")
+    closes_at = rig.now + CASE_WAITS
+    with rig.store.write() as transaction:
+        mandate = given(transaction, terms, now=NOW, closes_at=closes_at)
+        return held(transaction, mandate, now=NOW, closes_at=closes_at)
 
 
 def test_every_reader_gives_the_same_order(rig: Rig) -> None:

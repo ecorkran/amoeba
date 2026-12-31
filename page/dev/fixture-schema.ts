@@ -55,6 +55,8 @@ export const fixtureSchema = z.object({
   needsYou: routeSchema,
   answer: writeSchema,
   dismiss: writeSchema,
+  /** By the mandate's number. */
+  carryStop: byIdSchema,
   /** By session id. */
   writeToSession: byIdSchema,
   /** By message id. */

@@ -1,4 +1,4 @@
-import { sendAnswer, sendDismissal, type WriteOutcome } from "../data/writes";
+import { sendAnswer, sendCarryStop, sendDismissal, type WriteOutcome } from "../data/writes";
 import { Button } from "../look/Button";
 import {
   blankDraft,
@@ -88,6 +88,44 @@ function Dismissal({ question, waits, draft, onSend }: FieldsProps): React.JSX.E
   );
 }
 
+/** What a mandate's question has in the place of a dismissal: it ends the mandate, once the user says so twice. */
+function StopCarryingOn({ question, waits, draft, onSend }: FieldsProps): React.JSX.Element | null {
+  const { change } = useDrafts();
+  const mandate = question.held?.mandate ?? null;
+  const { dismissing: asking, sending } = draft;
+  if (mandate === null || !waits) return null;
+  return (
+    <>
+      <Button
+        aria-expanded={asking}
+        disabled={sending}
+        className="self-start"
+        onClick={() => {
+          change(question, { dismissing: !asking });
+        }}
+      >
+        {asking ? "Do not stop" : "Stop carrying on…"}
+      </Button>
+      {asking ? (
+        <div className="flex flex-col items-start gap-2">
+          <p className="m-0">
+            Stop carrying on with {mandate.initiative}? A run that is under way goes on, and no next step is started.
+          </p>
+          <Button
+            disabled={sending}
+            className="border-accent bg-accent-soft font-semibold"
+            onClick={() => {
+              onSend(sendCarryStop(mandate.mandate));
+            }}
+          >
+            Stop carrying on
+          </Button>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
 /** Everything that answers or closes a question that no write has settled. */
 function Fields(props: FieldsProps): React.JSX.Element {
   const { question, waits, draft, onSend } = props;
@@ -110,7 +148,7 @@ function Fields(props: FieldsProps): React.JSX.Element {
       {waits && question.held !== null ? (
         <p className="text-muted m-0 text-sm">{BEFORE_WORDS[question.held.writing]}</p>
       ) : null}
-      <Dismissal {...props} />
+      {(question.held?.mandate ?? null) === null ? <Dismissal {...props} /> : <StopCarryingOn {...props} />}
     </>
   );
 }

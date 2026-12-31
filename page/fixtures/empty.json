@@ -113,6 +113,7 @@
       }
     }
   },
+  "carryStop": {"byId": {}, "other": {"status": 200, "body": {"outcome": "done", "result": {"outcome": "rejected", "rejection": "no_such_mandate", "problems": ["there is no such mandate"], "mandate": null, "run": null}}}},
   "writeToSession": {
     "byId": {},
     "other": {

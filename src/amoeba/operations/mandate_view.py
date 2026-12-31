@@ -73,7 +73,7 @@ def mandate_view(
         state_changed_at=mandate.state_changed_at,
         closes_at=mandate.closes_at,
         steps_left=mandate.steps_left,
-        step=None if step is None else _step(step),
+        step=None if step is None else step_view(step),
         session_lives=None if ended else live is not None,
     )
 
@@ -97,7 +97,7 @@ def _hold(
     )
 
 
-def _step(step: MandateStep) -> MandateStepView:
+def step_view(step: MandateStep) -> MandateStepView:
     return MandateStepView(
         slice=step.slice,
         phase=step.phase,

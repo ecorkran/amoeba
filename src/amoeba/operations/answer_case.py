@@ -4,6 +4,10 @@ Each runs in the caller's write transaction and sweeps the cases first, so a jud
 that never came back can be answered and a case that aged cannot. Only what the user
 types on Amoeba's page is recorded as their words and sent to the session as such. An
 answer through any other door closes the case, and the session is told by a notice.
+
+A case about a mandate is answered on the page alone, and the user's own words to one
+that is held leave its case open: they are read at the end of the session's turn (325,
+D7).
 """
 
 from __future__ import annotations
@@ -14,17 +18,24 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Final, cast
 from uuid import uuid4
 
+from amoeba.operations.answer_mandate import (
+    held_by_case,
+    lift_with,
+    page_only_problems,
+    waits_problems,
+)
 from amoeba.operations.case_recommendation import recommendation_of, taken_words
 from amoeba.operations.shown_commands import case_command
 from amoeba.operations.sweep_times import sweep_times
 from amoeba.operations.user_message_models import Writing
 from amoeba.operations.user_words import record_words, send_words
 from amoeba.operations.writing import writing_to
-from amoeba.store.case_ends import close_answered, close_dismissed
+from amoeba.store.case_ends import CaseEnding, close_answered, close_dismissed
 from amoeba.store.case_sessions import live_session_of
 from amoeba.store.case_sweep import sweep_cases
 from amoeba.store.case_values import CaseClosedReason, CaseState
 from amoeba.store.cases import Case, get_case
+from amoeba.store.mandate_waits import mandate_waiting_for
 from amoeba.store.session_notices import NewNotice, write_notice
 from amoeba.store.sessions import session_machine_names
 from amoeba.store.user_messages import NewUserMessage
@@ -44,17 +55,22 @@ class CaseRefusal(StrEnum):
     NOT_OPEN = "not_open"
     #: ``recommended``, and there is none that an answer can take whole.
     NO_RECOMMENDATION = "no_recommendation"
+    #: It is about a mandate, and the answer did not come from the page.
+    PAGE_ONLY = "page_only"
+    #: A mandate waits for it, so it cannot be dismissed.
+    MANDATE_WAITS = "mandate_waits"
 
 
 @dataclass(frozen=True)
 class CaseRefused:
     why: CaseRefusal
-    problem: str
+    #: Each is a line of its own.
+    problems: tuple[str, ...]
 
 
 @dataclass(frozen=True)
 class AnsweredCase:
-    """A case that this call answered."""
+    """A case that this call answered, or whose session it told what the user wrote."""
 
     number: int
     #: The record of the user's words; ``None`` unless typed on the page.
@@ -64,6 +80,9 @@ class AnsweredCase:
     writing: Writing
     #: What tells the session: the user's message or Amoeba's notice.
     message: str | None
+    #: Whether the case still waits: the user's own words to a held mandate do not
+    #: close it by themselves.
+    stays_open: bool
 
 
 @dataclass(frozen=True)
@@ -110,8 +129,9 @@ def is_for_case(document: object) -> bool:
 def answer_case(
     transaction: Transaction, call: CaseCall, number: int, text: str | None
 ) -> AnsweredCase | CaseRefused:
-    """Close the case with ``text``, or with its recommendation when that is ``None``,
-    and tell its session when it can be told. A refusal writes nothing but the sweep.
+    """Answer the case with ``text``, or with its recommendation when that is ``None``,
+    and tell its session when it can be told. That closes the case, but for a ``text``
+    to a mandate that is held. A refusal writes nothing but the sweep.
 
     Raises:
         StoreError: The store cannot be used.
@@ -119,6 +139,9 @@ def answer_case(
     case = _case_that_waits(transaction, call, number)
     if isinstance(case, CaseRefused):
         return case
+    if case.mandate_id is not None and call.door is not Door.PAGE:
+        problems = page_only_problems(case, case.mandate_id)
+        return CaseRefused(CaseRefusal.PAGE_ONLY, problems)
     words = _recommended(case) if text is None else text
     if isinstance(words, CaseRefused):
         return words
@@ -129,17 +152,7 @@ def answer_case(
     said = None
     if by_user:
         said = record_words(transaction, call.config, words, question, key, call.now)
-    closed = close_answered(
-        transaction,
-        number,
-        words,
-        said=said,
-        door=call.door,
-        took=by_user and text is None,
-        now=call.now,
-    )
-    if not closed:
-        raise AssertionError(f"case {number} waited on the user and was not closed")
+    stays_open = not _close(transaction, call, case, words, said, took=text is None)
     session = live_session_of(
         transaction,
         case.opening.conversation_id,
@@ -151,7 +164,38 @@ def answer_case(
     if session is not None and writing in _TOLD:
         answer = _Answer(number, question, words, said, key)
         message = _tell(transaction, call, session, answer)
-    return AnsweredCase(number, said, words, writing, message)
+    return AnsweredCase(number, said, words, writing, message, stays_open)
+
+
+def _close(  # noqa: PLR0913 - the case, the answer, and how it came
+    transaction: Transaction,
+    call: CaseCall,
+    case: Case,
+    words: str,
+    said: int | None,
+    *,
+    took: bool,
+) -> bool:
+    """Close the case with its answer. False, with nothing changed, for the user's own
+    words to a held mandate: the end of the session's turn reads them."""
+    took = took and said is not None
+    held = held_by_case(transaction, case)
+    if held is None:
+        if not close_answered(
+            transaction,
+            case.case_id,
+            words,
+            said=said,
+            door=call.door,
+            took=took,
+            now=call.now,
+        ):
+            raise AssertionError(f"case {case.case_id} waited and was not closed")
+        return True
+    if took:
+        how = CaseEnding(CaseClosedReason.ANSWERED, said, words, call.door, took)
+        lift_with(transaction, held, how, call.now, call.config.case_open_days)
+    return took
 
 
 def dismiss_case(
@@ -170,6 +214,10 @@ def dismiss_case(
         return False, ClosedCase(number, case.status.closed_reason, case.closed_words)
     if case.status.state is not CaseState.FOR_PM:
         return _not_open(case)
+    mandate = mandate_waiting_for(transaction, case)
+    if mandate is not None:
+        problems = waits_problems(case, mandate)
+        return CaseRefused(CaseRefusal.MANDATE_WAITS, problems)
     if not close_dismissed(transaction, number, reason, door=call.door, now=call.now):
         raise AssertionError(f"case {number} waited on the user and was not closed")
     return True, ClosedCase(number, CaseClosedReason.DISMISSED, reason)
@@ -181,7 +229,8 @@ def _swept_case(
     sweep_cases(transaction, call.now, sweep_times(call.config))
     case = get_case(transaction, number, call.now)
     if case is None:
-        return CaseRefused(CaseRefusal.NO_SUCH_CASE, f"no case has the number {number}")
+        problem = f"no case has the number {number}"
+        return CaseRefused(CaseRefusal.NO_SUCH_CASE, (problem,))
     return case
 
 
@@ -207,8 +256,10 @@ def _not_open(case: Case) -> CaseRefused:
             became = CLOSED_WORDS[case.status.closed_reason]
     return CaseRefused(
         CaseRefusal.NOT_OPEN,
-        f"case {case.case_id} does not wait on you: {became}. See "
-        f"`{case_command(case.case_id)}`",
+        (
+            f"case {case.case_id} does not wait on you: {became}. See "
+            f"`{case_command(case.case_id)}`",
+        ),
     )
 
 
@@ -222,14 +273,16 @@ def _recommended(case: Case) -> str | CaseRefused:
     if recommendation is None:
         return CaseRefused(
             CaseRefusal.NO_RECOMMENDATION,
-            f"Amoeba recommends nothing for case {case.case_id}: give a text",
+            (f"Amoeba recommends nothing for case {case.case_id}: give a text",),
         )
     words = taken_words(recommendation)
     if words is None:
         return CaseRefused(
             CaseRefusal.NO_RECOMMENDATION,
-            f"what Amoeba recommends for case {case.case_id} is too long for an "
-            "answer, which is never cut: give a text",
+            (
+                f"what Amoeba recommends for case {case.case_id} is too long for an "
+                "answer, which is never cut: give a text",
+            ),
         )
     return words
 

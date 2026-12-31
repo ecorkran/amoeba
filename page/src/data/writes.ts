@@ -5,6 +5,8 @@ import {
   ANSWER_OPERATION,
   AnswerOutcome,
   CALL_PATH_PREFIX,
+  CARRY_STOP_OPERATION,
+  CarryStopOutcome,
   DISMISS_OPERATION,
   DismissOutcome,
   MARK_READ_OPERATION,
@@ -14,7 +16,7 @@ import {
   type Writing,
 } from "./constants";
 import { post } from "./post";
-import { answerRecordedSchema, dismissResultSchema, markReadResultSchema } from "./write-schemas";
+import { answerRecordedSchema, carryStopResultSchema, dismissResultSchema, markReadResultSchema } from "./write-schemas";
 
 /**
  * What a write is for: a run's pause, or a question that an agent left at the end of its turn.
@@ -43,8 +45,12 @@ export type WriteOutcome =
       said: number;
       /** Whether the session that asked is told, and when it sees it. */
       writing: Writing;
+      /** Whether the question still waits: words to a held mandate are read before it goes on. */
+      staysOpen: boolean;
     }
   | { kind: "dismissed"; before: boolean; subject: Subject["kind"] }
+  /** A mandate was ended, now or `before`; `run` was under way and goes on by itself. */
+  | { kind: "stopped"; before: boolean; run: string | null }
   | WriteFailure;
 
 /** Why a write is not known to be done; it may be sent again. */
@@ -95,7 +101,10 @@ export async function sendAnswer(subject: Subject, answer: Answer): Promise<Writ
   if ("kind" in reply) return reply;
   const { result } = reply.result;
   if (result.outcome === AnswerOutcome.Rejected) return { kind: "not_taken", message: result.problems.join(" ") };
-  if (result.case !== null) return { kind: "case_answered", said: result.case.said, writing: result.case.writing };
+  if (result.case !== null) {
+    const { said, writing, stays_open: staysOpen } = result.case;
+    return { kind: "case_answered", said, writing, staysOpen };
+  }
   const { resume, waiting_on_machine: waiting } = result;
   if (result.answer_seq === null) return UNEXPECTED;
   return {
@@ -116,6 +125,15 @@ export async function sendDismissal(subject: Subject, reason: string): Promise<W
   const { result } = reply;
   if (result.outcome === DismissOutcome.Rejected) return { kind: "not_taken", message: result.problems.join(" ") };
   return { kind: "dismissed", before: result.outcome === DismissOutcome.Unchanged, subject: subject.kind };
+}
+
+/** `carry_stop`: end the mandate with this number. Never rejects, and never sends twice. */
+export async function sendCarryStop(mandate: number): Promise<WriteOutcome> {
+  const reply = await write(CARRY_STOP_OPERATION, { mandate }, carryStopResultSchema);
+  if ("kind" in reply) return reply;
+  const { result } = reply;
+  if (result.outcome === CarryStopOutcome.Rejected) return { kind: "not_taken", message: result.problems.join(" ") };
+  return { kind: "stopped", before: result.outcome === CarryStopOutcome.Unchanged, run: result.run };
 }
 
 /**

@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   AnswerOutcome,
   CancelMessageOutcome,
+  CarryStopOutcome,
   DismissOutcome,
   MarkReadOutcome,
   ResumeOutcome,
@@ -29,7 +30,7 @@ export const answerRecordedSchema = z.object({
         .object({ machine: z.string(), last_called_at: hubTimestamp.nullable() })
         .nullable(),
       /** `operations/answer_case.py: AnsweredCase`; null for a run. Words typed on the page always have a record. */
-      case: z.object({ said: z.number().int(), writing: z.enum(Writing) }).nullable(),
+      case: z.object({ said: z.number().int(), writing: z.enum(Writing), stays_open: z.boolean() }).nullable(),
     }),
     z.object({ outcome: z.literal(AnswerOutcome.Rejected), problems: z.array(z.string()) }),
   ]),
@@ -40,6 +41,13 @@ export const dismissResultSchema = z.discriminatedUnion("outcome", [
   z.object({ outcome: z.literal(DismissOutcome.Dismissed) }),
   z.object({ outcome: z.literal(DismissOutcome.Unchanged) }),
   z.object({ outcome: z.literal(DismissOutcome.Rejected), problems: z.array(z.string()) }),
+]);
+
+/** `operations/mandate_models.py: CarryStopResult`. `run` is the one under way, which goes on by itself. */
+export const carryStopResultSchema = z.discriminatedUnion("outcome", [
+  z.object({ outcome: z.literal(CarryStopOutcome.Stopped), run: z.string().nullable() }),
+  z.object({ outcome: z.literal(CarryStopOutcome.Unchanged), run: z.string().nullable() }),
+  z.object({ outcome: z.literal(CarryStopOutcome.Rejected), problems: z.array(z.string()) }),
 ]);
 
 /** `operations/mark_read.py: MarkReadResult`. */

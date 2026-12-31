@@ -22,6 +22,7 @@ import { activityPageSchema, activityRecordSchema } from "../src/data/activity-s
 import {
   answerRecordedSchema,
   cancelMessageResultSchema,
+  carryStopResultSchema,
   dismissResultSchema,
   markReadResultSchema,
   writeToSessionResultSchema,
@@ -51,7 +52,7 @@ test.each(fixtureNames())("every route of %s is a hub reply or a dropped connect
   reads.push(fixture.programs, fixture.allPrograms, fixture.members, fixture.standing, fixture.rules);
   reads.push(activityOf(name, {}), fixture.markRead);
   const writes = [...writeRoutes(fixture.answer), ...writeRoutes(fixture.dismiss)];
-  writes.push(...byIdRoutes(fixture.writeToSession), ...byIdRoutes(fixture.cancelMessage));
+  writes.push(...byIdRoutes(fixture.carryStop), ...byIdRoutes(fixture.writeToSession), ...byIdRoutes(fixture.cancelMessage));
   for (const route of [fixture.signIn, ...reads, ...writes]) {
     if ("drop" in route) continue;
     expect(replyEnvelopeSchema.safeParse(route.body).success).toBe(true);
@@ -76,6 +77,7 @@ test.each(fixtureNames())("a done body of %s parses with the app's schemas", (na
     [fixture.markRead, markReadResultSchema],
     ...writeRoutes(fixture.answer).map((route) => [route, answerRecordedSchema] as const),
     ...writeRoutes(fixture.dismiss).map((route) => [route, dismissResultSchema] as const),
+    ...byIdRoutes(fixture.carryStop).map((route) => [route, carryStopResultSchema] as const),
     ...byIdRoutes(fixture.writeToSession).map((route) => [route, writeToSessionResultSchema] as const),
     ...byIdRoutes(fixture.cancelMessage).map((route) => [route, cancelMessageResultSchema] as const),
   ] as const;

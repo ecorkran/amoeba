@@ -2,7 +2,7 @@ import { hrefOf } from "../address/addresses";
 import type { WriteOutcome } from "../data/writes";
 import { Age } from "../look/Age";
 import { isSettled } from "./drafts";
-import { AFTER_WORDS } from "./words";
+import { AFTER_WORDS, stillOpenWords } from "./words";
 
 function Command({ children }: { children: string }): React.JSX.Element {
   return <code className="font-mono wrap-anywhere">{children}</code>;
@@ -40,6 +40,7 @@ function CaseAnswered({ outcome }: { outcome: Extract<WriteOutcome, { kind: "cas
         said {said}
       </a>
       . {AFTER_WORDS[outcome.writing]}
+      {outcome.staysOpen ? ` ${stillOpenWords(outcome.writing)}` : null}
     </p>
   );
 }
@@ -50,10 +51,18 @@ function dismissedWords({ before, subject }: Extract<WriteOutcome, { kind: "dism
   return subject === "case" ? "Dismissed. Nobody was told." : "Dismissed. The run stays paused in Squadron.";
 }
 
+/** What became of a mandate that was stopped. */
+function stoppedWords({ before, run }: Extract<WriteOutcome, { kind: "stopped" }>): string {
+  const goesOn = run === null ? "" : ` Its run ${run} goes on by itself.`;
+  return (before ? "It had ended already." : "Stopped. No next step is started.") + goesOn;
+}
+
 function wordsOf(outcome: Exclude<WriteOutcome, { kind: "recorded" | "case_answered" }>): React.JSX.Element {
   switch (outcome.kind) {
     case "dismissed":
       return <>{dismissedWords(outcome)}</>;
+    case "stopped":
+      return <>{stoppedWords(outcome)}</>;
     case "not_taken":
       return <>The hub did not take it, and nothing was written: {outcome.message}</>;
     case "signed_out":

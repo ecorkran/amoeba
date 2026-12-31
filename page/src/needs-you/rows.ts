@@ -25,7 +25,7 @@ function askedOf(entry: NeedsYouEntry): AskedQuestion | null {
       const { case: held, kind, part, stalls, since, text } = entry;
       const recommendation = held.can_take ? held.recommendation : null;
       const subject = { kind: "case", number: held.case } as const;
-      return { subject, kind, part, stalls, since, text, held: { recommendation, writing: held.writing } };
+      return { subject, kind, part, stalls, since, text, held: { recommendation, writing: held.writing, mandate: held.mandate } };
     }
     case NeedsYouKind.Session:
     case NeedsYouKind.UndeliveredMessage:

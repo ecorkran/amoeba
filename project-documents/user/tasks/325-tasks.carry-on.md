@@ -260,19 +260,22 @@ Each step is registered in `STEP_MODELS`, `STEP_FUNCTIONS`, `STEP_CALLS` and, wh
 
 This section comes before the hook, so that a hold that the hook opens can never be answered from a terminal.
 
-- [ ] **7.1 `answer`** for a case of the entry point `mandate`: `page_only` from the CLI and over MCP, by 2.4's functions. "Do this" on the page closes it and lifts the hold in one transaction, and a `stop` is marked as passed. His own words are recorded and sent, and leave the case open; `AnsweredCase` and its texts say so
-- [ ] **7.2 Tests of 7.1** (new `tests/operations/test_mandate_cases.py`, `tests/cli/test_question_arguments.py`): an answer on the page to each `HoldReason` that has a recommendation, and to one that has none; the refusals. Test Case: "thanks" typed in a held session, with the same case still open. A hold whose session has ended: "Do this" lifts it, words of his own leave it open and say that the session is not running
-- [ ] **7.3 `dismiss`**: `mandate_waits` at every door for a case that a mandate waits for, naming the two ways on. A case that asks nothing, or whose mandate has ended, is dismissed as before
-- [ ] **7.4 Tests of 7.3** (`test_mandate_cases.py`, `tests/hub/test_view_case_writes.py`). Test Case: a dismissal from each door, and again after `carry_stop`
-- [ ] **7.5 The list**: `Stalls.MANDATE` between `run` and `session`, `NeedsYouCase.mandate`, the commands of a mandate's case and of `session_ended` with its `run_on`, no `dismiss` command for a case that a mandate waits for, and the paused run in `hold_run` left out
-  - [ ] The CLI's text ("stalled: carrying on with 320, 8 steps left"), for `needs-you` and `status`
-- [ ] **7.6 Tests of 7.5** (`test_mandate_cases.py`, `test_needs_you_order.py`, `tests/cli/test_needs_you_cli.py`)
-  - [ ] For each `HoldReason`: its entry is there, in the part that D7 gives it. With 4.2 and 4.4 this holds the design's requirement of a text, a rule for lifting and a part of the list
-  - [ ] A hold comes after what stalls a run and before what stalls a session, in `needs_you` and `status`. The measure does not count it. Test Case: an agent's paused question is listed once and held by nothing
-- [ ] **7.7 The page reads them**: `constants.ts`, `needs-you-schemas.ts`, `write-schemas.ts`, `EntryHead.tsx` and `Outcome.tsx`. For such a case the form has "Stop carrying on" in the place of "Dismiss", which asks once more and calls `carry_stop`; `PAGE_CALLS` gains that call, run with the door `page`. A hold and a `session_ended` in `page/fixtures/full.json`
-- [ ] **7.8 Tests of 7.7** (`needs-you.test.tsx`, `case-answer.test.tsx`, `tests/hub/test_view_case_writes.py`): the entry and its place in the order, "Do this", the stop and its second question, and no "Dismiss"
-- [ ] **7.9 `docs/cli-contract.md` and `docs/mcp-server.md`**: the keys, the rejections and the order
-  - [ ] Success: checks pass, the page's four commands among them
+- [x] **7.1 `answer`** for a case of the entry point `mandate`: `page_only` from the CLI and over MCP, by 2.4's functions. "Do this" on the page closes it and lifts the hold in one transaction, and a `stop` is marked as passed. His own words are recorded and sent, and leave the case open; `AnsweredCase` and its texts say so
+  - Decided: "Do this" counts as read, so that the next step comes at once, unless he wrote on the page before it what no turn's end has read. His own words to a hold are listed for the next look as a message to the session, not as an answer to a case. The CLI has no text for a case that stays open, since a terminal never gets there; the page has it
+  - Decided: `answer_case.py` is 329 lines, with what is only about a mandate in the new `answer_mandate.py`. A refusal can have several lines, since the terminal cuts each at 100 columns and `carry-stop` must be seen
+- [x] **7.2 Tests of 7.1** (new `tests/operations/test_mandate_cases.py`, `tests/cli/test_question_arguments.py`): an answer on the page to each `HoldReason` that has a recommendation, and to one that has none; the refusals. Test Case: "thanks" typed in a held session, with the same case still open. A hold whose session has ended: "Do this" lifts it, words of his own leave it open and say that the session is not running
+- [x] **7.3 `dismiss`**: `mandate_waits` at every door for a case that a mandate waits for, naming the two ways on. A case that asks nothing, or whose mandate has ended, is dismissed as before
+- [x] **7.4 Tests of 7.3** (`test_mandate_cases.py`, `tests/hub/test_view_case_writes.py`). Test Case: a dismissal from each door, and again after `carry_stop`
+- [x] **7.5 The list**: `Stalls.MANDATE` between `run` and `session`, `NeedsYouCase.mandate`, the commands of a mandate's case and of `session_ended` with its `run_on`, no `dismiss` command for a case that a mandate waits for, and the paused run in `hold_run` left out
+  - Decided: a case that the session handed over and a mandate waits for keeps its answers and has `carry-stop` in the place of the dismissal. The paused run of a hold is left out only for `run_paused` and `review_failed`, and only while the mandate is held
+  - [x] The CLI's text ("stalled: carrying on with 320, 8 steps left"), for `needs-you` and `status`
+- [x] **7.6 Tests of 7.5** (new `test_mandate_needs_you.py`, `test_needs_you_order.py`, `tests/cli/test_needs_you_cli.py`)
+  - [x] For each `HoldReason`: its entry is there, in the part that D7 gives it. With 4.2 and 4.4 this holds the design's requirement of a text, a rule for lifting and a part of the list
+  - [x] A hold comes after what stalls a run and before what stalls a session, in `needs_you` and `status`. The measure does not count it. Test Case: an agent's paused question is listed once and held by nothing
+- [x] **7.7 The page reads them**: `constants.ts`, `needs-you-schemas.ts`, `write-schemas.ts`, `EntryHead.tsx` and `Outcome.tsx`. For such a case the form has "Stop carrying on" in the place of "Dismiss", which asks once more and calls `carry_stop`; `PAGE_CALLS` gains that call, run with the door `page`. A hold and a `session_ended` in `page/fixtures/full.json`
+- [x] **7.8 Tests of 7.7** (`needs-you.test.tsx`, `case-answer.test.tsx`, `tests/hub/test_view_case_writes.py`): the entry and its place in the order, "Do this", the stop and its second question, and no "Dismiss"
+- [x] **7.9 `docs/cli-contract.md` and `docs/mcp-server.md`**: the keys, the rejections and the order
+  - [x] Success: checks pass, the page's four commands among them
 
 **Commit**: `feat: ask the user when carrying on has stopped`
 

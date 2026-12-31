@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Final
 
-from amoeba.store.case_values import CaseClosedReason
+from amoeba.store.case_values import CaseClosedReason, CaseEntryPoint
 from amoeba.store.sql_cases import FROM_AN_AGENT
 from amoeba.store.vocabulary import Door, MessageKind, SaidSource
 
@@ -77,8 +77,16 @@ _ANSWERED_ON_PAGE: Final = (
     f"closed_reason = '{CaseClosedReason.ANSWERED.value}' "
     f"AND closed_via = '{Door.PAGE.value}'"
 )
+#: A message that is no answer to a case, or one to a held mandate that did not close
+#: its case (325, D7).
+_CLOSED_NO_CASE: Final = (
+    "(case_id IS NULL OR EXISTS (SELECT 1 FROM cases "
+    "WHERE cases.case_id = messages.case_id "
+    f"AND entry_point = '{CaseEntryPoint.MANDATE.value}' "
+    "AND closed_said IS NOT messages.said_id))"
+)
 #: What the user wrote on the page to one conversation: their answers to its cases, and
-#: their messages to its session, each with the case it answers or null. The message
+#: their messages to its session, each with the case it closed or null. The message
 #: that carries an answer is not there beside it. Parameters: conversation, session or
 #: null for none, time, limit.
 SELECT_PAGE_WORDS: Final = (
@@ -86,7 +94,7 @@ SELECT_PAGE_WORDS: Final = (
     "SELECT closed_said AS said_id, case_id FROM cases "
     f"WHERE conversation_id = ? AND {_ANSWERED_ON_PAGE} "
     "UNION ALL SELECT said_id, NULL FROM messages "
-    f"WHERE kind = '{MessageKind.USER.value}' AND to_session = ? AND case_id IS NULL"
+    f"WHERE kind = '{MessageKind.USER.value}' AND to_session = ? AND {_CLOSED_NO_CASE}"
     ") AS page JOIN said_records ON said_records.id = page.said_id "
     f"WHERE source = '{SaidSource.PAGE.value}' AND {_LIVE} {_NEWEST_FIRST}"
 )

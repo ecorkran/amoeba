@@ -4,6 +4,7 @@ import { listedBody } from "./activity";
 import {
   answerRecordedBody,
   cancelledBody,
+  carryStopBody,
   dismissResultBody,
   MACHINES_BODY,
   needsYouBody,
@@ -35,6 +36,7 @@ export interface PageHub {
   /** What the writes get. */
   answer: Route;
   dismiss: Route;
+  carryStop: Route;
   markRead: Route;
   writeToSession: Route;
   cancelMessage: Route;
@@ -59,6 +61,7 @@ export function stubPageHub(initial: Partial<Omit<PageHub, "requests">> = {}): P
     activity: () => done(listedBody()),
     answer: done(answerRecordedBody()),
     dismiss: done(dismissResultBody()),
+    carryStop: done(carryStopBody()),
     markRead: done({ outcome: "moved", rejection: null, previous: 0, current: 1, cases_previous: 0, cases_current: 0, problems: [] }),
     writeToSession: done(sentBody()),
     cancelMessage: done(cancelledBody()),
@@ -85,6 +88,7 @@ export function stubPageHub(initial: Partial<Omit<PageHub, "requests">> = {}): P
     [CALL_PATH_PREFIX + "write_to_session"]: () => (hub.signedIn ? hub.writeToSession : SIGNED_OUT),
     [CALL_PATH_PREFIX + "cancel_message"]: () => (hub.signedIn ? hub.cancelMessage : SIGNED_OUT),
     [CALL_PATH_PREFIX + "dismiss"]: () => (hub.signedIn ? hub.dismiss : SIGNED_OUT),
+    [CALL_PATH_PREFIX + "carry_stop"]: () => (hub.signedIn ? hub.carryStop : SIGNED_OUT),
   });
   return hub;
 }

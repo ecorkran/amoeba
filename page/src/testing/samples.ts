@@ -240,6 +240,7 @@ export function caseEntryBody(
       looked_at: [{ name: "git_history", known: true, fact: "3 commits since v0.26.8" }],
       writing: "told_at_once",
       session: { session_id: "session-1", client: "claude-code", directory: "/home/manta/repos/amoeba" },
+      mandate: null,
       ...held,
     },
     ...overrides,
@@ -287,7 +288,7 @@ export function caseAnsweredBody(answered: Record<string, unknown> = {}): Record
     key: null,
     answer_seq: null,
     waiting_on_machine: null,
-    case: { number: 21, said: 71, words: "Keep it.", writing: "told_at_once", message: "user:71", ...answered },
+    case: { number: 21, said: 71, words: "Keep it.", writing: "told_at_once", message: "user:71", stays_open: false, ...answered },
   });
 }
 
@@ -302,6 +303,11 @@ export function dismissResultBody(overrides: Record<string, unknown> = {}): Reco
     case: null,
     ...overrides,
   };
+}
+
+/** `carry_stop`: the mandate ended now, while a run of it was under way. */
+export function carryStopBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return { outcome: "stopped", rejection: null, problems: [], mandate: null, run: "amoeba-m3-320-build-1", ...overrides };
 }
 
 /** One of the user's messages: open, two minutes old, to session-1, answering no line. */

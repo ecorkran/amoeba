@@ -234,6 +234,7 @@
       }
     }
   },
+  "carryStop": {"byId": {}, "other": {"status": 404, "body": {"outcome": "refused", "code": "not_served", "message": "carry_stop is not served to the page"}}},
   "writeToSession": {
     "byId": {},
     "other": {

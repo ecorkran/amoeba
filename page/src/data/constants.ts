@@ -104,6 +104,7 @@ export type AnsweredBy = (typeof AnsweredBy)[keyof typeof AnsweredBy];
 export const NEEDS_YOU_OPERATION = "needs_you";
 export const ANSWER_OPERATION = "answer";
 export const DISMISS_OPERATION = "dismiss";
+export const CARRY_STOP_OPERATION = "carry_stop";
 
 /** What `needs_you` came to (operations/needs_you_models.py: NeedsYouOutcome). */
 export const NeedsYouOutcome = {
@@ -134,6 +135,7 @@ export type NeedsYouPart = (typeof NeedsYouPart)[keyof typeof NeedsYouPart];
 /** What stands still until an entry is cleared, in the order within a part (operations/needs_you_models.py: Stalls). */
 export const Stalls = {
   Run: "run",
+  Mandate: "mandate",
   Session: "session",
   None: "none",
 } as const;
@@ -177,6 +179,14 @@ export const MALFORMED = "malformed";
 /** What `cancel_message` came to (operations/user_message_models.py: CancelMessageOutcome). */
 export const CancelMessageOutcome = {
   Cancelled: "cancelled",
+  Rejected: "rejected",
+} as const;
+
+/** What `carry_stop` came to (operations/mandate_models.py: CarryStopOutcome). */
+export const CarryStopOutcome = {
+  Stopped: "stopped",
+  /** It had ended already. */
+  Unchanged: "unchanged",
   Rejected: "rejected",
 } as const;
 

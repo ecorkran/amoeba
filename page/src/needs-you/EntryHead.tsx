@@ -62,6 +62,16 @@ function lookedAtOf({ looked_at: lookedAt }: NeedsYouCase): string | null {
     .join("\n");
 }
 
+/** What stands still until the case is answered; `null` when nothing does. */
+function stalledWords({ mandate }: NeedsYouCase, stalls: Stalls): string | null {
+  if (mandate !== null) {
+    const { initiative, steps_left: left } = mandate;
+    const carrying = `carrying on with ${initiative.toString()}`;
+    return left === null ? carrying : `${carrying}, ${left === 1 ? "1 step" : `${left.toString()} steps`} left`;
+  }
+  return stalls === Stalls.Session ? "that session waits" : null;
+}
+
 /** What stands for the text of an entry that has none; `null` when its problem says why. */
 function noTextOf(entry: NeedsYouEntry): string | null {
   if (entry.kind === NeedsYouKind.Session) return NO_SESSION_LINE;
@@ -112,7 +122,7 @@ function CaseDetail({ entry }: { entry: Extract<NeedsYouEntry, { kind: "case" }>
     ["Amoeba recommends", held.can_take ? null : held.recommendation],
     ["why it is yours", whyOf(held)],
     ["looked at", lookedAtOf(held)],
-    ["stalled", stalls === Stalls.Session ? "that session waits" : null],
+    ["stalled", stalledWords(held, stalls)],
   ];
   const record = `case:${held.case}`;
   return (
