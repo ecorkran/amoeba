@@ -21,12 +21,18 @@ DECIDED = {
     CaseReason.UNCLEAR,
     CaseReason.CHECK_FAILED,
 }
+#: The reasons with which the case holds a recommendation of its own.
+RECOMMENDED_BY_THE_CASE = {
+    CaseReason.LEFT_TO_PM,
+    CaseReason.MANDATE_HELD,
+    CaseReason.MANDATE_ENDED,
+}
 
 
 @pytest.mark.parametrize("reason", list(CaseReason))
 def test_each_reason_has_its_recommendation(reason: CaseReason) -> None:
     expected = DECISION if reason in DECIDED else None
-    if reason is CaseReason.LEFT_TO_PM:
+    if reason in RECOMMENDED_BY_THE_CASE:
         expected = RECOMMENDED
 
     found = recommendation_of(reason, decision=DECISION, recommendation=RECOMMENDED)

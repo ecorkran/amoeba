@@ -17,6 +17,7 @@ const basisSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal(BasisKind.Standing), ...numbered }),
   z.object({ kind: z.literal(BasisKind.Said), ...numbered }),
   z.object({ kind: z.literal(BasisKind.LookUp), ...numbered }),
+  z.object({ kind: z.literal(BasisKind.Mandate), ...numbered }),
   z.object({ kind: z.literal(BasisKind.Rule), number: z.null(), path: z.string(), ...basisWords }),
   z.object({ kind: z.literal(BasisKind.Judgment), number: z.null(), path: z.null(), ...basisWords }),
 ]);

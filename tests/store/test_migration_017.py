@@ -187,6 +187,7 @@ def test_every_member_has_exactly_the_membership_it_had(
     assert after.pop("machine_rules") == 0
     # Added by migration 027, empty.
     assert after.pop("cases") == 0
+    assert after.pop("mandates") == after.pop("mandate_steps") == 0  # from 031
     # The rebuilds of 025 and 029 give said_records and cases their rows there.
     after["sqlite_sequence"] -= 2
     assert after == before

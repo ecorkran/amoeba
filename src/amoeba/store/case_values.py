@@ -1,6 +1,6 @@
 """The closed vocabularies of a case: a question the stand-in was asked to judge
-(slice 320). A leaf module; ``030_case_answers.sql`` holds the same values as
-``CHECK`` lists.
+(slice 320). A leaf module; ``031_mandates.sql`` holds the same values as ``CHECK``
+lists.
 """
 
 from __future__ import annotations
@@ -14,6 +14,8 @@ class CaseEntryPoint(StrEnum):
 
     #: The end of an agent's turn, which handed something to the user.
     TURN_END = "turn_end"
+    #: A mandate that was held or that ended (slice 325). No agent asked anything.
+    MANDATE = "mandate"
 
 
 class CaseState(StrEnum):
@@ -54,6 +56,10 @@ class CaseReason(StrEnum):
     UNCLEAR = "unclear"
     #: The check failed, ran out of time or money, or gave no reply that could be read.
     CHECK_FAILED = "check_failed"
+    #: Carrying on with an initiative stopped, and goes on once the user says so (325).
+    MANDATE_HELD = "mandate_held"
+    #: Carrying on ended because nobody answered in time.
+    MANDATE_ENDED = "mandate_ended"
 
 
 #: The reasons of a case with no verdict, or whose decision could not be checked: it is
@@ -69,6 +75,9 @@ NOT_JUDGED_REASONS: Final = frozenset(
         CaseReason.CHECK_FAILED,
     }
 )
+
+#: The reasons of a case that Amoeba opened itself about a mandate: no judge saw it.
+MANDATE_REASONS: Final = frozenset({CaseReason.MANDATE_HELD, CaseReason.MANDATE_ENDED})
 
 #: The reasons of a decision that was withheld: the case has it as what Amoeba
 #: recommends.
@@ -88,6 +97,8 @@ class CaseClosedReason(StrEnum):
     ANSWERED = "answered"
     #: They dismissed it.
     DISMISSED = "dismissed"
+    #: What it asked about is over, with no word of theirs (slice 325).
+    MOVED_ON = "moved_on"
 
 
 class CaseNeeds(StrEnum):
@@ -116,3 +127,5 @@ class BasisKind(StrEnum):
     RULE = "rule"
     #: Amoeba's own engineering judgment, when nothing else is there (slice 323).
     JUDGMENT = "judgment"
+    #: The user's instruction to carry on with an initiative, by its number (325).
+    MANDATE = "mandate"

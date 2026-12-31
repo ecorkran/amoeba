@@ -285,6 +285,8 @@ export const CaseReason = {
   NoGrant: "no_grant",
   Unclear: "unclear",
   CheckFailed: "check_failed",
+  MandateHeld: "mandate_held",
+  MandateEnded: "mandate_ended",
 } as const;
 export type CaseReason = (typeof CaseReason)[keyof typeof CaseReason];
 
@@ -303,6 +305,7 @@ export const CaseClosedReason = {
   Aged: "aged",
   Answered: "answered",
   Dismissed: "dismissed",
+  MovedOn: "moved_on",
 } as const;
 export type CaseClosedReason = (typeof CaseClosedReason)[keyof typeof CaseClosedReason];
 
@@ -321,6 +324,7 @@ export const BasisKind = {
   LookUp: "look_up",
   Rule: "rule",
   Judgment: "judgment",
+  Mandate: "mandate",
 } as const;
 
 /** What `mark_read` came to (operations/mark_read.py: MarkReadOutcome). */

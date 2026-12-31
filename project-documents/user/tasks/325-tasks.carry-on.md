@@ -87,22 +87,23 @@ Code facts, checked on 20261231. Source paths are under `src/amoeba/`.
 
 **Commit**: `test: add a store at schema 30`
 
-- [ ] **1.2 The vocabularies**
-  - [ ] New `store/mandate_values.py`: `WorkOrder`, `StepPhase` (in the order of work), `MandateState`, `HoldReason` (D7's table), `MandateEnd`, and the state of a step (`claimed`, `done`, `failed`, `left`)
-  - [ ] `store/case_values.py`: `CaseEntryPoint.MANDATE`, `CaseReason.MANDATE_HELD` and `MANDATE_ENDED`, `CaseClosedReason.MOVED_ON`, `BasisKind.MANDATE`
-  - [ ] Every place that names all the values of one of these gets the new ones: the words in `cli/render/case.py` and `orders.py`, `CLOSED_WORDS`, `case_recommendation.py` (for the two reasons, the case's own recommendation or none), `_dealt_with` (`moved_on` is not dealt with), and on the page `constants.ts`, `case-words.ts` and a case closed as `moved_on` in `page/fixtures/full.json`
-- [ ] **1.3 `store/schema/031_mandates.sql`** by the design's Database section and the rebuild in `docs/store-contract.md` (`030` is the pattern for `cases`)
-  - [ ] Its head says why `cases` is rebuilt. Every column, index with its condition word for word, and trigger is carried over, the owner triggers last, and `sqlite_sequence` of `cases`
-  - [ ] The three `CHECK` lists that the rebuild is for: `entry_point` gains `mandate`, `reason` gains `mandate_held` and `mandate_ended`, `closed_reason` gains `moved_on`
-  - [ ] `mandates` and `mandate_steps` with their `CHECK`s, partial unique indexes and owner triggers (`mandates_owner_required`, `mandate_steps_owner_required`); `cases.mandate_id` with its `CHECK` and its partial unique index; an index for each read that section 2 makes
-  - [ ] `EXPECTED_SCHEMA_VERSION` is 31
-- [ ] **1.4 Tests of 1.2 and 1.3**
-  - [ ] `tests/store/test_migration_031.py`: every case, index and trigger, the next case number and the foreign keys; each `CHECK`, each unique index and each owner trigger refuses a row that breaks it. `without_migration_031` in `table_dump.py` for the older ones, and `tests/hub/test_schema_30_start.py` (the hub's backup, then the migration)
-  - [ ] `tests/operations/test_every_case_exits.py` asks for a walk of each `CaseReason` and each `CaseClosedReason`. `mandate_held`, `mandate_ended` and `moved_on` are named there as pending until 2.10 gives them theirs, and the test still fails for any other
-- [ ] **1.5 Adoption**: both tables in `STORE_TABLES` as `RECORD`, and `RENAME_MANDATE_MACHINE` in `store/adoption.py`, applied in `hub/adoption_load.py` beside the other three
-- [ ] **1.6 Tests of 1.5**: a laptop with a standing and a held mandate joins a hub: both are there under its machine's name, with their steps and case. `hub empty` deletes them (`tests/hub/test_adopt.py` and `test_hub_empty.py` and their support)
-- [ ] **1.7 `docs/store-contract.md`**: the tables and columns with their reasons, the new values, the indexes and triggers, the migration with why it rebuilds, the writers' table
-  - [ ] Success: checks pass, the page's four commands among them
+- [x] **1.2 The vocabularies**
+  - [x] New `store/mandate_values.py`: `WorkOrder`, `StepPhase` (in the order of work), `MandateState`, `HoldReason` (D7's table), `MandateEnd`, and the state of a step (`claimed`, `done`, `failed`, `left`)
+  - [x] `store/case_values.py`: `CaseEntryPoint.MANDATE`, `CaseReason.MANDATE_HELD` and `MANDATE_ENDED`, `CaseClosedReason.MOVED_ON`, `BasisKind.MANDATE`
+  - [x] Every place that names all the values of one of these gets the new ones: the words in `cli/render/case.py` and `orders.py`, `CLOSED_WORDS`, `case_recommendation.py` (for the two reasons, the case's own recommendation or none), `_dealt_with` (`moved_on` is not dealt with), and on the page `constants.ts`, `case-words.ts` and a case closed as `moved_on` in `page/fixtures/full.json`
+- [x] **1.3 `store/schema/031_mandates.sql`** by the design's Database section and the rebuild in `docs/store-contract.md` (`030` is the pattern for `cases`)
+  - [x] Its head says why `cases` is rebuilt. Every column, index with its condition word for word, and trigger is carried over, the owner triggers last, and `sqlite_sequence` of `cases`
+  - [x] The three `CHECK` lists that the rebuild is for: `entry_point` gains `mandate`, `reason` gains `mandate_held` and `mandate_ended`, `closed_reason` gains `moved_on`
+  - [x] `mandates` and `mandate_steps` with their `CHECK`s, partial unique indexes and owner triggers (`mandates_owner_required`, `mandate_steps_owner_required`); `cases.mandate_id` with its `CHECK` and its partial unique index; an index for each read that section 2 makes
+  - [x] `EXPECTED_SCHEMA_VERSION` is 31
+  - Decided: `hold_run` is kept when he lifts a hold, so that row 7 can tell "right after a lift" when the lift came from the page (design updated)
+- [x] **1.4 Tests of 1.2 and 1.3**
+  - [x] `tests/store/test_migration_031.py`: every case, index and trigger, the next case number and the foreign keys; each `CHECK`, each unique index and each owner trigger refuses a row that breaks it. `without_migration_031` in `table_dump.py` for the older ones, and `tests/hub/test_schema_30_start.py` (the hub's backup, then the migration)
+  - [x] `tests/operations/test_every_case_exits.py` asks for a walk of each `CaseReason` and each `CaseClosedReason`. `mandate_held`, `mandate_ended` and `moved_on` are named there as pending until 2.10 gives them theirs, and the test still fails for any other
+- [x] **1.5 Adoption**: both tables in `STORE_TABLES` as `RECORD`, and `RENAME_MANDATE_MACHINE` in `store/adoption.py`, applied in `hub/adoption_load.py` beside the other three
+- [x] **1.6 Tests of 1.5**: a laptop with a standing and a held mandate joins a hub: both are there under its machine's name, with their steps and case. `hub empty` deletes them (`tests/hub/test_adopt.py` and `test_hub_empty.py` and their support)
+- [x] **1.7 `docs/store-contract.md`**: the tables and columns with their reasons, the new values, the indexes and triggers, the migration with why it rebuilds, the writers' table
+  - [x] Success: checks pass, the page's four commands among them
 
 **Commit**: `feat: store a mandate and its steps`
 

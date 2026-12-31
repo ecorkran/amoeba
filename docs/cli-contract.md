@@ -1130,6 +1130,8 @@ how it closed. In the text the state and the reason are the words beside them:
 | `no_grant` | it orders something that no words of yours allow |
 | `unclear` | the check could not tell what the decision orders |
 | `check_failed` | not judged: the check of the decision failed |
+| `mandate_held` | carrying on has stopped |
+| `mandate_ended` | carrying on has ended |
 
 | `detail` of `case_closed` | In the text |
 |---|---|
@@ -1137,6 +1139,7 @@ how it closed. In the text the state and the reason are the words beside them:
 | `aged` | it waited too long |
 | `answered` | it was answered |
 | `dismissed` | it was dismissed |
+| `moved_on` | what it asked about is over |
 
 `record` holds `kind`, `id`, `member`, `machine` and `session`, as the line has them, and
 the view of its kind; the others are null:
@@ -1163,7 +1166,7 @@ case that was never settled. It also has:
 
 | Key | Value |
 |---|---|
-| `entry_point` | where the question came from: `turn_end` |
+| `entry_point` | where the question came from: `turn_end`, or `mandate` for a case that Amoeba opened itself about carrying on (slice 325). Its `message` is empty and no judge saw it |
 | `conversation` | the client's name of the conversation |
 | `opened_at` | when the agent's turn ended |
 | `message`, `message_cut` | the agent's closing message as the judge was shown it, and whether that is only a part |

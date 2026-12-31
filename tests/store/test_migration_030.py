@@ -32,6 +32,8 @@ NEW_CASE_COLUMNS: Final = [
     ("recommendation", "TEXT", 0, None, 0),
     ("closed_via", "TEXT", 0, None, 0),
     ("took_recommendation", "INTEGER", 1, "0", 0),
+    # Migration 031's, which runs with it here.
+    ("mandate_id", "INTEGER", 0, None, 0),
 ]
 NEW_MESSAGE_COLUMNS: Final = [
     ("case_id", "INTEGER", 0, None, 0),
@@ -204,6 +206,7 @@ def test_the_indexes_and_the_trigger_are_carried_word_for_word(
     migrate(old)
 
     after = _named(old, table, "index")
+    after.pop("cases_holding", None)  # migration 031's
     added = {name: after.pop(name) for name in NEW_INDEXES[table]}
     assert after == indexes
     assert added == {

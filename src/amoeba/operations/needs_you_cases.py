@@ -262,6 +262,8 @@ def _dealt_with(case: EndedCase) -> bool:
         case CaseClosedReason.HE_WROTE:
             # Words typed in the session start a turn, and its next report says so.
             return case.via is Door.PAGE and case.told
+        case CaseClosedReason.MOVED_ON:
+            return False
 
 
 def _window(session: Session) -> NeedsYouSession:

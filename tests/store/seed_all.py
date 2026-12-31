@@ -16,10 +16,11 @@ from amoeba.store import sql_wakes
 from amoeba.store.adoption import INSERT_ADOPTION
 from amoeba.store.answer_values import AnsweredBy
 from amoeba.store.call_results import keep
-from amoeba.store.case_values import CaseState
+from amoeba.store.case_values import CaseEntryPoint, CaseReason, CaseState
 from amoeba.store.deliveries import write_delivery
 from amoeba.store.machine_rules import put_machine_rules
 from amoeba.store.machine_runs import put_machine_runs
+from amoeba.store.mandate_values import MandateState, StepState
 from amoeba.store.message_rejections import record_rejection
 from amoeba.store.messages import insert_request
 from amoeba.store.models import Session
@@ -40,6 +41,7 @@ from amoeba.store.vocabulary import (
     StandingReach,
 )
 from store.case_support import case_row, insert_case_row
+from store.mandate_support import insert_row, mandate_row, step_row
 from store.seed import (
     insert_answer,
     insert_checkout,
@@ -111,6 +113,20 @@ def _registry(transaction: Transaction) -> None:
         transaction, member_id=PROVIDER, program_id=SECOND_PROGRAM, added_at=NOW
     )
     insert_release(transaction, PROVIDER, "abc123", "1.0.0", "a change", ("a",), NOW)
+
+
+def _mandate(transaction: Transaction) -> None:
+    """A mandate that is held, with a step it claimed and the case that says why."""
+    row = mandate_row(MandateState.HELD, member_id=CONSUMER)
+    mandate = insert_row(transaction, "mandates", row)
+    insert_row(transaction, "mandate_steps", step_row(mandate, StepState.DONE))
+    held = case_row(
+        CaseState.FOR_PM,
+        entry_point=CaseEntryPoint.MANDATE.value,
+        mandate_id=mandate,
+        reason=CaseReason.MANDATE_HELD.value,
+    )
+    insert_case_row(transaction, held)
 
 
 def _work(transaction: Transaction) -> None:
@@ -233,6 +249,7 @@ def seed_every_table(store: Store) -> None:
     with store.write() as transaction:
         _registry(transaction)
         _work(transaction)
+        _mandate(transaction)
         _said(transaction)
         _case(transaction)
         _hub_side(transaction)

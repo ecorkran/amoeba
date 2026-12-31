@@ -38,6 +38,8 @@ REASON_WORDS: Final = {
     CaseReason.NO_GRANT: "it orders something that no words of yours allow",
     CaseReason.UNCLEAR: "the check could not tell what the decision orders",
     CaseReason.CHECK_FAILED: "the check of the decision failed",
+    CaseReason.MANDATE_HELD: "carrying on has stopped",
+    CaseReason.MANDATE_ENDED: "carrying on has ended",
 }
 #: What an answer that is not the user's recorded words is called (324, D5).
 ANSWERED_WORDS: Final = {
@@ -52,6 +54,7 @@ _BASIS_WORDS: Final = {
     BasisKind.SAID: "your words in said",
     BasisKind.LOOK_UP: "look-up",
     BasisKind.RULE: "the rules file",
+    BasisKind.MANDATE: "mandate",
 }
 _GAP: Final = "   "
 _DATE_FORMAT: Final = "%Y-%m-%d"

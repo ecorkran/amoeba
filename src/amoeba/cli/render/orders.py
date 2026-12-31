@@ -15,6 +15,7 @@ _GRANT_WORDS: Final = {
     BasisKind.STANDING: "standing answer",
     BasisKind.SAID: "your words in said",
     BasisKind.RULE: "the rules file",
+    BasisKind.MANDATE: "mandate",
 }
 _NOT_ALLOWED: Final = "no words of yours allow it: "
 #: How far the line on what allows an order is set in below the order.

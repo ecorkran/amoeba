@@ -93,6 +93,7 @@ CLOSED_WORDS: Final = {
     CaseClosedReason.AGED: "it waited too long",
     CaseClosedReason.ANSWERED: "it was answered",
     CaseClosedReason.DISMISSED: "it was dismissed",
+    CaseClosedReason.MOVED_ON: "what it asked about is over",
 }
 
 

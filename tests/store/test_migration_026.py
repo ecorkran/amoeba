@@ -43,7 +43,9 @@ def test_it_adds_one_index_and_changes_no_row(tmp_path: Path) -> None:
 
         assert without_migration_027(dump_tables(connection)) == rows
         added = _indexes(connection) - indexes
-        assert {name for name in added if not name.startswith("cases_")} == {
+        # Those of cases, and of the tables of 031 with SQLite's own for them.
+        later = ("cases_", "mandate", "sqlite_autoindex_mandate")
+        assert {name for name in added if not name.startswith(later)} == {
             "answers_without_outcome",
             "messages_notices",  # from 030
         }

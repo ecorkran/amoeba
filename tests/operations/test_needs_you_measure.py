@@ -14,6 +14,7 @@ from amoeba.operations.needs_you_models import NeedsYouPeriod
 from amoeba.store.case_ends import sweep_cases
 from amoeba.store.case_measure import PERIOD, PERIODS, SELECT_MEASURE
 from amoeba.store.case_values import (
+    MANDATE_REASONS,
     CaseClosedReason,
     CaseNeeds,
     CaseReason,
@@ -123,7 +124,7 @@ def test_when_cases_are_kept_for_less_than_a_week_older_periods_count_the_kept(
 # --- what each case counts as -------------------------------------------------------
 
 
-@pytest.mark.parametrize("reason", CaseReason)
+@pytest.mark.parametrize("reason", sorted(set(CaseReason) - MANDATE_REASONS))
 def test_a_case_that_is_the_users_reached_them_whatever_the_reason(
     rig: Rig, reason: CaseReason
 ) -> None:

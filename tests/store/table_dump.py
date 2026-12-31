@@ -28,6 +28,9 @@ ANSWER_COLUMNS: Final = {
     "messages": ("case_id", "notice_event"),
 }
 
+#: What migration 031 creates.
+MANDATE_TABLES: Final = ("mandates", "mandate_steps")
+
 
 def dump_tables(connection: sqlite3.Connection) -> dict[str, list[dict[str, object]]]:
     """Every row of every table but the schema's stamp, by column name.
@@ -50,12 +53,26 @@ def dump_tables(connection: sqlite3.Connection) -> dict[str, list[dict[str, obje
     return dump
 
 
+def without_migration_031(
+    dump: dict[str, list[dict[str, object]]],
+) -> dict[str, list[dict[str, object]]]:
+    """``dump`` as it was before migration 031 added the mandates, whose tables must be
+    empty, and rebuilt ``cases`` for them: its column null in every row."""
+    earlier = {table: [dict(row) for row in rows] for table, rows in dump.items()}
+    for table in MANDATE_TABLES:
+        assert earlier.pop(table) == []
+    for case in earlier["cases"]:
+        assert case.pop("mandate_id") is None
+    return earlier
+
+
 def without_migration_030(
     dump: dict[str, list[dict[str, object]]],
 ) -> dict[str, list[dict[str, object]]]:
     """``dump`` as it was before migration 030 rebuilt ``cases`` and ``messages`` for
-    the answers and the notices: its columns empty in every row."""
-    earlier = {table: [dict(row) for row in rows] for table, rows in dump.items()}
+    the answers and the notices: its columns empty in every row, and before the later
+    ones."""
+    earlier = without_migration_031(dump)
     for table, columns in ANSWER_COLUMNS.items():
         for row in earlier[table]:
             assert [row.pop(column) for column in columns] == [None] * len(columns)

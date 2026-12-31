@@ -16,7 +16,7 @@ interfaces:
 - 329
 dateCreated: 20261231
 dateUpdated: 20261231
-status: not_started
+status: in_progress
 turns: 108
 promptTokens: 9693166
 cachedTokens: 9057288
@@ -388,7 +388,7 @@ It runs in the member's checkout and gives `given`, `unchanged` or `rejected`, w
 
 Migration `031_mandates.sql` adds two tables and rebuilds `cases`, whose `CHECK`s SQLite cannot widen in place. It follows the store contract's procedure, as `030` did: every row, column, index and the next case number are kept, and the owner triggers are made last.
 
-**`mandates`**: `mandate_id`, `member_id`, `initiative`, `directory`, `machine`, `conversation_id`, `work_order`, `through_phase`, `last_slice`, `stops` (JSON: slice, phase, when passed), `conditions` (JSON), `said_ids` (JSON), `first_said`, `words`, `given_via`, `given_at`, `state`, `hold_reason`, `hold_detail`, `hold_run`, `end_reason`, `ended_via`, `state_changed_at`, `closes_at`, `last_entry`, `last_page_said`, `lost_at`, `steps_left`, `owner_id`. `steps_left` is as of the last look, since the hub has no plan to count from. `hold_run` is the run that a hold is about, or null; "Needs you" leaves out that paused run.
+**`mandates`**: `mandate_id`, `member_id`, `initiative`, `directory`, `machine`, `conversation_id`, `work_order`, `through_phase`, `last_slice`, `stops` (JSON: slice, phase, when passed), `conditions` (JSON), `said_ids` (JSON), `first_said`, `words`, `given_via`, `given_at`, `state`, `hold_reason`, `hold_detail`, `hold_run`, `end_reason`, `ended_via`, `state_changed_at`, `closes_at`, `last_entry`, `last_page_said`, `lost_at`, `steps_left`, `owner_id`. `steps_left` is as of the last look, since the hub has no plan to count from. `hold_run` is the run that a hold is about, or null; while the mandate is held, "Needs you" leaves out that paused run. It stays when he lifts the hold on the page, since the lift and the next look are two calls: that run holds the mandate again only once it was seen in another state.
 
 - One mandate that has not ended for each member and initiative, and one for each conversation: two partial unique indexes. `first_said` is unique.
 - A hold has a reason exactly when `held`, an end exactly when `ended`.

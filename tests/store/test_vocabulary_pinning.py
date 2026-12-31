@@ -23,6 +23,14 @@ from amoeba.store.case_values import (
     CaseReason,
     CaseState,
 )
+from amoeba.store.mandate_values import (
+    HoldReason,
+    MandateEnd,
+    MandateState,
+    StepPhase,
+    StepState,
+    WorkOrder,
+)
 from amoeba.store.vocabulary import (
     ClosedMarkReason,
     ClosedReason,
@@ -82,6 +90,15 @@ ENUMS_FOR_COLUMN: dict[str, tuple[type[StrEnum], ...]] = {
     "cases.closed_reason": (CaseClosedReason,),
     "cases.closed_via": (Door,),
     "cases.needs": (CaseNeeds,),
+    "mandates.work_order": (WorkOrder,),
+    "mandates.through_phase": (StepPhase,),
+    "mandates.given_via": (Door,),
+    "mandates.state": (MandateState,),
+    "mandates.hold_reason": (HoldReason,),
+    "mandates.end_reason": (MandateEnd,),
+    "mandates.ended_via": (Door,),
+    "mandate_steps.phase": (StepPhase,),
+    "mandate_steps.state": (StepState,),
     "wakes.outcome": (WakeOutcome,),
     "standing_answers.reach": (StandingReach,),
     "session_reports.state": (SessionState,),
