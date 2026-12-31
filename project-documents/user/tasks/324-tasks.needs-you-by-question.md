@@ -102,20 +102,22 @@ The notes go in with the next commit.
 
 **Commit**: `test: add a store at schema 29`
 
-- [ ] **2.2 `store/schema/030_case_answers.sql`** by the design's Database section and the rebuild in `docs/store-contract.md` (`029` is the pattern for `cases`, `025` for `messages`)
-  - [ ] Its head says why both tables are rebuilt. Every column, index with its condition word for word, and trigger is carried over, the owner triggers last, and `sqlite_sequence` of `cases`
-  - [ ] The `CHECK`s of `closed_reason`, `closed_said`, `closed_words`, `closed_via`, `took_recommendation`, `needs`, and the fourth form of `messages` with `notice_event` and `case_id`, as the design states them
-  - [ ] The new indexes `cases_of_conversation` and `messages_notices`
-  - [ ] `EXPECTED_SCHEMA_VERSION` is 30
-  - [ ] `docs/store-contract.md`: the columns with their reasons, the kinds, the indexes, the migration with why it rebuilds, the writers' table
-- [ ] **2.3 The vocabularies**: `CaseNeeds` and the two new `CaseClosedReason`s in `store/case_values.py`; `MessageKind.NOTICE` and a `NoticeEvent` (`aged`, `answered`) in `store/vocabulary.py`
-  - [ ] `SELECT_MESSAGE` leaves out a notice as it does a `user` message. No other read of `messages` by kind takes a notice: go through each use of `MessageKind` in `src`
-  - [ ] What the pins ask for the new reasons: `CLOSED_WORDS` in `cli/render/case.py` and `case-words.ts`, `constants.ts`, and a case closed each new way in `page/fixtures/full.json`
-- [ ] **2.4 The stored case**: `Case` and `CASE_COLUMNS` gain `needs`, `question`, `recommendation`, `closed_via` and `took_recommendation`
-- [ ] **2.5 Tests of 2.2 to 2.4**
-  - [ ] `tests/store/test_migration_030.py`: every case, message, delivery, index and trigger, the next case number and the foreign keys; each `CHECK` refuses a row that breaks it. `without_migration_030` in `table_dump.py` for the older ones, and `tests/hub/test_schema_29_start.py` (the hub's backup, then the migration)
-  - [ ] An older statement that the planner now answers from `cases_of_conversation` still searches an index, and none scans `cases`
-  - [ ] Success: checks pass, the page's four commands among them
+- [x] **2.2 `store/schema/030_case_answers.sql`** by the design's Database section and the rebuild in `docs/store-contract.md` (`029` is the pattern for `cases`, `025` for `messages`)
+  - [x] Its head says why both tables are rebuilt. Every column, index with its condition word for word, and trigger is carried over, the owner triggers last, and `sqlite_sequence` of `cases`
+  - [x] The `CHECK`s of `closed_reason`, `closed_said`, `closed_words`, `closed_via`, `took_recommendation`, `needs`, and the fourth form of `messages` with `notice_event` and `case_id`, as the design states them
+  - [x] The new indexes `cases_of_conversation` and `messages_notices`
+  - [x] `EXPECTED_SCHEMA_VERSION` is 30
+  - [x] `docs/store-contract.md`: the columns with their reasons, the kinds, the indexes, the migration with why it rebuilds, the writers' table
+- [x] **2.3 The vocabularies**: `CaseNeeds` and the two new `CaseClosedReason`s in `store/case_values.py`; `MessageKind.NOTICE` and a `NoticeEvent` (`aged`, `answered`) in `store/vocabulary.py`
+  - [x] `SELECT_MESSAGE` leaves out a notice as it does a `user` message. No other read of `messages` by kind takes a notice: go through each use of `MessageKind` in `src`
+  - [x] What the pins ask for the new reasons: `CLOSED_WORDS` in `cli/render/case.py` and `case-words.ts`, `constants.ts`, and a case closed each new way in `page/fixtures/full.json`
+- [x] **2.4 The stored case**: `Case` and `CASE_COLUMNS` gain `needs`, `question`, `recommendation`, `closed_via` and `took_recommendation`
+- [x] **2.5 Tests of 2.2 to 2.4**
+  - [x] `tests/store/test_migration_030.py`: every case, message, delivery, index and trigger, the next case number and the foreign keys; each `CHECK` refuses a row that breaks it. `without_migration_030` in `table_dump.py` for the older ones, and `tests/hub/test_schema_29_start.py` (the hub's backup, then the migration)
+  - [x] An older statement that the planner now answers from `cases_of_conversation` still searches an index, and none scans `cases`
+  - [x] Success: checks pass, the page's four commands among them
+  - The planner now answers `CLOSE_CASES` from `cases_of_conversation` and not from `cases_for_pm`; the plan test says so. No other older statement changed its index.
+  - The whole suite was run in shards side by side, then the load group alone, since one part is limited to ten minutes here.
 
 **Commit**: `feat: store how a case is answered`
 

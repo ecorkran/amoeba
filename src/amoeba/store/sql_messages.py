@@ -30,10 +30,11 @@ INSERT_REQUEST: Final = (
     "said_id, said_entry_uuid, owner_id) "
     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
 )
-#: A request or a note: the user's own messages have reads of their own (386, D3).
+#: A request or a note: the user's own messages (386, D3) and Amoeba's notices (324,
+#: D7) have reads of their own.
 SELECT_MESSAGE: Final = (
-    f"SELECT {_MESSAGE_COLUMNS} FROM messages "
-    f"WHERE message_id = ? AND kind <> '{MessageKind.USER.value}'"
+    f"SELECT {_MESSAGE_COLUMNS} FROM messages WHERE message_id = ? "
+    f"AND kind IN ('{MessageKind.REQUEST.value}', '{MessageKind.NOTE.value}')"
 )
 
 
@@ -173,7 +174,7 @@ SELECT_MEMBER_HIGH_SEQ: Final = (
 )
 #: The member's deliveries above a number, each with its message's kind and the
 #: counterparty: a note's sender, else the request member that is not the receiver, and
-#: null for a message of the user's, which has no sender.
+#: null for a message of the user's and for a notice, which have no sender.
 SELECT_PUSH_ROWS_AFTER: Final = (
     "SELECT delivery.seq, delivery.event, message.kind, "
     f"CASE WHEN message.kind = '{MessageKind.NOTE.value}' "

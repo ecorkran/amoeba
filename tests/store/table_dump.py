@@ -22,6 +22,12 @@ USER_MESSAGE_COLUMNS: Final = {
     "deliveries": ("session_id",),
 }
 
+#: What migration 030 adds to a table, null in every row it finds.
+ANSWER_COLUMNS: Final = {
+    "cases": ("needs", "question", "recommendation", "closed_via"),
+    "messages": ("case_id", "notice_event"),
+}
+
 
 def dump_tables(connection: sqlite3.Connection) -> dict[str, list[dict[str, object]]]:
     """Every row of every table but the schema's stamp, by column name.
@@ -44,12 +50,27 @@ def dump_tables(connection: sqlite3.Connection) -> dict[str, list[dict[str, obje
     return dump
 
 
+def without_migration_030(
+    dump: dict[str, list[dict[str, object]]],
+) -> dict[str, list[dict[str, object]]]:
+    """``dump`` as it was before migration 030 rebuilt ``cases`` and ``messages`` for
+    the answers and the notices: its columns empty in every row."""
+    earlier = {table: [dict(row) for row in rows] for table, rows in dump.items()}
+    for table, columns in ANSWER_COLUMNS.items():
+        for row in earlier[table]:
+            assert [row.pop(column) for column in columns] == [None] * len(columns)
+    for case in earlier["cases"]:
+        assert case.pop("took_recommendation") == 0
+    return earlier
+
+
 def without_migration_029(
     dump: dict[str, list[dict[str, object]]],
 ) -> dict[str, list[dict[str, object]]]:
     """``dump`` as it was before migration 029 rebuilt ``cases`` and added the orders
-    and the check's model, which every case must be without."""
-    earlier = {table: [dict(row) for row in rows] for table, rows in dump.items()}
+    and the check's model, which every case must be without, and before the later
+    ones."""
+    earlier = without_migration_030(dump)
     for case in earlier["cases"]:
         assert case.pop("orders") == "[]"
         assert case.pop("check_model") is None

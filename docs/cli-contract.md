@@ -1072,6 +1072,8 @@ how it closed. In the text the state and the reason are the words beside them:
 |---|---|
 | `he_wrote` | you wrote in that session |
 | `aged` | it waited too long |
+| `answered` | it was answered |
+| `dismissed` | it was dismissed |
 
 `record` holds `kind`, `id`, `member`, `machine` and `session`, as the line has them, and
 the view of its kind; the others are null:
@@ -1107,7 +1109,7 @@ case that was never settled. It also has:
 | `orders` | the guarded actions the decision orders, at most 20 (slice 323): `action`, `on` (what it acts on), `amount_usd` and `limit_usd` (what a spend costs and the most the words allow; null for anything else), `grant` and `missing`. `grant` is what allows it: `kind` (`standing`, `said` or `rule`), `number`, `path` and `commit` (only for a rule), and `words`. When nothing does it is null, and `missing` says why. Empty for a decision that orders none or was not checked |
 | `check_model` | the model that checks the decision; null for a case from before slice 323 |
 | `model`, `cost_usd`, `seconds` | what judged it, what that cost and how long it took; null where not known |
-| `closed` | null, or `reason` (`he_wrote` or `aged`), `at`, and `said` and `words`: the number of the user's record that closed it, and those words; both null when it aged |
+| `closed` | null, or `reason` (`he_wrote`, `aged`, `answered` or `dismissed`), `at`, `said` (the number of the user's record that closed it, or null) and `words` (those words, the answer, or the reason of a dismissal; null when it aged) |
 
 The text has a line for each event, then its texts, each after whose words it is
 (`agent`, `Amoeba` or `PM`), then `<kind>:<id>` to give as `RECORD`. A case's look-ups are

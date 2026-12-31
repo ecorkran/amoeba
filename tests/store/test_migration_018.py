@@ -54,9 +54,9 @@ def test_it_only_adds(connection: sqlite3.Connection) -> None:
     for table in kept:
         after = _rows(connection, table)
         if table == "messages":
-            # 018 adds two columns, 025 three
-            assert all(row[-5:] == (None,) * 5 for row in after)
-            after = [row[:-5] for row in after]
+            # 018 adds two columns, 025 three, 030 two
+            assert all(row[-7:] == (None,) * 7 for row in after)
+            after = [row[:-7] for row in after]
         if table == "deliveries":  # 025 adds one column
             assert all(row[-1] is None for row in after)
             after = [row[:-1] for row in after]

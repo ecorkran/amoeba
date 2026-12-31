@@ -41,6 +41,8 @@ REASON_WORDS: Final = {
 CLOSED_WORDS: Final = {
     CaseClosedReason.HE_WROTE: "you wrote in that session",
     CaseClosedReason.AGED: "it waited too long",
+    CaseClosedReason.ANSWERED: "it was answered",
+    CaseClosedReason.DISMISSED: "it was dismissed",
 }
 #: Before the reason of a case with no verdict, or whose decision was not checked.
 NOT_JUDGED: Final = "not judged"

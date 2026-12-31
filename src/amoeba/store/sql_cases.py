@@ -1,7 +1,7 @@
 """SQL for the cases of the stand-in (slice 320, D4, D5, D6; 323, D4).
 
 SQLite uses a partial index only for a query that states the index's condition in the
-same words, so each condition of ``029_case_orders.sql`` is written here once.
+same words, so each condition of ``030_case_answers.sql`` is written here once.
 """
 
 from __future__ import annotations
@@ -24,7 +24,8 @@ CASE_COLUMNS: Final = (
     "message, message_cut, requests, seen_entries, state, reason, detail, "
     "state_changed_at, opened_at, judge_by, judged_at, closes_at, expires_at, "
     "decision, based_on, decision_no, model, cost_usd, seconds, closed_reason, "
-    "closed_said, closed_words, check_model"
+    "closed_said, closed_words, check_model, needs, question, recommendation, "
+    "closed_via, took_recommendation"
 )
 
 #: Parameters, in order: the columns named.

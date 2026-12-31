@@ -29,6 +29,8 @@ export const REASON_WORDS: Record<CaseReason, string> = {
 export const CLOSED_WORDS: Record<CaseClosedReason, string> = {
   [CaseClosedReason.HeWrote]: "you wrote in that session",
   [CaseClosedReason.Aged]: "it waited too long",
+  [CaseClosedReason.Answered]: "it was answered",
+  [CaseClosedReason.Dismissed]: "it was dismissed",
 };
 
 /** The reasons of a case that was judged, and its decision checked (store/case_values.py: all but NOT_JUDGED_REASONS). */

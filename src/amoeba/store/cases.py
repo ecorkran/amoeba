@@ -21,6 +21,7 @@ from amoeba.store.case_values import (
     BasisKind,
     CaseClosedReason,
     CaseEntryPoint,
+    CaseNeeds,
     CaseReason,
     CaseState,
 )
@@ -40,6 +41,7 @@ from amoeba.store.row_values import (
     text,
     vocabulary,
 )
+from amoeba.store.vocabulary import Door
 
 if TYPE_CHECKING:
     from amoeba.store.store import Transaction
@@ -129,8 +131,20 @@ class Case:
     check_model: str | None
     cost_usd: float | None
     seconds: float | None
+    #: What the judge says the question needs of the user (324, D3); ``None`` for
+    #: another verdict, and for a case from before slice 324.
+    needs: CaseNeeds | None
+    #: The question in one sentence, and what Amoeba would do.
+    question: str | None
+    recommendation: str | None
     closed_said: int | None
+    #: The user's own words when there is a ``closed_said``, else the text that came
+    #: through ``closed_via``.
     closed_words: str | None
+    #: The door an answer, a dismissal or a message from the page came through.
+    closed_via: Door | None
+    #: Whether the answer was "Do this" on the page.
+    took_recommendation: bool
 
 
 def status_at(
@@ -291,6 +305,15 @@ def case_from_row(row: Sequence[object], now: datetime) -> Case:
         seconds=optional_real(row[25], "cases.seconds"),
         closed_said=optional_integer(row[27], "cases.closed_said"),
         closed_words=optional_text(row[28], "cases.closed_words"),
+        needs=None
+        if row[30] is None
+        else vocabulary(row[30], CaseNeeds, "cases.needs"),
+        question=optional_text(row[31], "cases.question"),
+        recommendation=optional_text(row[32], "cases.recommendation"),
+        closed_via=None
+        if row[33] is None
+        else vocabulary(row[33], Door, "cases.closed_via"),
+        took_recommendation=bool(integer(row[34], "cases.took_recommendation")),
     )
 
 

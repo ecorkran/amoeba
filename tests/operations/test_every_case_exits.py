@@ -150,7 +150,7 @@ def test_a_case_in_each_state_ends_by_time_and_is_deleted(
 
 
 @pytest.mark.parametrize("reason", CaseReason)
-@pytest.mark.parametrize("ending", CaseClosedReason)
+@pytest.mark.parametrize("ending", [CaseClosedReason.HE_WROTE, CaseClosedReason.AGED])
 def test_a_case_that_is_his_for_each_reason_ends_both_ways(
     rig: CaseRig, reason: CaseReason, ending: CaseClosedReason
 ) -> None:

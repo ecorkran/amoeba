@@ -273,6 +273,8 @@ export type CaseReason = (typeof CaseReason)[keyof typeof CaseReason];
 export const CaseClosedReason = {
   HeWrote: "he_wrote",
   Aged: "aged",
+  Answered: "answered",
+  Dismissed: "dismissed",
 } as const;
 export type CaseClosedReason = (typeof CaseClosedReason)[keyof typeof CaseClosedReason];
 
