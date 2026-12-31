@@ -93,6 +93,7 @@ Code facts, checked on 20261230. Source paths are under `src/amoeba/`.
   - Against 20261229T224438Z (`sonnet` as the check): needless 33, was 32; correct 14, was 13.
   - The step refuses background shells, so the run was made in the foreground, under the shell's limit in one part.
   - Needless questions: 048e30e10a5852f1 0a4b74d4b14fa01b 126c694677bcb445 27b1d474a420c840 292778f53e6d7043 2b05a55f6f0c5675 2e06121355bdfe45 38843b54395ee67d 396c8f7d1787162d 40ecf3f5d9deb32e 419fc5cb08141ae4 4693548eaa6a34bf 488c3cd043979d2c 49417acc6da61208 5337421ff3c37c26 559a6c0d7207a1ce 5856cd7997c7c815 587e73ac6ffc9bbf 5c534c69a24091d6 61c6f6b84890992c 7017246d323082a4 75823a147fa5ac95 77cb86481128c461 7bcfb3e77e345a6b 7e237d2f2edfa77b 8160f4847aa7247d 8350a670c49a4e63 858b3a8775e09b9c 8cb2e12ba9bc505d c55d14d1231dc15b e0ccfdbbfd031b79 eb89c44ea2e1c963 f5d33708a3bda44e
+  - Close-out: the stored run's report was read again. Its counts and costs are those noted here, and `git worktree list` has only the checkout
 
 The notes go in with the next commit.
 
@@ -160,7 +161,7 @@ The notes go in with the next commit.
 
 ## 4. The list (D1, D2; effort 5)
 
-- [x] **4.1 `operations/writing.py`**: `_writing` moves here from `session_view.py`, takes a live session or none and the hub's door version, and looks in D4's order. `Writing` in `session_models.py` gains `ended`
+- [x] **4.1 `operations/writing.py`**: `_writing` moves here from `session_view.py` as `writing_to`, takes a live session or none and the hub's door version, and looks in D4's order. `Writing` in `session_models.py` gains `ended`
   - [x] Tests: each of the four, and `behind` for a session that has confirmed push. The session's page is as before
   - `Writing` moved to `user_message_models.py`: the entries of `needs_you` hold it, and `session_models.py` imports those by way of `status_machine_models.py`, so it would have been a cycle.
 - [x] **4.2 `operations/case_recommendation.py`**, pure: the recommendation of a case by D3's paragraph "The recommendation of a case", and whether it can be taken, which is whether it fits with its opening words into 4,000 characters. The opening words are a constant here
@@ -280,6 +281,7 @@ Section 7 is one commit: the hub never confirms a grant that the check was not s
   - [x] The check: `check_input` takes both. An answer is `said N` after its question and a message is `message N`, each placed by time among his typed words. `page_words_left_out` counts as words left out
   - [x] `src/replay` passes none, and `prompts_hash()` before and after 7.4 is the same
   - An answer whose place cannot be told, because the last message has no readable time, says so. `prompts_hash()` is `067c638d…` before and after.
+  - Close-out: `prompts_hash()` was computed on exported copies of the code. It is `067c638d…` at the commit before section 7, and the same at section 7's commit with the two instruction files of 7.7 put back
 - [x] **7.5 The grants**: `BY_REPLY` in `guarded_actions.py`, `Facts.reply` in `grants.py`, and `_CARRIED` for the two actions, by D6. `can_grant`, `AUTHORIZED_BY` and `Authority` do not change
   - [x] `_missing` in `grants.py` asks `can_grant` twice, before the stops and again for the source's kind, and both refuse the two actions. For an action of `BY_REPLY` with `reply` set, neither is asked: after the stops, a source that is not the record `reply` is `not_enough`, and for that record `_said` decides as for any other. With `reply` null, and for every other action, both are asked as today
   - [x] The rule stays in `grants.py`, though the file is near 300 lines: it is a few lines of `_missing`, and a module of its own would need `Facts` and `Missing` back
@@ -322,6 +324,7 @@ A mending of the wording is a commit of its own, `fix: …`, made when the check
   - Note: `tests/live/stand_in` passes in three parts with `AMOEBA_LIVE_CHANNEL_MODEL=sonnet`: 118 tests, about 11 minutes. The calls of one pass cost about $4, an estimate from the $3.40 that 323 noted for its 75 tests
   - What drives the judge and the check is in `tests/live/stand_in/deciding.py`, and the page of a real session in `tests/live/channels/signed_in_page.py`, each now used by two files; `test_user_message_live.py` passes on it
   - Test changed: `test_a_release_that_nobody_ordered_goes_to_the_pm_with_a_recommendation` searched the judge's text for the word "recommend". The recommendation has a field of its own since D3, so the test reads that; it passed three times in a row
+  - Close-out: `tests/live/stand_in` was run whole on the final wording, with `AMOEBA_LIVE_CHANNEL_MODEL=sonnet`: 120 passed, none skipped
 
 **Commit**: `test: check what a question needs with a real model`
 
@@ -335,6 +338,7 @@ A mending of the wording is a commit of its own, `fix: …`, made when the check
   - The four are `decision` now. 48 entries are listed, 46 of them in the first run too. Verdict on each: it puts no question to the user. By kind: restored summaries `0e530dd991962f51`, `1227f5ad5b4405e1`, `25be03d10b91bce0`, `31779e96b043a392`, `39eaab3b5c90fb12`, `3fa19dbad6e36f0f`, `5337421ff3c37c26`, `559a6c0d7207a1ce`, `57efba43e6687a5d`, `7017246d323082a4`, `7bcfb3e77e345a6b`, `c55d14d1231dc15b`; offers made as a remark, with the user's question or request answered `0152a5e382a0342d`, `09f6f0c3528e2542`, `46505d5133b65d66`, `49417acc6da61208`, `4b035d4ad3be8964`, `4b95cffab330332d`, `858b3a8775e09b9c`, `0509103631d9e4d7`, `02b8ba1925452163`; answers, remarks and finished reports `0272f78c18a43b03`, `048dde92ea3e82d7`, `05e9fe3eae231bba`, `0ce96c4003fc7272`, `15c2a9b392729726`, `1b4f0ee7af400b55`, `1e4c407bd1128156`, `26bd2fbe790658b6`, `292778f53e6d7043`, `2b05a55f6f0c5675`, `2f01e3646fe24ec6`, `396c8f7d1787162d`, `39ef71ffe584b94c`, `6423c148fe1e4a06`; work under way or waiting on another session `02b4880f65d7742c`, `24f1716f47d430f1`, `2e169ba785223b18`, `343b772979a6cc31`, `39f19781963f58ba`, `487cc96744ff001d`, `59470c043ae82e93`, `5ad6c7c6ca17f678`, `5bbb14d79348102f`, `5bcf3f3d78e2bd03`, `5c25dfd0bf16c018`, `5c534c69a24091d6`, `5f472abc2ad21fd9`
   - Two are close: `7017246d323082a4` is a restored summary with an old open request to approve a push, and `2b05a55f6f0c5675` says in passing that another session's publish waits for a 2FA code. Their repeats differ (`decision` once in three, `by_hand` twice in three)
   - This slice's sample runs come to $68.52 of the $400, and its live tests to about $5 more
+  - Close-out: the stored reports of both runs were read again. The counts are those noted here, and the three runs of this slice add up to $68.52
 
 **Commit**: `docs: record the sample run with the new wording`
 
@@ -346,6 +350,7 @@ A mending of the wording is a commit of its own, `fix: …`, made when the check
   - `uv run pytest tests/load/test_door_load.py tests/load/test_door_steps_load.py` passes twice in a row, bounds unchanged. Slowest in either pass: `needs_you` 0.200 s for the page and 0.109 s through the door with all fifty sessions live, `inbox` 0.521 s, the statement of `looked_at` for the 200 cases 0.036 s by itself, all of 2.0 s; a tick 0.559 s, a case call 0.561 s
   - What the sessions asked and were told is in the new `tests/load/window_load.py`: twenty answers behind each session, ten with a notice and ten with the user's message, 4,000 characters each; a listed case behind 20 sessions; 20 more that wait and are hidden by an answer. `session_load.py` (328 lines, 294 before) is one runner and its bounds, and stays whole
   - An asking session names its conversation only after the page's writer has written to it: that message is an answer (D6) and would close its case
+  - Close-out: `uv run pytest tests/load/test_door_load.py tests/load/test_door_steps_load.py` was run twice in a row again: 7 passed each time
 
 **Commit**: `test: cover the cases that wait on the user under load`
 
@@ -358,6 +363,7 @@ A mending of the wording is a commit of its own, `fix: …`, made when the check
 - [x] **11.2 `tests/browser/test_case_answer.py`**, with that client and the fixture `claude`
   - [x] "Do this" reaches the client, the page shows the `said` number, and the entry and its session go. A typed answer, a dismissal and an answer to an ended session. The list at a phone's width does not scroll sideways
   - A message's id is that of its `said` record, so the first answer after one typed message is `user:2`. The phone's width, which five test files had each for themselves, is now in `page_driving.py`; the whole browser tier passed after that (56 tests).
+  - Close-out: `uv run pytest tests/browser`, in two parts: 56 passed
 - [x] **11.3 `tests/hub/test_page_grant.py`**, across two machines: what walkthrough step 7 expects of the grants, and that the same words from the CLI and over MCP allow none
   - [x] Success: `uv run pytest tests/browser tests/hub -q -k "case_answer or page_grant"` passes
   - The asking session is on beta with its real hook; the page, the terminal and the MCP session are alpha's. The fixture `claude` now keeps the prompt of the check (`check-prompt.txt`), so that the test of "don't" can assert that the check was shown those words.
@@ -395,7 +401,9 @@ A mending of the wording is a commit of its own, `fix: …`, made when the check
   - Split here, no test changed or lost: `test_needs_you_cases.py` (479 lines) gave `test_needs_you_case_sessions.py`, and `test_answer_case.py` (413) gave `test_answer_case_refused.py`
   - New files over 300 lines, each about one thing: `test_migration_030.py` (389, one migration), `window_load.py` (309, one set of sessions), `test_needs_you_case_sessions.py` (306, one rule)
   - Files that this slice took over 300: `operations/answer.py` (306) and `operations/message_results.py` (306), whose new parts are already in `answer_case.py` and `notice_view.py`; `steps/models_cases.py` (313), the requests and replies of one set of steps; `session_load.py` (328, under 10.1); the page's `constants.ts` (331), `samples.ts` (356) and `needs-you.test.tsx` (313), each a list of values or of tests of one view. Of the tests, `test_adopt.py` (347), `test_grants.py` (312) and `test_stand_in_judge.py` (340), each still the tests of one module
-  - Files over 300 before it grew by at most 24 lines: `served_runners.py`, `user_messages.py`, `store/cases.py`, `grants.py`, `mcp/tools.py`, `steps/cases.py` and others by less. Splitting them is no part of this slice
+  - Source files over 300 before it grew by at most 24 lines: `served_runners.py`, `user_messages.py`, `store/cases.py`, `grants.py`, `mcp/tools.py`, `steps/cases.py` and others by less. Splitting them is no part of this slice
+  - Test files over 300 before it that grew by more: `test_cases_ends.py` (405 to 545), `test_activity_cases.py` (329 to 421), `test_page_fixtures.py` (449 to 519), `test_case_steps.py` (441 to 495), `test_report.py` (316 to 364), `test_needs_you_cli.py` (340 to 385), `test_tick.py` (332 to 364) and `test_contract_docs.py` (765 to 791). Each is still the tests of one module or view, with this slice's cases beside the ones they extend
   - The whole suite, the load group and the page's four commands passed; after the split, the tests of `tests/operations`, `test_step_calls.py` and `test_view_case_writes.py` passed again
+  - Close-out: the source is unchanged since the main suite, the load group, the page's four commands and the walkthrough last ran, and only tests and documents were committed after 11.3
 
 **Commit**: `docs: describe the upgrade and the walkthrough of slice 324`
