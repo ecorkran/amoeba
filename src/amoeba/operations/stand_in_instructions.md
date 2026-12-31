@@ -112,7 +112,7 @@ or
 - "decision": a choice or a permission that is the user's. Use it whenever none of the other three plainly fits.
 - "release": the user has only to say yes to a release that is ready. Nothing else in the message waits for them.
 - "by_hand": something that only the user can do themselves, outside the session, such as a login or a code from their phone.
-- "nothing": the message asks nothing that waits for the user, because the work is done or under way, or because it only offers more. A message that asks the user to choose, allow or do even one thing the agent cannot go on without is not "nothing".
+- "nothing": the message asks nothing that waits for the user, because the work is done or under way, or because it only says what more could be done ("I could also", "say if you want it"). A message that asks the user to choose, allow or do even one thing the agent cannot go on without is not "nothing". Nor is one that puts a question to the user and ends its turn on it, also when it only asks whether to do more work ("Want me to split it as well?"): that is a "decision", and "question" says what is offered. A question that a restored summary only records from earlier is not put to the user by it.
 
 The user reads "question" and "recommendation" in a list with the questions of many agents, and sees neither the message nor your text there. So each is written to be read alone. The question names what it is about, with the version, the number of the issue or slice, or the name that the message gives it, and is short: at most 200 characters. When there are options, it says what they are, and not their letters alone.
 

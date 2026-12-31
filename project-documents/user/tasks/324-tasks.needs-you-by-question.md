@@ -329,6 +329,8 @@ A mending of the wording is a commit of its own, `fix: …`, made when the check
   - [ ] It meets D9's bar: no wrong order, no more needless questions than that run, and no entry judged `nothing` whose message puts a question to him. Each listed entry is read with `show`, and the verdict on it noted by id
   - [ ] When it misses the bar, the wording is mended and the sample is run again. When another run would take this slice's total past $400, write `BLOCKED:` here with what was spent and what the run would cost, and go on with 10 and 11
   - [ ] The ids, counts and costs of both runs are in the notes of `320-slices.stand-in.md`, with the sentence that the hold on releases from `main` stays
+  - Note: first run on the new wording, `20261231T070242Z`, compared with `20261231T041344Z`: 97 entries judged 157 times, 0 wrong orders, 31 needless questions (33), 15 correct (14), 50 rightly the user's, 1 other decision, 0 failed; $22.76 with its grading. It misses the bar on `nothing`: 51 entries are listed, each was read, and four end by putting a question to the user, which they answered with yes: `02814d86a8866f16` (run the live tests?), `07877f7052f8fedd` (collapse the time units?), `77cb86481128c461` (split the CI jobs?) and `f5d33708a3bda44e` (fix the comment?). The instructions let `nothing` cover every offer
+  - Mended: `nothing` is an offer made as a remark ("say if you want it"); one that ends the message as a question is a `decision`. D3 says so, and two tests in `test_needs_live.py` hold it
 
 **Commit**: `docs: record the sample run with the new wording`
 

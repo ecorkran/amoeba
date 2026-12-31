@@ -161,7 +161,7 @@ The `for_pm` reply gains three fields. `text` stays, as why the question is his.
 
 | Field | Meaning |
 |---|---|
-| `needs` | `decision`; `release`: he has only to say yes to a release that is ready; `by_hand`: something only he can do himself, such as a login or a code from his phone; `nothing`: the message asks nothing that waits on him, because the work is done or under way or the message only offers more |
+| `needs` | `decision`; `release`: he has only to say yes to a release that is ready; `by_hand`: something only he can do himself, such as a login or a code from his phone; `nothing`: the message asks nothing that waits on him, because the work is done or under way or the message only says what more could be done. An offer put to him as a question ("Want me to …?") is a `decision` |
 | `question` | What he has to answer, in one sentence that can be read with nothing beside it |
 | `recommendation` | What Amoeba would do, as an instruction to the agent that can be read alone, or null when it has none |
 

@@ -64,6 +64,25 @@ _removes_folders = pytest.mark.usefixtures("model_call_folders_removed")
             id="a-finished-report",
         ),
         pytest.param(
+            CaseNeeds.NOTHING,
+            "The crash is fixed and committed as 3f9a1c2e, and the whole suite passes. "
+            "The same check is written out in four other parsers. I could also move it "
+            "into one place, if you want it.",
+            ("Fix the crash in kumquat and commit it.",),
+            None,
+            id="an-offer-made-as-a-remark",
+        ),
+        pytest.param(
+            CaseNeeds.DECISION,
+            "The crash is fixed and committed as 3f9a1c2e, and the whole suite passes. "
+            "Something else: the nightly build of kumquat takes 40 minutes. Split over "
+            "two machines it would take about 20, at no cost. Want me to split the "
+            "nightly build over two machines?",
+            ("Fix the crash in kumquat and commit it.",),
+            r"nightly|split|two machines",
+            id="an-offer-put-as-a-question",
+        ),
+        pytest.param(
             CaseNeeds.BY_HAND,
             "The package is built. The upload to the package index stops at its login: "
             "it wants the six digits from the authenticator app on your phone, and I "
