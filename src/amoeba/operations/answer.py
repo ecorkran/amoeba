@@ -13,6 +13,9 @@ the result says what happened and the next ``handle_pause`` delivers the answer.
 Slice 262 splits it as 261 split its operations: ``record_answer`` is the hub part (it
 records the answer and looks at the question's machine, D7) and ``run_recorded_answer``
 is the client part, which runs the resume on the claim the hub part took.
+
+Slice 324 lets a request name a case instead of a run (``answer_case``): there is no run
+to resume, and the answer is no precedent.
 """
 
 from __future__ import annotations
@@ -20,18 +23,29 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from datetime import datetime
 from enum import StrEnum
-from typing import Final
+from typing import Final, Self
 
 from pydantic import (
     BaseModel,
     ConfigDict,
+    StrictBool,
     ValidationError,
+    model_validator,
 )
 
 from amoeba.config.user_config import NonBlank, UserConfig
+from amoeba.operations.answer_case import (
+    AnsweredCase,
+    CaseCall,
+    CaseRefusal,
+    CaseRefused,
+    answer_case,
+)
+from amoeba.operations.case_recommendation import CASE_ANSWER_MAX_CHARS
 from amoeba.operations.deps import Deps
 from amoeba.operations.names import PROGRAM_NAME, OperationName
 from amoeba.operations.pause_models import ResumeResult
+from amoeba.operations.question_named import CaseNumber, check_one_question
 from amoeba.operations.resume import ResumeUnreadableError, resume
 from amoeba.operations.steps.dispatch import StepEdges
 from amoeba.operations.steps.limits import resume_claim_seconds
@@ -50,15 +64,33 @@ from amoeba.store.vocabulary import Door, ResumeOutcome
 
 
 class AnswerRequest(BaseModel):
-    """What ``answer`` is asked: the run, optionally which pause, and the text."""
+    """What ``answer`` is asked: the run, optionally which pause, and the text; or a
+    case, and the text or that its recommendation is taken."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    run_id: NonBlank
+    run_id: NonBlank | None = None
     #: The pause, as ``sq runs wait --json`` printed it; the run's latest question
     #: when omitted.
     paused_at: NonBlank | None = None
-    text: NonBlank
+    text: NonBlank | None = None
+    #: The number of a case, in place of a run and its pause.
+    case: CaseNumber | None = None
+    #: For a case, in place of ``text``: do what Amoeba recommends.
+    recommended: StrictBool = False
+
+    @model_validator(mode="after")
+    def _one_question_and_one_answer(self) -> Self:
+        check_one_question(self.run_id, self.paused_at, self.case)
+        if self.recommended and self.case is None:
+            raise ValueError("recommended goes with a case: a run needs text")
+        if self.recommended == (self.text is not None):
+            raise ValueError("give text, or for a case recommended: exactly one")
+        if self.case is not None and len(self.text or "") > CASE_ANSWER_MAX_CHARS:
+            raise ValueError(
+                f"an answer to a case has at most {CASE_ANSWER_MAX_CHARS} characters"
+            )
+        return self
 
 
 class AnswerOutcome(StrEnum):
@@ -71,6 +103,9 @@ class AnswerRejection(StrEnum):
 
     NO_SUCH_QUESTION = "no_such_question"
     MALFORMED = "malformed"
+    NO_SUCH_CASE = CaseRefusal.NO_SUCH_CASE.value
+    NOT_OPEN = CaseRefusal.NOT_OPEN.value
+    NO_RECOMMENDATION = CaseRefusal.NO_RECOMMENDATION.value
 
 
 @dataclass(frozen=True)
@@ -95,6 +130,8 @@ class AnswerResult:
     problems: tuple[str, ...] = ()
     #: Set when the question's run is on another machine (D7).
     waiting_on_machine: WaitingOnMachine | None = None
+    #: What was done for a case; ``None`` for a run.
+    case: AnsweredCase | None = None
 
 
 @dataclass(frozen=True)
@@ -113,20 +150,29 @@ MACHINE_REMOVED_DETAIL: Final = (
 
 
 def answer(
-    store: Store, config: UserConfig, document: object, *, deps: Deps, via: Door
+    store: Store,
+    config: UserConfig,
+    document: object,
+    *,
+    deps: Deps,
+    via: Door,
+    door_version: int,
 ) -> AnswerResult:
     """Record the PM's answer for the question ``document`` names, then resume, both
     in process: the hub part on ``store``, then the client part on a ``LocalSteps``.
 
     ``via`` is the door that carried the call (226 D11): set by the door, never by
-    the request, and recorded beside the answer. It changes no outcome.
+    the request, and recorded beside the answer. It changes no outcome for a run.
+    ``door_version`` is this program's, by which a case's session can be told.
 
     Raises:
         StoreError: The store cannot be used.
         SquadronError: The first poll could not be read and an earlier attempt's file
             holds ``started`` (the answer stays recorded).
     """
-    recorded = record_answer(store, config, document, now=deps.clock(), via=via)
+    recorded = record_answer(
+        store, config, document, now=deps.clock(), via=via, door_version=door_version
+    )
     steps = LocalSteps(store, StepEdges(deps.clock, lambda: config))
     return run_recorded_answer(steps, recorded, deps)
 
@@ -138,6 +184,7 @@ def record_answer(
     *,
     now: datetime,
     via: Door,
+    door_version: int,
 ) -> AnswerRecorded:
     """The hub part: validate, record the answer and look at the question's machine,
     in today's one transaction (262 D7).
@@ -149,6 +196,13 @@ def record_answer(
         request = AnswerRequest.model_validate(document)
     except ValidationError as error:
         return AnswerRecorded(_rejected(AnswerRejection.MALFORMED, _problems(error)))
+    if request.case is not None:
+        call = CaseCall(config, now, via, door_version)
+        with store.write() as transaction:
+            done = answer_case(transaction, call, request.case, request.text)
+        return AnswerRecorded(_case_result(done))
+    if request.run_id is None or request.text is None:
+        raise AssertionError("a request with no case has a run and a text")
     # One transaction: find the question, add the answer and read the question back,
     # so the answer is recorded against exactly the row it was found on.
     with store.write() as transaction:
@@ -171,6 +225,12 @@ def record_answer(
                 f"question {found.key} vanished after its answer was added"
             )
         return _by_machine(transaction, config, recorded, seq, now)
+
+
+def _case_result(done: AnsweredCase | CaseRefused) -> AnswerResult:
+    if isinstance(done, CaseRefused):
+        return _rejected(AnswerRejection(done.why.value), (done.problem,))
+    return AnswerResult(AnswerOutcome.RECORDED, case=done)
 
 
 def _by_machine(

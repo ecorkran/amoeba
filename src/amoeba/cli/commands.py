@@ -33,6 +33,7 @@ from amoeba.cli.registration_messages import (
     reply_document,
     send_document,
 )
+from amoeba.cli.registration_questions import answer_document, dismiss_document
 from amoeba.cli.render.dispatch import render_result
 from amoeba.cli.render.simple import render_handle_pause
 from amoeba.cli.render.style import painter_for
@@ -150,10 +151,7 @@ def _document_for(name: OperationName, arguments: argparse.Namespace) -> object:
         case OperationName.LIST:
             return list_document(arguments)
         case OperationName.ANSWER:
-            return _with_optional(
-                {"run_id": arguments.run_id, "text": arguments.text},
-                paused_at=arguments.paused_at,
-            )
+            return answer_document(arguments)
         case OperationName.STATUS:
             return _with_optional({}, program=arguments.program)
         case OperationName.DECISIONS:
@@ -163,10 +161,7 @@ def _document_for(name: OperationName, arguments: argparse.Namespace) -> object:
                 {}, through=arguments.through, cases_through=arguments.cases_through
             )
         case OperationName.DISMISS:
-            return _with_optional(
-                {"run_id": arguments.run_id, "reason": arguments.reason},
-                paused_at=arguments.paused_at,
-            )
+            return dismiss_document(arguments)
         case OperationName.RETRACT:
             return {"answer_seq": arguments.answer_seq, "reason": arguments.reason}
         case OperationName.REPORT_RELEASE:

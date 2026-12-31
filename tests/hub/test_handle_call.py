@@ -105,7 +105,12 @@ def test_each_of_the_six_runs_and_returns_its_result_document(rig: HubRig) -> No
         rig.call("retract", {"answer_seq": 999, "reason": "x"}, call_id="c5")
     )
     dismissed = result_of(
-        rig.call("dismiss", {"run_id": "nope", "paused_at": "x"}, call_id="c6")
+        rig.call(
+            "dismiss",
+            {"run_id": "nope", "paused_at": "x"},
+            call_id="c6",
+            extra={"via": "cli"},
+        )
     )
 
     assert listed["outcome"] == "listed"

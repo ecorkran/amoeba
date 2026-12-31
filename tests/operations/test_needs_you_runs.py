@@ -14,7 +14,7 @@ import pytest
 from fake_sq import BLOCKED_RUN_FILE
 from store.question_support import MEMBER_ID, insert_held_row
 
-from amoeba.operations.dismiss import DismissOutcome, dismiss
+from amoeba.operations.dismiss import DismissOutcome
 from amoeba.operations.needs_you_models import NeedsYouEntry, NeedsYouKind
 from amoeba.operations.runs_document import (
     RUNS_DOCUMENT_MAX_BYTES,
@@ -33,6 +33,7 @@ from amoeba.store.models import QuestionKey
 from amoeba.store.vocabulary import ResumeOutcome
 from amoeba.upstream.squadron.checkpoint_kind import CheckpointKind
 from amoeba.upstream.squadron.run_file import ExecutionMode
+from operations.dismiss_support import dismiss_from_cli
 from operations.needs_you_rig import (
     CF_ID,
     DIRECTORY,
@@ -178,7 +179,7 @@ def test_a_dismissed_questions_run_is_not_listed(
     wait_on_pm(rig, KEY, machine=rig.beta)
 
     document = {"run_id": KEY.run_id, "paused_at": KEY.paused_at, "reason": "over"}
-    result = dismiss(rig.store, document, clock=lambda: rig.now)
+    result = dismiss_from_cli(rig.store, document, rig.now)
 
     assert result.outcome is DismissOutcome.DISMISSED
     assert entries_in(rig) == ()

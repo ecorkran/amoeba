@@ -1,4 +1,4 @@
-import { pauseKey, type AskedQuestion, type Draft } from "../answer/drafts";
+import { questionKey, type AskedQuestion, type Draft } from "../answer/drafts";
 import { NeedsYouKind, NeedsYouPart, Stalls } from "../data/constants";
 import type { NeedsYouEntry } from "../data/needs-you-schemas";
 import { Purpose, type ResendPlace } from "../message/message-drafts";
@@ -12,15 +12,21 @@ export type Row =
   | { key: string; entry: null; asked: AskedQuestion; resend: null }
   | { key: string; entry: null; asked: null; resend: ResendPlace };
 
-/** The question of an entry that a sentence clears; `null` for the other kinds. A case is answered in its session. */
+/** The question of an entry that a sentence clears; `null` for the other kinds. */
 function askedOf(entry: NeedsYouEntry): AskedQuestion | null {
   switch (entry.kind) {
     case NeedsYouKind.Question:
     case NeedsYouKind.RefusedResume: {
       const { run, kind, part, stalls, since, text } = entry;
-      return { runId: run.run_id, pausedAt: run.paused_at, kind, part, stalls, since, text };
+      const subject = { kind: "pause", runId: run.run_id, pausedAt: run.paused_at } as const;
+      return { subject, kind, part, stalls, since, text, held: null };
     }
-    case NeedsYouKind.Case:
+    case NeedsYouKind.Case: {
+      const { case: held, kind, part, stalls, since, text } = entry;
+      const recommendation = held.can_take ? held.recommendation : null;
+      const subject = { kind: "case", number: held.case } as const;
+      return { subject, kind, part, stalls, since, text, held: { recommendation, writing: held.writing } };
+    }
     case NeedsYouKind.Session:
     case NeedsYouKind.UndeliveredMessage:
     case NeedsYouKind.PausedRun:
@@ -45,7 +51,7 @@ function keyOf(entry: NeedsYouEntry): string {
 
 function rowOf(entry: NeedsYouEntry): Row {
   const asked = askedOf(entry);
-  return { key: asked === null ? keyOf(entry) : pauseKey(asked), entry, asked, resend: resendOf(entry) };
+  return { key: asked === null ? keyOf(entry) : questionKey(asked), entry, asked, resend: resendOf(entry) };
 }
 
 const PART_ORDER: readonly NeedsYouPart[] = Object.values(NeedsYouPart);

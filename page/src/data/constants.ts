@@ -306,6 +306,14 @@ export const CaseClosedReason = {
 } as const;
 export type CaseClosedReason = (typeof CaseClosedReason)[keyof typeof CaseClosedReason];
 
+/** The door a call came through (store/vocabulary.py: Door). */
+export const Door = {
+  Cli: "cli",
+  Mcp: "mcp",
+  Page: "page",
+} as const;
+export type Door = (typeof Door)[keyof typeof Door];
+
 /** What a decision rests on (store/case_values.py: BasisKind). */
 export const BasisKind = {
   Standing: "standing",

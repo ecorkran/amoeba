@@ -317,8 +317,8 @@ _OPERATION_ADVICE: Final[dict[str, str]] = {
     "mark_read": "Run it again; `unchanged` means the marker is already there.",
     "retract": "Run it again; `unchanged` means the answer is already retracted.",
     "dismiss": (
-        "Run it again; `unchanged` means the question is already closed, and "
-        "`closed_reason` in the result says how."
+        "Run it again; `unchanged` means the question is already closed, and the "
+        "result says how: `closed_reason`, or `case.closed` for a case."
     ),
     "standing": (
         "Run it again with the same text; `unchanged` with an id means that "
@@ -345,7 +345,11 @@ _OPERATION_ADVICE: Final[dict[str, str]] = {
         "neither writes. A correction that was applied is applied again with the "
         "same text."
     ),
-    "answer": ("Run `amoeba status` and look at the question before answering again."),
+    "answer": (
+        "Run `amoeba status` and look at the question before answering again. A case "
+        "that was answered is no longer in `amoeba needs-you`, and a second answer to "
+        "it is refused."
+    ),
 }
 #: The one advice for every writing step (262 D11): the command stopped there, and the
 #: store says what happens next.

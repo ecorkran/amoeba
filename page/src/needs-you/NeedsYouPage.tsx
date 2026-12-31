@@ -24,13 +24,13 @@ interface NeedsYouPageProps {
 }
 
 /**
- * An entry's commands; a question's, which its form stands for, are closed at first. An
+ * An entry's commands; those of a question, which its form stands for, are closed at first. An
  * undelivered message's only opens this page, so it is not shown here.
  */
 function EntryCommands({ entry }: { entry: NeedsYouEntry }): React.JSX.Element | null {
   if (entry.kind === NeedsYouKind.UndeliveredMessage) return null;
   const commands = <Commands commands={entry.commands} runOn={entry.run_on} />;
-  if (entry.kind !== NeedsYouKind.Question) return commands;
+  if (entry.kind !== NeedsYouKind.Question && entry.kind !== NeedsYouKind.Case) return commands;
   return (
     <details>
       <summary className="text-muted cursor-pointer text-sm">From a terminal</summary>

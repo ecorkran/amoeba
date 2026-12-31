@@ -1,11 +1,14 @@
 import type { ActivityLineView } from "../data/activity-schemas";
-import { ActivityEvent, ActivityKind, DISMISSED } from "../data/constants";
+import { ActivityEvent, ActivityKind, CaseClosedReason, DISMISSED } from "../data/constants";
 
 /** Whose words a text is. */
 export const Speaker = {
   Agent: "agent",
   Amoeba: "Amoeba",
   Pm: "PM",
+  /** Of a case that was closed: a line has no door, and only words from the page are the PM's own (324 D5). */
+  Answer: "answer",
+  Reason: "reason",
 } as const;
 export type Speaker = (typeof Speaker)[keyof typeof Speaker];
 
@@ -41,10 +44,17 @@ export const EVENTS: Record<ActivityEvent, EventLook> = {
   [ActivityEvent.CaseClosed]: { kind: ActivityKind.Case, words: "case closed", text: Pm, about: Agent },
 };
 
+/** What closed a case that no message or typed words of the PM's did. */
+const CASE_CLOSED_BY: Readonly<Record<string, Speaker>> = {
+  [CaseClosedReason.Answered]: Speaker.Answer,
+  [CaseClosedReason.Dismissed]: Speaker.Reason,
+};
+
 /** Whose a line's `text` is. A closed question's is the PM's only when they dismissed it. */
 export function speakerOf(line: Pick<ActivityLineView, "event" | "detail">): Speaker | null {
   if (line.event === ActivityEvent.QuestionClosed && line.detail === DISMISSED) return Speaker.Pm;
-  return EVENTS[line.event].text;
+  const closedBy = line.event === ActivityEvent.CaseClosed && line.detail !== null ? CASE_CLOSED_BY[line.detail] : undefined;
+  return closedBy ?? EVENTS[line.event].text;
 }
 
 /** What a kind is called, in the menu and over a record. */

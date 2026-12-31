@@ -41,7 +41,17 @@ CASE = NeedsYouCase(
         session_id="a" * 32, client="claude-code", directory="/work/squadron"
     ),
 )
-ANSWER_THERE = "    answer it in that session: claude-code on macbook, /work/squadron"
+COMMANDS = (
+    "amoeba answer case:12 --recommended",
+    'amoeba answer case:12 --text "<your answer>"',
+    "amoeba dismiss case:12",
+)
+
+
+SHOWN_COMMANDS = [
+    "    run on any machine:",
+    *(f"      {command}" for command in COMMANDS),
+]
 
 
 def _entry(
@@ -60,7 +70,7 @@ def _entry(
         programs=("demo",),
         machine="macbook",
         text=text,
-        commands=(),
+        commands=COMMANDS,
         run_on=None,
         case=case,
     )
@@ -80,7 +90,7 @@ def test_a_case_says_what_is_recommended_and_why_it_is_his() -> None:
         "    why it is yours: The layout is a matter of taste.",
         "    looked at: git_history: 3 commits since v0.26.8; ci_runs told nothing",
         "    stalled: that session waits",
-        ANSWER_THERE,
+        *SHOWN_COMMANDS,
     ]
 
 
@@ -98,6 +108,7 @@ def test_a_case_with_no_session_and_nothing_known_leaves_those_lines_out() -> No
         "  question · squadron · on macbook · 12m · case 12",
         "    Should the review page keep the old layout?",
         "    why it is yours: Amoeba left it to you",
+        *SHOWN_COMMANDS,
     ]
 
 

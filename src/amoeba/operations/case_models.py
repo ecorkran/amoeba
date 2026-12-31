@@ -25,6 +25,7 @@ from amoeba.store.case_values import (
     CaseState,
 )
 from amoeba.store.cases import Case
+from amoeba.store.vocabulary import Door
 
 #: The kinds of basis that are no record and have no number.
 _UNNUMBERED: Final = frozenset({BasisKind.RULE, BasisKind.JUDGMENT})
@@ -177,9 +178,16 @@ class CaseClosing(_Model):
 
     reason: CaseClosedReason
     at: datetime
-    #: The record of the words that closed it, and those words; null when it aged.
+    #: The record of the user's words that closed it; null for any other end.
     said: int | None
+    #: Those words, the answer that came with no record, or the reason of a dismissal;
+    #: null when there is none.
     words: str | None
+    #: The door an answer, a dismissal or a message from the page came through; null for
+    #: words typed in the session, and when it aged (324, D5).
+    via: Door | None
+    #: Whether the answer was "Do this" on the page.
+    took_recommendation: bool
 
 
 class CaseView(_Model):
@@ -278,6 +286,8 @@ class CaseView(_Model):
                     at=status.changed_at,
                     said=case.closed_said,
                     words=case.closed_words,
+                    via=case.closed_via,
+                    took_recommendation=case.took_recommendation,
                 )
             ),
         )

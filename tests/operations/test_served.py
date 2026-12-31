@@ -64,8 +64,11 @@ from amoeba.operations.standing_models import (
 from amoeba.operations.status import StatusOutcome, StatusResult
 from amoeba.store.questions import insert_question
 from amoeba.store.store import Store, Transaction
+from amoeba.store.vocabulary import Door
 from amoeba.wire.protocol import SERVED_OPERATIONS
 from amoeba.wire.times import DOOR_VERSION
+
+FROM_CLI = ClientValues(via=Door.CLI)
 
 STAMP = NOW.isoformat()
 
@@ -117,6 +120,7 @@ def test_the_operations_that_read_the_config_are_these() -> None:
         "cancel",
         "report_release",
         "answer",
+        "dismiss",
         "session",
         "needs_you",
         "activity",
@@ -157,6 +161,7 @@ def test_each_of_the_six_runs_on_a_seeded_store(store: Store) -> None:
             store,
             {"run_id": THIRD.run_id, "paused_at": THIRD.paused_at, "reason": "no"},
             edges,
+            FROM_CLI,
         ),
         DismissResult,
     )
@@ -254,7 +259,7 @@ def _last_write_statement(store: Store, name: str, document: object) -> str:
 
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(Transaction, "execute", spy)
-        run_served(name, store, document, _edges(store))
+        run_served(name, store, document, _edges(store), FROM_CLI)
     writes = [
         s
         for s in seen
@@ -297,7 +302,7 @@ def test_a_writing_operation_that_fails_inside_a_call_scope_leaves_only_the_oute
             monkeypatch.setattr(Transaction, "execute", failing)
             try:
                 with store.write():
-                    run_served(name, store, document, _edges(store))
+                    run_served(name, store, document, _edges(store), FROM_CLI)
             except InjectedFailureError:
                 pass  # as handle_call will: roll the operation back, keep the scope
             monkeypatch.setattr(Transaction, "execute", real)
@@ -389,10 +394,11 @@ def test_what_each_call_needs_gathered(
     assert (needed.here, needed.runs) == (here, runs)
 
 
-def test_send_also_needs_the_logs_directory_and_answer_its_door() -> None:
+def test_send_also_needs_the_logs_directory_and_two_their_door() -> None:
     """262 D7, D8: the client sends them beside the document."""
     assert gather_needed("send", {}) == Gather(here=HereKind.CALLER, logs_dir=True)
-    assert gather_needed("answer", {}) == Gather(via=True)
+    for name in ("answer", "dismiss"):
+        assert gather_needed(name, {}) == Gather(via=True)
 
 
 def test_a_document_that_does_not_parse_needs_nothing_gathered() -> None:

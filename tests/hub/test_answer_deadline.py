@@ -84,6 +84,19 @@ def test_the_same_answer_from_the_cli_is_not_checked(rig: HubRig) -> None:
     assert rig.rows("SELECT COUNT(*) FROM answers") == [(1,)]
 
 
+def test_an_answer_to_a_case_resumes_nothing_and_is_not_checked(rig: HubRig) -> None:
+    config = user_config().model_copy(update={"resume_wait_seconds": LARGEST + 50})
+    rig.config = lambda: config
+
+    document = {"case": 1, "text": "Teal."}
+    done = result_of(rig.call("answer", document, extra={"via": "mcp"}))
+
+    assert isinstance(done, DoneReply), done
+    result = done.result["result"]
+    assert isinstance(result, dict)
+    assert result["rejection"] == "no_such_case"
+
+
 def test_the_local_check_is_unchanged_and_bounds_by_209_5() -> None:
     config = user_config().model_copy(update={"resume_wait_seconds": 209})
     wiring.check_deadline(config, MCP_CALL_DEADLINE_SECONDS)

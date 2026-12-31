@@ -261,10 +261,21 @@ export function answerRecordedBody(overrides: Record<string, unknown> = {}): Rec
       resume: null,
       problems: [],
       waiting_on_machine: { machine: "desktop", last_called_at: "2026-12-21T10:00:00+00:00" },
+      case: null,
       ...overrides,
     },
     claim: null,
   };
+}
+
+/** `answer` for a case from the page: recorded as said 71, and its session told. `answered` changes what was told. */
+export function caseAnsweredBody(answered: Record<string, unknown> = {}): Record<string, unknown> {
+  return answerRecordedBody({
+    key: null,
+    answer_seq: null,
+    waiting_on_machine: null,
+    case: { number: 21, said: 71, words: "Keep it.", writing: "told_at_once", message: "user:71", ...answered },
+  });
 }
 
 export function dismissResultBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -275,6 +286,7 @@ export function dismissResultBody(overrides: Record<string, unknown> = {}): Reco
     closed_reason: "dismissed",
     closed_detail: "Not needed",
     problems: [],
+    case: null,
     ...overrides,
   };
 }
@@ -295,6 +307,7 @@ export function messageBody(overrides: Record<string, unknown> = {}): Record<str
     state_changed_at: "2026-12-21T11:58:00+00:00",
     expires_at: "2026-12-22T11:58:00+00:00",
     reply: null,
+    case: null,
     ...overrides,
   };
 }

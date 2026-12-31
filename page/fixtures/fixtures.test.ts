@@ -32,7 +32,7 @@ function byIdRoutes(routes: Fixture["session"]): FixtureRoute[] {
 }
 
 function writeRoutes(write: Fixture["answer"]): FixtureRoute[] {
-  return [...Object.values(write.byRun), write.other];
+  return [...Object.values(write.byRun), ...Object.values(write.byCase), write.other];
 }
 
 function activityOf(name: string, document: Record<string, unknown>, marked?: Partial<Markers>): FixtureRoute {

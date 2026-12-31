@@ -95,7 +95,7 @@ WRITES: dict[str, TypeAdapter[Any]] = {
     "writeToSession": TypeAdapter(WriteToSessionResult),
     "cancelMessage": TypeAdapter(CancelMessageResult),
 }
-#: Those of them that are for a question, by its run.
+#: Those of them that are for a question, by its run or its case.
 QUESTION_WRITES = ("answer", "dismiss")
 
 
@@ -111,8 +111,9 @@ def _session_routes(fixture: dict[str, Any]) -> list[dict[str, Any]]:
 
 def _write_routes(fixture: dict[str, Any], key: str) -> list[dict[str, Any]]:
     """Every reply of a write of a set, a dropped connection left out."""
-    chosen = "byRun" if key in QUESTION_WRITES else "byId"
-    routes = [*fixture[key][chosen].values(), fixture[key]["other"]]
+    chosen = ("byRun", "byCase") if key in QUESTION_WRITES else ("byId",)
+    routes = [route for name in chosen for route in fixture[key][name].values()]
+    routes.append(fixture[key]["other"])
     return [route for route in routes if not route.get("drop")]
 
 
@@ -411,6 +412,27 @@ def test_full_answers_each_write_as_the_hub_does() -> None:
         assert dismissed.outcome is DismissOutcome.DISMISSED
     for key in QUESTION_WRITES:
         assert fixture[key]["other"]["body"]["code"] == RefusalCode.NOT_WAITING
+
+
+def test_full_answers_and_dismisses_each_case_it_lists() -> None:
+    """What was told is what the entry said would be, and words typed on the page have
+    a number."""
+    fixture = _fixture(FIXTURE_DIRECTORY / "full.json")
+    listed = NeedsYouResult.model_validate(fixture["needsYou"]["body"]["result"])
+    cases = {str(entry.case.case): entry.case for entry in listed.entries if entry.case}
+
+    assert set(fixture["answer"]["byCase"]) == set(cases)
+    assert set(fixture["dismiss"]["byCase"]) == set(cases)
+    for number, case in cases.items():
+        route = fixture["answer"]["byCase"][number]
+        done = WRITES["answer"].validate_python(route["body"]["result"]).result.case
+        assert (done.number, done.writing) == (case.case, case.writing)
+        told = case.writing in (Writing.TOLD_AT_ONCE, Writing.WHEN_IT_CHECKS)
+        assert done.message == (f"user:{done.said}" if told else None)
+        route = fixture["dismiss"]["byCase"][number]
+        closed = WRITES["dismiss"].validate_python(route["body"]["result"])
+        assert closed.outcome is DismissOutcome.DISMISSED
+        assert closed.case.number == case.case
 
 
 def test_full_has_a_message_in_every_state_and_a_session_for_each_writing() -> None:

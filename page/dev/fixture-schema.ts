@@ -12,8 +12,12 @@ const routeSchema = z.union([
 /** The reply for each id that a call's document names, and the one for any other id. */
 const byIdSchema = z.object({ byId: z.record(z.string(), routeSchema), other: routeSchema });
 
-/** A write for a question: the reply for each run id, and the one for any other. */
-const writeSchema = z.object({ byRun: z.record(z.string(), routeSchema), other: routeSchema });
+/** A write for a question: the reply for each run id, for each case's number, and the one for any other. */
+const writeSchema = z.object({
+  byRun: z.record(z.string(), routeSchema),
+  byCase: z.record(z.string(), routeSchema),
+  other: routeSchema,
+});
 
 const memberSchema = z.object({ id: z.string(), name: z.string() }).nullable();
 

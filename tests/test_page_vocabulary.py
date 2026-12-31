@@ -17,6 +17,7 @@ from amoeba.cli.render.activity import DECIDED_WORDS, event_text
 from amoeba.cli.render.session import QUESTION_WORDS
 from amoeba.operations.activity_models import ActivityOutcome, ActivityRejection
 from amoeba.operations.answer import AnswerOutcome
+from amoeba.operations.answer_case import CLOSED_WORDS
 from amoeba.operations.dismiss import DismissOutcome
 from amoeba.operations.mark_read import MarkReadOutcome
 from amoeba.operations.message_models import MAX_BODY_LENGTH
@@ -51,6 +52,7 @@ from amoeba.store.vocabulary import (
     ActivityEvent,
     ActivityKind,
     ClosedReason,
+    Door,
     QuestionState,
     ReportSource,
     ResumeOutcome,
@@ -110,6 +112,7 @@ def _page_enum(name: str) -> dict[str, str]:
         CaseNeeds,
         CaseClosedReason,
         BasisKind,
+        Door,
     ],
 )
 def test_the_page_has_every_value_the_hub_sends(enum: type[StrEnum]) -> None:
@@ -171,7 +174,8 @@ def test_the_page_says_each_event_and_whose_its_texts_are_as_the_cli_does() -> N
         (NEEDS_YOU_WORDS, "WORK_WORDS", needs_you_text.WORK_WORDS),
         (CASE_WORDS, "STATE_WORDS", case_text.STATE_WORDS),
         (CASE_WORDS, "REASON_WORDS", case_text.REASON_WORDS),
-        (CASE_WORDS, "CLOSED_WORDS", case_text.CLOSED_WORDS),
+        (CASE_WORDS, "CLOSED_WORDS", CLOSED_WORDS),
+        (CASE_WORDS, "ANSWERED_WORDS", case_text.ANSWERED_WORDS),
     ],
 )
 def test_the_page_says_each_value_in_the_clis_words(

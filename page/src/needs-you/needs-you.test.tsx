@@ -154,14 +154,15 @@ test("a case has what Amoeba recommends, why it is the PM's, what was looked at,
   expect(entry).toHaveTextContent("why it is yours: The layout is a matter of taste.");
   expect(entry).toHaveTextContent("looked at: git_history · 3 commits since v0.26.8 ci_runs told nothing");
   expect(entry).toHaveTextContent("stalled: that session waits");
-  expect(within(entry).getByRole("link", { name: "that session" })).toHaveAttribute("href", "#/session/session-1");
+  expect(within(entry).getByRole("link", { name: "the session" })).toHaveAttribute("href", "#/session/session-1");
   expect(within(entry).getByRole("link", { name: "the whole case" })).toBeVisible();
 });
 
 test("a case with no session, or that was not judged, says so", () => {
   showFull();
   expect(caseEntry(8)).toHaveTextContent("why it is yours: not judged: cf failed, so its member is not known");
-  expect(caseEntry(8)).toHaveTextContent("The session that asked is not running.");
+  expect(caseEntry(8)).toHaveTextContent("nothing is told: the session that asked is not running.");
+  expect(within(caseEntry(8)).queryByRole("link", { name: "the session" })).toBeNull();
   expect(caseEntry(8)).not.toHaveTextContent("Amoeba recommends");
   expect(caseEntry(17)).toHaveTextContent(
     "why it is yours: not judged: the check of the decision failed: the check gave no reply within 20 seconds",
@@ -193,7 +194,7 @@ test("a form that is typed in stays in its part, in its place, when its entry go
   window.history.replaceState(null, "", HREF);
   open();
   await settle();
-  const box = within(part("You decide")).getByRole("textbox");
+  const box = within(screen.getByRole("group", { name: "Answer run-1" })).getByRole("textbox");
   fireEvent.change(box, { target: { value: "The second one." } });
   box.focus();
   hub.needsYou = done(needsYouBody({ entries: listed.slice(1) }));

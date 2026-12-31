@@ -20,7 +20,6 @@ from store_open import open_local_store
 from amoeba.client.errors import HubUnreachableError
 from amoeba.config.home import StateLayout, layout_under
 from amoeba.operations.decisions import DecisionsOutcome, decisions
-from amoeba.operations.dismiss import dismiss
 from amoeba.operations.prune import (
     PRUNE_MARKER_NAME,
     RETIRED_START_GATE_DIR_NAME,
@@ -35,6 +34,7 @@ from amoeba.store.models import QuestionKey
 from amoeba.store.questions import insert_question, settle_waiting
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import ResumeOutcome
+from operations.dismiss_support import dismiss_from_cli
 
 CLOCK = datetime(2026, 11, 12, 12, 0, tzinfo=UTC)
 AFTER_DAYS = 30
@@ -102,8 +102,8 @@ def _open_question(store: Store, key: QuestionKey, answering_run_id: str) -> Non
 
 
 def _settle(store: Store, key: QuestionKey) -> None:
-    result = dismiss(
-        store, {"run_id": key.run_id, "reason": "done with it"}, clock=lambda: NOW
+    result = dismiss_from_cli(
+        store, {"run_id": key.run_id, "reason": "done with it"}, NOW
     )
     assert result.outcome.value == "dismissed"
 

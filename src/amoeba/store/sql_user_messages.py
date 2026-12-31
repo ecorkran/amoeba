@@ -25,7 +25,7 @@ _SELECT: Final = (
     "message.to_member, message.to_session, message.to_machine, message.body, "
     "message.question, message.state, message.result, message.reason, "
     "message.created_at, message.state_changed_at, message.expires_at, "
-    f"{_SESSION_LIVE}, session.heartbeat_at "
+    f"{_SESSION_LIVE}, session.heartbeat_at, message.case_id "
     "FROM messages AS message "
     "LEFT JOIN sessions AS session ON session.session_id = message.to_session "
     f"WHERE {_USER_ROW}"
@@ -51,8 +51,8 @@ SELECT_PERHAPS_UNDELIVERED: Final = (
 INSERT_USER_MESSAGE: Final = (
     "INSERT INTO messages (kind, message_id, to_member, to_session, to_machine, "
     "depth, body, question, state, created_at, state_changed_at, expires_at, "
-    f"said_id, said_entry_uuid, owner_id) VALUES ('{MessageKind.USER.value}', "
-    "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    f"said_id, said_entry_uuid, case_id, owner_id) VALUES ('{MessageKind.USER.value}', "
+    "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
 )
 #: Only from the state it was read in. A null result or reason keeps the stored one.
 #: Parameters: new state, result, reason, now, id, the state it was read in.

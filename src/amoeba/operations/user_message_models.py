@@ -76,6 +76,8 @@ class UserMessageView(FrozenModel):
     expires_at: datetime
     #: The agent's answer; null until there is one.
     reply: str | None
+    #: The number of the case it answers (324, D4); null for one that answers none.
+    case: int | None
 
 
 def user_message_view(
@@ -99,6 +101,7 @@ def user_message_view(
         state_changed_at=state_since(message, now),
         expires_at=message.expires_at,
         reply=message.answer,
+        case=message.case_id,
     )
 
 

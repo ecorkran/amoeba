@@ -147,9 +147,8 @@ def _entry_lines(entry: NeedsYouEntry, now: datetime) -> list[str]:
         heading.append(f"case {entry.case.case}")
     lines = [indented(SEPARATOR.join(heading))]
     lines += [prose_line(prefix, text) for prefix, text in _prose(entry)]
-    session = entry.session if entry.case is None else entry.case.session
-    if session is not None:
-        lines.append(indented(_answer_there(entry.machine, session), 2))
+    if entry.session is not None:
+        lines.append(indented(_answer_there(entry.machine, entry.session), 2))
     if entry.message is not None:
         lines += user_message_lines(entry.message, 2)
     if entry.commands:

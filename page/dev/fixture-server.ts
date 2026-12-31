@@ -99,6 +99,13 @@ function byIdOr(routes: Record<string, FixtureRoute>, id: string | undefined, ot
   return (id === undefined ? undefined : routes[id]) ?? other;
 }
 
+/** The reply of a write for the question the document names: a case, or a run. */
+function questionRouteOf({ byRun, byCase, other }: Fixture["answer"], body: unknown): FixtureRoute {
+  const number = documentOf(body)?.case;
+  if (typeof number === "number") return byCase[number.toString()] ?? other;
+  return byIdOr(byRun, documentText(body, "run_id"), other);
+}
+
 /** What the set holds for a `list`, or `undefined` for a subject it has none of. */
 function listRouteOf(fixture: Fixture, document: Record<string, unknown> | undefined): FixtureRoute | undefined {
   switch (document?.subject) {
@@ -131,9 +138,9 @@ export function callRouteOf(
     case NEEDS_YOU_PATH:
       return fixture.needsYou;
     case ANSWER_PATH:
-      return byIdOr(fixture.answer.byRun, documentText(body, "run_id"), fixture.answer.other);
+      return questionRouteOf(fixture.answer, body);
     case DISMISS_PATH:
-      return byIdOr(fixture.dismiss.byRun, documentText(body, "run_id"), fixture.dismiss.other);
+      return questionRouteOf(fixture.dismiss, body);
     case WRITE_TO_SESSION_PATH:
       return byIdOr(fixture.writeToSession.byId, documentText(body, "session"), fixture.writeToSession.other);
     case CANCEL_MESSAGE_PATH:

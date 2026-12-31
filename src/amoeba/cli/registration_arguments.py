@@ -16,6 +16,7 @@ from collections.abc import Callable
 from typing import Any, Final
 
 from amoeba.cli.help_format import add_command
+from amoeba.cli.registration_questions import check_question_usage
 from amoeba.cli.render.commands import CASES_THROUGH_FLAG, THROUGH_FLAG
 from amoeba.operations.list_view import ALL_NOT_ACCEPTED, SUBJECT_ALIASES, ListSubject
 from amoeba.operations.names import OperationName
@@ -251,6 +252,8 @@ def register_list(
 def check_usage(parser: argparse.ArgumentParser, arguments: argparse.Namespace) -> None:
     """The combinations argparse cannot refuse by itself; exits 2 through ``parser``."""
     operation = getattr(arguments, "operation", None)
+    if operation in (OperationName.ANSWER, OperationName.DISMISS):
+        check_question_usage(arguments)
     if operation is OperationName.ADD and arguments.file is not None:
         others = [
             name

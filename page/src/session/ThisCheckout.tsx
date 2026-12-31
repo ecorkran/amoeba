@@ -1,5 +1,5 @@
 import { AnswerForm } from "../answer/AnswerForm";
-import { pauseKey, type AskedQuestion } from "../answer/drafts";
+import { questionKey, type AskedQuestion } from "../answer/drafts";
 import { KeptElsewhere, useKeptDrafts } from "../answer/KeptQuestions";
 import { AnsweredBy, NeedsYouKind, NeedsYouPart, QuestionState, Stalls } from "../data/constants";
 import type { SessionQuestion, ShownSession } from "../data/session-schemas";
@@ -30,13 +30,13 @@ interface PartProps {
 
 function askedOf(question: SessionQuestion): AskedQuestion {
   return {
-    runId: question.run_id,
-    pausedAt: question.paused_at,
+    subject: { kind: "pause", runId: question.run_id, pausedAt: question.paused_at },
     kind: NeedsYouKind.Question,
     part: NeedsYouPart.Decide,
     stalls: Stalls.Run,
     since: question.updated_at,
     text: question.question,
+    held: null,
   };
 }
 
@@ -74,8 +74,8 @@ function Questions({ view, hubNow }: PartProps): React.JSX.Element {
   const kept = useKeptDrafts().flatMap(([key, { question }]) => (question.kind === NeedsYouKind.Question ? [key] : []));
   const withForm = new Set(
     questions
-      .filter((question) => question.state === QuestionState.WaitingOnPm || kept.includes(pauseKey(askedOf(question))))
-      .map((question) => pauseKey(askedOf(question))),
+      .filter((question) => question.state === QuestionState.WaitingOnPm || kept.includes(questionKey(askedOf(question))))
+      .map((question) => questionKey(askedOf(question))),
   );
   return (
     <Section title="Questions" level={3}>
@@ -85,9 +85,9 @@ function Questions({ view, hubNow }: PartProps): React.JSX.Element {
         <ul className="m-0 flex list-none flex-col p-0">
           {questions.map((question) => (
             <QuestionRow
-              key={pauseKey(askedOf(question))}
+              key={questionKey(askedOf(question))}
               question={question}
-              withForm={withForm.has(pauseKey(askedOf(question)))}
+              withForm={withForm.has(questionKey(askedOf(question)))}
               hubNow={hubNow}
             />
           ))}

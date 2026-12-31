@@ -10,7 +10,7 @@ the recorded words, the message and one delivery that names the session. With
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from pydantic import ValidationError
 
@@ -25,22 +25,20 @@ from amoeba.operations.user_message_models import (
     WriteToSessionResult,
     user_message_view,
 )
-from amoeba.store.deliveries import write_delivery
+from amoeba.operations.user_words import record_words, send_words
 from amoeba.store.models import Session
 from amoeba.store.programs import get_member
-from amoeba.store.said import record_page_words
 from amoeba.store.sessions import live_session, session_machine_names
 from amoeba.store.store import Store, Transaction
 from amoeba.store.user_message_ends import cancel_for_user
 from amoeba.store.user_messages import (
     NewUserMessage,
     UserMessage,
-    insert_user_message,
     user_message,
     user_message_by_key,
     user_state,
 )
-from amoeba.store.vocabulary import DeliveryEvent, UserMessageState
+from amoeba.store.vocabulary import UserMessageState
 
 
 @dataclass(frozen=True)
@@ -145,14 +143,7 @@ def _store(
     config: UserConfig,
 ) -> UserMessage:
     question = request.question if replaced is None else replaced.question
-    number = record_page_words(
-        transaction,
-        request.text,
-        question,
-        request.key,
-        now=now,
-        expires_at=now + timedelta(days=config.said_keep_days),
-    )
+    number = record_words(transaction, config, request.text, question, request.key, now)
     new = NewUserMessage(
         said_id=number,
         key=request.key,
@@ -162,16 +153,7 @@ def _store(
         text=request.text,
         question=question,
     )
-    ttl = timedelta(hours=config.request_open_ttl_hours)
-    message_id = insert_user_message(transaction, new, ttl=ttl, now=now)
-    write_delivery(
-        transaction,
-        session.member_id,
-        message_id,
-        DeliveryEvent.SENT,
-        now,
-        session_id=session.session_id,
-    )
+    message_id = send_words(transaction, config, new, now)
     if replaced is not None:
         cancel_for_user(transaction, replaced, now, f"sent again as {message_id}")
     stored = user_message(transaction, message_id, now, config.session_stale_seconds)

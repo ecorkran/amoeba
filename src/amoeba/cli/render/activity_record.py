@@ -12,6 +12,7 @@ from typing import Final, cast
 from pydantic import BaseModel
 
 from amoeba.cli.render.attached_said import said_lines
+from amoeba.cli.render.case import closing_label
 from amoeba.cli.render.look_ups import look_up_lines
 from amoeba.cli.render.orders import order_lines
 from amoeba.cli.render.said import record_text_lines
@@ -25,7 +26,7 @@ from amoeba.cli.render.text import (
     wrapped,
 )
 from amoeba.operations.activity_models import VIEW_OF_KIND, ActivityRecord
-from amoeba.operations.case_models import CaseView, LookUpView, OrderView
+from amoeba.operations.case_models import CaseClosing, CaseView, LookUpView, OrderView
 from amoeba.operations.decisions_models import MemberName
 from amoeba.operations.said_models import AttachedSaid, SaidRecordView
 from amoeba.store.case_values import WITHHELD_REASONS
@@ -63,6 +64,11 @@ def _fields(view: BaseModel, depth: int) -> list[str]:
             continue
         if name == "decision" and _is_withheld(view):
             lines += _labelled(_RECOMMENDS, value, depth)
+        elif isinstance(view, CaseClosing) and name == "words":
+            lines += _text(closing_label(view), view.words or "", depth)
+        elif isinstance(view, CaseClosing) and name == "took_recommendation":
+            # Said only of an answer that took it.
+            lines += _text("as recommended", "yes", depth) if value else []
         else:
             lines += _field(name.replace("_", " "), value, depth)
     return lines

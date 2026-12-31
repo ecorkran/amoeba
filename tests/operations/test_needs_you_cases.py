@@ -111,7 +111,12 @@ def test_a_case_says_what_is_asked_and_what_amoeba_makes_of_it(rig: Rig) -> None
     assert (entry.text, entry.since, entry.machine) == (QUESTION, rig.now, "local")
     assert entry.member is not None and entry.member.id == MEMBER_ID
     assert entry.programs == ("demo",)
-    assert (entry.commands, entry.run_on, entry.run, entry.session) == ((), *[None] * 3)
+    assert entry.commands == (
+        f"amoeba answer case:{number} --recommended",
+        f'amoeba answer case:{number} --text "<your answer>"',
+        f"amoeba dismiss case:{number}",
+    )
+    assert (entry.run_on, entry.run, entry.session) == (None, None, None)
     assert case == NeedsYouCase(
         case=number,
         reason=CaseReason.LEFT_TO_PM,
@@ -153,9 +158,10 @@ def test_a_recommendation_too_long_to_take_is_still_shown(rig: Rig) -> None:
     long = "x" * 4_000
     asks(rig, needs=CaseNeeds.DECISION.value, recommendation=long)
 
-    _, case = _the_case(rig)
+    entry, case = _the_case(rig)
 
     assert (case.recommendation, case.can_take) == (long, False)
+    assert not any("--recommended" in command for command in entry.commands)
 
 
 @pytest.mark.parametrize("reason", sorted(NOT_JUDGED_REASONS))

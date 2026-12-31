@@ -40,6 +40,7 @@ def view(**fields: Any) -> UserMessageView:
         "state_changed_at": NOW,
         "expires_at": NOW + timedelta(hours=3),
         "reply": None,
+        "case": None,
         **fields,
     }
     return UserMessageView(**values)
@@ -52,6 +53,12 @@ def test_an_open_message_says_whom_it_is_to_and_until_when() -> None:
         f"  {WORDS_LABEL}",
         "    Friday.",
     ]
+
+
+def test_an_answer_to_a_case_says_which() -> None:
+    head, *_ = user_message_lines(view(case=12))
+
+    assert head.startswith("user:412 · answers case 12 · to amoeba · ")
 
 
 @pytest.mark.parametrize("state", UserMessageState.ended())

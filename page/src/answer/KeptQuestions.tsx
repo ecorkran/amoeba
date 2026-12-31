@@ -1,9 +1,9 @@
 import { hrefOf, NEEDS_YOU } from "../address/addresses";
 import { Card } from "../look/Card";
 import { AnswerForm } from "./AnswerForm";
-import { isKept, useDrafts, type AskedQuestion, type Draft } from "./drafts";
+import { isKept, nameOf, useDrafts, type AskedQuestion, type Draft } from "./drafts";
 
-/** The drafts that hold something, by {@link pauseKey}. */
+/** The drafts that hold something, by {@link questionKey}. */
 export function useKeptDrafts(): readonly (readonly [string, Draft])[] {
   return [...useDrafts().drafts].filter(([, draft]) => isKept(draft));
 }
@@ -12,7 +12,7 @@ export function useKeptDrafts(): readonly (readonly [string, Draft])[] {
 export function KeptHead({ question }: { question: AskedQuestion }): React.JSX.Element {
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-muted font-mono text-sm wrap-anywhere">{question.runId}</span>
+      <span className="text-muted font-mono text-sm wrap-anywhere">{nameOf(question.subject)}</span>
       {question.text === null ? null : <p className="m-0 whitespace-pre-wrap wrap-anywhere">{question.text}</p>}
     </div>
   );

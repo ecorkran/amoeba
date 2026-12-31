@@ -57,7 +57,7 @@ from amoeba.operations.store_steps import LocalSteps, Steps
 from amoeba.store.store import BUSY_TIMEOUT_SECONDS, Store
 from amoeba.upstream.squadron.launch import LaunchError, LaunchLogs
 from amoeba.wire.protocol import SessionIdentity
-from amoeba.wire.times import TICK_TIMES, DoorTimes
+from amoeba.wire.times import DOOR_VERSION, TICK_TIMES, DoorTimes
 from amoeba.wiring_door import (
     joined,
     route,
@@ -280,6 +280,7 @@ def _dispatch(  # noqa: PLR0913 - invoke's arguments and the store it opened
                 document,
                 deps=default_deps(layout),
                 via=door,
+                door_version=DOOR_VERSION,
             )
         case (
             OperationName.ADD

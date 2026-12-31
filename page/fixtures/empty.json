@@ -83,7 +83,7 @@
     }
   },
   "answer": {
-    "byRun": {},
+    "byRun": {}, "byCase": {},
     "other": {
       "status": 409,
       "body": {
@@ -94,7 +94,7 @@
     }
   },
   "dismiss": {
-    "byRun": {},
+    "byRun": {}, "byCase": {},
     "other": {
       "status": 409,
       "body": {

@@ -14,7 +14,7 @@ from enum import StrEnum
 from typing import Final
 
 from amoeba.cli.render.activity_record import record_lines
-from amoeba.cli.render.case import CLOSED_WORDS, STATE_WORDS, reason_text
+from amoeba.cli.render.case import STATE_WORDS, reason_text
 from amoeba.cli.render.commands import mark_read_command
 from amoeba.cli.render.printable import printable_model
 from amoeba.cli.render.standing import EVERYTHING
@@ -33,6 +33,7 @@ from amoeba.operations.activity_models import (
     ActivityOutcome,
     ActivityResult,
 )
+from amoeba.operations.answer_case import CLOSED_WORDS
 from amoeba.operations.names import OperationName
 from amoeba.operations.shown_commands import amoeba_command
 from amoeba.store.activity_position import position_from_text
@@ -56,6 +57,10 @@ class Speaker(StrEnum):
     AGENT = "agent"
     AMOEBA = "Amoeba"
     PM = "PM"
+    #: Of a case that was closed: a line has no door, and only words from the page are
+    #: the PM's own (324, D5). The case's record says which it is.
+    ANSWER = "answer"
+    REASON = "reason"
 
 
 @dataclass(frozen=True)
@@ -237,8 +242,17 @@ def _texts(line: ActivityLineView) -> list[tuple[str, str]]:
     ]
 
 
+#: What closed a case that no message or typed words of the PM's did.
+_CASE_CLOSED_BY: Final[dict[str | None, Speaker]] = {
+    CaseClosedReason.ANSWERED: Speaker.ANSWER,
+    CaseClosedReason.DISMISSED: Speaker.REASON,
+}
+
+
 def _speaker(line: ActivityLineView, told: EventText) -> Speaker | None:
     dismissed = line.detail == ClosedReason.DISMISSED
     if line.event is ActivityEvent.QUESTION_CLOSED and dismissed:
         return Speaker.PM
+    if line.event is ActivityEvent.CASE_CLOSED:
+        return _CASE_CLOSED_BY.get(line.detail, told.text)
     return told.text

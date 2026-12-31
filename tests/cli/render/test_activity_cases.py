@@ -14,13 +14,13 @@ from store.case_support import case_order, look_up
 
 from amoeba.cli.render.activity import render_activity
 from amoeba.cli.render.case import (
-    CLOSED_WORDS,
     NOT_JUDGED,
     REASON_WORDS,
     STATE_WORDS,
     reason_text,
 )
 from amoeba.look_ups.models import KEPT_ANSWER_MAX_CHARS, LookUp
+from amoeba.operations.answer_case import CLOSED_WORDS
 from amoeba.store.case_look_ups import encode_look_ups
 from amoeba.store.case_orders import CaseOrder, OrderGrant, encode_orders
 from amoeba.store.case_values import (
@@ -187,6 +187,77 @@ def test_a_question_left_to_him_is_shown_with_what_it_needs(world: Store) -> Non
     assert "  recommendation: Release 0.9.0." in lines
     before = _text(world, record="case:2")
     assert "needs:" not in before and "recommendation" not in before
+
+
+@pytest.mark.parametrize(
+    ("columns", "shown"),
+    [
+        (
+            {"closed_reason": "answered", "closed_via": "cli"},
+            ["    answered from a terminal: Take it.", "    via: cli"],
+        ),
+        (
+            {"closed_reason": "answered", "closed_via": "mcp"},
+            ["    answered over MCP: Take it.", "    via: mcp"],
+        ),
+        (
+            {"closed_reason": "dismissed", "closed_via": "page"},
+            ["    reason given: Take it.", "    via: page"],
+        ),
+        (
+            {
+                "closed_reason": "answered",
+                "closed_via": "page",
+                "closed_said": 7,
+                "took_recommendation": 1,
+            },
+            [
+                "    said: 7",
+                "    your words: Take it.",
+                "    via: page",
+                "    as recommended: yes",
+            ],
+        ),
+        (
+            {"closed_reason": "he_wrote", "closed_said": 7},
+            ["    said: 7", "    your words: Take it."],
+        ),
+    ],
+)
+def test_what_closed_a_case_is_his_words_only_with_a_record(
+    world: Store, columns: dict[str, Any], shown: list[str]
+) -> None:
+    with world.write() as transaction:
+        add_case(
+            transaction, CaseState.CLOSED, at(1), closed_words="Take it.", **columns
+        )
+
+    lines = _text(world, record="case:1").splitlines()
+
+    start = lines.index("  closed:")
+    assert lines[start + 3 :] == shown
+
+
+@pytest.mark.parametrize(
+    ("reason", "speaker"), [("answered", "answer"), ("dismissed", "reason")]
+)
+def test_a_line_does_not_say_whose_an_answer_or_a_reason_is(
+    world: Store, reason: str, speaker: str
+) -> None:
+    """324 D5: any program can answer from a terminal, and a line has no door."""
+    with world.write() as transaction:
+        add_case(
+            transaction,
+            CaseState.CLOSED,
+            at(1),
+            closed_reason=reason,
+            closed_via="cli",
+            closed_words="Take it.",
+        )
+
+    text = _text(world)
+
+    assert f"{speaker}: Take it." in text and "PM: Take it." not in text
 
 
 def _looked_at(store: Store, *look_ups: LookUp) -> list[str]:

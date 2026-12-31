@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { BasisKind, CaseClosedReason, CaseNeeds, CaseReason, CaseState } from "./constants";
+import { BasisKind, CaseClosedReason, CaseNeeds, CaseReason, CaseState, Door } from "./constants";
 import { hubTimestamp } from "./schemas";
 
 const basisWords = {
@@ -71,9 +71,16 @@ export const caseSchema = z.object({
     .object({
       reason: z.enum(CaseClosedReason),
       at: hubTimestamp,
-      /** The record of the words that closed it, and those words; null when it aged. */
+      /** The record of the PM's words that closed it; null for any other end. */
       said: z.number().int().nullable(),
+      /** Those words, an answer that came with no record, or the reason of a dismissal. */
       words: z.string().nullable(),
+      /** The door it came through; null for words typed in the session, and when it aged. */
+      via: z.enum(Door).nullable(),
+      /** Whether the answer was "Do this". */
+      took_recommendation: z.boolean(),
     })
     .nullable(),
 });
+
+export type Case = z.output<typeof caseSchema>;

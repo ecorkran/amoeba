@@ -1,5 +1,8 @@
+import { hrefOf } from "../address/addresses";
 import type { WriteOutcome } from "../data/writes";
 import { Age } from "../look/Age";
+import { isSettled } from "./drafts";
+import { AFTER_WORDS } from "./words";
 
 function Command({ children }: { children: string }): React.JSX.Element {
   return <code className="font-mono wrap-anywhere">{children}</code>;
@@ -28,10 +31,29 @@ function Recorded({ outcome }: { outcome: Extract<WriteOutcome, { kind: "recorde
   );
 }
 
-function wordsOf(outcome: Exclude<WriteOutcome, { kind: "recorded" }>): React.JSX.Element {
+function CaseAnswered({ outcome }: { outcome: Extract<WriteOutcome, { kind: "case_answered" }> }): React.JSX.Element {
+  const said = outcome.said.toString();
+  return (
+    <p className="m-0 wrap-anywhere">
+      <span className="font-semibold">Recorded as </span>
+      <a href={hrefOf({ kind: "activity_record", record: `said:${said}` })} className="text-accent-text font-semibold">
+        said {said}
+      </a>
+      . {AFTER_WORDS[outcome.writing]}
+    </p>
+  );
+}
+
+/** What became of a dismissed question. */
+function dismissedWords({ before, subject }: Extract<WriteOutcome, { kind: "dismissed" }>): string {
+  if (before) return "It was closed already.";
+  return subject === "case" ? "Dismissed. Nobody was told." : "Dismissed. The run stays paused in Squadron.";
+}
+
+function wordsOf(outcome: Exclude<WriteOutcome, { kind: "recorded" | "case_answered" }>): React.JSX.Element {
   switch (outcome.kind) {
     case "dismissed":
-      return <>{outcome.before ? "It was closed already." : "Dismissed. The run stays paused in Squadron."}</>;
+      return <>{dismissedWords(outcome)}</>;
     case "not_taken":
       return <>The hub did not take it, and nothing was written: {outcome.message}</>;
     case "signed_out":
@@ -53,11 +75,12 @@ function wordsOf(outcome: Exclude<WriteOutcome, { kind: "recorded" }>): React.JS
 
 /** What a write came to, in words, said to a screen reader as it arrives. */
 export function Outcome({ outcome }: { outcome: WriteOutcome }): React.JSX.Element {
-  const over = outcome.kind === "recorded" || outcome.kind === "dismissed";
   return (
-    <div role={over ? "status" : "alert"} className="flex flex-col gap-1">
+    <div role={isSettled({ outcome }) ? "status" : "alert"} className="flex flex-col gap-1">
       {outcome.kind === "recorded" ? (
         <Recorded outcome={outcome} />
+      ) : outcome.kind === "case_answered" ? (
+        <CaseAnswered outcome={outcome} />
       ) : (
         <p className="m-0 wrap-anywhere">{wordsOf(outcome)}</p>
       )}

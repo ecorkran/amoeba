@@ -7,7 +7,7 @@ from datetime import UTC
 from typing import Final
 
 from amoeba.cli.render.text import TIME_FORMAT, indented, prose_line
-from amoeba.operations.case_models import BasisView, DecidedCase
+from amoeba.operations.case_models import BasisView, CaseClosing, DecidedCase
 from amoeba.store.case_values import (
     NOT_JUDGED_REASONS,
     BasisKind,
@@ -15,6 +15,7 @@ from amoeba.store.case_values import (
     CaseReason,
     CaseState,
 )
+from amoeba.store.vocabulary import Door
 
 CASES_HEADING: Final = "Decided at the end of a turn"
 #: What a person reads for a state.
@@ -38,11 +39,10 @@ REASON_WORDS: Final = {
     CaseReason.UNCLEAR: "the check could not tell what the decision orders",
     CaseReason.CHECK_FAILED: "the check of the decision failed",
 }
-CLOSED_WORDS: Final = {
-    CaseClosedReason.HE_WROTE: "you wrote in that session",
-    CaseClosedReason.AGED: "it waited too long",
-    CaseClosedReason.ANSWERED: "it was answered",
-    CaseClosedReason.DISMISSED: "it was dismissed",
+#: What an answer that is not the user's recorded words is called (324, D5).
+ANSWERED_WORDS: Final = {
+    Door.CLI: "answered from a terminal",
+    Door.MCP: "answered over MCP",
 }
 #: Before the reason of a case with no verdict, or whose decision was not checked.
 NOT_JUDGED: Final = "not judged"
@@ -88,6 +88,15 @@ def reason_text(reason: CaseReason) -> str:
     """Why a case is the user's, in words, and that it was not judged if so."""
     words = REASON_WORDS[reason]
     return f"{NOT_JUDGED}: {words}" if reason in NOT_JUDGED_REASONS else words
+
+
+def closing_label(closing: CaseClosing) -> str:
+    """What the words that closed a case are: the user's own only with a record."""
+    if closing.said is not None:
+        return "your words"
+    if closing.reason is CaseClosedReason.ANSWERED and closing.via is not None:
+        return ANSWERED_WORDS[closing.via]
+    return "reason given"
 
 
 def _basis(item: BasisView) -> str:

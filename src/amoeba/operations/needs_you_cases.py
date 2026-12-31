@@ -23,6 +23,11 @@ from amoeba.operations.needs_you_models import (
     NeedsYouSession,
     Stalls,
 )
+from amoeba.operations.shown_commands import (
+    answer_case_command,
+    dismiss_case_command,
+    take_recommendation_command,
+)
 from amoeba.operations.writing import writing_to
 from amoeba.store.case_list import (
     EndedCase,
@@ -133,6 +138,7 @@ def _case_entry(
     )
     stalls = session is not None and session.session_id in waiting
     member = None if case.member_id is None else read.members.of(case.member_id)
+    shown = _case(case, look_ups, session, read.hub_door_version)
     return NeedsYouEntry(
         kind=NeedsYouKind.CASE,
         part=part,
@@ -142,9 +148,19 @@ def _case_entry(
         programs=() if member is None else member.programs,
         machine=case.machine,
         text=case.question or case.asked,
-        commands=(),
+        commands=_commands(shown),
         run_on=None,
-        case=_case(case, look_ups, session, read.hub_door_version),
+        case=shown,
+    )
+
+
+def _commands(case: NeedsYouCase) -> tuple[str, ...]:
+    """What answers or closes the case, from any machine."""
+    taken = (take_recommendation_command(case.case),) if case.can_take else ()
+    return (
+        *taken,
+        answer_case_command(case.case),
+        dismiss_case_command(case.case),
     )
 
 

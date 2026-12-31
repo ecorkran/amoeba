@@ -30,6 +30,7 @@ from amoeba.store.questions import (
 from amoeba.store.vocabulary import Door, QuestionState, ResumeOutcome
 from amoeba.upstream.squadron.errors import SquadronError
 from amoeba.upstream.squadron.run_outcome import PollFailure
+from amoeba.wire.times import DOOR_VERSION
 from operations.handle_rig import (
     KEY,
     PAUSE,
@@ -79,7 +80,9 @@ def waiting_row(w: World, key: QuestionKey = KEY, *, claimed_at: float = 0) -> N
 
 
 def _ask(w: World, document: object, via: Door = Door.CLI) -> AnswerResult:
-    return answer(w.store, w.config, document, deps=w.deps, via=via)
+    return answer(
+        w.store, w.config, document, deps=w.deps, via=via, door_version=DOOR_VERSION
+    )
 
 
 def _answers(w: World, key: QuestionKey = KEY) -> tuple[AnswerRecord, ...]:

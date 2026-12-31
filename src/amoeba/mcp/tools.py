@@ -153,7 +153,14 @@ TOOLS: Final = (
             "Record the PM's answer to a question, then resume the run. `text` must "
             "be a decision the PM actually gave, passed on as given, never one you "
             "composed: it becomes precedent for later questions. The question key "
-            "(`run_id`, optionally `paused_at`) comes from `status`."
+            "(`run_id`, optionally `paused_at`) comes from `status`. "
+            "For a question that an agent left at the end of its turn, give `case` "
+            "(its number, from `needs_you`) in place of `run_id`, and `text` or "
+            "`recommended` true, which takes what Amoeba recommends. The session that "
+            "asked is told, and the answer is no precedent. It must be the PM's "
+            "decision too. It is not recorded as the PM's own words, so it allows no "
+            "guarded action, such as a release or a deletion: the PM gives that answer "
+            "on Amoeba's page."
         ),
         timeout_advice=WRITE_ADVICE,
     ),
@@ -163,7 +170,11 @@ TOOLS: Final = (
         takes_directory=False,
         mode=RunMode.IN_PROCESS,
         description=(
-            "Close a question that has no answer to deliver; the run stays paused."
+            "Close a question that has no answer to deliver; the run stays paused. "
+            "With `case` in place of `run_id` it closes a question that an agent left "
+            "at the end of its turn, with or without a `reason`: only when the PM "
+            "asked for it. Nobody is told, and a session that waits stays in "
+            "`needs_you`."
         ),
         timeout_advice=WRITE_ADVICE,
     ),

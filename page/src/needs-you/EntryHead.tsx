@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { hrefOf } from "../address/addresses";
 import { NO_PROGRAM_HEADING } from "../board/SessionCard";
 import { reasonWords } from "../activity/case-words";
-import { CaseReason, NeedsYouKind, Stalls } from "../data/constants";
+import { CaseReason, NeedsYouKind, Stalls, Writing } from "../data/constants";
 import type { NeedsYouCase, NeedsYouEntry, NeedsYouRun, NeedsYouSession } from "../data/needs-you-schemas";
 import type { UserMessage } from "../data/message-schemas";
 import { Age } from "../look/Age";
@@ -75,7 +75,7 @@ function EntryText({ entry }: { entry: NeedsYouEntry }): React.JSX.Element | nul
   return missing === null ? null : <p className="text-muted m-0">{missing}</p>;
 }
 
-/** Where a waiting session is answered: in its own window. */
+/** Where a session that the page cannot answer is answered: in its own window. */
 function AnswerThere({ session, machine }: { session: NeedsYouSession; machine: string | null }): React.JSX.Element {
   return (
     <p className="m-0 text-sm wrap-anywhere">
@@ -95,7 +95,8 @@ function Undelivered({ message, hubNow }: { message: UserMessage; hubNow: Date }
     <>
       <p className="m-0">{UNDELIVERED_WORDS}</p>
       <p className="text-muted m-0 text-sm">
-        said {message.said} · <Moment at={message.created_at} hubNow={hubNow} />
+        said {message.said} · {message.case === null ? null : <>answers case {message.case} · </>}
+        <Moment at={message.created_at} hubNow={hubNow} />
       </p>
       <MessageTexts message={message} />
     </>
@@ -105,8 +106,10 @@ function Undelivered({ message, hubNow }: { message: UserMessage; hubNow: Date }
 /** What Amoeba makes of a question that an agent left, and where all of it is. */
 function CaseDetail({ entry }: { entry: Extract<NeedsYouEntry, { kind: "case" }> }): React.JSX.Element {
   const { case: held, stalls, machine } = entry;
+  const { session } = held;
   const facts: readonly [string, string | null][] = [
-    ["Amoeba recommends", held.recommendation],
+    // One that can be taken stands in the form, right above its button.
+    ["Amoeba recommends", held.can_take ? null : held.recommendation],
     ["why it is yours", whyOf(held)],
     ["looked at", lookedAtOf(held)],
     ["stalled", stalls === Stalls.Session ? "that session waits" : null],
@@ -115,15 +118,16 @@ function CaseDetail({ entry }: { entry: Extract<NeedsYouEntry, { kind: "case" }>
   return (
     <>
       <Facts facts={facts} />
-      {held.session === null ? (
-        <p className="text-muted m-0 text-sm">The session that asked is not running.</p>
-      ) : (
-        <AnswerThere session={held.session} machine={machine} />
-      )}
-      <p className="m-0 text-sm">
+      {session !== null && held.writing === Writing.Behind ? <AnswerThere session={session} machine={machine} /> : null}
+      <p className="m-0 flex gap-3 text-sm">
         <a href={hrefOf({ kind: "activity_record", record })} className="text-accent-text">
           the whole case
         </a>
+        {session === null ? null : (
+          <a href={hrefOf({ kind: "session", sessionId: session.session_id })} className="text-accent-text">
+            the session
+          </a>
+        )}
       </p>
     </>
   );

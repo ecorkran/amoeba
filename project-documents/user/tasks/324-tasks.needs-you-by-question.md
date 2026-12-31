@@ -223,36 +223,43 @@ The notes go in with the next commit.
 
 ## 6. Answering and dismissing (D4, D5; effort 5)
 
-- [ ] **6.1 `operations/answer_case.py`**: what `answer` and `dismiss` do for a case, each in one write transaction that sweeps the cases first
-  - [ ] An answer from the page: the record of his words with the question the entry shows (`question`, or for a case with none the agent's line), the closing with its number, and, when `Writing` says that the session can be told, a message to it by `insert_user_message` and `write_delivery` with the case's number. The record and the message share a key that the hub makes
-  - [ ] From a terminal or over MCP: the closing with no number, and the `answered` notice when the session can be told
-  - [ ] A dismissal closes the case and tells nobody. For a case closed already it is `unchanged`
-  - [ ] The rejections of D4. `not_open` says what became of the case, and holds none of its text
-- [ ] **6.2 The two operations**: `AnswerRequest` and `DismissRequest` take a run or a `case`, exactly one, with the fields that go with it; `reason` stays needed for a run. The results gain `case` by the API Contracts, null for a run
-  - [ ] `served_runners.py` and `served.py`: `dismiss` is given its door and the config as `answer` is (`needs_config`, `run_dismiss`), since its sweep needs the staleness seconds. The check of the MCP deadline in `run_answer` is for a run alone, since a case resumes nothing
-- [ ] **6.3 `UserMessageView`** gains `case`, in `inbox`, `session` and `needs_you`
-- [ ] **6.4 Tests of 6.1 to 6.3** (new `tests/operations/test_answer_case.py` and `test_dismiss_case.py`)
-  - [ ] Test Cases: 4,001 characters from each door; `recommended` with no recommendation; two cases of one session; the session ends between the read and the answer; no push confirmed; another door version, with push confirmed; the laptop that sleeps, whose session is listed when it wakes; a dismissal over MCP and one on the page while the session waits; a dismissed case's session that works and waits again; the session ends after it was told and before it answers, so the message is listed as undelivered with its question
-  - [ ] An open case from before the migration is answered: closed, with the agent's line as the record's question
-  - [ ] From a terminal and over MCP: a live session gets one `answered` notice with the words, which its `inbox` shows; one that ended or is on another door version gets none
-  - [ ] "Do this" is stored as the opening words and the whole recommendation, and sets `took_recommendation` from the page alone
-  - [ ] A case being judged, settled, closed and not there, for both operations. A judgement whose time has passed unrecorded can be answered; a case that aged unrecorded cannot
-  - [ ] A request with a run and a case, with neither, with `text` and `recommended`, or with `paused_at` beside a case: `malformed`
-  - [ ] No answer to a case is in `answers`, `decisions` or a later precedent
-- [ ] **6.5 The CLI**: `operations/shown_commands.py` has the three commands of a case, and its entry gives them. `answer` and `dismiss` take `case:N` where they take a run's id; `--recommended`; `--text` and `--reason` are still asked for with a run, with the same usage error and exit code. The text of each result by D4 and D5: what was told, that a terminal's answer allows no guarded action and where one is given, and that a session stays listed after a dismissal
-  - [ ] Tests in `tests/cli/`, those of a run unchanged
-- [ ] **6.6 MCP**: the descriptions of `answer` and `dismiss` in `mcp/tools.py` by D5, and what `mcp/instructions.py` says of the two
-- [ ] **6.7 The page's calls** (`operations/page_calls.py`): a document that names a pause or a case. The look at a case is by `status_at`, in the write's own transaction, and anything but his is `not_waiting`
-  - [ ] Tests in `tests/hub/` through `page_rig.py`. Test Cases: he typed in the session meanwhile, so nothing is recorded; the same case answered in two tabs gives one record and one message
-- [ ] **6.8 The page's form**
-  - [ ] `AskedQuestion` names a pause or a case; `pauseKey` becomes `questionKey`; `documentFor`, `sendAnswer` and `sendDismissal` in `data/writes.ts` and the schemas in `write-schemas.ts` take both. `KeptQuestions.tsx` names a kept case by its question
-  - [ ] `AnswerForm.tsx`: "Do this" in one press, shown only with `can_take`; "Dismiss…" with a reason that may be blank for a case; before he sends, what `writing` says; `Outcome.tsx` says the `said` number, what was told and, for a run, what it says today
-  - [ ] Both writes' replies for a case in `page/fixtures/`, chosen by case as those of a run are by run
-  - [ ] Tests: "Do this" sends once; a refusal `not_waiting` keeps the draft; no reply says that it may have been recorded; a new read neither clears a draft nor moves the focus; each `writing`; the forms of a run as before
-- [ ] **6.9 How a case closed is shown**: `CaseClosing` in `operations/case_models.py` gains `via` and `took_recommendation`, and `closed.words` is labelled by its door: his words with a `said` number, else "answered from a terminal", "answered over MCP", or the reason of a dismissal. The page's `case-view.tsx`, `case-schemas.ts` and fixtures the same
-  - [ ] Tests in `activity/case.test.tsx` and `tests/cli/render/`
-- [ ] **6.10 `docs/cli-contract.md` and `docs/mcp-server.md`**: the requests, results, rejections, flags and exit codes, and the closing's fields
-  - [ ] Success: checks pass, the page's four commands among them. `amoeba dismiss case:N` and `amoeba answer case:N --recommended` work in a throwaway `AMOEBA_HOME`, by walkthrough steps 2 to 4. The measure's line, which step 4 expects last, comes with section 8
+- [x] **6.1 `operations/answer_case.py`**: what `answer` and `dismiss` do for a case, each in one write transaction that sweeps the cases first
+  - [x] An answer from the page: the record of his words with the question the entry shows (`question`, or for a case with none the agent's line), the closing with its number, and, when `Writing` says that the session can be told, a message to it by `insert_user_message` and `write_delivery` with the case's number. The record and the message share a key that the hub makes
+  - [x] From a terminal or over MCP: the closing with no number, and the `answered` notice when the session can be told
+  - [x] A dismissal closes the case and tells nobody. For a case closed already it is `unchanged`
+  - [x] The rejections of D4. `not_open` says what became of the case, and holds none of its text
+  - Recording words typed on the page and sending them to a session are in the new `operations/user_words.py`, which `write_to_session.py` uses too. How a request names its question is in the new `operations/question_named.py`.
+- [x] **6.2 The two operations**: `AnswerRequest` and `DismissRequest` take a run or a `case`, exactly one, with the fields that go with it; `reason` stays needed for a run. The results gain `case` by the API Contracts, null for a run
+  - [x] `served_runners.py` and `served.py`: `dismiss` is given its door and the config as `answer` is (`needs_config`, `run_dismiss`), since its sweep needs the staleness seconds. The check of the MCP deadline in `run_answer` is for a run alone, since a case resumes nothing
+  - `dismiss` reads the config now, so `amoeba dismiss` without one fails as `answer` does; `tests/cli/test_dismiss_retract_cli.py` writes one. The tests of a run call it through the new `tests/operations/dismiss_support.py`. The deadline check in `mcp/in_process.py` skips a case too.
+- [x] **6.3 `UserMessageView`** gains `case`, in `inbox`, `session` and `needs_you`
+  - The CLI's text of a message says `answers case N` too, and so does the page's undelivered message.
+- [x] **6.4 Tests of 6.1 to 6.3** (new `tests/operations/test_answer_case.py` and `test_dismiss_case.py`)
+  - [x] Test Cases: 4,001 characters from each door; `recommended` with no recommendation; two cases of one session; the session ends between the read and the answer; no push confirmed; another door version, with push confirmed; the laptop that sleeps, whose session is listed when it wakes; a dismissal over MCP and one on the page while the session waits; a dismissed case's session that works and waits again; the session ends after it was told and before it answers, so the message is listed as undelivered with its question
+  - [x] An open case from before the migration is answered: closed, with the agent's line as the record's question
+  - [x] From a terminal and over MCP: a live session gets one `answered` notice with the words, which its `inbox` shows; one that ended or is on another door version gets none
+  - [x] "Do this" is stored as the opening words and the whole recommendation, and sets `took_recommendation` from the page alone
+  - [x] A case being judged, settled, closed and not there, for both operations. A judgement whose time has passed unrecorded can be answered; a case that aged unrecorded cannot
+  - [x] A request with a run and a case, with neither, with `text` and `recommended`, or with `paused_at` beside a case: `malformed`
+  - [x] No answer to a case is in `answers`, `decisions` or a later precedent
+- [x] **6.5 The CLI**: `operations/shown_commands.py` has the three commands of a case, and its entry gives them. `answer` and `dismiss` take `case:N` where they take a run's id; `--recommended`; `--text` and `--reason` are still asked for with a run, with the same usage error and exit code. The text of each result by D4 and D5: what was told, that a terminal's answer allows no guarded action and where one is given, and that a session stays listed after a dismissal
+  - [x] Tests in `tests/cli/`, those of a run unchanged
+  - The arguments of both commands are in the new `cli/registration_questions.py`. `CLOSED_WORDS` moved to `operations/answer_case.py`, since the rejection `not_open` and the CLI both use it.
+- [x] **6.6 MCP**: the descriptions of `answer` and `dismiss` in `mcp/tools.py` by D5, and what `mcp/instructions.py` says of the two
+- [x] **6.7 The page's calls** (`operations/page_calls.py`): a document that names a pause or a case. The look at a case is by `status_at`, in the write's own transaction, and anything but his is `not_waiting`
+  - [x] Tests in `tests/hub/` through `page_rig.py`. Test Cases: he typed in the session meanwhile, so nothing is recorded; the same case answered in two tabs gives one record and one message
+- [x] **6.8 The page's form**
+  - [x] `AskedQuestion` names a pause or a case; `pauseKey` becomes `questionKey`; `documentFor`, `sendAnswer` and `sendDismissal` in `data/writes.ts` and the schemas in `write-schemas.ts` take both. `KeptQuestions.tsx` names a kept case by its question
+  - [x] `AnswerForm.tsx`: "Do this" in one press, shown only with `can_take`; "Dismiss…" with a reason that may be blank for a case; before he sends, what `writing` says; `Outcome.tsx` says the `said` number, what was told and, for a run, what it says today
+  - [x] Both writes' replies for a case in `page/fixtures/`, chosen by case as those of a run are by run
+  - [x] Tests: "Do this" sends once; a refusal `not_waiting` keeps the draft; no reply says that it may have been recorded; a new read neither clears a draft nor moves the focus; each `writing`; the forms of a run as before
+  - A recommendation that can be taken stands in the form, right above "Do this", and no longer in the entry's head. The page names the window to answer in only for a session that is `behind`; else it links to the session. `TextForm.tsx` and `answer/words.ts` are new.
+- [x] **6.9 How a case closed is shown**: `CaseClosing` in `operations/case_models.py` gains `via` and `took_recommendation`, and `closed.words` is labelled by its door: his words with a `said` number, else "answered from a terminal", "answered over MCP", or the reason of a dismissal. The page's `case-view.tsx`, `case-schemas.ts` and fixtures the same
+  - [x] Tests in `activity/case.test.tsx` and `tests/cli/render/`
+  - A line of the activity list has no door, so a closed case's text is after `answer:` or `reason:` there; the record says which door.
+- [x] **6.10 `docs/cli-contract.md` and `docs/mcp-server.md`**: the requests, results, rejections, flags and exit codes, and the closing's fields
+  - [x] Success: checks pass, the page's four commands among them. `amoeba dismiss case:N` and `amoeba answer case:N --recommended` work in a throwaway `AMOEBA_HOME`, by walkthrough steps 2 to 4. The measure's line, which step 4 expects last, comes with section 8
+  - Steps 2 to 4 were run: both commands do as described. The list there also has this Mac's own paused Squadron runs, since step 2 isolates Amoeba's state alone; 11.5 corrects the step.
 
 **Commit**: `feat: answer and dismiss a case on the page, in the CLI and over MCP`
 
