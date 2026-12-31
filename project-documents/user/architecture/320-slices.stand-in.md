@@ -8,7 +8,7 @@ component: stand-in
 audience: [human, ai]
 description: Slice plan for Amoeba initiative 320. Each hand-off becomes a case and today's hook is measured; then the judge can look things up; then the check and the grants widen what it may decide; then the list of questions that need the PM; then carrying on, first in a live session and then without one; then overrules and learning; then paused runs, finished runs, a direct ask and Codex.
 dateCreated: 20261227
-dateUpdated: 20261229
+dateUpdated: 20261230
 status: in_progress
 ---
 
@@ -120,7 +120,8 @@ Slice numbers are execution order. The first slice takes the plan's index (320).
 
 5. [ ] **(324) Needs You, by Question** — The list shows the question and a recommendation, and he can clear each from the page.
    - **The entry.** One line for the question, the recommendation, what was looked at, and what is stalled behind it. Entries that stall more come first. What he decides, what is ready to release and what he must do by hand are kept apart.
-   - **Clearing it.** He answers or dismisses a case on the page, in the CLI or over MCP. An answer reaches the live session that asked as his own words, the way a message from the page does (386), and is his answer to that very case for the grants.
+   - **Clearing it.** He answers or dismisses a case on the page, in the CLI or over MCP, and an answer reaches the live session that asked. One from the page is his own words, the way a message from the page is (386), and is his answer to that very case for the grants. One from the CLI or over MCP is passed on as his decision and grants nothing, since any agent could run that command for its own question.
+   - **What asks nothing.** The judge says what each case it leaves to him needs. One where nothing waits on him is no entry: only its session is listed, last, while it waits.
    - **Age.** A live session whose case closes by age is told that he did not answer and to drop that line of work.
    - **Sessions.** A session that waits and has no case is still listed as a session.
    - **The measure.** Questions that reached him each day, how many he answered by taking the recommendation, and what was settled without him.
@@ -131,10 +132,12 @@ Slice numbers are execution order. The first slice takes the plan's index (320).
    - Each way a session's case can close is reached from a fixture, and the entry goes at the next read.
    - A session with a case is listed once, by its question, and one on a client with no hook is still listed.
    - An answer to a case whose session has ended is recorded, and the page says that nothing was told.
+   - The same words allow a release when he gives them on the page, and none when they come from the CLI or over MCP.
+   - The changed judge is replayed on the sample: no wrong orders and no rise in needless questions.
    - The page, `status` and `needs_you` list the same entries in the same order.
 
    **Dependencies:** [320, 322, 323]
-   **Interfaces:** Changes `needs_you`, `status`, `answer`, `dismiss` and the door version. 325 to 330 add what they stall or ask to this list.
+   **Interfaces:** Changes `needs_you`, `status`, `answer`, `dismiss`, `inbox`, the judge's reply, the grants and the door version. Provides a notice from Amoeba to one session, which 327 and 330 use. 325 to 330 add what they stall or ask to this list.
    **Risk Level:** Medium
    **Relative Effort:** 3
 
