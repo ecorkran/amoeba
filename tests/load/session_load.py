@@ -85,6 +85,7 @@ from load.window_load import (
     read_with_every_window,
     seed_windows,
     time_looked_at,
+    wait_until_asked,
 )
 
 
@@ -127,6 +128,8 @@ class Measured:
     cases: list[float] = field(default_factory=lambda: list[float]())
     #: Each session's reads of its inbox.
     inboxes: list[float] = field(default_factory=lambda: list[float]())
+    #: The report of each session that a listed case stands for.
+    asked: list[float] = field(default_factory=lambda: list[float]())
     #: ``needs_you`` through the door while every session lives, and the statement that
     #: reads its look-ups, by itself on the hub's store.
     door_needs_you: float = 0.0
@@ -192,7 +195,7 @@ def _threads(
     work += [(body, seen.needs_you) for body in readers.needs_you]
     work += [(body, seen.activity) for body in readers.activity]
     work += [(body, seen.known) for body in readers.known]
-    work += [(body, seen.calls) for body in asking_bodies(hub, seen.runs, stop_at)]
+    work += [(body, seen.asked) for body in asking_bodies(hub, seen.runs, stop_at)]
     work.append((quiet_reader_body(hub, stop_at), seen.door_activity))
     work.append((writer_body(hub, writer_code, seen.runs, stop_at), seen.writes))
     for machine, stored in seen.machine_reports.items():
@@ -247,6 +250,7 @@ def hold_the_bounds(tmp_path: Path, load: SessionLoad) -> None:
             time.sleep(1.0)
             if time.monotonic() > stop_at - SESSION_LOAD_SECONDS + 4:
                 seen.live.append(live_session_rows(hub, STALE_TICKS * load.tick_period))
+        wait_until_asked(seen.asked, seen.errors)
         seen.door_needs_you = read_with_every_window(hub, WAITING_CASES)
         for thread in threads:
             thread.join(120)
@@ -291,6 +295,7 @@ def _check(load: SessionLoad, seen: Measured) -> None:
         assert max(seen.reports) < MAX_CALL_SECONDS
     hold_case_bounds(seen.cases)
     hold_inbox_bounds(seen.inboxes)
+    assert max(seen.asked) < MAX_CALL_SECONDS
     assert seen.door_needs_you < MAX_CALL_SECONDS
     assert seen.looked_at < MAX_CALL_SECONDS
     assert max(seen.calls) < MAX_CALL_SECONDS
