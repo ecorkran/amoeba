@@ -11,7 +11,7 @@ from amoeba.store.sql_cases import IS_FOR_PM, IS_JUDGING
 from amoeba.store.sql_notices import IS_NOTICE
 from amoeba.store.vocabulary import MessageKind, SessionState, UserMessageState
 
-#: Select order: ``store.case_list._listed`` reads these positionally.
+#: Select order: ``store.case_list._waiting`` reads these positionally.
 _LISTED_COLUMNS: Final = (
     "case_id, member_id, machine, conversation_id, asked, state, reason, "
     "state_changed_at, judge_by, closes_at, detail, decision, needs, question, "
