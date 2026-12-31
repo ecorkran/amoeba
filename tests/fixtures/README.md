@@ -103,6 +103,19 @@ not stdout. The slice 123 design says only "exits 1 with `{"error": true, …}`"
 
 `config/` holds the captured `cf config get <key> --json` documents the target read and the gate stub use.
 
+`gate/` (slice 325) was captured **20261231** from `cf` 0.19.39 in an invented project
+with its own data directory (`CONTEXT_FORGE_DATA_DIR`) and `workflow.review_enabled`
+on. Edited: the paths and the names of the decisions are invented, and the context in
+`open.stdout.json` is cut to 200 characters.
+
+| File | Command | Stream |
+| --- | --- | --- |
+| `open.stdout.json`, `open.stderr.txt` | `cf build --phase 5 --instruction 5 --slice 102-slice.clears --json` | both, exit 0 |
+| `refused.stderr.txt` | the same of a slice whose review says FAIL | **stderr**, exit 1; stdout is empty |
+| `other_error.stderr.txt` | the same with `--slice 101`, a bare number | **stderr**, exit 1; stdout is empty |
+| `validate_two_open.json` | `cf validate design FILE --json` of a design with two `pending-pm` decisions | stdout, exit 1 |
+| `validate_none_open.json` | the same of one with none | stdout, exit 0 |
+
 ## `sq_outcomes/` — `sq runs wait --json` documents
 
 Captured **2026-10-24** with `sq runs wait --timeout 0 --json <run id>` (read-only)

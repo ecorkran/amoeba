@@ -106,6 +106,9 @@ class OpenRun(_Frozen):
     stopped_because: str | None = None
     #: Paused runs only: the newest calls-log line, if the log has one.
     last_call: CallLine | None = None
+    #: The listing's word for whether a running run's process is there, raw. ``None``
+    #: for any other run, and in a document stored before this field (325 D9).
+    liveness: str | None = None
 
     @property
     def is_paused(self) -> bool:

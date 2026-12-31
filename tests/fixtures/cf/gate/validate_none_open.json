@@ -1,0 +1,14 @@
+{
+  "template": "/home/user/demo/project-documents/ai-project-guide/project-guides/templates/slice-design.md",
+  "decisionGateEnabled": true,
+  "passed": 1,
+  "failed": 0,
+  "files": [
+    {
+      "path": "project-documents/user/slices/901-slice.nothing-open.md",
+      "pass": true,
+      "missing": [],
+      "pending": []
+    }
+  ]
+}

@@ -12,9 +12,12 @@ from enum import StrEnum
 
 
 class CheckpointKind(StrEnum):
-    """Why a run paused, as Squadron names it (observed squadron-ai 0.23.5)."""
+    """Why a run paused, as Squadron names it (observed squadron-ai 0.23.5; the second
+    one 0.26.15)."""
 
     LOOP_EXHAUSTED = "loop_exhausted"
+    #: The latest review is no better than the one before it.
+    NOT_CONVERGING = "not_converging"
     INTERACTIVE_CHECKPOINT = "interactive_checkpoint"
     AWAITS_HUMAN = "awaits_human"
     #: squadron#248: a pause for a usage limit. Its round never ran, so accept is

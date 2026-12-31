@@ -152,26 +152,28 @@ Code facts, checked on 20261231. Source paths are under `src/amoeba/`.
 
 ## 3. Reading the plan and the runs (D2, D4, D5; effort 4)
 
-- [ ] **3.1 `operations/mandate_plan.py`**, pure and plain values, since the hub reads them from the door
-  - [ ] What the machine sends: for each slice its number, its name, whether it is over (complete and merged, deferred, deprecated), and for each phase whether it is done or what is missing (nothing written, the gate's refusal, open decisions by name, tasks open, a branch that is not merged); each run with its id, slice or plan, status, liveness and kind of pause; and what could not be read
-  - [ ] The steps of a mandate in its order and within its extent, how many are left, and whether a slice is reached by a stop (D1). An entry with a number below the initiative's has no number
-- [ ] **3.2 Tests of 3.1** (`tests/operations/test_mandate_plan.py`): `slices` and `phases`; each extent; a last slice; a slice that is over in the middle; a slice added later. Test Cases: a stop before a slice whose design exists; a stop on a slice completed by hand
-- [ ] **3.3 `upstream/squadron/run_list.py`**: `ListedRun` gains the slice, the plan (from `params`) and `liveness`, each null when the listing does not say. `CheckpointKind` in `checkpoint_kind.py` gains `not_converging`
-  - [ ] Tests on a listing recorded from Squadron 0.26.15 with invented ids and paths, on the older recordings, and on a slice given as a number, a name and a file stem
-- [ ] **3.4 New `upstream/context_forge/gate_read.py`**
-  - [ ] The gate of a phase: open, refused with the gate's message, or a `ReadFailure`. The refusal is read from stderr by its code, whatever lines stand before the JSON; any other failure is a `ReadFailure`
-  - [ ] The open decisions of a design, by name, from `cf validate design FILE --json`
-  - [ ] `tests/cf_stub_gates.py` answers `cf build` and `cf validate design` in the recorded shapes
-  - [ ] Tests on output recorded from Context Forge 0.19.39: a pass, a refusal, another error code, no JSON, a timeout, a design with two open decisions and one with none
-- [ ] **3.5 New `operations/plan_gather.py`** by D4 and the component table: it joins `plan_read`, `read_target`, `gate_read`, the branches of `git_read` and the run list for one initiative in one checkout
-  - [ ] A slice that is over asks only for its branches, one with no design asks no gate, and the rest are read side by side with a bound on how many at once. The whole has a time limit from its caller
-  - [ ] A read that fails is made once more, then named as what could not be read
-  - [ ] The runs sent are those of the initiative that are not completed, in any worktree of the repo (the same git common directory), and the one the caller names
-  - [ ] `CLIENT_PART_MODULES` in `tests/test_import_boundaries.py` gains `plan_gather`, so that nothing the hub or `served` reaches imports it
-- [ ] **3.6 Tests of 3.5** (`tests/operations/test_plan_gather.py`), with the stubs and real git repos
-  - [ ] Test Cases: all tasks checked on the branch and the merge failed; an integration branch, merged there and not into `main`; `review: none`; a threshold of `pass` with CONCERNS; `cf` fails once, and twice; the run list fails twice
-  - [ ] No slice plan, no such initiative, a run in a second worktree, a run of another repo with the same slice number, and the time limit reached
-  - [ ] Success: checks pass
+- [x] **3.1 `operations/mandate_plan.py`**, pure and plain values, since the hub reads them from the door
+  - [x] What the machine sends: for each slice its number, its name, whether it is over (complete and merged, deferred, deprecated), and for each phase whether it is done or what is missing (nothing written, the gate's refusal, open decisions by name, tasks open, a branch that is not merged); each run with its id, slice or plan, status, liveness and kind of pause; and what could not be read
+  - [x] The steps of a mandate in its order and within its extent, how many are left, and whether a slice is reached by a stop (D1). An entry with a number below the initiative's has no number
+- [x] **3.2 Tests of 3.1** (`tests/operations/test_mandate_plan.py`): `slices` and `phases`; each extent; a last slice; a slice that is over in the middle; a slice added later. Test Cases: a stop before a slice whose design exists; a stop on a slice completed by hand
+- [x] **3.3 `upstream/squadron/run_list.py`**: `ListedRun` gains the slice, the plan (from `params`) and `liveness`, each null when the listing does not say. `CheckpointKind` in `checkpoint_kind.py` gains `not_converging`
+  - [x] Tests on a listing recorded from Squadron 0.26.15 with invented ids and paths, on the older recordings, and on a slice given as a number, a name and a file stem
+  - Decided: `OpenRun` in the machine's report gains `liveness` too, and the sweep of 2.7 counts a run as going only when it is `live` or an older report does not say. A lost process recorded from Squadron is not to be had without killing a run, so that entry of the recording is an edited one, and its README says so
+- [x] **3.4 New `upstream/context_forge/gate_read.py`**
+  - [x] The gate of a phase: open, refused with the gate's message, or a `ReadFailure`. The refusal is read from stderr by its code, whatever lines stand before the JSON; any other failure is a `ReadFailure`
+  - [x] The open decisions of a design, by name, from `cf validate design FILE --json`
+  - [x] `tests/cf_stub_gates.py` answers `cf build` and `cf validate design` in the recorded shapes
+  - [x] Tests on output recorded from Context Forge 0.19.39: a pass, a refusal, another error code, no JSON, a timeout, a design with two open decisions and one with none
+- [x] **3.5 New `operations/plan_gather.py`** by D4 and the component table: it joins `plan_read`, `read_target`, `gate_read`, the branches of `git_read` and the run list for one initiative in one checkout
+  - [x] A slice that is over asks only for its branches, one with no design asks no gate, and the rest are read side by side with a bound on how many at once. The whole has a time limit from its caller
+  - [x] A read that fails is made once more, then named as what could not be read
+  - [x] The runs sent are those of the initiative that are not completed, in any worktree of the repo (the same git common directory), and the one the caller names
+  - [x] `CLIENT_PART_MODULES` in `tests/test_import_boundaries.py` gains `plan_gather`, so that nothing the hub or `served` reaches imports it
+  - Decided: the single reads, with the time limit and the second try, are in `operations/plan_reads.py`, and which runs are the initiative's in `operations/plan_runs.py`; both are client part too. `git_read` gains one form of `rev-parse`, for the shared git directory. The branches of all slices are read in two calls. An entry with no number that is complete, deferred or deprecated is not told: nothing has to be started for it (D2)
+- [x] **3.6 Tests of 3.5** (`tests/operations/test_plan_gather.py`), with the stubs and real git repos
+  - [x] Test Cases: all tasks checked on the branch and the merge failed; an integration branch, merged there and not into `main`; `review: none`; a threshold of `pass` with CONCERNS; `cf` fails once, and twice; the run list fails twice
+  - [x] No slice plan, no such initiative, a run in a second worktree, a run of another repo with the same slice number, and the time limit reached
+  - [x] Success: checks pass
 
 **Commit**: `feat: read what of an initiative's plan is done`
 

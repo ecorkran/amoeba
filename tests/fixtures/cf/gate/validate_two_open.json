@@ -1,0 +1,23 @@
+{
+  "template": "/home/user/demo/project-documents/ai-project-guide/project-guides/templates/slice-design.md",
+  "decisionGateEnabled": true,
+  "passed": 0,
+  "failed": 1,
+  "files": [
+    {
+      "path": "project-documents/user/slices/900-slice.open-decisions.md",
+      "pass": false,
+      "missing": [],
+      "pending": [
+        {
+          "heading": "D1 — Where the notes are kept",
+          "line": 118
+        },
+        {
+          "heading": "D3 — Who may read them",
+          "line": 158
+        }
+      ]
+    }
+  ]
+}

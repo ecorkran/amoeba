@@ -20,6 +20,7 @@ from amoeba.upstream.git_read import (
     GitReadFailure,
     GitReadResult,
     changed_files_args,
+    common_directory_args,
     git_read,
     history_args,
     last_change_args,
@@ -137,7 +138,37 @@ def test_the_allowlist_holds_only_commands_that_read() -> None:
         "for-each-ref",
         "status",
         "ls-remote",
+        "rev-parse",
     }
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ("rev-parse", "HEAD"),
+        ("rev-parse", "--git-common-dir"),
+        ("rev-parse", "--path-format=absolute", "--git-common-dir", "main"),
+    ],
+)
+def test_rev_parse_is_refused_in_any_other_form(
+    args: tuple[str, ...], tmp_path: Path
+) -> None:
+    with pytest.raises(ValueError, match="rev-parse"):
+        git_read(args, tmp_path, subprocess.run, TIMEOUT)
+
+
+def test_every_worktree_of_a_repo_gives_one_shared_directory(tmp_path: Path) -> None:
+    repo = make_repo(tmp_path / "repo")
+    other = make_repo(tmp_path / "other")
+    git(repo, "worktree", "add", "-q", "-b", "side", str(tmp_path / "side"))
+    (repo / "below").mkdir()
+
+    def shared(directory: Path) -> str:
+        return _read(directory, common_directory_args()).stdout.strip()
+
+    assert Path(shared(repo)) == (repo / ".git").resolve()
+    assert shared(tmp_path / "side") == shared(repo / "below") == shared(repo)
+    assert shared(other) != shared(repo)
 
 
 @pytest.mark.parametrize(

@@ -44,6 +44,9 @@ RUNS_LIST_FLAGS: Final = ("--json", "--all")
 PAUSED_STATUS: Final = "paused"
 #: The listing's status for a run that goes on.
 RUNNING_STATUS: Final = "running"
+#: The liveness of a running run whose process is there. Any other one a running run has
+#: (``orphaned``, ``stale``, ``unowned``) says that its process is lost.
+LIVE: Final = "live"
 #: The listing's status for a finished run.
 COMPLETED_STATUS: Final = "completed"
 
@@ -77,6 +80,13 @@ class ListedRun:
     active_step: str | None = None
     #: ``None`` when the listing does not say.
     started_at: datetime | None = None
+    #: What the run was started for, as it was written: a slice's number, name or file
+    #: stem. ``None`` when it is for none, or the listing does not say.
+    slice: str | None = None
+    #: The same for a run that works through an initiative.
+    plan: str | None = None
+    #: Raw; ``None`` for a run that is not running, or when the listing does not say.
+    liveness: str | None = None
 
     @property
     def is_paused(self) -> bool:
@@ -94,6 +104,18 @@ class RunListProblem:
     reason: str
 
 
+class _Params(BaseModel):
+    """What a run was started with, of which only what it works on is read. A number
+    may stand there as one or as text."""
+
+    model_config = ConfigDict(
+        extra="ignore", frozen=True, coerce_numbers_to_str=True, strict=False
+    )
+
+    slice: str | None = None
+    plan: str | None = None
+
+
 class _Entry(BaseModel):
     """One element of the listing. Every key without a default is required (``None`` is
     a value for ``working_directory`` and ``checkpoint``, not an absence); others are
@@ -108,6 +130,8 @@ class _Entry(BaseModel):
     checkpoint: RunCheckpoint | None
     active_step: str | None = None
     started_at: AwareDatetime | None = None
+    params: _Params | None = None
+    liveness: str | None = None
 
 
 _ENTRIES: Final = TypeAdapter(list[_Entry])
@@ -164,6 +188,7 @@ def parse_listing(stdout: str) -> list[ListedRun] | RunListProblem:
 
 def _listed(entry: _Entry) -> ListedRun:
     checkpoint = entry.checkpoint
+    params = entry.params or _Params()
     return ListedRun(
         run_id=entry.run_id,
         pipeline=entry.pipeline,
@@ -184,4 +209,7 @@ def _listed(entry: _Entry) -> ListedRun:
         ),
         active_step=entry.active_step,
         started_at=entry.started_at,
+        slice=params.slice,
+        plan=params.plan,
+        liveness=entry.liveness,
     )

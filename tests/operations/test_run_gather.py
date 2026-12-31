@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import subprocess
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -14,7 +15,8 @@ from store.question_support import NOW
 from amoeba.operations import run_lookups
 from amoeba.operations.calls_log import append_call, result_entry
 from amoeba.operations.runs_document import PAUSED_STATUS, LookupKind
-from amoeba.store.sql_machine_runs import RUNNING_STATUS
+from amoeba.store.sql_machine_runs import LIVE, RUNNING_STATUS
+from amoeba.upstream.squadron.run_list import LIVE as LIST_LIVE
 from amoeba.upstream.squadron.run_list import PAUSED_STATUS as LIST_PAUSED_STATUS
 from amoeba.upstream.squadron.run_list import RUNNING_STATUS as LIST_RUNNING_STATUS
 from amoeba.upstream.squadron.run_list import RunListProblem
@@ -212,8 +214,8 @@ def test_the_documents_status_names_are_squadrons() -> None:
     assert PAUSED_STATUS == LIST_PAUSED_STATUS
 
 
-def test_the_stores_status_name_is_squadrons() -> None:
-    assert RUNNING_STATUS == LIST_RUNNING_STATUS
+def test_the_stores_words_for_a_run_that_goes_are_squadrons() -> None:
+    assert (RUNNING_STATUS, LIVE) == (LIST_RUNNING_STATUS, LIST_LIVE)
 
 
 def test_an_open_run_the_listing_lacks_is_absent_only_when_its_file_is_gone(
@@ -234,3 +236,13 @@ def test_an_open_run_the_listing_lacks_is_absent_only_when_its_file_is_gone(
 
 def test_no_open_run_ids_report_none_absent(rig: GatherRunsRig) -> None:
     assert rig.gather([], FakeCf({})).absent_runs == ()
+
+
+def test_a_running_run_says_whether_its_process_is_there(rig: GatherRunsRig) -> None:
+    place = Path("/work/anywhere")
+    lost = replace(in_directory(recorded_run(RUNNING), place), liveness="orphaned")
+    old = in_directory(recorded_run(FAILED), place)
+
+    document = rig.gather([lost, old], FakeCf({}))
+
+    assert [run.liveness for run in document.open_runs] == ["orphaned", None]

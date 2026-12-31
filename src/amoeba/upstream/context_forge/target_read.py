@@ -34,6 +34,9 @@ CF_INITIATIVES_WORD: Final = "initiatives"
 CF_SLICES_WORD: Final = "slices"
 CF_PROJECTS_WORD: Final = "projects"
 CF_TASKS_WORD: Final = "tasks"
+CF_BUILD_COMMAND: Final = "build"
+CF_VALIDATE_COMMAND: Final = "validate"
+CF_DESIGN_WORD: Final = "design"
 
 #: The CF config key naming the integration branch.
 CF_KEY_INTEGRATION_BRANCH: Final = "git.integration_branch"
@@ -72,6 +75,21 @@ def list_slices_command(initiative_index: int) -> tuple[str, ...]:
 def list_tasks_command(initiative_index: int) -> tuple[str, ...]:
     """``cf list tasks <index> --json``: the tasks of each slice of one initiative."""
     return (CF_LIST_COMMAND, CF_TASKS_WORD, str(initiative_index), CF_JSON_FLAG)
+
+
+def build_phase_command(phase: int, slice_stem: str) -> tuple[str, ...]:
+    """``cf build`` for ``phase`` of one slice, which its review gate may refuse. It
+    changes nothing. The slice is named by its file stem: a bare number is an error."""
+    number = str(phase)
+    return (
+        *(CF_BUILD_COMMAND, "--phase", number, "--instruction", number),
+        *("--slice", slice_stem, CF_JSON_FLAG),
+    )
+
+
+def validate_design_command(design_file: str) -> tuple[str, ...]:
+    """``cf validate design <file> --json``: what a design lacks or leaves open."""
+    return (CF_VALIDATE_COMMAND, CF_DESIGN_WORD, design_file, CF_JSON_FLAG)
 
 
 def cf_argv(command: Sequence[str], cf_project_id: str) -> list[str]:

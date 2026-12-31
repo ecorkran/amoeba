@@ -95,6 +95,7 @@ def _open_run(item: ListedRun, found: Mapping[Path, RunLookup]) -> OpenRun:
         checkpoint=_checkpoint_of(item.checkpoint),
         lookup=lookup,
         stopped_because=_listed_reason(item.checkpoint),
+        liveness=item.liveness,
     )
 
 

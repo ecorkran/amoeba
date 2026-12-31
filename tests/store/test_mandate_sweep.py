@@ -96,9 +96,11 @@ def _claimed(store: Store) -> tuple[int, str]:
     return number, step.run_id
 
 
-def _report(store: Store, run_id: str, status: str, now: datetime) -> None:
-    runs = [{"run_id": "another", "status": "running"}]
-    runs.append({"run_id": run_id, "status": status})
+def _report(
+    store: Store, run_id: str, status: str, now: datetime, **more: str | None
+) -> None:
+    runs: list[dict[str, str | None]] = [{"run_id": "another", "status": "running"}]
+    runs.append({"run_id": run_id, "status": status, **more})
     _report_text(store, json.dumps({"open_runs": runs}), now)
 
 
@@ -356,6 +358,23 @@ def test_a_report_that_cannot_be_read_says_nothing(store: Store, document: str) 
     _sweep(store, now)
 
     assert _hold_reason(store, number) is HoldReason.SESSION_ENDED
+
+
+@pytest.mark.parametrize(
+    ("liveness", "goes"),
+    [("live", True), (None, True), ("orphaned", False), ("stale", False)],
+)
+def test_a_run_that_lost_its_process_does_not_go(
+    store: Store, liveness: str | None, goes: bool
+) -> None:
+    """A report from before the liveness was in it does not say, and counts."""
+    _, run_id = _claimed(store)
+    _report(store, run_id, "running", NOW, liveness=liveness)
+
+    with store.read() as transaction:
+        found = reported_running_at(transaction, LOCAL_MACHINE_NAME, run_id)
+
+    assert found == (NOW if goes else None)
 
 
 def test_only_the_mandates_own_machine_says_that_its_run_goes(store: Store) -> None:
