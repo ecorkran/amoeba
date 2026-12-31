@@ -9,11 +9,14 @@ from pathlib import Path
 import pytest
 
 from amoeba.operations.shown_commands import (
+    answer_case_command,
     answer_command,
+    dismiss_case_command,
     dismiss_command,
     handle_pause_command,
     prune_run_command,
     resume_run_command,
+    take_recommendation_command,
 )
 from amoeba.store.models import QuestionKey
 
@@ -42,6 +45,15 @@ CD = ["cd", str(DIRECTORY), "&&"]
             dismiss_command(KEY)[: dismiss_command(KEY).index(" --reason")],
             ["amoeba", "dismiss", KEY.run_id, "--paused-at", KEY.paused_at],
         ),
+        (
+            answer_case_command(12),
+            ["amoeba", "answer", "case:12", "--text", "<your answer>"],
+        ),
+        (
+            take_recommendation_command(12),
+            ["amoeba", "answer", "case:12", "--recommended"],
+        ),
+        (dismiss_case_command(12), ["amoeba", "dismiss", "case:12"]),
     ],
 )
 def test_a_shell_splits_a_command_into_the_words_it_was_built_from(

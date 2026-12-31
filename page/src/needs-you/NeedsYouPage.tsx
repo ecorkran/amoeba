@@ -1,7 +1,7 @@
 import type { BoardAddress } from "../address/addresses";
 import { AnswerForm } from "../answer/AnswerForm";
 import { KeptHead, useKeptDrafts } from "../answer/KeptQuestions";
-import { NeedsYouKind, NeedsYouOutcome } from "../data/constants";
+import { NeedsYouKind, NeedsYouOutcome, NeedsYouPart } from "../data/constants";
 import type { NeedsYouEntry, NeedsYouView } from "../data/needs-you-schemas";
 import type { ReadResult } from "../data/reads";
 import { Card } from "../look/Card";
@@ -11,8 +11,10 @@ import { SendAgain } from "../message/SendAgain";
 import { BackToBoard } from "../panels/BackToBoard";
 import { Commands } from "./Commands";
 import { EntryHead } from "./EntryHead";
+import { Measure } from "./Measure";
 import { ReportedMachines } from "./ReportedMachines";
-import { rowsOf, type Row } from "./rows";
+import { partsOf, rowsOf, type Row } from "./rows";
+import { PART_WORDS } from "./words";
 
 interface NeedsYouPageProps {
   /** Undefined before the first good read. */
@@ -23,13 +25,13 @@ interface NeedsYouPageProps {
 }
 
 /**
- * An entry's commands; a question's, which its form stands for, are closed at first. An
+ * An entry's commands; those of a question, which its form stands for, are closed at first. An
  * undelivered message's only opens this page, so it is not shown here.
  */
 function EntryCommands({ entry }: { entry: NeedsYouEntry }): React.JSX.Element | null {
   if (entry.kind === NeedsYouKind.UndeliveredMessage) return null;
   const commands = <Commands commands={entry.commands} runOn={entry.run_on} />;
-  if (entry.kind !== NeedsYouKind.Question) return commands;
+  if (entry.kind !== NeedsYouKind.Question && entry.kind !== NeedsYouKind.Case) return commands;
   return (
     <details>
       <summary className="text-muted cursor-pointer text-sm">From a terminal</summary>
@@ -59,18 +61,37 @@ function RowCard({ row, hubNow }: { row: Row; hubNow: Date }): React.JSX.Element
   );
 }
 
+function Rows({ rows, hubNow }: { rows: readonly Row[]; hubNow: Date }): React.JSX.Element {
+  return (
+    <ul className="m-0 flex list-none flex-col gap-3 p-0">
+      {rows.map((row) => (
+        <li key={row.key}>
+          <RowCard row={row} hubNow={hubNow} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Entries({ entries, hubNow }: { entries: readonly NeedsYouEntry[]; hubNow: Date }): React.JSX.Element {
   const rows = rowsOf(entries, useKeptDrafts(), useResendPlaces());
   return (
     <>
       {entries.length === 0 ? <p className="m-0">Nothing needs you.</p> : null}
-      <ul className="m-0 flex list-none flex-col gap-3 p-0 empty:hidden">
-        {rows.map((row) => (
-          <li key={row.key}>
-            <RowCard row={row} hubNow={hubNow} />
-          </li>
-        ))}
-      </ul>
+      {partsOf(rows).map(({ part, rows: listed }) =>
+        part === NeedsYouPart.NoQuestion ? (
+          <details key={part} className="flex flex-col gap-2">
+            <summary className="cursor-pointer text-base font-semibold">
+              {PART_WORDS[part]} ({listed.length})
+            </summary>
+            <Rows rows={listed} hubNow={hubNow} />
+          </details>
+        ) : (
+          <Section key={part} title={PART_WORDS[part]} level={3}>
+            <Rows rows={listed} hubNow={hubNow} />
+          </Section>
+        ),
+      )}
     </>
   );
 }
@@ -84,6 +105,7 @@ function Body({ read }: { read: ReadResult<NeedsYouView> }): React.JSX.Element {
         {view.notice === null ? null : <p className="text-muted m-0 text-sm">{view.notice}</p>}
         <Entries entries={view.entries} hubNow={hubTime} />
       </Section>
+      <Measure periods={view.measure} />
       <ReportedMachines machines={view.machines} hubNow={hubTime} />
     </>
   );

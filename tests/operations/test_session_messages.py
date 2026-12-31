@@ -17,9 +17,9 @@ from amoeba.operations.session_models import (
     SessionOutcome,
     SessionRejection,
     SessionResult,
-    Writing,
 )
 from amoeba.operations.session_view import session
+from amoeba.operations.user_message_models import Writing
 from amoeba.store.vocabulary import UserMessageState
 from amoeba.wire.times import DOOR_VERSION
 from operations.message_support import CONFIG, RECIPIENT, RECIPIENT_NAME

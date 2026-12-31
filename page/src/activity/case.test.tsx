@@ -10,7 +10,7 @@ import { done } from "../testing/fake-hub";
 import { everything, openActivity } from "../testing/open-activity";
 import { follow, resetPage, settle, startClock } from "../testing/open-page";
 import type { PageHub } from "../testing/page-hub";
-import { REASON_WORDS, reasonWords, STATE_WORDS } from "./case-words";
+import { closingLabel, REASON_WORDS, reasonWords, STATE_WORDS } from "./case-words";
 
 const LISTS = { programs: fullList("programs"), machines: fullList("machines") };
 
@@ -64,6 +64,9 @@ test("each case of the list says what became of it in words, and whose each text
   expect(line(9, "case closed")).toHaveTextContent("closed (you wrote in that session)");
   expect(line(9, "case closed")).toHaveTextContent("PM: yes, start on it");
   expect(line(2, "case closed")).toHaveTextContent("closed (it waited too long)");
+  // A line has no door, so it does not say that these are the PM's words.
+  expect(line(1, "case closed")).toHaveTextContent("answer: Keep them for one more release.");
+  expect(line(4, "case closed")).toHaveTextContent("reason: It no longer matters.");
 });
 
 test("every state and reason has words, and seven reasons say that nothing judged it", () => {
@@ -103,6 +106,21 @@ test("a decided case is shown whole, with what it rests on by number and the mes
   const message = screen.getByText("The agent's message", { selector: "summary" }).closest("details");
   expect(message).not.toHaveAttribute("open");
   expect(message).toHaveTextContent("The work is done and the checks pass.");
+});
+
+test("a question left to the PM is shown with what it needs of them, as text", async () => {
+  await openCase(1);
+  expect(fact("Needs of you")).toBe("a yes to a release that is ready");
+  expect(text("The question")).toHaveTextContent("(Amoeba)Release the report with <b>last year</b>'s columns?");
+  expect(text("Amoeba would")).toHaveTextContent("(Amoeba)Release it, and drop the columns in the next one.");
+  expect(document.querySelector("b")).toBeNull();
+});
+
+test("a case with no question of the judge's shows none", async () => {
+  await openCase(13);
+  expect(fact("Needs of you")).toBeNull();
+  expect(screen.queryByText("The question")).toBeNull();
+  expect(screen.queryByText("Amoeba would")).toBeNull();
 });
 
 test("a case that rests on no record says that the judgment is Amoeba's", async () => {
@@ -177,6 +195,26 @@ test("a closed case has the words that closed it, or that it waited too long", a
   await settle();
   expect(fact("Closed because")).toBe("it waited too long");
   expect(fact("By the words")).toBeNull();
+});
+
+test("what closed a case is the PM's words only with a record, and else says its door", async () => {
+  await openCase(1);
+  expect(fact("Closed because")).toBe("it was answered");
+  expect(fact("Through")).toBe("cli");
+  expect(text("answered from a terminal")).toHaveTextContent(/^answered from a terminalKeep them for one more release\.$/);
+  expect(screen.queryByText("What closed it")).toBeNull();
+  follow(hrefTo("case:4"));
+  await settle();
+  expect(fact("Through")).toBe("page");
+  expect(text("The reason given")).toHaveTextContent("It no longer matters.");
+});
+
+test.each([
+  [{ reason: "answered", said: 71, via: "page" }, "What closed it"],
+  [{ reason: "answered", said: null, via: "mcp" }, "answered over MCP"],
+  [{ reason: "dismissed", said: null, via: "mcp" }, "The reason given"],
+] as const)("the words of a case closed by %o are labelled %s", (closed, label) => {
+  expect(closingLabel(closed)).toBe(label);
 });
 
 test("a case in no member's checkout has its directory and machine", async () => {

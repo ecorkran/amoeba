@@ -13,7 +13,7 @@ from amoeba.operations.list_sessions import SessionRow
 from amoeba.operations.said_models import SaidRecordView
 from amoeba.operations.set_up_models import FrozenModel
 from amoeba.operations.status_machine_models import MachineRunLine
-from amoeba.operations.user_message_models import UserMessageView
+from amoeba.operations.user_message_models import UserMessageView, Writing
 from amoeba.store.answer_values import AnsweredBy
 from amoeba.store.models import AnswerRecord, QuestionRecord, SessionReport
 from amoeba.store.vocabulary import (
@@ -62,17 +62,6 @@ class SessionRejection(StrEnum):
     #: A short id fits more than one running session.
     AMBIGUOUS_SESSION = "ambiguous_session"
     MALFORMED = "malformed"
-
-
-class Writing(StrEnum):
-    """When a running session sees a message the user writes to it now (386, D8)."""
-
-    #: Its client has confirmed push: at the end of its current turn.
-    TOLD_AT_ONCE = "told_at_once"
-    #: It has not: when its agent next calls ``inbox``.
-    WHEN_IT_CHECKS = "when_it_checks"
-    #: Never: it is on another door version, and the hub refuses its calls.
-    BEHIND = "behind"
 
 
 class EndedSession(FrozenModel):

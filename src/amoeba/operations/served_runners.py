@@ -18,6 +18,7 @@ from amoeba.operations import said as said_module
 from amoeba.operations.activity import activity
 from amoeba.operations.add import AddRequest, add, names_no_member
 from amoeba.operations.answer import record_answer
+from amoeba.operations.answer_case import is_for_case
 from amoeba.operations.cancel import cancel
 from amoeba.operations.changes import changes
 from amoeba.operations.deadline import check_within_deadline
@@ -31,6 +32,7 @@ from amoeba.operations.here_document import (
 from amoeba.operations.inbox import inbox
 from amoeba.operations.list_view import list_view
 from amoeba.operations.mark_read import mark_read
+from amoeba.operations.names import OperationName
 from amoeba.operations.needs_you import needs_you
 from amoeba.operations.reply import reply
 from amoeba.operations.report_release import report_release_swept
@@ -39,8 +41,8 @@ from amoeba.operations.rm import rm
 from amoeba.operations.runs_document import RunsDocument
 from amoeba.operations.send import send
 from amoeba.operations.served_types import (
-    ANSWER_GATHER,
     CALLER_GATHER,
+    DOOR_GATHER,
     NOTHING_GATHERED,
     SEND_GATHER,
     SESSION_GATHER,
@@ -124,7 +126,14 @@ def run_mark_read(
 def run_dismiss(
     store: Store, document: object, edges: ServedEdges, values: ClientValues
 ) -> ServedResult:
-    return dismiss(store, document, clock=edges.clock)
+    return dismiss(
+        store,
+        edges.load_config(),
+        document,
+        clock=edges.clock,
+        via=_door(OperationName.DISMISS, values),
+        door_version=edges.door_version,
+    )
 
 
 def run_retract(
@@ -239,18 +248,24 @@ def gather_send(document: object) -> Gather:
     return SEND_GATHER
 
 
-def gather_answer(document: object) -> Gather:
-    return ANSWER_GATHER
+def gather_door(document: object) -> Gather:
+    return DOOR_GATHER
+
+
+def _door(name: OperationName, values: ClientValues) -> Door:
+    if values.via is None:
+        raise AssertionError(f"{name} needs the door it came through; none was parsed")
+    return values.via
 
 
 def run_answer(
     store: Store, document: object, edges: ServedEdges, values: ClientValues
 ) -> ServedResult:
     """The hub part of ``answer`` (262 D7); the client part runs the resume."""
-    if values.via is None:
-        raise AssertionError("answer needs the door it came through; none was parsed")
+    via = _door(OperationName.ANSWER, values)
     config = edges.load_config()
-    if edges.local is None and values.via is Door.MCP:
+    resumes = not is_for_case(document)
+    if resumes and edges.local is None and via is Door.MCP:
         # On the hub: the MCP door's call must outlast the whole of an answer, the
         # claim's life included, so the check comes before anything is recorded (D9).
         check_within_deadline(
@@ -259,7 +274,14 @@ def run_answer(
             MCP_CALL_DEADLINE_SECONDS,
             config_in=" in the hub's config.yaml",
         )
-    return record_answer(store, config, document, now=edges.clock(), via=values.via)
+    return record_answer(
+        store,
+        config,
+        document,
+        now=edges.clock(),
+        via=via,
+        door_version=edges.door_version,
+    )
 
 
 def run_reply(
@@ -317,7 +339,9 @@ def run_session(
 def run_needs_you(
     store: Store, document: object, edges: ServedEdges, _values: ClientValues
 ) -> ServedResult:
-    return needs_you(store, document, edges.load_config(), edges.clock)
+    return needs_you(
+        store, document, edges.load_config(), edges.clock, edges.door_version
+    )
 
 
 def run_activity(

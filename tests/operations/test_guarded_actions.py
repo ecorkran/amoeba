@@ -7,6 +7,7 @@ import pytest
 from amoeba.operations.guarded_actions import (
     AUTHORITY_OF,
     AUTHORIZED_BY,
+    BY_REPLY,
     DESCRIPTIONS,
     Authority,
     GrantKind,
@@ -65,3 +66,7 @@ def test_a_rule_grants_four_actions_and_the_users_words_eight() -> None:
 @pytest.mark.parametrize("action", NOTHING)
 def test_no_kind_grants_what_only_an_answer_to_the_case_allows(action: str) -> None:
     assert not any(can_grant(kind, GuardedAction(action)) for kind in GrantKind)
+
+
+def test_an_answer_to_the_question_allows_what_nothing_beforehand_does() -> None:
+    assert set(NOTHING) == BY_REPLY

@@ -20,7 +20,6 @@ from amoeba.operations.answer import AnswerOutcome, answer
 from amoeba.operations.dismiss import (
     DismissOutcome,
     DismissRejection,
-    dismiss,
 )
 from amoeba.operations.question_sweep import SweepResult, sweep_run
 from amoeba.operations.resume_run import run_resume
@@ -48,6 +47,8 @@ from amoeba.store.vocabulary import (
     QuestionState,
     ResumeOutcome,
 )
+from amoeba.wire.times import DOOR_VERSION
+from operations.dismiss_support import dismiss_from_cli
 from operations.handle_rig import (
     KEY,
     PAUSE,
@@ -87,8 +88,8 @@ def _wait(w: World) -> None:
 
 
 def _dismiss(w: World) -> DismissOutcome:
-    return dismiss(
-        w.store, {"run_id": KEY.run_id, "reason": "not needed"}, clock=lambda: LATER
+    return dismiss_from_cli(
+        w.store, {"run_id": KEY.run_id, "reason": "not needed"}, LATER
     ).outcome
 
 
@@ -99,6 +100,7 @@ def _answer(w: World, text: str = "PM says: 250 lines.") -> AnswerOutcome:
         {"run_id": KEY.run_id, "text": text},
         deps=w.deps,
         via=Door.CLI,
+        door_version=DOOR_VERSION,
     ).outcome
 
 
@@ -214,9 +216,7 @@ def test_answered_and_settled_is_terminal(tmp_path: Path) -> None:
             (delivered,) = answers_of(transaction, KEY)
         assert delivered.resume_outcome is ResumeOutcome.RESUMED
 
-        result = dismiss(
-            w.store, {"run_id": KEY.run_id, "reason": "x"}, clock=lambda: LATER
-        )
+        result = dismiss_from_cli(w.store, {"run_id": KEY.run_id, "reason": "x"}, LATER)
 
         assert result.outcome is DismissOutcome.REJECTED
         assert result.rejection is DismissRejection.NOT_OPEN

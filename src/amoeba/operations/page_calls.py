@@ -10,10 +10,11 @@ runs ``amoeba view`` and signs in with its link: the calls it makes then are the
 ``list dependencies``, every step and every admin call is refused as ``not_served``
 before the store is read for it.
 
-``answer`` and ``dismiss`` name the pause they are for, and are taken only for a
-question that waits on the PM or whose last answer was refused: what the page's list
-shows. Any other question is refused as ``not_waiting``, though a terminal may still
-answer it. ``mark_read`` names no question and runs as it does from a terminal.
+``answer`` and ``dismiss`` name the pause or the case they are for, and are taken only
+for what the page's list shows with a form: a question that waits on the PM or whose
+last answer was refused, or a case that is the PM's (324). Any other is refused as
+``not_waiting``, though a terminal may still answer a run's question. ``mark_read``
+names no question and runs as it does from a terminal.
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ from amoeba.operations.errors import (
 )
 from amoeba.operations.list_view import SUBJECT_ALIASES, ListSubject
 from amoeba.operations.names import OperationName
+from amoeba.operations.question_named import CaseNumber
 from amoeba.operations.served import run_served
 from amoeba.operations.served_types import ClientValues, ServedEdges, ServedResult
 from amoeba.operations.user_message_models import (
@@ -41,6 +43,8 @@ from amoeba.operations.user_message_models import (
     WriteToSessionResult,
 )
 from amoeba.operations.write_to_session import write_to_session
+from amoeba.store.case_values import CaseState
+from amoeba.store.cases import get_case
 from amoeba.store.models import QuestionKey
 from amoeba.store.questions import get_question, latest_answer
 from amoeba.store.store import Store, Transaction
@@ -103,20 +107,26 @@ def _is_any(_document: object) -> bool:
     return True
 
 
-class _NamedPause(BaseModel):
-    """The part of a page write that says which question it is for."""
+class _NamedQuestion(BaseModel):
+    """The part of a page write that says what it is for: a pause or a case."""
 
     model_config = ConfigDict(extra="ignore", frozen=True)
 
-    run_id: NonBlank
-    paused_at: NonBlank
+    run_id: NonBlank | None = None
+    paused_at: NonBlank | None = None
+    case: CaseNumber | None = None
 
 
-def _named_pause(document: object) -> QuestionKey | None:
+def _named_question(document: object) -> QuestionKey | int | None:
+    """The pause, or the case's number."""
     try:
-        named = _NamedPause.model_validate(document)
+        named = _NamedQuestion.model_validate(document)
     except ValidationError:
-        # Not a document that names a pause: the caller refuses the call and says so.
+        # Not a document that names one: the caller refuses the call and says so.
+        return None
+    if named.case is not None:
+        return named.case if named.run_id is None else None
+    if named.run_id is None or named.paused_at is None:
         return None
     return QuestionKey(named.run_id, named.paused_at)
 
@@ -136,11 +146,11 @@ class PageCall:
     needs_config: bool = False
 
 
-_NAMES_ITS_PAUSE: Final = PageCall(
-    lambda document: _named_pause(document) is not None,
+_NAMES_ITS_QUESTION: Final = PageCall(
+    lambda document: _named_question(document) is not None,
     writes=True,
     refusal=MALFORMED_CALL,
-    message="from the page needs the run_id and paused_at of its question",
+    message="from the page needs the run_id and paused_at of its question, or its case",
 )
 
 PAGE_CALLS: Final[dict[str, PageCall]] = {
@@ -148,8 +158,8 @@ PAGE_CALLS: Final[dict[str, PageCall]] = {
     OperationName.SESSION: PageCall(_is_any),
     OperationName.NEEDS_YOU: PageCall(_is_empty),
     OperationName.ACTIVITY: PageCall(_is_any),
-    OperationName.ANSWER: _NAMES_ITS_PAUSE,
-    OperationName.DISMISS: _NAMES_ITS_PAUSE,
+    OperationName.ANSWER: _NAMES_ITS_QUESTION,
+    OperationName.DISMISS: _NAMES_ITS_QUESTION,
     OperationName.MARK_READ: PageCall(_is_any, writes=True),
     WRITE_TO_SESSION: PageCall(
         _is_any, writes=True, run=write_to_session, needs_config=True
@@ -160,7 +170,7 @@ PAGE_CALLS: Final[dict[str, PageCall]] = {
 }
 #: The writes for one question, which must still wait on the PM.
 QUESTION_WRITES: Final = frozenset(
-    name for name, call in PAGE_CALLS.items() if call is _NAMES_ITS_PAUSE
+    name for name, call in PAGE_CALLS.items() if call is _NAMES_ITS_QUESTION
 )
 
 
@@ -169,7 +179,7 @@ def page_call(name: str, document: object) -> PageCall:
 
     Raises:
         CallRefused: ``not_served``: a page may not run it; ``malformed_call``: a
-            write that does not name its pause. The store has not been read.
+            write that does not name its question. The store has not been read.
     """
     call = PAGE_CALLS.get(name)
     if call is None:
@@ -208,17 +218,29 @@ def run_page_write(
         return run(store, document, edges)
     if name not in QUESTION_WRITES:
         return run_served(name, store, document, edges)
-    key = _named_pause(document)
-    if key is None:
-        raise CallRefused(MALFORMED_CALL, f"{name} {_NAMES_ITS_PAUSE.message}")
+    question = _named_question(document)
+    if question is None:
+        raise CallRefused(MALFORMED_CALL, f"{name} {_NAMES_ITS_QUESTION.message}")
     with store.call_scope() as scope:
-        if not _waits_on_pm(scope, key):
+        if isinstance(question, int):
+            waits = _case_waits(scope, question, edges)
+            shown = f"case {question}"
+        else:
+            waits = _waits_on_pm(scope, question)
+            shown = f"the question of {question.run_id} at {question.paused_at}"
+        if not waits:
             raise CallRefused(
                 NOT_WAITING,
-                f"the question of {key.run_id} at {key.paused_at} does not wait on "
-                "you: it was answered or closed, or Amoeba is working on it",
+                f"{shown} does not wait on you: it was answered or closed, or Amoeba "
+                "is working on it",
             )
         return run_served(name, store, document, edges, ClientValues(via=Door.PAGE))
+
+
+def _case_waits(transaction: Transaction, number: int, edges: ServedEdges) -> bool:
+    """Whether the case is the PM's now, whether or not a sweep has recorded that."""
+    case = get_case(transaction, number, edges.clock())
+    return case is not None and case.status.state is CaseState.FOR_PM
 
 
 def _waits_on_pm(transaction: Transaction, key: QuestionKey) -> bool:

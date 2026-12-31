@@ -27,6 +27,7 @@ from amoeba.look_ups.models import (
 )
 from amoeba.operations.activity import ACTIVITY_PAGE_SIZE
 from amoeba.operations.grants import ORDERS_MAX
+from amoeba.operations.needs_you_models import NeedsYouKind
 from amoeba.operations.stand_in import (
     MESSAGE_MAX_CHARS,
     PM_REQUESTS_SHOWN,
@@ -37,8 +38,9 @@ from amoeba.operations.steps.models_cases import (
     CASE_SETTLE,
     CASE_TEXT_MAX_CHARS,
 )
+from amoeba.operations.steps.models_report import REPORT_LINE_MAX_CHARS
 from amoeba.store.case_look_ups import encode_look_ups
-from amoeba.store.case_values import CaseState
+from amoeba.store.case_values import CaseNeeds, CaseState
 from amoeba.store.decisions import advance_markers
 from amoeba.store.row_values import encode_timestamp
 from amoeba.store.store import Store
@@ -61,15 +63,14 @@ from load.orders_load import (
     next_orders,
     seed_ordering_session,
 )
+from load.window_load import asking_conversation
 
 STORED_CASES: Final = 5_000
-#: The states of the stored ones, in turn: half were decided.
-STATES: Final = (
-    CaseState.SETTLED,
-    CaseState.FOR_PM,
-    CaseState.SETTLED,
-    CaseState.CLOSED,
-)
+#: Every second one was decided.
+DECIDED_EVERY: Final = 2
+#: The newest of the others wait on the user: many weeks of a list nobody clears. A
+#: live session stands behind some (``window_load``, slice 324).
+WAITING_CASES: Final = 200
 DECIDED_CASES: Final = STORED_CASES // 2
 #: Those of them the user has marked read.
 READ_CASES: Final = 500
@@ -104,6 +105,14 @@ def _conversation(number: int) -> str:
     return f"load-conversation-{number}"
 
 
+def _state(number: int) -> CaseState:
+    """The state of the stored case ``number``, from 0."""
+    if number % DECIDED_EVERY == 0:
+        return CaseState.SETTLED
+    waits = number >= STORED_CASES - DECIDED_EVERY * WAITING_CASES
+    return CaseState.FOR_PM if waits else CaseState.CLOSED
+
+
 def seed_cases(store: Store) -> list[tuple[int, ...]]:
     """``STORED_CASES`` from ``OLD_START`` on, none of which ends or expires in the
     load, and the marker with ``READ_CASES`` of the decided ones below it. Then the
@@ -112,23 +121,32 @@ def seed_cases(store: Store) -> list[tuple[int, ...]]:
     now = datetime.now(UTC)
     requests = json.dumps(_requests())
     look_ups = encode_look_ups(LOOK_UPS)
-    decided = 0
+    decided = waiting = 0
     with store.write() as transaction:
         for number in range(STORED_CASES):
-            state = STATES[number % len(STATES)]
+            state = _state(number)
             opened = OLD_START + timedelta(minutes=number)
             judged = opened + timedelta(seconds=20)
-            settled: dict[str, object] = {}
+            more: dict[str, object] = {}
+            asking: str | None = None
             if state is CaseState.SETTLED:
                 decided += 1
-                settled = {"decision_no": decided}
+                more = {"decision_no": decided}
+            elif state is CaseState.FOR_PM:
+                more = {
+                    "needs": CaseNeeds.DECISION.value,
+                    "question": "q" * REPORT_LINE_MAX_CHARS,
+                    "recommendation": _TEXT,
+                }
+                asking = asking_conversation(waiting)
+                waiting += 1
             add_case(
                 transaction,
                 state,
                 opened,
                 member=session_member(number),
                 machine=FIRST,
-                conversation=f"load-stored-{number}",
+                conversation=asking or f"load-stored-{number}",
                 changed_at=judged,
                 judge_by=judged,
                 closes_at=now + timedelta(days=7),
@@ -138,9 +156,9 @@ def seed_cases(store: Store) -> list[tuple[int, ...]]:
                 requests=requests,
                 decision=_TEXT,
                 look_ups=look_ups,
-                **settled,
+                **more,
             )
-    assert decided == DECIDED_CASES
+    assert (decided, waiting) == (DECIDED_CASES, WAITING_CASES)
     advance_markers(store, cases_through=READ_CASES)
     return [
         seed_ordering_session(
@@ -172,6 +190,16 @@ def check_cases(shown: dict[str, Any]) -> None:
     assert {line["kind"] for line in shown["lines"]} == {ActivityKind.CASE.value}
     assert len(shown["lines"]) == ACTIVITY_PAGE_SIZE
     assert shown["next"] is not None
+
+
+def check_waiting_cases(shown: dict[str, Any]) -> None:
+    """``needs_you`` lists every case that waits, each with all that was looked up."""
+    listed = [
+        (len(each["case"]["looked_at"]), len(each["case"]["recommendation"]))
+        for each in shown["entries"]
+        if each["kind"] == NeedsYouKind.CASE
+    ]
+    assert listed == [(LOOK_UPS_MAX, CASE_TEXT_MAX_CHARS)] * WAITING_CASES
 
 
 def case_body(
@@ -227,6 +255,9 @@ def case_body(
                     "text": _TEXT,
                     "standing": None,
                     "said": None,
+                    "needs": None,
+                    "question": None,
+                    "recommendation": None,
                     "cost_usd": 0.02,
                     "seconds": 7.5,
                     "look_ups": SENT_LOOK_UPS,

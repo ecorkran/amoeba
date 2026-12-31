@@ -149,6 +149,17 @@ def test_directory_is_required_exactly_for_the_three_directory_tools(
         assert schema["properties"]["directory"]["type"] == "string"
 
 
+def test_two_descriptions_say_what_a_case_takes_and_whose_decision_it_is() -> None:
+    """324 D5: an agent could clear its own question, and is told not to."""
+    answer = _spec(OperationName.ANSWER).description
+    dismiss = _spec(OperationName.DISMISS).description
+
+    assert "`case`" in answer and "`recommended`" in answer
+    assert "It must be the PM's decision too" in answer
+    assert "allows no guarded action" in answer and "Amoeba's page" in answer
+    assert "`case`" in dismiss and "only when the PM asked for it" in dismiss
+
+
 def test_the_answer_schema_is_the_request_models_unchanged_with_no_door() -> None:
     schema = input_schema(_spec(OperationName.ANSWER))
 
@@ -305,6 +316,7 @@ def test_the_inbox_and_reply_descriptions_say_whose_the_users_messages_are() -> 
     reply = _spec(OperationName.REPLY).description
 
     assert "`user_messages`" in inbox and "`user_notice`" in inbox
+    assert "`amoeba_notices`" in inbox
     assert "`answer`" in reply and "`user:<number>`" in reply
 
 

@@ -31,14 +31,14 @@ from browser.known_support import (
 )
 from browser.page_driving import (
     NEXT_READ_MS,
+    PHONE,
+    PHONE_WIDTH,
     expect_signed_in,
     fits_the_screen,
     open_link,
 )
 from browser.page_support import view_link
 
-PHONE_WIDTH: Final = 390
-PHONE: Final = {"width": PHONE_WIDTH, "height": 844}
 LINK: Final = "What Amoeba knows"
 SHORT_COMMIT_CHARS: Final = 7
 

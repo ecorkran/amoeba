@@ -1,5 +1,6 @@
 import type { ActivityLineView } from "../data/activity-schemas";
-import { ActivityEvent, CaseClosedReason, CaseReason, CaseState } from "../data/constants";
+import type { Case } from "../data/case-schemas";
+import { ActivityEvent, CaseClosedReason, CaseNeeds, CaseReason, CaseState, Door } from "../data/constants";
 import { EVENTS, plainWords } from "./events";
 
 /** What a case is, as in cli/render/case.py: STATE_WORDS. */
@@ -25,11 +26,34 @@ export const REASON_WORDS: Record<CaseReason, string> = {
   [CaseReason.CheckFailed]: "the check of the decision failed",
 };
 
+/** What a question that the judge left to the PM needs of them. */
+export const NEEDS_WORDS: Record<CaseNeeds, string> = {
+  [CaseNeeds.Decision]: "a decision",
+  [CaseNeeds.Release]: "a yes to a release that is ready",
+  [CaseNeeds.ByHand]: "something only you can do",
+  [CaseNeeds.Nothing]: "nothing",
+};
+
 /** How a case closed, as in cli/render/case.py: CLOSED_WORDS. */
 export const CLOSED_WORDS: Record<CaseClosedReason, string> = {
   [CaseClosedReason.HeWrote]: "you wrote in that session",
   [CaseClosedReason.Aged]: "it waited too long",
+  [CaseClosedReason.Answered]: "it was answered",
+  [CaseClosedReason.Dismissed]: "it was dismissed",
 };
+
+/** What an answer that is not the PM's recorded words is called, as in cli/render/case.py: ANSWERED_WORDS. */
+const ANSWERED_WORDS: Partial<Record<Door, string>> = {
+  [Door.Cli]: "answered from a terminal",
+  [Door.Mcp]: "answered over MCP",
+};
+
+/** What the words that closed a case are: the PM's own only with a record (324 D5). */
+export function closingLabel({ reason, said, via }: Pick<NonNullable<Case["closed"]>, "reason" | "said" | "via">): string {
+  if (said !== null) return "What closed it";
+  const answered = reason === CaseClosedReason.Answered && via !== null ? ANSWERED_WORDS[via] : undefined;
+  return answered ?? "The reason given";
+}
 
 /** The reasons of a case that was judged, and its decision checked (store/case_values.py: all but NOT_JUDGED_REASONS). */
 const JUDGED_REASONS: readonly string[] = [

@@ -45,7 +45,7 @@ from amoeba.operations.steps.models_cases import (
     CaseSettleOutcome,
     CaseVerdict,
 )
-from amoeba.store.case_values import CaseReason
+from amoeba.store.case_values import CaseNeeds, CaseReason
 from amoeba.wire.times import TICK_BOUND_SECONDS, TICK_TIMES
 from amoeba.wiring import OPERATIONAL_ERRORS, load_config
 from amoeba.wiring_door import steps_for
@@ -172,6 +172,9 @@ def settle_case(case_id: int, conversation: str, decided: Decided) -> CaseSettle
         check=decided.check,
         rule=judgement.rule,
         detail=decided.why,
+        needs=judgement.needs,
+        question=judgement.question,
+        recommendation=judgement.recommendation,
     )
 
 
@@ -206,6 +209,9 @@ def _settle(  # noqa: PLR0913 - the step's fields
     check: CaseCheck | None = None,
     rule: str | None = None,
     detail: str | None = None,
+    needs: CaseNeeds | None = None,
+    question: str | None = None,
+    recommendation: str | None = None,
 ) -> CaseSettleOutcome:
     document = {
         "case": case_id,
@@ -221,6 +227,9 @@ def _settle(  # noqa: PLR0913 - the step's fields
         "check": check,
         "rule": rule,
         "detail": detail,
+        "needs": needs,
+        "question": question,
+        "recommendation": recommendation,
     }
     return _run(CASE_SETTLE, document).outcome
 

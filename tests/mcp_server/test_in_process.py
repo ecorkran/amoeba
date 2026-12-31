@@ -389,6 +389,22 @@ def test_only_answer_is_held_to_the_answer_bound(
     assert anyio.run(scenario)["outcome"] == "unchanged"
 
 
+def test_an_answer_to_a_case_is_not_held_to_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def stub_invoke(*_arguments: object, **_keywords: object) -> MarkReadResult:
+        return STUB_RESULT
+
+    monkeypatch.setattr(wiring, "invoke", stub_invoke)
+    _raise_resume_wait(in_process.MCP_CALL_DEADLINE_SECONDS)
+
+    async def scenario() -> dict[str, object]:
+        document = {"case": 1, "text": "Teal."}
+        return await run_in_process(_spec(OperationName.ANSWER), document, None)
+
+    assert anyio.run(scenario)["outcome"] == "unchanged"
+
+
 def test_an_exception_raised_after_the_deadline_is_logged_at_error(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:

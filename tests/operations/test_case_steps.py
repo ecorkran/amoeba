@@ -21,7 +21,7 @@ from amoeba.operations.steps.models_cases import (
     CaseDeclineOutcome,
     CaseSettleOutcome,
 )
-from amoeba.store.case_values import BasisKind, CaseReason, CaseState
+from amoeba.store.case_values import BasisKind, CaseNeeds, CaseReason, CaseState
 from amoeba.store.cases import CaseBasis, CaseStatus
 from amoeba.store.machines import (
     LOCAL_MACHINE_NAME,
@@ -237,6 +237,53 @@ def test_a_case_left_to_him_keeps_why(rig: CaseRig) -> None:
     assert case.closes_at == rig.now + OPEN_DAYS
 
 
+def test_a_case_left_to_him_keeps_what_the_question_needs(rig: CaseRig) -> None:
+    said = {"question": "Release 0.9.0 now?", "recommendation": "Release 0.9.0."}
+    release, _ = rig.open_judged()
+    rig.settle(release, verdict="for_pm", needs="release", **said)
+    plain, _ = rig.open_judged()
+    rig.settle(plain, verdict="for_pm")
+
+    case = rig.case(release)
+    assert (case.needs, case.question, case.recommendation) == (
+        CaseNeeds.RELEASE,
+        "Release 0.9.0 now?",
+        "Release 0.9.0.",
+    )
+    # A slip never hides a question: with no word of what it needs it is a decision.
+    case = rig.case(plain)
+    assert (case.needs, case.question, case.recommendation) == (
+        CaseNeeds.DECISION,
+        None,
+        None,
+    )
+
+
+@pytest.mark.parametrize("verdict", ["settled", "failed"])
+def test_another_verdict_keeps_no_needs(rig: CaseRig, verdict: str) -> None:
+    number, _ = rig.open_judged()
+    rig.settle(number, verdict=verdict)
+
+    assert rig.case(number).needs is None
+
+
+@pytest.mark.parametrize(
+    "changed",
+    [{"needs": "nothing"}, {"question": MARKER}, {"recommendation": MARKER}],
+)
+@pytest.mark.parametrize("verdict", ["settled", "failed"])
+def test_what_a_question_needs_is_refused_with_another_verdict(
+    rig: CaseRig, verdict: str, changed: dict[str, str]
+) -> None:
+    number, _ = rig.open_judged()
+
+    with pytest.raises(StepDocumentError, match="null but with for_pm") as error:
+        rig.settle(number, verdict=verdict, **changed)
+
+    assert MARKER not in str(error.value)
+    assert rig.case(number).status.state is CaseState.JUDGING
+
+
 def test_a_failed_judgement_keeps_what_failed(rig: CaseRig, store: Store) -> None:
     ruling = _standing(store, "Always review first.")
     number, _ = rig.open_judged()
@@ -288,11 +335,15 @@ def test_the_switch_turned_off_meanwhile_keeps_nothing_the_judge_said(
     number, _ = rig.open_judged()
     rig.configure(stand_in_decides=False)
 
-    outcome = rig.settle(number, verdict=verdict, standing=ruling)
+    left = {"needs": "release", "question": "Now?", "recommendation": "Release it."}
+    said = left if verdict == "for_pm" else {}
+
+    outcome = rig.settle(number, verdict=verdict, standing=ruling, **said)
 
     assert outcome is CaseSettleOutcome.FOR_PM
     case = rig.case(number)
     assert case.status.reason is CaseReason.DECISIONS_STOPPED
+    assert (case.needs, case.question, case.recommendation) == (None, None, None)
     assert (case.decision, case.detail, case.based_on) == (None, None, ())
     assert case.decision_no is None
 
@@ -405,6 +456,9 @@ def test_a_refused_opening_quotes_nothing(
         {"case": 0},
         {"cost_usd": -1},
         {"seconds": float("nan")},
+        {"verdict": "for_pm", "check": None, "needs": MARKER},
+        {"verdict": "for_pm", "check": None, "question": " \n "},
+        {"verdict": "for_pm", "check": None, "recommendation": MARKER * _LONG},
     ],
 )
 def test_a_refused_judgement_quotes_nothing(

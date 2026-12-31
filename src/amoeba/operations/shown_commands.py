@@ -22,6 +22,7 @@ ANSWER_PLACEHOLDER: Final = '"<your answer>"'
 REASON_PLACEHOLDER: Final = '"<why it is closed>"'
 JSON_FLAG: Final = "-j"
 ALL_FLAG: Final = "--all"
+RECOMMENDED_FLAG: Final = "--recommended"
 
 VIEW_COMMAND: Final = "view"
 #: Opens the page. It is no operation: it has no tool, and its result is the page.
@@ -38,9 +39,7 @@ def amoeba_command(name: OperationName, *words: str) -> str:
 
 def case_command(case_id: int) -> str:
     """``amoeba activity case:<number>``: the case in full (320)."""
-    return amoeba_command(
-        OperationName.ACTIVITY, record_text(ActivityKind.CASE, case_id)
-    )
+    return amoeba_command(OperationName.ACTIVITY, _case_word(case_id))
 
 
 def answer_command(key: QuestionKey) -> str:
@@ -52,6 +51,21 @@ def answer_command(key: QuestionKey) -> str:
         "--text",
         ANSWER_PLACEHOLDER,
     )
+
+
+def answer_case_command(case_id: int) -> str:
+    return amoeba_command(
+        OperationName.ANSWER, _case_word(case_id), "--text", ANSWER_PLACEHOLDER
+    )
+
+
+def take_recommendation_command(case_id: int) -> str:
+    """The answer that does what Amoeba recommends (324, D4)."""
+    return amoeba_command(OperationName.ANSWER, _case_word(case_id), RECOMMENDED_FLAG)
+
+
+def dismiss_case_command(case_id: int) -> str:
+    return amoeba_command(OperationName.DISMISS, _case_word(case_id))
 
 
 def dismiss_command(key: QuestionKey) -> str:
@@ -85,6 +99,11 @@ def resume_run_command(directory: Path, run_id: str) -> str:
 def prune_run_command(run_id: str) -> str:
     """Squadron's preview of removing a run; it says itself how to remove it."""
     return shlex.join((SQ_EXECUTABLE, *SQ_RUNS_PRUNE_WORDS, run_id))
+
+
+def _case_word(case_id: int) -> str:
+    """``case:<number>``, which ``answer``, ``dismiss`` and ``activity`` take."""
+    return record_text(ActivityKind.CASE, case_id)
 
 
 def _in_directory(directory: Path, command: str) -> str:

@@ -85,6 +85,7 @@ def _inbox(kind: MessageKind, said: AttachedSaid | None) -> str:
         notes=notes,
         user_messages=(),
         user_notice=None,
+        amoeba_notices=(),
         deliveries=(),
         problems=(),
     )

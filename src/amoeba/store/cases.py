@@ -21,6 +21,7 @@ from amoeba.store.case_values import (
     BasisKind,
     CaseClosedReason,
     CaseEntryPoint,
+    CaseNeeds,
     CaseReason,
     CaseState,
 )
@@ -37,9 +38,11 @@ from amoeba.store.row_values import (
     optional_real,
     optional_text,
     optional_timestamp,
+    optional_vocabulary,
     text,
     vocabulary,
 )
+from amoeba.store.vocabulary import Door
 
 if TYPE_CHECKING:
     from amoeba.store.store import Transaction
@@ -129,8 +132,20 @@ class Case:
     check_model: str | None
     cost_usd: float | None
     seconds: float | None
+    #: What the judge says the question needs of the user (324, D3); ``None`` for
+    #: another verdict, and for a case from before slice 324.
+    needs: CaseNeeds | None
+    #: The question in one sentence, and what Amoeba would do.
+    question: str | None
+    recommendation: str | None
     closed_said: int | None
+    #: The user's own words when there is a ``closed_said``, else the text that came
+    #: through ``closed_via``.
     closed_words: str | None
+    #: The door an answer, a dismissal or a message from the page came through.
+    closed_via: Door | None
+    #: Whether the answer was "Do this" on the page.
+    took_recommendation: bool
 
 
 def status_at(
@@ -254,12 +269,10 @@ def status_from(
     """The stored status, from the four columns that hold it."""
     return CaseStatus(
         state=vocabulary(state, CaseState, "cases.state"),
-        reason=None
-        if reason is None
-        else vocabulary(reason, CaseReason, "cases.reason"),
-        closed_reason=None
-        if closed_reason is None
-        else vocabulary(closed_reason, CaseClosedReason, "cases.closed_reason"),
+        reason=optional_vocabulary(reason, CaseReason, "cases.reason"),
+        closed_reason=optional_vocabulary(
+            closed_reason, CaseClosedReason, "cases.closed_reason"
+        ),
         changed_at=decode_timestamp(changed_at, "cases.state_changed_at"),
     )
 
@@ -291,6 +304,11 @@ def case_from_row(row: Sequence[object], now: datetime) -> Case:
         seconds=optional_real(row[25], "cases.seconds"),
         closed_said=optional_integer(row[27], "cases.closed_said"),
         closed_words=optional_text(row[28], "cases.closed_words"),
+        needs=optional_vocabulary(row[30], CaseNeeds, "cases.needs"),
+        question=optional_text(row[31], "cases.question"),
+        recommendation=optional_text(row[32], "cases.recommendation"),
+        closed_via=optional_vocabulary(row[33], Door, "cases.closed_via"),
+        took_recommendation=bool(integer(row[34], "cases.took_recommendation")),
     )
 
 

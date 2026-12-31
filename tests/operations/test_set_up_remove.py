@@ -12,7 +12,6 @@ from store.seed import insert_member
 from store.user_message_support import end_message, write_message
 from store_open import open_local_store
 
-from amoeba.operations.dismiss import dismiss
 from amoeba.operations.set_up_models import (
     SetUpOutcome,
     SetUpProblemCode,
@@ -24,6 +23,7 @@ from amoeba.store.programs import get_member_any, get_pair, get_program
 from amoeba.store.questions import insert_question
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import MEMBER_REMOVED_REASON, UserMessageState
+from operations.dismiss_support import dismiss_from_cli
 from operations.set_up_support import run_set_up
 
 PROJECTS = [
@@ -89,10 +89,10 @@ def _open_question(store: Store, key: QuestionKey, *, waiting: bool) -> None:
 
 
 def _dismiss(store: Store, key: QuestionKey) -> None:
-    result = dismiss(
+    result = dismiss_from_cli(
         store,
         {"run_id": key.run_id, "reason": "not needed"},
-        clock=lambda: NOW,
+        NOW,
     )
     assert result.outcome.value in ("dismissed", "unchanged"), result
 

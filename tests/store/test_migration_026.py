@@ -44,7 +44,8 @@ def test_it_adds_one_index_and_changes_no_row(tmp_path: Path) -> None:
         assert without_migration_027(dump_tables(connection)) == rows
         added = _indexes(connection) - indexes
         assert {name for name in added if not name.startswith("cases_")} == {
-            "answers_without_outcome"
+            "answers_without_outcome",
+            "messages_notices",  # from 030
         }
         assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
 

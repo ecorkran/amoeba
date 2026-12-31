@@ -17,6 +17,7 @@ from amoeba.operations.message_models import (
     ReplyOutcome,
     SendOutcome,
 )
+from amoeba.operations.notice_view import AmoebaNoticeView
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
 from amoeba.operations.reject_codes import RejectCode
 from amoeba.operations.said_models import AttachedSaid
@@ -24,7 +25,11 @@ from amoeba.operations.set_up_models import FrozenModel
 from amoeba.operations.user_message_models import UserMessageView
 from amoeba.store.messages import effective_state
 from amoeba.store.models import Delivery, Message
-from amoeba.store.vocabulary import DeliveryEvent, MessageKind, RequestState
+from amoeba.store.vocabulary import (
+    DeliveryEvent,
+    MessageKind,
+    RequestState,
+)
 
 
 class RequestDirection(StrEnum):
@@ -230,6 +235,9 @@ class InboxResult(FrozenModel):
     user_messages: tuple[UserMessageView, ...]
     #: What ``user_messages`` are, which ``notice`` is not about; null with none.
     user_notice: str | None
+    #: What Amoeba tells the calling session (324 D7), oldest first; empty for a
+    #: command.
+    amoeba_notices: tuple[AmoebaNoticeView, ...]
     deliveries: tuple[DeliveryView, ...]
     problems: tuple[str, ...]
 
@@ -248,6 +256,7 @@ class InboxResult(FrozenModel):
             notes=(),
             user_messages=(),
             user_notice=None,
+            amoeba_notices=(),
             deliveries=(),
             problems=problems,
         )

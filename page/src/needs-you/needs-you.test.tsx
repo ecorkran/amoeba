@@ -1,8 +1,9 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test } from "vitest";
 
 import { loadFixture } from "../../dev/fixture-server.ts";
+import { hrefOf } from "../address/addresses";
 import { DraftsProvider } from "../answer/drafts";
 import { CALL_PATH_PREFIX, READ_INTERVAL_MS } from "../data/constants";
 import { needsYouViewSchema } from "../data/needs-you-schemas";
@@ -12,7 +13,7 @@ import { MessageDraftsProvider } from "../message/message-drafts";
 import { done, refused } from "../testing/fake-hub";
 import { elapse, follow, open, resetPage, settle, signedInHub, startClock } from "../testing/open-page";
 import { countOf } from "../testing/page-hub";
-import { entryRunBody, needsYouBody, questionEntryBody, reportedMachineBody } from "../testing/samples";
+import { caseEntryBody, entryRunBody, needsYouBody, questionEntryBody, reportedMachineBody } from "../testing/samples";
 import { NeedsYouPage } from "./NeedsYouPage";
 
 const NEEDS_YOU_PATH = CALL_PATH_PREFIX + "needs_you";
@@ -49,8 +50,15 @@ function part(name: string): HTMLElement {
 
 /** The entries as they stand on the page; an entry's own facts are lists inside it. */
 function entries(): HTMLElement[] {
-  const list = part("Needs you").querySelector("ul");
-  return list === null ? [] : Array.from(list.children).filter((item) => item instanceof HTMLElement);
+  return Array.from(part("Needs you").querySelectorAll<HTMLElement>("section > ul > li, details > ul > li"));
+}
+
+/** The entry of a case. */
+function caseEntry(number: number): HTMLElement {
+  const href = hrefOf({ kind: "activity_record", record: `case:${number}` });
+  const entry = entries().find((each) => each.querySelector(`a[href="${href}"]`) !== null);
+  if (entry === undefined) throw new Error(`case ${number} is not listed`);
+  return entry;
 }
 
 function machine(name: string): HTMLElement {
@@ -59,11 +67,18 @@ function machine(name: string): HTMLElement {
   return row;
 }
 
-test("each kind is shown, in the hub's order", () => {
+test("each part is shown under its heading, its entries in the hub's order", () => {
   showFull();
-  const questions = ["question", "question", "question"];
   const messages = ["your message was not answered", "your message was not answered"];
-  const kinds = [...questions, "session waiting", ...messages, "answer refused", "paused run", "paused run"];
+  const cases = Array.from({ length: 9 }, () => "question");
+  const decide = ["question", "answer refused", "question", "question", "session waiting", ...messages, ...cases];
+  const kinds = [...decide, "question", "paused run", "paused run", "question", "session waiting"];
+  expect(within(part("You decide")).getAllByText(/^(?:question|session waiting)$/)).toHaveLength(13);
+  expect(part("Ready to release")).toHaveTextContent("Amoeba recommends: Release 0.9.1.");
+  expect(part("Only you can do")).toHaveTextContent("Log in to the package index");
+  const folded = screen.getByText("Waiting, with nothing asked (1)").closest("details");
+  expect(folded).not.toHaveAttribute("open");
+  expect(folded).toHaveTextContent("The index is rebuilt.");
   expect(entries()).toHaveLength(kinds.length);
   entries().forEach((entry, place) => {
     expect(entry).toHaveTextContent(new RegExp(`^${kinds[place] ?? ""}`));
@@ -72,7 +87,7 @@ test("each kind is shown, in the hub's order", () => {
 
 test("a question names its member, machine, age, run, slice and why it waits", () => {
   showFull();
-  const [removed, question] = entries();
+  const [removed, , question] = entries();
   expect(question).toHaveTextContent(/squadron.*on laptop.*1h ago.*Which one stands\?/);
   expect(question).toHaveTextContent("reason: answerer_declined: the plan names both");
   expect(question).toHaveTextContent(/run-20261219-p5-90 · 90 retries · \/Users\/manta\/repos\/squadron · manta/);
@@ -82,7 +97,7 @@ test("a question names its member, machine, age, run, slice and why it waits", (
 
 test("a waiting session names the window to answer in, links to its page, and has no command", () => {
   showFull();
-  const session = entries()[3];
+  const session = entries()[4];
   expect(session).toHaveTextContent("Answer it in that session: claude-code on desktop, /home/manta/repos/amoeba");
   expect(session?.querySelector("a")).toHaveAttribute("href", "#/session/session-1");
   expect(session?.querySelector("code")).toBeNull();
@@ -90,7 +105,7 @@ test("a waiting session names the window to answer in, links to its page, and ha
 
 test("an undelivered message says what is known of it, has its texts, and no command", () => {
   showFull();
-  const [first, second] = entries().slice(4);
+  const [first, second] = entries().slice(5);
   expect(first).toHaveTextContent(/trading.*on desktop.*You wrote:Quote both sides/);
   expect(second).toHaveTextContent(/amoeba.*This session ended before it answered\. It may have read this\.said 396/);
   expect(second).toHaveTextContent(
@@ -101,7 +116,7 @@ test("an undelivered message says what is known of it, has its texts, and no com
 
 test("a refused resume has the answer, why it was refused, and its command with the machine to run it on", () => {
   showFull();
-  const refusedResume = entries()[6];
+  const refusedResume = entries()[1];
   expect(refusedResume).toHaveTextContent("your answer: Yes, up to two ticks.");
   expect(refusedResume).toHaveTextContent("refused: sq run --resume exited 1");
   expect(refusedResume).toHaveTextContent(
@@ -111,7 +126,7 @@ test("a refused resume has the answer, why it was refused, and its command with 
 
 test("a paused run has why it stopped and its resume command; one with no member says what is wrong", () => {
   showFull();
-  const [blocked, lost] = entries().slice(7);
+  const [blocked, lost] = within(part("Only you can do")).getAllByRole("listitem").filter((item) => entries().includes(item));
   expect(blocked).toHaveTextContent("BLOCKED: publishing the package needs a credential");
   expect(blocked).toHaveTextContent("stopped at: awaits_human");
   expect(blocked).toHaveTextContent(/Run on laptop:cd .* && sq run --resume run-20261221-p6-377/);
@@ -124,6 +139,77 @@ test("a paused run with neither a text nor a problem says its reason is not reco
   const run = entryRunBody({ paused_at: null, pipeline: "p6-implement" });
   show(needsYouBody({ entries: [questionEntryBody({ kind: "paused_run", text: null, run })] }));
   expect(entries()[0]).toHaveTextContent("stop reason not recorded");
+});
+
+test("a case has what Amoeba recommends, why it is the PM's, what was looked at, and where all of it is", () => {
+  const session = { session_id: "session-1", client: "claude-code", directory: "/tmp" };
+  const lookedAt = [
+    { name: "git_history", known: true, fact: "3 commits since v0.26.8" },
+    { name: "ci_runs", known: false, fact: "" },
+  ];
+  show(needsYouBody({ entries: [caseEntryBody({}, { session, looked_at: lookedAt })] }));
+  const entry = caseEntry(21);
+  expect(entry).toHaveTextContent(/^question.*Should the page keep the old layout\?/);
+  expect(entry).toHaveTextContent("Amoeba recommends: Use the new layout.");
+  expect(entry).toHaveTextContent("why it is yours: The layout is a matter of taste.");
+  expect(entry).toHaveTextContent("looked at: git_history · 3 commits since v0.26.8 ci_runs told nothing");
+  expect(entry).toHaveTextContent("stalled: that session waits");
+  expect(within(entry).getByRole("link", { name: "the session" })).toHaveAttribute("href", "#/session/session-1");
+  expect(within(entry).getByRole("link", { name: "the whole case" })).toBeVisible();
+});
+
+test("a case with no session, or that was not judged, says so", () => {
+  showFull();
+  expect(caseEntry(8)).toHaveTextContent("why it is yours: not judged: cf failed, so its member is not known");
+  expect(caseEntry(8)).toHaveTextContent("nothing is told: the session that asked is not running.");
+  expect(within(caseEntry(8)).queryByRole("link", { name: "the session" })).toBeNull();
+  expect(caseEntry(8)).not.toHaveTextContent("Amoeba recommends");
+  expect(caseEntry(17)).toHaveTextContent(
+    "why it is yours: not judged: the check of the decision failed: the check gave no reply within 20 seconds",
+  );
+  expect(caseEntry(11)).toHaveTextContent("Amoeba recommends: Keep the old name.");
+  expect(caseEntry(11)).toHaveTextContent("the agent did not act on the decision: That name is taken");
+});
+
+test("a part with no entry has no heading, and all of a case is shown as text", () => {
+  const markup = (name: string): string => `<img src=x alt="${name}">`;
+  const held = {
+    recommendation: markup("advice"),
+    why: markup("why"),
+    looked_at: [{ name: "issue", known: true, fact: markup("fact") }],
+  };
+  show(needsYouBody({ entries: [caseEntryBody({ part: "release", text: markup("asked") }, held)] }));
+  for (const name of ["asked", "advice", "why", "fact"]) {
+    expect(part("Ready to release")).toHaveTextContent(markup(name));
+  }
+  expect(document.querySelector("img")).toBeNull();
+  expect(screen.queryByText("You decide")).toBeNull();
+  expect(screen.queryByText(/nothing asked/)).toBeNull();
+});
+
+test("a form that is typed in stays in its part, in its place, when its entry goes", async () => {
+  const before = caseEntryBody({ stalls: "none" }, { case: 22 });
+  const listed = [questionEntryBody(), before, caseEntryBody({ part: "release" })];
+  const hub = signedInHub({ needsYou: done(needsYouBody({ entries: listed })) });
+  window.history.replaceState(null, "", HREF);
+  open();
+  await settle();
+  const box = within(screen.getByRole("group", { name: "Answer run-1" })).getByRole("textbox");
+  fireEvent.change(box, { target: { value: "The second one." } });
+  box.focus();
+  hub.needsYou = done(needsYouBody({ entries: listed.slice(1) }));
+  await elapse(READ_INTERVAL_MS);
+  await settle();
+  expect(box).toHaveFocus();
+  expect(box).toHaveValue("The second one.");
+  expect(entries()).toHaveLength(3);
+  expect(entries()[0]).toContainElement(box);
+  // The part itself is left only by the form.
+  hub.needsYou = done(needsYouBody({ entries: listed.slice(2) }));
+  await elapse(READ_INTERVAL_MS);
+  await settle();
+  expect(box).toHaveFocus();
+  expect(part("You decide")).toContainElement(box);
 });
 
 test("each machine has its report's age, what it could not read, and the work that waits for it", () => {
@@ -175,6 +261,21 @@ test("a question, a run's facts, a command and a problem holding markup are show
   }
   expect(document.querySelector("img")).toBeNull();
   expect(screen.getByText("Data to judge.")).toBeVisible();
+});
+
+test("what became of the questions of each of the last days is below the list, the newest first", () => {
+  showFull();
+  const rows = within(part("Questions of the last days")).getAllByRole("row");
+  expect(rows.map((row) => Array.from(row.children, (cell) => cell.textContent))).toEqual([
+    ["asked", "reached you", "answered as recommended", "settled without you"],
+    ["last 24 hours", "14", "2", "11"],
+    ["1 to 2 days ago", "9", "3", "16"],
+    ["2 to 3 days ago", "7", "1", "12"],
+    ["3 to 4 days ago", "0", "0", "0"],
+    ["4 to 5 days ago", "4", "0", "9"],
+    ["5 to 6 days ago", "11", "4", "20"],
+    ["6 to 7 days ago", "6", "2", "8"],
+  ]);
 });
 
 test("the header links to it, it is read alone every five seconds, and the way back is the board", async () => {

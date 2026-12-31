@@ -629,8 +629,8 @@ no retry:
 
 | Call | When | What for |
 |---|---|---|
-| `case_open` | Each hand-off, but one that declines a decision | Records the question. The reply has the case's number and, when there is something to judge, the judge's terms: `runtime`, the model, `check_model`, the time limit, `max_cost_usd`, the standing answers that reach the member, the session's recorded words, and `repos`, the members of the asking member's programs, itself first, each with its name and, where it has a checkout on this machine, its project id and path |
-| `case_settle` | Once the model replied or failed | Records the verdict (`settled`, `for_pm`, `failed`, `unclear` or `unchecked`), what it rests on, its cost and its time, `look_ups`, everything the judge looked up, with `rests_on`, the numbers of those the verdict rests on, `rule`, the rules file the judge named, and `detail`, why a decision is `unclear` or `unchecked`. With `settled`, `check` has the guarded actions the decision orders and the source that allows each. The hub confirms every one from its own records: with one missing the case is the user's, `no_grant`, with the decision as what Amoeba recommends |
+| `case_open` | Each hand-off, but one that declines a decision | Records the question. The reply has the case's number and, when there is something to judge, the judge's terms: `runtime`, the model, `check_model`, the time limit, `max_cost_usd`, the standing answers that reach the member, the session's recorded words, `page_words` and `page_words_left_out` (below), and `repos`, the members of the asking member's programs, itself first, each with its name and, where it has a checkout on this machine, its project id and path |
+| `case_settle` | Once the model replied or failed | Records the verdict (`settled`, `for_pm`, `failed`, `unclear` or `unchecked`), with `for_pm` also `needs`, `question` and `recommendation` (below), what it rests on, its cost and its time, `look_ups`, everything the judge looked up, with `rests_on`, the numbers of those the verdict rests on, `rule`, the rules file the judge named, and `detail`, why a decision is `unclear` or `unchecked`. With `settled`, `check` has the guarded actions the decision orders and the source that allows each. The hub confirms every one from its own records: with one missing the case is the user's, `no_grant`, with the decision as what Amoeba recommends |
 | `case_decline` | The agent used no tool since the last decision and hands something over again | Records the agent's message on that decision's case |
 
 A turn that hands nothing over makes no call. `cf` is asked which project the directory is
@@ -669,12 +669,29 @@ are sixteen look-ups, from a server that Claude Code starts for that one call
 - A judge that lacks a look-up, or that Claude Code gave any other tool, does not judge:
   the model call has failed.
 
+**What the user wrote on Amoeba's page** (slice 324). `page_words` has the newest 20, newest
+first, of their answers to this conversation's cases and their messages to the session that
+is in it now. Each has the `record`, as the session's recorded words have it, and the `case`
+it answers, or null for a message. The message that carries an answer to the session is not
+there a second time. `page_words_left_out` says that there are more, and then no guarded
+action is allowed. An answer given in a terminal or over MCP is not among them. The judge is
+shown the answers, among the dialog answers, each with its number and whether it came
+before or after the last of the user's messages. A message is shown to the check alone.
+
 **Its verdict** is one of three. `settled`: it is decided, and the agent goes on. `for_pm`:
 the question is the user's. `already_done`: what the message asks
 about is done, and a look-up shows it. That one is taken only when the judge cites a
 look-up that is known and can show such a thing: a release, for instance, by a tag, GitHub's
 release or the registry. It goes to the hub as `settled`, and orders nothing. Without such a
 look-up it goes as `for_pm`, and its text begins `Not shown by a look-up:`.
+
+**What a question needs of the user** (slice 324). With `for_pm` the judge also says `needs`:
+`decision` (a choice or a permission that is theirs), `release` (only a yes to a release
+that is ready), `by_hand` (something only they can do, such as a login) or `nothing` (the
+message asks nothing that waits for them). It gives the `question` in one sentence, cut to
+200 characters, and a `recommendation`, what Amoeba would do, at most 4,000 characters.
+Each can be null but `needs`: one that is missing or unknown is `decision`, so a slip of the
+model's shows a question and never hides one. With any other verdict all three are null.
 
 **The check** reads each `settled` and each `already_done`. It is one call of
 `judge_check_model` with no tool and no look-up. It lists the guarded actions that the
@@ -686,7 +703,7 @@ the agent's closing message. It is shown:
 
 | What | Named as | At most |
 |---|---|---|
-| Everything the user typed or chose in this session, oldest first | `said N` with a record among the 20 newest. Any other is `message N`, which can stop an action and allow none | 60,000 characters with the next row. Past that the oldest are left out, and no guarded action is allowed in that judgement. A message longer than a record keeps (4,000 characters) is shown whole, and what is past that can stop an action and allow none. Of one over 20,000 characters the start and the end are shown, and no guarded action is allowed either |
+| Everything the user typed or chose in this session, and what they wrote to it on Amoeba's page, oldest first | `said N` with a record among the 20 newest, and an answer on the page to a case. Any other, and a message from the page, is `message N`, which can stop an action and allow none | 60,000 characters with the next row. Past that the oldest are left out, and no guarded action is allowed in that judgement. A message longer than a record keeps (4,000 characters) is shown whole, and what is past that can stop an action and allow none. Of one over 20,000 characters the start and the end are shown, and no guarded action is allowed either |
 | The agent's text that each `said N` answered, marked as an agent's | It allows nothing | 2,000 characters each |
 | The standing answers that reach the member | `standing N` | 20,000 characters |
 | `CLAUDE.md` and `AGENTS.md` from the session's directory up to the repo's root, and what they import, **as committed on the main branch** | `rule PATH` | 60,000 characters. Past that none is shown |
@@ -701,15 +718,20 @@ from the hook, which read them on the repo's main branch:
 | Source | Allows | Holds when |
 |---|---|---|
 | A standing answer | All but `destroy` and `his_alone` | It is active and reaches the member at that moment |
-| Something the user said | The same | The record is of this session and has not carried the same action in a settled case before, nor for another order of this decision. A decision that the agent declined gives it back |
+| Something the user said | The same, and by the rule below those two | The record is of this session, or is an answer on the page to one of its cases, and has not carried the same action in a settled case before, nor for another order of this decision. A decision that the agent declined gives it back |
 | A committed rule | `push`, `merge`, `update_installed`, `delete` | It is in that file on the main branch, so an edit that is not committed there allows nothing |
 
-- Nothing allows `destroy` or `his_alone` here: they always go to the user.
+- `destroy` and `his_alone` are allowed by one thing: the user's answer on Amoeba's page to
+  the case before this one, the next lower number in the same conversation (slice 324). It
+  holds the words, and carries the action once. A standing answer, a rule, typed words, an
+  answer to an earlier case, and an answer from a terminal or over MCP never allow them.
+- An answer by "Do this" is `Do what Amoeba recommends: ` and the recommendation. It allows
+  what that text plainly names.
 - A `spend` also needs its amount in figures in the decision, and a limit in the user's words
   that is no lower.
 - After an instruction to stop or wait that the user has not lifted, nothing guarded is
-  allowed, whatever the decision cites. The same holds when the user wrote in the session
-  while the question was judged.
+  allowed, whatever the decision cites. The same holds when the user wrote in the session,
+  or to it on the page, while the question was judged.
 - With one order that nothing allows, the whole decision is withheld. The case is the
   user's, `no_grant`, with the decision as what Amoeba recommends.
 - A decision that orders nothing guarded needs no source.
@@ -898,15 +920,30 @@ The result (`-j`) holds:
 |---|---|
 | `outcome`, `rejection`, `problems` | `listed`, or `rejected` with `malformed` and a line for each problem |
 | `notice` | the quoted-data notice, when there is an entry: its text was written by an agent |
-| `entries` | what waits on the PM, below: by kind, then oldest first |
+| `entries` | what waits on the PM, below: by `part`, then by `stalls`, then oldest first, then by id |
 | `machines` | each machine that can call, by name: `name`, `last_called_at`, `runs_reported_at` (null when it never reported), `runs_problem` (why its last report gave no runs, cannot be read, or was cut at its size limit with paused runs left out, and how many) and `waiting_work` |
+| `measure` | what became of the questions of the last seven days: seven periods of 24 hours, the newest first and ending now, below. `status` does not have it |
 
-`kind` of an entry is one of these, in this order:
+`part` says what the PM has to do about an entry. The text and the page have a heading for
+each part with an entry, in this order (slice 324):
+
+| `part` | Heading | What is in it |
+|---|---|---|
+| `decide` | You decide | every entry but those below |
+| `release` | Ready to release | a case that needs only a yes to a release, or whose decision to release was withheld because no words of the PM's allow it |
+| `by_hand` | Only you can do | a case that needs something only the PM can do, such as a login; a paused run |
+| `no_question` | Waiting, with nothing asked | a waiting session whose case asks nothing |
+
+`stalls` says what stands still until it is cleared, and orders the entries of a part:
+`run` (a pipeline run), `session` (a live session that waits), then `none`.
+
+`kind` of an entry is one of these:
 
 | `kind` | What waits | What clears it |
 |---|---|---|
-| `question` | a question Amoeba did not answer | `amoeba answer` or `amoeba dismiss` |
-| `session` | a live session whose newest report is `waiting` | a reply in its own window |
+| `case` | a question an agent left at the end of its turn that Amoeba did not settle, or could not judge (slices 320 and 324), whether its session still runs or not. One that asks nothing is not listed: its session is, while it waits | `amoeba answer case:<n>` or `amoeba dismiss case:<n>`, the same on the page, or a reply in the session's own window; it also ends by age, `case_open_days` after it became the PM's |
+| `question` | a paused run's question that Amoeba did not answer | `amoeba answer` or `amoeba dismiss` |
+| `session` | a live session whose newest report is `waiting`, when no case says what it waits for: none of its conversation is listed, and none ended after the session last reported anything but `waiting` by a dismissal on the page, by age, or by an answer or a page message that the session has | a reply in its own window |
 | `undelivered_message` | a message the user wrote to a session on the page, whose session ended before it answered (slice 386). It may have been read | on the page, which `amoeba view` opens: send it again to another session, or drop it. It also goes when the same session comes back and answers |
 | `refused_resume` | an answer that Squadron refused to resume the run with | `amoeba handle-pause` in the run's checkout; also `amoeba answer` or `amoeba dismiss` |
 | `paused_run` | a paused run with no question on record: another checkpoint such as a `BLOCKED:` line, a question the hook missed, a run file that cannot be read, or a run no member could be found for | `sq run --resume` or `sq runs prune`, `amoeba handle-pause` for a missed question, `amoeba status` when `cf` failed for it |
@@ -918,15 +955,30 @@ Each entry holds:
 
 | Key | Value |
 |---|---|
-| `kind`, `since` | above, and when it began to wait: a question's recording, a report's time, the refusal, when the message was recorded as undelivered (until then its session's last heartbeat), or when Squadron says the run paused, on its machine's clock. Null when a listing gave no time |
+| `kind`, `part`, `stalls` | above |
+| `since` | when it began to wait: when a case became the PM's, a question's recording, a report's time, the refusal, when the message was recorded as undelivered (until then its session's last heartbeat), or when Squadron says the run paused, on its machine's clock. Null when a listing gave no time |
 | `member`, `programs` | `{id, name}`, null for a run with none, and every program the member is in |
-| `machine` | the machine it is on, for a message its session's; null for a question whose machine was removed |
-| `text` | the question, the session's line, or why the run stopped; null when there is none, shown as `stop reason not recorded`, and for a message, whose words are the user's own and stand in `message` |
-| `commands` | what clears it, ready to copy; empty for a session |
+| `machine` | the machine it is on, for a message its session's and for a case the one it opened on; null for a question whose machine was removed |
+| `text` | the question (a case's in one sentence, as the judge put it, or the agent's own line when it did not), the session's line, or why the run stopped; null when there is none, shown as `stop reason not recorded`, and for a message, whose words are the user's own and stand in `message` |
+| `commands` | what clears it, ready to copy; empty for a session. A case's are the answer that takes the recommendation, when `can_take`, the answer with a text and the dismissal |
 | `run_on` | the machine the commands must run on; null when any joined machine will do |
-| `run` | null for a session and a message, otherwise `run_id`, `paused_at` (with `run_id` the key for `answer` and `dismiss`) and `directory`, and what applies: `slice_label`, `waiting_reason`, `waiting_detail`, `answer` and `resume_detail` (a refused resume), `pipeline` and `checkpoint_kind` (Squadron's own word, for a paused run) and `problem` (what could not be read or found of it) |
+| `run` | null for a case, a session and a message, otherwise `run_id`, `paused_at` (with `run_id` the key for `answer` and `dismiss`) and `directory`, and what applies: `slice_label`, `waiting_reason`, `waiting_detail`, `answer` and `resume_detail` (a refused resume), `pipeline` and `checkpoint_kind` (Squadron's own word, for a paused run) and `problem` (what could not be read or found of it) |
 | `session` | for a session `session_id`, `client` and `directory`, which with `machine` name the window to answer in; otherwise null |
 | `message` | for an undelivered message, the message as `inbox` shows it to its session ("The user's messages", below); otherwise null |
+| `case` | for a case what is in the table below; otherwise null |
+
+`case` of an entry holds:
+
+| Key | Value |
+|---|---|
+| `case` | its number: `amoeba activity case:<n>` has all of it |
+| `reason`, `not_judged` | why it is the PM's, and whether no model gave a verdict or its decision could not be checked, as in `activity` |
+| `why` | the judge's text when it left the case to the PM; for any other reason what failed, or the agent's message when it declined; null when there is none |
+| `recommendation` | what Amoeba would do: the decision that was withheld or declined, or what the judge recommended when it left the case; null when it has none, as for most cases that were not judged |
+| `can_take` | whether the recommendation can be taken whole: it fits, with the words that open such an answer, into 4,000 characters |
+| `looked_at` | what the judge looked up, in the order it asked: `name`, `known` (false when it could not be told) and `fact`, one line that Amoeba's code wrote, or an empty text. Never the answer, which others may have written |
+| `writing` | whether the session would be told of something written to it now, as in `amoeba session`, or `ended` when none is running |
+| `session` | the live session that is in the case's conversation now: `session_id`, `client` and `directory`; null when none is |
 
 `waiting_work` is what a machine will do at its next call, with nothing for the PM to
 decide: `run_id`, `paused_at`, `member`, `kind` (`answer`: an answer not handed back yet;
@@ -934,9 +986,20 @@ decide: `run_id`, `paused_at`, `member`, `kind` (`answer`: an answer not handed 
 `amoeba dismiss` that ends the wait from any joined machine. After three failed tries it
 becomes an entry.
 
-The text has the entries, then a line for each piece of waiting work, then each machine
-that never reported its runs or whose report gave none. `Nothing needs you.` stands in
-place of the entries when there are none.
+Each period of `measure` counts the cases that opened after `since` and not after
+`until`, as they are now. Only cases that are still kept are counted, so with
+`case_keep_days` below 7 the older periods can show less than there was:
+
+| Key | Value |
+|---|---|
+| `reached` | how many became the PM's, whether they still wait or not. A decision the agent declined is one of these; a case that asks nothing is not |
+| `took_recommendation` | how many of these the PM answered on the page with "Do this". An answer with `--recommended` in a terminal is not counted, as an agent can give it |
+| `settled` | how many Amoeba settled without the PM, and are so still |
+
+The text has the entries under the headings of their parts, then a line for each piece of
+waiting work, then each machine that never reported its runs or whose report gave none,
+and last what became of the questions of the last 24 hours. `Nothing needs you.` stands in
+place of the entries when there are none. The page has every period in a table.
 
 ## `amoeba activity [RECORD]`
 
@@ -1072,6 +1135,8 @@ how it closed. In the text the state and the reason are the words beside them:
 |---|---|
 | `he_wrote` | you wrote in that session |
 | `aged` | it waited too long |
+| `answered` | it was answered |
+| `dismissed` | it was dismissed |
 
 `record` holds `kind`, `id`, `member`, `machine` and `session`, as the line has them, and
 the view of its kind; the others are null:
@@ -1103,14 +1168,16 @@ case that was never settled. It also has:
 | `opened_at` | when the agent's turn ended |
 | `message`, `message_cut` | the agent's closing message as the judge was shown it, and whether that is only a part |
 | `not_judged` | whether no model gave a verdict: true for the reasons marked so above |
+| `needs`, `question`, `recommendation` | what the judge says of a question it left to the user (slice 324): what it needs of them (`decision`, `release`, `by_hand` or `nothing`), the question in one sentence, and what Amoeba would do. All null for any other case and for one from before; the last two also when the judge gave none |
 | `look_ups` | what the judge looked up, at most 20, in the order it asked (slice 322): `number`, `name`, `arguments` (as the model gave them), `known` (false when it could not be told), `fact` (one line that code wrote; may be empty), `answer` (its first 2,000 characters), `cut` (whether that, or what the judge saw, is less than the whole) and `seconds` (null when it did not finish). Empty for a case from before |
 | `orders` | the guarded actions the decision orders, at most 20 (slice 323): `action`, `on` (what it acts on), `amount_usd` and `limit_usd` (what a spend costs and the most the words allow; null for anything else), `grant` and `missing`. `grant` is what allows it: `kind` (`standing`, `said` or `rule`), `number`, `path` and `commit` (only for a rule), and `words`. When nothing does it is null, and `missing` says why. Empty for a decision that orders none or was not checked |
 | `check_model` | the model that checks the decision; null for a case from before slice 323 |
 | `model`, `cost_usd`, `seconds` | what judged it, what that cost and how long it took; null where not known |
-| `closed` | null, or `reason` (`he_wrote` or `aged`), `at`, and `said` and `words`: the number of the user's record that closed it, and those words; both null when it aged |
+| `closed` | null, or `reason` (`he_wrote`, `aged`, `answered` or `dismissed`), `at`, `said` (the number of the user's record that closed it, or null) `words` (those words, the answer, or the reason of a dismissal; null when there is none), `via` (the door an answer, a dismissal or a message from the page came through: `page`, `cli` or `mcp`; else null) and `took_recommendation` (whether the answer was "Do this" on the page). The text calls the words `your words` only when there is a `said`; else `answered from a terminal`, `answered over MCP` or `reason given` |
 
 The text has a line for each event, then its texts, each after whose words it is
-(`agent`, `Amoeba` or `PM`), then `<kind>:<id>` to give as `RECORD`. A case's look-ups are
+(`agent`, `Amoeba` or `PM`; for a closed case `answer` or `reason`, as its line does not say
+through which door that came), then `<kind>:<id>` to give as `RECORD`. A case's look-ups are
 under `looked at:`, each with its number, what was asked, how long it took and its answer.
 What its decision orders is under `orders:`, each with what allows it (`allowed by your words
 in said 1: "then release it"`) or with `no words of yours allow it:` and why. A decision that
@@ -1258,9 +1325,10 @@ log write puts one line on stderr and changes neither the result nor the exit co
 `AmoebaHomeError` about the state home has nowhere to be logged and goes to stderr only.
 Day files older than `prune_after_days` are deleted.
 
-## `amoeba answer RUN_ID [--paused-at TIMESTAMP] --text ANSWER`
+## `amoeba answer RUN_ID|case:NUMBER [--paused-at TIMESTAMP] --text ANSWER`
 
-Records the PM's answer to the question, then resumes the run. `--paused-at` is the
+Records the PM's answer to the question of a run or of a case. The first part is about a
+run; **An answer to a case** follows it. For a run it then resumes the run. `--paused-at` is the
 pause as `sq runs wait --json` prints it; without it the run's latest question is
 used. Result (`AnswerResult`):
 
@@ -1272,13 +1340,44 @@ used. Result (`AnswerResult`):
 | `answer_seq` | the answer row, when `recorded` |
 | `resume` | `outcome` (`resumed`, `refused` or `not_delivered`), `detail`, `resume_log`; null when the run is on another machine |
 | `waiting_on_machine` | when the question's run is on another machine (slice 262): `machine` (its name) and `last_called_at` (the hub's time that machine last called, or null). The answer is recorded and the run resumes at that machine's next call; plain text says so |
+| `case` | null for a run; for a case below |
 | `problems` | one line per problem when `rejected` |
 
 Exit 1 when `rejected`, else 0. A refused or not-delivered resume, including one
 refused because `sq` could not be read, still exits 0: the answer is recorded and is
 precedent.
 
-## `amoeba dismiss RUN_ID [--paused-at TIMESTAMP] --reason TEXT`
+**An answer to a case (slice 324).** `case:NUMBER` names a question that an agent left at
+the end of its turn, as `needs-you` lists it; the request then holds `case` in place of
+`run_id` and `paused_at`, and exactly one of the two. It takes `--text`, of at most 4,000
+characters, or `--recommended` (`recommended` true in the request), which answers with
+`Do what Amoeba recommends: ` and the recommendation, whole. Naming neither or both,
+`--recommended` with a run, `--paused-at` with a case, and a run with no `--text` are usage
+errors, exit 2. The cases are swept first, so a judgement that never came back can be
+answered and a case that waited too long cannot. An answer to a case is no precedent: it
+is in no `answers` row and in no `decisions`.
+
+In the result `key`, `answer_seq`, `resume` and `waiting_on_machine` are null and `case`
+holds:
+
+| Key | Value |
+|---|---|
+| `number` | the case's |
+| `said` | the number of the record of the user's words; null unless they were typed on the page |
+| `words` | the answer, as recorded |
+| `writing` | whether its session is told, and when it sees it: `told_at_once`, `when_it_checks`, `behind` or `ended`, as on the entry. With the last two nothing is sent |
+| `message` | what tells it: from the page the id of the user's message to it (`user:<number>`), else Amoeba's notice (`case:<number>:answered`); null when nothing is sent |
+
+`rejection` can also be `no_such_case`, `not_open` (the case does not wait on the PM; the
+problem says what became of it) and `no_recommendation` (Amoeba recommends nothing, or
+something too long for an answer, which is never cut).
+
+**Only an answer on the page is the user's own words.** One from a terminal or over MCP
+closes the case and tells the session, but has no `said` number and allows no guarded
+action: every agent has a shell and Amoeba's tools. The text says so and names
+`amoeba view`.
+
+## `amoeba dismiss RUN_ID|case:NUMBER [--paused-at TIMESTAMP] --reason TEXT`
 
 Closes a question that has no answer to deliver. `--paused-at` is the pause as
 `sq runs wait --json` prints it; without it the run's latest question is used. The run
@@ -1302,6 +1401,16 @@ answer was not yet handed back closes too and that answer becomes `not_delivered
 being precedent, that a `not_delivered` answer was recorded but never delivered, or that
 its resume is in flight (dismiss again once it has ended). An
 `answer` to a closed question reopens it. Exit 1 when `rejected`, else 0.
+
+**A dismissal of a case (slice 324).** With `case:NUMBER` (`case` in the request, in place
+of `run_id` and `paused_at`) it closes a case with no answer. `--reason` may be left out;
+for a run it is a usage error to. Nobody is told. In the result `key`, `closed_reason` and
+`closed_detail` are null and `case` holds `number`, `closed` (how it closed, one of the
+reasons of `closed` in `activity`) and `words` (the reason, or what closed it before). A
+case that is closed already is `unchanged`; one that is being judged or was settled is
+`not_open`; a number no case has is `no_such_case`. A dismissal on the page also hides the
+session until it works again and waits anew. One from a terminal or over MCP does not, so
+that no agent can hide its own window: the text says so.
 
 ## `amoeba retract ANSWER_SEQ --reason TEXT`
 
@@ -1437,8 +1546,8 @@ covers, `program <id>` or `every program`, and its table has a `Program` column 
 listed under. The blocks of **Waking** repeat under each program too; those of a member
 listed under several name the program after the member.
 
-- **Needs you**: each entry as `amoeba needs-you` prints it: its kind, member, machine,
-  age and run, its text (a message of the user's is whole, with the line it answers), and the commands that clear it with the machine to run them
+- **Needs you**: each entry as `amoeba needs-you` prints it, under the heading of its part: its kind, member, machine,
+  age and run or case, its text (a message of the user's is whole, with the line it answers), and the commands that clear it with the machine to run them
   on. Then, when entries were left out, `<n> more in other programs: amoeba needs-you`,
   and for each item of a machine's `waiting_work`, in any program, a line naming the
   run, the machine and when it last called, with the `amoeba dismiss` command that ends
@@ -1916,7 +2025,8 @@ Every result has `outcome`, `notice`, `rejection` (a code, null unless rejected)
 `problems` (one line per problem when rejected, empty otherwise). `send`, `reply` and
 `cancel` add `request`, a request view or null; `reply` also adds `user_message`, the
 user message view after an `answer`, null for a request and on rejection; `inbox` adds `member`, `since`,
-`as_of_seq`, `requests`, `notes`, `user_messages`, `user_notice` and `deliveries`. `send` also has `wake_problem` (slice 244):
+`as_of_seq`, `requests`, `notes`, `user_messages`, `user_notice`, `amoeba_notices` and
+`deliveries`. `send` also has `wake_problem` (slice 244):
 a string when the wake step of a stored request failed with a store error, so no wake
 was claimed or its start could not be recorded, and null otherwise. The request is
 written regardless, and the text output prints the line; a same-id retry while the
@@ -1996,7 +2106,8 @@ session. `user_notice` says what they are, and is null when there are none:
 A user message view, the same wherever one is shown, has `id` (`user:<number>`), `said`
 (that number: `amoeba said NUMBER` shows the record), `member` (`id` and `name`),
 `session_id` and `machine` (whom it was sent to), `text` (the user's words, as typed),
-`question` (the agent's line they answer, or null), `state`, `reason` (why it was
+`question` (the agent's line they answer, or null), `case` (the number of the case they
+answer, or null), `state`, `reason` (why it was
 cancelled, or null), `created_at`, `state_changed_at`, `expires_at` and `reply` (the
 agent's answer, or null). `state` is:
 
@@ -2013,6 +2124,23 @@ reads as `undelivered` or `expired` before anything records it, and `state_chang
 then the session's last heartbeat, or the expiry. The text output prints each one whole:
 its id, whom it is to, its times and state, then the question, the words and the answer,
 each saying whose it is.
+
+**Amoeba's notices (slice 324).** Amoeba tells a session what became of a question it
+asked. `inbox` gives a notice to that session alone, under `amoeba_notices`, by the rule
+of `user_messages`; `amoeba inbox` has no session and never has one. With `since`, those
+delivered after that number; without it, every one still held; oldest first. It is not
+the user's words and not another repo's text. It takes no reply: `reply` and `cancel` of
+its id are rejected. A notice view has `id` (`case:<number>:<event>`), `case` (the
+number: `amoeba activity case:<number>` shows it), `created_at`, `event`, `question` (the
+agent's own question), `words` (the answer, or null) and `what_to_do`. `event` is:
+
+| `event` | Written when | `what_to_do` |
+|---|---|---|
+| `aged` | The sweep closes the case by age, the case asked something (its `needs` is not `nothing`) and its session is live | The user has not answered this question, and it is closed. Drop that line of work, and take nothing as allowed by the silence. Say so if they write again. |
+| `answered` | An answer comes from a terminal or over MCP, and the session can be told | This was given from a terminal or by another session, as the user's decision. Act on it once, for a choice inside the work they asked for. It allows no guarded action: nothing is destroyed on it, and nothing that only the user can decide is settled by it. |
+
+A notice ends by its age: the sweep deletes it and its delivery `prune_after_days` after
+it was written, read or not.
 
 **Release notes.** `report-release` writes one note to each consumer that sees the
 report in `changes`, in the report's own transaction, for `recorded`, `versioned`,
@@ -2081,9 +2209,8 @@ check is made on every call, before anything local is read or written.
 | `amoeba adopt` | Rejected as `already_joined` (below) |
 
 A hub serves, and a client speaks, one **door version**, raised when the call format
-or a time changes, or a result gains a key; it is 13 since slice 323, which
-added what a decision orders to `case_settle` and `activity`, and the check's model to
-`case_open` and `activity`.
+or a time changes, or a result gains a key; it is 14 since slice 324, which
+added what a question needs of the user to `case_settle` and `activity`.
 Neither accepts a call or a reply of another version, so a hub and its machines are
 upgraded together.
 
@@ -2332,7 +2459,7 @@ no-store`.
 |---|---|---|
 | `signed_out` | 401 | `POST /view/call/{name}` with no cookie, or one that is unknown, expired or ended; a machine's token in `Authorization` is ignored and the cookie still needed |
 | `sign_in_refused` | 403 | `POST /view/sign-in` with a code that is wrong, used or expired: one message for all three, so a caller without the code learns nothing. The cause (`expired`, `no_such_code`) is only in the hub's log |
-| `not_waiting` | 409 | `answer` or `dismiss` from the page for a question that does not wait on the PM and whose last answer was not refused, or that is not on record: nothing is written. A terminal's `answer` still takes a question in any state |
+| `not_waiting` | 409 | `answer` or `dismiss` from the page for a question that does not wait on the PM and whose last answer was not refused, or that is not on record; and for a case that is not the PM's at that moment: nothing is written. A terminal's `answer` still takes a question in any state |
 | `wrong_origin` | 403 | A `POST` under `/view/` whose `Origin` is missing or is not `<scheme>://<Host>` of the request: refused before anything else is read |
 
 A `Content-Length` that is missing, invalid or over `MAX_CALL_BYTES` is `malformed_call`
@@ -2346,7 +2473,7 @@ hub's clock. `/view/call/` serves the reads `list` of `machines`, `sessions`, `p
 `session`, `needs_you` and `activity`, and the writes `answer`, `dismiss`,
 `mark_read`, `write_to_session` and `cancel_message` (below); any other call is
 `not_served`. An `answer` or a
-`dismiss` must hold the `paused_at` of its question, and one without it is
+`dismiss` must hold the `paused_at` of its question, or its `case`, and one with neither is
 `malformed_call`. A `mark_read` is what it is from a terminal: `beyond_last_record` is a
 done reply whose result is `rejected`. A call returns the operation's own result: `answer`'s is `result` and
 a `claim` that is always null, because its run resumes at its own machine's next call. An
@@ -2359,6 +2486,11 @@ a command, and its text would be recorded as the user's words. This is no guard 
 program that runs `amoeba view` and signs in with its link: what it writes is recorded as
 the user's words too. `inbox` and `reply` are
 the session's side (above, "The user's messages").
+
+A message sent for the first time also closes every case of the session's conversation that
+waits on the user, as `he_wrote`, as words typed there do (slice 324). A case being judged
+stays, and an order in it is withheld. One with `replaces` closes none, since it answers
+another question.
 
 `write_to_session` takes:
 

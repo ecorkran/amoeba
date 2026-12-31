@@ -28,6 +28,7 @@ from typing import Final, cast
 from amoeba.look_ups.models import LookUp
 from amoeba.operations.already_done import Done, read_done
 from amoeba.operations.shown_commands import case_command
+from amoeba.store.case_values import CaseNeeds
 
 #: Set in the environment of the model call, so the child session's own Stop hook
 #: does nothing instead of judging the judge.
@@ -115,6 +116,11 @@ class Judgement:
     quotes: str = ""
     #: For ``already_done``: what is done, when the reply named something of the list.
     done: Done | None = None
+    #: For ``for_pm``, and null for the others: what the question needs of the user,
+    #: the question in one sentence, and what Amoeba would do (324, D3).
+    needs: CaseNeeds | None = None
+    question: str | None = None
+    recommendation: str | None = None
 
     @property
     def decision(self) -> str:
@@ -179,6 +185,7 @@ def handoff_line(message: str) -> str | None:
 
 
 _JSON_OBJECT: Final = re.compile(r"\{.*\}", re.DOTALL)
+_WORDS: Final = re.compile(r"[a-z]+")
 
 
 def _named_number(value: object) -> int | None:
@@ -211,6 +218,21 @@ def _named_path(value: object) -> str | None:
     return (
         value.strip().strip("`\"'").strip() or None if isinstance(value, str) else None
     )
+
+
+def _named_needs(value: object) -> CaseNeeds:
+    """What a question needs of the user. Anything but one of the four is a decision, so
+    a slip shows a question and never hides one."""
+    if not isinstance(value, str):
+        return CaseNeeds.DECISION
+    try:
+        return CaseNeeds("_".join(_WORDS.findall(value.lower())))
+    except ValueError:
+        return CaseNeeds.DECISION
+
+
+def _named_text(value: object) -> str | None:
+    return value.strip() or None if isinstance(value, str) else None
 
 
 def reply_object(reply: str) -> dict[str, object]:
@@ -253,6 +275,7 @@ def read_verdict(reply: str) -> Judgement:
         raise VerdictError("the reply's verdict is none of those asked for") from None
     if not isinstance(text, str) or not text.strip():
         raise VerdictError("the verdict has no text")
+    left = verdict is Verdict.FOR_PM
     return Judgement(
         verdict=verdict,
         text=text.strip(),
@@ -261,4 +284,7 @@ def read_verdict(reply: str) -> Judgement:
         look_ups=_named_numbers(fields.get("look_ups")),
         rule=_named_path(fields.get("rule")),
         done=read_done(fields.get("done")) if verdict is Verdict.ALREADY_DONE else None,
+        needs=_named_needs(fields.get("needs")) if left else None,
+        question=_named_text(fields.get("question")) if left else None,
+        recommendation=_named_text(fields.get("recommendation")) if left else None,
     )

@@ -7,7 +7,12 @@ from datetime import datetime
 
 from amoeba.config.user_config import UserConfig
 from amoeba.operations.needs_you_members import ShownMembers
-from amoeba.operations.needs_you_models import NeedsYouEntry, NeedsYouKind
+from amoeba.operations.needs_you_models import (
+    NeedsYouEntry,
+    NeedsYouKind,
+    NeedsYouPart,
+    Stalls,
+)
 from amoeba.operations.shown_commands import VIEW_SHOWN
 from amoeba.operations.user_message_models import user_message_view
 from amoeba.store.store import Transaction
@@ -25,6 +30,8 @@ def message_entries(
         entries.append(
             NeedsYouEntry(
                 kind=NeedsYouKind.UNDELIVERED_MESSAGE,
+                part=NeedsYouPart.DECIDE,
+                stalls=Stalls.NONE,
                 since=undelivered_since(message),
                 member=member.name,
                 programs=member.programs,

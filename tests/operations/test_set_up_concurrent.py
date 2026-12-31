@@ -16,12 +16,12 @@ from process_containment import contained_popen
 from store.question_support import NOW, waiting_question
 from store_open import open_local_store
 
-from amoeba.operations.dismiss import dismiss
 from amoeba.operations.set_up_models import SetUpOutcome, SetUpProblemCode
 from amoeba.store.models import QuestionKey
 from amoeba.store.programs import get_member_any, members_of
 from amoeba.store.question_closing import member_open_questions
 from amoeba.store.questions import insert_question
+from operations.dismiss_support import dismiss_from_cli
 from operations.set_up_support import run_set_up
 from operations.set_up_worker import BUSY, GATE_FILE
 
@@ -120,10 +120,10 @@ def _race(path: Path) -> SetUpOutcome:
     def dismiss_it() -> None:
         with open_local_store(path) as store:
             gate.wait()
-            dismiss(
+            dismiss_from_cli(
                 store,
                 {"run_id": RACE_KEY.run_id, "reason": "racing"},
-                clock=lambda: NOW,
+                NOW,
             )
 
     with ThreadPoolExecutor(max_workers=2) as pool:

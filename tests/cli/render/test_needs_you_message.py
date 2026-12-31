@@ -6,7 +6,12 @@ from datetime import timedelta
 
 from amoeba.cli.render.needs_you import CUT_NOTE, needs_you_lines
 from amoeba.cli.render.user_message import QUESTION_LABEL, WORDS_LABEL
-from amoeba.operations.needs_you_models import NeedsYouEntry, NeedsYouKind
+from amoeba.operations.needs_you_models import (
+    NeedsYouEntry,
+    NeedsYouKind,
+    NeedsYouPart,
+    Stalls,
+)
 from amoeba.operations.shown_commands import VIEW_SHOWN
 from amoeba.operations.user_message_models import UserMessageView
 from amoeba.store.vocabulary import UserMessageState
@@ -16,6 +21,8 @@ from cli.render.test_user_message import NOW, view
 def _lines(message: UserMessageView) -> list[str]:
     entry = NeedsYouEntry(
         kind=NeedsYouKind.UNDELIVERED_MESSAGE,
+        part=NeedsYouPart.DECIDE,
+        stalls=Stalls.NONE,
         since=message.state_changed_at,
         member=message.member,
         programs=("demo",),
@@ -37,6 +44,7 @@ def test_the_message_is_whole_with_the_command_that_opens_the_page() -> None:
 
     assert _lines(message) == [
         "Needs you: every program",
+        "You decide",
         "  your message was not answered · amoeba · on laptop · 1h 0m",
         "    user:412 · to amoeba · session abababab on laptop · "
         "sent 2026-12-27 09:30 UTC · undelivered 2026-12-27 09:30 UTC",

@@ -9,23 +9,51 @@ from __future__ import annotations
 from datetime import datetime
 from enum import StrEnum
 
+from amoeba.look_ups.models import LookUpName
 from amoeba.operations.decisions_models import MemberName
 from amoeba.operations.reject_codes import RejectCode
 from amoeba.operations.set_up_models import FrozenModel
-from amoeba.operations.user_message_models import UserMessageView
+from amoeba.operations.user_message_models import UserMessageView, Writing
 from amoeba.store.answer_values import DeclineReason
+from amoeba.store.case_values import CaseReason
 
 
 class NeedsYouKind(StrEnum):
-    """Why an entry waits on the PM, in the order the kinds are listed. A sentence
-    clears the first two."""
+    """Why an entry waits on the PM."""
 
+    #: A question an agent left at the end of its turn, which was not settled (324).
+    CASE = "case"
+    #: A paused run's.
     QUESTION = "question"
     SESSION = "session"
     #: The user's own message, whose session ended before it answered (386, D6).
     UNDELIVERED_MESSAGE = "undelivered_message"
     REFUSED_RESUME = "refused_resume"
     PAUSED_RUN = "paused_run"
+
+
+class NeedsYouPart(StrEnum):
+    """What the PM has to do about an entry, in the order the parts are listed (324,
+    D1)."""
+
+    #: Make a choice, or say something that only they know.
+    DECIDE = "decide"
+    #: Say yes to a release that is ready.
+    RELEASE = "release"
+    #: Do something themselves.
+    BY_HAND = "by_hand"
+    #: Nothing: a session waits and asked nothing.
+    NO_QUESTION = "no_question"
+
+
+class Stalls(StrEnum):
+    """What stands still until an entry is cleared, in the order within a part."""
+
+    #: A pipeline run.
+    RUN = "run"
+    #: A live session that waits.
+    SESSION = "session"
+    NONE = "none"
 
 
 class NeedsYouRequest(FrozenModel):
@@ -63,10 +91,46 @@ class NeedsYouSession(FrozenModel):
     directory: str
 
 
+class LookedAtView(FrozenModel):
+    """One thing the judge of a case looked up. Its answer, which others may have
+    written, is only in the case's own record."""
+
+    name: LookUpName
+    #: False when it could not be told.
+    known: bool
+    #: One line that code wrote; empty when there is none.
+    fact: str
+
+
+class NeedsYouCase(FrozenModel):
+    """The case of an entry: what Amoeba makes of the question."""
+
+    #: Its number.
+    case: int
+    reason: CaseReason
+    #: Whether no model gave a verdict on it, or its decision could not be checked.
+    not_judged: bool
+    #: The judge's text when it left the case to the PM; for any other reason what
+    #: failed, or the agent's message when it declined. Null when there is none.
+    why: str | None
+    #: Null when Amoeba has none.
+    recommendation: str | None
+    #: Whether the recommendation can be taken whole, in one press.
+    can_take: bool
+    #: In the order they were asked.
+    looked_at: tuple[LookedAtView, ...]
+    #: Whether the session would be told of an answer given now.
+    writing: Writing
+    #: The session that asked; null when none is running.
+    session: NeedsYouSession | None
+
+
 class NeedsYouEntry(FrozenModel):
     """One thing that waits on the PM."""
 
     kind: NeedsYouKind
+    part: NeedsYouPart
+    stalls: Stalls
     #: Null for a run whose listing gave no time. A paused run's is its machine's clock.
     since: datetime | None
     #: Null for a run no member could be found for.
@@ -75,7 +139,8 @@ class NeedsYouEntry(FrozenModel):
     programs: tuple[str, ...]
     #: Null for a question whose machine was removed.
     machine: str | None
-    #: The question, the session's line, or why the run stopped: another agent's text.
+    #: The question, the session's line, or why the run stopped: another agent's text,
+    #: or for a case the judge's wording of what the agent asked.
     #: Null when there is none, and for a message, whose words are the user's own.
     text: str | None
     #: What clears it from a terminal, ready to copy. Empty for a session, which is
@@ -83,12 +148,14 @@ class NeedsYouEntry(FrozenModel):
     commands: tuple[str, ...]
     #: The machine the commands must run on; null when any joined one will do.
     run_on: str | None
-    #: Null for a session and a message.
+    #: Null for a case, a session and a message.
     run: NeedsYouRun | None = None
     #: Null for anything else.
     session: NeedsYouSession | None = None
     #: The user's undelivered message, whole; null for anything else.
     message: UserMessageView | None = None
+    #: Null for anything else.
+    case: NeedsYouCase | None = None
 
 
 class WaitingWorkKind(StrEnum):
@@ -130,6 +197,19 @@ class NeedsYouOutcome(StrEnum):
     REJECTED = "rejected"
 
 
+class NeedsYouPeriod(FrozenModel):
+    """What became of the cases that opened in one period of 24 hours (324, D8)."""
+
+    since: datetime
+    until: datetime
+    #: Became the PM's, those that asked nothing left out.
+    reached: int
+    #: Of these, answered on the page with "Do this".
+    took_recommendation: int
+    #: Settled without the PM, and still so.
+    settled: int
+
+
 class NeedsYouResult(FrozenModel):
     """Everything that waits on the PM, on every machine."""
 
@@ -138,7 +218,9 @@ class NeedsYouResult(FrozenModel):
     problems: tuple[str, ...] = ()
     #: Beside any entry: its text was written by an agent.
     notice: str | None = None
-    #: By kind, then oldest first.
+    #: By part, then by what they stall, then oldest first.
     entries: tuple[NeedsYouEntry, ...] = ()
     #: Every machine that can call, by name.
     machines: tuple[NeedsYouMachine, ...] = ()
+    #: The last seven periods, the newest first and ending now.
+    measure: tuple[NeedsYouPeriod, ...] = ()

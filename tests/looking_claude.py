@@ -32,6 +32,8 @@ from amoeba.operations.stand_in_rewrite import REWRITE_OPENING
 
 #: Longer than any time limit the config allows a judgement.
 HANG_SECONDS: Final = 600
+#: What it was last asked as the check, beside the program.
+CHECK_PROMPT_FILE: Final = "check-prompt.txt"
 #: What a server has of its caller's environment beside what every process has.
 _GIVEN: Final = (SOURCES_VARIABLE, CHILD_ENV_VAR, "AMOEBA_HOME")
 
@@ -84,6 +86,7 @@ def main(script: str) -> None:
         asked.write("asked\n")
     prompt = sys.stdin.read()
     if prompt.startswith(CHECK_OPENING):
+        Path(script).with_name(CHECK_PROMPT_FILE).write_text(prompt, encoding="utf-8")
         _end(given["checks"], hangs=given["check_hangs"])
     if prompt.startswith(REWRITE_OPENING):
         _end(json.dumps({"text": given["rewrites"]}))

@@ -19,7 +19,7 @@ interfaces:
 - 331
 dateCreated: 20261230
 dateUpdated: 20261231
-status: not_started
+status: complete
 turns: 67
 promptTokens: 5776651
 cachedTokens: 5352033
@@ -93,7 +93,7 @@ Excluded, each in the slice that has it:
 | Store | `store/cases.py`, `case_ends.py`, `sql_cases.py`; `store/case_list.py`, `store/case_sessions.py`, `store/case_measure.py`, `store/session_notices.py` (new) | Open cases for the list, closing one by an answer or a dismissal; which live session a case belongs to; D8's counts; D7's rows |
 | The list | `operations/needs_you.py`, `needs_you_cases.py`, `needs_you_order.py` and `case_recommendation.py` (new), `needs_you_models.py`, `status.py`; `operations/writing.py` (new), which takes `_writing` out of `session_view.py` | D1, D2, D4 |
 | Answering | `operations/answer.py`, `dismiss.py`, `operations/answer_case.py` (new), `page_calls.py`, `write_to_session.py` | D4, D5, D6 |
-| Agent's side | `operations/inbox.py`, `message_results.py`, `mcp/channel_event.py`, `mcp/tools.py`, `mcp/instructions.py` | D7, and the server's instructions |
+| Agent's side | `operations/inbox.py`, `message_results.py`, `notice_view.py` (new), `mcp/channel_event.py`, `mcp/tools.py`, `mcp/instructions.py` | D7, and the server's instructions |
 | Judge | `operations/stand_in_instructions.md`, `stand_in.py`, `stand_in_judge.py`, `stand_in_prompt.py`, `stand_in_said.py`, `cli/stand_in_case.py`, `steps/models_cases.py`, `steps/cases.py` | D3, and page answers among his words |
 | Grants | `operations/guarded_actions.py`, `operations/grants.py`, `steps/case_grants.py`, `steps/page_words.py` (new), `check_input.py`, `stand_in_check.py`, `check_instructions.md`, `store/said.py`, `sql_said.py` | D6 |
 | Shown | `cli/render/needs_you.py` (its `KIND_WORDS` too), `cli/render/case.py`, `activity_record.py`, `operations/case_models.py`, `cli/parser.py`, `cli/commands.py` | The CLI's side |
@@ -146,13 +146,13 @@ A live session that reports `waiting` is not listed as a session when its conver
 
 Without the second, dismissing a question on the page would bring its session back as an entry. A dismissal from a terminal or over MCP does not hide the session: an agent can make one, and he would see neither its question nor its window. A message he types in the session hides nothing, since it starts a turn and the next report says so. Neither does an aged case of `nothing`: its session stays under its heading while it waits (D3).
 
-**An answer that nothing was told of hides nothing.** A laptop that sleeps has no live session, so his answer is recorded and not sent. When it wakes and still waits, its session is listed, and he answers in that window. The session was told when a message or a notice of that case exists.
+**An answer that nothing was told of hides nothing.** A laptop that sleeps has no live session, so his answer is recorded and not sent. When it wakes and still waits, its session is listed, and he answers in that window. The session was told when a message or a notice of that case exists. A message that was cancelled, or that expired unread, tells it nothing: its session is listed again.
 
 **What a case is, is worked out at the read,** by `status_at` as everywhere (320, D4). So a case past `closes_at` is `aged` here before a sweep has recorded it, and its entry and its session go together.
 
 A session whose case is `settled` stays listed. Then the hook's reply was lost (320, D3), and the question stands only in that window.
 
-**Which session a case belongs to.** One rule, in `store/case_sessions.py`: a session's conversation is the one that its newest report with a conversation names, and a case belongs to the session whose conversation is the case's. The list, the answer, the notice and D6 all use it, in both directions. `session_of` finds the candidate, which is then held against the rule: after `/clear` its older reports still name the old conversation, and an answer would reach an agent that knows nothing of the question. Such a case has no session.
+**Which session a case belongs to.** One rule, in `store/case_sessions.py`: a session's conversation is the one that its newest report with a conversation names, and a case belongs to the session whose conversation is the case's. The list, the answer, the notice and D6 all use it, in both directions. `session_of` finds the candidate, which is then held against the rule: after `/clear` its older reports still name the old conversation, and an answer would reach an agent that knows nothing of the question. Such a case has no session. Two live sessions can name one conversation, when it is resumed in a second window: its cases are the newer one's, and the older one is listed as a session.
 
 ### D3 — The judge says what it leaves to him
 Status: decided
@@ -161,7 +161,7 @@ The `for_pm` reply gains three fields. `text` stays, as why the question is his.
 
 | Field | Meaning |
 |---|---|
-| `needs` | `decision`; `release`: he has only to say yes to a release that is ready; `by_hand`: something only he can do himself, such as a login or a code from his phone; `nothing`: the message asks nothing that waits on him, because the work is done or under way or the message only offers more |
+| `needs` | `decision`; `release`: he has only to say yes to a release that is ready; `by_hand`: something only he can do himself, such as a login or a code from his phone; `nothing`: the message asks nothing that waits on him, because the work is done or under way or the message only says what more could be done. An offer put to him as a question ("Want me to …?") is a `decision` |
 | `question` | What he has to answer, in one sentence that can be read with nothing beside it |
 | `recommendation` | What Amoeba would do, as an instruction to the agent that can be read alone, or null when it has none |
 
@@ -445,10 +445,12 @@ last 24 hours: 9 reached you, 2 answered as recommended, 11 settled without you
 
 ### Verification Walkthrough
 
-A draft, to be run and corrected in Phase 6. It uses a throwaway home and never the live hub, and is for zsh or bash. This slice adds what it needs to two test scripts:
+Run in Phase 6 on 20261231: steps 1 to 9 as written here, steps 2 to 6 and 9 in both zsh and bash, and step 10 when the judge's wording was settled (its counts are in the plan's notes). It uses a throwaway home and never the live hub. This slice adds what it needs to two test scripts:
 
 - `tests/stand_in_turn.py end … --reply for_pm` takes `--needs`, `--question` and `--recommend`.
-- `tests/browser/session_client.py SERVER NAME MODE` takes `--say TEXT` and `--end MESSAGE` with the options of `stand_in_turn.py end`. It then acts as that session's client: it runs both hooks as its own children, so the session's report names the conversation. It also prints each notice once, as `<NAME> notice <id> <event>`: it keeps the ids it has printed, as it does for messages.
+- `tests/browser/session_client.py SERVER NAME MODE` takes `--say TEXT` and `--end MESSAGE` with the options of `stand_in_turn.py end`. It then acts as that session's client: it runs both hooks as its own children, so the session's report names the conversation. It also prints each notice once, as `<NAME> notice <id> <event>`: it keeps the ids it has printed, as it does for messages. Its case is there 12 to 15 seconds after it starts.
+
+The throwaway home does not hold Squadron's records. Paused runs that this machine really has are listed under "Only you can do" in every list below. They are not of the walkthrough: leave them alone.
 
 1. **The tests.**
 
@@ -456,7 +458,7 @@ A draft, to be run and corrected in Phase 6. It uses a throwaway home and never 
    uv run pytest tests/operations tests/store tests/cli -q -k "needs_you or case or answer or dismiss or grant"
    ```
 
-   Expected: all pass.
+   Expected: all pass, in about a minute.
 
 2. **Set up.**
 
@@ -482,7 +484,7 @@ A draft, to be run and corrected in Phase 6. It uses a throwaway home and never 
    "$A" needs-you; "$A" status
    ```
 
-   Expected: both print case 1 under "You decide" with "recommends: Use layout A.", then case 2 under "Ready to release", in the same order. Case 3 is in neither. `"$A" activity case:3` shows `needs: nothing`.
+   Expected: each `turn end` prints `exit 0` and `model asked: 1`. Both lists print case 1 under "You decide" with "recommends: Use layout A.", then case 2 under "Ready to release", in the same order. Case 3 is in neither. The list ends with `last 24 hours: 2 reached you, 0 answered as recommended, 0 settled without you`. `"$A" activity case:3` shows `needs: nothing`.
 
 4. **Answer from a terminal, and dismiss.**
 
@@ -491,25 +493,27 @@ A draft, to be run and corrected in Phase 6. It uses a throwaway home and never 
    "$A" needs-you; "$A" activity case:2
    ```
 
-   Expected: the first says that nothing was told, because the session has ended, and that the answer allows no guarded action. The second says `dismissed`. The third is rejected: `not_open`, dismissed already. The list says `Nothing needs you.`, and its last line has 2 reached and 0 answered as recommended, since that counts the page only. Case 2 is closed, "answered from a terminal", with no `said` number.
+   Expected: the first prints `told: nobody: the session that asked is not running`, and that an answer from a terminal allows no guarded action. The second prints `dismissed: case 1`. The third exits 1 with `rejected: not_open: case 1 does not wait on you: it was dismissed.` The list has no case (`Nothing needs you.` on a machine with no paused run), and its last line still has 2 reached and 0 answered as recommended, since that counts the page only. Case 2 is `state: closed`, `reason: answered`, with `answered from a terminal: Do what Amoeba recommends: Release 0.9.0.`, `via: cli` and no `said` number.
 
 5. **A live session is told of an answer from a terminal.**
 
    ```bash
-   live() { "$PY" "$REPO/tests/browser/session_client.py" "$REPO/.venv/bin/amoeba-mcp" live answer \
+   live() { exec "$PY" "$REPO/tests/browser/session_client.py" "$REPO/.venv/bin/amoeba-mcp" live answer \
      --say "Design slice 10." --end "$1" --reply for_pm --needs decision --question "$1" --recommend "Use teal."; }
    live "Teal or amber?" > live.log 2>&1 & sleep 30; "$A" needs-you
-   "$A" answer case:4 --text "Teal."; sleep 5; cat live.log; "$A" needs-you; kill %1; wait
+   "$A" answer case:4 --text "Teal."; sleep 5; cat live.log; "$A" needs-you; kill $!; wait
    ```
 
-   Expected: the first list has the question once, with "stalled: that session waits", and no entry for the session. The log then has `live notice case:4:answered answered`, and the second list has neither the case nor the session.
+   `live` is only for the background: `exec` makes the client the process that `kill` ends, and called in the foreground it would replace the shell.
+
+   Expected: the first list has the question once, with "stalled: that session waits", and no entry for the session. The answer prints `told: the session, which reads it when it next checks`. The log then has, among the server's own lines, `live notice case:4:answered answered`, and the second list has neither the case nor the session.
 
 6. **Age.** A second question, moved past its time in the throwaway store. Recording a message in another session then sweeps:
 
    ```bash
    live "Which port?" > live.log 2>&1 & sleep 30
    sqlite3 "$AMOEBA_HOME/amoeba.sqlite3" "UPDATE cases SET closes_at = opened_at WHERE case_id = 5"
-   "$A" needs-you; turn say other "Anything."; sleep 5; grep -c "case:5:aged" live.log; kill %1; wait
+   "$A" needs-you; turn say other "Anything."; sleep 5; grep -c "case:5:aged" live.log; kill $!; wait
    ```
 
    Expected: the list has neither the case nor the session, before anything has swept. The count is 1.
@@ -520,11 +524,11 @@ A draft, to be run and corrected in Phase 6. It uses a throwaway home and never 
    cd "$REPO" && uv run pytest tests/browser tests/hub -q -k "case_answer or page_grant"
    ```
 
-   Expected: all pass. "Do this" reaches the client as `Do what Amoeba recommends: …`, the page shows the `said` number, and the entry goes. An answer on the page allows one release and not a second; the same words from the CLI and over MCP allow none; an answer about destroying data holds for the next case only; "don't" on the session's page withholds what an answer allowed; an answer to an ended session says that nothing was told.
+   Expected: all pass, in about three minutes. "Do this" reaches the client as `Do what Amoeba recommends: …`, the page shows the `said` number, and the entry goes. An answer on the page allows one release and not a second; the same words from the CLI and over MCP allow none; an answer about destroying data holds for the next case only; "don't" on the session's page withholds what an answer allowed; an answer to an ended session says that nothing was told.
 
-8. **The real judge.** `uv run pytest tests/live/stand_in -q -k "needs or case"`
+8. **The real judge.** `AMOEBA_LIVE_CHANNEL_MODEL=sonnet uv run pytest tests/live/stand_in -q -k "needs or case"`, with `AMOEBA_LIVE_ANSWER_MODEL`, `AMOEBA_LIVE_CHECK_MODEL` and `AMOEBA_LIVE_MAX_COST_USD` set as for every live test.
 
-   Expected: all pass, for a few cents. A real judge calls a finished report `nothing`, a login `by_hand` and a ready release `release`, and words a question that names what it is about. In a real Claude Code session, an answer on the page is read and acted on.
+   Expected: all pass, and none is skipped. A real judge calls a finished report `nothing`, an offer made as a remark `nothing` and one put as a question a `decision`, a login `by_hand` and a ready release `release`, and words a question that names what it is about. In a real Claude Code session, an answer on the page is read and acted on.
 
 9. **Clean up.**
 
@@ -533,7 +537,7 @@ A draft, to be run and corrected in Phase 6. It uses a throwaway home and never 
    cf project list | grep -c list-fixture; sq runs list --all | grep -c list-fixture
    ```
 
-   Expected: 0 and 0. No Squadron run was started.
+   Expected: 0 and 0 (`grep -c` that counts 0 exits 1). `sq` may add a line on reviews that are not listed. No Squadron run was started.
 
 10. **The replay,** on the PM's Mac, where the set is: first in a worktree of the commit this slice's branch was made from, then in the checkout. Each run prints its id first, in `run <id> begins`; the second command takes the id of the first run in place of `RUN`.
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from typing import Any
 
 import pytest
 from pydantic import ValidationError
@@ -18,7 +19,12 @@ from amoeba.operations.grants import (
     confirm,
     holds_words,
 )
-from amoeba.operations.guarded_actions import GrantKind, GuardedAction, can_grant
+from amoeba.operations.guarded_actions import (
+    BY_REPLY,
+    GrantKind,
+    GuardedAction,
+    can_grant,
+)
 
 WORDS = "Then go ahead with it, up to $5."
 FACTS = Facts(decision="It costs $4.", standing={7: WORDS}, said={3: WORDS})
@@ -69,6 +75,59 @@ def test_nothing_named_or_not_allows_what_only_an_answer_does(action: str) -> No
     found = confirm([order(GuardedAction(action), None)], FACTS)
 
     assert only(found) is Missing.NOT_ENOUGH
+
+
+@pytest.mark.parametrize("action", sorted(BY_REPLY))
+def test_the_answer_to_the_case_before_allows_it_and_no_other_source_does(
+    action: GuardedAction,
+) -> None:
+    facts = replace(FACTS, said={3: WORDS, 4: WORDS}, reply=3)
+    sources = [
+        *SOURCES.values(),
+        SOURCES[GrantKind.SAID].model_copy(update={"number": 4}),
+    ]
+
+    missing = [only(confirm([order(action, source)], facts)) for source in sources]
+
+    assert missing == [Missing.NOT_ENOUGH, None, Missing.NOT_ENOUGH, Missing.NOT_ENOUGH]
+
+
+@pytest.mark.parametrize("action", sorted(BY_REPLY))
+@pytest.mark.parametrize(
+    ("changed", "missing"),
+    [
+        ({"stopped": True}, Missing.STOPPED),
+        ({"wrote_since": True}, Missing.WROTE_SINCE),
+        ({"words_left_out": True}, Missing.WORDS_LEFT_OUT),
+        ({"said": {}}, Missing.NO_RECORD),
+        ({"said": {3: "No."}}, Missing.NO_SOURCE),
+    ],
+)
+def test_that_answer_is_held_to_what_any_other_words_are(
+    action: GuardedAction, changed: dict[str, Any], missing: Missing
+) -> None:
+    facts = replace(FACTS, reply=3, **changed)
+
+    assert only(confirm([order(action)], facts)) is missing
+
+
+@pytest.mark.parametrize("action", sorted(BY_REPLY))
+def test_that_answer_carries_it_once(action: GuardedAction) -> None:
+    facts = replace(FACTS, reply=3)
+
+    first, second = confirm([order(action), order(action)], facts)
+    (used,) = confirm([order(action)], replace(facts, uses={(3, action): 12}))
+
+    assert (first.missing, second.missing) == (None, Missing.USED)
+    assert used.why is not None and used.why.endswith("in case 12")
+
+
+def test_that_answer_changes_nothing_for_the_other_actions() -> None:
+    others = [action for action in GuardedAction if action not in BY_REPLY]
+    for action in others:
+        for source in SOURCES.values():
+            asked = [order(action, source)]
+            assert confirm(asked, replace(FACTS, reply=3)) == confirm(asked, FACTS)
 
 
 @pytest.mark.parametrize(

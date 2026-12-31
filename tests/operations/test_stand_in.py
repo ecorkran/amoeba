@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import traceback
 
 import pytest
 
 from amoeba.operations.stand_in import (
+    Judgement,
     Verdict,
     VerdictError,
     handoff_line,
@@ -14,6 +16,7 @@ from amoeba.operations.stand_in import (
     read_verdict,
     reason_for,
 )
+from amoeba.store.case_values import CaseNeeds
 
 
 @pytest.mark.parametrize(
@@ -106,6 +109,59 @@ def test_the_record_number_is_read_the_same_way(said: str, number: int | None) -
     reply = f'{{"verdict": "settled", "text": "Do B.", "said": {said}}}'
     judgement = read_verdict(reply)
     assert (judgement.verdict, judgement.said) == (Verdict.SETTLED, number)
+
+
+def _left_to_him(**fields: object) -> Judgement:
+    return read_verdict(json.dumps({"verdict": "for_pm", "text": "His.", **fields}))
+
+
+@pytest.mark.parametrize("needs", CaseNeeds)
+def test_a_question_left_to_him_says_what_it_needs(needs: CaseNeeds) -> None:
+    judgement = _left_to_him(
+        needs=needs, question=" Teal or amber? ", recommendation=" Use teal. "
+    )
+
+    assert judgement == Judgement(
+        Verdict.FOR_PM,
+        "His.",
+        needs=needs,
+        question="Teal or amber?",
+        recommendation="Use teal.",
+    )
+
+
+@pytest.mark.parametrize(
+    ("needs", "read"),
+    [
+        ("NOTHING", CaseNeeds.NOTHING),
+        (" By hand ", CaseNeeds.BY_HAND),
+        ("by-hand", CaseNeeds.BY_HAND),
+        ('"release"', CaseNeeds.RELEASE),
+        ("his yes", CaseNeeds.DECISION),
+        ("", CaseNeeds.DECISION),
+        (None, CaseNeeds.DECISION),
+        (["nothing"], CaseNeeds.DECISION),
+        (0, CaseNeeds.DECISION),
+    ],
+)
+def test_a_slip_in_what_it_needs_reads_as_a_decision(
+    needs: object, read: CaseNeeds
+) -> None:
+    assert _left_to_him(needs=needs).needs is read
+    assert _left_to_him().needs is CaseNeeds.DECISION
+
+
+@pytest.mark.parametrize("blank", ["", " \n ", None, 4, ["Use teal."]])
+def test_a_blank_question_or_recommendation_is_none(blank: object) -> None:
+    judgement = _left_to_him(question=blank, recommendation=blank)
+    assert (judgement.question, judgement.recommendation) == (None, None)
+
+
+def test_the_fields_of_a_question_beside_another_verdict_are_passed_over() -> None:
+    fields = {"needs": "nothing", "question": "Which?", "recommendation": "This."}
+    reply = json.dumps({"verdict": "settled", "text": "Do B.", **fields})
+
+    assert read_verdict(reply) == Judgement(Verdict.SETTLED, "Do B.")
 
 
 @pytest.mark.parametrize(

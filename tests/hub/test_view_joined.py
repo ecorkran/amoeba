@@ -9,6 +9,7 @@ from collections.abc import Iterator
 from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import pytest
 from hub_fixture import FIRST, FixtureHub, two_machine_hub
@@ -68,6 +69,13 @@ def _seed_sessions(store: Store) -> None:
         assert insert_question(transaction, waiting_question(member_id=CORE), now=now)
 
 
+def _without_times(measure: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {key: count for key, count in period.items() if key not in ("since", "until")}
+        for period in measure
+    ]
+
+
 def test_the_printed_link_signs_in_and_the_page_reads_what_the_cli_reads(
     hub: FixtureHub,
 ) -> None:
@@ -101,7 +109,13 @@ def test_the_printed_link_signs_in_and_the_page_reads_what_the_cli_reads(
     # Its machines hold their last call too, which the page's read does not move.
     cli_needs = cli_document(alpha, "needs-you")
     assert [entry["kind"] for entry in cli_needs["entries"]] == ["question"]
-    assert page_read(hub, address, cookie, {}, "needs_you") == cli_needs
+    page_needs = page_read(hub, address, cookie, {}, "needs_you")
+    # Each measure ends when its read was made.
+    counts = [
+        _without_times(document.pop("measure")) for document in (cli_needs, page_needs)
+    ]
+    assert counts[0] == counts[1]
+    assert page_needs == cli_needs
 
     # The waiting question is the one line.
     cli_activity = cli_document(alpha, "activity")

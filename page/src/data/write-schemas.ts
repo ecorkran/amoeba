@@ -7,6 +7,7 @@ import {
   MarkReadOutcome,
   ResumeOutcome,
   WriteToSessionOutcome,
+  Writing,
 } from "./constants";
 import { userMessageSchema } from "./message-schemas";
 import { hubTimestamp } from "./schemas";
@@ -20,13 +21,15 @@ export const answerRecordedSchema = z.object({
   result: z.discriminatedUnion("outcome", [
     z.object({
       outcome: z.literal(AnswerOutcome.Recorded),
-      /** The answer's number, which `amoeba retract` takes. */
-      answer_seq: z.number().int(),
+      /** The answer's number, which `amoeba retract` takes; null for a case, whose answer is no precedent. */
+      answer_seq: z.number().int().nullable(),
       /** What came of handing it over, when that is known at once: the machine was removed. */
       resume: z.object({ outcome: z.enum(ResumeOutcome), detail: z.string().nullable() }).nullable(),
       waiting_on_machine: z
         .object({ machine: z.string(), last_called_at: hubTimestamp.nullable() })
         .nullable(),
+      /** `operations/answer_case.py: AnsweredCase`; null for a run. Words typed on the page always have a record. */
+      case: z.object({ said: z.number().int(), writing: z.enum(Writing) }).nullable(),
     }),
     z.object({ outcome: z.literal(AnswerOutcome.Rejected), problems: z.array(z.string()) }),
   ]),

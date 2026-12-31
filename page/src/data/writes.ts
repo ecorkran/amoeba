@@ -11,15 +11,19 @@ import {
   MarkReadOutcome,
   RefusalCode,
   ResumeOutcome,
+  type Writing,
 } from "./constants";
 import { post } from "./post";
 import { answerRecordedSchema, dismissResultSchema, markReadResultSchema } from "./write-schemas";
 
-/** The question a write is for. The hub takes no write that does not name its pause. */
-export interface Pause {
-  runId: string;
-  pausedAt: string;
-}
+/**
+ * What a write is for: a run's pause, or a question that an agent left at the end of its turn.
+ * The hub takes no write that names neither.
+ */
+export type Subject = { kind: "pause"; runId: string; pausedAt: string } | { kind: "case"; number: number };
+
+/** What the user answers: their own text, or, for a case, that Amoeba's recommendation is done. */
+export type Answer = { text: string } | { recommended: true };
 
 /** What a write came to. The first two are the end of it; after the others the text may be sent again. */
 export type WriteOutcome =
@@ -33,7 +37,14 @@ export type WriteOutcome =
       undelivered: string | null;
       hubTime: Date;
     }
-  | { kind: "dismissed"; before: boolean }
+  | {
+      kind: "case_answered";
+      /** The number of the record of the user's words. */
+      said: number;
+      /** Whether the session that asked is told, and when it sees it. */
+      writing: Writing;
+    }
+  | { kind: "dismissed"; before: boolean; subject: Subject["kind"] }
   | WriteFailure;
 
 /** Why a write is not known to be done; it may be sent again. */
@@ -73,17 +84,20 @@ export async function write<S extends z.ZodType>(
 }
 
 /** The document of a write for one question. */
-function documentFor({ runId, pausedAt }: Pause, text: Record<string, string>): Record<string, string> {
-  return { run_id: runId, paused_at: pausedAt, ...text };
+function documentFor(subject: Subject, given: Record<string, unknown>): Record<string, unknown> {
+  if (subject.kind === "case") return { case: subject.number, ...given };
+  return { run_id: subject.runId, paused_at: subject.pausedAt, ...given };
 }
 
 /** `answer`: record the user's answer. Never rejects, and never sends twice. */
-export async function sendAnswer(pause: Pause, text: string): Promise<WriteOutcome> {
-  const reply = await write(ANSWER_OPERATION, documentFor(pause, { text }), answerRecordedSchema);
+export async function sendAnswer(subject: Subject, answer: Answer): Promise<WriteOutcome> {
+  const reply = await write(ANSWER_OPERATION, documentFor(subject, answer), answerRecordedSchema);
   if ("kind" in reply) return reply;
   const { result } = reply.result;
   if (result.outcome === AnswerOutcome.Rejected) return { kind: "not_taken", message: result.problems.join(" ") };
+  if (result.case !== null) return { kind: "case_answered", said: result.case.said, writing: result.case.writing };
   const { resume, waiting_on_machine: waiting } = result;
+  if (result.answer_seq === null) return UNEXPECTED;
   return {
     kind: "recorded",
     number: result.answer_seq,
@@ -94,13 +108,14 @@ export async function sendAnswer(pause: Pause, text: string): Promise<WriteOutco
   };
 }
 
-/** `dismiss`: close the question with a reason. Never rejects, and never sends twice. */
-export async function sendDismissal(pause: Pause, reason: string): Promise<WriteOutcome> {
-  const reply = await write(DISMISS_OPERATION, documentFor(pause, { reason }), dismissResultSchema);
+/** `dismiss`: close the question; only a case may have a blank reason. Never rejects, and never sends twice. */
+export async function sendDismissal(subject: Subject, reason: string): Promise<WriteOutcome> {
+  const given = subject.kind === "case" && reason.trim() === "" ? {} : { reason };
+  const reply = await write(DISMISS_OPERATION, documentFor(subject, given), dismissResultSchema);
   if ("kind" in reply) return reply;
   const { result } = reply;
   if (result.outcome === DismissOutcome.Rejected) return { kind: "not_taken", message: result.problems.join(" ") };
-  return { kind: "dismissed", before: result.outcome === DismissOutcome.Unchanged };
+  return { kind: "dismissed", before: result.outcome === DismissOutcome.Unchanged, subject: subject.kind };
 }
 
 /**

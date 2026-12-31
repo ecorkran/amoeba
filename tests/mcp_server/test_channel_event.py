@@ -110,6 +110,17 @@ def test_a_message_of_the_users_is_told_from_the_other_kinds(
     assert "None" not in alone + beside
 
 
+def test_a_notice_of_amoebas_is_told_from_the_other_kinds() -> None:
+    notice = PushRow(2, DeliveryEvent.SENT, MessageKind.NOTICE, None)
+
+    alone = channel_event([notice])["content"]
+    beside = channel_event([_row(1), notice])["content"]
+
+    assert "notice, sent by Amoeba." in alone
+    assert f"request, sent from {PEER}; notice, sent by Amoeba." in beside
+    assert "None" not in alone + beside
+
+
 @pytest.mark.parametrize("kind", [MessageKind.REQUEST, MessageKind.NOTE])
 def test_an_agents_message_with_no_counterparty_is_a_bug(kind: MessageKind) -> None:
     with pytest.raises(ValueError, match="has no counterparty"):

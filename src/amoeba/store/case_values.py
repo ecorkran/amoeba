@@ -1,5 +1,5 @@
 """The closed vocabularies of a case: a question the stand-in was asked to judge
-(slice 320). A leaf module; ``029_case_orders.sql`` holds the same values as
+(slice 320). A leaf module; ``030_case_answers.sql`` holds the same values as
 ``CHECK`` lists.
 """
 
@@ -84,6 +84,23 @@ class CaseClosedReason(StrEnum):
     HE_WROTE = "he_wrote"
     #: ``closes_at`` passed.
     AGED = "aged"
+    #: They answered the case itself (slice 324).
+    ANSWERED = "answered"
+    #: They dismissed it.
+    DISMISSED = "dismissed"
+
+
+class CaseNeeds(StrEnum):
+    """What a question that the judge left to the user needs of them (slice 324)."""
+
+    #: A choice that is theirs.
+    DECISION = "decision"
+    #: Only a yes to a release that is ready.
+    RELEASE = "release"
+    #: Something only they can do themselves, such as a login.
+    BY_HAND = "by_hand"
+    #: Nothing: the message asks nothing that waits on them.
+    NOTHING = "nothing"
 
 
 class BasisKind(StrEnum):

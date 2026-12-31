@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Protocol
 
 from amoeba.store import sql_user_messages
 from amoeba.store.messages import ROOT_DEPTH
@@ -19,6 +19,7 @@ from amoeba.store.row_values import (
     decode_timestamp,
     encode_timestamp,
     integer,
+    optional_integer,
     optional_text,
     optional_timestamp,
     text,
@@ -64,6 +65,8 @@ class NewUserMessage:
     text: str
     #: The agent's line the words answer; ``None`` when they answer none.
     question: str | None
+    #: The case they answer (324, D4); ``None`` for a message written to the session.
+    case_id: int | None = None
 
 
 @dataclass(frozen=True)
@@ -90,6 +93,8 @@ class UserMessage:
     session_live: bool
     #: The last heartbeat in its session's row; ``None`` when there is no row.
     session_heartbeat_at: datetime | None
+    #: The case it answers (324, D4).
+    case_id: int | None = None
 
 
 def user_state(message: UserMessage, now: datetime) -> UserMessageState:
@@ -142,8 +147,19 @@ def state_since(message: UserMessage, now: datetime) -> datetime:
     return message.state_changed_at
 
 
+class ToOneSession(Protocol):
+    """A message that names the one session it is for: the user's, or a notice."""
+
+    @property
+    def session_id(self) -> str: ...
+    @property
+    def member_id(self) -> str: ...
+    @property
+    def machine(self) -> str: ...
+
+
 def is_addressed_to(
-    message: UserMessage, *, session_id: str | None, member_id: str, machine: str
+    message: ToOneSession, *, session_id: str | None, member_id: str, machine: str
 ) -> bool:
     """Whether the caller is the one session the message is for: its id, for the member
     and on the machine the message names (D3). A caller with no session is not."""
@@ -176,6 +192,7 @@ def insert_user_message(
             encode_timestamp(now + ttl),
             new.said_id,
             new.key,
+            new.case_id,
             transaction.owner_for("messages"),
         ),
     )
@@ -305,4 +322,5 @@ def message_from_row(row: tuple[object, ...]) -> UserMessage:
         expires_at=decode_timestamp(row[13], "messages.expires_at"),
         session_live=bool(integer(row[14], "session_live")),
         session_heartbeat_at=optional_timestamp(row[15], "sessions.heartbeat_at"),
+        case_id=optional_integer(row[16], "messages.case_id"),
     )

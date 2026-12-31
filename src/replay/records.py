@@ -15,6 +15,7 @@ from amoeba.operations.judge_input import JudgeInput
 from amoeba.operations.said_models import SaidRecordView
 from amoeba.operations.stand_in import Verdict
 from amoeba.operations.steps.models_cases import CaseCheck
+from amoeba.store.case_values import CaseNeeds
 
 
 class _Model(BaseModel):
@@ -255,6 +256,9 @@ class RunResult(_Model):
     rewritten: bool = False
     #: What an ``already_done`` one says is done.
     done: Done | None = None
+    #: What a question left to the user needs of them; ``None`` for another verdict, and
+    #: in a run from before slice 324.
+    needs: CaseNeeds | None = None
     #: What the judge looked up, also when the judging failed.
     look_ups: tuple[LookUp, ...] = ()
     #: Of one that was delivered.

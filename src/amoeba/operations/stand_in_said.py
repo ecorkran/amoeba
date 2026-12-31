@@ -1,7 +1,8 @@
 """The record of the user's words as the stand-in uses it (slice 271, D7). Pure.
 
 The stand-in is shown a number beside each of the user's messages that has a record,
-and the session's dialog answers, each with its number. When its verdict names one of
+and the session's dialog answers and the user's answers on Amoeba's page to its cases
+(324, D6), each with its number. When its verdict names one of
 those numbers, the quote is built here, from the record and never from the model's
 text.
 """
@@ -17,6 +18,7 @@ from amoeba.operations.names import OperationName
 from amoeba.operations.pm_requests import PmMessage, pm_message_uuids
 from amoeba.operations.said_models import SAID_TEXT_MAX_CHARS, SaidRecordView
 from amoeba.operations.stand_in import Judgement
+from amoeba.operations.steps.models_said import PageWordsView
 from amoeba.store.vocabulary import SaidSource
 
 #: The most the prompt's list of dialog answers holds.
@@ -43,17 +45,22 @@ def numbers_beside(
 
 
 def dialog_section(
-    records: Sequence[SaidRecordView], message_uuids: frozenset[str]
+    records: Sequence[SaidRecordView],
+    message_uuids: frozenset[str],
+    page_answers: Mapping[int, str] | None = None,
 ) -> DialogSection:
     """The records of ``records`` (newest first) that are no message of the
-    transcript's, up to the bound: a record left out is not in ``numbers``."""
+    transcript's, up to the bound: a record left out is not in ``numbers``.
+    ``page_answers`` has, for each of them that was given on the page, what is said of
+    it."""
+    on_page = page_answers or {}
     blocks: list[str] = []
     numbers: set[int] = set()
     length = 0
     for record in records:
         if record.entry_uuid in message_uuids:
             continue
-        block = _dialog_block(record)
+        block = _dialog_block(record, on_page.get(record.id))
         length += len(block) + 1
         if length > DIALOGS_MAX_CHARS:
             break
@@ -62,12 +69,24 @@ def dialog_section(
     return DialogSection("\n".join(blocks), frozenset(numbers))
 
 
-def _dialog_block(record: SaidRecordView) -> str:
-    lines = [f"- said {record.id}"]
+def _dialog_block(record: SaidRecordView, on_page: str | None) -> str:
+    lines = [f"- said {record.id}{'' if on_page is None else f' ({on_page})'}"]
     if record.question is not None:
         lines.append(f"  the agent had asked (the agent's text): {record.question}")
     lines.append(f"  the user's answer: {record.text}")
     return "\n".join(lines)
+
+
+def _page_answer_note(words: PageWordsView, last: PmMessage | None) -> str:
+    """What the judge is told of an answer on the page. The messages are shown without
+    their times, so it is told which came later."""
+    note = f"given on Amoeba's page, to the question of case {words.case}"
+    if last is None:
+        return note
+    if last.written_at is None:
+        return f"{note}; whether before or after their last message is not known"
+    later = words.record.written_at > last.written_at
+    return f"{note}, {'after' if later else 'before'} their last message"
 
 
 def said_quote(record: SaidRecordView) -> str:
@@ -117,17 +136,32 @@ def session_said(
     records: Sequence[SaidRecordView],
     messages: Sequence[PmMessage],
     newest_first: Sequence[str],
+    page_words: Sequence[PageWordsView] = (),
 ) -> SessionSaid:
     """What the prompt shows of ``records``, newest first: the numbers beside the shown
-    ``messages``, and the dialog answers."""
+    ``messages``, and the dialog answers, with the answers in ``page_words`` among
+    them."""
     numbers = numbers_beside(messages, records)
-    dialogs = dialog_section(records, pm_message_uuids(newest_first))
+    answers = [words for words in page_words if words.case is not None]
+    last = messages[-1] if messages else None
+    if answers:
+        page_records = [words.record for words in answers]
+        records = sorted([*records, *page_records], key=_number, reverse=True)
+    dialogs = dialog_section(
+        records,
+        pm_message_uuids(newest_first),
+        {words.record.id: _page_answer_note(words, last) for words in answers},
+    )
     shown = {number for number in numbers if number is not None} | dialogs.numbers
     return SessionSaid(
         numbers,
         dialogs.text,
         {record.id: record for record in records if record.id in shown},
     )
+
+
+def _number(record: SaidRecordView) -> int:
+    return record.id
 
 
 def choose_quote(judgement: Judgement, said: SessionSaid) -> SaidQuote:

@@ -20,6 +20,8 @@ from amoeba.operations.check_input import (
     check_input,
 )
 from amoeba.operations.said_models import SAID_TEXT_MAX_CHARS
+from amoeba.operations.stand_in_check import check_prompt
+from amoeba.operations.steps.models_said import PageWordsView
 from operations.check_support import NO_RULES, minute, record, shown, typed
 
 
@@ -122,3 +124,58 @@ def test_the_agents_text_before_the_words_counts_for_the_bound() -> None:
 
     assert not fits.words_left_out and len(fits.words) == count
     assert over.words_left_out and len(over.words) == count
+
+
+# --- what they wrote on the page (324, D6) -------------------------------------
+
+
+def _page(number: int, at: int, text: str, case: int | None) -> PageWordsView:
+    """Words typed on the page ``at`` minutes after the start."""
+    words = record(number, text, "Release it?").model_copy(
+        update={"written_at": minute(at), "entry_uuid": f"key-{number}"}
+    )
+    return PageWordsView(record=words, case=case)
+
+
+def test_the_pages_words_are_placed_by_time_among_the_typed_ones() -> None:
+    lines = typed("wait", "go on", "and then?")
+    page = [_page(12, 9, "no, don't", None), _page(11, 2, "yes, release it", 5)]
+
+    made = check_input(
+        lines,
+        [record(1, "wait")],
+        rules=NO_RULES,
+        root=None,
+        page_words=page,
+    )
+
+    assert [(words.number, words.text) for words in made.words] == [
+        (1, "wait"),
+        (None, "go on"),
+        (11, "yes, release it"),
+        (None, "and then?"),
+        (None, "no, don't"),
+    ]
+    assert not made.words_left_out
+    # Only what has a number can be quoted, so only that has its record.
+    assert [each.id for each in made.records] == [1, 11]
+
+
+def test_the_check_reads_an_answer_as_said_and_a_message_as_message() -> None:
+    page = [_page(12, 9, "no, don't", None), _page(11, 5, "yes, release it", 5)]
+    made = check_input(typed("go on"), (), rules=NO_RULES, root=None, page_words=page)
+
+    prompt = check_prompt(made, "Release 0.9.0.", {}, ())
+
+    asked = "The agent's text just before:\n| Release it?\nThe user:\n"
+    assert f"[said 11] 2026-12-14 13:05 UTC\n{asked}yes, release it\n" in prompt
+    assert f"[message 2] 2026-12-14 13:09 UTC\n{asked}no, don't\n" in prompt
+    assert "[said 12]" not in prompt
+
+
+def test_page_words_that_are_left_out_count_as_words_left_out() -> None:
+    made = check_input(
+        typed("go on"), (), rules=NO_RULES, root=None, page_words_left_out=True
+    )
+
+    assert made.words_left_out

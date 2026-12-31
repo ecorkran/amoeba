@@ -4,13 +4,15 @@ Only the page can call it: it has no command, no tool and no place on the machin
 (D1). One write transaction looks for the page's ``key`` first, so a second press of
 Send gives the message the first one stored. Otherwise it checks the session and stores
 the recorded words, the message and one delivery that names the session. With
-``replaces`` it also ends the undelivered message that this one is sent instead of.
+``replaces`` it also ends the undelivered message that this one is sent instead of. With
+none it closes the session's questions that wait on the user, as their next words in the
+session would (324, D6).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from pydantic import ValidationError
 
@@ -25,22 +27,23 @@ from amoeba.operations.user_message_models import (
     WriteToSessionResult,
     user_message_view,
 )
-from amoeba.store.deliveries import write_delivery
+from amoeba.operations.user_words import record_words, send_words
+from amoeba.store.case_ends import close_cases, sweep_cases
+from amoeba.store.case_sessions import conversation_of, session_in
 from amoeba.store.models import Session
 from amoeba.store.programs import get_member
-from amoeba.store.said import record_page_words
+from amoeba.store.said import get_said
 from amoeba.store.sessions import live_session, session_machine_names
 from amoeba.store.store import Store, Transaction
 from amoeba.store.user_message_ends import cancel_for_user
 from amoeba.store.user_messages import (
     NewUserMessage,
     UserMessage,
-    insert_user_message,
     user_message,
     user_message_by_key,
     user_state,
 )
-from amoeba.store.vocabulary import DeliveryEvent, UserMessageState
+from amoeba.store.vocabulary import Door, UserMessageState
 
 
 @dataclass(frozen=True)
@@ -145,14 +148,7 @@ def _store(
     config: UserConfig,
 ) -> UserMessage:
     question = request.question if replaced is None else replaced.question
-    number = record_page_words(
-        transaction,
-        request.text,
-        question,
-        request.key,
-        now=now,
-        expires_at=now + timedelta(days=config.said_keep_days),
-    )
+    number = record_words(transaction, config, request.text, question, request.key, now)
     new = NewUserMessage(
         said_id=number,
         key=request.key,
@@ -162,19 +158,33 @@ def _store(
         text=request.text,
         question=question,
     )
-    ttl = timedelta(hours=config.request_open_ttl_hours)
-    message_id = insert_user_message(transaction, new, ttl=ttl, now=now)
-    write_delivery(
-        transaction,
-        session.member_id,
-        message_id,
-        DeliveryEvent.SENT,
-        now,
-        session_id=session.session_id,
-    )
-    if replaced is not None:
+    message_id = send_words(transaction, config, new, now)
+    if replaced is None:
+        _close_cases(transaction, session.session_id, number, now, config)
+    else:
         cancel_for_user(transaction, replaced, now, f"sent again as {message_id}")
     stored = user_message(transaction, message_id, now, config.session_stale_seconds)
     if stored is None:
         raise AssertionError(f"{message_id} was just stored")
     return stored
+
+
+def _close_cases(
+    transaction: Transaction,
+    session_id: str,
+    number: int,
+    now: datetime,
+    config: UserConfig,
+) -> None:
+    """Close what waits on the user in the session with the record they just made, as
+    words typed there do (324, D6)."""
+    # First, so a case that waited too long is closed as aged, not by these words.
+    sweep_cases(transaction, now, config.session_stale_seconds)
+    conversation = conversation_of(transaction, session_id)
+    # A conversation that is open in two windows has its cases in the newer one.
+    if conversation is None or session_in(transaction, conversation) != session_id:
+        return
+    record = get_said(transaction, number, now)
+    if record is None:
+        raise AssertionError(f"record {number} was just made")
+    close_cases(transaction, record, conversation, now, door=Door.PAGE)

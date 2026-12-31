@@ -19,13 +19,13 @@
     "drop": true
   },
   "answer": {
-    "byRun": {},
+    "byRun": {}, "byCase": {},
     "other": {
       "drop": true
     }
   },
   "dismiss": {
-    "byRun": {},
+    "byRun": {}, "byCase": {},
     "other": {
       "drop": true
     }

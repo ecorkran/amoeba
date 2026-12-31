@@ -17,29 +17,33 @@ from amoeba.cli.render.activity import DECIDED_WORDS, event_text
 from amoeba.cli.render.session import QUESTION_WORDS
 from amoeba.operations.activity_models import ActivityOutcome, ActivityRejection
 from amoeba.operations.answer import AnswerOutcome
+from amoeba.operations.answer_case import CLOSED_WORDS
 from amoeba.operations.dismiss import DismissOutcome
 from amoeba.operations.mark_read import MarkReadOutcome
 from amoeba.operations.message_models import MAX_BODY_LENGTH
 from amoeba.operations.needs_you_models import (
     NeedsYouKind,
     NeedsYouOutcome,
+    NeedsYouPart,
+    Stalls,
     WaitingWorkKind,
 )
 from amoeba.operations.session_models import (
     SessionOutcome,
     SessionRejection,
-    Writing,
 )
 from amoeba.operations.user_message_models import (
     CancelMessageOutcome,
     WriteToSessionOutcome,
     WriteToSessionRejection,
+    Writing,
 )
 from amoeba.store.answer_values import AnsweredBy
 from amoeba.store.case_values import (
     NOT_JUDGED_REASONS,
     BasisKind,
     CaseClosedReason,
+    CaseNeeds,
     CaseReason,
     CaseState,
 )
@@ -48,6 +52,7 @@ from amoeba.store.vocabulary import (
     ActivityEvent,
     ActivityKind,
     ClosedReason,
+    Door,
     QuestionState,
     ReportSource,
     ResumeOutcome,
@@ -88,6 +93,8 @@ def _page_enum(name: str) -> dict[str, str]:
         AnsweredBy,
         NeedsYouOutcome,
         NeedsYouKind,
+        NeedsYouPart,
+        Stalls,
         WaitingWorkKind,
         AnswerOutcome,
         ResumeOutcome,
@@ -102,8 +109,10 @@ def _page_enum(name: str) -> dict[str, str]:
         CancelMessageOutcome,
         CaseState,
         CaseReason,
+        CaseNeeds,
         CaseClosedReason,
         BasisKind,
+        Door,
     ],
 )
 def test_the_page_has_every_value_the_hub_sends(enum: type[StrEnum]) -> None:
@@ -160,11 +169,13 @@ def test_the_page_says_each_event_and_whose_its_texts_are_as_the_cli_does() -> N
     ("path", "name", "words"),
     [
         (CHECKOUT_PART, "QUESTION_WORDS", QUESTION_WORDS),
+        (NEEDS_YOU_WORDS, "PART_WORDS", needs_you_text.PART_WORDS),
         (NEEDS_YOU_WORDS, "KIND_WORDS", needs_you_text.KIND_WORDS),
         (NEEDS_YOU_WORDS, "WORK_WORDS", needs_you_text.WORK_WORDS),
         (CASE_WORDS, "STATE_WORDS", case_text.STATE_WORDS),
         (CASE_WORDS, "REASON_WORDS", case_text.REASON_WORDS),
-        (CASE_WORDS, "CLOSED_WORDS", case_text.CLOSED_WORDS),
+        (CASE_WORDS, "CLOSED_WORDS", CLOSED_WORDS),
+        (CASE_WORDS, "ANSWERED_WORDS", case_text.ANSWERED_WORDS),
     ],
 )
 def test_the_page_says_each_value_in_the_clis_words(

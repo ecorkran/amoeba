@@ -15,6 +15,7 @@ from live.channels.harness import (
     STARTUP_SCREEN_WAIT_SECONDS,
     ClaudeSession,
 )
+from live.channels.signed_in_page import confirm_push
 from live.channels.world import FORGE, ChannelWorld, session_in, sessions_of, wait_until
 from live.claude_sessions import (
     HookReport,
@@ -132,6 +133,26 @@ def test_a_permission_prompt_left_open_is_waiting_with_no_line(
         assert _shown(channel_world) == waiting
         assert not (channel_world.forge.repo / "asked.txt").exists()
         session.send(KEY_ESCAPE)
+    finally:
+        session.terminate()
+
+
+def test_a_turn_that_a_channel_event_starts_is_working(
+    channel_world: ChannelWorld,
+) -> None:
+    """``needs_you`` leaves out a session whose case was answered until it reports that
+    it works (slice 324, D2), and the answer reaches it as a channel event."""
+    session = _started(channel_world, "woken", ())
+    try:
+        # Nobody types a prompt: the note's event starts the only turn.
+        confirm_push(channel_world, session)
+        wait_until(
+            session,
+            lambda: bool(hook_reports(channel_world.forge.store)),
+            "a hook's report",
+            PROMPTED_CALL_WAIT_SECONDS,
+        )
+        assert hook_reports(channel_world.forge.store)[0] == HookReport("working", None)
     finally:
         session.terminate()
 

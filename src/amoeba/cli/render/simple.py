@@ -8,10 +8,11 @@ Prose is cut to the width and commands are whole on their own line.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import Final
 
 from amoeba.cli.render.case import CASES_HEADING, decided_case_lines
 from amoeba.cli.render.commands import mark_read_command
-from amoeba.cli.render.printable import printable_model
+from amoeba.cli.render.printable import printable, printable_model
 from amoeba.cli.render.text import (
     SEPARATOR,
     TIME_FORMAT,
@@ -20,6 +21,7 @@ from amoeba.cli.render.text import (
     prose_line,
 )
 from amoeba.operations.answer import AnswerOutcome, AnswerResult
+from amoeba.operations.answer_case import AnsweredCase, ClosedCase
 from amoeba.operations.case_models import DecidedCase
 from amoeba.operations.decisions_models import (
     DecisionsOutcome,
@@ -30,9 +32,24 @@ from amoeba.operations.dismiss import DismissOutcome, DismissResult
 from amoeba.operations.mark_read import MarkReadOutcome, MarkReadResult
 from amoeba.operations.pause_models import HandlePauseOutcome, HandlePauseResult
 from amoeba.operations.retract import RetractOutcome, RetractResult
+from amoeba.operations.shown_commands import VIEW_SHOWN
+from amoeba.operations.user_message_models import Writing
 from amoeba.store.answer_values import AnsweredBy
 from amoeba.store.models import QuestionKey
 from amoeba.store.vocabulary import ResumeOutcome
+
+#: Whether the session that asked is told of an answer, and when it sees it.
+_TOLD_WORDS: Final = {
+    Writing.TOLD_AT_ONCE: "the session, which reads it when its turn ends",
+    Writing.WHEN_IT_CHECKS: "the session, which reads it when it next checks",
+    Writing.BEHIND: "nobody: that session needs an upgrade, so answer in its window",
+    Writing.ENDED: "nobody: the session that asked is not running",
+}
+_NO_GUARDED_ACTION: Final = (
+    "an answer from a terminal allows no guarded action, such as a release or a",
+    "deletion: give that answer on the page",
+)
+_STILL_LISTED: Final = "its session stays listed while it waits"
 
 
 def rejected_text(code: str | None, problems: Sequence[str]) -> str:
@@ -49,6 +66,8 @@ def render_answer(result: AnswerResult) -> str:
     if result.outcome is AnswerOutcome.REJECTED:
         code = None if result.rejection is None else result.rejection.value
         return rejected_text(code, result.problems)
+    if result.case is not None:
+        return _answered_case(result.case)
     lines = ["recorded", indented(f"question: {_key_text(result.key)}")]
     if result.answer_seq is not None:
         lines.append(indented(f"answer: #{result.answer_seq}"))
@@ -68,10 +87,38 @@ def render_answer(result: AnswerResult) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _answered_case(case: AnsweredCase) -> str:
+    """An answer given here is not recorded as the user's own words, so it allows less
+    than one on the page (324, D5)."""
+    lines = [
+        "recorded",
+        indented(f"case: {case.number}"),
+        prose_line(indented("answer: "), printable(case.words)),
+        indented(f"told: {_TOLD_WORDS[case.writing]}"),
+        *(indented(line) for line in _NO_GUARDED_ACTION),
+        command_line(VIEW_SHOWN),
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def _closed_case(outcome: DismissOutcome, case: ClosedCase) -> str:
+    lines = [
+        f"{outcome.value}: case {case.number}",
+        indented(f"closed: {case.closed.value}"),
+    ]
+    if case.words:
+        lines.append(prose_line(indented("detail: "), printable(case.words)))
+    if outcome is DismissOutcome.DISMISSED:
+        lines.append(indented(_STILL_LISTED))
+    return "\n".join(lines) + "\n"
+
+
 def render_dismiss(result: DismissResult) -> str:
     if result.outcome is DismissOutcome.REJECTED:
         code = None if result.rejection is None else result.rejection.value
         return rejected_text(code, result.problems)
+    if result.case is not None:
+        return _closed_case(result.outcome, result.case)
     lines = [f"{result.outcome.value}: {_key_text(result.key)}"]
     if result.closed_reason is not None:
         lines.append(indented(f"closed: {result.closed_reason.value}"))

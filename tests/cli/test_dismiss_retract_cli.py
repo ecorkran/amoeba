@@ -1,8 +1,8 @@
 """``amoeba dismiss`` and ``amoeba retract``: result JSON and exit codes
 (slice 228, D5, D6, D13).
 
-In-process through ``main``: neither command needs ``sq``, ``cf`` or the config, and
-``AMOEBA_HOME`` is the autouse temporary home.
+In-process through ``main``: neither command needs ``sq`` or ``cf``, ``dismiss`` reads
+the config, and ``AMOEBA_HOME`` is the autouse temporary home.
 """
 
 from __future__ import annotations
@@ -18,8 +18,14 @@ from store_open import open_local_store
 from amoeba.cli.main import EXIT_ERROR, EXIT_OK, EXIT_REJECTED, EXIT_USAGE, main
 from amoeba.config.home import store_path
 from amoeba.store.questions import insert_question
+from cli.cli_support import write_config
 
 REASON = "not needed tonight"
+
+
+@pytest.fixture(autouse=True)
+def _config() -> None:
+    write_config()
 
 
 def _seed_waiting() -> None:

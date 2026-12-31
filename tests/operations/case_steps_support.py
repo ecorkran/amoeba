@@ -77,6 +77,9 @@ def settle_document(case: int, **changed: Any) -> dict[str, Any]:
         "check": check_document() if settled else None,
         "rule": None,
         "detail": None,
+        "needs": None,
+        "question": None,
+        "recommendation": None,
         **changed,
     }
 

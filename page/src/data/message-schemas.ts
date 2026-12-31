@@ -23,6 +23,8 @@ export const userMessageSchema = z.object({
   expires_at: hubTimestamp,
   /** The agent's answer. */
   reply: z.string().nullable(),
+  /** The number of the case they answer; null when they answer none. */
+  case: z.number().int().nullable(),
 });
 
 export type UserMessage = z.output<typeof userMessageSchema>;

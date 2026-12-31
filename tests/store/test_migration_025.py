@@ -124,7 +124,11 @@ def test_the_indexes_and_triggers_of_the_rebuilt_tables_are_carried(
 
     migrate(old)
 
-    assert named("messages") == messages | {"messages_to_session", "messages_user_key"}
+    assert named("messages") == messages | {
+        "messages_to_session",
+        "messages_user_key",
+        "messages_notices",  # from 030
+    }
     assert named("said_records") == words
     reference = [row[2:4] for row in old.execute("PRAGMA foreign_key_list(deliveries)")]
     assert ("messages", "message_id") in reference

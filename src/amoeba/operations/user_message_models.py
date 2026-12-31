@@ -38,6 +38,20 @@ USER_NOTICE: Final = (
 )
 
 
+class Writing(StrEnum):
+    """When a session sees what the user writes to it now (386, D8). ``writing`` says
+    which it is."""
+
+    #: Its client has confirmed push: at the end of its current turn.
+    TOLD_AT_ONCE = "told_at_once"
+    #: It has not: when its agent next calls ``inbox``.
+    WHEN_IT_CHECKS = "when_it_checks"
+    #: Never: it is on another door version, and the hub refuses its calls.
+    BEHIND = "behind"
+    #: Never: the session that asked is not running (324, D4).
+    ENDED = "ended"
+
+
 class UserMessageView(FrozenModel):
     """A message the user typed on the page to one session."""
 
@@ -62,6 +76,8 @@ class UserMessageView(FrozenModel):
     expires_at: datetime
     #: The agent's answer; null until there is one.
     reply: str | None
+    #: The number of the case it answers (324, D4); null for one that answers none.
+    case: int | None
 
 
 def user_message_view(
@@ -85,6 +101,7 @@ def user_message_view(
         state_changed_at=state_since(message, now),
         expires_at=message.expires_at,
         reply=message.answer,
+        case=message.case_id,
     )
 
 

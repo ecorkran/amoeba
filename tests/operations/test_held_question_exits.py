@@ -18,7 +18,7 @@ from pathlib import Path
 from fake_sq import COMPLETED, poll_not_found, poll_result
 
 from amoeba.operations.answer import AnswerOutcome, answer
-from amoeba.operations.dismiss import DismissOutcome, dismiss
+from amoeba.operations.dismiss import DismissOutcome
 from amoeba.operations.pause_class import PauseClass
 from amoeba.operations.pause_models import HandlePauseOutcome
 from amoeba.operations.question_sweep import sweep_run
@@ -37,6 +37,8 @@ from amoeba.store.vocabulary import (
     ResumeOutcome,
 )
 from amoeba.upstream.squadron.run_outcome import RunPoll
+from amoeba.wire.times import DOOR_VERSION
+from operations.dismiss_support import dismiss_from_cli
 from operations.handle_rig import (
     KEY,
     PAUSE,
@@ -130,6 +132,7 @@ def test_a_held_question_exits_by_a_pm_answer_and_the_request_no_longer_matters(
             {"run_id": KEY.run_id, "text": "PM says: 250 lines."},
             deps=w.deps,
             via=Door.CLI,
+            door_version=DOOR_VERSION,
         )
 
         assert result.outcome is AnswerOutcome.RECORDED
@@ -146,8 +149,8 @@ def test_a_held_question_exits_by_dismiss_and_the_request_keeps_its_state(
     with world(tmp_path) as w:
         _held(w, RequestState.ACCEPTED)
 
-        result = dismiss(
-            w.store, {"run_id": KEY.run_id, "reason": "not needed"}, clock=lambda: LATER
+        result = dismiss_from_cli(
+            w.store, {"run_id": KEY.run_id, "reason": "not needed"}, LATER
         )
 
         assert result.outcome is DismissOutcome.DISMISSED

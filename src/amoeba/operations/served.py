@@ -59,9 +59,9 @@ from amoeba.operations.said_models import SaidResult
 from amoeba.operations.served_runners import (
     Runner,
     gather_add,
-    gather_answer,
     gather_caller_always,
     gather_caller_and_session,
+    gather_door,
     gather_list,
     gather_rm,
     gather_said,
@@ -133,7 +133,9 @@ class ServedOperation:
 SERVED: Final[dict[str, ServedOperation]] = {
     OperationName.DECISIONS: ServedOperation(run_decisions, DecisionsResult),
     OperationName.MARK_READ: ServedOperation(run_mark_read, MarkReadResult),
-    OperationName.DISMISS: ServedOperation(run_dismiss, DismissResult),
+    OperationName.DISMISS: ServedOperation(
+        run_dismiss, DismissResult, needs_config=True, gathers=gather_door
+    ),
     OperationName.RETRACT: ServedOperation(run_retract, RetractResult),
     OperationName.STANDING: ServedOperation(
         run_standing, StandingResult, needs_config=True
@@ -158,7 +160,7 @@ SERVED: Final[dict[str, ServedOperation]] = {
         run_send, SendResult, needs_config=True, gathers=gather_send
     ),
     OperationName.ANSWER: ServedOperation(
-        run_answer, AnswerRecorded, needs_config=True, gathers=gather_answer
+        run_answer, AnswerRecorded, needs_config=True, gathers=gather_door
     ),
     OperationName.REPLY: ServedOperation(
         run_reply, ReplyResult, needs_config=True, gathers=gather_caller_and_session
@@ -229,8 +231,8 @@ def client_values_from_body(
 
 
 def _parse_via(value: object) -> Door:
-    """``answer``'s door from the body, or ``malformed_call``: only the hub's page
-    handler may say ``page`` (383 D5)."""
+    """The door of ``answer`` or ``dismiss`` from the body, or ``malformed_call``:
+    only the hub's page handler may say ``page`` (383 D5)."""
     if isinstance(value, str) and value in MACHINE_DOORS:
         return Door(value)
     raise CallRefused(

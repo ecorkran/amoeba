@@ -21,7 +21,6 @@ from amoeba.operations.dismiss import (
     DismissOutcome,
     DismissRejection,
     DismissResult,
-    dismiss,
 )
 from amoeba.operations.steps.resume import ResumeClaimed, claim_resume
 from amoeba.store.answer_values import AnsweringEvidence, DeclineReason
@@ -37,6 +36,7 @@ from amoeba.store.models import QuestionKey, QuestionRecord
 from amoeba.store.questions import get_question, insert_question, settle_waiting
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import ClosedReason, QuestionState, ResumeOutcome
+from operations.dismiss_support import dismiss_from_cli
 
 LATER = NOW + timedelta(minutes=5)
 REASON = "not needed tonight"
@@ -54,7 +54,7 @@ def store(tmp_path: Path) -> Iterator[Store]:
 
 def _dismiss(store: Store, **fields: str) -> DismissResult:
     document = {"run_id": KEY.run_id, "reason": REASON, **fields}
-    return dismiss(store, document, clock=lambda: LATER)
+    return dismiss_from_cli(store, document, LATER)
 
 
 def _row(store: Store, key: QuestionKey = KEY) -> QuestionRecord:
@@ -177,7 +177,7 @@ def test_a_not_delivered_answer_is_not_open_and_the_detail_says_so(
 
 
 def test_an_unknown_run_has_no_such_question(store: Store) -> None:
-    result = dismiss(store, {"run_id": "nope", "reason": REASON}, clock=lambda: LATER)
+    result = dismiss_from_cli(store, {"run_id": "nope", "reason": REASON}, LATER)
 
     assert result.outcome is DismissOutcome.REJECTED
     assert result.rejection is DismissRejection.NO_SUCH_QUESTION
@@ -196,7 +196,7 @@ def test_an_unknown_run_has_no_such_question(store: Store) -> None:
     ],
 )
 def test_a_malformed_document_is_rejected(store: Store, document: object) -> None:
-    result = dismiss(store, document, clock=lambda: LATER)
+    result = dismiss_from_cli(store, document, LATER)
 
     assert result.outcome is DismissOutcome.REJECTED
     assert result.rejection is DismissRejection.MALFORMED

@@ -1,8 +1,8 @@
 """Every state of a case and every reason has an end nobody edits a file for (320).
 
 Each walk brings a case to its state, or to the user for its reason, with the steps
-alone. It then ends by their next message, or by time. A member of either enum with no
-walk fails the first test.
+alone. It then ends by their next message, an answer, a dismissal, or time. A member of
+an enum with no walk fails the first test.
 """
 
 from __future__ import annotations
@@ -13,9 +13,12 @@ from typing import Final
 
 import pytest
 
+from amoeba.store.case_ends import close_answered, close_dismissed, sweep_cases
 from amoeba.store.case_values import CaseClosedReason, CaseReason, CaseState
 from amoeba.store.store import Store
+from amoeba.store.vocabulary import Door
 from operations.case_steps_support import (
+    CONFIG,
     JUDGED_FOR,
     KEEP_DAYS,
     OPEN_DAYS,
@@ -126,9 +129,40 @@ TO_REASON: Final[dict[CaseReason, Walk]] = {
 }
 
 
+def _answer(rig: CaseRig, case: int) -> None:
+    with rig.store.write() as transaction:
+        sweep_cases(
+            transaction, rig.now, CONFIG.session_stale_seconds
+        )  # as every caller has
+        assert close_answered(
+            transaction,
+            case,
+            "Leave it.",
+            said=None,
+            door=Door.CLI,
+            took=False,
+            now=rig.now,
+        )
+
+
+def _dismiss(rig: CaseRig, case: int) -> None:
+    with rig.store.write() as transaction:
+        sweep_cases(transaction, rig.now, CONFIG.session_stale_seconds)
+        assert close_dismissed(transaction, case, None, door=Door.CLI, now=rig.now)
+
+
+ENDINGS: Final[dict[CaseClosedReason, Callable[[CaseRig, int], object]]] = {
+    CaseClosedReason.HE_WROTE: lambda rig, _: rig.say("entry-next"),
+    CaseClosedReason.AGED: lambda rig, _: rig.later(OPEN_DAYS),
+    CaseClosedReason.ANSWERED: _answer,
+    CaseClosedReason.DISMISSED: _dismiss,
+}
+
+
 def test_every_state_and_reason_has_a_walk() -> None:
     assert set(TO_STATE) == set(CaseState)
     assert set(TO_REASON) == set(CaseReason)
+    assert set(ENDINGS) == set(CaseClosedReason)
 
 
 @pytest.mark.parametrize("state", CaseState)
@@ -151,17 +185,14 @@ def test_a_case_in_each_state_ends_by_time_and_is_deleted(
 
 @pytest.mark.parametrize("reason", CaseReason)
 @pytest.mark.parametrize("ending", CaseClosedReason)
-def test_a_case_that_is_his_for_each_reason_ends_both_ways(
+def test_a_case_that_is_his_for_each_reason_ends_each_way(
     rig: CaseRig, reason: CaseReason, ending: CaseClosedReason
 ) -> None:
     case = TO_REASON[reason](rig)
     status = rig.case(case).status
     assert (status.state, status.reason) == (CaseState.FOR_PM, reason)
 
-    if ending is CaseClosedReason.HE_WROTE:
-        rig.say("entry-next")
-    else:
-        rig.later(OPEN_DAYS)
+    ENDINGS[ending](rig, case)
 
     status = rig.case(case).status
     assert (status.state, status.closed_reason) == (CaseState.CLOSED, ending)

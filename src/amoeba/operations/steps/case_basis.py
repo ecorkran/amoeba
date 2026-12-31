@@ -17,9 +17,9 @@ from amoeba.operations.grants import Source
 from amoeba.operations.guarded_actions import GrantKind
 from amoeba.operations.steps.context import StepContext
 from amoeba.operations.steps.models_cases import CaseSettleRequest
+from amoeba.operations.steps.page_words import own_words
 from amoeba.store.case_values import BasisKind
 from amoeba.store.cases import CaseBasis
-from amoeba.store.said import get_said
 from amoeba.store.standing import get_standing
 
 #: What a decision says it rests on when nothing else decides it.
@@ -80,8 +80,8 @@ def _standing(context: StepContext, number: int) -> tuple[CaseBasis, ...]:
 def _said(
     context: StepContext, number: int, conversation: str
 ) -> tuple[CaseBasis, ...]:
-    record = get_said(context.transaction, number, context.now)
-    if record is None or record.session_id != conversation:
+    record = own_words(context, number, conversation)
+    if record is None:
         return ()
     return (
         CaseBasis(

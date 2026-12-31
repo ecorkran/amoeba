@@ -17,6 +17,7 @@ import anyio.to_thread
 
 from amoeba import wiring
 from amoeba.mcp.tools import ToolSpec
+from amoeba.operations.answer_case import is_for_case
 from amoeba.operations.names import Door, OperationName
 from amoeba.wire.times import MCP_CALL_DEADLINE_SECONDS
 
@@ -42,12 +43,14 @@ def _invoke_logged(
 
     ``answer`` first checks the config this call will use against the deadline (D12):
     the start-up check saw the config as it was then, and a person may have raised
-    ``resume_wait_seconds`` since. The refusal comes before anything is recorded.
+    ``resume_wait_seconds`` since. The refusal comes before anything is recorded. An
+    answer to a case resumes nothing and is not checked.
 
     Raises:
         wiring.DeadlineError: ``answer``'s bound is not below the deadline.
     """
-    if name is OperationName.ANSWER and wiring.joined() is None:
+    resumes = name is OperationName.ANSWER and not is_for_case(document)
+    if resumes and wiring.joined() is None:
         wiring.check_deadline(wiring.load_config(), MCP_CALL_DEADLINE_SECONDS)
     try:
         return wiring.result_document(

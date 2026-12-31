@@ -27,7 +27,9 @@ def user_message_lines(view: UserMessageView, depth: int = 0) -> list[str]:
     shown = printable_model(view)
     to = f"to {shown.member.name}"
     session = f"session {shown.session_id[:SESSION_SHOWN_CHARS]} on {shown.machine}"
-    head = (shown.id, to, session, f"sent {_when(shown.created_at)}", _state(shown))
+    answers = () if shown.case is None else (f"answers case {shown.case}",)
+    sent = f"sent {_when(shown.created_at)}"
+    head = (shown.id, *answers, to, session, sent, _state(shown))
     texts = (
         (QUESTION_LABEL, shown.question),
         (WORDS_LABEL, shown.text),

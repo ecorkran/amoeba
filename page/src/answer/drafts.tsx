@@ -1,13 +1,24 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 
-import { NeedsYouKind } from "../data/constants";
-import type { Pause, WriteOutcome } from "../data/writes";
+import { NeedsYouKind, type NeedsYouPart, type Stalls, type Writing } from "../data/constants";
+import type { Subject, WriteOutcome } from "../data/writes";
 
 /** A question a form answers, with what is shown of it once no read holds it any more. */
-export interface AskedQuestion extends Pause {
-  kind: typeof NeedsYouKind.Question | typeof NeedsYouKind.RefusedResume;
+export interface AskedQuestion {
+  subject: Subject;
+  kind: typeof NeedsYouKind.Question | typeof NeedsYouKind.RefusedResume | typeof NeedsYouKind.Case;
+  /** Where its entry stood, which places its row when no read holds it. */
+  part: NeedsYouPart;
+  stalls: Stalls;
   since: Date | null;
   text: string | null;
+  /** What only a case has; null for a run's question. */
+  held: {
+    /** What Amoeba recommends, when one press can take it. */
+    recommendation: string | null;
+    /** Whether the session that asked would be told of an answer now. */
+    writing: Writing;
+  } | null;
 }
 
 /** What the user has typed for one question, and what came of sending it. */
@@ -29,12 +40,17 @@ interface Drafts {
   drafts: ReadonlyMap<string, Draft>;
   change: (question: AskedQuestion, changes: DraftChanges) => void;
   /** Forget the question's text and outcome. */
-  close: (question: Pause) => void;
+  close: (question: AskedQuestion) => void;
 }
 
-/** What tells one question from another: its run and its pause. */
-export function pauseKey({ runId, pausedAt }: Pause): string {
-  return JSON.stringify([runId, pausedAt]);
+/** What tells one question from another: its run and its pause, or its case. */
+export function questionKey({ subject }: Pick<AskedQuestion, "subject">): string {
+  return subject.kind === "case" ? `case:${subject.number}` : JSON.stringify([subject.runId, subject.pausedAt]);
+}
+
+/** What a question is called: its run, or its case. */
+export function nameOf(subject: Subject): string {
+  return subject.kind === "case" ? `case ${subject.number}` : subject.runId;
 }
 
 export function blankDraft(question: AskedQuestion): Draft {
@@ -43,7 +59,7 @@ export function blankDraft(question: AskedQuestion): Draft {
 
 /** Whether the write is over: there is nothing left to send. */
 export function isSettled({ outcome }: Pick<Draft, "outcome">): boolean {
-  return outcome?.kind === "recorded" || outcome?.kind === "dismissed";
+  return outcome?.kind === "recorded" || outcome?.kind === "case_answered" || outcome?.kind === "dismissed";
 }
 
 /**
@@ -73,11 +89,11 @@ const DraftsContext = createContext<Drafts | null>(null);
 export function DraftsProvider({ children }: { children: ReactNode }): React.JSX.Element {
   const [drafts, setDrafts] = useState<ReadonlyMap<string, Draft>>(() => new Map());
   const change = useCallback((question: AskedQuestion, changes: DraftChanges) => {
-    const key = pauseKey(question);
+    const key = questionKey(question);
     setDrafts((held) => new Map(held).set(key, { ...(held.get(key) ?? blankDraft(question)), question, ...changes }));
   }, []);
-  const close = useCallback((question: Pause) => {
-    setDrafts((held) => new Map([...held].filter(([key]) => key !== pauseKey(question))));
+  const close = useCallback((question: AskedQuestion) => {
+    setDrafts((held) => new Map([...held].filter(([key]) => key !== questionKey(question))));
   }, []);
   const value = useMemo(() => ({ drafts, change, close }), [drafts, change, close]);
   return <DraftsContext value={value}>{children}</DraftsContext>;

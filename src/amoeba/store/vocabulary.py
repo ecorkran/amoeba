@@ -95,8 +95,20 @@ class MessageKind(StrEnum):
     #: A one-way message with no state, written by ``send`` and ``report_release``.
     NOTE = "note"
     #: From the user to one session, written by the page alone (386 D1). Its row is a
-    #: ``UserMessage``; a ``Message`` is always one of the other two.
+    #: ``UserMessage``; a ``Message`` is always a request or a note.
     USER = "user"
+    #: From Amoeba to one session, about a case (324 D7). It has no sender and no
+    #: state, and its row is a ``SessionNotice``.
+    NOTICE = "notice"
+
+
+class NoticeEvent(StrEnum):
+    """What a notice tells its session of a case (324 D7)."""
+
+    #: The user did not answer in time, and the case is closed.
+    AGED = "aged"
+    #: An answer was given from a terminal or over MCP.
+    ANSWERED = "answered"
 
 
 class RequestState(StrEnum):

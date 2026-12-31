@@ -4,9 +4,10 @@ through the store functions."""
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from hub.call_support import CLIENT_VERSION
+from store.case_support import case_row, insert_case_row
 from store.question_support import MEMBER_ID, NOW, waiting_question
 from store.seed import insert_checkout
 
@@ -27,6 +28,7 @@ from amoeba.operations.runs_document import (
     RunsDocument,
 )
 from amoeba.store.answers import add_pm_answer, record_resume
+from amoeba.store.case_values import CaseState
 from amoeba.store.machine_removal import close_machine_work
 from amoeba.store.machine_runs import put_machine_runs
 from amoeba.store.machines import (
@@ -36,6 +38,7 @@ from amoeba.store.machines import (
 )
 from amoeba.store.models import QuestionKey, Session
 from amoeba.store.questions import insert_question
+from amoeba.store.row_values import encode_timestamp
 from amoeba.store.session_reports import add_report
 from amoeba.store.sessions import upsert_session
 from amoeba.store.vocabulary import Door, ReportSource, ResumeOutcome, SessionState
@@ -47,10 +50,14 @@ PAUSED_AT = "2026-11-10T09:00:00+00:00"
 DIRECTORY = "/work/a"
 CF_ID = "cf-member-a"
 REFUSED_DETAIL = "the run is not paused"
+CONVERSATION = "conversation-1"
+SESSION = "a" * 32
+ASKED = "Which one should I take?"
+CASE_WAITS = timedelta(days=7)
 
 
 def result_in(rig: Rig) -> NeedsYouResult:
-    result = needs_you(rig.store, {}, CONFIG, lambda: rig.now)
+    result = needs_you(rig.store, {}, CONFIG, lambda: rig.now, DOOR_VERSION)
     assert result.outcome is NeedsYouOutcome.LISTED
     return result
 
@@ -109,8 +116,14 @@ def session_says(
     *,
     machine: ActingMachine | None = None,
     member_id: str = MEMBER_ID,
+    conversation: str | None = None,
+    door_version: int = DOOR_VERSION,
+    push_confirmed_at: datetime | None = None,
 ) -> None:
-    """A live session that has just reported ``state``."""
+    """A live session that has just reported ``state``, by its hook when a
+    ``conversation`` is given."""
+
+    by_hook = conversation is not None
 
     def seed() -> None:
         session = Session(
@@ -120,9 +133,9 @@ def session_says(
             directory=DIRECTORY,
             started_at=NOW,
             heartbeat_at=rig.now,
-            push_confirmed_at=None,
+            push_confirmed_at=push_confirmed_at,
             client_version=CLIENT_VERSION,
-            door_version=DOOR_VERSION,
+            door_version=door_version,
         )
         with rig.store.write() as transaction:
             upsert_session(transaction, session)
@@ -131,13 +144,38 @@ def session_says(
                 session,
                 state=state,
                 line=line,
-                source=ReportSource.AGENT,
-                hook_order=None,
-                conversation_id=None,
+                source=ReportSource.HOOK if by_hook else ReportSource.AGENT,
+                hook_order=1 if by_hook else None,
+                conversation_id=conversation,
                 now=rig.now,
             )
 
     seed_as(rig, rig.local if machine is None else machine, seed)
+
+
+def asks(
+    rig: Rig,
+    conversation: str = CONVERSATION,
+    state: CaseState = CaseState.FOR_PM,
+    **columns: object,
+) -> int:
+    """A case of the conversation, the user's since now unless a test says otherwise;
+    its number. A member, an option or a time is given as its column."""
+    now = encode_timestamp(rig.now)
+    row: dict[str, object] = {
+        "member_id": MEMBER_ID,
+        "directory": DIRECTORY,
+        "conversation_id": conversation,
+        "asked": ASKED,
+        "state_changed_at": now,
+        "opened_at": now,
+        "judge_by": now,
+        "closes_at": encode_timestamp(rig.now + CASE_WAITS),
+        "expires_at": encode_timestamp(rig.now + 2 * CASE_WAITS),
+        **columns,
+    }
+    with rig.store.write() as transaction:
+        return insert_case_row(transaction, case_row(state, **row))
 
 
 def remove_the_machine(rig: Rig, name: str) -> None:
@@ -217,3 +255,10 @@ def reports_text(rig: Rig, machine: ActingMachine, document: str) -> None:
             put_machine_runs(transaction, document, rig.now)
 
     seed_as(rig, machine, seed)
+
+
+def session_waits(rig: Rig, conversation: str | None = CONVERSATION) -> None:
+    """The session waits, having asked in the conversation."""
+    session_says(
+        rig, SESSION, SessionState.WAITING, "Say the word.", conversation=conversation
+    )

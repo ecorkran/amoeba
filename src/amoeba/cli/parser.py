@@ -25,6 +25,7 @@ from amoeba.cli.registration_arguments import (
     register_rm,
 )
 from amoeba.cli.registration_messages import register_messages
+from amoeba.cli.registration_questions import register_answer, register_dismiss
 from amoeba.cli.render.commands import CASES_THROUGH_FLAG, THROUGH_FLAG
 from amoeba.cli.report_machine_command import register_report_machine
 from amoeba.cli.report_turn_command import register_report_turn
@@ -58,14 +59,6 @@ def _command(
     return parser
 
 
-def _add_paused_at(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument(
-        "--paused-at",
-        metavar="TIMESTAMP",
-        help="the pause, as `sq runs wait --json` prints it (default: the latest)",
-    )
-
-
 def build_parser() -> argparse.ArgumentParser:
     """The command's parser; one subcommand per ``OperationName``."""
     parser = top_parser("Amoeba: the program tool.")
@@ -88,15 +81,7 @@ def build_parser() -> argparse.ArgumentParser:
         "answer a paused run's question and resume it, or record it as waiting",
     )
     pause_parser.add_argument("run_id", help="the paused run (run in its checkout)")
-    answer_parser = _command(
-        commands,
-        parent,
-        OperationName.ANSWER,
-        "record the PM's answer to a question, then resume the run",
-    )
-    answer_parser.add_argument("run_id", help="the run the question was asked in")
-    _add_paused_at(answer_parser)
-    answer_parser.add_argument("--text", required=True, help="the answer")
+    register_answer(commands, parent)
     status_parser = _command(
         commands,
         parent,
@@ -141,15 +126,7 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="NUMBER",
         help="decided cases: the cases_read_through of a decisions call",
     )
-    dismiss_parser = _command(
-        commands,
-        parent,
-        OperationName.DISMISS,
-        "close a question that has no answer to deliver; the run stays paused",
-    )
-    dismiss_parser.add_argument("run_id", help="the run the question was asked in")
-    _add_paused_at(dismiss_parser)
-    dismiss_parser.add_argument("--reason", required=True, help="why it is closed")
+    register_dismiss(commands, parent)
     retract_parser = _command(
         commands,
         parent,

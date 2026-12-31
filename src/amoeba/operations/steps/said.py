@@ -25,7 +25,7 @@ def said_record(context: StepContext, request: SaidRecordRequest) -> SaidRecordR
     config = context.require_config()
     transaction, now = context.transaction, context.now
     # First, so a case that waited too long is closed as aged, not by these words.
-    sweep_cases(transaction, now)
+    sweep_cases(transaction, now, config.session_stale_seconds)
     delete_expired_said(transaction, now)
     here = request.here
     number = record_said(
@@ -46,5 +46,5 @@ def said_record(context: StepContext, request: SaidRecordRequest) -> SaidRecordR
     record = get_said(transaction, number, now)
     if record is None:
         raise AssertionError("the entry just recorded is not there")
-    close_cases(transaction, record, now)
+    close_cases(transaction, record, request.session_id, now, door=None)
     return SaidRecordReply(number=number)

@@ -37,6 +37,8 @@ from browser.board_support import (
 from browser.conftest import ContextMaker
 from browser.page_driving import (
     NEXT_READ_MS,
+    PHONE,
+    PHONE_WIDTH,
     expect_signed_in,
     fits_the_screen,
     open_link,
@@ -53,8 +55,6 @@ SHOWN_ON_CARD: Final = (
 )
 #: The whole board by program: programs and machines by name, then the board's order.
 BY_PROGRAM: Final = (NO_REPORT, SILENT, IDLE, WAITING, WORKING)
-PHONE_WIDTH: Final = 390
-PHONE: Final = {"width": PHONE_WIDTH, "height": 844}
 
 
 @pytest.fixture

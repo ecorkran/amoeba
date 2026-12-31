@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Final
 
+from amoeba.store.sql_activity_columns import session_of
+
 #: Select order: ``store.session_reports._report`` reads these positionally.
 _COLUMNS: Final = (
     "report_id, session_id, member_id, machine, state, line, source, reported_at, "
@@ -27,6 +29,15 @@ SELECT_REPORTS_OF_SESSION: Final = (
     f"SELECT {_COLUMNS} FROM session_reports WHERE session_id = ? "
     "ORDER BY report_id DESC LIMIT ?"
 )
+#: The conversation a session is in. Only the hook's reports name one. Parameter:
+#: session.
+SELECT_CONVERSATION_OF_SESSION: Final = (
+    "SELECT conversation_id FROM session_reports WHERE session_id = ? "
+    "AND conversation_id IS NOT NULL ORDER BY report_id DESC LIMIT 1"
+)
+#: The session whose newest kept report names a conversation, or null in the one row.
+#: Parameter: conversation.
+SELECT_SESSION_NAMING: Final = f"SELECT {session_of('?')}"
 #: Parameter: session. Null when no hook has reported for it.
 SELECT_HIGHEST_HOOK_ORDER: Final = (
     "SELECT MAX(hook_order) FROM session_reports WHERE session_id = ?"

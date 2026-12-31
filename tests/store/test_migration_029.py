@@ -60,7 +60,9 @@ def test_every_row_is_kept_and_no_case_has_orders(old: sqlite3.Connection) -> No
     assert old.execute("PRAGMA foreign_key_check").fetchall() == []
 
 
-def test_the_columns_are_those_of_before_and_two_more(old: sqlite3.Connection) -> None:
+def test_the_columns_are_those_of_before_and_two_more_first(
+    old: sqlite3.Connection,
+) -> None:
     def columns() -> list[tuple[object, ...]]:
         # Name, type, not null, default and primary key, in order.
         return [row[1:] for row in old.execute("PRAGMA table_info(cases)")]
@@ -69,7 +71,7 @@ def test_the_columns_are_those_of_before_and_two_more(old: sqlite3.Connection) -
 
     migrate(old)
 
-    assert columns() == [
+    assert columns()[: len(before) + 2] == [
         *before,
         ("orders", "TEXT", 1, "'[]'", 0),
         ("check_model", "TEXT", 0, None, 0),
@@ -89,6 +91,7 @@ def test_the_indexes_and_the_trigger_are_carried_word_for_word(
 
     after = _named(old, "index")
     ordering = after.pop("cases_ordering")
+    after.pop("cases_of_conversation")  # from 030
     assert after == indexes
     assert ordering.endswith(f"(conversation_id) WHERE {sql_cases.ORDERED}")
     assert _named(old, "trigger") == triggers
@@ -148,7 +151,8 @@ def test_a_case_with_no_owner_is_refused(old: sqlite3.Connection) -> None:
             "state, reason, detail, state_changed_at, opened_at, judge_by, judged_at, "
             "closes_at, expires_at, decision, based_on, decision_no, model, cost_usd, "
             "seconds, closed_reason, closed_said, closed_words, NULL, look_ups, "
-            "orders, check_model FROM cases WHERE state = 'judging'"
+            "orders, check_model, needs, question, recommendation, closed_via, "
+            "took_recommendation FROM cases WHERE state = 'judging'"
         )
 
 

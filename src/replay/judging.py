@@ -93,6 +93,7 @@ def judged(files: SetFiles, terms: Terms, job: Job) -> Outcome[RunResult]:
             "verdict": judgement.verdict,
             "text": judgement.decision,
             "done": judgement.done,
+            "needs": judgement.needs,
             "look_ups": decided.look_ups,
             "seconds": decided.seconds,
             "check": decided.check,

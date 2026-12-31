@@ -1,6 +1,9 @@
 """The record of the user's words: what a user typed or chose in a session (271, D5) or
 on Amoeba's page (386, D5).
 
+A record of the page's names no conversation. It is found through what it was written
+for: the case it answered, or the message to a session (324, D6).
+
 A record is written once and never changed. It ends by expiry: ``delete_expired_said``
 removes it, and every read here treats a row past its time as not there.
 """
@@ -18,6 +21,7 @@ from amoeba.store.row_values import (
     encode_string_list,
     encode_timestamp,
     integer,
+    optional_integer,
     optional_text,
     text,
 )
@@ -64,6 +68,15 @@ class SaidRecord:
     written_at: datetime
     expires_at: datetime
     source: SaidSource
+
+
+@dataclass(frozen=True)
+class PageWords:
+    """What the user wrote on the page to one conversation."""
+
+    record: SaidRecord
+    #: The case it answers; ``None`` for a message to the session.
+    case_id: int | None
 
 
 def record_said(
@@ -194,6 +207,60 @@ def said_at_place(
         (machine, project_id, encode_timestamp(now), limit),
     ).fetchall()
     return [_record(row) for row in rows]
+
+
+def page_words_of(
+    transaction: Transaction,
+    conversation_id: str,
+    session_id: str | None,
+    now: datetime,
+    limit: int,
+) -> tuple[tuple[PageWords, ...], bool]:
+    """What the user wrote on the page to the conversation and to ``session_id``, the
+    session that is in it now: the newest first, at most ``limit``, and whether there
+    are more."""
+    rows = transaction.execute(
+        sql_said.SELECT_PAGE_WORDS,
+        (conversation_id, session_id, encode_timestamp(now), limit + 1),
+    ).fetchall()
+    found = tuple(
+        PageWords(_record(row), optional_integer(row[13], "cases.case_id"))
+        for row in rows[:limit]
+    )
+    return found, len(rows) > limit
+
+
+def page_words_since(
+    transaction: Transaction,
+    conversation_id: str,
+    session_id: str | None,
+    since: datetime,
+    now: datetime,
+) -> bool:
+    """Whether the user wrote on the page to the conversation, or to its session, at or
+    after ``since``."""
+    newest, _ = page_words_of(transaction, conversation_id, session_id, now, 1)
+    return any(words.record.written_at >= since for words in newest)
+
+
+def answers_a_case(transaction: Transaction, number: int, conversation_id: str) -> bool:
+    """Whether the record is the user's answer on the page to a case of the
+    conversation."""
+    row = transaction.execute(
+        sql_said.SELECT_ANSWERS_A_CASE, (conversation_id, number)
+    ).fetchone()
+    return bool(integer(row[0], "answers a case"))
+
+
+def answer_before(
+    transaction: Transaction, conversation_id: str, case_id: int
+) -> int | None:
+    """The number of the user's answer on the page to the case with the next lower
+    number in the conversation; ``None`` when that case has no such answer."""
+    row = transaction.execute(
+        sql_said.SELECT_ANSWER_BEFORE, (conversation_id, case_id)
+    ).fetchone()
+    return None if row is None else integer(row[0], "cases.closed_said")
 
 
 def highest_said_number(transaction: Transaction) -> int:

@@ -22,14 +22,14 @@ from amoeba.store.store import Store
 from browser.conftest import ContextMaker
 from browser.page_driving import (
     NEXT_READ_MS,
+    PHONE,
+    PHONE_WIDTH,
     expect_signed_in,
     fits_the_screen,
     open_link,
 )
 from browser.page_support import second_machine_checkout, view_link
 
-PHONE_WIDTH: Final = 390
-PHONE: Final = {"width": PHONE_WIDTH, "height": 844}
 #: With the other lines ``seed_recent`` writes, three pages of the list.
 SEEDED_NOTES: Final = 120
 PAGES: Final = 3

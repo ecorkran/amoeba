@@ -24,6 +24,7 @@ from amoeba.store.row_values import encode_timestamp
 from amoeba.store.store import Store, Transaction
 from amoeba.store.vocabulary import Door, ResumeOutcome
 from amoeba.wire.protocol import RefusedReply
+from amoeba.wire.times import DOOR_VERSION
 from operations.handle_rig import KEY, RUN, World, world
 from operations.test_answer import waiting_row
 
@@ -39,7 +40,12 @@ def _as_owner(store: Store) -> int:
 
 def _record(w: World) -> AnswerRecorded:
     return record_answer(
-        w.store, w.config, {"run_id": RUN, "text": TEXT}, now=NOW, via=Door.PAGE
+        w.store,
+        w.config,
+        {"run_id": RUN, "text": TEXT},
+        now=NOW,
+        via=Door.PAGE,
+        door_version=DOOR_VERSION,
     )
 
 

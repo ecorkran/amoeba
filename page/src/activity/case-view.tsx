@@ -1,10 +1,9 @@
-import type { ActivityRecord } from "../data/activity-schemas";
-import { type ActivityKind, BasisKind, CaseReason } from "../data/constants";
-import { CLOSED_WORDS, decisionLabel, detailLabel, reasonWords, STATE_WORDS } from "./case-words";
+import type { Case } from "../data/case-schemas";
+import { BasisKind, CaseReason } from "../data/constants";
+import { CLOSED_WORDS, closingLabel, decisionLabel, detailLabel, NEEDS_WORDS, reasonWords, STATE_WORDS } from "./case-words";
 import { Speaker } from "./events";
 import { Fact, Facts, Program, RecordLink, Text, When } from "./record-parts";
 
-type Case = Extract<ActivityRecord, { kind: typeof ActivityKind.Case }>["case"];
 type Basis = Case["based_on"][number];
 
 /** What has a page of its own: the PM's words, by the number of their record. */
@@ -70,6 +69,12 @@ function Judgement({ shown }: { shown: Case }): React.JSX.Element {
       <Text label="Asked" speaker={Speaker.Agent}>
         {shown.asked}
       </Text>
+      <Text label="The question" speaker={Speaker.Amoeba}>
+        {shown.question}
+      </Text>
+      <Text label="Amoeba would" speaker={Speaker.Amoeba}>
+        {shown.recommendation}
+      </Text>
       <Text label={decisionLabel(shown)} speaker={Speaker.Amoeba}>
         {shown.decision}
       </Text>
@@ -83,9 +88,11 @@ function Judgement({ shown }: { shown: Case }): React.JSX.Element {
       <Text label={detailLabel(shown.reason)} speaker={declined ? Speaker.Agent : Speaker.Amoeba}>
         {shown.detail}
       </Text>
-      <Text label="What closed it" speaker={Speaker.Pm}>
-        {shown.closed?.words ?? null}
-      </Text>
+      {shown.closed === null ? null : (
+        <Text label={closingLabel(shown.closed)} speaker={shown.closed.said === null ? undefined : Speaker.Pm}>
+          {shown.closed.words}
+        </Text>
+      )}
     </>
   );
 }
@@ -98,6 +105,7 @@ export function CaseRecord({ shown }: { shown: Case }): React.JSX.Element {
       <Facts>
         <Fact label="State">{STATE_WORDS[shown.state]}</Fact>
         <Fact label="Why">{shown.reason === null ? null : reasonWords(shown.reason)}</Fact>
+        <Fact label="Needs of you">{shown.needs === null ? null : NEEDS_WORDS[shown.needs]}</Fact>
         <When label="Opened" at={shown.opened_at} />
         <When label="Decided at" at={shown.decided_at} />
         <When label="Closed" at={closed === null ? null : closed.at} />
@@ -105,6 +113,8 @@ export function CaseRecord({ shown }: { shown: Case }): React.JSX.Element {
         <Fact label="By the words">
           {closed === null || closed.said === null ? null : <RecordLink record={`said:${closed.said.toString()}`} />}
         </Fact>
+        <Fact label="Through">{closed === null ? null : closed.via}</Fact>
+        <Fact label="As recommended">{closed?.took_recommendation === true ? "yes" : null}</Fact>
         <Fact label="Programs">
           {shown.programs.length === 0
             ? null

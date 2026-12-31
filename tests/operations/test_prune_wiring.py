@@ -15,7 +15,6 @@ from store_open import open_local_store
 from user_configs import user_config
 
 from amoeba.config.home import layout_under
-from amoeba.operations.dismiss import dismiss
 from amoeba.operations.pause_models import HandlePauseOutcome
 from amoeba.operations.prune import prune
 from amoeba.operations.prune_models import Prune, PruneReport
@@ -25,6 +24,7 @@ from amoeba.store.errors import StoreBusyError
 from amoeba.store.models import QuestionKey
 from amoeba.store.questions import insert_question
 from amoeba.store.store import Store
+from operations.dismiss_support import dismiss_from_cli
 from operations.handle_rig import RUN, handle_locally, world
 from operations.status_placed import status
 from operations.status_support import FakeCf, status_deps
@@ -99,10 +99,10 @@ def test_status_prunes_settled_and_orphan_scratch_and_keeps_an_open_ones(
     answering = tmp_path / "state" / "answering"
     _claim(store, OPEN_KEY, "scratch-open", probe)
     _claim(store, SETTLED_KEY, "scratch-settled", probe)
-    dismissed = dismiss(
+    dismissed = dismiss_from_cli(
         store,
         {"run_id": SETTLED_KEY.run_id, "reason": "done"},
-        clock=lambda: probe,
+        probe,
     )
     assert dismissed.outcome.value == "dismissed"
     kept = _scratch(answering, "scratch-open", probe)

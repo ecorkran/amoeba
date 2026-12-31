@@ -9,13 +9,14 @@ runs are the ones it last reported.
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import UTC, datetime
+from dataclasses import asdict
+from datetime import datetime
 from pathlib import Path
-from typing import Final
 
 from pydantic import ValidationError
 
 from amoeba.config.user_config import UserConfig
+from amoeba.operations.needs_you_cases import case_and_session_entries
 from amoeba.operations.needs_you_members import ShownMembers
 from amoeba.operations.needs_you_messages import message_entries
 from amoeba.operations.needs_you_models import (
@@ -23,13 +24,16 @@ from amoeba.operations.needs_you_models import (
     NeedsYouKind,
     NeedsYouMachine,
     NeedsYouOutcome,
+    NeedsYouPart,
+    NeedsYouPeriod,
     NeedsYouRequest,
     NeedsYouResult,
     NeedsYouRun,
-    NeedsYouSession,
+    Stalls,
     WaitingWork,
     WaitingWorkKind,
 )
+from amoeba.operations.needs_you_order import in_order
 from amoeba.operations.needs_you_runs import (
     MachineReport,
     paused_run_entries,
@@ -43,6 +47,7 @@ from amoeba.operations.shown_commands import (
     handle_pause_command,
 )
 from amoeba.operations.steps.limits import pause_claim_seconds, resume_claim_seconds
+from amoeba.store.case_measure import case_measure
 from amoeba.store.machines import (
     LOCAL_MACHINE_NAME,
     MachineRow,
@@ -50,13 +55,8 @@ from amoeba.store.machines import (
 )
 from amoeba.store.models import QuestionKey, QuestionRecord
 from amoeba.store.questions import refused_questions, waiting_questions
-from amoeba.store.session_reports import waiting_live_sessions
 from amoeba.store.store import Store, Transaction
 from amoeba.store.work import dead_claim_work, resume_work
-
-_KIND_ORDER: Final = tuple(NeedsYouKind)
-#: Stands for a time that is not known, after every known one of its kind.
-_NO_TIME: Final = datetime.max.replace(tzinfo=UTC)
 
 
 def needs_you(
@@ -64,6 +64,7 @@ def needs_you(
     document: object,
     config: UserConfig,
     clock: Callable[[], datetime],
+    hub_door_version: int,
 ) -> NeedsYouResult:
     """Everything that waits on the PM.
 
@@ -79,17 +80,23 @@ def needs_you(
             problems=validation_problems(error),
         )
     with store.read() as transaction:
-        entries, machines = needs_you_in(transaction, config, clock())
+        now = clock()
+        entries, machines = needs_you_in(transaction, config, now, hub_door_version)
+        measure = tuple(
+            NeedsYouPeriod(**asdict(counts))
+            for counts in case_measure(transaction, now)
+        )
     return NeedsYouResult(
         outcome=NeedsYouOutcome.LISTED,
         notice=QUOTED_DATA_NOTICE if entries else None,
         entries=entries,
         machines=machines,
+        measure=measure,
     )
 
 
 def needs_you_in(
-    transaction: Transaction, config: UserConfig, now: datetime
+    transaction: Transaction, config: UserConfig, now: datetime, hub_door_version: int
 ) -> tuple[tuple[NeedsYouEntry, ...], tuple[NeedsYouMachine, ...]]:
     """Every entry, in order, and every machine that can call, by name."""
     rows = list_machines(transaction)
@@ -97,7 +104,7 @@ def needs_you_in(
     members = ShownMembers(transaction)
     entries = [
         *_question_entries(transaction, rows, members),
-        *_session_entries(transaction, config, now, members),
+        *case_and_session_entries(transaction, config, now, members, hub_door_version),
         *message_entries(transaction, config, now, members),
         *paused_run_entries(transaction, reports.values(), members, config, now),
     ]
@@ -106,17 +113,7 @@ def needs_you_in(
         for row in rows
         if _can_call(row)
     )
-    return tuple(sorted(entries, key=_entry_order)), machines
-
-
-def _entry_order(entry: NeedsYouEntry) -> tuple[int, datetime, str, str]:
-    """By kind, then oldest first, then by run and pause or by session; messages of one
-    time stay in the order they were sent, which is the order they are read in."""
-    since = _NO_TIME if entry.since is None else entry.since
-    place = _KIND_ORDER.index(entry.kind)
-    if entry.run is not None:
-        return place, since, entry.run.run_id, entry.run.paused_at or ""
-    return place, since, entry.session.session_id if entry.session else "", ""
+    return in_order(entries), machines
 
 
 def _can_call(row: MachineRow) -> bool:
@@ -164,6 +161,8 @@ def _question_entry(
     member = members.of(question.member_id)
     return NeedsYouEntry(
         kind=NeedsYouKind.QUESTION,
+        part=NeedsYouPart.DECIDE,
+        stalls=Stalls.RUN,
         since=question.claimed_at,
         member=member.name,
         programs=member.programs,
@@ -188,36 +187,6 @@ def _question_run(question: QuestionRecord) -> NeedsYouRun:
 
 def _machine_name(question: QuestionRecord, names: dict[int, str]) -> str | None:
     return None if question.machine_id is None else names[question.machine_id]
-
-
-# --- sessions ---------------------------------------------------------------------
-
-
-def _session_entries(
-    transaction: Transaction, config: UserConfig, now: datetime, members: ShownMembers
-) -> list[NeedsYouEntry]:
-    found = waiting_live_sessions(transaction, now, config.session_stale_seconds)
-    entries: list[NeedsYouEntry] = []
-    for session, report in found:
-        member = members.of(session.member_id)
-        entries.append(
-            NeedsYouEntry(
-                kind=NeedsYouKind.SESSION,
-                since=report.reported_at,
-                member=member.name,
-                programs=member.programs,
-                machine=report.machine,
-                text=report.line,
-                commands=(),
-                run_on=None,
-                session=NeedsYouSession(
-                    session_id=session.session_id,
-                    client=session.client,
-                    directory=session.directory,
-                ),
-            )
-        )
-    return entries
 
 
 # --- machines ---------------------------------------------------------------------

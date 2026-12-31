@@ -12,8 +12,11 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import datetime
+from itertools import groupby
 from typing import Final, Protocol
 
+from amoeba.cli.render.needs_you_case import case_facts
+from amoeba.cli.render.printable import printable, printable_model
 from amoeba.cli.render.simple import rejected_text
 from amoeba.cli.render.style import PLAIN, Painter, Tone
 from amoeba.cli.render.text import (
@@ -33,6 +36,8 @@ from amoeba.operations.needs_you_models import (
     NeedsYouKind,
     NeedsYouMachine,
     NeedsYouOutcome,
+    NeedsYouPart,
+    NeedsYouPeriod,
     NeedsYouResult,
     NeedsYouRun,
     NeedsYouSession,
@@ -43,7 +48,15 @@ from amoeba.operations.shown_commands import JSON_FLAG, amoeba_command
 
 NEEDS_YOU: Final = "Needs you"
 NOTHING_NEEDS_YOU: Final = "Nothing needs you."
+#: The heading of each part, in the order of the list (324, D1).
+PART_WORDS: Final = {
+    NeedsYouPart.DECIDE: "You decide",
+    NeedsYouPart.RELEASE: "Ready to release",
+    NeedsYouPart.BY_HAND: "Only you can do",
+    NeedsYouPart.NO_QUESTION: "Waiting, with nothing asked",
+}
 KIND_WORDS: Final = {
+    NeedsYouKind.CASE: "question",
     NeedsYouKind.QUESTION: "question",
     NeedsYouKind.SESSION: "session waiting",
     NeedsYouKind.UNDELIVERED_MESSAGE: "your message was not answered",
@@ -92,6 +105,7 @@ def render_needs_you(
     blocks = [] if result.notice is None else [[result.notice]]
     blocks.append([paint(lines[0], tone), *lines[1:]])
     blocks.append(_report_lines(result.machines))
+    blocks.append([_measure_line(period) for period in result.measure[:1]])
     return "\n\n".join("\n".join(block) for block in blocks if block) + "\n"
 
 
@@ -103,11 +117,14 @@ def needs_you_lines(
     covered: str = EVERY_PROGRAM,
     elsewhere: int = 0,
 ) -> list[str]:
-    """The heading, or ``Nothing needs you.``; each entry; how many are ``elsewhere``,
-    in programs not ``covered``; and the work that waits for a machine."""
+    """The heading, or ``Nothing needs you.``; each entry under its part; how many
+    are ``elsewhere``, in programs not ``covered``; and the work that waits for a
+    machine."""
     lines = [section_title(NEEDS_YOU, covered) if entries else NOTHING_NEEDS_YOU]
-    for entry in entries:
-        lines.extend(_entry_lines(entry, now))
+    for part, listed in groupby(entries, key=lambda entry: entry.part):
+        lines.append(PART_WORDS[part])
+        for entry in listed:
+            lines.extend(_entry_lines(entry, now))
     if any(was_cut(prefix, text) for each in entries for prefix, text in _prose(each)):
         lines.append(indented(CUT_NOTE))
     if elsewhere:
@@ -128,6 +145,8 @@ def _entry_lines(entry: NeedsYouEntry, now: datetime) -> list[str]:
     ]
     if entry.run is not None:
         heading.append(entry.run.run_id)
+    if entry.case is not None:
+        heading.append(f"case {entry.case.case}")
     lines = [indented(SEPARATOR.join(heading))]
     lines += [prose_line(prefix, text) for prefix, text in _prose(entry)]
     if entry.session is not None:
@@ -150,12 +169,15 @@ def _answer_there(machine: str | None, session: NeedsYouSession) -> str:
 def _prose(entry: NeedsYouEntry) -> list[tuple[str, str]]:
     """The entry's lines of prose, each its prefix and its text."""
     found = [(_DETAIL, text) for text in (_own_text(entry),) if text is not None]
+    facts: tuple[tuple[str, str | None], ...] = ()
     if entry.run is not None:
-        found += [
-            (f"{_DETAIL}{label}: ", text)
-            for label, text in _run_facts(entry.run)
-            if text is not None
-        ]
+        facts = _run_facts(entry.run)
+    if entry.case is not None:
+        # A recommendation is kept as the judge gave it, control characters included.
+        facts = case_facts(printable_model(entry.case), entry.stalls)
+    found += [
+        (f"{_DETAIL}{label}: ", text) for label, text in facts if text is not None
+    ]
     return found
 
 
@@ -163,7 +185,7 @@ def _own_text(entry: NeedsYouEntry) -> str | None:
     """What the entry says; what stands for it when it says nothing; or ``None`` when
     its problem says why there is nothing, or a message is shown as its own block."""
     if entry.text is not None:
-        return entry.text
+        return printable(entry.text)
     if entry.message is not None:
         return None
     if entry.kind is NeedsYouKind.SESSION:
@@ -200,6 +222,15 @@ def _work_lines(machine: WorkingMachine, work: WaitingWork, now: datetime) -> li
         indented(SEPARATOR.join((told, work.member.name, work.run_id))),
         *(command_line(command) for command in work.commands),
     ]
+
+
+def _measure_line(newest: NeedsYouPeriod) -> str:
+    """What became of the questions of the last 24 hours (324, D8)."""
+    return (
+        f"last 24 hours: {newest.reached} reached you, "
+        f"{newest.took_recommendation} answered as recommended, "
+        f"{newest.settled} settled without you"
+    )
 
 
 def _report_lines(machines: Sequence[NeedsYouMachine]) -> list[str]:

@@ -46,6 +46,8 @@ from amoeba.operations.stand_in_reply import (
 )
 from amoeba.operations.stand_in_said import choose_quote
 from amoeba.operations.steps.models_cases import CASE_TEXT_MAX_CHARS
+from amoeba.operations.steps.models_report import clean_line
+from amoeba.store.case_values import CaseNeeds
 
 #: Asks a model: the prompt, the model's name and the seconds it may take.
 type AskModel = Callable[[str, str, float], ModelReply]
@@ -146,10 +148,10 @@ def standing_given(
 def judge_hand_off(
     known: JudgeInput, model: str, seconds: float, ask: AskModel
 ) -> ModelReply:
-    """The judgement on a hand-off as an agent and a case get it: its text cut to a
-    case's bound, the user's words and the look-ups it rests on quoted, and only numbers
-    and a rules file that were shown. One that says something is done, which no look-up
-    it cites can show, is the user's.
+    """The judgement on a hand-off as an agent and a case get it: its texts cut to a
+    case's bounds, the user's words and the look-ups it rests on quoted, and only
+    numbers and a rules file that were shown. One that says something is done, which no
+    look-up it cites can show, is the user's.
 
     Raises:
         StandInError: The model call failed, or gave no readable verdict.
@@ -180,6 +182,12 @@ def judge_hand_off(
             look_ups=tuple(look_up.number for look_up in cited),
             rule=judgement.rule if judgement.rule in rules_shown else None,
             quotes=quotes,
+            question=None
+            if judgement.question is None
+            else clean_line(judgement.question),
+            recommendation=None
+            if judgement.recommendation is None
+            else judgement.recommendation[:CASE_TEXT_MAX_CHARS],
         ),
     )
 
@@ -194,6 +202,7 @@ def _as_shown(judgement: Judgement, cited: list[LookUp]) -> Judgement:
         verdict=Verdict.FOR_PM,
         text=NOT_SHOWN + judgement.text,
         done=None,
+        needs=CaseNeeds.DECISION,
     )
 
 

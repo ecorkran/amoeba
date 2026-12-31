@@ -37,6 +37,7 @@ from amoeba.operations.steps.models_cases import (
     CaseVerdict,
     ReachingStanding,
 )
+from amoeba.operations.steps.page_words import shown_page_words
 from amoeba.store.case_ends import (
     CaseName,
     Judgement,
@@ -46,7 +47,7 @@ from amoeba.store.case_ends import (
     settle_case,
     sweep_cases,
 )
-from amoeba.store.case_values import CaseEntryPoint, CaseReason
+from amoeba.store.case_values import CaseEntryPoint, CaseNeeds, CaseReason
 from amoeba.store.cases import (
     CaseRequest,
     NewCase,
@@ -86,7 +87,7 @@ def case_open(context: StepContext, request: CaseOpenRequest) -> CaseOpenReply:
     says."""
     config, now = context.require_config(), context.now
     transaction = context.transaction
-    sweep_cases(transaction, now)
+    sweep_cases(transaction, now, config.session_stale_seconds)
     member_id = _member_id(context, request.here)
     new = _new_case(request, member_id)
     waits = timedelta(days=config.case_open_days)
@@ -149,6 +150,7 @@ def _new_case(request: CaseOpenRequest, member_id: str | None) -> NewCase:
 
 def _terms(context: StepContext, config: UserConfig, new: NewCase) -> CaseTerms:
     transaction = context.transaction
+    page_words, page_words_left_out = shown_page_words(context, new.conversation_id)
     return CaseTerms(
         runtime=config.judge_runtime,
         model=config.judge_model,
@@ -170,6 +172,8 @@ def _terms(context: StepContext, config: UserConfig, new: NewCase) -> CaseTerms:
                 transaction, new.conversation_id, context.now, SAID_LIST_LIMIT
             )
         ),
+        page_words=page_words,
+        page_words_left_out=page_words_left_out,
         repos=_repos(transaction, new.member_id),
     )
 
@@ -290,6 +294,9 @@ def _judgement(
     *,
     settled: bool,
 ) -> Judgement:
+    # A question that the judge left with no word of what it needs is a decision.
+    left = request.verdict is CaseVerdict.FOR_PM
+    needs = request.needs or CaseNeeds.DECISION if left else None
     return Judgement(
         decision=request.text,
         based_on=basis_of(context, request, checked.grants, settled=settled),
@@ -297,6 +304,9 @@ def _judgement(
         seconds=request.seconds,
         look_ups=request.look_ups,
         orders=checked.orders,
+        needs=needs,
+        question=request.question,
+        recommendation=request.recommendation,
     )
 
 

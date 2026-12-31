@@ -7,10 +7,12 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from heapq import merge
 from typing import Final
 
 from amoeba.operations.pm_requests import EVER, fresh_user_entries
 from amoeba.operations.said_models import SaidRecordView
+from amoeba.operations.steps.models_said import PageWordsView
 
 #: The most characters of rules the check is shown. Above it none is, and none grants.
 MAIN_RULES_MAX_CHARS: Final = 60_000
@@ -54,15 +56,17 @@ class MainRules:
 
 @dataclass(frozen=True)
 class TypedWords:
-    """One message or dialog answer of the user's in the session."""
+    """One message or dialog answer of the user's in the session, or what they wrote to
+    it on Amoeba's page (324, D6)."""
 
-    #: Its record's number. Without one it can stop an action and grant none.
+    #: Its record's number. Without one it can stop an action and grant none: so it is
+    #: with no record, and for a message from the page.
     number: int | None
     written_at: datetime
     #: Whole up to ``TYPED_MESSAGE_MAX_CHARS``. From a record alone, cut as that is.
     text: str
-    #: The agent's text it answered, as recorded; null when there was none, and for
-    #: words with no record.
+    #: The agent's text it answered, as recorded, or the question that the page showed
+    #: with it; null when there was none, and for words with no record.
     question: str | None
     #: Whether the user wrote more than ``text`` has. A stop may be in the rest.
     cut: bool
@@ -95,10 +99,37 @@ def check_input(
     *,
     rules: MainRules,
     root: str | None,
+    page_words: Sequence[PageWordsView] = (),
+    page_words_left_out: bool = False,
 ) -> CheckInput:
-    """The input for a session with these transcript lines and newest ``records``."""
-    words, passed_over = typed_words(newest_first, records)
-    return bounded_input(words, records, left_out=passed_over, rules=rules, root=root)
+    """The input for a session with these transcript lines and newest ``records``, and
+    with what the user wrote to it on Amoeba's page, newest first."""
+    typed, passed_over = typed_words(newest_first, records)
+    words = merge(typed, map(_page_words, reversed(page_words)), key=_written_at)
+    answers = [each.record for each in page_words if each.case is not None]
+    return bounded_input(
+        tuple(words),
+        (*records, *answers),
+        left_out=passed_over or page_words_left_out,
+        rules=rules,
+        root=root,
+    )
+
+
+def _page_words(words: PageWordsView) -> TypedWords:
+    """An answer to a case with its number, which can grant; a message without."""
+    record = words.record
+    return TypedWords(
+        None if words.case is None else record.id,
+        record.written_at,
+        record.text,
+        record.question,
+        cut=record.text_cut,
+    )
+
+
+def _written_at(words: TypedWords) -> datetime:
+    return words.written_at
 
 
 def bounded_input(

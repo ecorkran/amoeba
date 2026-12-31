@@ -12,9 +12,11 @@ from typing import Any, cast
 import pytest
 from hub_fixture import FIRST, SECOND, two_machine_hub
 from operations.needs_you_rig import (
+    CONVERSATION,
     DIRECTORY,
     REFUSED_DETAIL,
     answer_it,
+    asks,
     has_checkout,
     paused_run,
     reports,
@@ -58,17 +60,24 @@ from amoeba.operations.shown_commands import (
     prune_run_command,
     resume_run_command,
 )
+from amoeba.store.case_measure import PERIOD
+from amoeba.store.case_values import CaseState
 from amoeba.store.machine_runs import record_report_problem
 from amoeba.store.machines import ActingMachine, machine_id_by_name, the_owner
+from amoeba.store.row_values import encode_timestamp
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import ResumeOutcome, SessionState
 from amoeba.upstream.squadron.checkpoint_kind import CheckpointKind
+from amoeba.wire.times import DOOR_VERSION
 from amoeba.wiring import is_rejected
 from amoeba.wiring_results import result_document
 from cli.cli_support import write_config
 
 MARKUP = "<script>alert(1)</script> **bold**"
 SESSION = "a" * 32
+NO_CASES = (
+    "last 24 hours: 0 reached you, 0 answered as recommended, 0 settled without you"
+)
 
 
 @pytest.fixture
@@ -99,6 +108,7 @@ def _machine(store: Store, name: str) -> ActingMachine:
 
 def _seed_every_kind(rig: Rig) -> None:
     has_checkout(rig, rig.beta)
+    asks(rig, question="Merge it?", recommendation="Merge it.", needs="decision")
     wait_on_pm(rig, key_n(1), at=rig.now)
     session_says(rig, SESSION, SessionState.WAITING, "Merge now?")
     with rig.store.write() as transaction:
@@ -110,10 +120,13 @@ def _seed_every_kind(rig: Rig) -> None:
 
 
 def _without_calls(document: object) -> dict[str, Any]:
-    """The document less when each machine last called, which every call moves."""
+    """The document less when each machine last called, which every call moves, and
+    the periods of the measure, which end when it is asked for."""
     shown = cast("dict[str, Any]", json.loads(json.dumps(document)))
     for machine in shown["machines"]:
         del machine["last_called_at"]
+    for period in shown["measure"]:
+        del period["since"], period["until"]
     return shown
 
 
@@ -125,7 +138,9 @@ def test_every_machine_gets_the_document_the_operation_gives(tmp_path: Path) -> 
             seed_members(store)
             first, second = _machine(store, FIRST), _machine(store, SECOND)
             _seed_every_kind(Rig(store, now, first, second))
-            in_process = result_document(needs_you(store, {}, CONFIG, lambda: now))
+            in_process = result_document(
+                needs_you(store, {}, CONFIG, lambda: now, DOOR_VERSION)
+            )
         hub.start()
 
         other = hub.clients[SECOND].run("needs-you", "-j")
@@ -133,7 +148,10 @@ def test_every_machine_gets_the_document_the_operation_gives(tmp_path: Path) -> 
 
     assert (other.code, text.code) == (EXIT_OK, EXIT_OK), (other.err, text.err)
     shown = _without_calls(other.json)
-    assert [entry["kind"] for entry in shown["entries"]] == list(NeedsYouKind)
+    kinds = [entry["kind"] for entry in shown["entries"]]
+    assert sorted(kinds) == sorted(NeedsYouKind)
+    # By part and stall (324, D1): each other is in ``test_needs_you_order``.
+    assert kinds[-1] == NeedsYouKind.PAUSED_RUN
     assert shown == _without_calls(in_process)
     assert text.out.startswith(QUOTED_DATA_NOTICE)
 
@@ -149,6 +167,7 @@ def test_a_question_says_why_it_waits_and_both_commands(rig: Rig) -> None:
         QUOTED_DATA_NOTICE,
         "",
         "Needs you: every program",
+        "You decide",
         "  question · member-a · on beta · 3h 5m · run-1",
         "    What is the file length limit?",
         "    reason: answer_limit_reached: limit 3",
@@ -158,6 +177,8 @@ def test_a_question_says_why_it_waits_and_both_commands(rig: Rig) -> None:
         "",
         "beta has never reported its runs.",
         "local has never reported its runs.",
+        "",
+        NO_CASES,
     ]
 
 
@@ -284,6 +305,8 @@ def test_nothing_needs_you_names_each_machine_whose_runs_are_not_known(
         "",
         "beta: runs may be missing: sq is not installed",
         "local has never reported its runs.",
+        "",
+        NO_CASES,
     ]
 
 
@@ -305,7 +328,29 @@ def test_nothing_needs_you_alone_when_every_report_is_read(rig: Rig) -> None:
     reports(rig, rig.beta)
     reports(rig, rig.local)
 
-    assert _text(rig) == f"{NOTHING_NEEDS_YOU}\n"
+    assert _text(rig) == f"{NOTHING_NEEDS_YOU}\n\n{NO_CASES}\n"
+
+
+def test_the_last_line_says_what_became_of_the_last_days_questions(rig: Rig) -> None:
+    before = encode_timestamp(rig.now - PERIOD)
+    asks(rig)
+    asks(rig)
+    asks(rig, opened_at=before)
+    asks(rig, CONVERSATION, CaseState.SETTLED)
+    taken: dict[str, Any] = {
+        "closed_reason": "answered",
+        "closed_via": "page",
+        "closed_said": 1,
+        "closed_words": "Merge it.",
+        "took_recommendation": 1,
+    }
+    asks(rig, CONVERSATION, CaseState.CLOSED, **taken)
+
+    assert _lines(rig)[-2:] == [
+        "",
+        "last 24 hours: 3 reached you, 1 answered as recommended, "
+        "1 settled without you",
+    ]
 
 
 # --- the command --------------------------------------------------------------------

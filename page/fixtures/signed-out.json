@@ -44,7 +44,7 @@
     }
   },
   "answer": {
-    "byRun": {},
+    "byRun": {}, "byCase": {},
     "other": {
       "status": 401,
       "body": {
@@ -55,7 +55,7 @@
     }
   },
   "dismiss": {
-    "byRun": {},
+    "byRun": {}, "byCase": {},
     "other": {
       "status": 401,
       "body": {

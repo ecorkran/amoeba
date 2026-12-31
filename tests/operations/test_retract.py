@@ -21,7 +21,7 @@ from store.question_support import NOW, waiting_question
 from store_open import open_local_store
 
 from amoeba.operations.decisions import DecisionsOutcome, DecisionsResult, decisions
-from amoeba.operations.dismiss import DismissOutcome, dismiss
+from amoeba.operations.dismiss import DismissOutcome
 from amoeba.operations.retract import (
     RetractOutcome,
     RetractRejection,
@@ -33,6 +33,7 @@ from amoeba.store.decisions import advance_markers, read_marker
 from amoeba.store.models import QuestionKey
 from amoeba.store.questions import insert_question
 from amoeba.store.store import Store
+from operations.dismiss_support import dismiss_from_cli
 
 LATER = NOW + timedelta(hours=1)
 REASON = "wrong number"
@@ -155,9 +156,7 @@ def test_closures_are_not_listed_and_the_marker_and_read_through_are_unchanged(
     before = _decisions(store, tmp_path)
     assert before.outcome is DecisionsOutcome.LISTED
 
-    closed = dismiss(
-        store, {"run_id": other.run_id, "reason": "x"}, clock=lambda: LATER
-    )
+    closed = dismiss_from_cli(store, {"run_id": other.run_id, "reason": "x"}, LATER)
     _retract(store, seq)
     after = _decisions(store, tmp_path)
 

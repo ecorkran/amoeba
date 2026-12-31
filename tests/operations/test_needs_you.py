@@ -12,12 +12,14 @@ from report_hold import let_reports_be_due
 from store.question_support import MEMBER_ID, NOW, OTHER_MEMBER_ID
 
 from amoeba.operations.answer import record_answer
-from amoeba.operations.dismiss import DismissOutcome, dismiss
+from amoeba.operations.dismiss import DismissOutcome
 from amoeba.operations.needs_you import needs_you
 from amoeba.operations.needs_you_models import (
     NeedsYouKind,
     NeedsYouOutcome,
+    NeedsYouPart,
     NeedsYouSession,
+    Stalls,
     WaitingWorkKind,
 )
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
@@ -37,6 +39,8 @@ from amoeba.store.memberships import leave_program
 from amoeba.store.models import QuestionKey
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import Door, ResumeOutcome, SessionState
+from amoeba.wire.times import DOOR_VERSION
+from operations.dismiss_support import dismiss_from_cli
 from operations.handle_rig import KEY as WORLD_KEY
 from operations.handle_rig import world
 from operations.needs_you_rig import (
@@ -95,7 +99,7 @@ def _give_to_beta(rig: Rig, key: QuestionKey) -> None:
 
 def _dismiss(rig: Rig, key: QuestionKey) -> None:
     document = {**_document(key), "reason": "not needed"}
-    result = dismiss(rig.store, document, clock=lambda: rig.now)
+    result = dismiss_from_cli(rig.store, document, rig.now)
     assert result.outcome is DismissOutcome.DISMISSED
 
 
@@ -112,19 +116,26 @@ def test_each_kind_is_listed_in_order_with_its_machine_and_member(rig: Rig) -> N
 
     result = result_in(rig)
 
-    first, second, session, resume = result.entries
+    resume, first, second, session = result.entries
     assert result.notice == QUOTED_DATA_NOTICE
     assert [entry.kind for entry in result.entries] == [
+        NeedsYouKind.REFUSED_RESUME,
         NeedsYouKind.QUESTION,
         NeedsYouKind.QUESTION,
         NeedsYouKind.SESSION,
-        NeedsYouKind.REFUSED_RESUME,
+    ]
+    assert {entry.part for entry in result.entries} == {NeedsYouPart.DECIDE}
+    assert [entry.stalls for entry in result.entries] == [
+        Stalls.RUN,
+        Stalls.RUN,
+        Stalls.RUN,
+        Stalls.SESSION,
     ]
     assert [entry.machine for entry in result.entries] == [
         "beta",
-        "local",
-        "local",
         "beta",
+        "local",
+        "local",
     ]
     assert first.run is not None and second.run is not None
     assert [first.run.run_id, second.run.run_id] == [early.run_id, late.run_id]
@@ -158,7 +169,14 @@ def test_a_question_goes_when_it_is_answered_or_dismissed(rig: Rig, clear: str) 
 
     if clear == "answer":
         document = {**_document(key), "text": "teal"}
-        record_answer(rig.store, CONFIG, document, now=rig.now, via=Door.CLI)
+        record_answer(
+            rig.store,
+            CONFIG,
+            document,
+            now=rig.now,
+            via=Door.CLI,
+            door_version=DOOR_VERSION,
+        )
     else:
         _dismiss(rig, key)
 
@@ -334,7 +352,9 @@ def test_removing_a_machine_removes_its_entries_and_its_line(rig: Rig) -> None:
 
 
 def test_any_argument_is_malformed(rig: Rig) -> None:
-    result = needs_you(rig.store, {"program": "demo"}, CONFIG, lambda: rig.now)
+    result = needs_you(
+        rig.store, {"program": "demo"}, CONFIG, lambda: rig.now, DOOR_VERSION
+    )
 
     assert result.outcome is NeedsYouOutcome.REJECTED
     assert result.rejection is RejectCode.MALFORMED

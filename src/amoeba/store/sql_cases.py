@@ -1,14 +1,19 @@
 """SQL for the cases of the stand-in (slice 320, D4, D5, D6; 323, D4).
 
 SQLite uses a partial index only for a query that states the index's condition in the
-same words, so each condition of ``029_case_orders.sql`` is written here once.
+same words, so each condition of ``030_case_answers.sql`` is written here once.
 """
 
 from __future__ import annotations
 
 from typing import Final
 
-from amoeba.store.case_values import CaseClosedReason, CaseReason, CaseState
+from amoeba.store.case_values import (
+    CaseClosedReason,
+    CaseNeeds,
+    CaseReason,
+    CaseState,
+)
 
 #: The conditions of the partial indexes.
 IS_JUDGING: Final = f"state = '{CaseState.JUDGING.value}'"
@@ -24,7 +29,8 @@ CASE_COLUMNS: Final = (
     "message, message_cut, requests, seen_entries, state, reason, detail, "
     "state_changed_at, opened_at, judge_by, judged_at, closes_at, expires_at, "
     "decision, based_on, decision_no, model, cost_usd, seconds, closed_reason, "
-    "closed_said, closed_words, check_model"
+    "closed_said, closed_words, check_model, needs, question, recommendation, "
+    "closed_via, took_recommendation"
 )
 
 #: Parameters, in order: the columns named.
@@ -99,11 +105,13 @@ UPDATE cases SET state = '{CaseState.SETTLED.value}', state_changed_at = ?,
 WHERE {_STILL_JUDGING}
 """
 #: Parameters: reason, time, time, closes at, decision, detail, basis, look-ups,
-#: orders, cost, seconds; case, conversation, machine, time.
+#: orders, cost, seconds, needs, question, recommendation; case, conversation,
+#: machine, time.
 LEAVE_CASE: Final = f"""
 UPDATE cases SET state = '{CaseState.FOR_PM.value}', reason = ?, state_changed_at = ?,
     judged_at = ?, closes_at = ?, decision = ?, detail = ?, based_on = ?,
-    look_ups = ?, orders = ?, cost_usd = ?, seconds = ?
+    look_ups = ?, orders = ?, cost_usd = ?, seconds = ?, needs = ?, question = ?,
+    recommendation = ?
 WHERE {_STILL_JUDGING}
 """
 #: Parameters: detail, time, closes at; case, conversation, machine.
@@ -117,18 +125,26 @@ WHERE {_THIS_CASE} AND state = '{CaseState.SETTLED.value}'
 _CLOSED_BY_WORDS: Final = (
     f"UPDATE cases SET state = '{CaseState.CLOSED.value}', "
     f"closed_reason = '{CaseClosedReason.HE_WROTE.value}', closed_said = ?, "
-    "closed_words = ?, state_changed_at = ?"
+    "closed_words = ?, closed_via = ?, state_changed_at = ?"
 )
 #: Words answer a case that was open when they were recorded, unless its transcript
-#: held them already. Parameters: said number, words, time; conversation, the record's
-#: time, entry.
+#: held them already. Parameters: said number, words, door or null, time;
+#: conversation, the record's time, entry.
 CLOSE_CASES: Final = f"""
 {_CLOSED_BY_WORDS}
 WHERE conversation_id = ? AND {IS_FOR_PM} AND opened_at <= ?
     AND NOT EXISTS (SELECT 1 FROM json_each(cases.seen_entries) WHERE value = ?)
 """
-#: Parameters: said number, words, time; case.
+#: Parameters: said number, words, door or null, time; case.
 CLOSE_CASE: Final = f"{_CLOSED_BY_WORDS} WHERE case_id = ? AND {IS_FOR_PM}"
+#: Parameters: reason, said number or null, words or null, door, whether the
+#: recommendation was taken, time; case.
+END_CASE: Final = f"""
+UPDATE cases SET state = '{CaseState.CLOSED.value}', closed_reason = ?,
+    closed_said = ?, closed_words = ?, closed_via = ?, took_recommendation = ?,
+    state_changed_at = ?
+WHERE case_id = ? AND {IS_FOR_PM}
+"""
 
 #: The sweep. Each case takes the time it fell due. Parameter of each: the time.
 LAPSE_JUDGEMENTS: Final = f"""
@@ -136,6 +152,13 @@ UPDATE cases SET state = '{CaseState.FOR_PM.value}',
     reason = '{CaseReason.NO_REPLY.value}', state_changed_at = judge_by
 WHERE {IS_JUDGING} AND judge_by <= ?
 """
+#: The cases ``AGE_CASES`` is about to close that asked the user something, and what
+#: each asked. Parameter: the time.
+SELECT_AGING_QUESTIONS: Final = (
+    "SELECT case_id, conversation_id, COALESCE(question, asked) FROM cases "
+    f"WHERE {IS_FOR_PM} AND closes_at <= ? "
+    f"AND needs IS NOT '{CaseNeeds.NOTHING.value}' ORDER BY case_id"
+)
 AGE_CASES: Final = f"""
 UPDATE cases SET state = '{CaseState.CLOSED.value}',
     closed_reason = '{CaseClosedReason.AGED.value}', state_changed_at = closes_at

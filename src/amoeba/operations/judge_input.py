@@ -19,6 +19,7 @@ from amoeba.operations.said_models import SaidRecordView
 from amoeba.operations.stand_in import PM_REQUESTS_SHOWN, StandingAnswer
 from amoeba.operations.stand_in_prompt import ShownRepo
 from amoeba.operations.stand_in_said import SessionSaid, session_said
+from amoeba.operations.steps.models_said import PageWordsView
 from amoeba.operations.turn_decisions import turn_decisions
 
 
@@ -65,11 +66,14 @@ def judge_input(  # noqa: PLR0913 - what was known, each from its own source
     rules: str,
     memory: str,
     repos: Sequence[ShownRepo],
+    page_words: Sequence[PageWordsView] = (),
 ) -> JudgeInput:
     """The input for a turn that ends on ``message``. ``newest_first`` are the
-    transcript's lines, and ``said`` the session's newest records, newest first."""
+    transcript's lines, and ``said`` the session's newest records, newest first. Of
+    ``page_words``, which the user wrote on Amoeba's page, the answers are shown: a
+    message there allows nothing, and the check alone looks for a stop."""
     messages = recent_pm_messages(newest_first, PM_REQUESTS_SHOWN)
-    records = session_said(said, messages, newest_first)
+    records = session_said(said, messages, newest_first, page_words)
     return JudgeInput(
         cwd=cwd,
         message=message,

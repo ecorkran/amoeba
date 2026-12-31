@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from typing import Final
 
-from amoeba.store.vocabulary import SaidSource
+from amoeba.store.case_values import CaseClosedReason
+from amoeba.store.vocabulary import Door, MessageKind, SaidSource
 
 #: Select order: ``store.said._record`` reads these positionally.
 _COLUMNS: Final = (
@@ -64,6 +65,37 @@ SELECT_SAID_OF_REPORTED_CONVERSATIONS: Final = (
 SELECT_SAID_AT_PLACE: Final = (
     f"SELECT {_COLUMNS} FROM said_records "
     f"WHERE machine = ? AND project_id = ? AND {_LIVE} {_NEWEST_FIRST}"
+)
+#: A case closed by an answer that the user typed on the page (324, D6).
+_ANSWERED_ON_PAGE: Final = (
+    f"closed_reason = '{CaseClosedReason.ANSWERED.value}' "
+    f"AND closed_via = '{Door.PAGE.value}'"
+)
+#: What the user wrote on the page to one conversation: their answers to its cases, and
+#: their messages to its session, each with the case it answers or null. The message
+#: that carries an answer is not there beside it. Parameters: conversation, session or
+#: null for none, time, limit.
+SELECT_PAGE_WORDS: Final = (
+    f"SELECT {_COLUMNS}, page.case_id FROM ("
+    "SELECT closed_said AS said_id, case_id FROM cases "
+    f"WHERE conversation_id = ? AND {_ANSWERED_ON_PAGE} "
+    "UNION ALL SELECT said_id, NULL FROM messages "
+    f"WHERE kind = '{MessageKind.USER.value}' AND to_session = ? AND case_id IS NULL"
+    ") AS page JOIN said_records ON said_records.id = page.said_id "
+    f"WHERE source = '{SaidSource.PAGE.value}' AND {_LIVE} {_NEWEST_FIRST}"
+)
+#: Whether a record is an answer on the page to a case of the conversation.
+#: Parameters: conversation, number.
+SELECT_ANSWERS_A_CASE: Final = (
+    "SELECT EXISTS (SELECT 1 FROM cases WHERE conversation_id = ? "
+    f"AND {_ANSWERED_ON_PAGE} AND closed_said = ?)"
+)
+#: The record of the answer on the page to the case with the next lower number in the
+#: conversation; no row when that case was closed in another way. Parameters:
+#: conversation, case.
+SELECT_ANSWER_BEFORE: Final = (
+    f"SELECT closed_said FROM cases WHERE {_ANSWERED_ON_PAGE} AND case_id = ("
+    "SELECT MAX(case_id) FROM cases WHERE conversation_id = ? AND case_id < ?)"
 )
 #: ``sqlite_sequence`` keeps the highest number ever given, so it does not fall when
 #: rows are deleted. No row means none was ever given.

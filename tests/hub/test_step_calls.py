@@ -20,6 +20,7 @@ from amoeba.wire.protocol import (
     RefusalCode,
     RefusedReply,
 )
+from amoeba.wire.times import DOOR_VERSION
 from hub.call_support import ALPHA_TOKEN, HubRig, build_rig, result_of
 
 LOGS = {"logs_dir": "/machine/logs"}
@@ -146,7 +147,7 @@ def test_with_a_broken_config_a_step_needing_it_is_a_hub_error(rig: HubRig) -> N
     assert "answering_wait_seconds" in refused.message
 
 
-@pytest.mark.parametrize("version", [1, 12])
+@pytest.mark.parametrize("version", [1, DOOR_VERSION - 1])
 def test_a_client_at_an_older_door_version_is_refused_and_writes_nothing(
     rig: HubRig, version: int
 ) -> None:

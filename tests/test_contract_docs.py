@@ -73,16 +73,21 @@ from amoeba.operations.message_models import (
 )
 from amoeba.operations.names import OperationName
 from amoeba.operations.needs_you_models import (
+    LookedAtView,
+    NeedsYouCase,
     NeedsYouEntry,
     NeedsYouKind,
     NeedsYouMachine,
     NeedsYouOutcome,
+    NeedsYouPart,
     NeedsYouResult,
     NeedsYouRun,
     NeedsYouSession,
+    Stalls,
     WaitingWork,
     WaitingWorkKind,
 )
+from amoeba.operations.notice_view import NOTICE_ADVICE, AmoebaNoticeView
 from amoeba.operations.pause_class import PauseClass
 from amoeba.operations.pause_models import HandlePauseOutcome, SkipReason
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
@@ -104,7 +109,6 @@ from amoeba.operations.session_models import (
     SessionRejection,
     SessionReportLine,
     SessionResult,
-    Writing,
 )
 from amoeba.operations.session_report_view import ReportView
 from amoeba.operations.set_up_models import RemoveRequest, SetUpProblemCode
@@ -127,6 +131,7 @@ from amoeba.operations.user_message_models import (
     WriteToSessionRejection,
     WriteToSessionRequest,
     WriteToSessionResult,
+    Writing,
 )
 from amoeba.store.activity import ACTIVITY_SCAN_LIMIT
 from amoeba.store.answer_values import DeclineReason
@@ -136,6 +141,7 @@ from amoeba.store.vocabulary import (
     ActivityEvent,
     ActivityKind,
     ClosedReason,
+    NoticeEvent,
     QuestionState,
     UserMessageState,
 )
@@ -458,6 +464,11 @@ def test_the_cli_contract_names_every_field_and_kind_of_needs_you() -> None:
         *NeedsYouEntry.model_fields,
         *NeedsYouRun.model_fields,
         *NeedsYouSession.model_fields,
+        *NeedsYouCase.model_fields,
+        *LookedAtView.model_fields,
+        *NeedsYouPart,
+        *Stalls,
+        Writing.ENDED,
         *NeedsYouMachine.model_fields,
         *WaitingWork.model_fields,
         *NeedsYouKind,
@@ -614,6 +625,21 @@ def test_the_docs_name_every_field_and_state_of_a_message_of_the_users() -> None
     assert USER_NOTICE in section
     for doc in (text, MCP_DOC.read_text(encoding="utf-8")):
         assert "`user_messages`" in doc and "`user_notice`" in doc
+
+
+def test_the_docs_name_every_field_event_and_advice_of_a_notice() -> None:
+    text = CLI_CONTRACT.read_text(encoding="utf-8")
+    section = text.split("**Amoeba's notices (slice 324).**")[1]
+    section = section.split("**Release notes.**")[0]
+    names = [*AmoebaNoticeView.model_fields, *NoticeEvent]
+
+    missing = [name for name in names if f"`{name}`" not in section]
+
+    assert not missing, f"the section on Amoeba's notices does not name {missing}"
+    for advice in NOTICE_ADVICE.values():
+        assert advice in section
+    for doc in (text, MCP_DOC.read_text(encoding="utf-8")):
+        assert "`amoeba_notices`" in doc
 
 
 def test_the_cli_contract_names_the_fields_codes_and_limits_of_the_pages_calls() -> (

@@ -20,10 +20,12 @@ from amoeba.store.case_values import (
     BasisKind,
     CaseClosedReason,
     CaseEntryPoint,
+    CaseNeeds,
     CaseReason,
     CaseState,
 )
 from amoeba.store.cases import Case
+from amoeba.store.vocabulary import Door
 
 #: The kinds of basis that are no record and have no number.
 _UNNUMBERED: Final = frozenset({BasisKind.RULE, BasisKind.JUDGMENT})
@@ -176,9 +178,16 @@ class CaseClosing(_Model):
 
     reason: CaseClosedReason
     at: datetime
-    #: The record of the words that closed it, and those words; null when it aged.
+    #: The record of the user's words that closed it; null for any other end.
     said: int | None
+    #: Those words, the answer that came with no record, or the reason of a dismissal;
+    #: null when there is none.
     words: str | None
+    #: The door an answer, a dismissal or a message from the page came through; null for
+    #: words typed in the session, and when it aged (324, D5).
+    via: Door | None
+    #: Whether the answer was "Do this" on the page.
+    took_recommendation: bool
 
 
 class CaseView(_Model):
@@ -204,6 +213,11 @@ class CaseView(_Model):
     #: The judge's text: what it decided, what it recommends when that was withheld, or
     #: why it left the case to the user.
     decision: str | None
+    #: What the judge says that a question it left to the user needs of them, the
+    #: question in one sentence and what Amoeba would do; null for any other case.
+    needs: CaseNeeds | None
+    question: str | None
+    recommendation: str | None
     #: The guarded actions the decision orders; empty for one that was not checked.
     orders: tuple[OrderView, ...]
     #: Null, as ``decided_at`` is, for a case that was never settled.
@@ -246,6 +260,9 @@ class CaseView(_Model):
             not_judged=status.reason in NOT_JUDGED_REASONS,
             detail=case.detail,
             decision=case.decision,
+            needs=case.needs,
+            question=case.question,
+            recommendation=case.recommendation,
             orders=tuple(
                 OrderView.model_validate(order, from_attributes=True)
                 for order in orders
@@ -269,6 +286,8 @@ class CaseView(_Model):
                     at=status.changed_at,
                     said=case.closed_said,
                     words=case.closed_words,
+                    via=case.closed_via,
+                    took_recommendation=case.took_recommendation,
                 )
             ),
         )
