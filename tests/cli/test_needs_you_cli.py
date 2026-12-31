@@ -12,6 +12,7 @@ from typing import Any, cast
 import pytest
 from hub_fixture import FIRST, SECOND, two_machine_hub
 from operations.needs_you_rig import (
+    CONVERSATION,
     DIRECTORY,
     REFUSED_DETAIL,
     answer_it,
@@ -59,8 +60,11 @@ from amoeba.operations.shown_commands import (
     prune_run_command,
     resume_run_command,
 )
+from amoeba.store.case_measure import PERIOD
+from amoeba.store.case_values import CaseState
 from amoeba.store.machine_runs import record_report_problem
 from amoeba.store.machines import ActingMachine, machine_id_by_name, the_owner
+from amoeba.store.row_values import encode_timestamp
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import ResumeOutcome, SessionState
 from amoeba.upstream.squadron.checkpoint_kind import CheckpointKind
@@ -71,6 +75,9 @@ from cli.cli_support import write_config
 
 MARKUP = "<script>alert(1)</script> **bold**"
 SESSION = "a" * 32
+NO_CASES = (
+    "last 24 hours: 0 reached you, 0 answered as recommended, 0 settled without you"
+)
 
 
 @pytest.fixture
@@ -113,10 +120,13 @@ def _seed_every_kind(rig: Rig) -> None:
 
 
 def _without_calls(document: object) -> dict[str, Any]:
-    """The document less when each machine last called, which every call moves."""
+    """The document less when each machine last called, which every call moves, and
+    the periods of the measure, which end when it is asked for."""
     shown = cast("dict[str, Any]", json.loads(json.dumps(document)))
     for machine in shown["machines"]:
         del machine["last_called_at"]
+    for period in shown["measure"]:
+        del period["since"], period["until"]
     return shown
 
 
@@ -167,6 +177,8 @@ def test_a_question_says_why_it_waits_and_both_commands(rig: Rig) -> None:
         "",
         "beta has never reported its runs.",
         "local has never reported its runs.",
+        "",
+        NO_CASES,
     ]
 
 
@@ -293,6 +305,8 @@ def test_nothing_needs_you_names_each_machine_whose_runs_are_not_known(
         "",
         "beta: runs may be missing: sq is not installed",
         "local has never reported its runs.",
+        "",
+        NO_CASES,
     ]
 
 
@@ -314,7 +328,29 @@ def test_nothing_needs_you_alone_when_every_report_is_read(rig: Rig) -> None:
     reports(rig, rig.beta)
     reports(rig, rig.local)
 
-    assert _text(rig) == f"{NOTHING_NEEDS_YOU}\n"
+    assert _text(rig) == f"{NOTHING_NEEDS_YOU}\n\n{NO_CASES}\n"
+
+
+def test_the_last_line_says_what_became_of_the_last_days_questions(rig: Rig) -> None:
+    before = encode_timestamp(rig.now - PERIOD)
+    asks(rig)
+    asks(rig)
+    asks(rig, opened_at=before)
+    asks(rig, CONVERSATION, CaseState.SETTLED)
+    taken: dict[str, Any] = {
+        "closed_reason": "answered",
+        "closed_via": "page",
+        "closed_said": 1,
+        "closed_words": "Merge it.",
+        "took_recommendation": 1,
+    }
+    asks(rig, CONVERSATION, CaseState.CLOSED, **taken)
+
+    assert _lines(rig)[-2:] == [
+        "",
+        "last 24 hours: 3 reached you, 1 answered as recommended, "
+        "1 settled without you",
+    ]
 
 
 # --- the command --------------------------------------------------------------------

@@ -263,6 +263,21 @@ test("a question, a run's facts, a command and a problem holding markup are show
   expect(screen.getByText("Data to judge.")).toBeVisible();
 });
 
+test("what became of the questions of each of the last days is below the list, the newest first", () => {
+  showFull();
+  const rows = within(part("Questions of the last days")).getAllByRole("row");
+  expect(rows.map((row) => Array.from(row.children, (cell) => cell.textContent))).toEqual([
+    ["asked", "reached you", "answered as recommended", "settled without you"],
+    ["last 24 hours", "14", "2", "11"],
+    ["1 to 2 days ago", "9", "3", "16"],
+    ["2 to 3 days ago", "7", "1", "12"],
+    ["3 to 4 days ago", "0", "0", "0"],
+    ["4 to 5 days ago", "4", "0", "9"],
+    ["5 to 6 days ago", "11", "4", "20"],
+    ["6 to 7 days ago", "6", "2", "8"],
+  ]);
+});
+
 test("the header links to it, it is read alone every five seconds, and the way back is the board", async () => {
   const hub = signedInHub({ needsYou: done(needsYouBody({ entries: [questionEntryBody()] })) });
   open();

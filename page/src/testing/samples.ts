@@ -170,6 +170,19 @@ export function needsYouBody(overrides: Record<string, unknown> = {}): Record<st
     notice: null,
     entries: [],
     machines: [reportedMachineBody()],
+    measure: [periodBody()],
+    ...overrides,
+  };
+}
+
+/** One period of the measure of `needsYouBody`. */
+export function periodBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    since: "2026-12-20T12:00:00+00:00",
+    until: "2026-12-21T12:00:00+00:00",
+    reached: 0,
+    took_recommendation: 0,
+    settled: 0,
     ...overrides,
   };
 }

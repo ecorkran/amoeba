@@ -11,6 +11,7 @@ import { SendAgain } from "../message/SendAgain";
 import { BackToBoard } from "../panels/BackToBoard";
 import { Commands } from "./Commands";
 import { EntryHead } from "./EntryHead";
+import { Measure } from "./Measure";
 import { ReportedMachines } from "./ReportedMachines";
 import { partsOf, rowsOf, type Row } from "./rows";
 import { PART_WORDS } from "./words";
@@ -104,6 +105,7 @@ function Body({ read }: { read: ReadResult<NeedsYouView> }): React.JSX.Element {
         {view.notice === null ? null : <p className="text-muted m-0 text-sm">{view.notice}</p>}
         <Entries entries={view.entries} hubNow={hubTime} />
       </Section>
+      <Measure periods={view.measure} />
       <ReportedMachines machines={view.machines} hubNow={hubTime} />
     </>
   );

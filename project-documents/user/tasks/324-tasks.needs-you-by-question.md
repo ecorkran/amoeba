@@ -301,10 +301,12 @@ Section 7 is one commit: the hub never confirms a grant that the check was not s
 
 ## 8. The measure (D8; effort 2)
 
-- [ ] **8.1 `store/case_measure.py`**: the three counts for seven periods, by one statement over `cases_opened`, with `status_at`'s rule for a judgement whose time has passed. `needs_you` gives `measure`; `status` does not
-- [ ] **8.2 Tests of 8.1**: a case of each reason, closing and `needs`, on both sides of a period's edge. Test Cases: no case in 24 hours; `case_keep_days` below 7. A terminal's `--recommended` is not counted as taken, and a declined decision is `reached`, not `settled`
-- [ ] **8.3 Shown**: the CLI's last line by the UI Specifications, also when nothing needs him, and the periods below the page's list, with the schema, the fixtures, tests of both and `docs/cli-contract.md`
-  - [ ] Success: checks pass, the page's four commands among them
+- [x] **8.1 `store/case_measure.py`**: the three counts for seven periods, by one statement over `cases_opened`, with `status_at`'s rule for a judgement whose time has passed. `needs_you` gives `measure`; `status` does not
+  - A case that opened exactly at a period's end is in that period, so one opened now counts at once
+- [x] **8.2 Tests of 8.1**: a case of each reason, closing and `needs`, on both sides of a period's edge. Test Cases: no case in 24 hours; `case_keep_days` below 7. A terminal's `--recommended` is not counted as taken, and a declined decision is `reached`, not `settled`
+- [x] **8.3 Shown**: the CLI's last line by the UI Specifications, also when nothing needs him, and the periods below the page's list, with the schema, the fixtures, tests of both and `docs/cli-contract.md`
+  - [x] Success: checks pass, the page's four commands among them
+  - The page shows the periods as a table. Two tests that compare two reads of `needs_you` leave out each period's `since` and `until`, which end when the read was made
 
 **Commit**: `feat: count what reached the user and what was settled without them`
 

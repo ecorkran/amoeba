@@ -86,6 +86,18 @@ const needsYouMachineSchema = z.object({
   waiting_work: z.array(waitingWorkSchema),
 });
 
+/** `operations/needs_you_models.py: NeedsYouPeriod`: the cases that opened in 24 hours. */
+const needsYouPeriodSchema = z.object({
+  since: hubTimestamp,
+  until: hubTimestamp,
+  /** Became the user's, those that asked nothing left out. */
+  reached: z.number().int(),
+  /** Of these, answered on the page with "Do this". */
+  took_recommendation: z.number().int(),
+  /** Settled without the user, and still so. */
+  settled: z.number().int(),
+});
+
 /** `operations/needs_you_models.py: NeedsYouResult`. */
 export const needsYouViewSchema = z.discriminatedUnion("outcome", [
   z.object({
@@ -94,6 +106,8 @@ export const needsYouViewSchema = z.discriminatedUnion("outcome", [
     /** By part, then by what they stall, then oldest first. */
     entries: z.array(needsYouEntrySchema),
     machines: z.array(needsYouMachineSchema),
+    /** The newest first, ending when the hub was asked. */
+    measure: z.array(needsYouPeriodSchema),
   }),
   z.object({ outcome: z.literal(NeedsYouOutcome.Rejected), problems: z.array(z.string()) }),
 ]);
@@ -104,4 +118,5 @@ export type NeedsYouCase = z.output<typeof needsYouCaseSchema>;
 export type NeedsYouSession = z.output<typeof needsYouSessionSchema>;
 export type NeedsYouRun = z.output<typeof needsYouRunSchema>;
 export type NeedsYouMachine = z.output<typeof needsYouMachineSchema>;
+export type NeedsYouPeriod = z.output<typeof needsYouPeriodSchema>;
 export type WaitingWork = z.output<typeof waitingWorkSchema>;

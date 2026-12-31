@@ -24,6 +24,13 @@ export const WORK_WORDS: Record<WaitingWorkKind, string> = {
   [WaitingWorkKind.Question]: "its answering stopped part-way",
 };
 
+/** The counts of the measure, as in cli/render/needs_you.py: _measure_line. */
+export const MEASURE_WORDS = {
+  reached: "reached you",
+  took_recommendation: "answered as recommended",
+  settled: "settled without you",
+} as const;
+
 export const NO_MEMBER = "no member";
 export const NO_MACHINE = "its machine was removed";
 export const NO_AGE = "time not recorded";

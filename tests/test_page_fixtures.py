@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import datetime
 from pathlib import Path
 from typing import Any, cast
 
@@ -54,6 +55,7 @@ from amoeba.operations.user_message_models import (
     WriteToSessionResult,
     Writing,
 )
+from amoeba.store.case_measure import PERIOD, PERIODS
 from amoeba.store.case_values import (
     BasisKind,
     CaseClosedReason,
@@ -356,6 +358,16 @@ def test_full_has_an_entry_of_every_kind_in_the_hubs_order() -> None:
     work = [each for machine in result.machines for each in machine.waiting_work]
     assert [each.kind for each in work] == [WaitingWorkKind.ANSWER]
     assert any(machine.runs_reported_at is None for machine in result.machines)
+
+
+@pytest.mark.parametrize("name", ["full", "empty"])
+def test_the_measure_is_seven_days_that_end_at_the_hubs_time(name: str) -> None:
+    fixture = _fixture(FIXTURE_DIRECTORY / f"{name}.json")
+    result = NeedsYouResult.model_validate(fixture["needsYou"]["body"]["result"])
+    ends = [period.until for period in result.measure]
+    now = datetime.fromisoformat(fixture["hub_time"])
+    assert ends == [now - PERIOD * number for number in range(PERIODS)]
+    assert all(period.until - period.since == PERIOD for period in result.measure)
 
 
 def test_full_lists_the_cases_that_its_records_say_wait_on_the_pm() -> None:

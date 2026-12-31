@@ -922,6 +922,7 @@ The result (`-j`) holds:
 | `notice` | the quoted-data notice, when there is an entry: its text was written by an agent |
 | `entries` | what waits on the PM, below: by `part`, then by `stalls`, then oldest first, then by id |
 | `machines` | each machine that can call, by name: `name`, `last_called_at`, `runs_reported_at` (null when it never reported), `runs_problem` (why its last report gave no runs, cannot be read, or was cut at its size limit with paused runs left out, and how many) and `waiting_work` |
+| `measure` | what became of the questions of the last seven days: seven periods of 24 hours, the newest first and ending now, below. `status` does not have it |
 
 `part` says what the PM has to do about an entry. The text and the page have a heading for
 each part with an entry, in this order (slice 324):
@@ -985,9 +986,20 @@ decide: `run_id`, `paused_at`, `member`, `kind` (`answer`: an answer not handed 
 `amoeba dismiss` that ends the wait from any joined machine. After three failed tries it
 becomes an entry.
 
-The text has the entries under the headings of their parts, then a line for each piece of waiting work, then each machine
-that never reported its runs or whose report gave none. `Nothing needs you.` stands in
-place of the entries when there are none.
+Each period of `measure` counts the cases that opened after `since` and not after
+`until`, as they are now. Only cases that are still kept are counted, so with
+`case_keep_days` below 7 the older periods can show less than there was:
+
+| Key | Value |
+|---|---|
+| `reached` | how many became the PM's, whether they still wait or not. A decision the agent declined is one of these; a case that asks nothing is not |
+| `took_recommendation` | how many of these the PM answered on the page with "Do this". An answer with `--recommended` in a terminal is not counted, as an agent can give it |
+| `settled` | how many Amoeba settled without the PM, and are so still |
+
+The text has the entries under the headings of their parts, then a line for each piece of
+waiting work, then each machine that never reported its runs or whose report gave none,
+and last what became of the questions of the last 24 hours. `Nothing needs you.` stands in
+place of the entries when there are none. The page has every period in a table.
 
 ## `amoeba activity [RECORD]`
 

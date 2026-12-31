@@ -37,6 +37,7 @@ from amoeba.operations.needs_you_models import (
     NeedsYouMachine,
     NeedsYouOutcome,
     NeedsYouPart,
+    NeedsYouPeriod,
     NeedsYouResult,
     NeedsYouRun,
     NeedsYouSession,
@@ -104,6 +105,7 @@ def render_needs_you(
     blocks = [] if result.notice is None else [[result.notice]]
     blocks.append([paint(lines[0], tone), *lines[1:]])
     blocks.append(_report_lines(result.machines))
+    blocks.append([_measure_line(period) for period in result.measure[:1]])
     return "\n\n".join("\n".join(block) for block in blocks if block) + "\n"
 
 
@@ -220,6 +222,15 @@ def _work_lines(machine: WorkingMachine, work: WaitingWork, now: datetime) -> li
         indented(SEPARATOR.join((told, work.member.name, work.run_id))),
         *(command_line(command) for command in work.commands),
     ]
+
+
+def _measure_line(newest: NeedsYouPeriod) -> str:
+    """What became of the questions of the last 24 hours (324, D8)."""
+    return (
+        f"last 24 hours: {newest.reached} reached you, "
+        f"{newest.took_recommendation} answered as recommended, "
+        f"{newest.settled} settled without you"
+    )
 
 
 def _report_lines(machines: Sequence[NeedsYouMachine]) -> list[str]:

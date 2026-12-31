@@ -1495,6 +1495,15 @@
             "runs_problem": null,
             "waiting_work": []
           }
+        ],
+        "measure": [
+          {"since": "2026-12-20T12:00:00Z", "until": "2026-12-21T12:00:00Z", "reached": 14, "took_recommendation": 2, "settled": 11},
+          {"since": "2026-12-19T12:00:00Z", "until": "2026-12-20T12:00:00Z", "reached": 9, "took_recommendation": 3, "settled": 16},
+          {"since": "2026-12-18T12:00:00Z", "until": "2026-12-19T12:00:00Z", "reached": 7, "took_recommendation": 1, "settled": 12},
+          {"since": "2026-12-17T12:00:00Z", "until": "2026-12-18T12:00:00Z", "reached": 0, "took_recommendation": 0, "settled": 0},
+          {"since": "2026-12-16T12:00:00Z", "until": "2026-12-17T12:00:00Z", "reached": 4, "took_recommendation": 0, "settled": 9},
+          {"since": "2026-12-15T12:00:00Z", "until": "2026-12-16T12:00:00Z", "reached": 11, "took_recommendation": 4, "settled": 20},
+          {"since": "2026-12-14T12:00:00Z", "until": "2026-12-15T12:00:00Z", "reached": 6, "took_recommendation": 2, "settled": 8}
         ]
       }
     }

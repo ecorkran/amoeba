@@ -197,6 +197,19 @@ class NeedsYouOutcome(StrEnum):
     REJECTED = "rejected"
 
 
+class NeedsYouPeriod(FrozenModel):
+    """What became of the cases that opened in one period of 24 hours (324, D8)."""
+
+    since: datetime
+    until: datetime
+    #: Became the PM's, those that asked nothing left out.
+    reached: int
+    #: Of these, answered on the page with "Do this".
+    took_recommendation: int
+    #: Settled without the PM, and still so.
+    settled: int
+
+
 class NeedsYouResult(FrozenModel):
     """Everything that waits on the PM, on every machine."""
 
@@ -209,3 +222,5 @@ class NeedsYouResult(FrozenModel):
     entries: tuple[NeedsYouEntry, ...] = ()
     #: Every machine that can call, by name.
     machines: tuple[NeedsYouMachine, ...] = ()
+    #: The last seven periods, the newest first and ending now.
+    measure: tuple[NeedsYouPeriod, ...] = ()

@@ -9,6 +9,7 @@ runs are the ones it last reported.
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 
@@ -24,6 +25,7 @@ from amoeba.operations.needs_you_models import (
     NeedsYouMachine,
     NeedsYouOutcome,
     NeedsYouPart,
+    NeedsYouPeriod,
     NeedsYouRequest,
     NeedsYouResult,
     NeedsYouRun,
@@ -45,6 +47,7 @@ from amoeba.operations.shown_commands import (
     handle_pause_command,
 )
 from amoeba.operations.steps.limits import pause_claim_seconds, resume_claim_seconds
+from amoeba.store.case_measure import case_measure
 from amoeba.store.machines import (
     LOCAL_MACHINE_NAME,
     MachineRow,
@@ -77,12 +80,18 @@ def needs_you(
             problems=validation_problems(error),
         )
     with store.read() as transaction:
-        entries, machines = needs_you_in(transaction, config, clock(), hub_door_version)
+        now = clock()
+        entries, machines = needs_you_in(transaction, config, now, hub_door_version)
+        measure = tuple(
+            NeedsYouPeriod(**asdict(counts))
+            for counts in case_measure(transaction, now)
+        )
     return NeedsYouResult(
         outcome=NeedsYouOutcome.LISTED,
         notice=QUOTED_DATA_NOTICE if entries else None,
         entries=entries,
         machines=machines,
+        measure=measure,
     )
 
 
