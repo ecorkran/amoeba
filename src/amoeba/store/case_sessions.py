@@ -30,14 +30,9 @@ def conversation_of(transaction: Transaction, session_id: str) -> str | None:
     return None if row is None else text(row[0], "session_reports.conversation_id")
 
 
-def live_session_of(
-    transaction: Transaction,
-    conversation_id: str,
-    now: datetime,
-    stale_seconds: float,
-) -> Session | None:
-    """The live session that is in the conversation now, on whichever machine. A
-    removed member's session keeps beating and is none, as in every list."""
+def session_in(transaction: Transaction, conversation_id: str) -> str | None:
+    """The session that is in the conversation now, live or not; ``None`` when none
+    is."""
     row = transaction.execute(
         sql_session_reports.SELECT_SESSION_NAMING, (conversation_id,)
     ).fetchone()
@@ -46,6 +41,20 @@ def live_session_of(
         session_id is None
         or conversation_of(transaction, session_id) != conversation_id
     ):
+        return None
+    return session_id
+
+
+def live_session_of(
+    transaction: Transaction,
+    conversation_id: str,
+    now: datetime,
+    stale_seconds: float,
+) -> Session | None:
+    """The live session that is in the conversation now, on whichever machine. A
+    removed member's session keeps beating and is none, as in every list."""
+    session_id = session_in(transaction, conversation_id)
+    if session_id is None:
         return None
     session = live_session(transaction, now, stale_seconds, session_id)
     if session is None or get_member(transaction, session.member_id) is None:

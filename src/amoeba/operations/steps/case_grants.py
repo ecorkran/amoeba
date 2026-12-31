@@ -2,8 +2,9 @@
 
 ``case_settle`` calls this inside its one transaction. The hub reads for itself that a
 standing answer or a record holds, that the copied words are in it, and whether the user
-wrote since the case was opened. What the check was shown, whether he said stop, and
-that a rule's words are on the main branch come from the hook.
+wrote since the case was opened, in the session or on the page. What the check was
+shown, whether he said stop, and that a rule's words are on the main branch come from
+the hook.
 """
 
 from __future__ import annotations
@@ -17,9 +18,14 @@ from amoeba.operations.grants import Confirmed, Facts, Order, Source, confirm
 from amoeba.operations.guarded_actions import GrantKind
 from amoeba.operations.steps.context import StepContext
 from amoeba.operations.steps.models_cases import CASE_TEXT_MAX_CHARS, CaseSettleRequest
+from amoeba.operations.steps.page_words import (
+    own_words,
+    reply_to_last_case,
+    wrote_on_page_since,
+)
 from amoeba.store.case_orders import CaseOrder, OrderGrant, uses_in
 from amoeba.store.cases import Case
-from amoeba.store.said import SaidRecord, first_said_since, get_said
+from amoeba.store.said import SaidRecord, first_said_since
 from amoeba.store.standing import standing_reaching
 
 
@@ -74,14 +80,14 @@ def check_orders(
 def _records(
     context: StepContext, conversation: str, orders: Sequence[Order]
 ) -> dict[int, SaidRecord]:
-    """The records the orders name that are of this session, by number."""
+    """The records the orders name that are of what the user said here, by number."""
     found: dict[int, SaidRecord] = {}
     for order in orders:
         source = order.source
         if source is None or source.kind is not GrantKind.SAID or not source.number:
             continue
-        record = get_said(context.transaction, source.number, context.now)
-        if record is not None and record.session_id == conversation:
+        record = own_words(context, source.number, conversation)
+        if record is not None:
             found[record.id] = record
     return found
 
@@ -97,7 +103,7 @@ def _facts(
     if check is None:
         raise AssertionError("only a checked decision has orders to confirm")
     carried = uses_in(transaction, request.conversation) if records else {}
-    wrote = first_said_since(
+    typed = first_said_since(
         transaction,
         request.conversation,
         case.opened_at,
@@ -119,7 +125,8 @@ def _facts(
             if (number, order.action.value) in carried
         },
         stopped=check.stopped,
-        wrote_since=wrote is not None,
+        reply=reply_to_last_case(context, case),
+        wrote_since=typed is not None or wrote_on_page_since(context, case),
         words_left_out=check.words_left_out,
     )
 

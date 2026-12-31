@@ -225,6 +225,7 @@ def _read(
         handed.cwd,
         standing=answers,
         said=terms.said,
+        page_words=terms.page_words,
         rules=gather_rules(cwd),
         memory=gather_memory(cwd),
         repos=repos,
@@ -233,6 +234,8 @@ def _read(
     shown = check_input(
         handed.newest_first,
         terms.said,
+        page_words=terms.page_words,
+        page_words_left_out=terms.page_words_left_out,
         rules=gather_main_rules(cwd),
         root=None if root is None else str(root),
     )

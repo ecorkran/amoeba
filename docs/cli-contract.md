@@ -629,7 +629,7 @@ no retry:
 
 | Call | When | What for |
 |---|---|---|
-| `case_open` | Each hand-off, but one that declines a decision | Records the question. The reply has the case's number and, when there is something to judge, the judge's terms: `runtime`, the model, `check_model`, the time limit, `max_cost_usd`, the standing answers that reach the member, the session's recorded words, and `repos`, the members of the asking member's programs, itself first, each with its name and, where it has a checkout on this machine, its project id and path |
+| `case_open` | Each hand-off, but one that declines a decision | Records the question. The reply has the case's number and, when there is something to judge, the judge's terms: `runtime`, the model, `check_model`, the time limit, `max_cost_usd`, the standing answers that reach the member, the session's recorded words, `page_words` and `page_words_left_out` (below), and `repos`, the members of the asking member's programs, itself first, each with its name and, where it has a checkout on this machine, its project id and path |
 | `case_settle` | Once the model replied or failed | Records the verdict (`settled`, `for_pm`, `failed`, `unclear` or `unchecked`), with `for_pm` also `needs`, `question` and `recommendation` (below), what it rests on, its cost and its time, `look_ups`, everything the judge looked up, with `rests_on`, the numbers of those the verdict rests on, `rule`, the rules file the judge named, and `detail`, why a decision is `unclear` or `unchecked`. With `settled`, `check` has the guarded actions the decision orders and the source that allows each. The hub confirms every one from its own records: with one missing the case is the user's, `no_grant`, with the decision as what Amoeba recommends |
 | `case_decline` | The agent used no tool since the last decision and hands something over again | Records the agent's message on that decision's case |
 
@@ -669,6 +669,15 @@ are sixteen look-ups, from a server that Claude Code starts for that one call
 - A judge that lacks a look-up, or that Claude Code gave any other tool, does not judge:
   the model call has failed.
 
+**What the user wrote on Amoeba's page** (slice 324). `page_words` has the newest 20, newest
+first, of their answers to this conversation's cases and their messages to the session that
+is in it now. Each has the `record`, as the session's recorded words have it, and the `case`
+it answers, or null for a message. The message that carries an answer to the session is not
+there a second time. `page_words_left_out` says that there are more, and then no guarded
+action is allowed. An answer given in a terminal or over MCP is not among them. The judge is
+shown the answers, among the dialog answers, each with its number and whether it came
+before or after the last of the user's messages. A message is shown to the check alone.
+
 **Its verdict** is one of three. `settled`: it is decided, and the agent goes on. `for_pm`:
 the question is the user's. `already_done`: what the message asks
 about is done, and a look-up shows it. That one is taken only when the judge cites a
@@ -694,7 +703,7 @@ the agent's closing message. It is shown:
 
 | What | Named as | At most |
 |---|---|---|
-| Everything the user typed or chose in this session, oldest first | `said N` with a record among the 20 newest. Any other is `message N`, which can stop an action and allow none | 60,000 characters with the next row. Past that the oldest are left out, and no guarded action is allowed in that judgement. A message longer than a record keeps (4,000 characters) is shown whole, and what is past that can stop an action and allow none. Of one over 20,000 characters the start and the end are shown, and no guarded action is allowed either |
+| Everything the user typed or chose in this session, and what they wrote to it on Amoeba's page, oldest first | `said N` with a record among the 20 newest, and an answer on the page to a case. Any other, and a message from the page, is `message N`, which can stop an action and allow none | 60,000 characters with the next row. Past that the oldest are left out, and no guarded action is allowed in that judgement. A message longer than a record keeps (4,000 characters) is shown whole, and what is past that can stop an action and allow none. Of one over 20,000 characters the start and the end are shown, and no guarded action is allowed either |
 | The agent's text that each `said N` answered, marked as an agent's | It allows nothing | 2,000 characters each |
 | The standing answers that reach the member | `standing N` | 20,000 characters |
 | `CLAUDE.md` and `AGENTS.md` from the session's directory up to the repo's root, and what they import, **as committed on the main branch** | `rule PATH` | 60,000 characters. Past that none is shown |
@@ -709,15 +718,20 @@ from the hook, which read them on the repo's main branch:
 | Source | Allows | Holds when |
 |---|---|---|
 | A standing answer | All but `destroy` and `his_alone` | It is active and reaches the member at that moment |
-| Something the user said | The same | The record is of this session and has not carried the same action in a settled case before, nor for another order of this decision. A decision that the agent declined gives it back |
+| Something the user said | The same, and by the rule below those two | The record is of this session, or is an answer on the page to one of its cases, and has not carried the same action in a settled case before, nor for another order of this decision. A decision that the agent declined gives it back |
 | A committed rule | `push`, `merge`, `update_installed`, `delete` | It is in that file on the main branch, so an edit that is not committed there allows nothing |
 
-- Nothing allows `destroy` or `his_alone` here: they always go to the user.
+- `destroy` and `his_alone` are allowed by one thing: the user's answer on Amoeba's page to
+  the case before this one, the next lower number in the same conversation (slice 324). It
+  holds the words, and carries the action once. A standing answer, a rule, typed words, an
+  answer to an earlier case, and an answer from a terminal or over MCP never allow them.
+- An answer by "Do this" is `Do what Amoeba recommends: ` and the recommendation. It allows
+  what that text plainly names.
 - A `spend` also needs its amount in figures in the decision, and a limit in the user's words
   that is no lower.
 - After an instruction to stop or wait that the user has not lifted, nothing guarded is
-  allowed, whatever the decision cites. The same holds when the user wrote in the session
-  while the question was judged.
+  allowed, whatever the decision cites. The same holds when the user wrote in the session,
+  or to it on the page, while the question was judged.
 - With one order that nothing allows, the whole decision is withheld. The case is the
   user's, `no_grant`, with the decision as what Amoeba recommends.
 - A decision that orders nothing guarded needs no source.
@@ -2460,6 +2474,11 @@ a command, and its text would be recorded as the user's words. This is no guard 
 program that runs `amoeba view` and signs in with its link: what it writes is recorded as
 the user's words too. `inbox` and `reply` are
 the session's side (above, "The user's messages").
+
+A message sent for the first time also closes every case of the session's conversation that
+waits on the user, as `he_wrote`, as words typed there do (slice 324). A case being judged
+stays, and an order in it is withheld. One with `replaces` closes none, since it answers
+another question.
 
 `write_to_session` takes:
 

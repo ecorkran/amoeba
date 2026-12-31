@@ -391,8 +391,11 @@ Index: `(created_at)`.
 ### `said_records` (migration `018`, slice 271)
 
 What a user typed in a session, or answered in a question dialog, or typed on Amoeba's page
-to a session (slice 386). A row is written once, by the `said_record` step or by the page's
-`write_to_session`, and never changed. It ends when `expires_at` passes: `said_record`
+to a session (slice 386) or as the answer to a case (slice 324). A row is written once, by
+the `said_record` step or by the page's `write_to_session` and `answer`, and never changed.
+A row of the page's names no conversation. It is found through what it was written for:
+`cases.closed_said` of a case closed as `answered` by the page, or `messages.said_id` of a
+message with no `case_id` to the session that is in the conversation now. It ends when `expires_at` passes: `said_record`
 and `said` delete expired rows first, and a hub deletes them at every call it serves. Every
 read treats a row whose `expires_at` is not after the read's time as not there.
 
@@ -401,7 +404,7 @@ read treats a row whose `expires_at` is not after the read's time as not there.
 | `id` | The record's number. Key; `AUTOINCREMENT`, so a number is never given twice within one store, and `sqlite_sequence` holds the highest ever given. |
 | `source` | Migration `025`. `session` or `page` (`SaidSource`, a `CHECK`). A second `CHECK` requires `session_id`, `machine` and `directory` for `session`, and that they and `project_id` are null for `page`: the page is in no conversation, project or directory. |
 | `session_id` | The session the words were given in; null for the page. `UNIQUE (session_id, entry_uuid)`: the same entry recorded again writes nothing. |
-| `entry_uuid` | The transcript entry's `uuid`; for the page, the key it made for that press of Send. |
+| `entry_uuid` | The transcript entry's `uuid`; for the page, the key of that press of Send, or for an answer to a case one that the hub made. |
 | `machine` | The name of the machine that wrote it, as text; not a reference. Null for the page. |
 | `project_id` | The Context Forge project id of the directory, as text; not a reference. Null for a directory in no project, and for the page. |
 | `directory` | The session's working directory. Null for the page. |
@@ -1064,12 +1067,12 @@ the owner are the caller's, and every time is the hub's clock.
 | Writer | What it does |
 |---|---|
 | `case_open` | Sweeps the cases, then inserts one row: `judging`, or `for_pm` with its reason when nothing is to be judged. `judge_by`, `closes_at` and `expires_at` are fixed here |
-| `case_settle` | Only an open judgement of the calling machine and conversation, before its `judge_by`: `judging` → `settled` with the next `decision_no`, when each guarded action it orders has its grant by the hub's own rows, or `for_pm` with its reason and a new `closes_at`. When the user wrote in that conversation since the opening, a case that ends `for_pm` is `closed` at once with the first such record |
+| `case_settle` | Only an open judgement of the calling machine and conversation, before its `judge_by`: `judging` → `settled` with the next `decision_no`, when each guarded action it orders has its grant by the hub's own rows (the user's answers on the page to the conversation's cases among them), or `for_pm` with its reason and a new `closes_at`. When the user wrote in that conversation since the opening, a case that ends `for_pm` is `closed` at once with the first such record. What they wrote on the page meanwhile withholds a guarded order and closes nothing |
 | `case_decline` | Only a settled case of the calling machine and conversation: `settled` → `for_pm`, reason `declined`, with the agent's message in `detail` and a new `closes_at`. The decision stays |
 | `said_record` | Sweeps the cases, records the entry, then closes every `for_pm` case of that conversation that opened no later than the record and does not hold its entry in `seen_entries`: `closed`, `he_wrote`, with the record's number and words |
 | `answer` | Sweeps the cases, then closes one `for_pm` case: `closed`, `answered`, with the words, the door and, from the page alone, the number of the record it makes |
 | `dismiss` | The same: `closed`, `dismissed`, with the door and the reason, if one was given |
-| the page's `write_to_session` | Sweeps the cases, then closes every `for_pm` case of the session's conversation: `closed`, `he_wrote`, door `page`, with the record's number and words. A message sent again closes none |
+| the page's `write_to_session` | Sweeps the cases, then closes every `for_pm` case of the session's conversation: `closed`, `he_wrote`, door `page`, with the record's number and words. A message sent again closes none, and neither does one to a session whose conversation a newer one is in |
 | the message sweep and every writer above that sweeps | `judging` past `judge_by` → `for_pm`, `no_reply`; `for_pm` past `closes_at` → `closed`, `aged`; each with `state_changed_at` at the time it fell due. Then it deletes `settled` and `closed` rows past `expires_at` |
 | the adoption's load | The laptop's `local` in `machine` becomes its name on the hub |
 

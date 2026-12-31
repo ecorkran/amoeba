@@ -26,7 +26,12 @@ from pydantic import (
     model_validator,
 )
 
-from amoeba.operations.guarded_actions import GrantKind, GuardedAction, can_grant
+from amoeba.operations.guarded_actions import (
+    BY_REPLY,
+    GrantKind,
+    GuardedAction,
+    can_grant,
+)
 from amoeba.operations.said_models import SAID_TEXT_MAX_CHARS
 
 #: The most orders of one decision.
@@ -127,8 +132,8 @@ class Missing(StrEnum):
 MISSING_TEXTS: Final[dict[Missing, str]] = {
     Missing.NO_SOURCE: "nothing that was shown says so",
     Missing.NOT_ENOUGH: (
-        "an action of this kind needs your own words, or your answer to this very "
-        "question"
+        "an action of this kind needs your own words, or your answer on Amoeba's page "
+        "to this very question"
     ),
     Missing.WITHDRAWN: "the standing answer named for it does not hold here any more",
     Missing.NO_RECORD: "the words named for it are on no record of this session",
@@ -154,7 +159,7 @@ MISSING_TEXTS: Final[dict[Missing, str]] = {
 #: ``USED`` when it is this very decision that uses the record twice.
 _TWICE_TEXT: Final = "said {number} carries {what} once, and this decision has two"
 
-#: What a record has carried, for ``USED``: each action that words can grant.
+#: What a record has carried, for ``USED``.
 _CARRIED: Final[dict[GuardedAction, str]] = {
     GuardedAction.START_WORK: "a start of new work",
     GuardedAction.PUSH: "a push",
@@ -164,6 +169,8 @@ _CARRIED: Final[dict[GuardedAction, str]] = {
     GuardedAction.RELEASE: "a release",
     GuardedAction.SEND_OUTSIDE: "something sent outside",
     GuardedAction.SPEND: "a spend",
+    GuardedAction.DESTROY: "a destruction of data",
+    GuardedAction.HIS_ALONE: "a choice that is yours alone",
 }
 
 
@@ -183,6 +190,9 @@ class Facts:
     uses: Mapping[tuple[int, GuardedAction], int] = field(
         default_factory=dict[tuple[int, GuardedAction], int]
     )
+    #: The record of the user's answer on the page to the case before this one, which
+    #: alone allows an action of ``BY_REPLY``; ``None`` when there is none.
+    reply: int | None = None
     #: The user told the session to stop and did not lift it.
     stopped: bool = False
     #: The user wrote in the session since the case was opened.
@@ -245,7 +255,8 @@ def _confirmed(order: Order, facts: Facts) -> Confirmed:
 
 def _missing(order: Order, facts: Facts) -> Missing | None:
     """The first reason that ``order`` has no grant, or ``None``."""
-    if not any(can_grant(kind, order.action) for kind in GrantKind):
+    by_reply = order.action in BY_REPLY and facts.reply is not None
+    if not by_reply and not any(can_grant(kind, order.action) for kind in GrantKind):
         return Missing.NOT_ENOUGH
     if facts.stopped:
         return Missing.STOPPED
@@ -256,7 +267,11 @@ def _missing(order: Order, facts: Facts) -> Missing | None:
     source = order.source
     if source is None:
         return Missing.NO_SOURCE
-    if not can_grant(source.kind, order.action):
+    if by_reply:
+        allowed = source.kind is GrantKind.SAID and source.number == facts.reply
+    else:
+        allowed = can_grant(source.kind, order.action)
+    if not allowed:
         return Missing.NOT_ENOUGH
     missing = _RULES[source.kind](source, order.action, facts)
     if missing is None and order.action is GuardedAction.SPEND:

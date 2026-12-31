@@ -267,27 +267,35 @@ The notes go in with the next commit.
 
 Section 7 is one commit: the hub never confirms a grant that the check was not shown.
 
-- [ ] **7.1 `write_to_session.py`**: a message with no `replaces` sweeps the cases and closes every case of the session's conversation that is the user's, in its transaction, by `close_cases`
-- [ ] **7.2 The reads**, in `store/said.py` and `sql_said.py`
-  - [ ] `page_words_of`: the records of the answers to the conversation's cases and of the messages to its session, the newest 20 together with the case each answers, and whether there are more. A message that carries an answer is not there a second time, nor is one sent to another session that was in the conversation before
-  - [ ] `page_words_since`, and whether a record is an answer on the page to a case of this conversation, and to the case with the next lower number
-- [ ] **7.3 `case_open`'s terms**: `page_words` and `page_words_left_out`, made in the new `operations/steps/page_words.py`
-- [ ] **7.4 What the two models are shown**
-  - [ ] The judge: `judge_input` takes the page's answers, and `stand_in_said.py` puts them among the dialog answers with their numbers, that each was given on the page to a case, and whether it came after the last of his messages. `PmMessage` gains its time for this. A page message is not shown to the judge
-  - [ ] The check: `check_input` takes both. An answer is `said N` after its question and a message is `message N`, each placed by time among his typed words. `page_words_left_out` counts as words left out
-  - [ ] `src/replay` passes none, and `prompts_hash()` before and after 7.4 is the same
-- [ ] **7.5 The grants**: `BY_REPLY` in `guarded_actions.py`, `Facts.reply` in `grants.py`, and `_CARRIED` for the two actions, by D6. `can_grant`, `AUTHORIZED_BY` and `Authority` do not change
-  - [ ] `_missing` in `grants.py` asks `can_grant` twice, before the stops and again for the source's kind, and both refuse the two actions. For an action of `BY_REPLY` with `reply` set, neither is asked: after the stops, a source that is not the record `reply` is `not_enough`, and for that record `_said` decides as for any other. With `reply` null, and for every other action, both are asked as today
-  - [ ] The rule stays in `grants.py`, though the file is near 300 lines: it is a few lines of `_missing`, and a module of its own would need `Facts` and `Missing` back
-- [ ] **7.6 `steps/case_grants.py` and `case_basis.py`**: a record counts when it is of the conversation or an answer to one of its cases, by one function. `reply` is the answer to the case before this one. "He wrote since the case opened" counts the page's words too, but only typed words close the case in `_left`
-- [ ] **7.7 The instructions**: in `stand_in_instructions.md`, that an answer on the page to a question about this very thing can allow `destroy` and `his_alone`, and nothing else said beforehand can; in `check_instructions.md`, what "Do what Amoeba recommends:" in his words means (D6)
-- [ ] **7.8 Tests of 7.1 to 7.7** (new `tests/operations/test_page_words.py` and `test_reply_grants.py`; `test_grants.py`, `test_guarded_actions.py`, `test_case_grants.py`, `test_stand_in_said.py`, `test_check_input.py`, `test_write_to_session.py`)
-  - [ ] Test Cases: he answers case 5 while case 6 is judged; an answer after a typed "wait"; `destroy` with another case opened in between; an answer to a case of another session; 21 answers and messages; a page message with two cases that are his and one being judged; an undelivered answer sent again to another session with a case that is his, which arrives with its question and leaves that case open
-  - [ ] `destroy` and `his_alone`: granted by the answer to the case before, once. Withheld with a standing answer, a rule, typed words, a page message, an answer from a terminal, a stop after the answer, and words that are not in it
-  - [ ] "Yes, release it" on the page allows one release and not a second. The same words through `amoeba answer` and through the MCP tool allow none. "Don't" on the session's page withholds what an answer allowed. With `reply` null every test of 323 on these two passes as it is
-  - [ ] From the hook to the hub with the fixture `claude`: the answer's record is quoted to the agent and is in the case's basis
-- [ ] **7.9 `docs/cli-contract.md` and `docs/store-contract.md`**: the terms, what is shown to the check, and what a page message closes
-  - [ ] Success: checks pass
+- [x] **7.1 `write_to_session.py`**: a message with no `replaces` sweeps the cases and closes every case of the session's conversation that is the user's, in its transaction, by `close_cases`
+  - Cases belong to a session by D2's rule in this direction too, so a message to the older of two windows on one conversation closes none. `session_in` in `store/case_sessions.py` is that rule without liveness.
+- [x] **7.2 The reads**, in `store/said.py` and `sql_said.py`
+  - [x] `page_words_of`: the records of the answers to the conversation's cases and of the messages to its session, the newest 20 together with the case each answers, and whether there are more. A message that carries an answer is not there a second time, nor is one sent to another session that was in the conversation before
+  - [x] `page_words_since`, and whether a record is an answer on the page to a case of this conversation, and to the case with the next lower number
+  - The words to a session count whether it is live or not: a stop does not end because the laptop sleeps.
+- [x] **7.3 `case_open`'s terms**: `page_words` and `page_words_left_out`, made in the new `operations/steps/page_words.py`
+  - The view is `PageWordsView` in `steps/models_said.py`.
+- [x] **7.4 What the two models are shown**
+  - [x] The judge: `judge_input` takes the page's answers, and `stand_in_said.py` puts them among the dialog answers with their numbers, that each was given on the page to a case, and whether it came after the last of his messages. `PmMessage` gains its time for this. A page message is not shown to the judge
+  - [x] The check: `check_input` takes both. An answer is `said N` after its question and a message is `message N`, each placed by time among his typed words. `page_words_left_out` counts as words left out
+  - [x] `src/replay` passes none, and `prompts_hash()` before and after 7.4 is the same
+  - An answer whose place cannot be told, because the last message has no readable time, says so. `prompts_hash()` is `067c638d…` before and after.
+- [x] **7.5 The grants**: `BY_REPLY` in `guarded_actions.py`, `Facts.reply` in `grants.py`, and `_CARRIED` for the two actions, by D6. `can_grant`, `AUTHORIZED_BY` and `Authority` do not change
+  - [x] `_missing` in `grants.py` asks `can_grant` twice, before the stops and again for the source's kind, and both refuse the two actions. For an action of `BY_REPLY` with `reply` set, neither is asked: after the stops, a source that is not the record `reply` is `not_enough`, and for that record `_said` decides as for any other. With `reply` null, and for every other action, both are asked as today
+  - [x] The rule stays in `grants.py`, though the file is near 300 lines: it is a few lines of `_missing`, and a module of its own would need `Facts` and `Missing` back
+  - The text of `not_enough` says "your answer on Amoeba's page to this very question", since that is the one answer that counts. `grants.py` is at 355 lines, for the reason above.
+- [x] **7.6 `steps/case_grants.py` and `case_basis.py`**: a record counts when it is of the conversation or an answer to one of its cases, by one function. `reply` is the answer to the case before this one. "He wrote since the case opened" counts the page's words too, but only typed words close the case in `_left`
+  - The one function is `own_words` in `steps/page_words.py`.
+- [x] **7.7 The instructions**: in `stand_in_instructions.md`, that an answer on the page to a question about this very thing can allow `destroy` and `his_alone`, and nothing else said beforehand can; in `check_instructions.md`, what "Do what Amoeba recommends:" in his words means (D6)
+  - `check_instructions.md` also says that a message from the page is `message N`.
+- [x] **7.8 Tests of 7.1 to 7.7** (new `tests/operations/test_page_words.py` and `test_reply_grants.py`; `test_grants.py`, `test_guarded_actions.py`, `test_case_grants.py`, `test_stand_in_said.py`, `test_check_input.py`, `test_write_to_session.py`)
+  - [x] Test Cases: he answers case 5 while case 6 is judged; an answer after a typed "wait"; `destroy` with another case opened in between; an answer to a case of another session; 21 answers and messages; a page message with two cases that are his and one being judged; an undelivered answer sent again to another session with a case that is his, which arrives with its question and leaves that case open
+  - [x] `destroy` and `his_alone`: granted by the answer to the case before, once. Withheld with a standing answer, a rule, typed words, a page message, an answer from a terminal, a stop after the answer, and words that are not in it
+  - [x] "Yes, release it" on the page allows one release and not a second. The same words through `amoeba answer` and through the MCP tool allow none. "Don't" on the session's page withholds what an answer allowed. With `reply` null every test of 323 on these two passes as it is
+  - [x] From the hook to the hub with the fixture `claude`: the answer's record is quoted to the agent and is in the case's basis
+  - The calls are in the new `tests/operations/page_words_rig.py`; from the hook to the hub is the new `tests/cli/test_stand_in_page_words.py`.
+- [x] **7.9 `docs/cli-contract.md` and `docs/store-contract.md`**: the terms, what is shown to the check, and what a page message closes
+  - [x] Success: checks pass
 
 **Commit**: `feat: let an answer on the page allow what it says, and a message there stop it`
 

@@ -39,6 +39,7 @@ from amoeba.operations.stand_in import (
 )
 from amoeba.operations.steps.model_base import Step, StepModel
 from amoeba.operations.steps.models_report import clean_line
+from amoeba.operations.steps.models_said import PageWordsView
 from amoeba.store.case_values import CaseNeeds, CaseReason
 from amoeba.store.vocabulary import StandingReach
 from amoeba.wire.protocol import is_session_directory
@@ -158,6 +159,10 @@ class CaseTerms(StepModel):
     standing: tuple[ReachingStanding, ...]
     #: The session's newest records, newest first.
     said: tuple[SaidRecordView, ...]
+    #: What the user wrote on Amoeba's page to this conversation, newest first, and
+    #: whether some of it is left out (324, D6).
+    page_words: tuple[PageWordsView, ...]
+    page_words_left_out: bool
     #: The asking member's first, then the others of its programs; empty for none.
     repos: tuple[CaseRepo, ...]
 

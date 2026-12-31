@@ -94,6 +94,13 @@ AUTHORIZED_BY: Final[dict[GuardedAction, frozenset[Authority]]] = {
 }
 
 
+#: The actions that nothing said beforehand allows. The user's answer to a question on
+#: Amoeba's page does, for the next case of that session alone (324, D6).
+BY_REPLY: Final[frozenset[GuardedAction]] = frozenset(
+    action for action, by in AUTHORIZED_BY.items() if by == _NOTHING_BEFOREHAND
+)
+
+
 def is_authorized(action: GuardedAction, by: Authority) -> bool:
     """Whether ``by``, which plainly allowed ``action``, is enough for it."""
     return by in AUTHORIZED_BY[action]

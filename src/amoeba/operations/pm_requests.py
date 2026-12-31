@@ -193,6 +193,8 @@ class PmMessage:
     #: The entry's ``uuid``; ``None`` for an entry that has none.
     entry_uuid: str | None
     words: str
+    #: ``None`` for an entry with no readable time.
+    written_at: datetime | None
 
 
 def _pm_messages(newest_first: Iterable[str]) -> Iterator[PmMessage]:
@@ -200,7 +202,9 @@ def _pm_messages(newest_first: Iterable[str]) -> Iterator[PmMessage]:
         words = _pm_words(entry)
         if words is not None:
             uuid = entry.get("uuid")
-            yield PmMessage(uuid if isinstance(uuid, str) else None, words)
+            yield PmMessage(
+                uuid if isinstance(uuid, str) else None, words, written_at(entry)
+            )
 
 
 def recent_pm_messages(newest_first: Iterable[str], limit: int) -> list[PmMessage]:

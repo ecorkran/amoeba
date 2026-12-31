@@ -37,6 +37,7 @@ from amoeba.operations.steps.models_cases import (
     CaseVerdict,
     ReachingStanding,
 )
+from amoeba.operations.steps.page_words import shown_page_words
 from amoeba.store.case_ends import (
     CaseName,
     Judgement,
@@ -149,6 +150,7 @@ def _new_case(request: CaseOpenRequest, member_id: str | None) -> NewCase:
 
 def _terms(context: StepContext, config: UserConfig, new: NewCase) -> CaseTerms:
     transaction = context.transaction
+    page_words, page_words_left_out = shown_page_words(context, new.conversation_id)
     return CaseTerms(
         runtime=config.judge_runtime,
         model=config.judge_model,
@@ -170,6 +172,8 @@ def _terms(context: StepContext, config: UserConfig, new: NewCase) -> CaseTerms:
                 transaction, new.conversation_id, context.now, SAID_LIST_LIMIT
             )
         ),
+        page_words=page_words,
+        page_words_left_out=page_words_left_out,
         repos=_repos(transaction, new.member_id),
     )
 

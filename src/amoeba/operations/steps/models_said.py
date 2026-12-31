@@ -1,4 +1,5 @@
-"""``said_record``'s models (271, D3).
+"""``said_record``'s models (271, D3), and what a step shows of the page's words (324,
+D6).
 
 The request holds no time and no machine: the hub stamps the record with its own
 clock and takes the machine from the caller's token.
@@ -14,6 +15,7 @@ from amoeba.operations.here_document import HereCaller, HereNotAProject
 from amoeba.operations.said_models import (
     SAID_QUESTION_MAX_CHARS,
     SAID_TEXT_MAX_CHARS,
+    SaidRecordView,
     is_entry_id,
 )
 from amoeba.operations.steps.model_base import Step, StepModel
@@ -61,6 +63,14 @@ class SaidRecordRequest(StepModel):
         if not is_session_directory(value):
             raise ValueError("directory is empty, too long or holds control characters")
         return value
+
+
+class PageWordsView(StepModel):
+    """What the user wrote on Amoeba's page to one conversation."""
+
+    record: SaidRecordView
+    #: The case it answers; null for a message to the session, which allows nothing.
+    case: int | None
 
 
 class SaidRecordReply(StepModel):
