@@ -3,7 +3,7 @@ D6)."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -14,8 +14,10 @@ from amoeba.store import sql_cases
 from amoeba.store.case_ends import (
     CaseName,
     Judgement,
+    close_answered,
     close_case,
     close_cases,
+    close_dismissed,
     decline_case,
     leave_case,
     settle_case,
@@ -25,8 +27,15 @@ from amoeba.store.case_values import CaseClosedReason, CaseReason, CaseState
 from amoeba.store.cases import CaseStatus, get_case
 from amoeba.store.message_sweep import sweep, sweep_due
 from amoeba.store.programs import remove_member
-from amoeba.store.said import NewSaid, first_said_since, get_said, record_said
+from amoeba.store.said import (
+    NewSaid,
+    first_said_since,
+    get_said,
+    record_page_words,
+    record_said,
+)
 from amoeba.store.store import Store, Transaction
+from amoeba.store.vocabulary import Door
 from store.activity_world import DESKTOP, ONE, build_world, write_on
 from store.case_support import (
     CLOSE_AT,
@@ -100,7 +109,7 @@ def _write(transaction: Transaction, entry_uuid: str, now: datetime = LATER) -> 
     number = _say(transaction, entry_uuid, now)
     record = get_said(transaction, number, now)
     assert record is not None
-    close_cases(transaction, record, LATER)
+    close_cases(transaction, record, CONVERSATION, LATER, door=None)
     return number
 
 
@@ -259,6 +268,137 @@ def test_one_case_is_closed_with_words_already_there(store: Store) -> None:
 
     assert case_at(store, name, LATER).closed_words == "words of entry-1"
     assert case_at(store, other, LATER).status.state is CaseState.FOR_PM
+
+
+def test_words_from_the_page_close_the_conversation_they_are_given(
+    store: Store,
+) -> None:
+    with store.write() as transaction:
+        name, other = (
+            for_pm_case(transaction),
+            for_pm_case(transaction, OTHER_CONVERSATION),
+        )
+        # A record of the page's names no conversation of its own.
+        number = record_page_words(
+            transaction, "No, don't.", None, "key-1", now=LATER, expires_at=KEEP_UNTIL
+        )
+        record = get_said(transaction, number, LATER)
+        assert record is not None
+        close_cases(transaction, record, CONVERSATION, LATER, door=Door.PAGE)
+
+    case = case_at(store, name, LATER)
+    assert case.status.closed_reason is CaseClosedReason.HE_WROTE
+    assert (case.closed_said, case.closed_words) == (number, "No, don't.")
+    assert (case.closed_via, case.took_recommendation) == (Door.PAGE, False)
+    assert case_at(store, other, LATER).status.state is CaseState.FOR_PM
+
+
+# --- an answer and a dismissal (slice 324) -----------------------------------
+
+
+def _answer(transaction: Transaction, name: CaseName, now: datetime = LATER) -> bool:
+    return close_answered(
+        transaction,
+        name.case_id,
+        "Teal.",
+        said=None,
+        door=Door.CLI,
+        took=False,
+        now=now,
+    )
+
+
+def _dismiss(transaction: Transaction, name: CaseName, now: datetime = LATER) -> bool:
+    return close_dismissed(transaction, name.case_id, None, door=Door.MCP, now=now)
+
+
+ENDINGS = pytest.mark.parametrize("end", [_answer, _dismiss])
+
+
+def test_an_answer_on_the_page_closes_one_case(store: Store) -> None:
+    with store.write() as transaction:
+        name, other = for_pm_case(transaction), for_pm_case(transaction)
+        assert close_answered(
+            transaction,
+            name.case_id,
+            "Do it.",
+            said=7,
+            door=Door.PAGE,
+            took=True,
+            now=LATER,
+        )
+
+    case = case_at(store, name, LATER)
+    assert case.status == CaseStatus(
+        CaseState.CLOSED, CaseReason.TURN_LIMIT, CaseClosedReason.ANSWERED, LATER
+    )
+    assert (case.closed_said, case.closed_words) == (7, "Do it.")
+    assert (case.closed_via, case.took_recommendation) == (Door.PAGE, True)
+    assert case_at(store, other, LATER).status.state is CaseState.FOR_PM
+
+
+def test_an_answer_from_a_terminal_has_no_record(store: Store) -> None:
+    with store.write() as transaction:
+        name = for_pm_case(transaction)
+        assert _answer(transaction, name)
+
+    case = case_at(store, name, LATER)
+    assert (case.closed_said, case.closed_words) == (None, "Teal.")
+    assert (case.closed_via, case.took_recommendation) == (Door.CLI, False)
+
+
+@pytest.mark.parametrize("reason", [None, "It is done already."])
+def test_a_dismissal_keeps_its_door_and_reason(
+    store: Store, reason: str | None
+) -> None:
+    with store.write() as transaction:
+        name = for_pm_case(transaction)
+        assert close_dismissed(
+            transaction, name.case_id, reason, door=Door.PAGE, now=LATER
+        )
+
+    case = case_at(store, name, LATER)
+    assert case.status.closed_reason is CaseClosedReason.DISMISSED
+    assert (case.closed_said, case.closed_words, case.closed_via) == (
+        None,
+        reason,
+        Door.PAGE,
+    )
+
+
+@ENDINGS
+def test_only_a_case_that_is_his_is_ended(
+    store: Store, end: Callable[[Transaction, CaseName], bool]
+) -> None:
+    with store.write() as transaction:
+        closed = for_pm_case(transaction)
+        assert _dismiss(transaction, closed)
+        names = [judging_case(transaction), _settled(transaction), closed]
+    before = stored_cases(store)
+
+    with store.write() as transaction:
+        for name in (*names, CaseName(99, CONVERSATION)):
+            assert not end(transaction, name)
+
+    assert stored_cases(store) == before
+
+
+@ENDINGS
+def test_a_second_one_changes_nothing(
+    store: Store, end: Callable[[Transaction, CaseName], bool]
+) -> None:
+    with store.write() as transaction:
+        name = for_pm_case(transaction)
+        assert _answer(transaction, name)
+    before = stored_cases(store)
+
+    with store.write() as transaction:
+        assert not end(transaction, name)
+
+    assert stored_cases(store) == before
+
+
+# --- his first words ---------------------------------------------------------
 
 
 def test_the_first_words_since_an_opening(store: Store) -> None:

@@ -121,18 +121,19 @@ The notes go in with the next commit.
 
 **Commit**: `feat: store how a case is answered`
 
-- [ ] **2.6 `store/case_sessions.py`**: D2's one rule, in both directions
-  - [ ] The conversation of a session: the one its newest report with a conversation names, or none
-  - [ ] The live session of a case's conversation: the candidate of `session_of`, held against the rule and against being live, or none
-- [ ] **2.7 `store/case_ends.py`**: what closes a case beside his typed words
-  - [ ] `close_answered` (the words, the `said` number or none, the door, whether by "Do this") and `close_dismissed` (the reason or none, the door). Each changes nothing and says so unless the stored case is the user's
-  - [ ] `close_cases` takes the conversation and the door, since words from the page name no conversation: null for typed words, as `said_record` calls it, and `page` in 7.1
-- [ ] **2.8 `store/session_notices.py`**: writing one (its id `case:<n>:<event>`, its row and one `sent` delivery that names the session), a session's own, newest first and with `since`, its prune by a cutoff with its deliveries, and whether the prune has anything to do
-- [ ] **2.9 Tests of 2.6 to 2.8** (`tests/store/test_case_sessions.py`, `test_cases_ends.py`, `test_session_notices.py`)
-  - [ ] Test Case: `/clear` in the window, so the session's older reports name the old conversation: the old case has no session. Also a session that never named one, one that ended, and two sessions that named the same one
-  - [ ] An answer and a dismissal of a case in each state; a second one changes nothing. In the walks of `tests/operations/test_every_case_exits.py`, a case that is his also ends by each of the two
-  - [ ] Each new statement searches its index
-  - [ ] Success: checks pass
+- [x] **2.6 `store/case_sessions.py`**: D2's one rule, in both directions
+  - [x] The conversation of a session: the one its newest report with a conversation names, or none
+  - [x] The live session of a case's conversation: the candidate of `session_of`, held against the rule and against being live, or none
+  - A removed member's live session is none, as `list sessions` leaves it out.
+- [x] **2.7 `store/case_ends.py`**: what closes a case beside his typed words
+  - [x] `close_answered` (the words, the `said` number or none, the door, whether by "Do this") and `close_dismissed` (the reason or none, the door). Each changes nothing and says so unless the stored case is the user's
+  - [x] `close_cases` takes the conversation and the door, since words from the page name no conversation: null for typed words, as `said_record` calls it, and `page` in 7.1
+- [x] **2.8 `store/session_notices.py`**: writing one (its id `case:<n>:<event>`, its row and one `sent` delivery that names the session), a session's own, newest first and with `since`, its prune by a cutoff with its deliveries, and whether the prune has anything to do
+- [x] **2.9 Tests of 2.6 to 2.8** (`tests/store/test_case_sessions.py`, `test_cases_ends.py`, `test_session_notices.py`)
+  - [x] Test Case: `/clear` in the window, so the session's older reports name the old conversation: the old case has no session. Also a session that never named one, one that ended, and two sessions that named the same one
+  - [x] An answer and a dismissal of a case in each state; a second one changes nothing. In the walks of `tests/operations/test_every_case_exits.py`, a case that is his also ends by each of the two
+  - [x] Each new statement searches its index
+  - [x] Success: checks pass
 
 **Commit**: `feat: close a case by an answer and write a notice to one session`
 

@@ -46,5 +46,5 @@ def said_record(context: StepContext, request: SaidRecordRequest) -> SaidRecordR
     record = get_said(transaction, number, now)
     if record is None:
         raise AssertionError("the entry just recorded is not there")
-    close_cases(transaction, record, now)
+    close_cases(transaction, record, request.session_id, now, door=None)
     return SaidRecordReply(number=number)

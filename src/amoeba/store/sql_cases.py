@@ -118,18 +118,26 @@ WHERE {_THIS_CASE} AND state = '{CaseState.SETTLED.value}'
 _CLOSED_BY_WORDS: Final = (
     f"UPDATE cases SET state = '{CaseState.CLOSED.value}', "
     f"closed_reason = '{CaseClosedReason.HE_WROTE.value}', closed_said = ?, "
-    "closed_words = ?, state_changed_at = ?"
+    "closed_words = ?, closed_via = ?, state_changed_at = ?"
 )
 #: Words answer a case that was open when they were recorded, unless its transcript
-#: held them already. Parameters: said number, words, time; conversation, the record's
-#: time, entry.
+#: held them already. Parameters: said number, words, door or null, time;
+#: conversation, the record's time, entry.
 CLOSE_CASES: Final = f"""
 {_CLOSED_BY_WORDS}
 WHERE conversation_id = ? AND {IS_FOR_PM} AND opened_at <= ?
     AND NOT EXISTS (SELECT 1 FROM json_each(cases.seen_entries) WHERE value = ?)
 """
-#: Parameters: said number, words, time; case.
+#: Parameters: said number, words, door or null, time; case.
 CLOSE_CASE: Final = f"{_CLOSED_BY_WORDS} WHERE case_id = ? AND {IS_FOR_PM}"
+#: Parameters: reason, said number or null, words or null, door, whether the
+#: recommendation was taken, time; case.
+END_CASE: Final = f"""
+UPDATE cases SET state = '{CaseState.CLOSED.value}', closed_reason = ?,
+    closed_said = ?, closed_words = ?, closed_via = ?, took_recommendation = ?,
+    state_changed_at = ?
+WHERE case_id = ? AND {IS_FOR_PM}
+"""
 
 #: The sweep. Each case takes the time it fell due. Parameter of each: the time.
 LAPSE_JUDGEMENTS: Final = f"""
