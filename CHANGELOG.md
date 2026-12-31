@@ -25,12 +25,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Amoeba decides what an agent asks at the end of its turn inside work you asked for, on its own engineering judgment where your rules and words say nothing, and says so. A question that stays yours comes with what it recommends.
 - A second model reads each decision before the agent gets it, and code confirms what it found. A decision that starts work, pushes, merges, releases, spends, deletes or sends something is delivered only with words of yours that allow it: a standing answer, something you said in that session (good for one use), or for some actions a rule committed on the main branch. Without them it comes to you as a recommendation. Destroying data and what is yours alone always do, and a "wait" of yours holds everything.
 - The config key `judge_check_model`, read on the hub: the model of that check, `opus` unless you set another.
+- "Needs you" lists each question an agent left to you, as a question, with what Amoeba recommends and why it is yours, in three parts: "You decide", "Ready to release" and "Only you can do". An offer an agent makes in passing is not listed as a question: only its session is, last, while it waits.
+- Answer such a question on the page in one press ("Do this") or in your own words, or dismiss it. The session that asked is told. `amoeba answer case:12` (`--text` or `--recommended`) and `amoeba dismiss case:12` do it in a terminal, and the MCP tools `answer` and `dismiss` take a case too.
+- An answer on the page counts as your word and can allow what it says once, such as a release. One to a question about destroying data holds for that session's next case only. An answer from a terminal or a tool reaches the session and allows no guarded action. What you write on a session's page can stop one, and closes that session's questions.
+- A session is told once when its question was answered from elsewhere, or closed by age with no answer.
+- "Needs you" ends with what became of the questions of the last 24 hours: how many reached you, were answered as recommended, and were settled without you. The page shows seven days.
 - Five config keys, read on the hub: `judge_model`, `judge_turn_seconds`, `stand_in_decides` (false stops the deciding on every machine), `case_open_days` and `case_keep_days`.
 
 ### Changed
 
 - `amoeba list` shows every member wherever it is run, with the repo you are in marked `(here)` and its programs first. It used to show only that repo's programs. `--program` narrows it.
-- The door version is 13: upgrade the hub first (`amoeba hub init` adds the keys), then each machine at once, with `amoeba init`, and restart open agent sessions. Migration 027 adds the table of cases and a second read marker, 028 what the judge looked up, and 029 what each decision ordered and what allowed it. All keep every row.
+- The door version is 14: upgrade the hub first (`amoeba hub init` adds the keys), then each machine at once, with `amoeba init`, and restart open agent sessions. Migration 027 adds the table of cases and a second read marker, 028 what the judge looked up, 029 what each decision ordered and what allowed it, and 030 how a case was answered and what Amoeba tells a session. All keep every row.
+- "Needs you" is in the order of its parts, and within each what holds up more comes first, then the oldest. A session whose question is listed is no longer listed beside it.
 - The turn-end stand-in decides nothing when the hub cannot be reached, and says so in the session. It used to decide without your standing answers.
 - The turn-end stand-in writes no day log any more. The files already under `logs/stand-in/` are pruned by age, as other logs are.
 
