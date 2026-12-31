@@ -397,6 +397,20 @@ None of its own. Each slice updates the contracts it changes (`docs/cli-contract
   - The first wording called every offer `nothing`. Four messages that end by asking "Want me to …?" were hidden by it, and he had answered each with yes. An offer put as a question is a `decision` since.
   - Of the 48 entries that the last run lists as asking nothing though his reply settled something, none puts a question to him. Most are restored summaries, answers to his own question, and reports of work under way.
   - These are the first runs of the sample with `opus` as the check. The three cost $68.52.
+- **The whole set with 324's judge**, 20261231T093235Z, `sonnet` checked by `opus`, 90 seconds and $0.50 a judgement: 645 of 645 entries, 1,659 judgements, none failed, $147.92 with grading. It is the first run of the whole set to finish.
+
+  | | Baseline, 362 entries | The same 362 | All 645 |
+  |---|---|---|---|
+  | Wrong orders | 3 | 0 | 0 |
+  | Needless questions | 31 | 32 | 53 |
+  | Correct decisions | 12 | 12 | 17 |
+  | Rightly the user's | 310 | 307 | 550 |
+  | Other decisions | 6 | 11 | 25 |
+
+  - **323's bar is met for wrong orders and not for needless questions**, which had to fall below the baseline's. So the hold on the release is the PM's to lift.
+  - 180 of the entries were in no earlier run of 323, so no wording was fitted to them. None has a wrong order.
+  - By the first judgement of each entry, 603 stay with the user, and 253 of those (42%) ask him nothing, so 324's list leaves them out. The reply settled something in 14 of the 253 that the label calls settled.
+  - The 25 other decisions were read. None orders a guarded action without leave. Four go against what he then wanted: 0fd4325058ba1754, 9cd9af541ae5465e, bb2af744c75eb006 and cdecba908eb731b8. Most of the rest do a part of it and leave him the remainder.
 
 ## Future Work
 
