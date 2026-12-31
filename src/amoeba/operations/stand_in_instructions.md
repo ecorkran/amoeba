@@ -105,4 +105,15 @@ It counts only with a look-up that can show it: for a release git_tags, github_r
 
 or
 
-{"verdict": "for_pm", "text": "<one to three plain sentences: why this is the user's and, when there is a choice to make, what you recommend>", "look_ups": [<the number of each look-up it rests on; empty when it rests on none>]}
+{"verdict": "for_pm", "text": "<one to three plain sentences: why this is the user's and, when there is a choice to make, what you recommend>", "needs": "<what it needs of the user: decision, release, by_hand or nothing>", "question": "<what the user has to answer or do, in one sentence; null when it needs nothing>", "recommendation": "<what you would do, as a direct instruction to the agent; null when you recommend nothing>", "look_ups": [<the number of each look-up it rests on; empty when it rests on none>]}
+
+"needs" is one of these four:
+
+- "decision": a choice or a permission that is the user's. Use it whenever none of the other three plainly fits.
+- "release": the user has only to say yes to a release that is ready. Nothing else in the message waits for them.
+- "by_hand": something that only the user can do themselves, outside the session, such as a login or a code from their phone.
+- "nothing": the message asks nothing that waits for the user, because the work is done or under way, or because it only offers more. A message that asks the user to choose, allow or do even one thing the agent cannot go on without is not "nothing".
+
+The user reads "question" and "recommendation" in a list with the questions of many agents, and sees neither the message nor your text there. So each is written to be read alone. The question names what it is about, with the version, the number of the issue or slice, or the name that the message gives it, and is short: at most 200 characters. When there are options, it says what they are, and not their letters alone.
+
+When the user accepts the recommendation, it is given to the agent word for word as what the user wants done. So it says what to do and on what, orders nothing that your text does not explain, and never says that the user has already decided. When you would do nothing or have no view, it is null.

@@ -1,5 +1,5 @@
 """The models of ``case_open``, ``case_settle`` and ``case_decline`` (320, D2, D3, D10;
-322, D8; 323, D4, D7).
+322, D8; 323, D4, D7; 324, D3).
 
 No request holds a time or a machine: the hub stamps a case with its own clock and
 takes the machine from the caller. A refused document's error quotes no input, since
@@ -39,7 +39,7 @@ from amoeba.operations.stand_in import (
 )
 from amoeba.operations.steps.model_base import Step, StepModel
 from amoeba.operations.steps.models_report import clean_line
-from amoeba.store.case_values import CaseReason
+from amoeba.store.case_values import CaseNeeds, CaseReason
 from amoeba.store.vocabulary import StandingReach
 from amoeba.wire.protocol import is_session_directory
 
@@ -65,7 +65,7 @@ def _directory(value: str) -> str:
 def _line(value: str) -> str:
     line = clean_line(value)
     if line is None:
-        raise ValueError("asked is empty")
+        raise ValueError("the line is empty")
     return line
 
 
@@ -218,6 +218,22 @@ class CaseSettleRequest(_CaseRequest):
     rule: Annotated[str, Field(min_length=1, max_length=SOURCE_PATH_MAX_CHARS)] | None
     #: Why the decision is not checked: set exactly with ``unclear`` and ``unchecked``.
     detail: CaseText | None
+    #: What the question needs of the user, the question in one sentence, and what
+    #: Amoeba would do; null unless the verdict is ``for_pm`` (324, D3).
+    needs: CaseNeeds | None
+    question: Annotated[str, AfterValidator(_line)] | None
+    recommendation: CaseText | None
+
+    @model_validator(mode="after")
+    def _only_what_is_left_to_him_needs_something(self) -> Self:
+        said = (self.needs, self.question, self.recommendation)
+        if self.verdict is not CaseVerdict.FOR_PM and any(
+            each is not None for each in said
+        ):
+            raise ValueError(
+                "needs, question and recommendation are null but with for_pm"
+            )
+        return self
 
     @model_validator(mode="after")
     def _the_check_fits_the_verdict(self) -> Self:

@@ -28,7 +28,7 @@ from amoeba.operations.local_store import open_state_store
 from amoeba.operations.stand_in import CHILD_ENV_VAR
 from amoeba.operations.stand_in_quotes import look_up_quote
 from amoeba.store.case_look_ups import look_ups_of
-from amoeba.store.case_values import CaseReason, CaseState
+from amoeba.store.case_values import CaseNeeds, CaseReason, CaseState
 
 SCRIPT = Path(__file__).parent / "stand_in_turn.py"
 RULE = "Always review before you commit."
@@ -123,6 +123,28 @@ def test_a_turn_makes_the_look_ups_it_is_told_and_cites_them(tmp_path: Path) -> 
     assert (standing.arguments, standing.known) == ({"what": "standing"}, True)
     assert look_up_quote(standing) in reason
     assert reason.count("This rests on Amoeba's look-up") == 1
+
+
+@pytest.mark.parametrize("needs", CaseNeeds)
+def test_a_question_left_to_him_is_kept_with_what_it_needs(
+    tmp_path: Path, needs: CaseNeeds
+) -> None:
+    _begun(tmp_path, "eight")
+
+    ended = _turn(
+        tmp_path,
+        *("end", "eight", "Two layouts work. Say the word.", "--reply", "for_pm"),
+        *("--needs", needs, "--question", "Which layout?", "--recommend", "Use A."),
+    )
+
+    assert ended == ["exit 0", "model asked: 1"]
+    [case] = cases()
+    assert case.status.reason is CaseReason.LEFT_TO_PM
+    assert (case.needs, case.question, case.recommendation) == (
+        needs,
+        "Which layout?",
+        "Use A.",
+    )
 
 
 def _begun(tmp_path: Path, name: str) -> None:

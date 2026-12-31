@@ -168,6 +168,27 @@ def test_markup_and_control_characters_are_shown_as_text(world: Store) -> None:
         assert "\x1b" not in text and "\x07" not in text
 
 
+def test_a_question_left_to_him_is_shown_with_what_it_needs(world: Store) -> None:
+    with world.write() as transaction:
+        add_case(
+            transaction,
+            CaseState.FOR_PM,
+            at(1),
+            needs="release",
+            question=MARKUP,
+            recommendation="Release 0.9.0.",
+        )
+        add_case(transaction, CaseState.FOR_PM, at(2))
+
+    lines = _text(world, record="case:1").splitlines()
+
+    assert "  needs: release" in lines
+    assert "  question: <b>bold</b> **stars** \\x1b[2J\\x07" in lines
+    assert "  recommendation: Release 0.9.0." in lines
+    before = _text(world, record="case:2")
+    assert "needs:" not in before and "recommendation" not in before
+
+
 def _looked_at(store: Store, *look_ups: LookUp) -> list[str]:
     """The lines of a case's record from its look-ups on, but for what follows them."""
     with store.write() as transaction:

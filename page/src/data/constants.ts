@@ -269,6 +269,15 @@ export const CaseReason = {
 } as const;
 export type CaseReason = (typeof CaseReason)[keyof typeof CaseReason];
 
+/** What a question that the judge left to the PM needs of them (store/case_values.py: CaseNeeds). */
+export const CaseNeeds = {
+  Decision: "decision",
+  Release: "release",
+  ByHand: "by_hand",
+  Nothing: "nothing",
+} as const;
+export type CaseNeeds = (typeof CaseNeeds)[keyof typeof CaseNeeds];
+
 /** How a case that waited for the PM ended (store/case_values.py: CaseClosedReason). */
 export const CaseClosedReason = {
   HeWrote: "he_wrote",

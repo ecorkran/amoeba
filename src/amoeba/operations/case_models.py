@@ -20,6 +20,7 @@ from amoeba.store.case_values import (
     BasisKind,
     CaseClosedReason,
     CaseEntryPoint,
+    CaseNeeds,
     CaseReason,
     CaseState,
 )
@@ -204,6 +205,11 @@ class CaseView(_Model):
     #: The judge's text: what it decided, what it recommends when that was withheld, or
     #: why it left the case to the user.
     decision: str | None
+    #: What the judge says that a question it left to the user needs of them, the
+    #: question in one sentence and what Amoeba would do; null for any other case.
+    needs: CaseNeeds | None
+    question: str | None
+    recommendation: str | None
     #: The guarded actions the decision orders; empty for one that was not checked.
     orders: tuple[OrderView, ...]
     #: Null, as ``decided_at`` is, for a case that was never settled.
@@ -246,6 +252,9 @@ class CaseView(_Model):
             not_judged=status.reason in NOT_JUDGED_REASONS,
             detail=case.detail,
             decision=case.decision,
+            needs=case.needs,
+            question=case.question,
+            recommendation=case.recommendation,
             orders=tuple(
                 OrderView.model_validate(order, from_attributes=True)
                 for order in orders

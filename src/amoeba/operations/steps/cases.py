@@ -46,7 +46,7 @@ from amoeba.store.case_ends import (
     settle_case,
     sweep_cases,
 )
-from amoeba.store.case_values import CaseEntryPoint, CaseReason
+from amoeba.store.case_values import CaseEntryPoint, CaseNeeds, CaseReason
 from amoeba.store.cases import (
     CaseRequest,
     NewCase,
@@ -290,6 +290,9 @@ def _judgement(
     *,
     settled: bool,
 ) -> Judgement:
+    # A question that the judge left with no word of what it needs is a decision.
+    left = request.verdict is CaseVerdict.FOR_PM
+    needs = request.needs or CaseNeeds.DECISION if left else None
     return Judgement(
         decision=request.text,
         based_on=basis_of(context, request, checked.grants, settled=settled),
@@ -297,6 +300,9 @@ def _judgement(
         seconds=request.seconds,
         look_ups=request.look_ups,
         orders=checked.orders,
+        needs=needs,
+        question=request.question,
+        recommendation=request.recommendation,
     )
 
 

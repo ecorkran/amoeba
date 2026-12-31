@@ -1,5 +1,5 @@
 import type { ActivityLineView } from "../data/activity-schemas";
-import { ActivityEvent, CaseClosedReason, CaseReason, CaseState } from "../data/constants";
+import { ActivityEvent, CaseClosedReason, CaseNeeds, CaseReason, CaseState } from "../data/constants";
 import { EVENTS, plainWords } from "./events";
 
 /** What a case is, as in cli/render/case.py: STATE_WORDS. */
@@ -23,6 +23,14 @@ export const REASON_WORDS: Record<CaseReason, string> = {
   [CaseReason.NoGrant]: "it orders something that no words of yours allow",
   [CaseReason.Unclear]: "the check could not tell what the decision orders",
   [CaseReason.CheckFailed]: "the check of the decision failed",
+};
+
+/** What a question that the judge left to the PM needs of them. */
+export const NEEDS_WORDS: Record<CaseNeeds, string> = {
+  [CaseNeeds.Decision]: "a decision",
+  [CaseNeeds.Release]: "a yes to a release that is ready",
+  [CaseNeeds.ByHand]: "something only you can do",
+  [CaseNeeds.Nothing]: "nothing",
 };
 
 /** How a case closed, as in cli/render/case.py: CLOSED_WORDS. */

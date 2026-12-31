@@ -25,7 +25,7 @@ from amoeba.operations.activity_models import (
     ActivityResult,
 )
 from amoeba.operations.case_models import CaseView
-from amoeba.store.case_values import CaseEntryPoint, CaseReason, CaseState
+from amoeba.store.case_values import CaseEntryPoint, CaseNeeds, CaseReason, CaseState
 
 _WHEN: Final = datetime(2026, 12, 1, 8, tzinfo=UTC)
 
@@ -211,6 +211,9 @@ def case_view(number: int, **changed: Any) -> CaseView:
         "not_judged": False,
         "detail": None,
         "decision": "No rule covers it.",
+        "needs": CaseNeeds.DECISION,
+        "question": "Shall it be pushed?",
+        "recommendation": None,
         "decision_no": 1,
         "decided_at": _WHEN,
         "based_on": (),

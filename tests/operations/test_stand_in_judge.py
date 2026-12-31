@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -19,6 +20,7 @@ from amoeba.look_ups.models import (
     LookUpName,
     standing_fact,
 )
+from amoeba.operations.already_done import NOT_SHOWN
 from amoeba.operations.judge_input import JudgeInput, judge_input
 from amoeba.operations.said_models import SaidRecordView
 from amoeba.operations.stand_in import (
@@ -37,6 +39,8 @@ from amoeba.operations.stand_in_quotes import look_up_quote, standing_quote
 from amoeba.operations.stand_in_reply import ModelReply
 from amoeba.operations.stand_in_said import said_quote
 from amoeba.operations.steps.models_cases import CASE_TEXT_MAX_CHARS
+from amoeba.operations.steps.models_report import CUT_MARK, REPORT_LINE_MAX_CHARS
+from amoeba.store.case_values import CaseNeeds
 from amoeba.store.vocabulary import SaidSource
 
 WRITTEN = datetime(2026, 12, 14, 13, 55, tzinfo=UTC)
@@ -144,6 +148,42 @@ def test_a_verdict_for_the_user_keeps_its_reason() -> None:
     judgement = judge_hand_off(_known(), "sonnet", 12, ask).judgement
 
     assert judgement == Judgement(Verdict.FOR_PM, "Only they can say.")
+
+
+@pytest.mark.parametrize(
+    ("question", "kept"),
+    [
+        ("Teal\nor amber?", "Teal or amber?"),
+        ("x" * 500, "x" * (REPORT_LINE_MAX_CHARS - 1) + CUT_MARK),
+        ("\x1b\x07", None),
+        (None, None),
+    ],
+    ids=["two lines", "long", "nothing to print", "none"],
+)
+def test_a_question_is_kept_as_one_line(question: str | None, kept: str | None) -> None:
+    left = Judgement(
+        Verdict.FOR_PM,
+        "Taste.",
+        needs=CaseNeeds.RELEASE,
+        question=question,
+        recommendation="y" * (CASE_TEXT_MAX_CHARS + 1),
+    )
+
+    judgement = judge_hand_off(_known(), "sonnet", 12, _Asked(left)).judgement
+
+    assert judgement == replace(
+        left, question=kept, recommendation="y" * CASE_TEXT_MAX_CHARS
+    )
+
+
+def test_what_the_code_makes_his_is_a_decision() -> None:
+    ask = _Asked(Judgement(Verdict.ALREADY_DONE, "It is released.", look_ups=(1,)))
+
+    judgement = judge_hand_off(_known(), "sonnet", 12, ask).judgement
+
+    assert judgement == Judgement(
+        Verdict.FOR_PM, NOT_SHOWN + "It is released.", needs=CaseNeeds.DECISION
+    )
 
 
 def test_a_number_that_was_not_shown_is_no_number() -> None:

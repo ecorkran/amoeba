@@ -105,6 +105,21 @@ test("a decided case is shown whole, with what it rests on by number and the mes
   expect(message).toHaveTextContent("The work is done and the checks pass.");
 });
 
+test("a question left to the PM is shown with what it needs of them, as text", async () => {
+  await openCase(1);
+  expect(fact("Needs of you")).toBe("a yes to a release that is ready");
+  expect(text("The question")).toHaveTextContent("(Amoeba)Release the report with <b>last year</b>'s columns?");
+  expect(text("Amoeba would")).toHaveTextContent("(Amoeba)Release it, and drop the columns in the next one.");
+  expect(document.querySelector("b")).toBeNull();
+});
+
+test("a case with no question of the judge's shows none", async () => {
+  await openCase(13);
+  expect(fact("Needs of you")).toBeNull();
+  expect(screen.queryByText("The question")).toBeNull();
+  expect(screen.queryByText("Amoeba would")).toBeNull();
+});
+
 test("a case that rests on no record says that the judgment is Amoeba's", async () => {
   await openCase(3);
   const list = screen.getByRole("list", { name: "What it rests on" });

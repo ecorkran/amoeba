@@ -1,6 +1,6 @@
 import type { ActivityRecord } from "../data/activity-schemas";
 import { type ActivityKind, BasisKind, CaseReason } from "../data/constants";
-import { CLOSED_WORDS, decisionLabel, detailLabel, reasonWords, STATE_WORDS } from "./case-words";
+import { CLOSED_WORDS, decisionLabel, detailLabel, NEEDS_WORDS, reasonWords, STATE_WORDS } from "./case-words";
 import { Speaker } from "./events";
 import { Fact, Facts, Program, RecordLink, Text, When } from "./record-parts";
 
@@ -70,6 +70,12 @@ function Judgement({ shown }: { shown: Case }): React.JSX.Element {
       <Text label="Asked" speaker={Speaker.Agent}>
         {shown.asked}
       </Text>
+      <Text label="The question" speaker={Speaker.Amoeba}>
+        {shown.question}
+      </Text>
+      <Text label="Amoeba would" speaker={Speaker.Amoeba}>
+        {shown.recommendation}
+      </Text>
       <Text label={decisionLabel(shown)} speaker={Speaker.Amoeba}>
         {shown.decision}
       </Text>
@@ -98,6 +104,7 @@ export function CaseRecord({ shown }: { shown: Case }): React.JSX.Element {
       <Facts>
         <Fact label="State">{STATE_WORDS[shown.state]}</Fact>
         <Fact label="Why">{shown.reason === null ? null : reasonWords(shown.reason)}</Fact>
+        <Fact label="Needs of you">{shown.needs === null ? null : NEEDS_WORDS[shown.needs]}</Fact>
         <When label="Opened" at={shown.opened_at} />
         <When label="Decided at" at={shown.decided_at} />
         <When label="Closed" at={closed === null ? null : closed.at} />

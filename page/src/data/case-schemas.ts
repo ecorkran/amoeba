@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { BasisKind, CaseClosedReason, CaseReason, CaseState } from "./constants";
+import { BasisKind, CaseClosedReason, CaseNeeds, CaseReason, CaseState } from "./constants";
 import { hubTimestamp } from "./schemas";
 
 const basisWords = {
@@ -37,6 +37,11 @@ export const caseSchema = z.object({
   detail: z.string().nullable(),
   /** What Amoeba decided, what it recommends when that was withheld, or why it left the case to the PM. */
   decision: z.string().nullable(),
+  /** What a question that the judge left to the PM needs of them, the question in one sentence, and what Amoeba would
+   * do; null for any other case. */
+  needs: z.enum(CaseNeeds).nullable(),
+  question: z.string().nullable(),
+  recommendation: z.string().nullable(),
   /** Null for a case that was never settled. */
   decision_no: z.number().int().nullable(),
   decided_at: hubTimestamp.nullable(),

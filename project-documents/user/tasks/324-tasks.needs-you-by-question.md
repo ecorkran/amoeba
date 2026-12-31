@@ -139,18 +139,21 @@ The notes go in with the next commit.
 
 ## 3. What the judge leaves to him (D3; effort 4)
 
-- [ ] **3.1 The reply**: `Judgement` and `read_verdict` in `operations/stand_in.py` gain `needs`, `question` and `recommendation`, read only for `for_pm` and leniently, as D3 says. `judge_hand_off` in `stand_in_judge.py` cuts the question by `clean_line` and the recommendation at `CASE_TEXT_MAX_CHARS`. When the code itself turns a verdict into `for_pm` (`_as_shown`), `needs` is `decision` and the other two are null
-- [ ] **3.2 Tests of 3.1** (`tests/operations/test_stand_in.py`, `test_stand_in_judge.py`): each `needs`; missing, unknown, not a text, and in capitals; a question of two lines and of 500 characters; a blank recommendation is null; the fields beside `settled` are passed over
-- [ ] **3.3 The step**: `CaseSettleRequest` by the API Contracts, refused when one of the three comes with another verdict. A `for_pm` with no `needs` is stored as `decision`. `_settle` in `cli/stand_in_case.py` sends them, and `_judgement` in `steps/cases.py` puts them on the store's `Judgement` (`store/case_ends.py`), which gains the three. `leave_case` and `LEAVE_CASE` in `sql_cases.py` write them. With decisions stopped none is kept
-  - [ ] `DOOR_VERSION` is 14, in the code, `tests/wire/test_times.py` and `docs/cli-contract.md`, whose sentence says what changed in this slice
-- [ ] **3.4 `stand_in_instructions.md`**: the three fields in the `for_pm` reply, what each `needs` is, and that the question and the recommendation are read alone. No example of a question or recommendation stands where a model could copy it. Nothing else in the file changes here
-- [ ] **3.5 They are shown**: `CaseView` has them, with `cli/render/activity_record.py`, the page's schema and `case-view.tsx`, the fixtures and `docs/cli-contract.md`. A case with none shows none
-- [ ] **3.6 `tests/stand_in_turn.py`** takes `--needs`, `--question` and `--recommend` with `--reply for_pm`, and `tests/looking_claude.py` gives them
-- [ ] **3.7 Tests of 3.3 to 3.6** (`test_case_steps.py`, `test_case_models.py`, `test_stand_in_case.py`, `tests/test_stand_in_turn.py`)
-  - [ ] From the fixture `claude` to the stored case, for each `needs`. A client of door version 13 is refused with the text that says to upgrade
-  - [ ] Success: checks pass
-- [ ] **3.8 The replay keeps `needs`** (`src/replay/records.py`, `judging.py`, `report.py`): a result gains it, null in a run from before. The report counts each `needs`, and lists the ids of the entries judged `nothing` whose label says that the reply settled a question
-  - [ ] Tests in `tests/replay_tool/`: a run from before is read and reported; no text of an entry is printed
+- [x] **3.1 The reply**: `Judgement` and `read_verdict` in `operations/stand_in.py` gain `needs`, `question` and `recommendation`, read only for `for_pm` and leniently, as D3 says. `judge_hand_off` in `stand_in_judge.py` cuts the question by `clean_line` and the recommendation at `CASE_TEXT_MAX_CHARS`. When the code itself turns a verdict into `for_pm` (`_as_shown`), `needs` is `decision` and the other two are null
+- [x] **3.2 Tests of 3.1** (`tests/operations/test_stand_in.py`, `test_stand_in_judge.py`): each `needs`; missing, unknown, not a text, and in capitals; a question of two lines and of 500 characters; a blank recommendation is null; the fields beside `settled` are passed over
+- [x] **3.3 The step**: `CaseSettleRequest` by the API Contracts, refused when one of the three comes with another verdict. A `for_pm` with no `needs` is stored as `decision`. `_settle` in `cli/stand_in_case.py` sends them, and `_judgement` in `steps/cases.py` puts them on the store's `Judgement` (`store/case_ends.py`), which gains the three. `leave_case` and `LEAVE_CASE` in `sql_cases.py` write them. With decisions stopped none is kept
+  - [x] `DOOR_VERSION` is 14, in the code, `tests/wire/test_times.py` and `docs/cli-contract.md`, whose sentence says what changed in this slice
+  - A client of door version 13 is refused by the test that takes one version off `DOOR_VERSION` (`tests/hub/test_step_calls.py`).
+- [x] **3.4 `stand_in_instructions.md`**: the three fields in the `for_pm` reply, what each `needs` is, and that the question and the recommendation are read alone. No example of a question or recommendation stands where a model could copy it. Nothing else in the file changes here
+  - The `for_pm` reply keeps its `text` as it was, recommendation included, so that the lines of the file that ask for one there still hold.
+- [x] **3.5 They are shown**: `CaseView` has them, with `cli/render/activity_record.py`, the page's schema and `case-view.tsx`, the fixtures and `docs/cli-contract.md`. A case with none shows none
+- [x] **3.6 `tests/stand_in_turn.py`** takes `--needs`, `--question` and `--recommend` with `--reply for_pm`, and `tests/looking_claude.py` gives them
+  - `looking_claude.py` needed no change: it prints the verdict it is given whole.
+- [x] **3.7 Tests of 3.3 to 3.6** (`test_case_steps.py`, `test_case_models.py`, `test_stand_in_case.py`, `tests/test_stand_in_turn.py`)
+  - [x] From the fixture `claude` to the stored case, for each `needs`. A client of door version 13 is refused with the text that says to upgrade
+  - [x] Success: checks pass
+- [x] **3.8 The replay keeps `needs`** (`src/replay/records.py`, `judging.py`, `report.py`): a result gains it, null in a run from before. The report counts each `needs`, and lists the ids of the entries judged `nothing` whose label says that the reply settled a question
+  - [x] Tests in `tests/replay_tool/`: a run from before is read and reported; no text of an entry is printed
 
 **Commit**: `feat: let the judge say what a question needs of the user`
 

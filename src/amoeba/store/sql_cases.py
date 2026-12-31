@@ -100,11 +100,13 @@ UPDATE cases SET state = '{CaseState.SETTLED.value}', state_changed_at = ?,
 WHERE {_STILL_JUDGING}
 """
 #: Parameters: reason, time, time, closes at, decision, detail, basis, look-ups,
-#: orders, cost, seconds; case, conversation, machine, time.
+#: orders, cost, seconds, needs, question, recommendation; case, conversation,
+#: machine, time.
 LEAVE_CASE: Final = f"""
 UPDATE cases SET state = '{CaseState.FOR_PM.value}', reason = ?, state_changed_at = ?,
     judged_at = ?, closes_at = ?, decision = ?, detail = ?, based_on = ?,
-    look_ups = ?, orders = ?, cost_usd = ?, seconds = ?
+    look_ups = ?, orders = ?, cost_usd = ?, seconds = ?, needs = ?, question = ?,
+    recommendation = ?
 WHERE {_STILL_JUDGING}
 """
 #: Parameters: detail, time, closes at; case, conversation, machine.

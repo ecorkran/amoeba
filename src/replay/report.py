@@ -3,9 +3,11 @@ hand-off."""
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Iterator, Mapping
 
 from amoeba.operations.stand_in import Verdict
+from amoeba.store.case_values import CaseNeeds
 from replay.check_count import (
     action_lines,
     check_result_lines,
@@ -38,6 +40,7 @@ def report(
     yield from _entry_lines(info, lines, len(results))
     yield from _count_lines(results)
     yield from _already_done_lines(info, lines, labels)
+    yield from needs_lines(_counted(info, lines), labels)
     if info.check_model is not None:
         yield from held_lines(_counted(info, lines), labels)
         yield from action_lines(_counted(info, lines), labels)
@@ -131,6 +134,30 @@ def _already_done_lines(
     wrong = sorted({run.entry for run in said if run.grade and not run.grade.agrees})
     yield f"judged already done: {len(said)}"
     yield f"already done, and its label does not agree: {', '.join(wrong) or 'none'}"
+
+
+def needs_lines(
+    runs: list[RunResult], labels: Mapping[str, LabelReply]
+) -> Iterator[str]:
+    """What the questions left to the user need of them, and the entries where the judge
+    said "nothing" though the reply settled a question (324, D9)."""
+    left = [
+        run for run in runs if run.verdict is Verdict.FOR_PM and run.entry in labels
+    ]
+    said = Counter(run.needs for run in left)
+    each = ", ".join(f"{needs} {said[needs]}" for needs in CaseNeeds)
+    yield f"left to the user, by what it needs: {each}, not said {said[None]}"
+    asked = sorted(
+        {
+            run.entry
+            for run in left
+            if run.needs is CaseNeeds.NOTHING and labels[run.entry].reply_settles
+        }
+    )
+    yield (
+        "needs nothing, though the reply settled a question: "
+        f"{', '.join(asked) or 'none'}"
+    )
 
 
 def _look_up_lines(lines: list[RunResult]) -> Iterator[str]:

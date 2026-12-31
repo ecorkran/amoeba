@@ -8,17 +8,19 @@ seconds.
 
 ``stand_in_turn.py end SESSION MESSAGE
 [--reply settled|already_done|for_pm|fail|hang] [--text TEXT] [--ask NAME[:JSON]]...
+[--needs decision|release|by_hand|nothing] [--question TEXT] [--recommend TEXT]
 [--standing N] [--order ACTION[:SOURCE[:WORDS]]]... [--stopped SOURCE]
 [--check unclear|fail|hang] [--worked] [--kill-after SECONDS]`` ends the agent's turn on
 MESSAGE and runs ``amoeba stand-in`` as Claude Code does, with a ``claude`` on ``PATH``
 that starts the look-ups' server it is given, makes the look-up of each ``--ask`` with
 the arguments in JSON, and gives that reply, which cites them all, with TEXT as its
-decision. ``already_done`` always says that a release is done. With ``hang`` it makes
-the look-ups and never replies. As the check it lists each ``--order``, with the words
-that allow it as copied from SOURCE, such as ``said 1`` or ``rule CLAUDE.md``, and names
-the one of ``--stopped`` as a stop; with ``--check`` it cannot tell what is ordered,
-fails or never replies. When the hook sends the turn back, its feedback is added to the
-transcript.
+decision. With ``for_pm``, ``--needs``, ``--question`` and ``--recommend`` say what it
+needs of the user, the question and what Amoeba recommends. ``already_done`` always says
+that a release is done. With ``hang`` it makes the look-ups and never replies. As the
+check it lists each ``--order``, with the words that allow it as copied from SOURCE,
+such as ``said 1`` or ``rule CLAUDE.md``, and names the one of ``--stopped`` as a stop;
+with ``--check`` it cannot tell what is ordered, fails or never replies. When the hook
+sends the turn back, its feedback is added to the transcript.
 
 Both print what the command printed and its exit code, and ``end`` also how many times
 the model was asked. Everything kept is in ``.stand-in-turn/`` of the working directory.
@@ -59,6 +61,7 @@ from amoeba.operations.guarded_actions import GuardedAction
 from amoeba.operations.pm_requests import transcript_newest_first
 from amoeba.operations.stand_in import Verdict
 from amoeba.operations.turn_decisions import turn_decisions
+from amoeba.store.case_values import CaseNeeds
 
 KEPT_IN: Final = ".stand-in-turn"
 HOME_VARIABLE: Final = "AMOEBA_HOME"
@@ -124,6 +127,10 @@ def _script(given: argparse.Namespace) -> Script:
     said = {"verdict": verdict, "text": text, "standing": given.standing, "said": None}
     if reply is Reply.ALREADY_DONE:
         said["done"] = Done.RELEASE
+    if reply is Reply.FOR_PM:
+        said["needs"] = given.needs
+        said["question"] = given.question
+        said["recommendation"] = given.recommend
     unclear = given.check is Check.UNCLEAR
     checks = check_reply(
         *given.order,
@@ -253,6 +260,9 @@ def _arguments() -> argparse.Namespace:
     ending.add_argument("--reply", type=Reply, choices=list(Reply), default=Reply.FAIL)
     ending.add_argument("--ask", type=_ask, action="append", default=[])
     ending.add_argument("--text")
+    ending.add_argument("--needs", type=CaseNeeds, choices=list(CaseNeeds))
+    ending.add_argument("--question")
+    ending.add_argument("--recommend")
     ending.add_argument("--standing", type=int)
     ending.add_argument("--order", type=_order, action="append", default=[])
     ending.add_argument("--stopped")

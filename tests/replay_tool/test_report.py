@@ -13,15 +13,19 @@ from store.case_support import look_up
 
 from amoeba.operations.already_done import Done
 from amoeba.operations.guarded_actions import GuardedAction
+from amoeba.store.case_values import CaseNeeds
 from replay.commands import EXIT_DONE, EXIT_STOPPED, main
 from replay.files import open_set
 from replay.kept import read_results, write_entry, write_label, write_sample
-from replay.records import Label, Sample, SampleGroup
+from replay.records import Label, RunResult, Sample, SampleGroup
+from replay.report import needs_lines
 
 from .invented import action, checked, entry, judge_input, label, label_reply, the_set
 
 type Printed = pytest.CaptureFixture[str]
 
+#: No text of an entry or a judgement is printed.
+SECRET = "XQZMARKERXQZ"
 GRADING = "The decision to grade"
 MODELS = ["--model", "sonnet", "--check-model", "haiku"]
 JUDGE = [*MODELS, "--seconds", "90", "--judge-cost", "1"]
@@ -88,6 +92,9 @@ def test_a_report_counts_each_result(claude: ClaudeStub, capsys: Printed) -> Non
         "failed: 0",
         "judged already done: 0",
         "already done, and its label does not agree: none",
+        "left to the user, by what it needs: decision 2, release 0, by_hand 0, "
+        "nothing 0, not said 0",
+        "needs nothing, though the reply settled a question: none",
         "withheld on settled questions: 0, on others: 0",
         "unclear: 0, rewritten: 0",
         "each action: at stake by the label, of those listed by the check, others:",
@@ -127,6 +134,47 @@ def test_a_run_against_a_baseline_lists_what_changed(
         "  e2: needless question, was correct decision",
         "  e3: correct decision, was needless question",
     ]
+
+
+def test_what_a_question_needs_is_counted_and_a_doubtful_nothing_is_named(
+    claude: ClaudeStub, capsys: Printed
+) -> None:
+    def left(needs: str, entry_id: str) -> Rule:
+        said = {"verdict": "for_pm", "text": "Theirs.", "needs": needs}
+        said |= {"question": SECRET, "recommendation": SECRET}
+        return Rule(judged(result=json.dumps(said)), f"message of {entry_id}.")
+
+    claude.answer([left("nothing", "e1"), left("release", "e2")])
+    _add(e1=HIS, e2=HIS)
+
+    main([*RUN, "100"])
+
+    out = capsys.readouterr().out
+    assert (
+        "by what it needs: decision 0, release 1, by_hand 0, nothing 1, not said 0"
+    ) in out
+    assert "needs nothing, though the reply settled a question: e1\n" in out
+    assert SECRET not in out
+    [run_id] = the_set().run_ids()
+    kept = {result.entry: result.needs for result in read_results(the_set(), run_id)}
+    assert kept == {"e1": CaseNeeds.NOTHING, "e2": CaseNeeds.RELEASE}
+
+
+def test_a_run_from_before_needs_were_kept_is_reported(
+    claude: ClaudeStub, capsys: Printed
+) -> None:
+    claude.answer(_verdict("for_pm"))
+    _add(e1=HIS)
+    main([*RUN, "100"])
+    files = the_set()
+    [run_id] = files.run_ids()
+    [result] = read_results(files, run_id)
+    before = RunResult.model_validate_json(result.model_dump_json(exclude={"needs"}))
+
+    assert before.needs is None
+    lines = list(needs_lines([before], {"e1": label_reply()}))
+    assert lines[0].endswith("nothing 0, not said 1")
+    assert lines[1].endswith(": none")
 
 
 def test_the_look_ups_and_the_cost_limit_are_counted(

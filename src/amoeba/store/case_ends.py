@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 from amoeba.store import sql_cases
 from amoeba.store.case_look_ups import encode_look_ups
 from amoeba.store.case_orders import CaseOrder, encode_orders
-from amoeba.store.case_values import CaseClosedReason, CaseReason
+from amoeba.store.case_values import CaseClosedReason, CaseNeeds, CaseReason
 from amoeba.store.cases import CaseBasis, encode_basis
 from amoeba.store.machines import acting_machine_name
 from amoeba.store.row_values import encode_timestamp, integer
@@ -49,6 +49,10 @@ class Judgement:
     look_ups: tuple[LookUp, ...] = ()
     #: The guarded actions its decision orders.
     orders: tuple[CaseOrder, ...] = ()
+    #: What it says of a question that it leaves to the user (324, D3).
+    needs: CaseNeeds | None = None
+    question: str | None = None
+    recommendation: str | None = None
 
 
 def settle_case(
@@ -109,6 +113,9 @@ def leave_case(  # noqa: PLR0913 - the case, the judgement, and why it is the us
             encode_orders(judgement.orders),
             judgement.cost_usd,
             judgement.seconds,
+            None if judgement.needs is None else judgement.needs.value,
+            judgement.question,
+            judgement.recommendation,
             *_this_case(transaction, name),
             stamp,
         ),

@@ -40,6 +40,7 @@ from amoeba.store.case_values import (
     NOT_JUDGED_REASONS,
     BasisKind,
     CaseClosedReason,
+    CaseNeeds,
     CaseReason,
     CaseState,
 )
@@ -102,6 +103,7 @@ def _page_enum(name: str) -> dict[str, str]:
         CancelMessageOutcome,
         CaseState,
         CaseReason,
+        CaseNeeds,
         CaseClosedReason,
         BasisKind,
     ],
