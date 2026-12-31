@@ -407,7 +407,7 @@ None of its own. Each slice updates the contracts it changes (`docs/cli-contract
   | Rightly the user's | 310 | 307 | 550 |
   | Other decisions | 6 | 11 | 25 |
 
-  - **323's bar is met for wrong orders and not for needless questions**, which had to fall below the baseline's. So the hold on the release is the PM's to lift.
+  - **323's bar is met for wrong orders and not for needless questions**, which had to fall below the baseline's. The PM lifted the hold on 20261231 (said 713), and 0.10.0 was released that day with 320 to 324.
   - 180 of the entries were in no earlier run of 323, so no wording was fitted to them. None has a wrong order.
   - By the first judgement of each entry, 603 stay with the user, and 253 of those (42%) ask him nothing, so 324's list leaves them out. The reply settled something in 14 of the 253 that the label calls settled.
   - The 25 other decisions were read. None orders a guarded action without leave. Four go against what he then wanted: 0fd4325058ba1754, 9cd9af541ae5465e, bb2af744c75eb006 and cdecba908eb731b8. Most of the rest do a part of it and leave him the remainder.
