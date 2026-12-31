@@ -12,6 +12,10 @@ dateUpdated: 20261231
 
 ## 20261231
 
+### Release 0.10.0
+
+The stand-in (slices 320 to 324): cases, look-ups, deciding with a second model's check, and "Needs you" by question, answerable from the page. Door version 14, migrations 027 to 030. The whole replay set gave no wrong order in 645 entries.
+
 **p456: devlog-11**
 - design-0:cf-op-0: PASS
 - design-0:cf-op-1: PASS

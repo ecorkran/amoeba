@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-31
+
 ### Added
 
 - Each question an agent ends its turn on is recorded as a case on the hub, from every machine: what was asked, what Amoeba decided or why it left it to you, the standing answer or words of yours it rested on, the model, its cost and its time. Your next message in that session closes a case that waits for you, and so does `case_open_days`.
