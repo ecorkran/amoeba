@@ -518,6 +518,7 @@ def test_a_removed_members_cases_end_as_any_other(store: Store) -> None:
     ("statement", "indexes"),
     [
         (sql_cases.LAPSE_JUDGEMENTS, ["cases_judging"]),
+        (sql_cases.SELECT_AGING_QUESTIONS, ["cases_closing"]),
         (sql_cases.AGE_CASES, ["cases_closing"]),
         (sql_cases.DELETE_EXPIRED_CASES, ["cases_expires"]),
         (sql_cases.CLOSE_CASES, ["cases_of_conversation"]),
