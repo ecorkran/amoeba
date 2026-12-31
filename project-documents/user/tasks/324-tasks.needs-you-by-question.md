@@ -351,12 +351,17 @@ A mending of the wording is a commit of its own, `fix: …`, made when the check
 
 ## 11. End to end (Verification Walkthrough; effort 4)
 
-- [ ] **11.1 `tests/browser/session_client.py`** by the design's walkthrough: `--say`, `--end` with the options of `stand_in_turn.py end`, and each notice printed once. It shares the code of `stand_in_turn.py` and starts both hooks as its own children, so that `find_client_process` finds the same client for them and for `amoeba-mcp`. Without the new options it does what it did. `agent()` in `agent_support.py` passes them on
-  - [ ] Tests: the session's newest report names the conversation; the script ends within `STOP_SECONDS` and leaves no process, also when it is stopped during a hook
-- [ ] **11.2 `tests/browser/test_case_answer.py`**, with that client and the fixture `claude`
-  - [ ] "Do this" reaches the client, the page shows the `said` number, and the entry and its session go. A typed answer, a dismissal and an answer to an ended session. The list at a phone's width does not scroll sideways
-- [ ] **11.3 `tests/hub/test_page_grant.py`**, across two machines: what walkthrough step 7 expects of the grants, and that the same words from the CLI and over MCP allow none
-  - [ ] Success: `uv run pytest tests/browser tests/hub -q -k "case_answer or page_grant"` passes
+- [x] **11.1 `tests/browser/session_client.py`** by the design's walkthrough: `--say`, `--end` with the options of `stand_in_turn.py end`, and each notice printed once. It shares the code of `stand_in_turn.py` and starts both hooks as its own children, so that `find_client_process` finds the same client for them and for `amoeba-mcp`. Without the new options it does what it did. `agent()` in `agent_support.py` passes them on
+  - [x] Tests: the session's newest report names the conversation; the script ends within `STOP_SECONDS` and leaves no process, also when it is stopped during a hook
+  - The options of `end` and what they mean are now in `tests/turn_end_options.py`, which both scripts use: `stand_in_turn.py` would have been 345 lines. With `--end` the script reports no line of its own, since the hook's report is to be the newest. The tests are in `tests/browser/test_session_client.py`.
+  - A hook that is stopped is killed with its process group, as `--kill-after` does; it is stopped in both hooks, and no process is left.
+- [x] **11.2 `tests/browser/test_case_answer.py`**, with that client and the fixture `claude`
+  - [x] "Do this" reaches the client, the page shows the `said` number, and the entry and its session go. A typed answer, a dismissal and an answer to an ended session. The list at a phone's width does not scroll sideways
+  - A message's id is that of its `said` record, so the first answer after one typed message is `user:2`. The phone's width, which five test files had each for themselves, is now in `page_driving.py`; the whole browser tier passed after that (56 tests).
+- [x] **11.3 `tests/hub/test_page_grant.py`**, across two machines: what walkthrough step 7 expects of the grants, and that the same words from the CLI and over MCP allow none
+  - [x] Success: `uv run pytest tests/browser tests/hub -q -k "case_answer or page_grant"` passes
+  - The asking session is on beta with its real hook; the page, the terminal and the MCP session are alpha's. The fixture `claude` now keeps the prompt of the check (`check-prompt.txt`), so that the test of "don't" can assert that the check was shown those words.
+  - The success command passed: 13 tests in 3 minutes. The whole suite and the load group passed too.
 
 **Commit**: `test: answer a case in a real browser`
 

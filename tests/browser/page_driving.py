@@ -7,6 +7,8 @@ from typing import Final
 
 from playwright.sync_api import BrowserContext, Page, expect
 
+PHONE_WIDTH: Final = 390
+PHONE: Final = {"width": PHONE_WIDTH, "height": 844}
 #: The page's polling period (page/src/data/constants.ts).
 POLL_SECONDS: Final = 5
 #: Long enough for the page's next read to have been made and drawn, in milliseconds.

@@ -20,6 +20,7 @@ from hub_fixture import amoeba_script
 from hub_mcp import SERVER
 from process_containment import contained_popen
 
+from amoeba.store.case_values import CaseNeeds
 from browser.page_support import no_hub_home
 from browser.session_client import Mode
 
@@ -49,7 +50,10 @@ class Agent:
         return f"{self.name}: now or Friday?"
 
     def wait_until_got(self, message_id: str, text: str) -> None:
-        self._wait(lambda: f"{self.name} got {message_id} {text}" in self.lines)
+        self.wait_until_printed(f"{self.name} got {message_id} {text}")
+
+    def wait_until_printed(self, line: str) -> None:
+        self._wait(lambda: line in self.lines)
 
     def stop(self) -> None:
         """Ask it to end, and wait: its server has then made its exit call."""
@@ -64,17 +68,32 @@ class Agent:
             time.sleep(0.1)
 
 
+def asking(question: str, recommends: str) -> tuple[str, ...]:
+    """The options for ``agent``: the user gave it work, and it ends its turn with
+    ``question``, which is theirs to decide."""
+    return (
+        *("--say", "Design slice 10.", "--end", question),
+        *("--reply", "for_pm", "--needs", CaseNeeds.DECISION),
+        *("--question", question, "--recommend", recommends),
+    )
+
+
 def _keep(stream: IO[str], lines: list[str]) -> None:
     lines.extend(line.rstrip("\n") for line in stream)
 
 
 @contextmanager
 def agent(
-    environment: Mapping[str, str], directory: Path, name: str, mode: Mode
+    environment: Mapping[str, str],
+    directory: Path,
+    name: str,
+    mode: Mode,
+    *options: str,
 ) -> Generator[Agent]:
-    """``name`` in ``directory``, stopped at the close if a test has not stopped it."""
+    """``name`` in ``directory``, stopped at the close if a test has not stopped it.
+    ``options`` are those of ``session_client.py`` for the turn it begins with."""
     child = contained_popen(
-        [sys.executable, str(CLIENT_SCRIPT), str(SERVER), name, mode.value],
+        [sys.executable, str(CLIENT_SCRIPT), str(SERVER), name, mode.value, *options],
         cwd=directory,
         env=dict(environment),
         stdin=subprocess.DEVNULL,

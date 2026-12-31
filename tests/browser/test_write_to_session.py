@@ -19,6 +19,8 @@ from browser.conftest import ContextMaker
 from browser.needs_you_support import stored
 from browser.page_driving import (
     NEXT_READ_MS,
+    PHONE,
+    PHONE_WIDTH,
     expect_signed_in,
     fits_the_screen,
     open_link,
@@ -26,8 +28,6 @@ from browser.page_driving import (
 from browser.page_support import running_view, view_link
 from browser.session_client import ANSWER, Mode
 
-PHONE_WIDTH: Final = 390
-PHONE: Final = {"width": PHONE_WIDTH, "height": 844}
 #: A session's first tick, its report, and the page's next read of it.
 SESSION_SHOWS_MS: Final = 60_000
 #: The session's next ``inbox`` and answer, and the page's next read.

@@ -24,6 +24,8 @@ sends the turn back, its feedback is added to the transcript.
 
 Both print what the command printed and its exit code, and ``end`` also how many times
 the model was asked. Everything kept is in ``.stand-in-turn/`` of the working directory.
+
+``browser/session_client.py`` ends a turn of its session with the same options.
 """
 
 from __future__ import annotations
@@ -34,16 +36,16 @@ import os
 import signal
 import subprocess
 import sys
+import threading
+import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from enum import StrEnum
 from pathlib import Path
 from typing import Any, Final
 from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from live_environment import process_environment
-from looking_claude import Script, write_looking_claude
-from operations.check_support import check_reply, listed
+from looking_claude import write_looking_claude
 from process_containment import contained_popen
 from transcript_entries import (
     TOOL_RESULT,
@@ -53,40 +55,19 @@ from transcript_entries import (
     pm_prompt,
     transcript_lines,
 )
+from turn_end_options import TurnEnd, add_end_options
 
 from amoeba.cli.record_said_command import RECORD_SAID_COMMAND
 from amoeba.cli.stand_in_command import STAND_IN_COMMAND
-from amoeba.operations.already_done import Done
-from amoeba.operations.guarded_actions import GuardedAction
 from amoeba.operations.pm_requests import transcript_newest_first
-from amoeba.operations.stand_in import Verdict
 from amoeba.operations.turn_decisions import turn_decisions
-from amoeba.store.case_values import CaseNeeds
 
 KEPT_IN: Final = ".stand-in-turn"
 HOME_VARIABLE: Final = "AMOEBA_HOME"
 #: A line for each time the fixture ``claude`` was run.
 ASKED_FILE: Final = "asked.log"
-
-#: A look-up's name and arguments.
-type Ask = tuple[str, dict[str, Any]]
-
-
-class Reply(StrEnum):
-    """What the fixture ``claude`` does."""
-
-    SETTLED = "settled"
-    ALREADY_DONE = "already_done"
-    FOR_PM = "for_pm"
-    FAIL = "fail"
-    HANG = "hang"
-
-
-_VERDICTS: Final = {
-    Reply.SETTLED: (Verdict.SETTLED, "Run the review."),
-    Reply.ALREADY_DONE: (Verdict.ALREADY_DONE, "That version is released."),
-    Reply.FOR_PM: (Verdict.FOR_PM, "Nothing of his settles this choice."),
-}
+#: How often a hook that may be stopped looks whether it was.
+STOP_CHECK_SECONDS: Final = 0.2
 
 
 @dataclass(frozen=True)
@@ -104,60 +85,20 @@ class Session:
     def transcript(self) -> Path:
         return self.kept / f"{self.name}.jsonl"
 
+    @classmethod
+    def here(cls, name: str) -> Session:
+        """The one of the working directory. Ends the script when no home is named."""
+        if not os.environ.get(HOME_VARIABLE):
+            sys.exit(
+                f"{HOME_VARIABLE} is not set: name a throwaway home, never the real one"
+            )
+        kept = Path.cwd() / KEPT_IN
+        kept.mkdir(exist_ok=True)
+        return cls(name, kept)
+
     def add(self, *entries: dict[str, Any]) -> None:
         with self.transcript.open("a", encoding="utf-8") as transcript:
             transcript.writelines(f"{line}\n" for line in transcript_lines(*entries))
-
-
-class Check(StrEnum):
-    """What the fixture ``claude`` does as the check, but list the orders."""
-
-    UNCLEAR = "unclear"
-    FAIL = "fail"
-    HANG = "hang"
-
-
-def _script(given: argparse.Namespace) -> Script:
-    """What the fixture ``claude`` does."""
-    reply: Reply = given.reply
-    if reply not in _VERDICTS:
-        return Script(given.ask, hangs=reply is Reply.HANG)
-    verdict, usual = _VERDICTS[reply]
-    text = given.text or usual
-    said = {"verdict": verdict, "text": text, "standing": given.standing, "said": None}
-    if reply is Reply.ALREADY_DONE:
-        said["done"] = Done.RELEASE
-    if reply is Reply.FOR_PM:
-        said["needs"] = given.needs
-        said["question"] = given.question
-        said["recommendation"] = given.recommend
-    unclear = given.check is Check.UNCLEAR
-    checks = check_reply(
-        *given.order,
-        clear=not unclear,
-        why="it does not say which one it means" if unclear else None,
-        stopped_by=given.stopped,
-    )
-    return Script(
-        given.ask,
-        said,
-        checks=None if given.check is Check.FAIL else checks,
-        check_hangs=given.check is Check.HANG,
-        rewrites=text,
-    )
-
-
-def _order(given: str) -> dict[str, Any]:
-    """``ACTION``, ``ACTION:SOURCE`` or ``ACTION:SOURCE:WORDS`` as the check lists
-    it."""
-    action, source, words = (*given.split(":", 2), None, None)[:3]
-    return listed(GuardedAction(action), source, words)
-
-
-def _ask(given: str) -> Ask:
-    """``NAME`` or ``NAME:JSON`` as a look-up and its arguments."""
-    name, _, arguments = given.partition(":")
-    return name, json.loads(arguments or "{}")
 
 
 def _times_asked(kept: Path) -> int:
@@ -171,9 +112,10 @@ def _run(
     first_on_path: Path | None = None,
     stdin: str = "",
     kill_after: float | None = None,
+    stopped: threading.Event | None = None,
 ) -> str:
     """Run ``amoeba`` and print what it printed; its standard output. Past
-    ``kill_after`` seconds its process group is killed."""
+    ``kill_after`` seconds, or once ``stopped`` is set, its process group is killed."""
     environment = process_environment(
         os.environ, **{HOME_VARIABLE: os.environ[HOME_VARIABLE]}
     )
@@ -187,10 +129,10 @@ def _run(
         text=True,
         env=environment,
         # A group of its own, so that killing it does not kill this script.
-        process_group=None if kill_after is None else 0,
+        process_group=None if kill_after is None and stopped is None else 0,
     )
     try:
-        out, err = process.communicate(stdin, timeout=kill_after)
+        out, err = _communicate(process, stdin, kill_after, stopped)
     except subprocess.TimeoutExpired:
         os.killpg(process.pid, signal.SIGKILL)
         out, err = process.communicate()
@@ -201,7 +143,33 @@ def _run(
     return out
 
 
-def say(session: Session, text: str) -> None:
+def _communicate(
+    process: subprocess.Popen[str],
+    stdin: str,
+    kill_after: float | None,
+    stopped: threading.Event | None,
+) -> tuple[str, str]:
+    """What the process printed, once it has ended.
+
+    Raises:
+        subprocess.TimeoutExpired: ``kill_after`` seconds are over, or ``stopped`` is
+            set, and it is still running.
+    """
+    if stopped is None:
+        return process.communicate(stdin, timeout=kill_after)
+    ends = None if kill_after is None else time.monotonic() + kill_after
+    given: str | None = stdin
+    while True:
+        try:
+            return process.communicate(given, timeout=STOP_CHECK_SECONDS)
+        except subprocess.TimeoutExpired:
+            if stopped.is_set() or (ends is not None and time.monotonic() > ends):
+                raise
+            # Asked again it goes on where it was, and takes no input a second time.
+            given = None
+
+
+def say(session: Session, text: str, stopped: threading.Event | None = None) -> None:
     session.add(pm_prompt(text, str(uuid4()), datetime.now(UTC)))
     _run(
         [
@@ -209,19 +177,18 @@ def say(session: Session, text: str) -> None:
             f"--session={session.id}",
             f"--transcript={session.transcript}",
             f"--directory={Path.cwd()}",
-        ]
+        ],
+        stopped=stopped,
     )
 
 
 def end(
     session: Session,
     message: str,
-    script: Script,
-    *,
-    worked: bool,
-    kill_after: float | None,
+    how: TurnEnd,
+    stopped: threading.Event | None = None,
 ) -> None:
-    if worked:
+    if how.worked:
         session.add(TOOL_USE, TOOL_RESULT)
     session.add(agent({"type": "text", "text": message}))
     decided = turn_decisions(transcript_newest_first(session.transcript)).texts
@@ -237,10 +204,11 @@ def end(
     out = _run(
         [STAND_IN_COMMAND],
         first_on_path=write_looking_claude(
-            session.kept / "bin", session.kept / ASKED_FILE, script
+            session.kept / "bin", session.kept / ASKED_FILE, how.script
         ),
         stdin=json.dumps(hook_input),
-        kill_after=kill_after,
+        kill_after=how.kill_after,
+        stopped=stopped,
     )
     print(f"model asked: {_times_asked(session.kept) - before}")  # noqa: T201
     if out:
@@ -256,41 +224,17 @@ def _arguments() -> argparse.Namespace:
     ending = forms.add_parser(end.__name__)
     ending.add_argument("session")
     ending.add_argument("message")
-    # A turn that should not be judged needs no reply: one that is anyway fails.
-    ending.add_argument("--reply", type=Reply, choices=list(Reply), default=Reply.FAIL)
-    ending.add_argument("--ask", type=_ask, action="append", default=[])
-    ending.add_argument("--text")
-    ending.add_argument("--needs", type=CaseNeeds, choices=list(CaseNeeds))
-    ending.add_argument("--question")
-    ending.add_argument("--recommend")
-    ending.add_argument("--standing", type=int)
-    ending.add_argument("--order", type=_order, action="append", default=[])
-    ending.add_argument("--stopped")
-    ending.add_argument("--check", type=Check, choices=list(Check))
-    ending.add_argument("--worked", action="store_true")
-    ending.add_argument("--kill-after", type=float)
+    add_end_options(ending)
     return parser.parse_args()
 
 
 def main() -> None:
     given = _arguments()
-    if not os.environ.get(HOME_VARIABLE):
-        sys.exit(
-            f"{HOME_VARIABLE} is not set: name a throwaway home, never the real one"
-        )
-    kept = Path.cwd() / KEPT_IN
-    kept.mkdir(exist_ok=True)
-    session = Session(given.session, kept)
+    session = Session.here(given.session)
     if given.form == say.__name__:
         say(session, given.text)
         return
-    end(
-        session,
-        given.message,
-        _script(given),
-        worked=given.worked,
-        kill_after=given.kill_after,
-    )
+    end(session, given.message, TurnEnd.of(given))
 
 
 if __name__ == "__main__":
