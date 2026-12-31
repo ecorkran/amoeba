@@ -90,12 +90,12 @@ Excluded, each in the slice that has it:
 |---|---|---|
 | Schema | `store/schema/030_case_answers.sql`, `store/migrations.py` | Rebuilds `cases` and `messages`; `EXPECTED_SCHEMA_VERSION` 30 |
 | Vocabulary | `store/case_values.py`, `store/vocabulary.py` | `CaseNeeds`; `CaseClosedReason` gains `answered` and `dismissed`; `MessageKind.NOTICE` |
-| Store | `store/cases.py`, `case_ends.py`, `sql_cases.py`; `store/case_sessions.py`, `store/case_measure.py`, `store/session_notices.py` (new) | Open cases for the list, closing one by an answer or a dismissal; which live session a case belongs to; D8's counts; D7's rows |
-| The list | `operations/needs_you.py`, `needs_you_cases.py` (new), `needs_you_models.py`, `status.py`; `operations/writing.py` (new), which takes `_writing` out of `session_view.py` | D1, D2, D4 |
+| Store | `store/cases.py`, `case_ends.py`, `sql_cases.py`; `store/case_list.py`, `store/case_sessions.py`, `store/case_measure.py`, `store/session_notices.py` (new) | Open cases for the list, closing one by an answer or a dismissal; which live session a case belongs to; D8's counts; D7's rows |
+| The list | `operations/needs_you.py`, `needs_you_cases.py`, `needs_you_order.py` and `case_recommendation.py` (new), `needs_you_models.py`, `status.py`; `operations/writing.py` (new), which takes `_writing` out of `session_view.py` | D1, D2, D4 |
 | Answering | `operations/answer.py`, `dismiss.py`, `operations/answer_case.py` (new), `page_calls.py`, `write_to_session.py` | D4, D5, D6 |
 | Agent's side | `operations/inbox.py`, `message_results.py`, `mcp/channel_event.py`, `mcp/tools.py`, `mcp/instructions.py` | D7, and the server's instructions |
 | Judge | `operations/stand_in_instructions.md`, `stand_in.py`, `stand_in_judge.py`, `stand_in_prompt.py`, `stand_in_said.py`, `cli/stand_in_case.py`, `steps/models_cases.py`, `steps/cases.py` | D3, and page answers among his words |
-| Grants | `operations/guarded_actions.py`, `operations/grants.py`, `steps/case_grants.py`, `check_input.py`, `stand_in_check.py`, `check_instructions.md`, `store/said.py`, `sql_said.py` | D6 |
+| Grants | `operations/guarded_actions.py`, `operations/grants.py`, `steps/case_grants.py`, `steps/page_words.py` (new), `check_input.py`, `stand_in_check.py`, `check_instructions.md`, `store/said.py`, `sql_said.py` | D6 |
 | Shown | `cli/render/needs_you.py` (its `KIND_WORDS` too), `cli/render/case.py`, `activity_record.py`, `operations/case_models.py`, `cli/parser.py`, `cli/commands.py` | The CLI's side |
 | Page | `page/src/needs-you/`, `page/src/answer/`, `page/src/activity/case-view.tsx`, `page/src/data/`, `page/fixtures/` | The entry, its form, the parts of the list, the measure. `rowsOf` and `isBefore` in `needs-you/rows.ts` compare D1's values in place of the kind. An `AskedQuestion` names a pause or a case, and so do its key (`pauseKey` in `answer/drafts.tsx`, renamed `questionKey`), `askedOf` in `rows.ts` and `documentFor` in `data/writes.ts`. `data/needs-you-schemas.ts` gains the `case` entry, which has no run |
 | Replay | `src/replay/report.py`, `records.py` | D9 |
@@ -144,7 +144,7 @@ A live session that reports `waiting` is not listed as a session when its conver
 - a case that is his now and is listed, or
 - a case that closed after the session last reported anything but `waiting`: `dismissed` on the page, `aged`, or closed by an answer or a message from the page that the session was told of.
 
-Without the second, dismissing a question on the page would bring its session back as an entry. A dismissal from a terminal or over MCP does not hide the session: an agent can make one, and he would see neither its question nor its window. A message he types in the session hides nothing, since it starts a turn and the next report says so.
+Without the second, dismissing a question on the page would bring its session back as an entry. A dismissal from a terminal or over MCP does not hide the session: an agent can make one, and he would see neither its question nor its window. A message he types in the session hides nothing, since it starts a turn and the next report says so. Neither does an aged case of `nothing`: its session stays under its heading while it waits (D3).
 
 **An answer that nothing was told of hides nothing.** A laptop that sleeps has no live session, so his answer is recorded and not sent. When it wakes and still waits, its session is listed, and he answers in that window. The session was told when a message or a notice of that case exists.
 
@@ -183,13 +183,13 @@ Both operations take either a run, as today, or `case`. The CLI takes `case:12` 
 - `answer`: `text`, or `recommended: true` for a case with a recommendation. The words are then `Do what Amoeba recommends: ` and the recommendation, whole. It is one press on the page, below the text it takes, as a choice in a dialog is his words though an agent wrote the label (271).
 - `dismiss`: `reason` may be left out for a case. From a terminal or over MCP the result says that the session stays in the list while it waits (D2).
 
-Only a case that is his at that moment is accepted. From the page any other is refused as `not_waiting` (409), as for a run's question. From a terminal it is `rejected` with `not_open`, which says what became of it, or `no_such_case`. A second press therefore writes nothing.
+Only a case that is his at that moment is accepted. From the page any other is refused as `not_waiting` (409), as for a run's question. From a terminal it is `rejected` with `not_open`, which says what became of it, or `no_such_case`. A second press therefore writes nothing. Both operations sweep the cases first, in their transaction, so that a judgement that never came back can be answered and one that aged cannot.
 
 An answer to a case may have 1 to 4,000 characters, from any door. It is refused above that and never cut. A recommendation that does not fit with its opening words has no button.
 
 **The answer to a case is not precedent.** It is in no `answers` row, so the pipeline that answers paused runs never sees it. `standing` is how he makes a rule.
 
-**What happens on an answer from the page.** In one transaction the hub looks whether the case still waits on him, records his words (`said`, source `page`), closes the case with them, and, when its session can be told, stores a message to it as 386 does, with the case's number. If the session ends before it answers that message, the message is "undelivered" in this same list. He can send it again to a live session of the member that he picks (386), with its question. There it answers no case: it has no case number.
+**What happens on an answer from the page.** In one transaction the hub looks whether the case still waits on him, records his words (`said`, source `page`), closes the case with them, and, when its session can be told, stores a message to it as 386 does, with the case's number. The page sends no key: the hub makes the one that the record and the message share, since a second press finds the case closed. The question on both is the one the entry shows. If the session ends before it answers that message, the message is "undelivered" in this same list. He can send it again to a live session of the member that he picks (386), with its question. There it answers no case: it has no case number.
 
 **Whether the session is told** is `Writing` (386), on the entry before he answers and in the result after. It gains `ended`, for a case with no live session. One function gives it, for the session's page and for a case, and looks in this order: no live session, `ended`; another door version, `behind`; push confirmed, `told_at_once`; else `when_it_checks`. For `ended` and `behind` nothing is sent, and the page says: "Recorded. Nothing was told: the session that asked is not running", or "… needs an upgrade: answer in its window".
 
@@ -304,13 +304,13 @@ D3 and D6 change the judge's instructions, so the sample is run before the merge
 
 The result gains `case`, null for a run: `number`, `said` (null unless from the page), `words`, `writing` and `message` (the `user:<n>` or the notice's id, or null). New rejections: `no_such_case`, `not_open`, `no_recommendation`.
 
-**`dismiss`** takes `case` in the same way, with an optional `reason`. A case that is closed already is `unchanged`, as a question is.
+**`dismiss`** takes `case` in the same way, with an optional `reason`. A case that is closed already is `unchanged`, as a question is. The result gains `case`, null for a run: `number`, `closed` (how it closed) and `words`. The call now carries its door, as `answer`'s does, for `closed_via`, and the operation reads the config, for the sweep.
 
 **The page's calls** accept a document that names a pause or a case. `QUESTION_WRITES` keeps its one transaction with the look at what it is for.
 
 **`inbox`** gains `amoeba_notices` (D7). `UserMessageView` gains `case`, the case it answers, or null.
 
-**`case_open`**, in `terms`: `page_words` and `page_words_left_out` (D6).
+**`case_open`**, in `terms`: `page_words`, each a record as `terms.said` has it and the `case` it answers or null, and `page_words_left_out` (D6).
 
 **`case_settle`** gains `needs`, `question` and `recommendation`, all null unless the verdict is `for_pm`.
 
@@ -330,7 +330,7 @@ Migration `030_case_answers.sql` rebuilds two tables, because SQLite cannot wide
 | `closed_via` | `page`, `cli` or `mcp`; always set for `answered` and `dismissed`, `page` for a `he_wrote` by a message from the page, else null |
 | `took_recommendation` | 0 or 1; 1 only for `answered` on the page with "Do this". An answer by `--recommended` has 0, and its words say what it took |
 
-The `CHECK`s that name `he_wrote` and `aged` are written anew. `closed_reason` also takes `answered` and `dismissed`. `closed_said` is set only for `he_wrote`, and for `answered` exactly when `closed_via` is `page`. `closed_words` may be set for every reason but `aged`: his words when there is a `closed_said`, else the text that came through the door in `closed_via`, which `activity` labels by that door; for `dismissed`, the reason, if any. A new index `cases_answered` on (`conversation_id`) where `closed_reason = 'answered'` serves D6.
+The `CHECK`s that name `he_wrote` and `aged` are written anew. `closed_reason` also takes `answered` and `dismissed`. `closed_said` is set only for `he_wrote`, and for `answered` exactly when `closed_via` is `page`. `closed_words` may be set for every reason but `aged`: his words when there is a `closed_said`, else the text that came through the door in `closed_via`, which `activity` labels by that door; for `dismissed`, the reason, if any. A new index `cases_of_conversation` on (`conversation_id`, `case_id`) serves D2's look at a session's closed cases, and D6's answers and the case before this one.
 
 **`messages`** takes the kind `notice` and gains two columns, null in every row from before:
 
@@ -430,9 +430,9 @@ last 24 hours: 9 reached you, 2 answered as recommended, 11 settled without you
 ### Technical Requirements
 
 - `DOOR_VERSION` is 14 and the schema version 30. A store at 29 migrates with every case, message, delivery, index and the next case number kept (`tests/store/test_migration_030.py`, from a new fixture `schema_29.py`).
-- The rule for which session a case belongs to, the rule for a recommendation, and the order of the list are each written once. The page works out none of them.
+- The rule for which session a case belongs to, the rule for a recommendation, and the order of the list are each written once, on the hub. The page works out none of them: it keeps the list as it is given, and compares only to place a form whose entry has gone (D1).
 - No look-up's answer is in `needs_you`, by a test.
-- **Load.** The load test has 200 cases that are his, each with 20 look-ups, and `needs_you` stays under `MAX_CALL_SECONDS` (2.0) with the page readers and fifty sessions running. It times the statement of `looked_at` by itself too. Each of the fifty sessions has notices and reads `inbox` without `since`, under the same bound.
+- **Load.** Of the load test's 5,000 stored cases 200 are his, each with 20 look-ups, and `needs_you` stays under `MAX_CALL_SECONDS` (2.0) with the page readers and fifty sessions running. It times the statement of `looked_at` by itself too. Each of the fifty sessions has notices and reads `inbox` without `since`, under the same bound.
 - The tests that pin what changes are updated with it: the vocabularies and the page's, the store tables and columns, the served operations and tools, the contract docs, the door version, the replay's prompt hash.
 - The order by kind of 383 is replaced in its tests by D1's, on purpose.
 - Format, lint, typecheck and tests pass for Python and for the page. No test calls a model, except in the live tier.
@@ -577,7 +577,7 @@ A draft, to be run and corrected in Phase 6. It uses a throwaway home and never 
 - An answer to a case of another session: no grant here.
 - 21 answers and messages from the page in one session: nothing guarded is allowed.
 - A message from the page to a session with two cases that are his: both close. A case being judged stays, and an order in it is withheld.
-- A case ages while its session is on another door version: no notice.
+- A case ages while its session is on another door version: the session never reads the notice, since the hub refuses its calls, and the notice ends by its age.
 - The sweep runs twice: one notice.
 - `inbox` with `since` after a notice: it is not shown. Without `since`: it is shown until it is pruned.
 - A session that is not the one asked calls `inbox`: it sees no notice.
@@ -607,14 +607,12 @@ Each step leaves everything working:
 
 1. Run the sample on `main`'s wording (D9), before anything else is changed.
 2. Migration `030`, the vocabulary, the store's functions and their tests.
-3. The three fields of the judge, from its instructions to the case. Then the sample on the new wording.
+3. The three fields of the judge, from its instructions to the case. The door version.
 4. The entry, the parts and the order, in `needs_you`, `status` and their text.
 5. `answer` and `dismiss` for a case, from every door; the notices, `inbox` and the push line; the sweep.
-6. The grants from the page (D6), with the changed lines of the instructions, and the sample again on the final wording.
-7. The measure. The page. The door version.
+6. The grants from the page (D6), with the changed lines of the instructions, and the sample on the final wording.
+7. The measure. The page.
 8. The load case, the live tests, the contracts and the walkthrough.
-
-Steps 3 and 6 can share one run of the sample when they are made together.
 
 ### Operator walkthrough
 

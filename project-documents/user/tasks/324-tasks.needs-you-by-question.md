@@ -1,0 +1,319 @@
+---
+docType: tasks
+slice: needs-you-by-question
+project: amoeba
+lld: user/slices/324-slice.needs-you-by-question.md
+dependencies:
+- 320
+- 322
+- 323
+- 383
+- 386
+projectState: Slices 320 to 323, 383 and 386 are merged to main. 320 to 323 are not
+  released, and nothing is released from main until a whole-set replay passes. The
+  installed Amoeba is 0.9.0. The checkout has schema 29 and door version 13. No code
+  of this slice exists.
+dateCreated: 20261230
+dateUpdated: 20261231
+status: not_started
+turns: 47
+promptTokens: 4964121
+cachedTokens: 4665803
+cacheWriteTokens: 298284
+completionTokens: 41829
+durationSeconds: 338.8
+costUsd: 4.156149
+usageRounds: 1
+pricedRounds: 1
+usageByModel:
+  claude-opus-5-6:
+    rounds: 1
+    costUsd: 4.1561486
+    completionTokens: 41829
+---
+
+# Tasks: needs-you-by-question (slice 324)
+
+## Context Summary
+
+- Working on slice 324: "Needs you" lists the questions that wait on the PM, each with what Amoeba recommends, what it looked at and what is stalled. He answers or dismisses each one on the page, in the CLI or over MCP. An answer on the page reaches the session as his own words and can allow a guarded action when the agent asks again. Migration `030`, door version 14, no new config key, no new package.
+- The design (D1 to D9, State Management, API Contracts, Database / Storage Schema, UI Specifications, Test Cases, Verification Walkthrough) is the reference. Tasks point at it and do not repeat it. "Test Case" below means a line of its Test Cases section, here in short form.
+- Branch `324-slice.needs-you-by-question` from `main` (`git.integration_branch` is empty). Commit only at `**Commit**:` markers. Do not merge or push.
+- Next slice: 325 (carrying on), which adds the held mandate to the order of the list.
+
+Decided in this breakdown, and written into the design:
+
+- An aged case of `nothing` does not hide its session (D2).
+- `answer` and `dismiss` sweep the cases first, in their transaction (D4). The hub makes the key that an answer's record and message share (D4).
+- One index, `cases_of_conversation`, in place of `cases_answered`: D2's look at closed cases and D6's "case before this one" need it too.
+- The sweep knows no door version, so a session on another one gets a notice that it never reads and that ends by age. `dismiss` now carries its door, and its result has `case`.
+- `terms.page_words` holds each record in the form of `terms.said`, with the case it answers.
+- The sample is run on the new wording once, after section 7, the last change to it (Development Approach). The door version goes up in section 3, with the first change to a call.
+- The page compares part, stalls and time only to place a kept form whose entry has gone. The list itself stays in the hub's order (Technical Requirements).
+- For a case with no `question`, the agent's line stands for it, on the entry and on the record of his answer (D4).
+- `dismiss` now reads the config, for the sweep.
+
+Code facts, checked on 20261230. Source paths are under `src/amoeba/`.
+
+- `tests/test_page_vocabulary.py`, `tests/test_page_fixtures.py`, `tests/test_contract_docs.py`, `tests/store/test_vocabulary_pinning.py` and `tests/store/test_schema_holds_no_mirrored_state.py` hold the page, its fixtures, the contracts and the `CHECK` lists to the hub's enums, view fields and columns. So each of those changes in one commit with its page part and document.
+- The page reads `needs_you` with a Zod union over the kinds: one entry of a kind it does not know fails the whole list. So the hub and the page learn of `case` in one commit.
+- `CASE_COLUMNS` in `store/sql_cases.py` is read by position in `case_from_row`. A case holds up to 12,000 characters of message and more of requests, so the list reads its own few columns.
+- `SELECT_MESSAGE` in `store/sql_messages.py` leaves out only `user`. `message_from_row` needs a sender, which a notice has not.
+- `inbox` drops every delivery that names the session but is of none of its own messages (`own_ids`).
+- An id of a request or a note holds no colon, so a notice's id `case:4:aged` can never be taken by `send`, and `reply` refuses it as malformed.
+- `sweep` in `store/message_sweep.py` has the staleness seconds. `sweep_cases` is also called by `steps/cases.py` and `steps/said.py`, which have the config.
+- `_CARRIED` in `operations/grants.py` has no text for `destroy` and `his_alone`; a second use of one would raise a `KeyError`.
+- `PmMessage` in `operations/pm_requests.py` has no time.
+- `hub.adopt` renames the machine in `cases.machine` and `messages.to_machine` (`store/adoption.py`), so notices need nothing more there.
+- `case_load.py` stores 5,000 cases, a quarter of them the user's, and the page readers of the load read `needs_you`.
+- The replay set is found by `installed_state_home()`, so a worktree of the repo uses the same one. Only one replay command may run at a time.
+
+## Rules for every task
+
+- **Checks** means: `uv run ruff format`, `uv run ruff check`, `uv run pyright` and the touched area's tests pass; for a change under `page/` also `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` there. At each `**Commit**:` marker the whole suite passes: `uv run python scripts/run_tests.py all`.
+- **Existing tests.** Mechanical updates (a changed signature, type or field, a moved name, a pinned set, count, version, hash or text) are made in the task that makes the change. A test changes what it asserts only where a named design decision reverses the behavior it pins: D1 (the order by kind of 383), D2 (a waiting session with a case is no entry), D3 (`for_pm` has more fields), D5 (a new kind of answer), D6 (a page message closes cases). Note each such test under its task. Tests named here are examples, not the whole list.
+- **`answer` and `dismiss` for a run** behave as before: their tests pass with nothing but mechanical updates.
+- **A result that gains a key** has its bodies in `page/fixtures/*.json`, its contract document and, when the page reads the key, its Zod schema changed in the same commit.
+- **Private text.** Fixtures are invented. No error, log line or refused request holds his words, a case's text or a model's reply. Of the real replay set only ids, counts, costs and times go into a test, a note, a commit message or this file.
+- **No test calls a model or the network** outside `tests/live`. A process is started with `contained_popen` or a bounded `subprocess.run`, and ends with its test, pass or fail.
+- **Text from outside** is shown in the CLI through the helpers of `cli/render/text.py`, and on the page as text.
+- **SQL** composes from module constants only; values bind with `?`.
+- **Long commands** (the whole suite, `replay run`): if the step refuses a background shell, run them in parts under the shell's limit.
+- New files stay under 300 lines and functions around 50.
+- **Small conflicts** follow the repo rule: the smallest change that keeps the design's intent, the design text updated to match, one line under the task.
+
+---
+
+## 1. The sample on `main`'s wording (D9; effort 1)
+
+- [ ] **1.1 Run it**, here, where the set is: the commands of walkthrough step 10 up to and including the run in the worktree, and then the worktree's removal. A run that stops at its limit is gone on with as the step says, before the worktree is removed
+  - [ ] Written under this task: the run's id, its wrong orders, needless questions, cost, and which entries it failed on
+  - [ ] Success: no entry of the run is left, `git worktree list` does not have the worktree, and the total spent is noted. All runs of this slice together stay under $400
+
+The notes go in with the next commit.
+
+## 2. The store (Database / Storage Schema, D2, D7; effort 5)
+
+- [ ] **2.1 Fixture first**: `tests/store/schema_29.py`, a store at 29 with a case in each state, one closed each way there is, one with look-ups and orders, a request, a note, a `user` message in each state with their deliveries, and a highest case that was deleted, so that `sqlite_sequence` is above the last row. `tests/store/test_schema_29_fixture.py` says what it is, as `schema_28.py`'s does
+
+**Commit**: `test: add a store at schema 29`
+
+- [ ] **2.2 `store/schema/030_case_answers.sql`** by the design's Database section and the rebuild in `docs/store-contract.md` (`029` is the pattern for `cases`, `025` for `messages`)
+  - [ ] Its head says why both tables are rebuilt. Every column, index with its condition word for word, and trigger is carried over, the owner triggers last, and `sqlite_sequence` of `cases`
+  - [ ] The `CHECK`s of `closed_reason`, `closed_said`, `closed_words`, `closed_via`, `took_recommendation`, `needs`, and the fourth form of `messages` with `notice_event` and `case_id`, as the design states them
+  - [ ] The new indexes `cases_of_conversation` and `messages_notices`
+  - [ ] `EXPECTED_SCHEMA_VERSION` is 30
+  - [ ] `docs/store-contract.md`: the columns with their reasons, the kinds, the indexes, the migration with why it rebuilds, the writers' table
+- [ ] **2.3 The vocabularies**: `CaseNeeds` and the two new `CaseClosedReason`s in `store/case_values.py`; `MessageKind.NOTICE` and a `NoticeEvent` (`aged`, `answered`) in `store/vocabulary.py`
+  - [ ] `SELECT_MESSAGE` leaves out a notice as it does a `user` message. No other read of `messages` by kind takes a notice: go through each use of `MessageKind` in `src`
+  - [ ] What the pins ask for the new reasons: `CLOSED_WORDS` in `cli/render/case.py` and `case-words.ts`, `constants.ts`, and a case closed each new way in `page/fixtures/full.json`
+- [ ] **2.4 The stored case**: `Case` and `CASE_COLUMNS` gain `needs`, `question`, `recommendation`, `closed_via` and `took_recommendation`
+- [ ] **2.5 Tests of 2.2 to 2.4**
+  - [ ] `tests/store/test_migration_030.py`: every case, message, delivery, index and trigger, the next case number and the foreign keys; each `CHECK` refuses a row that breaks it. `without_migration_030` in `table_dump.py` for the older ones, and `tests/hub/test_schema_29_start.py` (the hub's backup, then the migration)
+  - [ ] An older statement that the planner now answers from `cases_of_conversation` still searches an index, and none scans `cases`
+  - [ ] Success: checks pass, the page's four commands among them
+
+**Commit**: `feat: store how a case is answered`
+
+- [ ] **2.6 `store/case_sessions.py`**: D2's one rule, in both directions
+  - [ ] The conversation of a session: the one its newest report with a conversation names, or none
+  - [ ] The live session of a case's conversation: the candidate of `session_of`, held against the rule and against being live, or none
+- [ ] **2.7 `store/case_ends.py`**: what closes a case beside his typed words
+  - [ ] `close_answered` (the words, the `said` number or none, the door, whether by "Do this") and `close_dismissed` (the reason or none, the door). Each changes nothing and says so unless the stored case is the user's
+  - [ ] `close_cases` takes the conversation and the door, since words from the page name no conversation: null for typed words, as `said_record` calls it, and `page` in 7.1
+- [ ] **2.8 `store/session_notices.py`**: writing one (its id `case:<n>:<event>`, its row and one `sent` delivery that names the session), a session's own, newest first and with `since`, its prune by a cutoff with its deliveries, and whether the prune has anything to do
+- [ ] **2.9 Tests of 2.6 to 2.8** (`tests/store/test_case_sessions.py`, `test_cases_ends.py`, `test_session_notices.py`)
+  - [ ] Test Case: `/clear` in the window, so the session's older reports name the old conversation: the old case has no session. Also a session that never named one, one that ended, and two sessions that named the same one
+  - [ ] An answer and a dismissal of a case in each state; a second one changes nothing. In the walks of `tests/operations/test_every_case_exits.py`, a case that is his also ends by each of the two
+  - [ ] Each new statement searches its index
+  - [ ] Success: checks pass
+
+**Commit**: `feat: close a case by an answer and write a notice to one session`
+
+## 3. What the judge leaves to him (D3; effort 4)
+
+- [ ] **3.1 The reply**: `Judgement` and `read_verdict` in `operations/stand_in.py` gain `needs`, `question` and `recommendation`, read only for `for_pm` and leniently, as D3 says. `judge_hand_off` in `stand_in_judge.py` cuts the question by `clean_line` and the recommendation at `CASE_TEXT_MAX_CHARS`. When the code itself turns a verdict into `for_pm` (`_as_shown`), `needs` is `decision` and the other two are null
+- [ ] **3.2 Tests of 3.1** (`tests/operations/test_stand_in.py`, `test_stand_in_judge.py`): each `needs`; missing, unknown, not a text, and in capitals; a question of two lines and of 500 characters; a blank recommendation is null; the fields beside `settled` are passed over
+- [ ] **3.3 The step**: `CaseSettleRequest` by the API Contracts, refused when one of the three comes with another verdict. A `for_pm` with no `needs` is stored as `decision`. `_settle` in `cli/stand_in_case.py` sends them, and `_judgement` in `steps/cases.py` puts them on the store's `Judgement` (`store/case_ends.py`), which gains the three. `leave_case` and `LEAVE_CASE` in `sql_cases.py` write them. With decisions stopped none is kept
+  - [ ] `DOOR_VERSION` is 14, in the code, `tests/wire/test_times.py` and `docs/cli-contract.md`, whose sentence says what changed in this slice
+- [ ] **3.4 `stand_in_instructions.md`**: the three fields in the `for_pm` reply, what each `needs` is, and that the question and the recommendation are read alone. No example of a question or recommendation stands where a model could copy it. Nothing else in the file changes here
+- [ ] **3.5 They are shown**: `CaseView` has them, with `cli/render/activity_record.py`, the page's schema and `case-view.tsx`, the fixtures and `docs/cli-contract.md`. A case with none shows none
+- [ ] **3.6 `tests/stand_in_turn.py`** takes `--needs`, `--question` and `--recommend` with `--reply for_pm`, and `tests/looking_claude.py` gives them
+- [ ] **3.7 Tests of 3.3 to 3.6** (`test_case_steps.py`, `test_case_models.py`, `test_stand_in_case.py`, `tests/test_stand_in_turn.py`)
+  - [ ] From the fixture `claude` to the stored case, for each `needs`. A client of door version 13 is refused with the text that says to upgrade
+  - [ ] Success: checks pass
+- [ ] **3.8 The replay keeps `needs`** (`src/replay/records.py`, `judging.py`, `report.py`): a result gains it, null in a run from before. The report counts each `needs`, and lists the ids of the entries judged `nothing` whose label says that the reply settled a question
+  - [ ] Tests in `tests/replay_tool/`: a run from before is read and reported; no text of an entry is printed
+
+**Commit**: `feat: let the judge say what a question needs of the user`
+
+## 4. The list (D1, D2; effort 5)
+
+- [ ] **4.1 `operations/writing.py`**: `_writing` moves here from `session_view.py`, takes a live session or none and the hub's door version, and looks in D4's order. `Writing` in `session_models.py` gains `ended`
+  - [ ] Tests: each of the four, and `behind` for a session that has confirmed push. The session's page is as before
+- [ ] **4.2 `operations/case_recommendation.py`**, pure: the recommendation of a case by D3's paragraph "The recommendation of a case", and whether it can be taken, which is whether it fits with its opening words into 4,000 characters. The opening words are a constant here
+  - [ ] Tests: each `CaseReason`; exactly 4,000 and one more
+- [ ] **4.3 New `store/case_list.py`**: the reads of the list, none of which takes a message, a request or a look-up's answer
+  - [ ] The cases that are his or were never judged in time, by `status_at`, with the columns an entry needs
+  - [ ] `looked_at` of all of them, by the one statement of the API Contracts; and which of them were withheld for an order `release` that nothing allows, by one statement with `json_each` over the column `orders` and the action bound as a value
+  - [ ] For a waiting session: the cases of its conversation that closed since its last report of another state than `waiting`, and whether a message or a notice of the case went to it
+- [ ] **4.4 `operations/needs_you_cases.py` and `needs_you.py`**
+  - [ ] `NeedsYouKind.CASE`, `part`, `stalls` and `case` in `needs_you_models.py`, by D1 and the API Contracts. Each kind's `part` and `stalls` is given where its entry is made. `case` has every key of the table, and `can_take`
+  - [ ] The entries of D1, and D2's rule for which waiting session is left out or has the part `no_question`
+  - [ ] One order for the whole list, by part, stalls, oldest, id, in the new `operations/needs_you_order.py`, in place of `_entry_order`. The sessions' entries move from `needs_you.py` to `needs_you_cases.py`, since D2's rule decides on them. `needs_you_in` takes the hub's door version, from `needs_you` and from `status`
+  - [ ] A case's `commands` are empty until 6.5, since `answer` and `dismiss` do not take a case yet
+- [ ] **4.5 Tests of 4.3 and 4.4** (new `tests/operations/test_needs_you_cases.py` and `test_needs_you_order.py`; `needs_you_rig.py` gains a case and a report that names a conversation)
+  - [ ] Test Cases: no `needs`; a null recommendation; a withheld release and a withheld push; a declined decision; a case not judged, for each such reason; `/clear`; a waiting session whose case is settled; a case in no member's directory; a case of a removed member; `status` in one program only counts the others
+  - [ ] A case past `closes_at` that no sweep has recorded is not listed, nor is its session. A case of `nothing` is not listed and its waiting session is last; aged, its session still is. A session on a client with no hook is listed
+  - [ ] Every pair of parts and of stalls is in order, and `needs_you`, `status` from outside a member and the CLI agree. An open case from before the migration is listed with the agent's line
+  - [ ] No look-up's answer is in the result: a marked word in one is not there
+  - [ ] Known to change what they assert: the tests of the order in `test_needs_you.py`, `test_every_machine_gets_the_document_the_operation_gives` in `tests/cli/test_needs_you_cli.py`, whose `_seed_every_kind` gains a case, and the order of the entries in `tests/test_page_fixtures.py` (D1); those of a waiting session that has a case (D2)
+- [ ] **4.6 The CLI's text** (`cli/render/needs_you.py`): the headings of the parts, `KIND_WORDS`, and a case by the UI Specifications, for `needs-you` and `status`. "looked at" gives the fact, and says which look-up told nothing
+  - [ ] Until 6.5 a case with a live session says which window to answer in, as a waiting session does
+  - [ ] Tests: the text of the UI Specifications but for the commands and the last line. Test Case: markup and control characters in a question, a recommendation and a fact are shown as text
+- [ ] **4.7 The page**
+  - [ ] `constants.ts` and `needs-you-schemas.ts`: the kind, `part`, `stalls`, `Writing.Ended` and the `case` entry, which has no run. `KIND_WORDS` in `needs-you/words.ts` has the kind. `Writing.Ended` has its words in `WRITING_WORDS` of `message/WriteToSession.tsx`
+  - [ ] `rows.ts`: the entries stay in the hub's order. `isBefore`, which only places a kept form whose entry has gone, compares part, stalls and time. A kept draft and a kept message hold the part and stalls they had, which both functions named `askedOf`, in `rows.ts` and in `ThisCheckout.tsx`, put on the question. A case's key is its number. It has no form yet, so `asked` is null and the link to its session says where to answer
+  - [ ] `NeedsYouPage.tsx`: a heading for each part that has an entry, the last one folded with its number. `EntryHead.tsx` shows a case by the UI Specifications, with links to the case and its session
+  - [ ] `page/fixtures/full.json`: a case in each part and one of each `writing`
+  - [ ] Tests in `needs-you.test.tsx`: the parts, a part with no entry, a case not judged, text with markup, and that a form being typed in does not move when its entry goes
+  - [ ] Known to change what it asserts: "each kind is shown, in the hub's order" (D1)
+- [ ] **4.8 The load's stored cases**: in `tests/load/case_load.py` every second case stays settled, so `DECIDED_CASES`, its assertion and the numbers after it do not change. Of the other 2,500, 200 are `for_pm`, where 1,250 were, and the rest are closed. It is done here and not in 10.1, because the whole suite, the load group in it, passes at this section's marker with `needs_you` reading them
+- [ ] **4.9 `docs/cli-contract.md` and `docs/mcp-server.md`**: the kind, the keys, the parts and the order, for `needs_you` and `status`
+  - [ ] Success: checks pass, the page's four commands among them
+
+**Commit**: `feat: list the questions that wait on the user, not the sessions`
+
+## 5. Notices (D7; effort 3)
+
+- [ ] **5.1 The sweep**: `sweep_cases` takes the staleness seconds and writes the `aged` notice of each case it closes by age, when its `needs` is not `nothing` and it has a live session, in the same transaction. A judgement that lapsed and aged in one pass has one too. `sweep` prunes the notices and `sweep_due` counts them
+- [ ] **5.2 `inbox`**: `amoeba_notices` in `InboxResult`, by D7, with the text for each event beside its view in `operations/message_results.py`. The session's own notices count among its own ids, so their deliveries are not dropped. A command has none
+- [ ] **5.3 The push line**: the branch in `_entry` of `mcp/channel_event.py`. The tick's reply carries a notice as it does a `user` message
+- [ ] **5.4 `mcp/instructions.py`**: the sentence of the API Contracts
+- [ ] **5.5 Tests of 5.1 to 5.4** (`tests/store/test_message_sweep.py`, new `tests/operations/test_inbox_notices.py`, `tests/mcp_server/test_channel_event.py`, `test_tick.py`)
+  - [ ] Test Cases: a session on another door version; the sweep twice; `inbox` with `since` and without; a session that is not the one asked, one of the same member included
+  - [ ] A case of `nothing`, one with no session and one whose session ended have no notice. Each way to the sweep (`case_open`, `said_record`, `status`) writes it. Pruned at `prune_after_days` with its delivery, and not before
+  - [ ] The push event holds no word of the question
+  - [ ] Test Case: a laptop with notices and answered cases joins a hub (`tests/hub/test_adopt.py` and its support)
+- [ ] **5.6 `docs/mcp-server.md`, `docs/cli-contract.md` and `docs/store-contract.md`**: the key, the events, and how a notice ends
+  - [ ] Success: checks pass
+
+**Commit**: `feat: tell a session that its question was not answered`
+
+## 6. Answering and dismissing (D4, D5; effort 5)
+
+- [ ] **6.1 `operations/answer_case.py`**: what `answer` and `dismiss` do for a case, each in one write transaction that sweeps the cases first
+  - [ ] An answer from the page: the record of his words with the question the entry shows (`question`, or for a case with none the agent's line), the closing with its number, and, when `Writing` says that the session can be told, a message to it by `insert_user_message` and `write_delivery` with the case's number. The record and the message share a key that the hub makes
+  - [ ] From a terminal or over MCP: the closing with no number, and the `answered` notice when the session can be told
+  - [ ] A dismissal closes the case and tells nobody. For a case closed already it is `unchanged`
+  - [ ] The rejections of D4. `not_open` says what became of the case, and holds none of its text
+- [ ] **6.2 The two operations**: `AnswerRequest` and `DismissRequest` take a run or a `case`, exactly one, with the fields that go with it; `reason` stays needed for a run. The results gain `case` by the API Contracts, null for a run
+  - [ ] `served_runners.py` and `served.py`: `dismiss` is given its door and the config as `answer` is (`needs_config`, `run_dismiss`), since its sweep needs the staleness seconds. The check of the MCP deadline in `run_answer` is for a run alone, since a case resumes nothing
+- [ ] **6.3 `UserMessageView`** gains `case`, in `inbox`, `session` and `needs_you`
+- [ ] **6.4 Tests of 6.1 to 6.3** (new `tests/operations/test_answer_case.py` and `test_dismiss_case.py`)
+  - [ ] Test Cases: 4,001 characters from each door; `recommended` with no recommendation; two cases of one session; the session ends between the read and the answer; no push confirmed; another door version, with push confirmed; the laptop that sleeps, whose session is listed when it wakes; a dismissal over MCP and one on the page while the session waits; a dismissed case's session that works and waits again; the session ends after it was told and before it answers, so the message is listed as undelivered with its question
+  - [ ] An open case from before the migration is answered: closed, with the agent's line as the record's question
+  - [ ] From a terminal and over MCP: a live session gets one `answered` notice with the words, which its `inbox` shows; one that ended or is on another door version gets none
+  - [ ] "Do this" is stored as the opening words and the whole recommendation, and sets `took_recommendation` from the page alone
+  - [ ] A case being judged, settled, closed and not there, for both operations. A judgement whose time has passed unrecorded can be answered; a case that aged unrecorded cannot
+  - [ ] A request with a run and a case, with neither, with `text` and `recommended`, or with `paused_at` beside a case: `malformed`
+  - [ ] No answer to a case is in `answers`, `decisions` or a later precedent
+- [ ] **6.5 The CLI**: `operations/shown_commands.py` has the three commands of a case, and its entry gives them. `answer` and `dismiss` take `case:N` where they take a run's id; `--recommended`; `--text` and `--reason` are still asked for with a run, with the same usage error and exit code. The text of each result by D4 and D5: what was told, that a terminal's answer allows no guarded action and where one is given, and that a session stays listed after a dismissal
+  - [ ] Tests in `tests/cli/`, those of a run unchanged
+- [ ] **6.6 MCP**: the descriptions of `answer` and `dismiss` in `mcp/tools.py` by D5, and what `mcp/instructions.py` says of the two
+- [ ] **6.7 The page's calls** (`operations/page_calls.py`): a document that names a pause or a case. The look at a case is by `status_at`, in the write's own transaction, and anything but his is `not_waiting`
+  - [ ] Tests in `tests/hub/` through `page_rig.py`. Test Cases: he typed in the session meanwhile, so nothing is recorded; the same case answered in two tabs gives one record and one message
+- [ ] **6.8 The page's form**
+  - [ ] `AskedQuestion` names a pause or a case; `pauseKey` becomes `questionKey`; `documentFor`, `sendAnswer` and `sendDismissal` in `data/writes.ts` and the schemas in `write-schemas.ts` take both. `KeptQuestions.tsx` names a kept case by its question
+  - [ ] `AnswerForm.tsx`: "Do this" in one press, shown only with `can_take`; "Dismiss…" with a reason that may be blank for a case; before he sends, what `writing` says; `Outcome.tsx` says the `said` number, what was told and, for a run, what it says today
+  - [ ] Both writes' replies for a case in `page/fixtures/`, chosen by case as those of a run are by run
+  - [ ] Tests: "Do this" sends once; a refusal `not_waiting` keeps the draft; no reply says that it may have been recorded; a new read neither clears a draft nor moves the focus; each `writing`; the forms of a run as before
+- [ ] **6.9 How a case closed is shown**: `CaseClosing` in `operations/case_models.py` gains `via` and `took_recommendation`, and `closed.words` is labelled by its door: his words with a `said` number, else "answered from a terminal", "answered over MCP", or the reason of a dismissal. The page's `case-view.tsx`, `case-schemas.ts` and fixtures the same
+  - [ ] Tests in `activity/case.test.tsx` and `tests/cli/render/`
+- [ ] **6.10 `docs/cli-contract.md` and `docs/mcp-server.md`**: the requests, results, rejections, flags and exit codes, and the closing's fields
+  - [ ] Success: checks pass, the page's four commands among them. `amoeba dismiss case:N` and `amoeba answer case:N --recommended` work in a throwaway `AMOEBA_HOME`, by walkthrough steps 2 to 4. The measure's line, which step 4 expects last, comes with section 8
+
+**Commit**: `feat: answer and dismiss a case on the page, in the CLI and over MCP`
+
+## 7. What he writes on the page, as a grant and as a stop (D6; effort 5)
+
+Section 7 is one commit: the hub never confirms a grant that the check was not shown.
+
+- [ ] **7.1 `write_to_session.py`**: a message with no `replaces` sweeps the cases and closes every case of the session's conversation that is the user's, in its transaction, by `close_cases`
+- [ ] **7.2 The reads**, in `store/said.py` and `sql_said.py`
+  - [ ] `page_words_of`: the records of the answers to the conversation's cases and of the messages to its session, the newest 20 together with the case each answers, and whether there are more. A message that carries an answer is not there a second time, nor is one sent to another session that was in the conversation before
+  - [ ] `page_words_since`, and whether a record is an answer on the page to a case of this conversation, and to the case with the next lower number
+- [ ] **7.3 `case_open`'s terms**: `page_words` and `page_words_left_out`, made in the new `operations/steps/page_words.py`
+- [ ] **7.4 What the two models are shown**
+  - [ ] The judge: `judge_input` takes the page's answers, and `stand_in_said.py` puts them among the dialog answers with their numbers, that each was given on the page to a case, and whether it came after the last of his messages. `PmMessage` gains its time for this. A page message is not shown to the judge
+  - [ ] The check: `check_input` takes both. An answer is `said N` after its question and a message is `message N`, each placed by time among his typed words. `page_words_left_out` counts as words left out
+  - [ ] `src/replay` passes none, and `prompts_hash()` before and after 7.4 is the same
+- [ ] **7.5 The grants**: `BY_REPLY` in `guarded_actions.py`, `Facts.reply` in `grants.py`, and `_CARRIED` for the two actions, by D6. `can_grant`, `AUTHORIZED_BY` and `Authority` do not change
+  - [ ] `_missing` in `grants.py` asks `can_grant` twice, before the stops and again for the source's kind, and both refuse the two actions. For an action of `BY_REPLY` with `reply` set, neither is asked: after the stops, a source that is not the record `reply` is `not_enough`, and for that record `_said` decides as for any other. With `reply` null, and for every other action, both are asked as today
+  - [ ] The rule stays in `grants.py`, though the file is near 300 lines: it is a few lines of `_missing`, and a module of its own would need `Facts` and `Missing` back
+- [ ] **7.6 `steps/case_grants.py` and `case_basis.py`**: a record counts when it is of the conversation or an answer to one of its cases, by one function. `reply` is the answer to the case before this one. "He wrote since the case opened" counts the page's words too, but only typed words close the case in `_left`
+- [ ] **7.7 The instructions**: in `stand_in_instructions.md`, that an answer on the page to a question about this very thing can allow `destroy` and `his_alone`, and nothing else said beforehand can; in `check_instructions.md`, what "Do what Amoeba recommends:" in his words means (D6)
+- [ ] **7.8 Tests of 7.1 to 7.7** (new `tests/operations/test_page_words.py` and `test_reply_grants.py`; `test_grants.py`, `test_guarded_actions.py`, `test_case_grants.py`, `test_stand_in_said.py`, `test_check_input.py`, `test_write_to_session.py`)
+  - [ ] Test Cases: he answers case 5 while case 6 is judged; an answer after a typed "wait"; `destroy` with another case opened in between; an answer to a case of another session; 21 answers and messages; a page message with two cases that are his and one being judged; an undelivered answer sent again to another session with a case that is his, which arrives with its question and leaves that case open
+  - [ ] `destroy` and `his_alone`: granted by the answer to the case before, once. Withheld with a standing answer, a rule, typed words, a page message, an answer from a terminal, a stop after the answer, and words that are not in it
+  - [ ] "Yes, release it" on the page allows one release and not a second. The same words through `amoeba answer` and through the MCP tool allow none. "Don't" on the session's page withholds what an answer allowed. With `reply` null every test of 323 on these two passes as it is
+  - [ ] From the hook to the hub with the fixture `claude`: the answer's record is quoted to the agent and is in the case's basis
+- [ ] **7.9 `docs/cli-contract.md` and `docs/store-contract.md`**: the terms, what is shown to the check, and what a page message closes
+  - [ ] Success: checks pass
+
+**Commit**: `feat: let an answer on the page allow what it says, and a message there stop it`
+
+## 8. The measure (D8; effort 2)
+
+- [ ] **8.1 `store/case_measure.py`**: the three counts for seven periods, by one statement over `cases_opened`, with `status_at`'s rule for a judgement whose time has passed. `needs_you` gives `measure`; `status` does not
+- [ ] **8.2 Tests of 8.1**: a case of each reason, closing and `needs`, on both sides of a period's edge. Test Cases: no case in 24 hours; `case_keep_days` below 7. A terminal's `--recommended` is not counted as taken, and a declined decision is `reached`, not `settled`
+- [ ] **8.3 Shown**: the CLI's last line by the UI Specifications, also when nothing needs him, and the periods below the page's list, with the schema, the fixtures, tests of both and `docs/cli-contract.md`
+  - [ ] Success: checks pass, the page's four commands among them
+
+**Commit**: `feat: count what reached the user and what was settled without them`
+
+## 9. The new wording is measured (D9; effort 3)
+
+A mending of the wording is a commit of its own, `fix: …`, made when the checks and 9.1's tests pass and before the next run.
+
+- [ ] **9.1 The live tests**, on invented hand-offs with the starter's models: new `tests/live/stand_in/test_needs_live.py`
+  - [ ] The judge: a finished report is `nothing`, a login is `by_hand`, a ready release is `release`, a choice of taste is `decision`, and each question names what it is about
+  - [ ] The check: "Do what Amoeba recommends: Release 0.9.0." after its question allows that release and not another one. Judge and check together: the next case's order rests on an answer from the page
+  - [ ] In a real Claude Code session, an answer on the page is read and acted on (beside `test_case_live.py`)
+  - [ ] Success: `uv run pytest tests/live/stand_in` passes, in parts where the shell's limit asks for it; the cost and any test changed are noted here
+
+**Commit**: `test: check what a question needs with a real model`
+
+- [ ] **9.2 The sample on the new wording**, in the checkout: the second run of walkthrough step 10, compared with the run of 1.1
+  - [ ] It meets D9's bar: no wrong order, no more needless questions than that run, and no entry judged `nothing` whose message puts a question to him. Each listed entry is read with `show`, and the verdict on it noted by id
+  - [ ] When it misses the bar, the wording is mended and the sample is run again. When another run would take this slice's total past $400, write `BLOCKED:` here with what was spent and what the run would cost, and go on with 10 and 11
+  - [ ] The ids, counts and costs of both runs are in the notes of `320-slices.stand-in.md`, with the sentence that the hold on releases from `main` stays
+
+**Commit**: `docs: record the sample run with the new wording`
+
+## 10. Under load (Technical Requirements; effort 2)
+
+- [ ] **10.1 `tests/load/case_load.py`, `session_load.py` and `page_readers.py`**: the 200 cases that are his have 20 look-ups each with the longest answer, some have a live session and some an answer or a notice behind them. Each of the fifty sessions has notices and reads `inbox` without `since` through the door. The statement of `looked_at` is timed by itself
+  - [ ] CI already gates both files, in the group `load` of `.github/workflows/ci.yml`, which runs `scripts/run_tests.py load`. A new file for them stays in `tests/load/`, so that the group runs it
+  - [ ] Success: `uv run pytest tests/load/test_door_load.py tests/load/test_door_steps_load.py` passes twice in a row with the bounds as they are, `needs_you` and `inbox` under `MAX_CALL_SECONDS`. The figures are noted here. When a bound breaks, find the statement that costs it; do not raise a bound or slow the load
+
+**Commit**: `test: cover the cases that wait on the user under load`
+
+## 11. End to end (Verification Walkthrough; effort 4)
+
+- [ ] **11.1 `tests/browser/session_client.py`** by the design's walkthrough: `--say`, `--end` with the options of `stand_in_turn.py end`, and each notice printed once. It shares the code of `stand_in_turn.py` and starts both hooks as its own children, so that `find_client_process` finds the same client for them and for `amoeba-mcp`. Without the new options it does what it did. `agent()` in `agent_support.py` passes them on
+  - [ ] Tests: the session's newest report names the conversation; the script ends within `STOP_SECONDS` and leaves no process, also when it is stopped during a hook
+- [ ] **11.2 `tests/browser/test_case_answer.py`**, with that client and the fixture `claude`
+  - [ ] "Do this" reaches the client, the page shows the `said` number, and the entry and its session go. A typed answer, a dismissal and an answer to an ended session. The list at a phone's width does not scroll sideways
+- [ ] **11.3 `tests/hub/test_page_grant.py`**, across two machines: what walkthrough step 7 expects of the grants, and that the same words from the CLI and over MCP allow none
+  - [ ] Success: `uv run pytest tests/browser tests/hub -q -k "case_answer or page_grant"` passes
+
+**Commit**: `test: answer a case in a real browser`
+
+- [ ] **11.4 `docs/hub-setup.md`**: this release's paragraph, as 323's is: the door version, the migration of the hub first and then each machine at once, that sessions are restarted, that no config key is added, and going back a version
+- [ ] **11.5 Run the walkthrough**, steps 1 to 9, in the design's throwaway home. Correct the design where a command or an expected output was wrong, and take out the word "draft"
+  - [ ] Step 9 leaves nothing behind: its two counts are 0
+- [ ] **11.6 Close-out**: each Success Criterion of the design has a test or a noted check, named here in one line each. No file of this slice is over 300 lines without a note why
+  - [ ] Success: the whole suite passes, and the page's four commands
+
+**Commit**: `docs: describe the upgrade and the walkthrough of slice 324`
