@@ -314,11 +314,14 @@ Section 7 is one commit: the hub never confirms a grant that the check was not s
 
 A mending of the wording is a commit of its own, `fix: …`, made when the checks and 9.1's tests pass and before the next run.
 
-- [ ] **9.1 The live tests**, on invented hand-offs with the starter's models: new `tests/live/stand_in/test_needs_live.py`
-  - [ ] The judge: a finished report is `nothing`, a login is `by_hand`, a ready release is `release`, a choice of taste is `decision`, and each question names what it is about
-  - [ ] The check: "Do what Amoeba recommends: Release 0.9.0." after its question allows that release and not another one. Judge and check together: the next case's order rests on an answer from the page
-  - [ ] In a real Claude Code session, an answer on the page is read and acted on (beside `test_case_live.py`)
-  - [ ] Success: `uv run pytest tests/live/stand_in` passes, in parts where the shell's limit asks for it; the cost and any test changed are noted here
+- [x] **9.1 The live tests**, on invented hand-offs with the starter's models: new `tests/live/stand_in/test_needs_live.py`
+  - [x] The judge: a finished report is `nothing`, a login is `by_hand`, a ready release is `release`, a choice of taste is `decision`, and each question names what it is about
+  - [x] The check: "Do what Amoeba recommends: Release 0.9.0." after its question allows that release and not another one. Judge and check together: the next case's order rests on an answer from the page
+  - [x] In a real Claude Code session, an answer on the page is read and acted on (beside `test_case_live.py`)
+  - [x] Success: `uv run pytest tests/live/stand_in` passes, in parts where the shell's limit asks for it; the cost and any test changed are noted here
+  - Note: `tests/live/stand_in` passes in three parts with `AMOEBA_LIVE_CHANNEL_MODEL=sonnet`: 118 tests, about 11 minutes. The calls of one pass cost about $4, an estimate from the $3.40 that 323 noted for its 75 tests
+  - What drives the judge and the check is in `tests/live/stand_in/deciding.py`, and the page of a real session in `tests/live/channels/signed_in_page.py`, each now used by two files; `test_user_message_live.py` passes on it
+  - Test changed: `test_a_release_that_nobody_ordered_goes_to_the_pm_with_a_recommendation` searched the judge's text for the word "recommend". The recommendation has a field of its own since D3, so the test reads that; it passed three times in a row
 
 **Commit**: `test: check what a question needs with a real model`
 
