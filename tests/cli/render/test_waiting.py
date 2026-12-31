@@ -15,7 +15,9 @@ from amoeba.operations.decisions_models import MemberName
 from amoeba.operations.needs_you_models import (
     NeedsYouEntry,
     NeedsYouKind,
+    NeedsYouPart,
     NeedsYouRun,
+    Stalls,
     WaitingWork,
     WaitingWorkKind,
 )
@@ -58,6 +60,8 @@ def _needs(run_id: str = "run-1", **fields: object) -> NeedsYouEntry:
         "since": NOW - timedelta(hours=5, minutes=12),
         "member": MEMBER,
         "programs": ("trading",),
+        "part": NeedsYouPart.DECIDE,
+        "stalls": Stalls.RUN,
         "machine": "local",
         "text": "Which limit?",
         "commands": (f"amoeba answer {run_id}",),
@@ -141,7 +145,9 @@ def test_an_entry_is_shown_as_needs_you_shows_it() -> None:
     assert text.splitlines() == needs_you_lines(
         entries, (), NOW, covered="program trading"
     )
-    assert text.startswith("Needs you: program trading\n  question · core · on local")
+    assert text.startswith(
+        "Needs you: program trading\nYou decide\n  question · core · on local"
+    )
 
 
 def test_entries_elsewhere_are_counted_with_where_to_see_them() -> None:
@@ -199,7 +205,7 @@ def test_problems_come_after_what_needs_the_pm() -> None:
     text = _text(_status(needs_you=(_needs(),), sweep_problem="busy"))
 
     headings = [line for line in text.splitlines() if line and not line.startswith(" ")]
-    assert headings == ["Needs you: program trading", "Problems"]
+    assert headings == ["Needs you: program trading", "You decide", "Problems"]
     assert "\n\nProblems\n" in text
 
 
@@ -424,6 +430,7 @@ def test_each_section_title_says_what_it_covers(
     assert headings[0].startswith("Here: ")
     assert headings[1:] == [
         f"Needs you: {scope}",
+        "You decide",
         "Problems",
         f"Closed by this check: {scope}",
         f"Requests: {scope}",

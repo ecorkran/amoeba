@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { NeedsYouKind, NeedsYouOutcome, WaitingWorkKind } from "./constants";
+import { NeedsYouKind, NeedsYouOutcome, NeedsYouPart, Stalls, WaitingWorkKind, Writing } from "./constants";
 import { userMessageSchema } from "./message-schemas";
 import { hubTimestamp, memberNameSchema } from "./schemas";
 
@@ -26,8 +26,24 @@ const needsYouSessionSchema = z.object({
   directory: z.string(),
 });
 
+/** `operations/needs_you_models.py: NeedsYouCase`. */
+const needsYouCaseSchema = z.object({
+  case: z.number().int(),
+  reason: z.string(),
+  not_judged: z.boolean(),
+  why: z.string().nullable(),
+  recommendation: z.string().nullable(),
+  can_take: z.boolean(),
+  /** Each look-up's name, whether it could be told, and its fact; never its answer. */
+  looked_at: z.array(z.object({ name: z.string(), known: z.boolean(), fact: z.string() })),
+  writing: z.enum(Writing),
+  session: needsYouSessionSchema.nullable(),
+});
+
 /** What every entry holds, whatever its kind. */
 const everyKind = {
+  part: z.enum(NeedsYouPart),
+  stalls: z.enum(Stalls),
   since: hubTimestamp.nullable(),
   member: memberNameSchema.nullable(),
   programs: z.array(z.string()),
@@ -43,6 +59,7 @@ const askingRunSchema = needsYouRunSchema.extend({ paused_at: z.string() });
 
 /** `operations/needs_you_models.py: NeedsYouEntry`. */
 const needsYouEntrySchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal(NeedsYouKind.Case), case: needsYouCaseSchema, ...everyKind }),
   z.object({ kind: z.literal(NeedsYouKind.Question), run: askingRunSchema, ...everyKind }),
   z.object({ kind: z.literal(NeedsYouKind.Session), session: needsYouSessionSchema, ...everyKind }),
   z.object({ kind: z.literal(NeedsYouKind.UndeliveredMessage), message: userMessageSchema, ...everyKind }),
@@ -74,7 +91,7 @@ export const needsYouViewSchema = z.discriminatedUnion("outcome", [
   z.object({
     outcome: z.literal(NeedsYouOutcome.Listed),
     notice: z.string().nullable(),
-    /** By kind, then oldest first. */
+    /** By part, then by what they stall, then oldest first. */
     entries: z.array(needsYouEntrySchema),
     machines: z.array(needsYouMachineSchema),
   }),
@@ -83,6 +100,8 @@ export const needsYouViewSchema = z.discriminatedUnion("outcome", [
 
 export type NeedsYouView = z.output<typeof needsYouViewSchema>;
 export type NeedsYouEntry = z.output<typeof needsYouEntrySchema>;
+export type NeedsYouCase = z.output<typeof needsYouCaseSchema>;
+export type NeedsYouSession = z.output<typeof needsYouSessionSchema>;
 export type NeedsYouRun = z.output<typeof needsYouRunSchema>;
 export type NeedsYouMachine = z.output<typeof needsYouMachineSchema>;
 export type WaitingWork = z.output<typeof waitingWorkSchema>;

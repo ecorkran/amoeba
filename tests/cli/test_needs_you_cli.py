@@ -15,6 +15,7 @@ from operations.needs_you_rig import (
     DIRECTORY,
     REFUSED_DETAIL,
     answer_it,
+    asks,
     has_checkout,
     paused_run,
     reports,
@@ -63,6 +64,7 @@ from amoeba.store.machines import ActingMachine, machine_id_by_name, the_owner
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import ResumeOutcome, SessionState
 from amoeba.upstream.squadron.checkpoint_kind import CheckpointKind
+from amoeba.wire.times import DOOR_VERSION
 from amoeba.wiring import is_rejected
 from amoeba.wiring_results import result_document
 from cli.cli_support import write_config
@@ -99,6 +101,7 @@ def _machine(store: Store, name: str) -> ActingMachine:
 
 def _seed_every_kind(rig: Rig) -> None:
     has_checkout(rig, rig.beta)
+    asks(rig, question="Merge it?", recommendation="Merge it.", needs="decision")
     wait_on_pm(rig, key_n(1), at=rig.now)
     session_says(rig, SESSION, SessionState.WAITING, "Merge now?")
     with rig.store.write() as transaction:
@@ -125,7 +128,9 @@ def test_every_machine_gets_the_document_the_operation_gives(tmp_path: Path) -> 
             seed_members(store)
             first, second = _machine(store, FIRST), _machine(store, SECOND)
             _seed_every_kind(Rig(store, now, first, second))
-            in_process = result_document(needs_you(store, {}, CONFIG, lambda: now))
+            in_process = result_document(
+                needs_you(store, {}, CONFIG, lambda: now, DOOR_VERSION)
+            )
         hub.start()
 
         other = hub.clients[SECOND].run("needs-you", "-j")
@@ -133,7 +138,10 @@ def test_every_machine_gets_the_document_the_operation_gives(tmp_path: Path) -> 
 
     assert (other.code, text.code) == (EXIT_OK, EXIT_OK), (other.err, text.err)
     shown = _without_calls(other.json)
-    assert [entry["kind"] for entry in shown["entries"]] == list(NeedsYouKind)
+    kinds = [entry["kind"] for entry in shown["entries"]]
+    assert sorted(kinds) == sorted(NeedsYouKind)
+    # By part and stall (324, D1): each other is in ``test_needs_you_order``.
+    assert kinds[-1] == NeedsYouKind.PAUSED_RUN
     assert shown == _without_calls(in_process)
     assert text.out.startswith(QUOTED_DATA_NOTICE)
 
@@ -149,6 +157,7 @@ def test_a_question_says_why_it_waits_and_both_commands(rig: Rig) -> None:
         QUOTED_DATA_NOTICE,
         "",
         "Needs you: every program",
+        "You decide",
         "  question · member-a · on beta · 3h 5m · run-1",
         "    What is the file length limit?",
         "    reason: answer_limit_reached: limit 3",

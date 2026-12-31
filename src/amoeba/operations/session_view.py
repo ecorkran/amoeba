@@ -27,11 +27,10 @@ from amoeba.operations.session_models import (
     SessionReportLine,
     SessionRequest,
     SessionResult,
-    Writing,
 )
 from amoeba.operations.session_work import CheckoutWork, checkout_work
-from amoeba.operations.status_machines import differs_from_hub
 from amoeba.operations.user_message_models import UserMessageView, user_message_view
+from amoeba.operations.writing import writing_to
 from amoeba.store.programs import get_member_any
 from amoeba.store.said import said_of_reported_conversations
 from amoeba.store.session_reports import reports_of_session
@@ -148,7 +147,7 @@ def _page(
         words_more=len(said) > SESSION_LIST_LIMIT,
         messages=kept,
         messages_more=len(messages) > SESSION_LIST_LIMIT,
-        writing=None if row is None else _writing(row, hub_door_version),
+        writing=None if row is None else writing_to(row, hub_door_version),
         questions=work.questions,
         questions_more=work.questions_more,
         runs=work.runs,
@@ -157,14 +156,6 @@ def _page(
         notice=QUOTED_DATA_NOTICE if agents_text else None,
         said_notice=SAID_NOTICE if words or kept else None,
     )
-
-
-def _writing(row: SessionRow, hub_door_version: int) -> Writing:
-    if differs_from_hub(row.door_version, hub_door_version):
-        return Writing.BEHIND
-    if row.push_confirmed_at is None:
-        return Writing.WHEN_IT_CHECKS
-    return Writing.TOLD_AT_ONCE
 
 
 def _ended_session(

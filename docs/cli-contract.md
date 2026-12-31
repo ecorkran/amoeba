@@ -906,15 +906,29 @@ The result (`-j`) holds:
 |---|---|
 | `outcome`, `rejection`, `problems` | `listed`, or `rejected` with `malformed` and a line for each problem |
 | `notice` | the quoted-data notice, when there is an entry: its text was written by an agent |
-| `entries` | what waits on the PM, below: by kind, then oldest first |
+| `entries` | what waits on the PM, below: by `part`, then by `stalls`, then oldest first, then by id |
 | `machines` | each machine that can call, by name: `name`, `last_called_at`, `runs_reported_at` (null when it never reported), `runs_problem` (why its last report gave no runs, cannot be read, or was cut at its size limit with paused runs left out, and how many) and `waiting_work` |
 
-`kind` of an entry is one of these, in this order:
+`part` says what the PM has to do about an entry. The text and the page have a heading for
+each part with an entry, in this order (slice 324):
+
+| `part` | Heading | What is in it |
+|---|---|---|
+| `decide` | You decide | every entry but those below |
+| `release` | Ready to release | a case that needs only a yes to a release, or whose decision to release was withheld because no words of the PM's allow it |
+| `by_hand` | Only you can do | a case that needs something only the PM can do, such as a login; a paused run |
+| `no_question` | Waiting, with nothing asked | a waiting session whose case asks nothing |
+
+`stalls` says what stands still until it is cleared, and orders the entries of a part:
+`run` (a pipeline run), `session` (a live session that waits), then `none`.
+
+`kind` of an entry is one of these:
 
 | `kind` | What waits | What clears it |
 |---|---|---|
-| `question` | a question Amoeba did not answer | `amoeba answer` or `amoeba dismiss` |
-| `session` | a live session whose newest report is `waiting` | a reply in its own window |
+| `case` | a question an agent left at the end of its turn that Amoeba did not settle, or could not judge (slices 320 and 324), whether its session still runs or not. One that asks nothing is not listed: its session is, while it waits | a reply in the session's own window; it also ends by age, `case_open_days` after it became the PM's |
+| `question` | a paused run's question that Amoeba did not answer | `amoeba answer` or `amoeba dismiss` |
+| `session` | a live session whose newest report is `waiting`, when no case says what it waits for: none of its conversation is listed, and none ended after the session last reported anything but `waiting` by a dismissal on the page, by age, or by an answer or a page message that the session has | a reply in its own window |
 | `undelivered_message` | a message the user wrote to a session on the page, whose session ended before it answered (slice 386). It may have been read | on the page, which `amoeba view` opens: send it again to another session, or drop it. It also goes when the same session comes back and answers |
 | `refused_resume` | an answer that Squadron refused to resume the run with | `amoeba handle-pause` in the run's checkout; also `amoeba answer` or `amoeba dismiss` |
 | `paused_run` | a paused run with no question on record: another checkpoint such as a `BLOCKED:` line, a question the hook missed, a run file that cannot be read, or a run no member could be found for | `sq run --resume` or `sq runs prune`, `amoeba handle-pause` for a missed question, `amoeba status` when `cf` failed for it |
@@ -926,15 +940,30 @@ Each entry holds:
 
 | Key | Value |
 |---|---|
-| `kind`, `since` | above, and when it began to wait: a question's recording, a report's time, the refusal, when the message was recorded as undelivered (until then its session's last heartbeat), or when Squadron says the run paused, on its machine's clock. Null when a listing gave no time |
+| `kind`, `part`, `stalls` | above |
+| `since` | when it began to wait: when a case became the PM's, a question's recording, a report's time, the refusal, when the message was recorded as undelivered (until then its session's last heartbeat), or when Squadron says the run paused, on its machine's clock. Null when a listing gave no time |
 | `member`, `programs` | `{id, name}`, null for a run with none, and every program the member is in |
-| `machine` | the machine it is on, for a message its session's; null for a question whose machine was removed |
-| `text` | the question, the session's line, or why the run stopped; null when there is none, shown as `stop reason not recorded`, and for a message, whose words are the user's own and stand in `message` |
-| `commands` | what clears it, ready to copy; empty for a session |
+| `machine` | the machine it is on, for a message its session's and for a case the one it opened on; null for a question whose machine was removed |
+| `text` | the question (a case's in one sentence, as the judge put it, or the agent's own line when it did not), the session's line, or why the run stopped; null when there is none, shown as `stop reason not recorded`, and for a message, whose words are the user's own and stand in `message` |
+| `commands` | what clears it, ready to copy; empty for a session and a case |
 | `run_on` | the machine the commands must run on; null when any joined machine will do |
-| `run` | null for a session and a message, otherwise `run_id`, `paused_at` (with `run_id` the key for `answer` and `dismiss`) and `directory`, and what applies: `slice_label`, `waiting_reason`, `waiting_detail`, `answer` and `resume_detail` (a refused resume), `pipeline` and `checkpoint_kind` (Squadron's own word, for a paused run) and `problem` (what could not be read or found of it) |
+| `run` | null for a case, a session and a message, otherwise `run_id`, `paused_at` (with `run_id` the key for `answer` and `dismiss`) and `directory`, and what applies: `slice_label`, `waiting_reason`, `waiting_detail`, `answer` and `resume_detail` (a refused resume), `pipeline` and `checkpoint_kind` (Squadron's own word, for a paused run) and `problem` (what could not be read or found of it) |
 | `session` | for a session `session_id`, `client` and `directory`, which with `machine` name the window to answer in; otherwise null |
 | `message` | for an undelivered message, the message as `inbox` shows it to its session ("The user's messages", below); otherwise null |
+| `case` | for a case what is in the table below; otherwise null |
+
+`case` of an entry holds:
+
+| Key | Value |
+|---|---|
+| `case` | its number: `amoeba activity case:<n>` has all of it |
+| `reason`, `not_judged` | why it is the PM's, and whether no model gave a verdict or its decision could not be checked, as in `activity` |
+| `why` | the judge's text when it left the case to the PM; for any other reason what failed, or the agent's message when it declined; null when there is none |
+| `recommendation` | what Amoeba would do: the decision that was withheld or declined, or what the judge recommended when it left the case; null when it has none, as for most cases that were not judged |
+| `can_take` | whether the recommendation can be taken whole: it fits, with the words that open such an answer, into 4,000 characters |
+| `looked_at` | what the judge looked up, in the order it asked: `name`, `known` (false when it could not be told) and `fact`, one line that Amoeba's code wrote, or an empty text. Never the answer, which others may have written |
+| `writing` | whether the session would be told of something written to it now, as in `amoeba session`, or `ended` when none is running |
+| `session` | the live session that is in the case's conversation now: `session_id`, `client` and `directory`; null when none is |
 
 `waiting_work` is what a machine will do at its next call, with nothing for the PM to
 decide: `run_id`, `paused_at`, `member`, `kind` (`answer`: an answer not handed back yet;
@@ -942,7 +971,7 @@ decide: `run_id`, `paused_at`, `member`, `kind` (`answer`: an answer not handed 
 `amoeba dismiss` that ends the wait from any joined machine. After three failed tries it
 becomes an entry.
 
-The text has the entries, then a line for each piece of waiting work, then each machine
+The text has the entries under the headings of their parts, then a line for each piece of waiting work, then each machine
 that never reported its runs or whose report gave none. `Nothing needs you.` stands in
 place of the entries when there are none.
 
@@ -1448,8 +1477,8 @@ covers, `program <id>` or `every program`, and its table has a `Program` column 
 listed under. The blocks of **Waking** repeat under each program too; those of a member
 listed under several name the program after the member.
 
-- **Needs you**: each entry as `amoeba needs-you` prints it: its kind, member, machine,
-  age and run, its text (a message of the user's is whole, with the line it answers), and the commands that clear it with the machine to run them
+- **Needs you**: each entry as `amoeba needs-you` prints it, under the heading of its part: its kind, member, machine,
+  age and run or case, its text (a message of the user's is whole, with the line it answers), and the commands that clear it with the machine to run them
   on. Then, when entries were left out, `<n> more in other programs: amoeba needs-you`,
   and for each item of a machine's `waiting_work`, in any program, a line naming the
   run, the machine and when it last called, with the `amoeba dismiss` command that ends

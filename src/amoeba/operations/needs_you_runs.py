@@ -22,7 +22,9 @@ from amoeba.operations.needs_you_members import ShownMember, ShownMembers
 from amoeba.operations.needs_you_models import (
     NeedsYouEntry,
     NeedsYouKind,
+    NeedsYouPart,
     NeedsYouRun,
+    Stalls,
 )
 from amoeba.operations.pause_class import PauseClass
 from amoeba.operations.reject_codes import validation_problems
@@ -210,6 +212,8 @@ def _placed_entry(
         problem = detail
     return NeedsYouEntry(
         kind=NeedsYouKind.PAUSED_RUN,
+        part=NeedsYouPart.BY_HAND,
+        stalls=Stalls.RUN,
         since=_paused_since(run),
         member=member.name,
         programs=member.programs,
@@ -233,6 +237,8 @@ def unplaced_entry(machine: str, unplaced: UnplacedRun) -> NeedsYouEntry:
         told = f"{told}; {run.run_file_problem}"
     return NeedsYouEntry(
         kind=NeedsYouKind.PAUSED_RUN,
+        part=NeedsYouPart.BY_HAND,
+        stalls=Stalls.RUN,
         since=_paused_since(run),
         member=None,
         programs=(),

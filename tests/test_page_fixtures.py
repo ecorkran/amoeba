@@ -39,10 +39,12 @@ from amoeba.operations.list_sessions import (
 from amoeba.operations.mark_read import MarkReadResult
 from amoeba.operations.needs_you_models import (
     NeedsYouKind,
+    NeedsYouPart,
     NeedsYouResult,
     WaitingWorkKind,
 )
-from amoeba.operations.session_models import SessionOutcome, SessionResult, Writing
+from amoeba.operations.needs_you_order import in_order
+from amoeba.operations.session_models import SessionOutcome, SessionResult
 from amoeba.operations.user_message_models import (
     CancelMessageOutcome,
     CancelMessageRejection,
@@ -50,6 +52,7 @@ from amoeba.operations.user_message_models import (
     WriteToSessionOutcome,
     WriteToSessionRejection,
     WriteToSessionResult,
+    Writing,
 )
 from amoeba.store.case_values import (
     BasisKind,
@@ -346,12 +349,41 @@ def test_full_has_a_page_for_each_card_and_for_an_ended_session() -> None:
 def test_full_has_an_entry_of_every_kind_in_the_hubs_order() -> None:
     fixture = _fixture(FIXTURE_DIRECTORY / "full.json")
     result = NeedsYouResult.model_validate(fixture["needsYou"]["body"]["result"])
-    kinds = [entry.kind for entry in result.entries]
-    assert kinds == sorted(kinds, key=list(NeedsYouKind).index)
-    assert set(kinds) == set(NeedsYouKind)
+    assert result.entries == in_order(result.entries)
+    assert {entry.kind for entry in result.entries} == set(NeedsYouKind)
+    assert {entry.part for entry in result.entries} == set(NeedsYouPart)
     work = [each for machine in result.machines for each in machine.waiting_work]
     assert [each.kind for each in work] == [WaitingWorkKind.ANSWER]
     assert any(machine.runs_reported_at is None for machine in result.machines)
+
+
+def test_full_lists_the_cases_that_its_records_say_wait_on_the_pm() -> None:
+    activity = _activity(_fixture(FIXTURE_DIRECTORY / "full.json"))
+    assert activity is not None
+    records = [
+        ActivityRecord.model_validate(shown["record"]).case
+        for shown in activity["records"].values()
+    ]
+    waiting = {
+        case.case: case
+        for case in records
+        if case is not None and case.state is CaseState.FOR_PM
+    }
+    entries = _full_result("needsYou", NeedsYouResult).entries
+    listed = {entry.case.case: entry for entry in entries if entry.case is not None}
+    assert set(listed) == set(waiting)
+    for number, entry in listed.items():
+        case, record = entry.case, waiting[number]
+        assert case is not None
+        assert entry.text == (record.question or record.asked)
+        assert (entry.member, entry.machine) == (record.member, record.machine)
+        assert (case.reason, case.not_judged) == (record.reason, record.not_judged)
+        assert [each.fact for each in case.looked_at] == [
+            look_up.fact for look_up in record.look_ups
+        ]
+    assert {entry.case.writing for entry in listed.values() if entry.case} == set(
+        Writing
+    )
 
 
 def test_full_answers_each_write_as_the_hub_does() -> None:
@@ -387,7 +419,11 @@ def test_full_has_a_message_in_every_state_and_a_session_for_each_writing() -> N
         session_id: SessionResult.model_validate(route["body"]["result"])
         for session_id, route in fixture["session"]["byId"].items()
     }
-    assert {page.writing for page in pages.values()} == {*Writing, None}
+    # A page is of a running session, or has no ``writing``.
+    assert {page.writing for page in pages.values()} == {
+        *(set(Writing) - {Writing.ENDED}),
+        None,
+    }
     messages = [each for page in pages.values() for each in page.messages]
     assert {message.state for message in messages} == set(UserMessageState)
     for session_id, page in pages.items():

@@ -2,8 +2,9 @@ import type { ReactNode } from "react";
 
 import { hrefOf } from "../address/addresses";
 import { NO_PROGRAM_HEADING } from "../board/SessionCard";
-import { NeedsYouKind } from "../data/constants";
-import type { NeedsYouEntry, NeedsYouRun } from "../data/needs-you-schemas";
+import { reasonWords } from "../activity/case-words";
+import { CaseReason, NeedsYouKind, Stalls } from "../data/constants";
+import type { NeedsYouCase, NeedsYouEntry, NeedsYouRun, NeedsYouSession } from "../data/needs-you-schemas";
 import type { UserMessage } from "../data/message-schemas";
 import { Age } from "../look/Age";
 import { Moment } from "../look/Moment";
@@ -21,16 +22,8 @@ function reasonOf({ waiting_reason: reason, waiting_detail: detail }: NeedsYouRu
   return detail === null ? reason : `${reason}: ${detail}`;
 }
 
-/** What is known of the run, each fact on its own line. What does not apply is left out. */
-function RunFacts({ run }: { run: NeedsYouRun }): React.JSX.Element | null {
-  const facts: readonly [string, string | null][] = [
-    ["reason", reasonOf(run)],
-    ["stopped at", run.checkpoint_kind],
-    ["pipeline", run.pipeline],
-    ["your answer", run.answer],
-    ["refused", run.resume_detail],
-    ["problem", run.problem],
-  ];
+/** What is known, each fact on its own line. What does not apply is left out. */
+function Facts({ facts }: { facts: readonly [string, string | null][] }): React.JSX.Element | null {
   const known = facts.filter(([, text]) => text !== null);
   if (known.length === 0) return null;
   return (
@@ -44,10 +37,35 @@ function RunFacts({ run }: { run: NeedsYouRun }): React.JSX.Element | null {
   );
 }
 
+function runFacts(run: NeedsYouRun): readonly [string, string | null][] {
+  return [
+    ["reason", reasonOf(run)],
+    ["stopped at", run.checkpoint_kind],
+    ["pipeline", run.pipeline],
+    ["your answer", run.answer],
+    ["refused", run.resume_detail],
+    ["problem", run.problem],
+  ];
+}
+
+/** Why a case is the PM's: the judge's own words when it left the case, else the reason and what is known of it. */
+function whyOf({ reason, why }: NeedsYouCase): string {
+  if (why === null) return reasonWords(reason);
+  return reason === CaseReason.LeftToPm ? why : `${reasonWords(reason)}: ${why}`;
+}
+
+/** Each look-up's name and what it told, as the hub's code wrote it; the answers are in the case's own record. */
+function lookedAtOf({ looked_at: lookedAt }: NeedsYouCase): string | null {
+  if (lookedAt.length === 0) return null;
+  return lookedAt
+    .map(({ name, known, fact }) => [known ? name : `${name} told nothing`, fact].filter((text) => text !== "").join(" · "))
+    .join("\n");
+}
+
 /** What stands for the text of an entry that has none; `null` when its problem says why. */
 function noTextOf(entry: NeedsYouEntry): string | null {
   if (entry.kind === NeedsYouKind.Session) return NO_SESSION_LINE;
-  if (entry.kind === NeedsYouKind.UndeliveredMessage) return null;
+  if (entry.kind === NeedsYouKind.UndeliveredMessage || entry.kind === NeedsYouKind.Case) return null;
   return entry.run.problem === null ? NO_STOP_REASON : null;
 }
 
@@ -58,8 +76,7 @@ function EntryText({ entry }: { entry: NeedsYouEntry }): React.JSX.Element | nul
 }
 
 /** Where a waiting session is answered: in its own window. */
-function AnswerThere({ entry }: { entry: Extract<NeedsYouEntry, { kind: "session" }> }): React.JSX.Element {
-  const { session, machine } = entry;
+function AnswerThere({ session, machine }: { session: NeedsYouSession; machine: string | null }): React.JSX.Element {
   return (
     <p className="m-0 text-sm wrap-anywhere">
       Answer it in <a href={hrefOf({ kind: "session", sessionId: session.session_id })} className="text-accent-text">that session</a>:{" "}
@@ -85,16 +102,45 @@ function Undelivered({ message, hubNow }: { message: UserMessage; hubNow: Date }
   );
 }
 
+/** What Amoeba makes of a question that an agent left, and where all of it is. */
+function CaseDetail({ entry }: { entry: Extract<NeedsYouEntry, { kind: "case" }> }): React.JSX.Element {
+  const { case: held, stalls, machine } = entry;
+  const facts: readonly [string, string | null][] = [
+    ["Amoeba recommends", held.recommendation],
+    ["why it is yours", whyOf(held)],
+    ["looked at", lookedAtOf(held)],
+    ["stalled", stalls === Stalls.Session ? "that session waits" : null],
+  ];
+  const record = `case:${held.case}`;
+  return (
+    <>
+      <Facts facts={facts} />
+      {held.session === null ? (
+        <p className="text-muted m-0 text-sm">The session that asked is not running.</p>
+      ) : (
+        <AnswerThere session={held.session} machine={machine} />
+      )}
+      <p className="m-0 text-sm">
+        <a href={hrefOf({ kind: "activity_record", record })} className="text-accent-text">
+          the whole case
+        </a>
+      </p>
+    </>
+  );
+}
+
 function EntryDetail({ entry, hubNow }: EntryHeadProps): React.JSX.Element | null {
   switch (entry.kind) {
+    case NeedsYouKind.Case:
+      return <CaseDetail entry={entry} />;
     case NeedsYouKind.Session:
-      return <AnswerThere entry={entry} />;
+      return <AnswerThere session={entry.session} machine={entry.machine} />;
     case NeedsYouKind.UndeliveredMessage:
       return <Undelivered message={entry.message} hubNow={hubNow} />;
     case NeedsYouKind.Question:
     case NeedsYouKind.RefusedResume:
     case NeedsYouKind.PausedRun:
-      return <RunFacts run={entry.run} />;
+      return <Facts facts={runFacts(entry.run)} />;
   }
 }
 

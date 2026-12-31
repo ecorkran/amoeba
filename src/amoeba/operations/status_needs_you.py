@@ -41,12 +41,13 @@ def read_scoped_needs(
     store: Store,
     config: UserConfig,
     now: datetime,
+    hub_door_version: int,
     member_ids: Collection[str] | None,
 ) -> ScopedNeeds:
     """The entries of ``member_ids`` and every entry with no member; every entry when
     ``member_ids`` is ``None``."""
     with store.read() as transaction:
-        entries, machines = needs_you_in(transaction, config, now)
+        entries, machines = needs_you_in(transaction, config, now, hub_door_version)
     shown = tuple(
         entry
         for entry in entries

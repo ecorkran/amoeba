@@ -23,17 +23,19 @@ from amoeba.operations.message_models import MAX_BODY_LENGTH
 from amoeba.operations.needs_you_models import (
     NeedsYouKind,
     NeedsYouOutcome,
+    NeedsYouPart,
+    Stalls,
     WaitingWorkKind,
 )
 from amoeba.operations.session_models import (
     SessionOutcome,
     SessionRejection,
-    Writing,
 )
 from amoeba.operations.user_message_models import (
     CancelMessageOutcome,
     WriteToSessionOutcome,
     WriteToSessionRejection,
+    Writing,
 )
 from amoeba.store.answer_values import AnsweredBy
 from amoeba.store.case_values import (
@@ -89,6 +91,8 @@ def _page_enum(name: str) -> dict[str, str]:
         AnsweredBy,
         NeedsYouOutcome,
         NeedsYouKind,
+        NeedsYouPart,
+        Stalls,
         WaitingWorkKind,
         AnswerOutcome,
         ResumeOutcome,
@@ -162,6 +166,7 @@ def test_the_page_says_each_event_and_whose_its_texts_are_as_the_cli_does() -> N
     ("path", "name", "words"),
     [
         (CHECKOUT_PART, "QUESTION_WORDS", QUESTION_WORDS),
+        (NEEDS_YOU_WORDS, "PART_WORDS", needs_you_text.PART_WORDS),
         (NEEDS_YOU_WORDS, "KIND_WORDS", needs_you_text.KIND_WORDS),
         (NEEDS_YOU_WORDS, "WORK_WORDS", needs_you_text.WORK_WORDS),
         (CASE_WORDS, "STATE_WORDS", case_text.STATE_WORDS),

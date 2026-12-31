@@ -202,7 +202,8 @@ test("full has a message in every state, and a session for each time it is told"
   const states = views.flatMap((view) => ("messages" in view ? view.messages.map(({ state }) => state) : []));
   expect(new Set(states)).toEqual(new Set(Object.values(UserMessageState)));
   const writing = views.flatMap((view) => (view.outcome === "shown" ? [view.writing] : []));
-  expect(new Set(writing)).toEqual(new Set(Object.values(Writing)));
+  // A page is of a running session: only a case can say that its session has ended.
+  expect(new Set(writing)).toEqual(new Set(Object.values(Writing).filter((each) => each !== Writing.Ended)));
 });
 
 test("full answers the writes for a session by the session and by the message", () => {

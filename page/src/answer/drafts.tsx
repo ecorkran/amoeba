@@ -1,11 +1,14 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 
-import { NeedsYouKind } from "../data/constants";
+import { NeedsYouKind, type NeedsYouPart, type Stalls } from "../data/constants";
 import type { Pause, WriteOutcome } from "../data/writes";
 
 /** A question a form answers, with what is shown of it once no read holds it any more. */
 export interface AskedQuestion extends Pause {
   kind: typeof NeedsYouKind.Question | typeof NeedsYouKind.RefusedResume;
+  /** Where its entry stood, which places its row when no read holds it. */
+  part: NeedsYouPart;
+  stalls: Stalls;
   since: Date | null;
   text: string | null;
 }

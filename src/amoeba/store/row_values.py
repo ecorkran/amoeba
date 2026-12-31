@@ -52,6 +52,12 @@ def vocabulary[EnumT: StrEnum](value: object, enum: type[EnumT], column: str) ->
         ) from error
 
 
+def optional_vocabulary[EnumT: StrEnum](
+    value: object, enum: type[EnumT], column: str
+) -> EnumT | None:
+    return None if value is None else vocabulary(value, enum, column)
+
+
 def _decode_json(value: object, column: str) -> object:
     try:
         return json.loads(text(value, column))

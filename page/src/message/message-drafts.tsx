@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 
+import type { NeedsYouPart, Stalls } from "../data/constants";
 import type { SendOutcome } from "../data/message-writes";
 import { newKey } from "../data/new-key";
 
@@ -23,7 +24,9 @@ export interface ResendPlace {
   /** The undelivered message's id. */
   id: string;
   member: string;
-  /** Since when the message waits, which places its row when no read holds it. */
+  /** Where its entry stood, which places its row when no read holds it. */
+  part: NeedsYouPart;
+  stalls: Stalls;
   since: Date | null;
 }
 

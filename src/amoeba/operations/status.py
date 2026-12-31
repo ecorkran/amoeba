@@ -260,7 +260,9 @@ def status(
     # no program included (383 D3).
     everywhere = request.program is None and where.kind is not HereKind.MEMBER
     # After the report and the sweep, so it holds what is paused here now.
-    needs = read_scoped_needs(store, config, clock(), None if everywhere else members)
+    needs = read_scoped_needs(
+        store, config, clock(), door_version, None if everywhere else members
+    )
     return StatusResult(
         outcome=StatusOutcome.LISTED,
         here=where,

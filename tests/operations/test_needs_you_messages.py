@@ -13,6 +13,7 @@ from amoeba.operations.needs_you import needs_you
 from amoeba.operations.needs_you_models import NeedsYouEntry, NeedsYouKind
 from amoeba.operations.status_needs_you import read_scoped_needs
 from amoeba.store.vocabulary import UserMessageState
+from amoeba.wire.times import DOOR_VERSION
 from operations.message_support import CONFIG, RECIPIENT, SENDER
 from operations.user_message_rig import (
     ONE,
@@ -33,7 +34,7 @@ def rig(tmp_path: Path) -> Iterator[UserMessageRig]:
 
 
 def _entries(rig: UserMessageRig) -> tuple[NeedsYouEntry, ...]:
-    return needs_you(rig.store, {}, CONFIG, lambda: rig.now).entries
+    return needs_you(rig.store, {}, CONFIG, lambda: rig.now, DOOR_VERSION).entries
 
 
 def _ids(rig: UserMessageRig) -> list[str]:
@@ -155,8 +156,8 @@ def test_status_has_it_in_its_members_scope_and_counts_it_elsewhere(
     sent = rig.sent()
     rig.end(sent.id, UserMessageState.UNDELIVERED)
 
-    inside = read_scoped_needs(rig.store, CONFIG, rig.now, [RECIPIENT])
-    outside = read_scoped_needs(rig.store, CONFIG, rig.now, [SENDER])
+    inside = read_scoped_needs(rig.store, CONFIG, rig.now, DOOR_VERSION, [RECIPIENT])
+    outside = read_scoped_needs(rig.store, CONFIG, rig.now, DOOR_VERSION, [SENDER])
 
     assert inside.entries == _entries(rig)
     assert inside.elsewhere == 0

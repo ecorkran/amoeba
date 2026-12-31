@@ -317,7 +317,9 @@ def run_session(
 def run_needs_you(
     store: Store, document: object, edges: ServedEdges, _values: ClientValues
 ) -> ServedResult:
-    return needs_you(store, document, edges.load_config(), edges.clock)
+    return needs_you(
+        store, document, edges.load_config(), edges.clock, edges.door_version
+    )
 
 
 def run_activity(

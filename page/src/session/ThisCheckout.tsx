@@ -1,7 +1,7 @@
 import { AnswerForm } from "../answer/AnswerForm";
 import { pauseKey, type AskedQuestion } from "../answer/drafts";
 import { KeptElsewhere, useKeptDrafts } from "../answer/KeptQuestions";
-import { AnsweredBy, NeedsYouKind, QuestionState } from "../data/constants";
+import { AnsweredBy, NeedsYouKind, NeedsYouPart, QuestionState, Stalls } from "../data/constants";
 import type { SessionQuestion, ShownSession } from "../data/session-schemas";
 import { Age } from "../look/Age";
 import { formatAge } from "../look/format-age";
@@ -33,6 +33,8 @@ function askedOf(question: SessionQuestion): AskedQuestion {
     runId: question.run_id,
     pausedAt: question.paused_at,
     kind: NeedsYouKind.Question,
+    part: NeedsYouPart.Decide,
+    stalls: Stalls.Run,
     since: question.updated_at,
     text: question.question,
   };

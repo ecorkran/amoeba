@@ -111,8 +111,9 @@ export const NeedsYouOutcome = {
   Rejected: "rejected",
 } as const;
 
-/** Why an entry waits on the PM, in the order they are listed (operations/needs_you_models.py: NeedsYouKind). */
+/** Why an entry waits on the PM (operations/needs_you_models.py: NeedsYouKind). */
 export const NeedsYouKind = {
+  Case: "case",
   Question: "question",
   Session: "session",
   UndeliveredMessage: "undelivered_message",
@@ -120,6 +121,23 @@ export const NeedsYouKind = {
   PausedRun: "paused_run",
 } as const;
 export type NeedsYouKind = (typeof NeedsYouKind)[keyof typeof NeedsYouKind];
+
+/** What the PM has to do about an entry, in the order they are listed (operations/needs_you_models.py: NeedsYouPart). */
+export const NeedsYouPart = {
+  Decide: "decide",
+  Release: "release",
+  ByHand: "by_hand",
+  NoQuestion: "no_question",
+} as const;
+export type NeedsYouPart = (typeof NeedsYouPart)[keyof typeof NeedsYouPart];
+
+/** What stands still until an entry is cleared, in the order within a part (operations/needs_you_models.py: Stalls). */
+export const Stalls = {
+  Run: "run",
+  Session: "session",
+  None: "none",
+} as const;
+export type Stalls = (typeof Stalls)[keyof typeof Stalls];
 
 /** What became of a message of the user's (store/vocabulary.py: UserMessageState). */
 export const UserMessageState = {
@@ -131,11 +149,12 @@ export const UserMessageState = {
 } as const;
 export type UserMessageState = (typeof UserMessageState)[keyof typeof UserMessageState];
 
-/** When a session sees what is written to it now (operations/session_models.py: Writing). */
+/** When a session sees what is written to it now (operations/user_message_models.py: Writing). */
 export const Writing = {
   ToldAtOnce: "told_at_once",
   WhenItChecks: "when_it_checks",
   Behind: "behind",
+  Ended: "ended",
 } as const;
 export type Writing = (typeof Writing)[keyof typeof Writing];
 

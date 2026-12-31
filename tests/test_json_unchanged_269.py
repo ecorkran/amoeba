@@ -73,6 +73,8 @@ def _needs_you(  # noqa: PLR0913 - the fields in which the entries differ
     """The entry of one of the baseline's paused runs (383)."""
     return {
         "kind": "paused_run",
+        "part": "by_hand",
+        "stalls": "run",
         "since": paused_at,
         "member": None,
         "programs": [],
@@ -95,6 +97,7 @@ def _needs_you(  # noqa: PLR0913 - the fields in which the entries differ
         },
         "session": None,
         "message": None,
+        "case": None,
     }
 
 

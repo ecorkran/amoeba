@@ -189,6 +189,8 @@ export function reportedMachineBody(overrides: Record<string, unknown> = {}): Re
 export function questionEntryBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     kind: "question",
+    part: "decide",
+    stalls: "run",
     since: "2026-12-21T11:30:00+00:00",
     member: { id: "member-1", name: "amoeba" },
     programs: ["manta"],
@@ -199,8 +201,36 @@ export function questionEntryBody(overrides: Record<string, unknown> = {}): Reco
     run: entryRunBody(),
     session: null,
     message: null,
+    case: null,
     ...overrides,
   };
+}
+
+/** A question that an agent left at the end of its turn, whose session waits. `held` changes the case itself. */
+export function caseEntryBody(
+  overrides: Record<string, unknown> = {},
+  held: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return questionEntryBody({
+    kind: "case",
+    stalls: "session",
+    text: "Should the page keep the old layout?",
+    commands: [],
+    run: null,
+    case: {
+      case: 21,
+      reason: "left_to_pm",
+      not_judged: false,
+      why: "The layout is a matter of taste.",
+      recommendation: "Use the new layout.",
+      can_take: true,
+      looked_at: [{ name: "git_history", known: true, fact: "3 commits since v0.26.8" }],
+      writing: "told_at_once",
+      session: { session_id: "session-1", client: "claude-code", directory: "/home/manta/repos/amoeba" },
+      ...held,
+    },
+    ...overrides,
+  });
 }
 
 export function entryRunBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -274,6 +304,7 @@ export function undeliveredEntryBody(overrides: Record<string, unknown> = {}): R
   const since = "2026-12-21T11:59:00+00:00";
   return questionEntryBody({
     kind: "undelivered_message",
+    stalls: "none",
     since,
     text: null,
     commands: ["amoeba view"],

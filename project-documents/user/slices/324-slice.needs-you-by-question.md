@@ -146,13 +146,13 @@ A live session that reports `waiting` is not listed as a session when its conver
 
 Without the second, dismissing a question on the page would bring its session back as an entry. A dismissal from a terminal or over MCP does not hide the session: an agent can make one, and he would see neither its question nor its window. A message he types in the session hides nothing, since it starts a turn and the next report says so. Neither does an aged case of `nothing`: its session stays under its heading while it waits (D3).
 
-**An answer that nothing was told of hides nothing.** A laptop that sleeps has no live session, so his answer is recorded and not sent. When it wakes and still waits, its session is listed, and he answers in that window. The session was told when a message or a notice of that case exists.
+**An answer that nothing was told of hides nothing.** A laptop that sleeps has no live session, so his answer is recorded and not sent. When it wakes and still waits, its session is listed, and he answers in that window. The session was told when a message or a notice of that case exists. A message that was cancelled, or that expired unread, tells it nothing: its session is listed again.
 
 **What a case is, is worked out at the read,** by `status_at` as everywhere (320, D4). So a case past `closes_at` is `aged` here before a sweep has recorded it, and its entry and its session go together.
 
 A session whose case is `settled` stays listed. Then the hook's reply was lost (320, D3), and the question stands only in that window.
 
-**Which session a case belongs to.** One rule, in `store/case_sessions.py`: a session's conversation is the one that its newest report with a conversation names, and a case belongs to the session whose conversation is the case's. The list, the answer, the notice and D6 all use it, in both directions. `session_of` finds the candidate, which is then held against the rule: after `/clear` its older reports still name the old conversation, and an answer would reach an agent that knows nothing of the question. Such a case has no session.
+**Which session a case belongs to.** One rule, in `store/case_sessions.py`: a session's conversation is the one that its newest report with a conversation names, and a case belongs to the session whose conversation is the case's. The list, the answer, the notice and D6 all use it, in both directions. `session_of` finds the candidate, which is then held against the rule: after `/clear` its older reports still name the old conversation, and an answer would reach an agent that knows nothing of the question. Such a case has no session. Two live sessions can name one conversation, when it is resumed in a second window: its cases are the newer one's, and the older one is listed as a session.
 
 ### D3 — The judge says what it leaves to him
 Status: decided
