@@ -340,9 +340,12 @@ A mending of the wording is a commit of its own, `fix: …`, made when the check
 
 ## 10. Under load (Technical Requirements; effort 2)
 
-- [ ] **10.1 `tests/load/case_load.py`, `session_load.py` and `page_readers.py`**: the 200 cases that are his have 20 look-ups each with the longest answer, some have a live session and some an answer or a notice behind them. Each of the fifty sessions has notices and reads `inbox` without `since` through the door. The statement of `looked_at` is timed by itself
-  - [ ] CI already gates both files, in the group `load` of `.github/workflows/ci.yml`, which runs `scripts/run_tests.py load`. A new file for them stays in `tests/load/`, so that the group runs it
-  - [ ] Success: `uv run pytest tests/load/test_door_load.py tests/load/test_door_steps_load.py` passes twice in a row with the bounds as they are, `needs_you` and `inbox` under `MAX_CALL_SECONDS`. The figures are noted here. When a bound breaks, find the statement that costs it; do not raise a bound or slow the load
+- [x] **10.1 `tests/load/case_load.py`, `session_load.py` and `page_readers.py`**: the 200 cases that are his have 20 look-ups each with the longest answer, some have a live session and some an answer or a notice behind them. Each of the fifty sessions has notices and reads `inbox` without `since` through the door. The statement of `looked_at` is timed by itself
+  - [x] CI already gates both files, in the group `load` of `.github/workflows/ci.yml`, which runs `scripts/run_tests.py load`. A new file for them stays in `tests/load/`, so that the group runs it
+  - [x] Success: `uv run pytest tests/load/test_door_load.py tests/load/test_door_steps_load.py` passes twice in a row with the bounds as they are, `needs_you` and `inbox` under `MAX_CALL_SECONDS`. The figures are noted here. When a bound breaks, find the statement that costs it; do not raise a bound or slow the load
+  - `uv run pytest tests/load/test_door_load.py tests/load/test_door_steps_load.py` passes twice in a row, bounds unchanged. Slowest in either pass: `needs_you` 0.200 s for the page and 0.109 s through the door with all fifty sessions live, `inbox` 0.521 s, the statement of `looked_at` for the 200 cases 0.036 s by itself, all of 2.0 s; a tick 0.559 s, a case call 0.561 s
+  - What the sessions asked and were told is in the new `tests/load/window_load.py`: twenty answers behind each session, ten with a notice and ten with the user's message, 4,000 characters each; a listed case behind 20 sessions; 20 more that wait and are hidden by an answer. `session_load.py` (328 lines, 294 before) is one runner and its bounds, and stays whole
+  - An asking session names its conversation only after the page's writer has written to it: that message is an answer (D6) and would close its case
 
 **Commit**: `test: cover the cases that wait on the user under load`
 

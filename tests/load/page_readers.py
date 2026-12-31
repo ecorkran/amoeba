@@ -37,22 +37,21 @@ from hub_fixture import FIRST, FixtureHub
 
 from amoeba.operations.said_models import SAID_QUESTION_MAX_CHARS, SAID_TEXT_MAX_CHARS
 from amoeba.operations.session_models import SESSION_LIST_LIMIT
-from amoeba.store.models import Session
 from amoeba.store.said import NewSaid, record_said
 from amoeba.store.session_reports import add_report
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import ReportSource, SessionState
 from amoeba.wire.protocol import VIEW_CALL_PATH_PREFIX, VIEW_SIGN_IN_PATH
-from amoeba.wire.times import DOOR_VERSION
 from load.activity_load import (
     QUIET_DOCUMENT,
     UNREAD_DOCUMENT,
     check_quiet,
     check_unread,
 )
-from load.case_load import CASES_DOCUMENT, check_cases
-from load.door_load_support import SESSION_CLIENT, load_session_id, session_member
+from load.case_load import CASES_DOCUMENT, check_cases, check_waiting_cases
+from load.door_load_support import load_session_id
 from load.known_load import KNOWN_DOCUMENTS, check_known
+from load.window_load import session_from, window_conversation
 
 #: The page's parts, and the readers that stay on each.
 PARTS: Final = 5
@@ -70,7 +69,7 @@ ACTIVITY_READS_PER_CYCLE: Final = 3
 SUBJECTS: Final = ("machines", "sessions")
 #: The number, among the load's sessions, of the one whose page is read.
 READ_SESSION: Final = 0
-READ_CONVERSATION: Final = "load-read-conversation"
+READ_CONVERSATION: Final = window_conversation(READ_SESSION)
 #: The board's two lists by one reader, and the session's page by another.
 READS_PER_CYCLE: Final = len(SUBJECTS) + 1
 
@@ -79,18 +78,7 @@ def seed_read_session(store: Store) -> None:
     """The heaviest page a session can have: as many of the user's words as it shows,
     each of the greatest length, and the report that ties them to the session."""
     now = datetime.now(UTC)
-    member = session_member(READ_SESSION)
-    session = Session(
-        session_id=load_session_id(READ_SESSION),
-        member_id=member,
-        client=SESSION_CLIENT,
-        directory=f"/work/{member}/session-{READ_SESSION}",
-        started_at=now,
-        heartbeat_at=now,
-        push_confirmed_at=None,
-        client_version="1.2.3",
-        door_version=DOOR_VERSION,
-    )
+    session = session_from(READ_SESSION, now)
     with store.write() as transaction:
         add_report(
             transaction,
@@ -108,7 +96,7 @@ def seed_read_session(store: Store) -> None:
                 NewSaid(
                     session_id=READ_CONVERSATION,
                     entry_uuid=f"load-read-{number}",
-                    project_id=member,
+                    project_id=session.member_id,
                     directory=session.directory,
                     text="w" * SAID_TEXT_MAX_CHARS,
                     text_cut=True,
@@ -207,10 +195,12 @@ class PageReader:
         return [took]
 
     def read_needs_you(self) -> list[float]:
-        """What needs the PM, once; the seconds it took. Every report was readable."""
+        """What needs the PM, once; the seconds it took. Every report was readable, and
+        every case that waits is there whole."""
         took, shown = self.call(NEEDS_YOU_PATH, {})
         problems = [machine["runs_problem"] for machine in shown["machines"]]
         assert problems == [None] * len(problems), problems
+        check_waiting_cases(shown)
         return [took]
 
     def read_activity(self) -> list[float]:

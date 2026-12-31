@@ -8,8 +8,9 @@ how Amoeba is set up, with both rules reports at their limit (slice 385). Each s
 holds an open message of the user's, who writes another every second (slice 386). Each
 session also opens and settles a case every five seconds, over 5,000 stored ones, which
 the page readers read (slice 320), and in a session with 200 settled ones that ordered
-something (slice 323). The bounds are the same for both, because no call a
-session makes may starve its tick.
+something (slice 323). Each session has answers behind it and reads its inbox whole,
+and a case that waits on the user stands for some of them (slice 324). The bounds are
+the same for both, because no call a session makes may starve its tick.
 """
 
 from __future__ import annotations
@@ -26,6 +27,8 @@ from hub_mcp import set_hub_timings
 from report_hold import let_reports_be_due_in
 
 from amoeba.client.call import call
+from amoeba.hub.store_open import open_hub_store
+from amoeba.look_ups.models import LOOK_UPS_MAX
 from amoeba.operations.steps.models_report import SessionReportRequest
 from amoeba.store.store import Store
 from amoeba.store.vocabulary import SessionState
@@ -34,7 +37,12 @@ from load.activity_load import (
     quiet_reader_body,
     seed_old_answers,
 )
-from load.case_load import case_body, hold_case_bounds, seed_cases
+from load.case_load import (
+    WAITING_CASES,
+    case_body,
+    hold_case_bounds,
+    seed_cases,
+)
 from load.door_load_support import (
     MAX_CALL_SECONDS,
     MAX_GAP_SECONDS,
@@ -69,6 +77,14 @@ from load.page_readers import (
     make_codes,
     reader_bodies,
     seed_read_session,
+)
+from load.window_load import (
+    asking_bodies,
+    hold_inbox_bounds,
+    inbox_body,
+    read_with_every_window,
+    seed_windows,
+    time_looked_at,
 )
 
 
@@ -109,6 +125,12 @@ class Measured:
     reports: list[float] = field(default_factory=lambda: list[float]())
     #: Each call that opens or settles a case.
     cases: list[float] = field(default_factory=lambda: list[float]())
+    #: Each session's reads of its inbox.
+    inboxes: list[float] = field(default_factory=lambda: list[float]())
+    #: ``needs_you`` through the door while every session lives, and the statement that
+    #: reads its look-ups, by itself on the hub's store.
+    door_needs_you: float = 0.0
+    looked_at: float = 0.0
     #: Each machine's own reports of its runs.
     machine_reports: dict[str, list[float]] = field(
         default_factory=lambda: {FIRST: [], SECOND: []}
@@ -170,6 +192,7 @@ def _threads(
     work += [(body, seen.needs_you) for body in readers.needs_you]
     work += [(body, seen.activity) for body in readers.activity]
     work += [(body, seen.known) for body in readers.known]
+    work += [(body, seen.calls) for body in asking_bodies(hub, seen.runs, stop_at)]
     work.append((quiet_reader_body(hub, stop_at), seen.door_activity))
     work.append((writer_body(hub, writer_code, seen.runs, stop_at), seen.writes))
     for machine, stored in seen.machine_reports.items():
@@ -178,6 +201,7 @@ def _threads(
         ticks = session_body(hub, number, run, stop_at, load.tick_period)
         work.append((ticks, []))
         work.append((case_body(hub, number, run, stop_at, words[number]), seen.cases))
+        work.append((inbox_body(hub, number, run, stop_at), seen.inboxes))
     if load.report_period is not None:
         for number, run in enumerate(seen.runs):
             reports = report_body(hub, number, run, stop_at, load.report_period)
@@ -202,6 +226,7 @@ def hold_the_bounds(tmp_path: Path, load: SessionLoad) -> None:
             seed_session_members(store)
             words.extend(seed_cases(store))
             seed_read_session(store)
+            seed_windows(store)
 
         hub.seed(seed)
         rules_files = seed_rules_reports(hub)
@@ -222,11 +247,14 @@ def hold_the_bounds(tmp_path: Path, load: SessionLoad) -> None:
             time.sleep(1.0)
             if time.monotonic() > stop_at - SESSION_LOAD_SECONDS + 4:
                 seen.live.append(live_session_rows(hub, STALE_TICKS * load.tick_period))
+        seen.door_needs_you = read_with_every_window(hub, WAITING_CASES)
         for thread in threads:
             thread.join(120)
         assert not seen.errors, seen.errors
         assert all(not thread.is_alive() for thread in threads)
         seen.holding = sessions_with_an_open_message(hub)
+        with open_hub_store(hub.layout) as store:
+            seen.looked_at = time_looked_at(store, LOOK_UPS_MAX)
     _check(load, seen)
 
 
@@ -241,7 +269,10 @@ def _check(load: SessionLoad, seen: Measured) -> None:
         f"{max(seen.pages):.3f}s; {len(seen.reports)} reports, slowest "
         f"{max(seen.reports, default=0.0):.3f}s; {len(seen.cases)} case "
         f"calls, slowest {max(seen.cases):.3f}s; {len(seen.needs_you)} needs_you "
-        f"reads, slowest {max(seen.needs_you):.3f}s; {len(seen.activity)} activity "
+        f"reads, slowest {max(seen.needs_you):.3f}s, through the door "
+        f"{seen.door_needs_you:.3f}s, its look-ups alone {seen.looked_at:.3f}s; "
+        f"{len(seen.inboxes)} inbox reads, slowest {max(seen.inboxes):.3f}s; "
+        f"{len(seen.activity)} activity "
         f"reads, slowest {max(seen.activity):.3f}s, {len(seen.door_activity)} through "
         f"the door, slowest {max(seen.door_activity):.3f}s; {len(seen.known)} setup "
         f"reads, slowest {max(seen.known):.3f}s; {len(seen.writes)} messages, "
@@ -259,6 +290,9 @@ def _check(load: SessionLoad, seen: Measured) -> None:
         assert len(seen.reports) >= expected / 2
         assert max(seen.reports) < MAX_CALL_SECONDS
     hold_case_bounds(seen.cases)
+    hold_inbox_bounds(seen.inboxes)
+    assert seen.door_needs_you < MAX_CALL_SECONDS
+    assert seen.looked_at < MAX_CALL_SECONDS
     assert max(seen.calls) < MAX_CALL_SECONDS
     # No page read was slower than a call, and every reader kept reading: at least
     # as many reads as that bound allows in the time (a slow runner makes fewer).
