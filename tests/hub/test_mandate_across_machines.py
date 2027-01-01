@@ -132,13 +132,14 @@ def _next_document() -> dict[str, Any]:
 def test_of_two_machines_that_ask_at_once_one_claims_the_step(
     machines: Machines,
 ) -> None:
-    tokens = [_token(machines, name) for name in (ALPHA, BETA)]
-    _give(machines, tokens[0])
+    tokens = {name: _token(machines, name) for name in (ALPHA, BETA)}
+    _give(machines, tokens[ALPHA])
     together = Barrier(len(tokens))
 
-    def ask(token: str) -> MandateNextReply:
+    def ask(name: str) -> MandateNextReply:
         together.wait()
-        result = _call(machines, "mandate_next", _next_document(), token, token)
+        document = _next_document()
+        result = _call(machines, "mandate_next", document, tokens[name], name)
         return MandateNextReply.model_validate(result)
 
     with ThreadPoolExecutor(len(tokens)) as pool:

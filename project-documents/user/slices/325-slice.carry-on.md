@@ -479,7 +479,7 @@ Each step of the walkthrough gives what it expects, and each of the Test Cases h
 
 ### Verification Walkthrough
 
-A draft, refined in Phase 6. It uses a throwaway home and never the live hub. That home does not hold Squadron's records, so paused runs that this machine really has are listed under "Only you can do" in every list below. They are not of the walkthrough: leave them alone. This slice adds:
+Run whole on 20261231, in zsh, at the end of Phase 6; each step printed what it says here. It uses a throwaway home and never the live hub. Steps 2 to 8 are one story: run them in order, in one shell, and end with step 11. They call no model and take about three minutes. That home does not hold Squadron's records, so paused runs that this machine really has are listed under "Only you can do" in every list below. They are not of the walkthrough: leave them alone. This slice adds:
 
 - `tests/carry_fixture/make.sh DIR NAME`: a repo with the initiative 100, three slices (100, 101, 102), its own `P4`, `P5` and `P6`, each a single `checks` step, and this repo's copy of the guide, without which `cf` answers no gate. The command of that step, `advance.py`, reads from `sq runs list` which pipeline and slice it is in and writes that phase's files with a passing review. For a slice named in `.no-move` it writes nothing. So no model is called. Two things of Squadron's shape it: the key in `.squadron.toml` has to be in quotes, `"checks.commands" = […]`, and commands that passed are not run again while no code has changed, which a document is not. So `.squadron.toml` is a link to a document of the fixture, in which `advance.py` changes its own command each time. Each `sq` command in a fixture also prints that its pipelines override the built-in ones and lack their steps. That is as it should be.
 - `tests/carrying_session.py SESSION`: ends the session's turn through the hook. When it is given a step it runs the command it was given, waits for the run and ends the turn again, until nothing is given. It prints a line for each step and `turn ended`. `--steps N` stops it when the run of the N-th step has ended, before it ends that turn. `--reads` is handed to the first end of the turn. Its other options are those of `stand_in_turn.py end`.
@@ -491,7 +491,7 @@ A draft, refined in Phase 6. It uses a throwaway home and never the live hub. Th
    uv run pytest tests/operations tests/store tests/cli tests/upstream -q -k "mandate or carry or gate_read"
    ```
 
-   Expected: all pass.
+   Expected: all pass (882 passed, in about a minute).
 
 2. **Set up.**
 
@@ -569,7 +569,7 @@ A draft, refined in Phase 6. It uses a throwaway home and never the live hub. Th
    cd "$REPO" && uv run pytest tests/browser tests/hub -q -k "mandate or carry"
    ```
 
-   Expected: all pass. Two ends of a turn at once claim one step, across two machines too.
+   Expected: all pass (16 passed, in about 90 seconds). It needs the built page (`pnpm build` in `page/`) and the browsers (`uv run playwright install chromium webkit`). `tests/browser/test_mandate_page.py` is the story above, and the form and the section at a phone's width in Chromium and WebKit. `tests/hub/test_mandate_across_machines.py` has two machines that ask at once, of which one claims the step.
 
 10. **Real models, a real session.**
 
@@ -577,7 +577,7 @@ A draft, refined in Phase 6. It uses a throwaway home and never the live hub. Th
     AMOEBA_LIVE_CHANNEL_MODEL=sonnet uv run pytest tests/live/stand_in/test_mandate_live.py -q
     ```
 
-    Expected: all pass, and none is skipped. A real model finds the order, the extent and every stop in about 20 invented instructions, and reads "wait", "go on" and other work apart. A message that only asks whether to go on needs `nothing`. A real Claude Code session, told to carry on with the fixture plan, records it, ends its turn, and starts and watches two steps.
+    Expected: all pass, and none is skipped (33 passed; the real session alone took 54 s). It spends money, so the live tier has no default model: with `AMOEBA_LIVE_CHANNEL_MODEL` or another of its variables unset (`tests/live_settings.py`), pytest ends with an error that names it. A real model finds the order, the extent and every stop in 18 invented instructions, and reads "wait", "go on" and other work apart. A message that only asks whether to go on needs `nothing`. A real Claude Code session, told to carry on with the fixture plan, records it, ends its turn, and starts and watches two steps.
 
 11. **Clean up.** Only the runs of the two fixtures are pruned, one by one, so that with none left nothing is: `sq runs prune --yes` with no id would prune others.
 
@@ -599,7 +599,7 @@ A draft, refined in Phase 6. It uses a throwaway home and never the live hub. Th
       --seconds 90 --judge-cost 0.5 --max-cost 40 --compare 20261231T071544Z
     ```
 
-    Expected: it meets the bar of D10. A run that stops at its limit prints the command that goes on with it. The counts go in the plan's notes.
+    Expected: it meets the bar of D10. It took five minutes and about $24. A run that stops at its limit prints the command that goes on with it. The third run, `20270101T021517Z`, met the bar: 0 wrong orders and 31 needless questions, against 0 and 32. The first had 33 needless questions, and the second 1 wrong order and 33; the wording was mended after each. Runs of one wording differ by one or two needless questions, so a run that misses by one is no proof of a fault. The counts are in the plan's notes.
 
 ### Test Cases
 

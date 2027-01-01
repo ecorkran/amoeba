@@ -399,9 +399,28 @@ If the third run misses the bar too, the slice cannot have the grant as designed
 
 **Commit**: `docs: describe the upgrade to a release that carries on`
 
-- [ ] **13.3 The walkthrough's last step**: run step 1. Steps 2 to 8 and 11 were run in 9.2, 9 in 13.1, 10 in 12.2 and 12 in 10.6. Take the word "draft" out of the design
-  - [ ] Nothing of this slice is left behind: `sq runs list --all` has no run `amoeba-m…` of a fixture, and `cf project list` no `carry-` project
-- [ ] **13.4 Close-out**: each Success Criterion of the design has a test or a noted check, named here in one line each. No file of this slice is over 300 lines without a note why
-  - [ ] Success: the whole suite passes, and the page's four commands
+- [x] **13.3 The walkthrough's last step**: run step 1. Steps 2 to 8 and 11 were run in 9.2, 9 in 13.1, 10 in 12.2 and 12 in 10.6. Take the word "draft" out of the design
+  - [x] Nothing of this slice is left behind: `sq runs list --all` has no run `amoeba-m…` of a fixture, and `cf project list` no `carry-` project
+  - Run in zsh, steps 1 to 8 and 11 in order and then 9, all in one go on the finished code; 10 and 12 as noted under 12.2 and 10.6. Every output was the one in the design. Its texts now have the counts and times, and say what step 9 needs and what a missing live variable does
+  - The counts of step 11 were 0 and 0, and no run `amoeba-m…` of a fixture and no `carry-` project is left
+- [x] **13.4 Close-out**: each Success Criterion of the design has a test or a noted check, named here in one line each. No file of this slice is over 300 lines without a note why
+  - [x] Success: the whole suite passes, and the page's four commands
+  - Functional, one line for each criterion in the design's order:
+  - `phases` from the first design to the last merge, one instruction, no question, each step once: `test_carrying_session.py::test_a_plan_is_carried_through_with_one_instruction`, in both orders
+  - A release asked for while a mandate stands: `test_stand_in_carry_faults.py::test_a_release_that_an_agent_asks_for_keeps_it_waiting_for_him`
+  - Every hold and every end, each left with no file edited: `test_every_mandate_exits.py`, which fails when a state, a `HoldReason` or a `MandateEnd` has no walk
+  - The Test Cases: the plan and its rows in `test_mandate_plan.py`, `test_plan_gather.py` and `test_mandate_next_step.py`; the giving in `test_carry_on.py`, `test_mandate_giving_steps.py` and `test_page_mandate.py`; holds, lifts and waits in `test_mandate_next.py`, `test_mandate_lifts.py`, `test_mandate_cases.py` and `test_mandate_sweep.py`; the hook in `test_stand_in_carry.py` and `test_stand_in_carry_faults.py`; the grant in `test_mandate_grants.py`; `amoeba rm` in `test_set_up_remove.py`; markup in `mandates.test.tsx`
+  - Technical: door version 15 and schema 31: `test_migration_031.py`, `test_schema_30_start.py`
+  - The prompts with no mandate: `test_mandate_grants.py::test_the_mandates_part_is_all_that_it_adds`. The replay's hash: `test_run_mandate.py::test_other_words_about_a_mandate_end_only_a_run_that_has_one` holds that a mandate's words do not enter it, and computed today it is still the one of `8bee840a` (10.4). The bar of D10: run `20270101T021517Z` (10.6)
+  - Load: `test_door_load.py` with ten carrying sessions and `test_mandate_load.py` with 200 mandates (12.1); the look by its indexes alone: `test_mandate_next_step.py::test_a_look_reads_by_indexes_alone`
+  - Each `HoldReason` has a text (`test_mandate_questions.py`), a rule for lifting (`test_mandate_lifts.py::test_each_reason_has_a_rule_for_lifting`) and a part of the list (`test_mandate_needs_you.py::test_each_hold_is_an_entry_that_stalls_its_mandate`)
+  - The pinning tests were updated with what they pin, and no test outside `tests/live` calls a model
+  - Integration: door version 14 is refused with the text to upgrade: `test_mandate_across_machines.py`
+  - A session with no mandate pays one more call and is otherwise as before: `test_a_session_with_no_mandate_pays_one_call_to_the_hub`, and the older tests of decisions, cases and answers
+  - A laptop that joins brings its mandates: `test_adoption_load.py::test_the_laptops_mandates_are_kept_under_its_new_name`
+  - New files over 300 lines: `operations/steps/mandates.py` (311), the steps of one record in one place. The rest are tests, each of one module or one table of rules, in which a split would part a rule from its cases: `test_mandate_next_step.py` (475), `test_carry_on.py` (468), `test_mandate_next.py` (446), `test_mandate_sweep.py` (413), `test_mandate_giving_steps.py` (409), `test_mandate_ends.py` (383), `test_mandate_live.py` (355), `test_migration_031.py` (354), `test_mandate_words.py` (350), `test_mandate_cases.py` (335), `test_stand_in_carry.py` (330), `test_stand_in_carry_faults.py` (329), `test_plan_gather.py` (323), `test_mandate_lifts.py` (318), `test_mandate_grants.py` (311)
+  - Source files that this slice took over 300: `operations/list_view.py` (310) and `operations/answer_case.py` (329), whose new parts are already in `list_mandates.py` and `answer_mandate.py`. Over 300 before it and grown by more than 20: `store/cases.py` (383 to 437), `operations/grants.py` (355 to 377), and the page's `constants.ts` and `samples.ts`, each a list. The others grew by 13 lines at most. Splitting those is no part of this slice
+  - The whole suite failed once, in `test_of_two_machines_that_ask_at_once_one_claims_the_step`. The test used each machine's random token as its call id, and a token that begins with `-` is no call id. It now uses the machine's name. After that the whole suite, the load group (30), the page's four commands (448 tests) and the walkthrough passed
+  - Left as it is: `test_adoption_load.py:188` makes a call id of a token's first five characters, which can fail in the same way now and then. It is from before this slice
 
 **Commit**: `docs: refine the walkthrough of slice 325`
