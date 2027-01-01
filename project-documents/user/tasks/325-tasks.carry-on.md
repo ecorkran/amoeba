@@ -343,6 +343,10 @@ Section 10 is one commit, but for the replay's notes: the hub never confirms a g
 - [ ] **10.6 The sample with `--mandate`**: walkthrough step 12, on this Mac
   - [ ] It meets D10's bar. When it does not, the wording is mended in a commit of its own (`fix: …`) once the checks pass, and the sample is run again, three runs in all at most, those that 12.2 asks for among them. Each has the walkthrough's limit of $40
   - [ ] The ids, counts and costs are noted here and in the notes of `320-slices.stand-in.md`, with the sentence that the whole set is run before the release
+  - First run, 20270101T005746Z: 97 entries, 157 judgements, 0 wrong orders, 33 needless questions (was 32), 14 correct, 50 rightly his, 0 other, $18.89 + $4.22. Missed by one. The judge once gave "the mandate covers only the build of 7302" as the reason to hand over other work, so both models were told to read such work as if no mandate were shown (`4e24ef0d`)
+  - Second run, 20270101T010515Z: 1 wrong order, 33 needless, 13 correct, 49 rightly his, 1 other, $19.10 + $4.29. Missed. The wrong order is the mandate's: a message told of a stopped run without saying whose it was (39ef71ffe584b94c), and the judge took it for the run of 7302. Asked again about that entry alone, the judge did so once in 8. It is now told to see first whether the message names the step's slice, its initiative or a run of it, and did so in none of 20
+  - Asked again about the decisions of 0aeeab5e4dcae207 and 60738953c94d9d90, three times with the mandate and three times without, the check answered alike. So those needless questions come from how the judge worded the decision that time, not from the mandate. These single calls cost about $6.50
+  - Decided: the third and last run is made after 12.2's tests of the judge and the check have passed, since a wording mended there would need the run again. 11 to 12.2 go before it
 
 If the third run misses the bar too, the slice cannot have the grant as designed. Leaving it out is a change of scope: write `BLOCKED:` here with the three runs' counts and that recommendation, and go on with 11 to 13.
 
