@@ -58,6 +58,9 @@ _REVIEW_PAUSES: Final = frozenset(
     {CheckpointKind.LOOP_EXHAUSTED.value, CheckpointKind.NOT_CONVERGING.value}
 )
 
+#: The holds whose question names the other stuck runs beside its own.
+_NAMES_OTHERS: Final = frozenset({HoldReason.REVIEW_FAILED, HoldReason.RUN_PAUSED})
+
 
 def mandate_next(look: Look) -> Before | Answer:
     """The first row that fits. A :data:`Before` is stored and the question asked
@@ -118,7 +121,7 @@ def _lifted(look: Look, mandate: Mandate) -> Lifted | None:
         raise ValueError(f"mandate {mandate.mandate_id} is held for no reason")
     ends_by_itself = LIFTS_BY_ITSELF[mandate.hold_reason]
     if ends_by_itself is not None and ends_by_itself(look, mandate):
-        return Lifted()
+        return Lifted(forgets_others=_unanswered(look, mandate))
     if look.reading is None:
         return None
     if look.reading.says is WordsSay.GO_ON:
@@ -126,6 +129,21 @@ def _lifted(look: Look, mandate: Mandate) -> Lifted | None:
     if look.reading.says is WordsSay.HOLD and ends_by_itself is not None:
         return Lifted()
     return None
+
+
+def _unanswered(look: Look, mandate: Mandate) -> bool:
+    """Whether the question of this hold named other runs, and the user said nothing to
+    it. Those of answered holds before it cannot be told from them, so they are asked
+    about once more."""
+    answered = look.reading is not None and look.reading.says in (
+        WordsSay.GO_ON,
+        WordsSay.HOLD,
+    )
+    return (
+        mandate.hold_reason in _NAMES_OTHERS
+        and bool(mandate.hold_also)
+        and not answered
+    )
 
 
 def _step_done(look: Look, mandate: Mandate) -> bool:

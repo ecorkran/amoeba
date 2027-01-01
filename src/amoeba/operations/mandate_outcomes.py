@@ -105,6 +105,9 @@ class Lifted:
 
     #: The user's words that lift it; ``None`` when what held it is over by itself.
     words: str | None = None
+    #: Whether the other runs the question named are forgotten with it, because the user
+    #: never answered it.
+    forgets_others: bool = False
 
 
 class Rest(StrEnum):

@@ -169,7 +169,7 @@ def _store_before(context: StepContext, mandate: Mandate, found: Before) -> None
             forget_hold_run(transaction, number)
         case OthersWentOn(still):
             set_hold_also(transaction, number, still)
-        case Lifted(words):
+        case Lifted(words, forgets_others):
             how = (
                 MOVED_ON
                 if words is None
@@ -177,6 +177,8 @@ def _store_before(context: StepContext, mandate: Mandate, found: Before) -> None
             )
             closes_at = _open_until(context)
             lift(transaction, mandate, how, now=now, closes_at=closes_at)
+            if forgets_others:
+                set_hold_also(transaction, number, ())
 
 
 class _Answering:

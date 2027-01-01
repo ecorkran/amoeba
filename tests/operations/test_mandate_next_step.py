@@ -455,6 +455,23 @@ def test_a_run_named_beside_it_is_passed_over_though_that_one_went_on(
     )
 
 
+@pytest.mark.parametrize("its_own", [True, False])
+def test_a_run_named_in_a_question_without_an_answer_is_asked_about(
+    rig: MandateRig, its_own: bool
+) -> None:
+    """The run of the hold goes on by itself, and the other one is still paused."""
+    rig.given()
+    first = rig.step().run_id if its_own else "first"
+    _held(rig, rig.next(runs=[paused(first), paused("other")]))
+
+    assert _nothing(rig.next(runs=[run(first), paused("other")])) is Rest.RUN_GOES
+    assert (rig.mandate().hold_run, rig.mandate().hold_also) == (None, ())
+
+    designed = [run(first, "completed"), paused("other")]
+    reason, _ = _held(rig, rig.next(ONE_DESIGNED, runs=designed))
+    assert (reason, rig.mandate().hold_run) == (HoldReason.RUN_PAUSED, "other")
+
+
 def test_a_pause_that_is_over_lifts_its_hold_by_itself(rig: MandateRig) -> None:
     rig.given()
     step = rig.step()
