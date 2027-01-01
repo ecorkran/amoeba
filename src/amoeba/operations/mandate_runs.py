@@ -35,3 +35,15 @@ def stuck_runs(look: Look) -> tuple[PlanRun, ...]:
 def holds_yet(look: Look, mandate: Mandate) -> bool:
     """Whether the run of the last hold is still as it was then."""
     return any(run.run_id == mandate.hold_run for run in stuck_runs(look))
+
+
+def others_yet(look: Look, mandate: Mandate) -> tuple[str, ...]:
+    """Those of the runs its question named beside that one that are as they were."""
+    stuck = {run.run_id for run in stuck_runs(look)}
+    return tuple(run_id for run_id in mandate.hold_also if run_id in stuck)
+
+
+def not_asked_about(look: Look, mandate: Mandate) -> tuple[PlanRun, ...]:
+    """The stuck runs that the last question about a run did not name."""
+    named = {mandate.hold_run, *mandate.hold_also}
+    return tuple(run for run in stuck_runs(look) if run.run_id not in named)

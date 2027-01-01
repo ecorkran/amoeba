@@ -31,7 +31,12 @@ FAILED = Reading(says=WordsSay.FAILED)
 FREE = replace(TERMS, stops=())
 
 
-def standing(terms: MandateTerms = FREE, *, hold_run: str | None = None) -> Mandate:
+def standing(
+    terms: MandateTerms = FREE,
+    *,
+    hold_run: str | None = None,
+    hold_also: tuple[str, ...] = (),
+) -> Mandate:
     return Mandate(
         mandate_id=3,
         terms=terms,
@@ -40,6 +45,7 @@ def standing(terms: MandateTerms = FREE, *, hold_run: str | None = None) -> Mand
         hold_reason=None,
         hold_detail=None,
         hold_run=hold_run,
+        hold_also=hold_also,
         end_reason=None,
         ended_via=None,
         state_changed_at=OPENED_AT,

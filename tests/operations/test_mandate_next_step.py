@@ -396,6 +396,39 @@ def test_a_paused_run_is_resumed_on_his_word_and_can_hold_it_again(
     assert _held(rig, rig.next(runs=stuck))[0] is HoldReason.RUN_PAUSED
 
 
+def test_after_his_word_only_the_runs_he_was_asked_about_are_passed_over(
+    rig: MandateRig,
+) -> None:
+    rig.given()
+    asked_about = [paused("other"), paused("third")]
+    _held(rig, rig.next(runs=asked_about))
+    assert rig.mandate().hold_also == ("third",)
+
+    reply = rig.next(runs=[*asked_about, paused("later")], reading=GO_ON)
+
+    reason, case = _held(rig, reply)
+    assert reason is HoldReason.RUN_PAUSED
+    assert case.question is not None
+    assert "later" in case.question
+    assert (rig.mandate().hold_run, rig.steps()) == ("later", ())
+    # Asked about all three, his word lets the step be claimed.
+    everything = [*asked_about, paused("later")]
+    assert rig.step(runs=everything, reading=GO_ON).slice == 100
+
+
+def test_a_run_named_beside_it_that_went_on_can_hold_it_again(rig: MandateRig) -> None:
+    rig.given()
+    both = [paused("other"), paused("third")]
+    _held(rig, rig.next(runs=both))
+
+    went_on = [paused("other"), run("third")]
+    assert _nothing(rig.next(runs=went_on, reading=GO_ON)) is Rest.RUN_GOES
+    assert (rig.mandate().hold_run, rig.mandate().hold_also) == ("other", ())
+
+    _held(rig, rig.next(runs=both))
+    assert rig.mandate().hold_run == "third"
+
+
 def test_a_pause_that_is_over_lifts_its_hold_by_itself(rig: MandateRig) -> None:
     rig.given()
     step = rig.step()

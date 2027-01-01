@@ -286,6 +286,7 @@ COLUMN_REASONS: Final[dict[str, frozenset[str]]] = {
             "mandates.hold_reason",
             "mandates.hold_detail",
             "mandates.hold_run",
+            "mandates.hold_also",
             "mandates.end_reason",
             "mandates.ended_via",
             "mandates.state_changed_at",

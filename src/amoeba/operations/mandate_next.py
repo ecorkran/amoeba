@@ -18,6 +18,7 @@ from amoeba.operations.mandate_outcomes import (
     Held,
     Lifted,
     Look,
+    OthersWentOn,
     Rest,
     RunWentOn,
     StepDone,
@@ -33,7 +34,13 @@ from amoeba.operations.mandate_plan import (
     not_in_plan,
     steps_left,
 )
-from amoeba.operations.mandate_runs import goes, holds_yet, stuck_runs
+from amoeba.operations.mandate_runs import (
+    goes,
+    holds_yet,
+    not_asked_about,
+    others_yet,
+    stuck_runs,
+)
 from amoeba.operations.runs_document import COMPLETED_STATUS, PAUSED_STATUS
 from amoeba.store.mandate_rows import Mandate
 from amoeba.store.mandate_steps import MandateStep
@@ -89,8 +96,12 @@ def _before(look: Look, mandate: Mandate) -> Before | None:
         if claimed is not None and is_done(plan, _step_of(claimed)):
             return StepDone()
         stands = mandate.state is MandateState.STANDING
-        if stands and mandate.hold_run is not None and not holds_yet(look, mandate):
-            return RunWentOn()
+        if stands and mandate.hold_run is not None:
+            if not holds_yet(look, mandate):
+                return RunWentOn()
+            still = others_yet(look, mandate)
+            if still != mandate.hold_also:
+                return OthersWentOn(still)
     if mandate.hold_reason is HoldReason.SESSION_ENDED:
         return Lifted()  # this very call is the session's
     return None
@@ -218,10 +229,10 @@ def _by_runs(look: Look, mandate: Mandate) -> Rest | Held | None:
     stuck = stuck_runs(look)
     claimed = look.claimed
     own = next((r for r in stuck if claimed and r.run_id == claimed.run_id), None)
-    if own is None and (not stuck or holds_yet(look, mandate)):
-        # The user lifted the last hold with all of these before them.
+    # The user lifted the last hold with the others before them.
+    run = own or next(iter(not_asked_about(look, mandate)), None)
+    if run is None:
         return None
-    run = own or stuck[0]
     in_review = run.status == PAUSED_STATUS and run.pause in _REVIEW_PAUSES
     return Held(
         HoldReason.REVIEW_FAILED if in_review else HoldReason.RUN_PAUSED,

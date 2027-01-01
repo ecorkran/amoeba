@@ -25,6 +25,7 @@ from amoeba.operations.mandate_parts import (
     STOPS_MAX,
 )
 from amoeba.operations.mandate_texts import ORDER_QUESTION
+from amoeba.operations.said_models import SAID_TEXT_MAX_CHARS
 from amoeba.operations.steps.models import Step, StepModel
 from amoeba.operations.store_steps import Steps, Way
 from amoeba.store.mandate_ends import end
@@ -411,6 +412,23 @@ def test_a_reading_that_fails_records_nothing_and_quotes_nothing(
     assert MARKER not in result.model_dump_json()
     rig.reads(SLICES)
     assert rig.carry_on(number).outcome is CarryOnOutcome.GIVEN
+
+
+def test_a_message_that_is_recorded_in_part_asks_no_model_and_says_the_way_out(
+    rig: CarryRig,
+) -> None:
+    """Every call with it would fail alike: a stop may be in the rest."""
+    number = rig.say("entry-1", HE_SAID, cut=True)
+
+    result = rig.rejects(number)
+
+    assert (result.rejection, rig.times_asked) == (CarryOnRejection.CHECK_FAILED, 0)
+    (problem,) = result.problems
+    assert f"({number})" in problem
+    assert f"at most {SAID_TEXT_MAX_CHARS} characters" in problem
+    assert MARKER not in problem
+    shorter = rig.say("entry-2", HE_SAID)
+    assert rig.carry_on(shorter).outcome is CarryOnOutcome.GIVEN
 
 
 # --- the hub cannot be reached, and time ----------------------------------------------

@@ -39,6 +39,7 @@ def hold_of(held: Held, initiative: int) -> Hold:
         recommendation,
         detail=None if held.step is None else _name(held.step),
         run=None if held.run is None else held.run.run_id,
+        also=tuple(run.run_id for run in held.also),
     )
 
 

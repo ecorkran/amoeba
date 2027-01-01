@@ -902,7 +902,7 @@ Result (`CarryOnResult`):
 | `session_busy` | The session carries another initiative |
 | `order_missing` | The user named no order and it matters: more than one slice is left, and more than designs is to be done. The problem has the question to ask them; name their answer's number too |
 | `not_what_was_said` | The user did not order it, the order differs, it goes further than they said, or a place to stop is missing. Each problem quotes their words. No other rejection does |
-| `check_failed` | Their words could not be read. Nothing is recorded; call again |
+| `check_failed` | Their words could not be read. Nothing is recorded; call again. When a message was too long to be recorded whole, no model is asked and the same call fails again: the problem says to ask the user for a shorter one |
 
 Exit 1 when `rejected`, else 0. When the hub cannot be reached it fails with
 `HubUnreachableError`, exit 3, and whether the mandate was written is not known: the same call

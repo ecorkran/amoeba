@@ -14,7 +14,7 @@ projectState: Slices 320 to 324, 383 and 386 are merged and released in 0.10.0. 
   checkout has schema 30 and door version 14. No code of this slice exists.
 dateCreated: 20261231
 dateUpdated: 20261231
-status: in_progress
+status: complete
 turns: 35
 promptTokens: 6112614
 cachedTokens: 5876434
@@ -182,8 +182,8 @@ Code facts, checked on 20261231. Source paths are under `src/amoeba/`.
 
 ## 4. What happens next (D5, D6, D7; effort 4)
 
-- [ ] **4.1 `operations/mandate_next.py`**, pure: the mandate with its claimed step, 3.1's plan and runs, the reading of his words (its type is defined here: `go_on`, `hold`, `neither`, or failed, with the copied words), whether he wrote after the look and whether a case waits go in, and one outcome comes out (nothing, hold, lift, end, claim, give again). D5's paragraph before the table and its twelve rows in their order, D7's column "Lifts by itself when" and D8's table
-  - Missing: row 7 of D5 after a lift. `_by_runs` passes over every stuck run while the run in `hold_run` is still stuck, and not only those that the question named: `Held.also` is used for the question's text and is not stored. Shown at close-out: with `hold_run` `other` still paused, a run that paused after the lift is passed over and the next step is claimed. The runs that the question named have to be stored, and a test for a run that gets stuck later added to `test_mandate_next.py`. It is F001 (fail) of `325-review.code.carry-on.md`. Rows 1 to 6 and 8 to 12 are as D5 says
+- [x] **4.1 `operations/mandate_next.py`**, pure: the mandate with its claimed step, 3.1's plan and runs, the reading of his words (its type is defined here: `go_on`, `hold`, `neither`, or failed, with the copied words), whether he wrote after the look and whether a case waits go in, and one outcome comes out (nothing, hold, lift, end, claim, give again). D5's paragraph before the table and its twelve rows in their order, D7's column "Lifts by itself when" and D8's table
+  - Row 7 was open at close-out and is done since (F001 of `325-review.code.carry-on.md`): the runs that the question named are stored in `mandates.hold_also`, and after a lift only those are passed over. Held by `test_mandate_next.py::test_after_a_lift_a_run_that_the_question_did_not_name_holds_it` and, through the hub, `test_mandate_next_step.py::test_after_his_word_only_the_runs_he_was_asked_about_are_passed_over`
   - [x] A failed reading holds as `unreadable` by row 3, and his words stay unread. Once they can be read that hold is over, and they count as for a standing mandate (D8)
   - Decided: a finished step, a lift and a run that went on are outcomes of their own, which the hub (6.3) stores and then asks again. The types are in `mandate_outcomes.py`, how the runs stand in `mandate_runs.py`. "Wait" on a hold that would lift by itself makes it `he_wrote`, and a hold about no run keeps `hold_run` (in `mandate_ends.hold`); both are in the design
 - [x] **4.2 Tests of 4.1** (`tests/operations/test_mandate_next.py`): one test for each row that shows it decides before the rows below it, and one for each pair of D8's table

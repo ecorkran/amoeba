@@ -14,6 +14,7 @@ from amoeba.operations.mandate_outcomes import (
     GiveAgain,
     Held,
     Look,
+    OthersWentOn,
     Rest,
     RunWentOn,
     StepDone,
@@ -256,10 +257,33 @@ def test_another_run_that_is_stuck_holds_it_before_the_step_is_given_again() -> 
 
 def test_after_a_lift_another_run_is_passed_over() -> None:
     """With every other one that was named beside it."""
-    lifted = standing(hold_run="other")
+    lifted = standing(hold_run="other", hold_also=("third",))
     runs = [paused("other"), paused("third")]
 
     assert mandate_next(look(lifted, runs=runs)) == Claim(Step(100, DESIGN))
+
+
+@pytest.mark.parametrize("stuck", [paused("later"), run("later", liveness="orphaned")])
+def test_after_a_lift_a_run_that_the_question_did_not_name_holds_it(
+    stuck: PlanRun,
+) -> None:
+    lifted = standing(hold_run="other", hold_also=("third",))
+    runs = [paused("other"), paused("third"), stuck]
+
+    held = _held(look(lifted, runs=runs))
+
+    assert (held.reason, held.run) == (HoldReason.RUN_PAUSED, stuck)
+    assert held.also == (paused("other"), paused("third"))
+
+
+@pytest.mark.parametrize("third", [[run("third")], []])
+def test_a_run_named_beside_it_is_forgotten_once_it_went_on(
+    third: list[PlanRun],
+) -> None:
+    lifted = standing(hold_run="other", hold_also=("third", "fourth"))
+    runs = [paused("other"), paused("fourth"), *third]
+
+    assert mandate_next(look(lifted, runs=runs)) == OthersWentOn(("fourth",))
 
 
 def test_after_a_lift_its_own_run_is_resumed() -> None:

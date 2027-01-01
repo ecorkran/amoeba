@@ -93,6 +93,9 @@ class Mandate:
     hold_detail: str | None
     #: The run the last hold was about. It outlasts the hold.
     hold_run: str | None
+    #: The other runs that the question about ``hold_run`` named. They outlast the hold
+    #: with it.
+    hold_also: tuple[str, ...]
     #: Set exactly when it has ended.
     end_reason: MandateEnd | None
     ended_via: Door | None
@@ -130,6 +133,7 @@ def mandate_from_row(row: Sequence[object]) -> Mandate:
         ),
         lost_at=optional_timestamp(row[25], "mandates.lost_at"),
         steps_left=optional_integer(row[26], "mandates.steps_left"),
+        hold_also=decode_string_list(row[27], "mandates.hold_also"),
     )
 
 

@@ -42,6 +42,7 @@ from amoeba.operations.mandate_words import WordsLimits, read_order
 from amoeba.operations.plan_gather import gather_plan
 from amoeba.operations.plan_reads import PlanReads
 from amoeba.operations.reject_codes import validation_problems
+from amoeba.operations.said_models import SAID_TEXT_MAX_CHARS
 from amoeba.operations.stand_in import StandInError
 from amoeba.operations.steps.models_mandates import (
     MANDATE_GIVE,
@@ -267,6 +268,9 @@ def _not_as_said(terms: MandateTerms, name: str, work: _Work) -> CarryOnResult |
         )
         for record in terms.records
     )
+    cut = [str(record.id) for record in terms.records if record.text_cut]
+    if cut:
+        return _only_a_part(cut)
     limits = WordsLimits(
         model=terms.limits.model,
         seconds=terms.limits.seconds,
@@ -286,6 +290,17 @@ def _not_as_said(terms: MandateTerms, name: str, work: _Work) -> CarryOnResult |
     if read.order is None and order_matters(work.left, work.parts.through):
         return _order_missing()
     return None
+
+
+def _only_a_part(numbers: list[str]) -> CarryOnResult:
+    """No model is asked: the same records are as short of words at every call."""
+    return CarryOnResult.rejected(
+        CarryOnRejection.CHECK_FAILED,
+        f"only the start of what the user wrote is recorded ({joined(numbers)}), and a "
+        "place to stop may be in the rest, so nothing was recorded. The same call "
+        "fails again: ask them to say it in a message of at most "
+        f"{SAID_TEXT_MAX_CHARS} characters, and give the number of that one instead",
+    )
 
 
 def _not_what_was_said(found: Sequence[Difference]) -> CarryOnResult:

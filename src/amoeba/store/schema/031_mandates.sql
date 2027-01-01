@@ -180,7 +180,8 @@ END;
 -- first. directory: the
 -- member's checkout on that machine. hold_run: the run a hold is about; it stays when
 -- the user lifts the hold, and through a later hold about no run, so that the same
--- pause does not hold the mandate again.
+-- pause does not hold the mandate again. hold_also: JSON list of the other runs that
+-- the question about hold_run named, kept as long as it is.
 -- last_entry and last_page_said: the last of the user's words that was read, in the
 -- transcript and on the page. lost_at: since when nothing was seen of the
 -- session that carries it: no live session, no turn's end, and no report that the run of
@@ -213,6 +214,7 @@ CREATE TABLE mandates (
                                   'unreadable', 'session_ended')),
     hold_detail      TEXT,
     hold_run         TEXT,
+    hold_also        TEXT NOT NULL DEFAULT '[]',
     end_reason       TEXT
         CHECK (end_reason IS NULL
                OR end_reason IN ('finished', 'withdrawn', 'replaced', 'aged',
@@ -228,6 +230,7 @@ CREATE TABLE mandates (
     owner_id         INTEGER REFERENCES owners (owner_id),
     CHECK ((state = 'held') = (hold_reason IS NOT NULL)),
     CHECK (hold_detail IS NULL OR state = 'held'),
+    CHECK (hold_also = '[]' OR hold_run IS NOT NULL),
     CHECK ((state = 'ended') = (end_reason IS NOT NULL)),
     CHECK ((end_reason IS 'withdrawn') = (ended_via IS NOT NULL))
 );

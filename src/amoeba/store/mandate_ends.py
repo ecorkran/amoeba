@@ -23,7 +23,7 @@ from amoeba.store.mandates import (
     mandates_of_member,
     pass_stop,
 )
-from amoeba.store.row_values import encode_timestamp, integer
+from amoeba.store.row_values import encode_string_list, encode_timestamp, integer
 
 if TYPE_CHECKING:
     from amoeba.store.mandate_rows import Mandate, MandateTerms, WordsRead
@@ -48,6 +48,8 @@ class Hold:
     #: The run it is about; ``None`` for a hold about none, which keeps the one of the
     #: hold before it.
     run: str | None = None
+    #: The other runs that the question names beside ``run``.
+    also: tuple[str, ...] = ()
 
 
 def give_mandate(  # noqa: PLR0913 - the terms, their record, what was read, two times
@@ -97,9 +99,10 @@ def hold(
         (
             why.reason.value,
             why.detail,
-            # The last hold's run stays, or it would hold the mandate a second time once
-            # a hold that is about no run is over.
+            # The last hold's runs stay, or they would hold the mandate a second time
+            # once a hold that is about no run is over.
             mandate.hold_run if why.run is None else why.run,
+            encode_string_list(mandate.hold_also if why.run is None else why.also),
             encode_timestamp(now),
             encode_timestamp(closes_at),
             mandate.mandate_id,

@@ -22,6 +22,7 @@ from amoeba.operations.mandate_outcomes import (
     Held,
     Lifted,
     Look,
+    OthersWentOn,
     Rest,
     RunWentOn,
     StepDone,
@@ -62,6 +63,7 @@ from amoeba.store.mandates import (
     forget_hold_run,
     get_mandate,
     set_closes_at,
+    set_hold_also,
     set_lost_at,
     set_read,
     set_steps_left,
@@ -111,7 +113,7 @@ def mandate_next(context: StepContext, request: MandateNextRequest) -> MandateNe
         found = what_is_next(look)
         if look.mandate is None:
             return MandateNextReply(outcome=NextOutcome.NOTHING, rest=Rest.NOT_NOW)
-        if not isinstance(found, StepDone | RunWentOn | Lifted):
+        if not isinstance(found, StepDone | RunWentOn | OthersWentOn | Lifted):
             return _Answering(context, look, look.mandate).answer(found, request)
         _store_before(context, look.mandate, found)
 
@@ -165,6 +167,8 @@ def _store_before(context: StepContext, mandate: Mandate, found: Before) -> None
                 set_closes_at(transaction, number, _open_until(context))
         case RunWentOn():
             forget_hold_run(transaction, number)
+        case OthersWentOn(still):
+            set_hold_also(transaction, number, still)
         case Lifted(words):
             how = (
                 MOVED_ON

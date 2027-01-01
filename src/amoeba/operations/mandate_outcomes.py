@@ -92,6 +92,14 @@ class RunWentOn:
 
 
 @dataclass(frozen=True)
+class OthersWentOn:
+    """Runs that the last question named beside its own were seen in another state, so
+    each may hold the mandate again. Keep only ``still``, and ask again."""
+
+    still: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class Lifted:
     """The hold is over. Lift it, and ask again."""
 
@@ -161,7 +169,7 @@ class Claim:
 
 
 #: What is put into the store before the question is asked again.
-type Before = StepDone | RunWentOn | Lifted
+type Before = StepDone | RunWentOn | OthersWentOn | Lifted
 type Answer = Rest | Held | Finished | GiveAgain | Claim
 
 

@@ -21,7 +21,7 @@ MANDATE_COLUMNS: Final = (
     "work_order, through_phase, last_slice, stops, conditions, said_ids, words, "
     "given_via, given_at, state, hold_reason, hold_detail, hold_run, end_reason, "
     "ended_via, state_changed_at, closes_at, last_entry, last_page_said, lost_at, "
-    "steps_left"
+    "steps_left, hold_also"
 )
 _SELECT: Final = f"SELECT {MANDATE_COLUMNS} FROM mandates"
 
@@ -61,18 +61,23 @@ SET_READ: Final = (
 SET_STEPS_LEFT: Final = "UPDATE mandates SET steps_left = ? WHERE mandate_id = ?"
 #: Parameters: the stops as JSON, mandate.
 SET_STOPS: Final = "UPDATE mandates SET stops = ? WHERE mandate_id = ?"
-#: Parameters: run or null, mandate.
-SET_HOLD_RUN: Final = "UPDATE mandates SET hold_run = ? WHERE mandate_id = ?"
+#: Parameter: mandate.
+FORGET_HOLD_RUN: Final = (
+    "UPDATE mandates SET hold_run = NULL, hold_also = '[]' WHERE mandate_id = ?"
+)
+#: Parameters: the other runs as JSON, mandate.
+SET_HOLD_ALSO: Final = "UPDATE mandates SET hold_also = ? WHERE mandate_id = ?"
 #: Parameters: time or null, mandate.
 SET_LOST_AT: Final = "UPDATE mandates SET lost_at = ? WHERE mandate_id = ?"
 
-#: Parameters: reason, detail or null, run or null, time, closes at; mandate.
+#: Parameters: reason, detail or null, run or null, the other runs as JSON, time,
+#: closes at; mandate.
 HOLD_MANDATE: Final = f"""
 UPDATE mandates SET state = '{MandateState.HELD.value}', hold_reason = ?,
-    hold_detail = ?, hold_run = ?, state_changed_at = ?, closes_at = ?
+    hold_detail = ?, hold_run = ?, hold_also = ?, state_changed_at = ?, closes_at = ?
 WHERE mandate_id = ? AND state = '{MandateState.STANDING.value}'
 """
-#: The run stays, so that the same pause does not hold it again. Parameters: time,
+#: The runs stay, so that the same pause does not hold it again. Parameters: time,
 #: closes at; mandate.
 LIFT_MANDATE: Final = f"""
 UPDATE mandates SET state = '{MandateState.STANDING.value}', hold_reason = NULL,
@@ -82,8 +87,8 @@ WHERE mandate_id = ? AND state = '{MandateState.HELD.value}'
 #: Parameters: how, door or null, time; mandate.
 END_MANDATE: Final = f"""
 UPDATE mandates SET state = '{MandateState.ENDED.value}', hold_reason = NULL,
-    hold_detail = NULL, hold_run = NULL, end_reason = ?, ended_via = ?,
-    state_changed_at = ?
+    hold_detail = NULL, hold_run = NULL, hold_also = '[]', end_reason = ?,
+    ended_via = ?, state_changed_at = ?
 WHERE mandate_id = ? AND {NOT_ENDED}
 """
 
