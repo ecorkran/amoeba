@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 from store.case_support import case_row, insert_case_row
+from store.mandate_support import insert_row, mandate_row, step_row
 from store.seed_all import PROVIDER, seed_every_table
 from store.user_message_support import beat, end_message, write_message
 from store_open import open_local_store
@@ -33,6 +34,7 @@ from amoeba.store.machine_invites import (
     set_invite,
 )
 from amoeba.store.machines import write_closed_mark
+from amoeba.store.mandate_values import MandateState, StepState
 from amoeba.store.relocate import backup_store
 from amoeba.store.row_values import encode_timestamp
 from amoeba.store.vocabulary import ClosedMarkReason, UserMessageState
@@ -56,6 +58,17 @@ WORDS_KEPT = "SELECT id, source, text, question FROM said_records ORDER BY id"
 CASES_KEPT = (
     "SELECT machine, state, case_id, conversation_id, asked, message, judge_by, "
     "closes_at, expires_at, decision, decision_no FROM cases ORDER BY case_id"
+)
+#: A mandate's machine and state, those of its open case, and its other columns.
+MANDATES_KEPT = (
+    "SELECT mandates.machine, mandates.state, cases.machine, cases.state, "
+    "mandates.mandate_id, mandates.initiative, mandates.conversation_id, "
+    "mandates.words, mandates.hold_reason FROM mandates "
+    "LEFT JOIN cases USING (mandate_id) ORDER BY mandates.mandate_id"
+)
+STEPS_KEPT = (
+    "SELECT step_id, mandate_id, slice, phase, attempt, run_id, state "
+    "FROM mandate_steps ORDER BY step_id"
 )
 
 
@@ -428,6 +441,45 @@ def test_the_users_messages_and_words_are_kept_under_the_laptops_new_name(
     assert rig.rows(
         "SELECT DISTINCT source, machine FROM said_records ORDER BY source"
     ) == [("page", None), ("session", "alpha")]
+
+
+def test_the_laptops_mandates_are_kept_under_its_new_name(
+    rig: HubRig, tmp_path: Path
+) -> None:
+    """A held one, and one that stands with a claimed step."""
+    paths = adoption_paths(rig.layout)
+    laptop = tmp_path / "mandates" / "amoeba.sqlite3"
+    with open_local_store(laptop) as store:
+        seed_every_table(store)  # the held one, its step and its case
+        with store.write() as transaction:
+            row = mandate_row(
+                MandateState.STANDING,
+                initiative=200,
+                conversation_id="conversation-2",
+                first_said=2,
+            )
+            standing = insert_row(transaction, "mandates", row)
+            step = step_row(standing, StepState.CLAIMED)
+            insert_row(transaction, "mandate_steps", step)
+        with store.read() as transaction:
+            counts = record_counts(transaction)
+            written = transaction.execute(MANDATES_KEPT).fetchall()
+            steps = transaction.execute(STEPS_KEPT).fetchall()
+    _upload(laptop, paths)
+
+    _load(rig, Copy(paths, counts, 1))
+
+    # Its machine and its state, then the machine and the state of its open case.
+    assert [row[:4] for row in written] == [
+        ("local", "held", "local", "for_pm"),
+        ("local", "standing", None, None),
+    ]
+    assert rig.rows(MANDATES_KEPT) == [
+        ("alpha", *row[1:2], None if row[2] is None else "alpha", *row[3:])
+        for row in written
+    ]
+    assert len(steps) == 2
+    assert rig.rows(STEPS_KEPT) == steps
 
 
 def test_the_laptops_cases_are_kept_under_its_new_name(

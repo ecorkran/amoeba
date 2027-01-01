@@ -25,6 +25,7 @@ from user_configs import user_config
 
 from amoeba.operations.deps import Deps
 from amoeba.operations.set_up_models import SetUpOutcome
+from amoeba.operations.sweep_times import sweep_times
 from amoeba.store.message_sweep import sweep
 from amoeba.store.messages import get_message
 from amoeba.store.store import Store
@@ -185,7 +186,7 @@ def test_every_terminal_state_is_pruned_after_the_retention(
             transaction,
             clock.now,
             CONFIG.prune_after_days,
-            CONFIG.session_stale_seconds,
+            sweep_times(CONFIG),
         )
 
     assert _state(store) is None
@@ -243,7 +244,7 @@ def test_accepted_never_expires_but_still_exits(
     _accept(store, addressee_deps)
     clock.now += TTL * 10
     with store.write() as transaction:
-        sweep(transaction, clock.now, 10_000, CONFIG.session_stale_seconds)
+        sweep(transaction, clock.now, 10_000, sweep_times(CONFIG))
 
     assert _state(store) is RequestState.ACCEPTED
 

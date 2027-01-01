@@ -1,5 +1,5 @@
-"""Only the page writes as the user: no command, tool or machine call has the two calls
-(slice 386, D1)."""
+"""Only the page writes as the user: no command, tool or machine call has its calls
+(slice 386, D1; ``give_mandate``, slice 325, D3)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,12 @@ from amoeba.cli.parser import build_parser
 from amoeba.mcp.session_tools import REPORT_STATE_TOOL
 from amoeba.mcp.tools import TOOLS
 from amoeba.operations.names import OperationName
-from amoeba.operations.page_calls import CANCEL_MESSAGE, PAGE_CALLS, WRITE_TO_SESSION
+from amoeba.operations.page_calls import (
+    CANCEL_MESSAGE,
+    GIVE_MANDATE,
+    PAGE_CALLS,
+    WRITE_TO_SESSION,
+)
 from amoeba.wire.protocol import (
     SERVED_OPERATIONS,
     STEP_CALLS,
@@ -20,7 +25,7 @@ from amoeba.wire.protocol import (
     RefusedReply,
 )
 
-PAGE_ONLY = (WRITE_TO_SESSION, CANCEL_MESSAGE)
+PAGE_ONLY = (WRITE_TO_SESSION, CANCEL_MESSAGE, GIVE_MANDATE)
 
 
 @pytest.mark.parametrize("name", PAGE_ONLY)

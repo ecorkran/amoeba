@@ -29,7 +29,7 @@ from store.message_support import (
     seed_members,
     send_request,
 )
-from store.user_message_support import STALE_SECONDS
+from store.sweep_support import TIMES
 from store.wake_support import claim, give_checkout_command
 
 RETENTION_DAYS = 30
@@ -62,7 +62,7 @@ def _end(store: Store, message_id: str, state: RequestState, when: datetime) -> 
 
 def _sweep(store: Store, when: datetime) -> None:
     with store.write() as transaction:
-        sweep(transaction, when, RETENTION_DAYS, STALE_SECONDS)
+        sweep(transaction, when, RETENTION_DAYS, TIMES)
 
 
 def _ids(store: Store) -> set[str]:
@@ -170,7 +170,7 @@ def test_sweep_due_is_false_on_a_quiet_store(store: Store) -> None:
 
     with store.read() as transaction:
         assert not sweep_due(
-            transaction, NOW + timedelta(days=1), RETENTION_DAYS, STALE_SECONDS
+            transaction, NOW + timedelta(days=1), RETENTION_DAYS, TIMES
         )
 
 
@@ -184,9 +184,7 @@ def test_sweep_due_is_true_for_each_due_kind(store: Store) -> None:
     _end(store, "ended", RequestState.DONE, NOW)
 
     with store.read() as transaction:
-        assert sweep_due(
-            transaction, PAST_TTL, RETENTION_DAYS, STALE_SECONDS
-        )  # an expiry
+        assert sweep_due(transaction, PAST_TTL, RETENTION_DAYS, TIMES)  # an expiry
     _sweep(store, PAST_TTL)
 
     # Only the ended request and the rejection remain due: one prune kind each.
@@ -194,7 +192,7 @@ def test_sweep_due_is_true_for_each_due_kind(store: Store) -> None:
         transaction.execute("DELETE FROM message_rejections")
     with store.read() as transaction:
         assert sweep_due(
-            transaction, LONG_AFTER, RETENTION_DAYS, STALE_SECONDS
+            transaction, LONG_AFTER, RETENTION_DAYS, TIMES
         )  # a request to prune
     with store.write() as transaction:
         transaction.execute("DELETE FROM deliveries")
@@ -203,9 +201,7 @@ def test_sweep_due_is_true_for_each_due_kind(store: Store) -> None:
             transaction, SENDER, "send", None, None, None, "malformed", "d", NOW
         )
     with store.read() as transaction:
-        assert sweep_due(
-            transaction, LONG_AFTER, RETENTION_DAYS, STALE_SECONDS
-        )  # a rejection
+        assert sweep_due(transaction, LONG_AFTER, RETENTION_DAYS, TIMES)  # a rejection
 
 
 def _write_note(store: Store, message_id: str, when: datetime) -> None:
@@ -256,9 +252,9 @@ def test_sweep_due_is_true_for_an_aged_note_alone_and_false_for_a_young_one(
     _write_note(store, "a-note", NOW)
     with store.read() as transaction:
         assert not sweep_due(
-            transaction, NOW + timedelta(days=1), RETENTION_DAYS, STALE_SECONDS
+            transaction, NOW + timedelta(days=1), RETENTION_DAYS, TIMES
         )
-        assert sweep_due(transaction, LONG_AFTER, RETENTION_DAYS, STALE_SECONDS)
+        assert sweep_due(transaction, LONG_AFTER, RETENTION_DAYS, TIMES)
 
 
 def test_the_due_check_searches_an_index_and_never_scans_messages(
@@ -321,9 +317,7 @@ def test_sweep_due_is_true_for_an_aged_wake_row_alone_and_false_for_a_young_one(
     _claim_wake_at(store, "only-row", NOW)
 
     with store.read() as transaction:
-        young = sweep_due(
-            transaction, NOW + timedelta(days=1), RETENTION_DAYS, STALE_SECONDS
-        )
-        aged = sweep_due(transaction, LONG_AFTER, RETENTION_DAYS, STALE_SECONDS)
+        young = sweep_due(transaction, NOW + timedelta(days=1), RETENTION_DAYS, TIMES)
+        aged = sweep_due(transaction, LONG_AFTER, RETENTION_DAYS, TIMES)
 
     assert (young, aged) == (False, True)

@@ -32,6 +32,7 @@ RUNS_KEY: Final = "runs"
 #: Squadron's listing statuses the hub part needs by name (a test pins these against
 #: ``upstream.squadron.run_list``, which this module may not import).
 PAUSED_STATUS: Final = "paused"
+COMPLETED_STATUS: Final = "completed"
 #: Room kept for the counts and the problem texts the builder adds after the runs.
 _TAIL_ALLOWANCE_BYTES: Final = 4096
 #: The comma between two array elements.
@@ -106,6 +107,9 @@ class OpenRun(_Frozen):
     stopped_because: str | None = None
     #: Paused runs only: the newest calls-log line, if the log has one.
     last_call: CallLine | None = None
+    #: The listing's word for whether a running run's process is there, raw. ``None``
+    #: for any other run, and in a document stored before this field (325 D9).
+    liveness: str | None = None
 
     @property
     def is_paused(self) -> bool:

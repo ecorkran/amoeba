@@ -26,6 +26,14 @@ const needsYouSessionSchema = z.object({
   directory: z.string(),
 });
 
+/** `operations/needs_you_models.py: NeedsYouMandate`: the initiative that a session carries on with. */
+const needsYouMandateSchema = z.object({
+  mandate: z.number().int(),
+  initiative: z.number().int(),
+  /** As of the last look at the plan; null before the first. */
+  steps_left: z.number().int().nullable(),
+});
+
 /** `operations/needs_you_models.py: NeedsYouCase`. */
 const needsYouCaseSchema = z.object({
   case: z.number().int(),
@@ -38,6 +46,8 @@ const needsYouCaseSchema = z.object({
   looked_at: z.array(z.object({ name: z.string(), known: z.boolean(), fact: z.string() })),
   writing: z.enum(Writing),
   session: needsYouSessionSchema.nullable(),
+  /** The mandate that goes on once the case is answered; null when none waits for it. */
+  mandate: needsYouMandateSchema.nullable(),
 });
 
 /** What every entry holds, whatever its kind. */
@@ -115,6 +125,7 @@ export const needsYouViewSchema = z.discriminatedUnion("outcome", [
 export type NeedsYouView = z.output<typeof needsYouViewSchema>;
 export type NeedsYouEntry = z.output<typeof needsYouEntrySchema>;
 export type NeedsYouCase = z.output<typeof needsYouCaseSchema>;
+export type NeedsYouMandate = z.output<typeof needsYouMandateSchema>;
 export type NeedsYouSession = z.output<typeof needsYouSessionSchema>;
 export type NeedsYouRun = z.output<typeof needsYouRunSchema>;
 export type NeedsYouMachine = z.output<typeof needsYouMachineSchema>;

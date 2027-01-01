@@ -31,6 +31,7 @@ from amoeba.operations.list_registry import (
 from amoeba.operations.list_rules import RulesView
 from amoeba.operations.list_sessions import SessionsView
 from amoeba.operations.list_view import DefaultListView
+from amoeba.operations.mandate_models import CarryStopResult, MandatesView
 from amoeba.operations.mark_read import MarkReadResult
 from amoeba.operations.message_results import (
     CancelResult,
@@ -78,6 +79,8 @@ type ServedResult = (
     | SessionResult
     | NeedsYouResult
     | ActivityResult
+    | CarryStopResult
+    | MandatesView
 )
 
 
@@ -107,7 +110,8 @@ class ClientValues:
     #: What ``open_runs`` said when the client asked for the runs document: the
     #: client part reuses it for the prune after the hub part (262 D9, D12).
     open_runs: OpenRunsReply | None = None
-    #: The door of ``answer`` or ``dismiss`` as the client states it (262 D7).
+    #: The door of ``answer``, ``dismiss`` or ``carry_stop`` as the client states it
+    #: (262 D7).
     via: Door | None = None
     #: The calling machine's logs directory, for a wake ``send`` claims (262 D8).
     logs_dir: Path | None = None
@@ -128,7 +132,7 @@ class Gather:
 
     here: HereKind | None = None
     runs: bool = False
-    #: The door the call came through (``answer``, ``dismiss``).
+    #: The door the call came through (``answer``, ``dismiss``, ``carry_stop``).
     via: bool = False
     #: The calling machine's logs directory (``send``).
     logs_dir: bool = False
@@ -147,5 +151,5 @@ SESSION_KEY: Final = "session"
 SESSION_GATHER: Final = Gather(here=HereKind.CALLER, session=True)
 #: ``send``: the caller, and the logs directory a claimed wake's logs go under.
 SEND_GATHER: Final = Gather(here=HereKind.CALLER, logs_dir=True)
-#: ``answer`` and ``dismiss``: the door it came through.
+#: ``answer``, ``dismiss`` and ``carry_stop``: the door it came through.
 DOOR_GATHER: Final = Gather(via=True)

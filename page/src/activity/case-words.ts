@@ -24,6 +24,8 @@ export const REASON_WORDS: Record<CaseReason, string> = {
   [CaseReason.NoGrant]: "it orders something that no words of yours allow",
   [CaseReason.Unclear]: "the check could not tell what the decision orders",
   [CaseReason.CheckFailed]: "the check of the decision failed",
+  [CaseReason.MandateHeld]: "carrying on has stopped",
+  [CaseReason.MandateEnded]: "carrying on has ended",
 };
 
 /** What a question that the judge left to the PM needs of them. */
@@ -40,6 +42,7 @@ export const CLOSED_WORDS: Record<CaseClosedReason, string> = {
   [CaseClosedReason.Aged]: "it waited too long",
   [CaseClosedReason.Answered]: "it was answered",
   [CaseClosedReason.Dismissed]: "it was dismissed",
+  [CaseClosedReason.MovedOn]: "what it asked about is over",
 };
 
 /** What an answer that is not the PM's recorded words is called, as in cli/render/case.py: ANSWERED_WORDS. */
@@ -55,12 +58,14 @@ export function closingLabel({ reason, said, via }: Pick<NonNullable<Case["close
   return answered ?? "The reason given";
 }
 
-/** The reasons of a case that was judged, and its decision checked (store/case_values.py: all but NOT_JUDGED_REASONS). */
+/** The reasons of a case that is not shown as not judged (store/case_values.py: all but NOT_JUDGED_REASONS). */
 const JUDGED_REASONS: readonly string[] = [
   CaseReason.LeftToPm,
   CaseReason.Declined,
   CaseReason.NoGrant,
   CaseReason.Unclear,
+  CaseReason.MandateHeld,
+  CaseReason.MandateEnded,
 ];
 
 /** The reasons of a decision that was not given to the agent (store/case_values.py: WITHHELD_REASONS). */
@@ -72,9 +77,16 @@ export function decisionLabel({ reason, decision_no }: { reason: string | null; 
   return decision_no === null ? "Why it was left" : "Decided";
 }
 
+/** Whether Amoeba opened the case itself, about carrying on: no agent asked anything (store/case_values.py:
+ * MANDATE_REASONS). */
+export function isOfMandate(reason: string | null): boolean {
+  return reason === CaseReason.MandateHeld || reason === CaseReason.MandateEnded;
+}
+
 /** What the detail of a case says. */
 export function detailLabel(reason: string | null): string {
   if (reason === CaseReason.Declined) return "Why it was declined";
+  if (isOfMandate(reason)) return "What stopped it";
   return reason === CaseReason.NoGrant || reason === CaseReason.Unclear ? "Why it was withheld" : "What failed";
 }
 

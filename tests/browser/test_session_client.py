@@ -15,7 +15,7 @@ from typing import Any, Final
 import pytest
 from hub_fixture import amoeba_script
 from process_containment import contained_popen, pids_naming
-from stand_in_turn import KEPT_IN, Session
+from session_turns import KEPT_IN, Session
 
 from browser.agent_support import (
     COMMAND_SECONDS,

@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from typing import Final
 
-from amoeba.store.case_values import CaseClosedReason
+from amoeba.store.case_values import CaseClosedReason, CaseEntryPoint
+from amoeba.store.sql_cases import FROM_AN_AGENT
 from amoeba.store.vocabulary import Door, MessageKind, SaidSource
 
 #: Select order: ``store.said._record`` reads these positionally.
@@ -53,6 +54,11 @@ SELECT_FIRST_SAID_SINCE: Final = (
     f"AND {_LIVE} AND entry_uuid NOT IN (SELECT value FROM json_each(?)) "
     "ORDER BY id LIMIT 1"
 )
+#: The newest entry of a session up to a record. Parameters: session, number, time.
+SELECT_ENTRY_UP_TO: Final = (
+    f"SELECT entry_uuid FROM said_records WHERE session_id = ? AND id <= ? AND {_LIVE} "
+    "ORDER BY id DESC LIMIT 1"
+)
 #: The records of every conversation a kept report of one session names (382, D1).
 #: Parameters: Amoeba's session, time, limit.
 SELECT_SAID_OF_REPORTED_CONVERSATIONS: Final = (
@@ -71,8 +77,16 @@ _ANSWERED_ON_PAGE: Final = (
     f"closed_reason = '{CaseClosedReason.ANSWERED.value}' "
     f"AND closed_via = '{Door.PAGE.value}'"
 )
+#: A message that is no answer to a case, or one to a held mandate that did not close
+#: its case (325, D7).
+_CLOSED_NO_CASE: Final = (
+    "(case_id IS NULL OR EXISTS (SELECT 1 FROM cases "
+    "WHERE cases.case_id = messages.case_id "
+    f"AND entry_point = '{CaseEntryPoint.MANDATE.value}' "
+    "AND closed_said IS NOT messages.said_id))"
+)
 #: What the user wrote on the page to one conversation: their answers to its cases, and
-#: their messages to its session, each with the case it answers or null. The message
+#: their messages to its session, each with the case it closed or null. The message
 #: that carries an answer is not there beside it. Parameters: conversation, session or
 #: null for none, time, limit.
 SELECT_PAGE_WORDS: Final = (
@@ -80,7 +94,7 @@ SELECT_PAGE_WORDS: Final = (
     "SELECT closed_said AS said_id, case_id FROM cases "
     f"WHERE conversation_id = ? AND {_ANSWERED_ON_PAGE} "
     "UNION ALL SELECT said_id, NULL FROM messages "
-    f"WHERE kind = '{MessageKind.USER.value}' AND to_session = ? AND case_id IS NULL"
+    f"WHERE kind = '{MessageKind.USER.value}' AND to_session = ? AND {_CLOSED_NO_CASE}"
     ") AS page JOIN said_records ON said_records.id = page.said_id "
     f"WHERE source = '{SaidSource.PAGE.value}' AND {_LIVE} {_NEWEST_FIRST}"
 )
@@ -90,12 +104,22 @@ SELECT_ANSWERS_A_CASE: Final = (
     "SELECT EXISTS (SELECT 1 FROM cases WHERE conversation_id = ? "
     f"AND {_ANSWERED_ON_PAGE} AND closed_said = ?)"
 )
+#: The conversation of the case that a record answers, and the session that a record
+#: was sent to. Parameter: number.
+SELECT_CONVERSATION_ANSWERED: Final = (
+    f"SELECT conversation_id FROM cases WHERE {_ANSWERED_ON_PAGE} AND closed_said = ?"
+)
+SELECT_SESSION_WRITTEN_TO: Final = (
+    "SELECT to_session FROM messages "
+    f"WHERE kind = '{MessageKind.USER.value}' AND said_id = ?"
+)
 #: The record of the answer on the page to the case with the next lower number in the
-#: conversation; no row when that case was closed in another way. Parameters:
-#: conversation, case.
+#: conversation, those about a mandate left out; no row when that case was closed in
+#: another way. Parameters: conversation, case.
 SELECT_ANSWER_BEFORE: Final = (
     f"SELECT closed_said FROM cases WHERE {_ANSWERED_ON_PAGE} AND case_id = ("
-    "SELECT MAX(case_id) FROM cases WHERE conversation_id = ? AND case_id < ?)"
+    "SELECT MAX(case_id) FROM cases WHERE conversation_id = ? AND case_id < ? "
+    f"AND {FROM_AN_AGENT})"
 )
 #: ``sqlite_sequence`` keeps the highest number ever given, so it does not fall when
 #: rows are deleted. No row means none was ever given.

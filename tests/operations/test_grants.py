@@ -25,15 +25,22 @@ from amoeba.operations.guarded_actions import (
     GuardedAction,
     can_grant,
 )
+from amoeba.operations.shown_mandate import ShownMandate
+from amoeba.store.mandate_values import StepPhase
+from operations.check_support import on_step
 
 WORDS = "Then go ahead with it, up to $5."
-FACTS = Facts(decision="It costs $4.", standing={7: WORDS}, said={3: WORDS})
+MANDATE = on_step(101, StepPhase.BUILD, words=WORDS)
+FACTS = Facts(
+    decision="It costs $4.", standing={7: WORDS}, said={3: WORDS}, mandate=MANDATE
+)
 SOURCES = {
     GrantKind.STANDING: Source(kind=GrantKind.STANDING, number=7, words=WORDS),
     GrantKind.SAID: Source(kind=GrantKind.SAID, number=3, words=WORDS),
     GrantKind.RULE: Source(
         kind=GrantKind.RULE, path="CLAUDE.md", commit="a" * 40, words=WORDS
     ),
+    GrantKind.MANDATE: Source(kind=GrantKind.MANDATE, number=3, words=WORDS),
 }
 
 
@@ -89,7 +96,8 @@ def test_the_answer_to_the_case_before_allows_it_and_no_other_source_does(
 
     missing = [only(confirm([order(action, source)], facts)) for source in sources]
 
-    assert missing == [Missing.NOT_ENOUGH, None, Missing.NOT_ENOUGH, Missing.NOT_ENOUGH]
+    assert missing[1] is None
+    assert {*missing[:1], *missing[2:]} == {Missing.NOT_ENOUGH}
 
 
 @pytest.mark.parametrize("action", sorted(BY_REPLY))
@@ -144,6 +152,33 @@ def test_a_source_that_is_not_there_grants_nothing(
     source: Source | None, missing: Missing
 ) -> None:
     assert only(confirm([order(source=source)], FACTS)) is missing
+
+
+_BUILD = on_step(101, StepPhase.BUILD, words=WORDS)
+
+
+@pytest.mark.parametrize(
+    ("mandate", "missing"),
+    [
+        (None, Missing.MANDATE_OVER),
+        (_BUILD.model_copy(update={"number": 4}), Missing.MANDATE_OVER),
+        (_BUILD.model_copy(update={"words": "Carry on."}), Missing.NO_SOURCE),
+        (_BUILD.model_copy(update={"step": None}), Missing.NOT_ITS_STEP),
+    ],
+)
+@pytest.mark.parametrize("action", ["start_work", "merge"])
+def test_a_mandate_that_is_over_or_on_no_step_allows_nothing(
+    action: str, mandate: ShownMandate | None, missing: Missing
+) -> None:
+    asked = [order(GuardedAction(action), SOURCES[GrantKind.MANDATE])]
+
+    assert only(confirm(asked, replace(FACTS, mandate=mandate))) is missing
+
+
+def test_a_mandate_allows_its_step_more_than_once() -> None:
+    merge = order(GuardedAction.MERGE, SOURCES[GrantKind.MANDATE])
+
+    assert [each.missing for each in confirm([merge, merge], FACTS)] == [None, None]
 
 
 def test_words_past_the_end_of_a_record_say_that_they_are() -> None:

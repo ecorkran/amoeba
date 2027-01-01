@@ -86,12 +86,15 @@ def reported_by(hook_input: HookInput) -> tuple[SessionState, str | None] | None
 
 
 def turn_end(
-    judgement: Judgement | None, message: str | None
+    judgement: Judgement | None, message: str | None, step_line: str | None = None
 ) -> tuple[SessionState, str | None]:
-    """The state and line a turn's end reports. Only a judgement that sends the
+    """The state and line a turn's end reports: ``step_line`` for a session that was
+    given the next step of its mandate. Of a judgement, only a judgement that sends the
     agent back counts, and it gives the stand-in's own words without the user's it
     quotes. Anything else is read from the closing ``message``, ``None`` when that could
     not be read."""
+    if step_line is not None:
+        return SessionState.WORKING, step_line
     if judgement is not None and judgement.verdict.sends_back:
         return SessionState.WORKING, _first_line(judgement.text)
     if message is None:

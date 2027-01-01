@@ -8,7 +8,7 @@ sessions' reports, all but the newest of a session that still has its row (381 D
 Amoeba's notices to sessions, by their age alone (324 D7). Open and accepted requests
 are never pruned: each leaves through expiry, ``done``, ``decline`` or ``cancel``. The
 user's messages have steps of their own (``user_message_ends``, 386 D4), which need to
-know which sessions are live, and so do the cases of the stand-in (``case_ends``, 320
+know which sessions are live, and so do the cases of the stand-in (``case_sweep``, 320
 D4), which carry their own times.
 """
 
@@ -17,7 +17,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from amoeba.store import sql_messages
-from amoeba.store.case_ends import cases_due, sweep_cases
+from amoeba.store.case_sweep import cases_due, sweep_cases
 from amoeba.store.message_transitions import StateFields, change_state
 from amoeba.store.messages import message_from_row
 from amoeba.store.notes import prune_notes
@@ -25,6 +25,7 @@ from amoeba.store.row_values import encode_timestamp, integer
 from amoeba.store.session_notices import notices_due, prune_notices
 from amoeba.store.session_reports import prune_reports, reports_due
 from amoeba.store.store import Transaction
+from amoeba.store.sweep_times import SweepTimes
 from amoeba.store.user_message_ends import sweep_user_messages, user_messages_due
 from amoeba.store.vocabulary import DeliveryEvent, RequestState
 from amoeba.store.wakes import prune_wakes, wakes_due
@@ -34,7 +35,7 @@ def sweep(
     transaction: Transaction,
     now: datetime,
     prune_after_days: int,
-    stale_seconds: float,
+    times: SweepTimes,
 ) -> None:
     """Expire what is due, then prune what is old. Tests read the rows."""
     due = transaction.execute(
@@ -57,16 +58,16 @@ def sweep(
     prune_notes(transaction, cutoff)
     prune_wakes(transaction, cutoff)
     prune_reports(transaction, cutoff)
-    sweep_user_messages(transaction, now, stale_seconds, cutoff)
+    sweep_user_messages(transaction, now, times.stale_seconds, cutoff)
     prune_notices(transaction, cutoff)
-    sweep_cases(transaction, now, stale_seconds)
+    sweep_cases(transaction, now, times)
 
 
 def sweep_due(
     transaction: Transaction,
     now: datetime,
     prune_after_days: int,
-    stale_seconds: float,
+    times: SweepTimes,
 ) -> bool:
     """Whether ``sweep`` has anything to do; reads only."""
     cutoff = _cutoff(now, prune_after_days)
@@ -79,9 +80,9 @@ def sweep_due(
         integer(row[0], "sweep due") == 1
         or wakes_due(transaction, cutoff)
         or reports_due(transaction, cutoff)
-        or user_messages_due(transaction, now, stale_seconds, cutoff)
+        or user_messages_due(transaction, now, times.stale_seconds, cutoff)
         or notices_due(transaction, cutoff)
-        or cases_due(transaction, now)
+        or cases_due(transaction, now, times)
     )
 
 

@@ -310,6 +310,7 @@ def test_each_singular_form_names_the_same_subject_as_its_plural() -> None:
         "machine": ListSubject.MACHINES,
         "session": ListSubject.SESSIONS,
         "rule": ListSubject.RULES,
+        "mandate": ListSubject.MANDATES,
     }
     for singular, subject in SUBJECT_ALIASES.items():
         assert ListRequest.model_validate({"subject": singular}).subject is subject

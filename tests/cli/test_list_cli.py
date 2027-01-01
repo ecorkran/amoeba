@@ -278,7 +278,7 @@ def test_list_help_says_the_default_view_is_every_member(
 
     assert exited.value.code == EXIT_OK
     assert "(default: every member)" in shown
-    assert "settled questions, programs with no members and withdrawn" in shown
+    assert "settled questions, programs with no members, withdrawn" in shown
     assert "what needs you" not in shown
 
 

@@ -30,6 +30,7 @@ from amoeba.store.case_values import (
     CaseState,
 )
 from amoeba.store.cases import CaseBasis
+from amoeba.store.mandate_values import StepPhase
 from amoeba.store.standing import withdraw_standing
 from amoeba.store.store import Store
 from operations.case_steps_support import (
@@ -40,9 +41,12 @@ from operations.case_steps_support import (
     rule_source,
     said_source,
     settle_document,
+    source_document,
     standing_source,
 )
+from operations.mandate_rig import HE_SAID, MandateRig
 from operations.message_support import open_message_store
+from operations.plan_reports import broken_down, plan_of, untouched
 
 SETTLED, FOR_PM = CaseSettleOutcome.SETTLED, CaseSettleOutcome.FOR_PM
 MARKER = "XQZMARKERXQZ"
@@ -56,8 +60,10 @@ def store(tmp_path: Path) -> Iterator[Store]:
 
 
 @pytest.fixture
-def rig(store: Store) -> CaseRig:
-    return CaseRig(store)
+def rig(store: Store) -> MandateRig:
+    rig = MandateRig(store)
+    rig.beat()
+    return rig
 
 
 def _decide(
@@ -78,13 +84,22 @@ def _why(rig: CaseRig, number: int) -> str:
     return case.detail
 
 
-def _granted(rig: CaseRig, action: str, kind: str) -> dict[str, Any]:
+def _carried(rig: MandateRig, words: str = HE_SAID) -> dict[str, Any]:
+    """The mandate with these words as a source. It is on the build of 100."""
+    given = rig.given(rig.say("entry-carry", words))
+    step = rig.step(plan_of(broken_down(100), untouched(101)))
+    assert (step.slice, step.phase) == (100, StepPhase.BUILD)
+    return source_document("mandate", words, number=given.mandate)
+
+
+def _granted(rig: MandateRig, action: str, kind: str) -> dict[str, Any]:
     """An order of ``action`` that a source of ``kind`` allows by its words."""
     words = f"You may do it, up to $5, for {action}."
     sources = {
         "standing": lambda: standing_source(rig.stand(words), words),
         "said": lambda: said_source(rig.say("entry-yes", words), words),
         "rule": lambda: rule_source(words),
+        "mandate": lambda: _carried(rig, words),
     }
     amounts = {"amount_usd": 4, "limit_usd": 5} if action == "spend" else {}
     return order_document(action, sources[kind](), **amounts)
@@ -96,7 +111,7 @@ def _granted(rig: CaseRig, action: str, kind: str) -> dict[str, Any]:
 @pytest.mark.parametrize("kind", GrantKind)
 @pytest.mark.parametrize("action", GuardedAction)
 def test_an_action_passes_with_a_grant_that_can_allow_it_and_never_without(
-    rig: CaseRig, action: GuardedAction, kind: GrantKind
+    rig: MandateRig, action: GuardedAction, kind: GrantKind
 ) -> None:
     order = _granted(rig, action.value, kind.value)
     text = "Do it for $4."

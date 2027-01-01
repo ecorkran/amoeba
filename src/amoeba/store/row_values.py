@@ -104,6 +104,20 @@ def decode_string_list(value: object, column: str) -> tuple[str, ...]:
     return tuple(items)
 
 
+def decode_integer_list(value: object, column: str) -> tuple[int, ...]:
+    """A stored JSON array of integers, as a tuple, or ``StoreRowError``."""
+    decoded = _decode_json(value, column)
+    if not isinstance(decoded, list):
+        raise StoreRowError(f"{column} is not a JSON array: {value!r}")
+    items: list[object] = list(decoded)  # pyright: ignore[reportUnknownArgumentType]
+    return tuple(integer(item, column) for item in items)
+
+
+def encode_integer_list(items: tuple[int, ...]) -> str:
+    """The JSON array text stored for an integer-list column."""
+    return json.dumps(list(items))
+
+
 def encode_string_list(items: tuple[str, ...]) -> str:
     """The JSON array text stored for a string-list column."""
     return json.dumps(list(items))

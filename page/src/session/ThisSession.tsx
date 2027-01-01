@@ -5,6 +5,7 @@ import { ListRow } from "../look/ListRow";
 import { Moment } from "../look/Moment";
 import { Section } from "../look/Section";
 import { StateMarker } from "../look/StateMarker";
+import { GiveMandate } from "../mandates/GiveMandate";
 import { MessageRow } from "../message/MessageRow";
 import { WriteToSession } from "../message/WriteToSession";
 import { OlderNotShown } from "./OlderNotShown";
@@ -99,6 +100,7 @@ export function ThisSession(props: PartProps): React.JSX.Element {
   return (
     <Section title="This session">
       <WriteToSession view={props.view} />
+      <GiveMandate view={props.view} />
       <Messages {...props} />
       <Reports {...props} />
       <Words {...props} />

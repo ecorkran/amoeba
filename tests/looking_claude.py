@@ -3,7 +3,8 @@
 It starts the server that ``--mcp-config`` names, asks the look-ups its script says,
 prints each call and answer as Claude Code does, and ends with the script's verdict,
 which cites them all. It is also the check of what that verdict orders and the rewrite
-of it, which it knows by the first line of the prompt and which have no look-ups. No
+of it, and the two readings of the user's words about carrying on, which it knows by the
+first line of the prompt and which have no look-ups. No
 model is called. ``claude_stub`` has one that only prints.
 """
 
@@ -26,6 +27,7 @@ from mcp import ClientSession, StdioServerParameters, stdio_client
 from operations.check_support import check_reply
 
 from amoeba.look_ups.models import SOURCES_VARIABLE, LookUpHeader, tool_name
+from amoeba.operations.mandate_words import GIVE_OPENING, READ_OPENING
 from amoeba.operations.stand_in import CHILD_ENV_VAR
 from amoeba.operations.stand_in_check import CHECK_OPENING
 from amoeba.operations.stand_in_rewrite import REWRITE_OPENING
@@ -34,6 +36,9 @@ from amoeba.operations.stand_in_rewrite import REWRITE_OPENING
 HANG_SECONDS: Final = 600
 #: What it was last asked as the check, beside the program.
 CHECK_PROMPT_FILE: Final = "check-prompt.txt"
+#: The same for each reading of the user's words (slice 325).
+GIVE_PROMPT_FILE: Final = "give-prompt.txt"
+READ_PROMPT_FILE: Final = "read-prompt.txt"
 #: What a server has of its caller's environment beside what every process has.
 _GIVEN: Final = (SOURCES_VARIABLE, CHILD_ENV_VAR, "AMOEBA_HOME")
 
@@ -61,6 +66,13 @@ class Script:
     check_hangs: bool = False
     #: The decision as it writes it out.
     rewrites: str = "Run the review of slice 9."
+    #: What it reads the user's order to carry on as; null when it fails. A ``words``
+    #: that is null is the last of the user's messages, whole.
+    orders: Mapping[str, object] | None = None
+    #: The same for what they wrote while a mandate goes.
+    reads: Mapping[str, object] | None = None
+    #: Whether it goes on for ever at that.
+    reads_hangs: bool = False
 
 
 def write_looking_claude(programs: Path, asked: Path, script: Script) -> Path:
@@ -90,6 +102,12 @@ def main(script: str) -> None:
         _end(given["checks"], hangs=given["check_hangs"])
     if prompt.startswith(REWRITE_OPENING):
         _end(json.dumps({"text": given["rewrites"]}))
+    if prompt.startswith(GIVE_OPENING):
+        Path(script).with_name(GIVE_PROMPT_FILE).write_text(prompt, encoding="utf-8")
+        _end(_with_words(given["orders"], prompt))
+    if prompt.startswith(READ_OPENING):
+        Path(script).with_name(READ_PROMPT_FILE).write_text(prompt, encoding="utf-8")
+        _end(_with_words(given["reads"], prompt), hangs=given["reads_hangs"])
     config = json.loads(sys.argv[sys.argv.index("--mcp-config") + 1])
     [server] = config["mcpServers"].values()
     numbers = anyio.run(_look, server, given["asks"])
@@ -97,6 +115,18 @@ def main(script: str) -> None:
     if verdict is not None:
         verdict = json.dumps({**verdict, "look_ups": numbers})
     _end(verdict, hangs=given["hangs"])
+
+
+def _with_words(reply: dict[str, Any] | None, prompt: str) -> str | None:
+    """``reply`` as JSON, each ``words`` that is null in it filled in."""
+    if reply is None:
+        return None
+    text = prompt.rpartition("\nThe user:\n")[2].strip()
+    parts: list[Any] = [reply, reply.get("order"), reply.get("extent")]
+    for part in filter(None, parts):
+        if "words" in part and part["words"] is None:
+            part["words"] = text
+    return json.dumps(reply)
 
 
 def _end(says: str | None, *, hangs: bool = False) -> NoReturn:

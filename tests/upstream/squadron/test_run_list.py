@@ -21,6 +21,7 @@ from fake_sq import (
 )
 
 from amoeba.upstream.squadron.run_list import (
+    LIVE,
     ListedRun,
     RunListProblem,
     list_runs,
@@ -298,3 +299,65 @@ def test_a_listing_from_before_the_steps_has_none() -> None:
     assert (run.active_step, run.started_at) == (None, None)
     assert run.checkpoint is not None
     assert run.checkpoint.step is None
+
+
+def _liveness_entries() -> list[dict[str, object]]:
+    text = (RUNS_LIST_FIXTURES / "list_liveness.json").read_text(encoding="utf-8")
+    entries: list[dict[str, object]] = json.loads(text)
+    return entries
+
+
+def test_a_run_says_what_it_works_on_and_whether_its_process_is_there() -> None:
+    listed = parse_listing(json.dumps(_liveness_entries()))
+
+    assert isinstance(listed, list)
+    assert [(run.slice, run.plan, run.liveness) for run in listed] == [
+        ("105", None, LIVE),
+        ("104", None, "orphaned"),
+        ("103", None, None),
+        (None, "100", None),
+        (None, None, None),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("given", "read"),
+    [
+        ("105", "105"),
+        (105, "105"),
+        ("carry-on", "carry-on"),
+        ("105-slice.carry-on", "105-slice.carry-on"),
+        (None, None),
+    ],
+)
+def test_what_a_run_works_on_is_kept_as_it_was_written(
+    given: object, read: str | None
+) -> None:
+    entry = {**_liveness_entries()[0], "params": {"slice": given, "merge": "true"}}
+
+    listed = parse_listing(json.dumps([entry]))
+
+    assert isinstance(listed, list)
+    assert [run.slice for run in listed] == [read]
+
+
+@pytest.mark.parametrize("recording", [LIST_MIXED, "list_steps.json"])
+def test_the_older_recordings_still_parse(recording: str) -> None:
+    text = (RUNS_LIST_FIXTURES / recording).read_text(encoding="utf-8")
+    raw: list[dict[str, dict[str, str]]] = json.loads(text)
+
+    listed = parse_listing(text)
+
+    assert isinstance(listed, list)
+    assert [(run.slice, run.liveness) for run in listed] == [
+        (entry.get("params", {}).get("slice"), entry.get("liveness")) for entry in raw
+    ]
+
+
+def test_a_listing_with_no_params_says_nothing_of_them() -> None:
+    entry = {**_liveness_entries()[0], "params": None}
+
+    listed = parse_listing(json.dumps([entry]))
+
+    assert isinstance(listed, list)
+    assert [(run.slice, run.plan) for run in listed] == [(None, None)]

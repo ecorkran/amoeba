@@ -20,7 +20,7 @@ from amoeba.store.store import Store
 from amoeba.store.vocabulary import Door, SessionState
 from amoeba.wire.times import DOOR_VERSION
 from operations.needs_you_rig import CONVERSATION, SESSION, asks, session_says
-from operations.work_support import CONFIG, Rig
+from operations.work_support import CONFIG, AnyRig, Rig
 
 QUESTION = "Should the page keep the old layout?"
 RECOMMENDED = "Use the new layout."
@@ -37,7 +37,7 @@ def asks_to_decide(rig: Rig, recommendation: str | None = RECOMMENDED) -> int:
     )
 
 
-def edges_of(rig: Rig) -> ServedEdges:
+def edges_of(rig: AnyRig) -> ServedEdges:
     return ServedEdges(lambda: rig.now, lambda: CONFIG, DOOR_VERSION)
 
 
@@ -60,7 +60,7 @@ def session_reports(
     )
 
 
-def answer(rig: Rig, door: Door = Door.PAGE, **document: object) -> AnswerResult:
+def answer(rig: AnyRig, door: Door = Door.PAGE, **document: object) -> AnswerResult:
     """``answer`` as the door makes it; a page's call as its sign-in makes it."""
     document = {"text": TEXT, **document}
     if document["text"] is None:
@@ -80,7 +80,7 @@ def answer(rig: Rig, door: Door = Door.PAGE, **document: object) -> AnswerResult
     ).result
 
 
-def answered(rig: Rig, door: Door = Door.PAGE, **document: object) -> AnsweredCase:
+def answered(rig: AnyRig, door: Door = Door.PAGE, **document: object) -> AnsweredCase:
     """``answer``, which must close its case."""
     result = answer(rig, door, **document)
     assert result.outcome is AnswerOutcome.RECORDED, result
@@ -89,7 +89,7 @@ def answered(rig: Rig, door: Door = Door.PAGE, **document: object) -> AnsweredCa
     return result.case
 
 
-def dismissed(rig: Rig, door: Door = Door.PAGE, **document: object) -> DismissResult:
+def dismissed(rig: AnyRig, door: Door = Door.PAGE, **document: object) -> DismissResult:
     if door is Door.PAGE:
         result = run_page_call("dismiss", rig.store, document, edges_of(rig))
         assert isinstance(result, DismissResult)
@@ -104,7 +104,7 @@ def dismissed(rig: Rig, door: Door = Door.PAGE, **document: object) -> DismissRe
     )
 
 
-def case_of(rig: Rig, number: int) -> Case:
+def case_of(rig: AnyRig, number: int) -> Case:
     with rig.store.read() as transaction:
         case = get_case(transaction, number, rig.now)
     assert case is not None

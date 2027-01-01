@@ -113,6 +113,7 @@
       }
     }
   },
+  "carryStop": {"byId": {}, "other": {"status": 200, "body": {"outcome": "done", "result": {"outcome": "rejected", "rejection": "no_such_mandate", "problems": ["there is no such mandate"], "mandate": null, "run": null}}}},
   "writeToSession": {
     "byId": {},
     "other": {
@@ -146,6 +147,10 @@
         }
       }
     }
+  },
+  "giveMandate": {
+    "byId": {},
+    "other": {"status": 200, "body": {"outcome": "done", "result": {"outcome": "rejected", "rejection": "no_such_session", "problems": ["no running session has the id that was sent: it has ended"], "mandate": null, "message": null}}}
   },
   "programs": {
     "status": 200,
@@ -192,6 +197,7 @@
       }
     }
   },
+  "mandates": {"status": 200, "body": {"outcome": "done", "result": {"decides": true, "notice": null, "mandates": []}}},
   "activity": {
     "marker": 0,
     "cases_marker": 0,

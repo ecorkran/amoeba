@@ -85,7 +85,10 @@ def _project(stdout: str) -> CFProject | None:
 
 
 def project_of(
-    *, directory: Path, run: CfRun
+    *,
+    directory: Path,
+    run: CfRun,
+    timeout_seconds: float = CF_GET_TIMEOUT_SECONDS,
 ) -> CFProject | CFProjectNotFound | CfCallFailed:
     """The project of ``directory``. ``CfCallFailed`` means Context Forge did not give
     a usable answer, which is not the same as "not a project".
@@ -93,7 +96,7 @@ def project_of(
     A member is never asked about by name: names are in the store (261 D6, D10).
     """
     argv = [CF_EXECUTABLE, CF_GET_COMMAND, CF_JSON_FLAG]
-    completed = run_cf(argv, partial(run, cwd=directory), CF_GET_TIMEOUT_SECONDS)
+    completed = run_cf(argv, partial(run, cwd=directory), timeout_seconds)
     if isinstance(completed, CfCallFailed):
         return completed
     missing = _not_found((completed.stdout, completed.stderr))

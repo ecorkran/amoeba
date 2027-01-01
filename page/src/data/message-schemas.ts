@@ -25,6 +25,8 @@ export const userMessageSchema = z.object({
   reply: z.string().nullable(),
   /** The number of the case they answer; null when they answer none. */
   case: z.number().int().nullable(),
+  /** The number of the mandate that was given with it, also once that has ended; null when it gave none. */
+  mandate: z.number().int().nullable(),
 });
 
 export type UserMessage = z.output<typeof userMessageSchema>;

@@ -35,9 +35,13 @@ class TurnEnd:
 
 
 def report_turn_end(
-    hook_input: dict[str, Any], judgement: Judgement | None, end: TurnEnd
+    hook_input: dict[str, Any],
+    judgement: Judgement | None,
+    end: TurnEnd,
+    step_line: str | None = None,
 ) -> None:
-    """Start the child that reports the turn's end. Never raises and never prints: the
+    """Start the child that reports the turn's end, with ``step_line`` for a session
+    that was given the next step of its mandate. Never raises and never prints: the
     stand-in's own output and exit code must not depend on it."""
     session: str | None = None
     try:
@@ -46,7 +50,7 @@ def report_turn_end(
             message = closing_message(hook_input)
         except (StandInError, OSError):
             message = None  # an unreadable message still ends the turn: no line
-        state, line = turn_end(judgement, message)
+        state, line = turn_end(judgement, message, step_line)
         start_report_child(
             TurnReport(state, line, end.hook_order, end.client, session),
             Path(named_text(hook_input, "cwd")),

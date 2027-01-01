@@ -88,6 +88,12 @@ from amoeba.operations.needs_you_models import (
     WaitingWorkKind,
 )
 from amoeba.operations.notice_view import NOTICE_ADVICE, AmoebaNoticeView
+from amoeba.operations.page_mandate_models import (
+    GiveMandateOutcome,
+    GiveMandateRejection,
+    GiveMandateRequest,
+    GiveMandateResult,
+)
 from amoeba.operations.pause_class import PauseClass
 from amoeba.operations.pause_models import HandlePauseOutcome, SkipReason
 from amoeba.operations.quoted_data import QUOTED_DATA_NOTICE
@@ -190,7 +196,7 @@ def _schema(tmp_path: Path) -> dict[str, list[str]]:
 def test_the_store_contract_names_every_table_and_column(tmp_path: Path) -> None:
     text = STORE_CONTRACT.read_text(encoding="utf-8")
     schema = _schema(tmp_path)
-    assert len(schema) == 28
+    assert len(schema) == 30
 
     missing = [
         f"{table}.{column}" if column else table
@@ -646,7 +652,7 @@ def test_the_cli_contract_names_the_fields_codes_and_limits_of_the_pages_calls()
     None
 ):
     text = CLI_CONTRACT.read_text(encoding="utf-8")
-    section = text.split("**The two calls only the page has (slice 386).**")[1]
+    section = text.split("**The calls only the page has (slices 386 and 325).**")[1]
     section = section.split("\n### ")[0]
     names = [
         *WriteToSessionRequest.model_fields,
@@ -656,6 +662,10 @@ def test_the_cli_contract_names_the_fields_codes_and_limits_of_the_pages_calls()
         *CancelMessageRequest.model_fields,
         *CancelMessageOutcome,
         *CancelMessageRejection,
+        *GiveMandateRequest.model_fields,
+        *GiveMandateResult.model_fields,
+        *GiveMandateOutcome,
+        *GiveMandateRejection,
     ]
 
     missing = [name for name in names if f"`{name}`" not in section]

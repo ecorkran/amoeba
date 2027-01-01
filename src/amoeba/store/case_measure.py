@@ -4,7 +4,8 @@
 A case counts in the period of 24 hours in which it opened, as it is now and by the rule
 of ``store.cases.status_at``: a judgement past its time is the user's, whether or not
 the sweep has recorded it. A wait that ran out changes nothing here, since a closed case
-had reached them too. Only the cases that are still kept can be counted.
+had reached them too. What Amoeba itself asked about a mandate (325) is not counted, and
+only the cases that are still kept can be.
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ from typing import TYPE_CHECKING, Final
 
 from amoeba.store.case_values import CaseNeeds, CaseState
 from amoeba.store.row_values import encode_timestamp, integer
-from amoeba.store.sql_cases import IS_CLOSED, IS_FOR_PM, IS_JUDGING
+from amoeba.store.sql_cases import FROM_AN_AGENT, IS_CLOSED, IS_FOR_PM, IS_JUDGING
 
 if TYPE_CHECKING:
     from amoeba.store.store import Transaction
@@ -40,6 +41,7 @@ SELECT_MEASURE: Final = (
     "FROM json_each(?) AS period LEFT JOIN cases "
     "ON cases.opened_at > json_extract(period.value, '$[0]') "
     "AND cases.opened_at <= json_extract(period.value, '$[1]') "
+    f"AND cases.{FROM_AN_AGENT} "
     "GROUP BY period.key ORDER BY period.key"
 )
 

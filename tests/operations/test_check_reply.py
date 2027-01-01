@@ -19,7 +19,14 @@ from amoeba.operations.grants import (
 )
 from amoeba.operations.guarded_actions import GrantKind, GuardedAction
 from amoeba.operations.stand_in import StandingAnswer, VerdictError
-from operations.check_support import COMMIT, NO_RULES, check_reply, listed, shown
+from operations.check_support import (
+    COMMIT,
+    NO_RULES,
+    check_reply,
+    listed,
+    on_step,
+    shown,
+)
 
 ANSWER = StandingAnswer(7, "all", "2026-12-01", "Push after a reviewed merge.")
 STANDING = {7: ANSWER}
@@ -84,6 +91,18 @@ def test_a_source_that_was_not_shown_is_none(name: str) -> None:
 @pytest.mark.parametrize("words", [None, "", " … ", "merge it", "push it now"])
 def test_a_source_that_does_not_hold_the_words_is_none(words: str | None) -> None:
     assert _source(listed("push", "said 1", words)) is None
+
+
+def test_the_mandate_is_a_source_with_the_users_words() -> None:
+    known = shown("Then push it.", mandate=on_step(100))
+    words = "carry on with 100"
+
+    assert _source(listed("start_work", "mandate 3", words), known) == Source(
+        kind=GrantKind.MANDATE, number=3, words=words
+    )
+    assert _source(listed("start_work", "mandate 4", words), known) is None
+    assert _source(listed("start_work", "mandate 3", "push it"), known) is None
+    assert _source(listed("start_work", "mandate 3", words)) is None
 
 
 def test_no_source_is_none() -> None:

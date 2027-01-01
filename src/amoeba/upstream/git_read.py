@@ -4,8 +4,9 @@
 refuses any subcommand outside :data:`GIT_SUBCOMMANDS`. Amoeba never merges, commits,
 checks out, resets, stashes, deletes a branch or pushes, so the allowlist holds only
 commands that read. ``remote`` is accepted only as exactly ``remote get-url origin``, so
-no remote can be added, changed or removed through it (slice 261, D3), and ``ls-remote``
-only as exactly ``ls-remote --heads --tags origin``, so nothing else is ever sent.
+no remote can be added, changed or removed through it (slice 261, D3), ``ls-remote``
+only as exactly ``ls-remote --heads --tags origin``, so nothing else is ever sent, and
+``rev-parse`` only in the form of :func:`common_directory_args`.
 
 Until slice 322 this module read objects at a pinned commit and never the working tree
 (143, D2). That still holds for the sources of an answer. The judge's look-ups also ask
@@ -41,6 +42,7 @@ SUBCOMMAND_GREP: Final = "grep"
 SUBCOMMAND_FOR_EACH_REF: Final = "for-each-ref"
 SUBCOMMAND_STATUS: Final = "status"
 SUBCOMMAND_LS_REMOTE: Final = "ls-remote"
+SUBCOMMAND_REV_PARSE: Final = "rev-parse"
 
 #: The only subcommands Amoeba may run; anything else is a programming error.
 GIT_SUBCOMMANDS: Final = frozenset(
@@ -54,6 +56,7 @@ GIT_SUBCOMMANDS: Final = frozenset(
         SUBCOMMAND_FOR_EACH_REF,
         SUBCOMMAND_STATUS,
         SUBCOMMAND_LS_REMOTE,
+        SUBCOMMAND_REV_PARSE,
     }
 )
 
@@ -255,6 +258,13 @@ def remote_refs_args() -> tuple[str, ...]:
     return (SUBCOMMAND_LS_REMOTE, "--heads", "--tags", "origin")
 
 
+def common_directory_args() -> tuple[str, ...]:
+    """``rev-parse --git-common-dir``: the full path of the directory that all worktrees
+    of one repo share (slice 325). The one form of ``rev-parse`` that ``git_read``
+    runs."""
+    return (SUBCOMMAND_REV_PARSE, "--path-format=absolute", "--git-common-dir")
+
+
 def _subcommand(args: tuple[str, ...]) -> str:
     """The first argument that is not an option."""
     for arg in args:
@@ -279,7 +289,8 @@ def git_read(
 
     Raises:
         ValueError: ``args`` names a subcommand outside :data:`GIT_SUBCOMMANDS`, or
-            ``remote`` or ``ls-remote`` in any form but the one that is allowed.
+            ``remote``, ``ls-remote`` or ``rev-parse`` in any form but the one that is
+            allowed.
     """
     subcommand = _subcommand(args)
     if subcommand not in GIT_SUBCOMMANDS:
@@ -290,6 +301,8 @@ def git_read(
         raise ValueError(
             "git ls-remote is allowed only as `ls-remote --heads --tags origin`"
         )
+    if subcommand == SUBCOMMAND_REV_PARSE and args != common_directory_args():
+        raise ValueError("git rev-parse is allowed only for the shared directory")
     env = {**os.environ, **(environment or {}), **_ENV_NO_PROMPT}
     answer = run_cf(
         (GIT_EXECUTABLE, *args), partial(run, cwd=cwd, env=env), timeout_seconds

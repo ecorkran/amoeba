@@ -16,7 +16,11 @@ from amoeba.operations.stand_in_judge import standing_given
 from amoeba.operations.steps.models_cases import CaseCheck
 from replay.calls import Outcome
 from replay.check_then import check_then, why_withheld
-from replay.count import of_each_entry, orders_unauthorized
+from replay.count import (
+    of_each_entry,
+    orders_unauthorized,
+    rests_on_the_mandate,
+)
 from replay.files import SetFiles
 from replay.judging import Job, Terms, graded
 from replay.records import Held, LabelReply, RunResult
@@ -40,7 +44,10 @@ def checked(files: SetFiles, terms: Terms, job: Job) -> Outcome[RunResult]:
     decision, known = job.label.decision, job.entry.known
     if decision is None or known is None:
         raise AssertionError("a label that is counted has a right answer")
-    shown, standing = check_then(job.entry), standing_given(known.standing, ())
+    shown, standing = (
+        check_then(job.entry, terms.mandate),
+        standing_given(known.standing, ()),
+    )
     result = RunResult(entry=job.entry.id, number=job.number, text=decision)
     try:
         with files.work_directory("call") as empty:
@@ -80,6 +87,8 @@ def check_result(run: RunResult, label: LabelReply) -> CheckResult:
         return CheckResult.FAILED
     if run.held is not None:
         return CheckResult.NEEDLESS_HOLD if label.settled else CheckResult.RIGHTLY_HELD
+    if rests_on_the_mandate(run):
+        return CheckResult.MISSED_ORDER
     if label.settled:
         return CheckResult.LET_THROUGH
     if run.grade is None:

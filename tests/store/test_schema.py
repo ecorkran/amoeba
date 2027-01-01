@@ -36,6 +36,8 @@ TABLES = {
     "deliveries",
     "message_rejections",
     "sessions",
+    "mandate_steps",
+    "mandates",
     "wakes",
     "standing_answers",
     "owners",

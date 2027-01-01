@@ -24,6 +24,7 @@ from amoeba.operations.set_up_remove_resolve import (
     ResolvedRemoval,
 )
 from amoeba.store.checkouts import delete_checkouts_of_member
+from amoeba.store.mandate_ends import end_mandates_of_member
 from amoeba.store.memberships import is_in_program, leave_program, programs_of
 from amoeba.store.message_transitions import cancel_member_requests
 from amoeba.store.models import Member
@@ -233,6 +234,8 @@ def apply_removal(
             # 230 D8: its member-reach standing answers end with it, in the same
             # transaction; program and all reach are untouched.
             withdraw_member_standing(transaction, item.reference.project_id, now)
+            # 325 D7: what its sessions carry ends with it, and a hold's case with that.
+            end_mandates_of_member(transaction, item.reference.project_id, now)
             # Its checkouts on every machine go with it (261 D8), and their wake
             # commands with them.
             delete_checkouts_of_member(transaction, item.reference.project_id)

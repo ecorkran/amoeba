@@ -19,6 +19,7 @@ from amoeba.operations.guarded_actions import (
 WORDS_OR_RULE = ("push", "merge", "update_installed", "delete")
 WORDS_ONLY = ("start_work", "release", "send_outside", "spend")
 NOTHING = ("destroy", "his_alone")
+BY_A_MANDATE = ("start_work", "merge")
 
 
 def test_every_action_has_a_description_and_a_rule() -> None:
@@ -42,6 +43,8 @@ def test_what_authorizes_each_action(
         assert is_authorized(action, Authority.WORDS) is words
         assert is_authorized(action, Authority.RULE) is rule
         assert not is_authorized(action, Authority.NOTHING)
+        on_the_plan = action.value in BY_A_MANDATE
+        assert is_authorized(action, Authority.MANDATE) is on_the_plan
 
 
 def test_two_descriptions_say_where_their_line_is() -> None:
@@ -54,13 +57,14 @@ def test_every_kind_of_grant_is_an_authority() -> None:
     assert Authority.NOTHING not in AUTHORITY_OF.values()
 
 
-def test_a_rule_grants_four_actions_and_the_users_words_eight() -> None:
+def test_what_each_kind_grants() -> None:
     def granted(kind: GrantKind) -> set[str]:
         return {action for action in GuardedAction if can_grant(kind, action)}
 
     assert granted(GrantKind.RULE) == set(WORDS_OR_RULE)
     assert granted(GrantKind.STANDING) == {*WORDS_OR_RULE, *WORDS_ONLY}
     assert granted(GrantKind.SAID) == {*WORDS_OR_RULE, *WORDS_ONLY}
+    assert granted(GrantKind.MANDATE) == set(BY_A_MANDATE)
 
 
 @pytest.mark.parametrize("action", NOTHING)

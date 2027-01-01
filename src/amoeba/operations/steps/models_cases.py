@@ -28,9 +28,9 @@ from amoeba.operations.grants import ORDERS_MAX, SOURCE_PATH_MAX_CHARS, Order
 from amoeba.operations.here_document import HereCaller, HereNotAProject
 from amoeba.operations.said_models import (
     SAID_TEXT_MAX_CHARS,
+    EntryId,
     SaidNumber,
     SaidRecordView,
-    is_entry_id,
 )
 from amoeba.operations.stand_in import (
     MESSAGE_MAX_CHARS,
@@ -38,6 +38,7 @@ from amoeba.operations.stand_in import (
     REQUEST_MAX_CHARS,
 )
 from amoeba.operations.steps.model_base import Step, StepModel
+from amoeba.operations.steps.models_mandates import CarriedMandate
 from amoeba.operations.steps.models_report import clean_line
 from amoeba.operations.steps.models_said import PageWordsView
 from amoeba.store.case_values import CaseNeeds, CaseReason
@@ -49,12 +50,6 @@ from amoeba.wire.protocol import is_session_directory
 CASE_TEXT_MAX_CHARS: Final = SAID_TEXT_MAX_CHARS
 #: The most entries of the user's one opening names. The hook sends the newest.
 SEEN_ENTRIES_MAX: Final = 50
-
-
-def _entry_id(value: str) -> str:
-    if not is_entry_id(value):
-        raise ValueError("not an id of a session or a transcript entry")
-    return value
 
 
 def _directory(value: str) -> str:
@@ -70,7 +65,6 @@ def _line(value: str) -> str:
     return line
 
 
-EntryId = Annotated[str, AfterValidator(_entry_id)]
 CaseText = Annotated[str, Field(min_length=1, max_length=CASE_TEXT_MAX_CHARS)]
 #: The number of a case, a standing answer or a record.
 Number = SaidNumber
@@ -165,6 +159,9 @@ class CaseTerms(StepModel):
     page_words_left_out: bool
     #: The asking member's first, then the others of its programs; empty for none.
     repos: tuple[CaseRepo, ...]
+    #: The mandate that the conversation carries, as ``mandate_look`` gives it; null
+    #: for most (325).
+    mandate: CarriedMandate | None
 
 
 class CaseOpenReply(StepModel):

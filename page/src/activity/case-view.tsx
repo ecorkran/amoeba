@@ -1,6 +1,6 @@
 import type { Case } from "../data/case-schemas";
 import { BasisKind, CaseReason } from "../data/constants";
-import { CLOSED_WORDS, closingLabel, decisionLabel, detailLabel, NEEDS_WORDS, reasonWords, STATE_WORDS } from "./case-words";
+import { CLOSED_WORDS, closingLabel, decisionLabel, detailLabel, isOfMandate, NEEDS_WORDS, reasonWords, STATE_WORDS } from "./case-words";
 import { Speaker } from "./events";
 import { Fact, Facts, Program, RecordLink, Text, When } from "./record-parts";
 
@@ -14,6 +14,8 @@ function namedBy(basis: Exclude<Basis, Recorded>): { name: string; label: string
   switch (basis.kind) {
     case BasisKind.LookUp:
       return { name: `look-up ${basis.number.toString()}`, label: "What it showed", speaker: Speaker.Amoeba };
+    case BasisKind.Mandate:
+      return { name: `mandate ${basis.number.toString()}`, label: "Those words", speaker: Speaker.Pm };
     case BasisKind.Rule:
       return { name: `the rules file ${basis.path}`, label: "What it says" };
     case BasisKind.Judgment:
@@ -67,7 +69,7 @@ function Judgement({ shown }: { shown: Case }): React.JSX.Element {
   return (
     <>
       <Text label="Asked" speaker={Speaker.Agent}>
-        {shown.asked}
+        {isOfMandate(shown.reason) ? null : shown.asked}
       </Text>
       <Text label="The question" speaker={Speaker.Amoeba}>
         {shown.question}
@@ -130,14 +132,16 @@ export function CaseRecord({ shown }: { shown: Case }): React.JSX.Element {
         <Fact label="Took">{shown.seconds === null ? null : `${shown.seconds.toFixed(1)} s`}</Fact>
       </Facts>
       <Judgement shown={shown} />
-      <details>
-        <summary className="cursor-pointer">The agent's message</summary>
-        <div className="border-border mt-1 border-l-2 pl-3">
-          <Text label="Message" speaker={Speaker.Agent} cut={shown.message_cut}>
-            {shown.message}
-          </Text>
-        </div>
-      </details>
+      {isOfMandate(shown.reason) ? null : (
+        <details>
+          <summary className="cursor-pointer">The agent's message</summary>
+          <div className="border-border mt-1 border-l-2 pl-3">
+            <Text label="Message" speaker={Speaker.Agent} cut={shown.message_cut}>
+              {shown.message}
+            </Text>
+          </div>
+        </details>
+      )}
     </>
   );
 }

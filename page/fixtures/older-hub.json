@@ -234,6 +234,7 @@
       }
     }
   },
+  "carryStop": {"byId": {}, "other": {"status": 404, "body": {"outcome": "refused", "code": "not_served", "message": "carry_stop is not served to the page"}}},
   "writeToSession": {
     "byId": {},
     "other": {
@@ -255,6 +256,10 @@
         "message": "cancel_message is not served to the page"
       }
     }
+  },
+  "giveMandate": {
+    "byId": {},
+    "other": {"status": 404, "body": {"outcome": "refused", "code": "not_served", "message": "give_mandate is not served to the page"}}
   },
   "programs": {
     "status": 404,
@@ -296,6 +301,7 @@
       "message": "list is not served to the page"
     }
   },
+  "mandates": {"status": 404, "body": {"outcome": "refused", "code": "not_served", "message": "list is not served to the page"}},
   "activity": {
     "status": 404,
     "body": {

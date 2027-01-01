@@ -24,6 +24,7 @@ import {
   type RulesView,
   type StandingView,
 } from "./known-schemas";
+import { mandatesViewSchema, type MandatesView } from "./mandate-schemas";
 import { menusOf, type Menus } from "./menus";
 import { needsYouViewSchema, type NeedsYouView } from "./needs-you-schemas";
 import { post, type PostOutcome } from "./post";
@@ -144,6 +145,11 @@ export function readStanding(): Promise<ReadResult<StandingView>> {
 /** `list rules`: the rules files in each checkout. @throws {ReadError} */
 export function readRules(): Promise<ReadResult<RulesView>> {
   return readList(ListSubject.Rules, rulesViewSchema);
+}
+
+/** `list mandates`: what sessions carry on with. @throws {ReadError} */
+export function readMandates(): Promise<ReadResult<MandatesView>> {
+  return readList(ListSubject.Mandates, mandatesViewSchema);
 }
 
 /** `needs_you`: everything that waits on the PM. @throws {ReadError} */

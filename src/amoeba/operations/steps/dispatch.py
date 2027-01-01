@@ -13,6 +13,8 @@ from amoeba.config.user_config import UserConfig
 from amoeba.operations.steps.begin import pause_begin
 from amoeba.operations.steps.cases import case_decline, case_open, case_settle
 from amoeba.operations.steps.context import StepContext
+from amoeba.operations.steps.mandate_steps import mandate_look, mandate_next
+from amoeba.operations.steps.mandates import mandate_give, mandate_terms
 from amoeba.operations.steps.models import STEP_MODELS, StepModel
 from amoeba.operations.steps.open_runs import open_runs
 from amoeba.operations.steps.pause import (
@@ -66,6 +68,10 @@ STEP_FUNCTIONS: Final[dict[str, StepFunction]] = {
     "case_open": case_open,
     "case_settle": case_settle,
     "case_decline": case_decline,
+    "mandate_terms": mandate_terms,
+    "mandate_give": mandate_give,
+    "mandate_look": mandate_look,
+    "mandate_next": mandate_next,
     "view_code": view_code,
     "view_sign_out_all": view_sign_out_all,
 }

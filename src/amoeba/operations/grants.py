@@ -33,6 +33,7 @@ from amoeba.operations.guarded_actions import (
     can_grant,
 )
 from amoeba.operations.said_models import SAID_TEXT_MAX_CHARS
+from amoeba.operations.shown_mandate import ShownMandate
 
 #: The most orders of one decision.
 ORDERS_MAX: Final = 20
@@ -60,7 +61,8 @@ class Source(_Shape):
     """Where an order is allowed, and the words there that allow it."""
 
     kind: GrantKind
-    #: The number of the standing answer or of the record; null exactly for a rule.
+    #: The number of the standing answer, the record or the mandate; null exactly for a
+    #: rule.
     number: Annotated[StrictInt, Field(ge=1, le=_NUMBER_MAX)] | None = None
     #: The rules file from the repo's root, and the commit it was read at; null for
     #: anything but a rule.
@@ -117,6 +119,10 @@ class Missing(StrEnum):
     PAST_RECORD = "past_record"
     #: The record has already carried this action.
     USED = "used"
+    #: The mandate is held or has ended, or the session carries another one.
+    MANDATE_OVER = "mandate_over"
+    #: The mandate is not on the step that the order is for.
+    NOT_ITS_STEP = "not_its_step"
     #: A spend with no stated amount or limit, or one above it.
     OVER_AMOUNT = "over_amount"
     #: The user told the session to stop.
@@ -142,6 +148,8 @@ MISSING_TEXTS: Final[dict[Missing, str]] = {
         f"its first {SAID_TEXT_MAX_CHARS:,} characters; say them again in a short one"
     ),
     Missing.USED: "said {number} already carried {what}, in case {case}",
+    Missing.MANDATE_OVER: "the mandate named for it does not stand here any more",
+    Missing.NOT_ITS_STEP: "the mandate named for it allows only the step that it is on",
     Missing.OVER_AMOUNT: (
         "the cost and the most you allow are not both stated in figures, or the cost "
         "is the higher one"
@@ -193,6 +201,9 @@ class Facts:
     #: The record of the user's answer on the page to the case before this one, which
     #: alone allows an action of ``BY_REPLY``; ``None`` when there is none.
     reply: int | None = None
+    #: The mandate of the session that stands, with the step it was on when the case
+    #: was opened.
+    mandate: ShownMandate | None = None
     #: The user told the session to stop and did not lift it.
     stopped: bool = False
     #: The user wrote in the session since the case was opened.
@@ -273,33 +284,43 @@ def _missing(order: Order, facts: Facts) -> Missing | None:
         allowed = can_grant(source.kind, order.action)
     if not allowed:
         return Missing.NOT_ENOUGH
-    missing = _RULES[source.kind](source, order.action, facts)
+    missing = _RULES[source.kind](source, order, facts)
     if missing is None and order.action is GuardedAction.SPEND:
         return _over_amount(order, source, facts)
     return missing
 
 
-def _standing(source: Source, _action: GuardedAction, facts: Facts) -> Missing | None:
+def _standing(source: Source, _order: Order, facts: Facts) -> Missing | None:
     held = facts.standing.get(_number(source))
     if held is None:
         return Missing.WITHDRAWN
     return None if holds_words(held, source.words) else Missing.NO_SOURCE
 
 
-def _said(source: Source, action: GuardedAction, facts: Facts) -> Missing | None:
+def _said(source: Source, order: Order, facts: Facts) -> Missing | None:
     number = _number(source)
     held = facts.said.get(number)
     if held is None:
         return Missing.NO_RECORD
     if not holds_words(held, source.words):
         return Missing.PAST_RECORD if number in facts.said_cut else Missing.NO_SOURCE
-    return Missing.USED if (number, action) in facts.uses else None
+    return Missing.USED if (number, order.action) in facts.uses else None
 
 
-def _rule(_source: Source, _action: GuardedAction, _facts: Facts) -> Missing | None:
+def _rule(_source: Source, _order: Order, _facts: Facts) -> Missing | None:
     """The hub has no checkout, so that the words are in the file on the main branch is
     taken from who read it there."""
     return None
+
+
+def _mandate(source: Source, order: Order, facts: Facts) -> Missing | None:
+    mandate = facts.mandate
+    if mandate is None or mandate.number != _number(source):
+        return Missing.MANDATE_OVER
+    if not holds_words(mandate.words, source.words):
+        return Missing.NO_SOURCE
+    covered = mandate.covers(order.action, order.on)
+    return None if covered else Missing.NOT_ITS_STEP
 
 
 #: The rule for each kind of grant, once its kind can grant the action.
@@ -307,6 +328,7 @@ _RULES: Final = {
     GrantKind.STANDING: _standing,
     GrantKind.SAID: _said,
     GrantKind.RULE: _rule,
+    GrantKind.MANDATE: _mandate,
 }
 
 

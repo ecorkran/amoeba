@@ -182,8 +182,9 @@ class CaseRig:
         *,
         conversation: str = CONVERSATION,
         question: str | None = None,
+        cut: bool = False,
     ) -> int:
-        """He writes; the number of the record."""
+        """He writes; the number of the record, which has only the start if ``cut``."""
         reply = self.run(
             "said_record",
             {
@@ -193,7 +194,7 @@ class CaseRig:
                 "entry": {
                     "entry_uuid": entry_uuid,
                     "text": text,
-                    "text_cut": False,
+                    "text_cut": cut,
                     "question": question,
                     "question_cut": False,
                 },

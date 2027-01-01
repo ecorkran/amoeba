@@ -24,6 +24,7 @@ from store.message_support import (
     seed_members,
     send_request,
 )
+from store.sweep_support import TIMES
 from store.user_message_support import (
     KEPT,
     QUESTION,
@@ -69,12 +70,12 @@ def _write(store: Store, *, live_at: datetime | None) -> str:
 
 def _sweep(store: Store, when: datetime) -> None:
     with store.write() as transaction:
-        sweep(transaction, when, RETENTION_DAYS, STALE_SECONDS)
+        sweep(transaction, when, RETENTION_DAYS, TIMES)
 
 
 def _due(store: Store, when: datetime) -> bool:
     with store.read() as transaction:
-        return sweep_due(transaction, when, RETENTION_DAYS, STALE_SECONDS)
+        return sweep_due(transaction, when, RETENTION_DAYS, TIMES)
 
 
 def _state(store: Store, message_id: str) -> tuple[UserMessageState, datetime]:

@@ -20,7 +20,7 @@ from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from store.user_message_support import STALE_SECONDS
+from store.sweep_support import TIMES
 from store_open import open_local_store
 
 from amoeba.operations.wake_environment import WAKE_ENV_NAMES
@@ -311,5 +311,5 @@ def test_a_killed_wrapper_leaves_an_overdue_row_and_a_command_amoeba_never_stops
     )
     later = datetime.now(UTC) + timedelta(days=RETENTION_DAYS + 1)
     with open_local_store(waking.sender.store) as store, store.write() as transaction:
-        sweep(transaction, later, RETENTION_DAYS, STALE_SECONDS)
+        sweep(transaction, later, RETENTION_DAYS, TIMES)
     assert wake_rows(waking) == []

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 
 import { NeedsYouKind, type NeedsYouPart, type Stalls, type Writing } from "../data/constants";
+import type { NeedsYouMandate } from "../data/needs-you-schemas";
 import type { Subject, WriteOutcome } from "../data/writes";
 
 /** A question a form answers, with what is shown of it once no read holds it any more. */
@@ -18,6 +19,8 @@ export interface AskedQuestion {
     recommendation: string | null;
     /** Whether the session that asked would be told of an answer now. */
     writing: Writing;
+    /** The mandate that waits for the case, which is stopped where another case is dismissed. */
+    mandate: Pick<NeedsYouMandate, "mandate" | "initiative"> | null;
   } | null;
 }
 
@@ -25,7 +28,7 @@ export interface AskedQuestion {
 export interface Draft {
   question: AskedQuestion;
   answer: string;
-  /** Whether the reason for a dismissal is asked for. */
+  /** Whether the reason for a dismissal is asked for, or whether to stop carrying on. */
   dismissing: boolean;
   reason: string;
   sending: boolean;
@@ -57,9 +60,11 @@ export function blankDraft(question: AskedQuestion): Draft {
   return { question, answer: "", dismissing: false, reason: "", sending: false, sentSince: null, outcome: null };
 }
 
+const SETTLED: ReadonlySet<WriteOutcome["kind"]> = new Set(["recorded", "case_answered", "dismissed", "stopped"]);
+
 /** Whether the write is over: there is nothing left to send. */
 export function isSettled({ outcome }: Pick<Draft, "outcome">): boolean {
-  return outcome?.kind === "recorded" || outcome?.kind === "case_answered" || outcome?.kind === "dismissed";
+  return outcome !== null && SETTLED.has(outcome.kind);
 }
 
 /**

@@ -18,6 +18,7 @@ from pathlib import Path
 
 from hub_fixture import FIRST, SECOND, FixtureHub, two_machine_hub
 from operations.case_steps_support import check_document
+from operations.plan_reports import plan_of, untouched
 from store.case_support import OPENED_AT, judging_case
 from store.decision_support import CORE, LINT, at, automatic_answer, seed_programs
 from store.question_support import (
@@ -69,8 +70,14 @@ SEEDED_AT = at(0)
 CASE_CONVERSATION = "load-conversation"
 JUDGING_CASE = 1
 SETTLED_CASE = 2
-#: Each found its seeded case, so its whole work is timed.
-CASE_OUTCOMES = {"case_settle": "settled", "case_decline": "declined"}
+#: Each found its seeded case, or claims a step, so its whole work is timed.
+OUTCOMES = {
+    "case_settle": "settled",
+    "case_decline": "declined",
+    "mandate_next": "step",
+}
+#: The slices of an initiative that a mandate carries, more than any of ours has.
+PLAN_SLICES = 40
 _FAR_OFF = "2099-01-01T00:00:00+00:00"
 
 
@@ -419,6 +426,7 @@ def _step_documents(records: tuple[int, ...]) -> list[tuple[str, object]]:
                 "message": "Which one?",
             },
         ),
+        *_mandate_documents(records[0]),
         ("machine_report", {"claim_id": REPORT_CLAIM, "runs": _finished_runs()}),
         ("rules_to_read", {}),
         (
@@ -437,6 +445,33 @@ def _step_documents(records: tuple[int, ...]) -> list[tuple[str, object]]:
     ]
 
 
+def _mandate_documents(said: int) -> list[tuple[str, object]]:
+    """A mandate given with the record ``said``, and its first step claimed."""
+    asked: dict[str, object] = {
+        "here": {"project_id": LINT},
+        "said": [said],
+        "parts": {"initiative": 100, "order": "slices"},
+    }
+    slices = (untouched(100 + number) for number in range(PLAN_SLICES))
+    return [
+        ("mandate_terms", asked),
+        ("mandate_give", {**asked, "steps_left": 3 * PLAN_SLICES, "via": "mcp"}),
+        ("mandate_look", {"conversation": CASE_CONVERSATION}),
+        (
+            "mandate_next",
+            {
+                "conversation": CASE_CONVERSATION,
+                "mandate": 1,
+                "plan": plan_of(*slices).model_dump(mode="json"),
+                "reading": None,
+                "read": {"entry": None, "page_said": said},
+                "wrote_after": False,
+                "agent_said": None,
+            },
+        ),
+    ]
+
+
 def test_each_step_once_on_the_idle_hub_has_a_median_under_the_bound(
     tmp_path: Path,
 ) -> None:
@@ -449,8 +484,8 @@ def test_each_step_once_on_the_idle_hub_has_a_median_under_the_bound(
 
         for name, document in _step_documents(records):
             timings[name], result = _timed(client, cert, name, document)
-            if name in CASE_OUTCOMES:
-                assert result["outcome"] == CASE_OUTCOMES[name]
+            if name in OUTCOMES:
+                assert result["outcome"] == OUTCOMES[name]
         answer_seq = _answer_seq(hub)
         took, claimed = _timed(client, cert, "resume_claim", {"answer_seq": answer_seq})
         timings["resume_claim"] = took

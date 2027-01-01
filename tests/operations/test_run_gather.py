@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import subprocess
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -13,8 +14,16 @@ from store.question_support import NOW
 
 from amoeba.operations import run_lookups
 from amoeba.operations.calls_log import append_call, result_entry
-from amoeba.operations.runs_document import PAUSED_STATUS, LookupKind
+from amoeba.operations.runs_document import (
+    COMPLETED_STATUS,
+    PAUSED_STATUS,
+    LookupKind,
+)
+from amoeba.store.sql_machine_runs import LIVE, RUNNING_STATUS
+from amoeba.upstream.squadron.run_list import COMPLETED_STATUS as LIST_COMPLETED_STATUS
+from amoeba.upstream.squadron.run_list import LIVE as LIST_LIVE
 from amoeba.upstream.squadron.run_list import PAUSED_STATUS as LIST_PAUSED_STATUS
+from amoeba.upstream.squadron.run_list import RUNNING_STATUS as LIST_RUNNING_STATUS
 from amoeba.upstream.squadron.run_list import RunListProblem
 from operations.run_gather_rig import GatherRunsRig, make_directories
 from operations.status_support import CfAnswer, FakeCf, in_directory, recorded_run
@@ -208,6 +217,11 @@ def test_the_documents_status_names_are_squadrons() -> None:
     """``runs_document`` may not import ``upstream``, so it names the paused status
     itself; this pins it to the listing reader's."""
     assert PAUSED_STATUS == LIST_PAUSED_STATUS
+    assert COMPLETED_STATUS == LIST_COMPLETED_STATUS
+
+
+def test_the_stores_words_for_a_run_that_goes_are_squadrons() -> None:
+    assert (RUNNING_STATUS, LIVE) == (LIST_RUNNING_STATUS, LIST_LIVE)
 
 
 def test_an_open_run_the_listing_lacks_is_absent_only_when_its_file_is_gone(
@@ -228,3 +242,13 @@ def test_an_open_run_the_listing_lacks_is_absent_only_when_its_file_is_gone(
 
 def test_no_open_run_ids_report_none_absent(rig: GatherRunsRig) -> None:
     assert rig.gather([], FakeCf({})).absent_runs == ()
+
+
+def test_a_running_run_says_whether_its_process_is_there(rig: GatherRunsRig) -> None:
+    place = Path("/work/anywhere")
+    lost = replace(in_directory(recorded_run(RUNNING), place), liveness="orphaned")
+    old = in_directory(recorded_run(FAILED), place)
+
+    document = rig.gather([lost, old], FakeCf({}))
+
+    assert [run.liveness for run in document.open_runs] == ["orphaned", None]

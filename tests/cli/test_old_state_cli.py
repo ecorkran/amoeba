@@ -47,6 +47,8 @@ OPERATION_ARGUMENTS: dict[OperationName, list[str]] = {
     OperationName.SESSION: ["0" * 32],
     OperationName.NEEDS_YOU: [],
     OperationName.ACTIVITY: [],
+    OperationName.CARRY_ON: ["320", "--said", "1"],
+    OperationName.CARRY_STOP: ["1"],
 }
 #: The internal commands, which open the store and are no operation.
 INTERNAL_LINES = {

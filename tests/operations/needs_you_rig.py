@@ -44,7 +44,7 @@ from amoeba.store.sessions import upsert_session
 from amoeba.store.vocabulary import Door, ReportSource, ResumeOutcome, SessionState
 from amoeba.upstream.squadron.checkpoint_kind import CheckpointKind
 from amoeba.wire.times import DOOR_VERSION
-from operations.work_support import CONFIG, Rig, seed_as
+from operations.work_support import CONFIG, AnyRig, Rig, seed_as
 
 PAUSED_AT = "2026-11-10T09:00:00+00:00"
 DIRECTORY = "/work/a"
@@ -56,13 +56,13 @@ ASKED = "Which one should I take?"
 CASE_WAITS = timedelta(days=7)
 
 
-def result_in(rig: Rig) -> NeedsYouResult:
+def result_in(rig: AnyRig) -> NeedsYouResult:
     result = needs_you(rig.store, {}, CONFIG, lambda: rig.now, DOOR_VERSION)
     assert result.outcome is NeedsYouOutcome.LISTED
     return result
 
 
-def entries_in(rig: Rig) -> tuple[NeedsYouEntry, ...]:
+def entries_in(rig: AnyRig) -> tuple[NeedsYouEntry, ...]:
     return result_in(rig).entries
 
 

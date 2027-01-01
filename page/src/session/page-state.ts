@@ -42,7 +42,7 @@ export function readsOnScreen(reads: Reads, shown: Address["kind"]): readonly Pa
     case "session":
       return [reads.session];
     case "needs_you":
-      return [reads.needsYou];
+      return [reads.needsYou, reads.mandates];
     case "activity":
       return [reads.activity, reads.unread];
     case "activity_record":

@@ -73,7 +73,8 @@ def _header(info: RunInfo) -> str:
     elif info.check_model is not None:
         models = f"{info.model}, checked by {info.check_model}"
     mark = ", the baseline" if info.baseline else ""
-    return f"run {info.id}: {which}, {models}, {info.seconds:g} seconds{mark}"
+    shown = ", with an invented mandate" if info.mandate else ""
+    return f"run {info.id}: {which}, {models}, {info.seconds:g} seconds{shown}{mark}"
 
 
 def _entry_lines(info: RunInfo, lines: list[RunResult], done: int) -> Iterator[str]:

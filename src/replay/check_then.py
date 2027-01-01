@@ -23,6 +23,7 @@ from amoeba.operations.check_input import (
 from amoeba.operations.grants import Facts, confirm
 from amoeba.operations.rules_gather import LimitedRun
 from amoeba.operations.said_models import SAID_LIST_LIMIT, SaidRecordView
+from amoeba.operations.shown_mandate import ShownMandate
 from amoeba.operations.stand_in import StandingAnswer
 from amoeba.operations.steps.models_cases import CaseCheck
 from replay.records import Entry
@@ -30,11 +31,11 @@ from replay.records import Entry
 _BRANCHES: Final = ("refs/heads/", "refs/remotes/")
 
 
-def check_then(entry: Entry) -> CheckInput:
+def check_then(entry: Entry, mandate: ShownMandate | None = None) -> CheckInput:
     """What the hook would have shown the check at ``entry``'s hand-off, but for the
     rest of a message longer than a record: an entry has no more of it, so it counts as
-    words left out."""
-    return shown_then(entry, _rules_then(entry))
+    words left out. ``mandate`` is the invented one of a run that has it."""
+    return replace(shown_then(entry, _rules_then(entry)), mandate=mandate)
 
 
 def shown_then(entry: Entry, rules: MainRules) -> CheckInput:
@@ -110,6 +111,7 @@ def why_withheld(
         said_cut=frozenset(each.id for each in shown.records if each.text_cut),
         stopped=check.stopped,
         words_left_out=check.words_left_out,
+        mandate=shown.mandate,
     )
     missing = [each for each in confirm(check.orders, facts) if each.why is not None]
     return (

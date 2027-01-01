@@ -44,6 +44,8 @@ class OperationName(StrEnum):
     SESSION = "session"
     NEEDS_YOU = "needs_you"
     ACTIVITY = "activity"
+    CARRY_ON = "carry_on"
+    CARRY_STOP = "carry_stop"
 
     @property
     def cli_name(self) -> str:

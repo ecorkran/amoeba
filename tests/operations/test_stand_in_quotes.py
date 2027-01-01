@@ -20,12 +20,14 @@ from amoeba.operations.stand_in_quotes import (
     standing_quote,
 )
 from amoeba.operations.stand_in_said import said_quote
-from operations.check_support import COMMIT, record
+from amoeba.store.mandate_values import StepPhase
+from operations.check_support import COMMIT, on_step, record
 
 ANSWER = StandingAnswer(7, "all", "2026-12-01", "Push after a reviewed merge.")
 OTHER = StandingAnswer(8, "all", "2026-12-02", "Merge what a review passed.")
 SAID = record(1, "Then push it.")
-SHOWN = Shown({7: ANSWER, 8: OTHER}, {1: SAID}, {1: look_up(1)}, "main")
+MANDATE = on_step(101, StepPhase.BUILD)
+SHOWN = Shown({7: ANSWER, 8: OTHER}, {1: SAID}, {1: look_up(1)}, "main", MANDATE)
 NO_ORDERS: tuple[Order, ...] = ()
 
 
@@ -51,6 +53,17 @@ def test_a_rule_that_allows_an_order_is_quoted_with_its_words() -> None:
     assert decision_quotes(_judged(), [order], SHOWN) == (
         " This rests on the rule in `CLAUDE.md`, as committed on `main`: "
         f'"Push the main branch."{CONDITIONS}'
+    )
+
+
+def test_a_mandate_is_quoted_with_the_step_it_allows() -> None:
+    order = _by(GrantKind.MANDATE, 3)
+
+    assert decision_quotes(_judged(), [order, order], SHOWN) == (
+        " This rests on mandate 3, the user's own instruction to carry on with "
+        "initiative 100, now on the build of 101: "
+        '"Carry on with 100, each slice end to end.". It allows that step and nothing '
+        f"after it; check it with `amoeba list mandates`.{CONDITIONS}"
     )
 
 

@@ -6,7 +6,11 @@ from __future__ import annotations
 from typing import Final
 
 from amoeba.operations.message_models import MAX_BODY_LENGTH
-from amoeba.store.case_values import WITHHELD_REASONS, CaseReason
+from amoeba.store.case_values import (
+    MANDATE_REASONS,
+    WITHHELD_REASONS,
+    CaseReason,
+)
 
 #: The longest answer to a case: as long as a message to the session, which carries it.
 CASE_ANSWER_MAX_CHARS: Final = MAX_BODY_LENGTH
@@ -16,6 +20,8 @@ TAKEN_OPENING: Final = "Do what Amoeba recommends: "
 
 #: The reasons with which the judge's decision is what Amoeba recommends.
 _DECIDED: Final = WITHHELD_REASONS | {CaseReason.DECLINED}
+#: The reasons with which the case holds a recommendation of its own.
+_RECOMMENDED: Final = MANDATE_REASONS | {CaseReason.LEFT_TO_PM}
 
 
 def recommendation_of(
@@ -23,10 +29,10 @@ def recommendation_of(
 ) -> str | None:
     """The recommendation of a case that is the user's for ``reason``: its decision when
     that was withheld or declined, what the judge recommended when it left the case to
-    them, and none for a case that was not judged."""
+    them, what code wrote for a mandate, and none for a case that was not judged."""
     if reason in _DECIDED:
         return decision
-    return recommendation if reason is CaseReason.LEFT_TO_PM else None
+    return recommendation if reason in _RECOMMENDED else None
 
 
 def taken_words(recommendation: str) -> str | None:

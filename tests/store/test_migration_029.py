@@ -13,7 +13,7 @@ from store_open import open_local_store
 
 from amoeba.store import sql_cases
 from amoeba.store.case_orders import orders_of, uses_in
-from amoeba.store.case_values import CaseReason, CaseState
+from amoeba.store.case_values import MANDATE_REASONS, CaseReason, CaseState
 from amoeba.store.cases import get_case
 from amoeba.store.migrations import EXPECTED_SCHEMA_VERSION, migrate
 from store.case_support import CONVERSATION, OPENED_AT, case_row, insert_case_row
@@ -92,6 +92,7 @@ def test_the_indexes_and_the_trigger_are_carried_word_for_word(
     after = _named(old, "index")
     ordering = after.pop("cases_ordering")
     after.pop("cases_of_conversation")  # from 030
+    after.pop("cases_holding")  # from 031
     assert after == indexes
     assert ordering.endswith(f"(conversation_id) WHERE {sql_cases.ORDERED}")
     assert _named(old, "trigger") == triggers
@@ -126,7 +127,7 @@ def test_a_store_that_never_held_a_case_migrates(tmp_path: Path) -> None:
         assert insert_case_row(connection, case_row(CaseState.JUDGING)) == 1
 
 
-@pytest.mark.parametrize("reason", CaseReason)
+@pytest.mark.parametrize("reason", sorted(set(CaseReason) - MANDATE_REASONS))
 def test_each_reason_is_accepted(old: sqlite3.Connection, reason: CaseReason) -> None:
     migrate(old)
 
@@ -152,7 +153,7 @@ def test_a_case_with_no_owner_is_refused(old: sqlite3.Connection) -> None:
             "closes_at, expires_at, decision, based_on, decision_no, model, cost_usd, "
             "seconds, closed_reason, closed_said, closed_words, NULL, look_ups, "
             "orders, check_model, needs, question, recommendation, closed_via, "
-            "took_recommendation FROM cases WHERE state = 'judging'"
+            "took_recommendation, mandate_id FROM cases WHERE state = 'judging'"
         )
 
 

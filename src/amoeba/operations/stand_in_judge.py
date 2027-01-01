@@ -129,6 +129,7 @@ def prompt_of(known: JudgeInput) -> str:
         dialogs=known.dialogs,
         decided=known.decided,
         repos=known.repos,
+        mandate=known.mandate,
     )
 
 

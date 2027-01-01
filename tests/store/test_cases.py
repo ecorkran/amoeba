@@ -13,10 +13,18 @@ from amoeba.store.case_ends import Judgement, leave_case, settle_case
 from amoeba.store.case_values import (
     BasisKind,
     CaseClosedReason,
+    CaseEntryPoint,
+    CaseNeeds,
     CaseReason,
     CaseState,
 )
-from amoeba.store.cases import CaseBasis, CaseStatus, get_case
+from amoeba.store.cases import (
+    CaseBasis,
+    CaseStatus,
+    MandateCase,
+    get_case,
+    open_mandate_case,
+)
 from amoeba.store.errors import NoActingMachineError, StoreRowError
 from amoeba.store.machines import LOCAL_MACHINE_NAME
 from amoeba.store.store import Store
@@ -65,6 +73,42 @@ def test_a_case_being_judged_reads_back_whole(store: Store) -> None:
     assert (case.closes_at, case.expires_at) == (CLOSE_AT, KEEP_UNTIL)
     assert (case.model, case.judged_at, case.decision) == ("sonnet", None, None)
     assert (case.based_on, case.decision_no, case.detail) == ((), None, None)
+
+
+def test_a_mandates_case_has_the_mandates_machine(store: Store) -> None:
+    asks = MandateCase(
+        mandate_id=3,
+        member_id="consumer",
+        machine="laptop",
+        directory="/work/consumer",
+        conversation_id="conversation-1",
+        needs=CaseNeeds.DECISION,
+        question="Stopped before 102. Go on?",
+        recommendation="Go on",
+    )
+    with store.write() as transaction:
+        number = open_mandate_case(
+            transaction,
+            asks,
+            CaseReason.MANDATE_HELD,
+            now=OPENED_AT,
+            closes_at=CLOSE_AT,
+            expires_at=KEEP_UNTIL,
+        )
+        others = [judging_case(transaction), for_pm_case(transaction)]
+        case = get_case(transaction, number, SOON)
+        rest = [get_case(transaction, name.case_id, SOON) for name in others]
+
+    assert case is not None
+    assert (case.machine, case.mandate_id) == ("laptop", 3)
+    assert (case.needs, case.question) == (asks.needs, asks.question)
+    assert (case.recommendation, case.opening.asked) == ("Go on", asks.question)
+    assert case.opening.entry_point is CaseEntryPoint.MANDATE
+    for other in rest:
+        assert other is not None
+        assert other.machine == LOCAL_MACHINE_NAME
+        assert (other.mandate_id, other.needs) == (None, None)
+        assert (other.question, other.recommendation) == (None, None)
 
 
 def test_a_case_nobody_judges_is_the_users_from_the_start(store: Store) -> None:

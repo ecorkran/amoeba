@@ -17,8 +17,10 @@ const SESSION_PATH = "/view/call/session";
 const NEEDS_YOU_PATH = "/view/call/needs_you";
 const ANSWER_PATH = "/view/call/answer";
 const DISMISS_PATH = "/view/call/dismiss";
+const CARRY_STOP_PATH = "/view/call/carry_stop";
 const WRITE_TO_SESSION_PATH = "/view/call/write_to_session";
 const CANCEL_MESSAGE_PATH = "/view/call/cancel_message";
+const GIVE_MANDATE_PATH = "/view/call/give_mandate";
 const ACTIVITY_PATH = "/view/call/activity";
 const MARK_READ_PATH = "/view/call/mark_read";
 const PATHS: readonly (string | undefined)[] = [
@@ -28,8 +30,10 @@ const PATHS: readonly (string | undefined)[] = [
   NEEDS_YOU_PATH,
   ANSWER_PATH,
   DISMISS_PATH,
+  CARRY_STOP_PATH,
   WRITE_TO_SESSION_PATH,
   CANCEL_MESSAGE_PATH,
+  GIVE_MANDATE_PATH,
   ACTIVITY_PATH,
   MARK_READ_PATH,
 ];
@@ -94,6 +98,12 @@ function documentText(body: unknown, key: string): string | undefined {
   return typeof text === "string" ? text : undefined;
 }
 
+/** One number of the posted document, as the text that names it. */
+function documentNumber(body: unknown, key: string): string | undefined {
+  const number = documentOf(body)?.[key];
+  return typeof number === "number" ? number.toString() : undefined;
+}
+
 /** The reply for the id the document names, or the one for any other id. */
 function byIdOr(routes: Record<string, FixtureRoute>, id: string | undefined, other: FixtureRoute): FixtureRoute {
   return (id === undefined ? undefined : routes[id]) ?? other;
@@ -101,8 +111,8 @@ function byIdOr(routes: Record<string, FixtureRoute>, id: string | undefined, ot
 
 /** The reply of a write for the question the document names: a case, or a run. */
 function questionRouteOf({ byRun, byCase, other }: Fixture["answer"], body: unknown): FixtureRoute {
-  const number = documentOf(body)?.case;
-  if (typeof number === "number") return byCase[number.toString()] ?? other;
+  const number = documentNumber(body, "case");
+  if (number !== undefined) return byCase[number] ?? other;
   return byIdOr(byRun, documentText(body, "run_id"), other);
 }
 
@@ -116,6 +126,7 @@ function listRouteOf(fixture: Fixture, document: Record<string, unknown> | undef
     case "members":
     case "standing":
     case "rules":
+    case "mandates":
       return fixture[document.subject];
     default:
       return undefined;
@@ -141,10 +152,14 @@ export function callRouteOf(
       return questionRouteOf(fixture.answer, body);
     case DISMISS_PATH:
       return questionRouteOf(fixture.dismiss, body);
+    case CARRY_STOP_PATH:
+      return byIdOr(fixture.carryStop.byId, documentNumber(body, "mandate"), fixture.carryStop.other);
     case WRITE_TO_SESSION_PATH:
       return byIdOr(fixture.writeToSession.byId, documentText(body, "session"), fixture.writeToSession.other);
     case CANCEL_MESSAGE_PATH:
       return byIdOr(fixture.cancelMessage.byId, documentText(body, "id"), fixture.cancelMessage.other);
+    case GIVE_MANDATE_PATH:
+      return byIdOr(fixture.giveMandate.byId, documentText(body, "session"), fixture.giveMandate.other);
     case ACTIVITY_PATH: {
       const { activity } = fixture;
       if (!("lines" in activity)) return activity;

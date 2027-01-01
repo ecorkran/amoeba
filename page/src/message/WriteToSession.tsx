@@ -3,15 +3,8 @@ import type { EndedSessionView, ShownSession } from "../data/session-schemas";
 import { Section } from "../look/Section";
 import { isKept, Purpose, useMessageDrafts, type DraftPlace } from "./message-drafts";
 import { MessageForm } from "./MessageForm";
+import { WRITING_WORDS } from "./words";
 
-/** When a message is seen, said before the user types (386 D8). */
-const WRITING_WORDS: Record<Writing, string> = {
-  [Writing.ToldAtOnce]: "It is told at once, and reads this when its current turn ends.",
-  [Writing.WhenItChecks]:
-    "It sees this when it next checks its inbox. If it is sitting at its prompt, that may be only after someone types there.",
-  [Writing.Behind]: "Upgrade that machine and restart this session to write to it.",
-  [Writing.Ended]: "The session that asked is not running, so nothing is told.",
-};
 const ENDED_WORDS = "This session has ended, so this cannot be sent to it. Your text stays here until you discard it.";
 
 /** Whom the page writes to, and why it cannot be written to now. */

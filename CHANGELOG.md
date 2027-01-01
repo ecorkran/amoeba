@@ -14,6 +14,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Tell a session once to carry on with an initiative ("carry on with 320, each slice end to end, stop before 324") and it goes through the plan. At the end of each turn Amoeba reads the plan and gives it the next step: a slice's design, its tasks, or its build with the merge. It ends where you said, or when the plan is done.
+- What an agent records of your instruction is checked against your own words by a separate model before it holds: the initiative, the order, how far it goes and each stop. If you named no order, you are asked once.
+- It stops with one question in "Needs you" where you said to stop, or where a step failed or did not move the plan. Only your answer, or the cause being over, lets it go on. A "wait" you write in the session holds it too.
+- Such an instruction lets the judge start and merge the current step, and nothing else. A release still comes to you.
+- `amoeba carry-on`, `amoeba carry-stop` and `amoeba list mandates`, and the MCP tools `carry_on` and `carry_stop`.
+- "Carrying on" on the page shows each initiative under way, its step and where it stops, with "Stop…". A live session's page has a form to tell it to carry on.
+
+### Changed
+
+- The door version is 15: upgrade the hub first, then each machine at once, and restart open agent sessions. No config key and no hook changes. Migration 031 adds the tables of these instructions and their steps, rebuilds the table of cases with one more column, and keeps every row.
+- `stand_in_decides: false` stops the steps too, on every machine.
+
 ## [0.10.0] - 2026-12-31
 
 ### Added

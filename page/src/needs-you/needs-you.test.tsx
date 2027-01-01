@@ -29,7 +29,7 @@ function show(body: unknown): void {
     <QueryClientProvider client={createQueryClient()}>
       <DraftsProvider>
         <MessageDraftsProvider>
-          <NeedsYouPage read={read} failed={false} board={{ kind: "board", layout: "program" }} />
+          <NeedsYouPage read={read} mandates={undefined} failed={false} board={{ kind: "board", layout: "program" }} />
         </MessageDraftsProvider>
       </DraftsProvider>
     </QueryClientProvider>,
@@ -71,9 +71,10 @@ test("each part is shown under its heading, its entries in the hub's order", () 
   showFull();
   const messages = ["your message was not answered", "your message was not answered"];
   const cases = Array.from({ length: 9 }, () => "question");
-  const decide = ["question", "answer refused", "question", "question", "session waiting", ...messages, ...cases];
-  const kinds = [...decide, "question", "paused run", "paused run", "question", "session waiting"];
-  expect(within(part("You decide")).getAllByText(/^(?:question|session waiting)$/)).toHaveLength(13);
+  // The fifth is a held mandate: after what stalls a run, before what stalls a session.
+  const decide = ["question", "answer refused", "question", "question", "question", "session waiting", ...messages, ...cases];
+  const kinds = [...decide, "question", "paused run", "paused run", "question", "question", "session waiting"];
+  expect(within(part("You decide")).getAllByText(/^(?:question|session waiting)$/)).toHaveLength(14);
   expect(part("Ready to release")).toHaveTextContent("Amoeba recommends: Release 0.9.1.");
   expect(part("Only you can do")).toHaveTextContent("Log in to the package index");
   const folded = screen.getByText("Waiting, with nothing asked (1)").closest("details");
@@ -97,7 +98,7 @@ test("a question names its member, machine, age, run, slice and why it waits", (
 
 test("a waiting session names the window to answer in, links to its page, and has no command", () => {
   showFull();
-  const session = entries()[4];
+  const session = entries()[5];
   expect(session).toHaveTextContent("Answer it in that session: claude-code on desktop, /home/manta/repos/amoeba");
   expect(session?.querySelector("a")).toHaveAttribute("href", "#/session/session-1");
   expect(session?.querySelector("code")).toBeNull();
@@ -105,7 +106,7 @@ test("a waiting session names the window to answer in, links to its page, and ha
 
 test("an undelivered message says what is known of it, has its texts, and no command", () => {
   showFull();
-  const [first, second] = entries().slice(5);
+  const [first, second] = entries().slice(6);
   expect(first).toHaveTextContent(/trading.*on desktop.*You wrote:Quote both sides/);
   expect(second).toHaveTextContent(/amoeba.*This session ended before it answered\. It may have read this\.said 396/);
   expect(second).toHaveTextContent(
@@ -156,6 +157,26 @@ test("a case has what Amoeba recommends, why it is the PM's, what was looked at,
   expect(entry).toHaveTextContent("stalled: that session waits");
   expect(within(entry).getByRole("link", { name: "the session" })).toHaveAttribute("href", "#/session/session-1");
   expect(within(entry).getByRole("link", { name: "the whole case" })).toBeVisible();
+});
+
+test("a held mandate says what is stalled, and one whose session is gone how to start it again", () => {
+  showFull();
+  expect(entries()[4]).toBe(caseEntry(21));
+  expect(caseEntry(21)).toHaveTextContent("Stopped before 324, as you asked. Go on with its design?");
+  expect(caseEntry(21)).toHaveTextContent("why it is yours: carrying on has stopped");
+  expect(caseEntry(21)).toHaveTextContent("stalled: carrying on with 320, 8 steps left");
+  const gone = caseEntry(22);
+  expect(part("Only you can do")).toContainElement(gone);
+  expect(gone).toHaveTextContent("stalled: carrying on with 140, 1 step left");
+  expect(gone).toHaveTextContent(
+    "Run on laptop:cd /home/manta/repos/atlas && claude --resume conversation-22 'Carry on with initiative 140.'",
+  );
+});
+
+test("a mandate whose plan was not looked at yet names its initiative alone", () => {
+  const mandate = { mandate: 3, initiative: 320, step: null, steps_left: null };
+  show(needsYouBody({ entries: [caseEntryBody({ stalls: "mandate" }, { mandate })] }));
+  expect(within(caseEntry(21)).getByText("stalled:").closest("li")).toHaveTextContent(/^stalled: carrying on with 320$/);
 });
 
 test("a case with no session, or that was not judged, says so", () => {
@@ -278,7 +299,7 @@ test("what became of the questions of each of the last days is below the list, t
   ]);
 });
 
-test("the header links to it, it is read alone every five seconds, and the way back is the board", async () => {
+test("the header links to it, it is read with the mandates alone every five seconds, and the way back is the board", async () => {
   const hub = signedInHub({ needsYou: done(needsYouBody({ entries: [questionEntryBody()] })) });
   open();
   await settle();
@@ -296,8 +317,10 @@ test("the header links to it, it is read alone every five seconds, and the way b
   await settle();
   expect(screen.getByText("Nothing needs you.")).toBeVisible();
   expect(countOf(hub, NEEDS_YOU_PATH)).toBe(2);
-  expect(countOf(hub, LIST_PATH)).toBe(lists);
-  expect(hub.requests.at(-1)?.body).toEqual({ document: {} });
+  // `list mandates`, and no other list.
+  expect(countOf(hub, LIST_PATH)).toBe(lists + 1);
+  const last = hub.requests.slice(-2).map(({ body }) => body);
+  expect(last).toEqual(expect.arrayContaining([{ document: {} }, { document: { subject: "mandates" } }]));
   follow(screen.getByRole("link", { name: "‹ Board" }).getAttribute("href") ?? "");
   await settle();
   expect(screen.getByRole("region", { name: "Sessions" })).toBeVisible();

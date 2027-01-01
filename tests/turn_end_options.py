@@ -1,5 +1,5 @@
 """How ``stand_in_turn.py`` and ``browser/session_client.py`` are told to end a turn:
-the options, and the fixture ``claude`` they describe (slices 320, 323 and 324). The
+the options, and the fixture ``claude`` they describe (slices 320 and 323 to 325). The
 docstring of ``stand_in_turn.py`` says what each does."""
 
 from __future__ import annotations
@@ -15,8 +15,10 @@ from operations.check_support import check_reply, listed
 
 from amoeba.operations.already_done import Done
 from amoeba.operations.guarded_actions import GuardedAction
+from amoeba.operations.mandate_outcomes import WordsSay
 from amoeba.operations.stand_in import Verdict
 from amoeba.store.case_values import CaseNeeds
+from amoeba.store.mandate_values import StepPhase, WorkOrder
 
 #: A look-up's name and arguments.
 type Ask = tuple[str, dict[str, Any]]
@@ -47,6 +49,16 @@ class Check(StrEnum):
     HANG = "hang"
 
 
+class Reads(StrEnum):
+    """What the fixture ``claude`` reads the user's new words as (slice 325, D8)."""
+
+    GO_ON = WordsSay.GO_ON
+    HOLD = WordsSay.HOLD
+    NEITHER = WordsSay.NEITHER
+    FAIL = "fail"
+    HANG = "hang"
+
+
 @dataclass(frozen=True)
 class TurnEnd:
     """How a turn ends: what the options of ``add_end_options`` say."""
@@ -63,8 +75,11 @@ class TurnEnd:
 def _script(given: argparse.Namespace) -> Script:
     """What the fixture ``claude`` does."""
     reply: Reply = given.reply
+    reads = _reads(given.reads)
+    reads_hangs = given.reads is Reads.HANG
     if reply not in _VERDICTS:
-        return Script(given.ask, hangs=reply is Reply.HANG)
+        hangs = reply is Reply.HANG
+        return Script(given.ask, hangs=hangs, reads=reads, reads_hangs=reads_hangs)
     verdict, usual = _VERDICTS[reply]
     text = given.text or usual
     said = {"verdict": verdict, "text": text, "standing": given.standing, "said": None}
@@ -87,7 +102,56 @@ def _script(given: argparse.Namespace) -> Script:
         checks=None if given.check is Check.FAIL else checks,
         check_hangs=given.check is Check.HANG,
         rewrites=text,
+        reads=reads,
+        reads_hangs=reads_hangs,
     )
+
+
+def _reads(says: Reads | None) -> dict[str, Any] | None:
+    """What it reads the user's new words as, or null when it fails."""
+    if says in (None, Reads.FAIL, Reads.HANG):
+        return None
+    return {"says": says, "words": None}
+
+
+def carry_script(given: argparse.Namespace) -> Script:
+    """The fixture ``claude`` that reads the user's order as ``add_carry_options``
+    says."""
+    extent = {
+        "through": given.reads_through,
+        "first_slice": None,
+        "last_slice": given.reads_last,
+        "words": None,
+    }
+    has_extent = given.reads_through is not None or given.reads_last is not None
+    order = {"is": given.reads_order, "words": None}
+    return Script(
+        orders={
+            "orders_it": not given.reads_nothing,
+            "order": None if given.reads_order is None else order,
+            "extent": extent if has_extent else None,
+            "stops": given.reads_stop,
+        }
+    )
+
+
+def _stop(given: str) -> dict[str, Any]:
+    """``WORDS``, ``WORDS:SLICE`` or ``WORDS:SLICE:PHASE`` as the reading lists it."""
+    words, number, phase = (*given.split(":", 2), None, None)[:3]
+    return {
+        "words": words,
+        "slice": None if number is None else int(number),
+        "phase": None if phase is None else StepPhase(phase),
+    }
+
+
+def add_carry_options(carrying: argparse.ArgumentParser) -> None:
+    """The options of ``carry``, which ``carry_script`` reads."""
+    carrying.add_argument("--reads-order", type=WorkOrder, choices=list(WorkOrder))
+    carrying.add_argument("--reads-through", type=StepPhase, choices=list(StepPhase))
+    carrying.add_argument("--reads-last", type=int)
+    carrying.add_argument("--reads-stop", type=_stop, action="append", default=[])
+    carrying.add_argument("--reads-nothing", action="store_true")
 
 
 def _order(given: str) -> dict[str, Any]:
@@ -116,5 +180,6 @@ def add_end_options(ending: argparse.ArgumentParser) -> None:
     ending.add_argument("--order", type=_order, action="append", default=[])
     ending.add_argument("--stopped")
     ending.add_argument("--check", type=Check, choices=list(Check))
+    ending.add_argument("--reads", type=Reads, choices=list(Reads))
     ending.add_argument("--worked", action="store_true")
     ending.add_argument("--kill-after", type=float)

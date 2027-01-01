@@ -12,13 +12,14 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from amoeba.store import sql_session_reports
+from amoeba.store import sql_said, sql_session_reports
 from amoeba.store.programs import get_member
 from amoeba.store.row_values import optional_text, text
 from amoeba.store.sessions import live_session
 
 if TYPE_CHECKING:
     from amoeba.store.models import Session
+    from amoeba.store.said import SaidRecord
     from amoeba.store.store import Transaction
 
 
@@ -43,6 +44,26 @@ def session_in(transaction: Transaction, conversation_id: str) -> str | None:
     ):
         return None
     return session_id
+
+
+def conversation_told(transaction: Transaction, record: SaidRecord) -> str | None:
+    """The conversation the user said this in: they typed it there, or on the page as an
+    answer to a case of it or as a message to the session that is in it. ``None`` for
+    words on the page that were written to no session, or to one whose conversation is
+    not known."""
+    if record.session_id is not None:
+        return record.session_id
+    case = transaction.execute(
+        sql_said.SELECT_CONVERSATION_ANSWERED, (record.id,)
+    ).fetchone()
+    if case is not None:
+        return text(case[0], "cases.conversation_id")
+    sent = transaction.execute(
+        sql_said.SELECT_SESSION_WRITTEN_TO, (record.id,)
+    ).fetchone()
+    if sent is None:
+        return None
+    return conversation_of(transaction, text(sent[0], "messages.to_session"))
 
 
 def live_session_of(

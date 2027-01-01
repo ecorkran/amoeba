@@ -10,7 +10,11 @@ from typing import Any
 from transcript_entries import newest_first, pm_prompt
 
 from amoeba.operations.check_input import CheckInput, MainRules, RuleFile, check_input
+from amoeba.operations.mandate_parts import MandateParts
+from amoeba.operations.mandate_plan import Step
 from amoeba.operations.said_models import SaidRecordView
+from amoeba.operations.shown_mandate import ShownMandate
+from amoeba.store.mandate_values import StepPhase, WorkOrder
 from amoeba.store.vocabulary import SaidSource
 
 START = datetime(2026, 12, 14, 13, 0, tzinfo=UTC)
@@ -43,6 +47,21 @@ def record(number: int, text: str, question: str | None = None) -> SaidRecordVie
     )
 
 
+def on_step(
+    slice_number: int | None,
+    phase: StepPhase = StepPhase.DESIGN,
+    *,
+    words: str = "Carry on with 100, each slice end to end.",
+) -> ShownMandate:
+    """Mandate 3, for initiative 100, on this step or on none."""
+    return ShownMandate(
+        number=3,
+        parts=MandateParts(initiative=100, order=WorkOrder.SLICES),
+        words=words,
+        step=None if slice_number is None else Step(slice_number, phase),
+    )
+
+
 def typed(*texts: str) -> list[str]:
     """The lines of a transcript with these messages, ``u1`` on, a minute apart."""
     return newest_first(
@@ -57,13 +76,16 @@ def shown(
     *texts: str,
     question: str | None = None,
     rules: MainRules = RULES,
+    mandate: ShownMandate | None = None,
 ) -> CheckInput:
     """The input for a session with these messages, each with its record: ``said 1`` on.
     ``question`` is what the agent had said before each."""
     records = [
         record(number, text, question) for number, text in enumerate(texts, start=1)
     ]
-    return check_input(typed(*texts), records, rules=rules, root="/repo")
+    return check_input(
+        typed(*texts), records, rules=rules, root="/repo", mandate=mandate
+    )
 
 
 def listed(action: str, source: str | None, words: str | None, **more: Any) -> Any:

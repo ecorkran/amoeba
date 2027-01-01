@@ -24,6 +24,7 @@ from amoeba.cli.registration_arguments import (
     register_list,
     register_rm,
 )
+from amoeba.cli.registration_mandates import register_mandates
 from amoeba.cli.registration_messages import register_messages
 from amoeba.cli.registration_questions import register_answer, register_dismiss
 from amoeba.cli.render.commands import CASES_THROUGH_FLAG, THROUGH_FLAG
@@ -144,6 +145,7 @@ def build_parser() -> argparse.ArgumentParser:
     _register_session_command(commands, parent)
     _register_needs_you_command(commands, parent)
     register_activity(commands, parent)
+    register_mandates(commands, parent)
     register_wake_run(commands)
     register_resume_run(commands)
     register_report_machine(commands)

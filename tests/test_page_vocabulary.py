@@ -4,14 +4,18 @@ The page is TypeScript and cannot import them, so its source is read as text her
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Mapping
 from enum import StrEnum
 from pathlib import Path
+from typing import Any
 
 import pytest
+from pydantic import TypeAdapter, ValidationError
 
 from amoeba.cli.render import case as case_text
+from amoeba.cli.render import mandates as mandates_text
 from amoeba.cli.render import needs_you as needs_you_text
 from amoeba.cli.render.activity import DECIDED_WORDS, event_text
 from amoeba.cli.render.session import QUESTION_WORDS
@@ -19,6 +23,9 @@ from amoeba.operations.activity_models import ActivityOutcome, ActivityRejection
 from amoeba.operations.answer import AnswerOutcome
 from amoeba.operations.answer_case import CLOSED_WORDS
 from amoeba.operations.dismiss import DismissOutcome
+from amoeba.operations.mandate_models import CarryStopOutcome
+from amoeba.operations.mandate_parts import STOPS_MAX, MandateParts, PlanNumber
+from amoeba.operations.mandate_texts import page_sentence, parts_words
 from amoeba.operations.mark_read import MarkReadOutcome
 from amoeba.operations.message_models import MAX_BODY_LENGTH
 from amoeba.operations.needs_you_models import (
@@ -28,6 +35,7 @@ from amoeba.operations.needs_you_models import (
     Stalls,
     WaitingWorkKind,
 )
+from amoeba.operations.page_mandate_models import GiveMandateOutcome
 from amoeba.operations.session_models import (
     SessionOutcome,
     SessionRejection,
@@ -47,6 +55,7 @@ from amoeba.store.case_values import (
     CaseReason,
     CaseState,
 )
+from amoeba.store.mandate_values import StepPhase, StepState, WorkOrder
 from amoeba.store.vocabulary import (
     KIND_OF_EVENT,
     ActivityEvent,
@@ -66,6 +75,9 @@ CONSTANTS = PAGE_SOURCE / "data" / "constants.ts"
 NEEDS_YOU_WORDS = PAGE_SOURCE / "needs-you" / "words.ts"
 EVENTS = PAGE_SOURCE / "activity" / "events.ts"
 CASE_WORDS = PAGE_SOURCE / "activity" / "case-words.ts"
+MANDATE_WORDS = PAGE_SOURCE / "mandates" / "words.ts"
+#: Each holds the page and the hub to the same words.
+SENTENCES = PAGE_SOURCE / "mandates" / "sentences.json"
 CHECKOUT_PART = PAGE_SOURCE / "session" / "ThisCheckout.tsx"
 
 
@@ -113,6 +125,11 @@ def _page_enum(name: str) -> dict[str, str]:
         CaseClosedReason,
         BasisKind,
         Door,
+        CarryStopOutcome,
+        GiveMandateOutcome,
+        WorkOrder,
+        StepPhase,
+        StepState,
     ],
 )
 def test_the_page_has_every_value_the_hub_sends(enum: type[StrEnum]) -> None:
@@ -176,6 +193,7 @@ def test_the_page_says_each_event_and_whose_its_texts_are_as_the_cli_does() -> N
         (CASE_WORDS, "REASON_WORDS", case_text.REASON_WORDS),
         (CASE_WORDS, "CLOSED_WORDS", CLOSED_WORDS),
         (CASE_WORDS, "ANSWERED_WORDS", case_text.ANSWERED_WORDS),
+        (MANDATE_WORDS, "STEP_WORDS", mandates_text.STEP_WORDS),
     ],
 )
 def test_the_page_says_each_value_in_the_clis_words(
@@ -185,6 +203,40 @@ def test_the_page_says_each_value_in_the_clis_words(
     assert {_page_enum(enum)[member]: word for enum, member, word in said} == {
         value.value: word for value, word in words.items()
     }
+
+
+@pytest.mark.parametrize(
+    "name", ["NOTHING_CARRIED", "DECISIONS_OFF", "NOT_RUNNING", "NO_STEP"]
+)
+def test_the_page_says_of_a_mandate_what_the_cli_does(name: str) -> None:
+    source = MANDATE_WORDS.read_text(encoding="utf-8")
+    found = re.search(rf'\bconst {name}\s*=\s*"([^"]*)"', source)
+    assert found is not None
+    assert found.group(1) == getattr(mandates_text, name)
+
+
+@pytest.mark.parametrize(
+    "case",
+    json.loads(SENTENCES.read_text(encoding="utf-8")),
+    ids=lambda case: case["sentence"],
+)
+def test_the_hub_makes_the_sentence_that_the_page_shows(case: dict[str, Any]) -> None:
+    parts = MandateParts.model_validate(case["parts"])
+
+    assert page_sentence(parts) == case["sentence"]
+    assert parts_words(parts) == case["line"]
+
+
+def test_the_page_takes_the_numbers_that_the_hub_takes() -> None:
+    source = CONSTANTS.read_text(encoding="utf-8")
+    limits = dict(re.findall(r"\bconst (\w+_MAX)\s*=\s*(\d+);", source))
+    highest = int(limits["PLAN_NUMBER_MAX"])
+
+    numbers = TypeAdapter[int](PlanNumber)
+    assert numbers.validate_python(highest) == highest
+    with pytest.raises(ValidationError):
+        numbers.validate_python(highest + 1)
+    assert int(limits["STOPS_MAX"]) == STOPS_MAX
 
 
 @pytest.mark.parametrize(

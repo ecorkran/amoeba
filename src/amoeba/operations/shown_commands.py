@@ -101,6 +101,21 @@ def prune_run_command(run_id: str) -> str:
     return shlex.join((SQ_EXECUTABLE, *SQ_RUNS_PRUNE_WORDS, run_id))
 
 
+def carry_stop_command(mandate_id: int) -> str:
+    """Ends a mandate; its run under way goes on (325, D3)."""
+    return amoeba_command(OperationName.CARRY_STOP, str(mandate_id))
+
+
+def carry_on_again_command(
+    directory: str, conversation_id: str, initiative: int
+) -> str:
+    """Starts the session that carries a mandate again, and with it, at the end of its
+    turn, the next step (325, D9)."""
+    message = f"Carry on with initiative {initiative}."
+    words = ("claude", "--resume", conversation_id, message)
+    return _in_directory(Path(directory), shlex.join(words))
+
+
 def _case_word(case_id: int) -> str:
     """``case:<number>``, which ``answer``, ``dismiss`` and ``activity`` take."""
     return record_text(ActivityKind.CASE, case_id)

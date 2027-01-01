@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Final
 
@@ -21,6 +22,7 @@ from amoeba.operations.stand_in_rewrite import rewrite_prompt
 from amoeba.store.vocabulary import SaidSource
 from replay.check_then import shown_then
 from replay.grade import grade_prompt
+from replay.invented_mandate import INVENTED_MANDATE
 from replay.records import (
     Entry,
     EntryState,
@@ -109,24 +111,26 @@ def _look_ups_told() -> str:
     return json.dumps([INSTRUCTIONS, tools])
 
 
-def prompts_hash() -> str:
+def prompts_hash(*, mandate: bool = False) -> str:
     """A SHA-256 over the prompts of the judge, the check, the rewrite and the grader as
     the code makes them now for one fixed, invented input, and what the judge is told of
-    its look-ups. It
-    changes with the instructions, the guarded list and the code that builds a
+    its look-ups. With ``mandate`` the judge and the check are shown the invented one.
+    It changes with the instructions, the guarded list and the code that builds a
     prompt."""
     if _FIXED.known is None:
         raise AssertionError("the fixed input has what was known")
+    shown = INVENTED_MANDATE if mandate else None
+    known = _FIXED.known.model_copy(update={"mandate": shown})
     told = (
-        prompt_of(_FIXED.known),
+        prompt_of(known),
         grade_prompt(_FIXED, _FIXED_LABEL, "Go on with it."),
         _look_ups_told(),
         check_prompt(
-            shown_then(_FIXED, _FIXED_RULES),
+            replace(shown_then(_FIXED, _FIXED_RULES), mandate=shown),
             "Go on with it.",
-            standing_given(_FIXED.known.standing, ()),
+            standing_given(known.standing, ()),
             (),
         ),
-        rewrite_prompt(_FIXED.known, "Go on with it.", "It does not say with what."),
+        rewrite_prompt(known, "Go on with it.", "It does not say with what."),
     )
     return hashlib.sha256("\0".join(told).encode()).hexdigest()

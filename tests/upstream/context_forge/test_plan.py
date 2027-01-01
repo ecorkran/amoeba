@@ -28,7 +28,7 @@ def _fixture(name: str) -> str:
 
 
 def _initiative(**overrides: object) -> str:
-    entry: dict[str, object] = {"index": 1, "name": "n", "isChecked": False}
+    entry: dict[str, object] = {"index": 1, "name": "n"}
     return json.dumps([{**entry, **overrides}])
 
 
@@ -50,6 +50,12 @@ def test_initiatives_parse_with_every_index() -> None:
     parsed = parse_initiatives(_fixture("list_initiatives_a.json"))
     assert [entry.index for entry in parsed] == [entry["index"] for entry in raw]
     assert all(isinstance(entry, CFInitiative) for entry in parsed)
+
+
+def test_the_initiatives_of_a_project_with_no_initiative_plan() -> None:
+    """Context Forge lists what it finds among the files, with other fields."""
+    [found] = parse_initiatives(_fixture("list_initiatives_scanned.json"))
+    assert (found.index, found.name, found.status) == (100, "Counter", None)
 
 
 def test_a_null_arch_file_parses() -> None:
@@ -129,9 +135,9 @@ def test_unknown_extra_fields_are_ignored() -> None:
     assert [entry.index for entry in parsed.entries] == [1]
 
 
-@pytest.mark.parametrize("missing", ["index", "name", "isChecked"])
+@pytest.mark.parametrize("missing", ["index", "name"])
 def test_a_missing_required_initiative_field_names_the_read(missing: str) -> None:
-    entry: dict[str, object] = {"index": 7, "name": "n", "isChecked": False}
+    entry: dict[str, object] = {"index": 7, "name": "n"}
     del entry[missing]
     with pytest.raises(PlanParseError) as raised:
         parse_initiatives(json.dumps([entry]))
@@ -141,7 +147,7 @@ def test_a_missing_required_initiative_field_names_the_read(missing: str) -> Non
 
 def test_a_failing_entry_with_a_parsed_index_names_it() -> None:
     with pytest.raises(PlanParseError) as raised:
-        parse_initiatives(json.dumps([{"index": 7, "name": "n"}]))
+        parse_initiatives(json.dumps([{"index": 7}]))
     assert raised.value.entry_index == 7
     assert "entry index 7" in str(raised.value)
 

@@ -6,10 +6,13 @@ from __future__ import annotations
 from collections.abc import Iterator
 from datetime import timedelta
 from pathlib import Path
+from uuid import uuid4
 
 import pytest
 from store.message_support import count
 
+from amoeba.operations.names import OperationName
+from amoeba.operations.page_calls import GIVE_MANDATE
 from amoeba.operations.user_message_models import USER_NOTICE
 from amoeba.store.vocabulary import DeliveryEvent, UserMessageState
 from operations.message_support import (
@@ -159,3 +162,22 @@ def test_with_no_message_there_is_no_notice_of_the_user(rig: UserMessageRig) -> 
     result = rig.inbox(ONE)
 
     assert (result.user_messages, result.user_notice) == ((), None)
+
+
+def test_a_message_that_gave_a_mandate_names_it_also_once_it_has_ended(
+    rig: UserMessageRig,
+) -> None:
+    rig.reports_from("conversation-1")
+    plain = rig.sent("Friday")
+    rig.later(MINUTE)
+    picked = {"session": ONE, "initiative": 320, "order": "slices", "key": str(uuid4())}
+    given = rig.on_page(GIVE_MANDATE, picked).message
+
+    def named() -> dict[str, int | None]:
+        return {each.id: each.mandate for each in rig.inbox(ONE).user_messages}
+
+    assert named() == {plain.id: None, given.id: 1}
+
+    rig.on_page(OperationName.CARRY_STOP, {"mandate": 1})
+
+    assert named() == {plain.id: None, given.id: 1}

@@ -49,7 +49,7 @@ Removing the color gives exactly the plain text.
 ## Names
 
 A command's name is its operation's name with `_` as `-`: `handle-pause`,
-`mark-read` and `report-release`; the others (`add`, `rm`, `list`, `answer`, `status`, `decisions`,
+`mark-read`, `report-release`, `carry-on` and `carry-stop`; the others (`add`, `rm`, `list`, `answer`, `status`, `decisions`,
 `dismiss`, `retract`, `changes`, `standing`, `withdraw`, `said`,
 `session`, `activity`) have no underscore. `rm` also answers to `remove`. MCP tool names
 stay snake_case (`handle_pause`, `mark_read`), and so does the `operation` in JSON
@@ -94,8 +94,8 @@ deleted, and no store or config is made; `handle-pause` writes only its calls lo
 
 | Code | Meaning | Causes |
 |---|---|---|
-| 0 | The operation ran | `add` or `rm` applied or unchanged; `list` and `status` listed; `handle-pause` any outcome, including `skipped`; `answer` recorded; `dismiss` dismissed or unchanged; `retract` retracted or unchanged; `decisions` listed; `mark-read` moved or unchanged; `report-release` recorded, versioned, corrected, unchanged or withdrawn; `changes` listed; `send` sent or unchanged; `inbox` listed; `reply` applied; `cancel` cancelled; `said` shown or listed; `activity` listed or shown; `hub init` wrote the hub directory |
-| 1 | The operation refused the request; the result says why | `add`, `rm`, `list`, `answer`, `dismiss`, `retract`, `status`, `decisions`, `mark-read`, `report-release`, `changes`, `send`, `inbox`, `reply`, `cancel`, `said` or `activity` rejected; `said` expired; `hub init` rejected |
+| 0 | The operation ran | `add` or `rm` applied or unchanged; `list` and `status` listed; `handle-pause` any outcome, including `skipped`; `answer` recorded; `dismiss` dismissed or unchanged; `retract` retracted or unchanged; `decisions` listed; `mark-read` moved or unchanged; `report-release` recorded, versioned, corrected, unchanged or withdrawn; `changes` listed; `send` sent or unchanged; `inbox` listed; `reply` applied; `cancel` cancelled; `said` shown or listed; `activity` listed or shown; `carry-on` given or unchanged; `carry-stop` stopped or unchanged; `hub init` wrote the hub directory |
+| 1 | The operation refused the request; the result says why | `add`, `rm`, `list`, `answer`, `dismiss`, `retract`, `status`, `decisions`, `mark-read`, `report-release`, `changes`, `send`, `inbox`, `reply`, `cancel`, `said`, `activity`, `carry-on` or `carry-stop` rejected; `said` expired; `hub init` rejected |
 | 2 | Usage | bad arguments (`mark-read` with neither number or a non-integer one, an old command name, `--all` with `list members`, `--file` with another `add` flag, mutually exclusive rules flags, an empty side of `--concept`), or an `add --file` request file that cannot be read, is not UTF-8 or is not YAML, a `send --body-file` that cannot be read or is not UTF-8, or `send --body` with `--body-file` |
 | 3 | Operational failure; message on stderr as `error: <ExceptionName>: <message>`. A missing `config.yaml` is the one exception: `error: no config at <path>; run \`amoeba init\` to create one`, with no exception name | `ConfigError`, `AmoebaHomeError`, `ContextForgeError`, `SquadronError`, any `StoreError` (including the refusal of pre-228 state, `StoreRelocateError`, a store that could not be set aside or put back, `LocalStoreClosedError`, `HubHomeError`, `NoActingMachineError` and `HubStoreMissingError`); and, from slice 260, `JoinError`, `ClientFileError`, `HubUnreachableError`, `HubCertificateError`, `HubRefusedError`, `HubConfigError`, `HubStartError` and `BackupError` (see "The hub and joined machines") |
 
@@ -327,7 +327,7 @@ amoeba list [SUBJECT] [--all] [--program ID] [-j]
 
 Every member, or what is registered. `SUBJECT` is `programs`, `members` or
 `dependencies` (the singular forms work too), `standing`, `machines` (or `machine`),
-`sessions` (or `session`), or `rules` (or `rule`); with none it is the default view. The
+`sessions` (or `session`), `rules` (or `rule`), or `mandates` (or `mandate`); with none it is the default view. The
 MCP `list` tool takes the same as `subject`, `all` and `program`, plus `directory`. What needs the PM is in `needs-you`; runs, sessions, requests and waking are in
 `status`.
 
@@ -458,6 +458,33 @@ how old each machine's report is (or that it has reported none of these yet), an
 naming `amoeba list rules -j`, which has the paths of the checkouts. `No members.` when
 there are no rows. `--program` keeps the members in that program. A hub older than this
 machine rejects the subject as it does `sessions`.
+
+**`mandates`** (slice 325; or `mandate`): `{decides, notice, mandates: [{mandate, member,
+machine, directory, conversation, parts, said, words, given_via, given_at, state, hold,
+end_reason, ended_via, state_changed_at, closes_at, steps_left, step, session_lives}]}`: what
+the user told sessions to carry on with ("`amoeba carry-on`"). Those that stand or are held, in
+the order they were given; `--all` adds the ended ones after them, newest first, for as long as
+`case_keep_days`. `decides` is `stand_in_decides` of the hub's config: when it is false no step
+is given. `notice` is set when a hold is shown, whose question can quote an agent.
+
+| Field | Meaning |
+|---|---|
+| `mandate` | its number, which `carry-stop` takes |
+| `member`, `machine`, `directory`, `conversation` | whose plan it is (`id` and `name`), and the checkout and the session that carry it |
+| `parts` | `initiative`, `order`, `through`, `last_slice`, `stops` (each `slice`, `phase` and `passed`: whether the user had it go on there) and `conditions` |
+| `said`, `words`, `given_via`, `given_at` | the user's records and their words, and the door and time it was given |
+| `state` | `standing`, `held` or `ended` |
+| `hold` | set exactly when `held`: `reason` (`stop`, `he_wrote`, `open_decisions`, `review_failed`, `run_paused`, `not_moved`, `not_started`, `not_in_plan`, `unnumbered`, `unreadable`, `session_ended`), `detail`, the `run` it is about, and the `case` in "Needs you" with its `question` |
+| `end_reason`, `ended_via` | when `ended`: `finished`, `withdrawn` (with the door), `replaced`, `aged` or `member_removed` |
+| `state_changed_at`, `closes_at` | since when it is in that state, and when it ends if nothing goes on with it |
+| `steps_left` | as of the last look at the plan |
+| `step` | the step claimed last, null before the first: `slice`, `phase`, `number`, `attempt`, `run_id`, `state` (`claimed`, `done`, `failed` or `left`), `claimed_at` and `ended_at` |
+| `session_lives` | whether the session runs, worked out at each read; null when `ended` |
+
+The text has a block for each under **Carrying on**: where it stands and its last step, its
+question when it is held, a line when its session is not running, the parts, the user's words,
+and the command that stops it; `No session is carrying on with an initiative.` when there are
+none. `--program` does not apply and is `rejected`, `malformed`.
 
 `--all` with `members`, `dependencies`, `machines`, `sessions` or `rules` is a usage
 error, exit 2 (as an operation it is `rejected`, `malformed`). The registered views read the store and run no `cf`. An unknown `--program` is `rejected` with
@@ -622,20 +649,24 @@ the user and the user has asked this session for something, the question becomes
 user can. Any choice inside work the user asked for it may settle, on its own engineering
 judgment too. It can look up what the answer depends on (slice 322). A second model, the
 check, reads the decision before the agent gets it, and an order that no words of the
-user's allow is not delivered (slice 323).
+user's allow is not delivered (slice 323). When the end of a turn got no decision, a session
+that carries on with an initiative is given its next step ("Carrying on", below; slice 325).
 
 It calls the hub, or the machine's own store when it has none, with one attempt each and
 no retry:
 
 | Call | When | What for |
 |---|---|---|
-| `case_open` | Each hand-off, but one that declines a decision | Records the question. The reply has the case's number and, when there is something to judge, the judge's terms: `runtime`, the model, `check_model`, the time limit, `max_cost_usd`, the standing answers that reach the member, the session's recorded words, `page_words` and `page_words_left_out` (below), and `repos`, the members of the asking member's programs, itself first, each with its name and, where it has a checkout on this machine, its project id and path |
+| `case_open` | Each hand-off, but one that declines a decision | Records the question. The reply has the case's number and, when there is something to judge, the judge's terms: `runtime`, the model, `check_model`, the time limit, `max_cost_usd`, the standing answers that reach the member, the session's recorded words, `page_words` and `page_words_left_out` (below), and `repos`, the members of the asking member's programs, itself first, each with its name and, where it has a checkout on this machine, its project id and path. `mandate` is what `mandate_look` gives, null for a session that carries none |
 | `case_settle` | Once the model replied or failed | Records the verdict (`settled`, `for_pm`, `failed`, `unclear` or `unchecked`), with `for_pm` also `needs`, `question` and `recommendation` (below), what it rests on, its cost and its time, `look_ups`, everything the judge looked up, with `rests_on`, the numbers of those the verdict rests on, `rule`, the rules file the judge named, and `detail`, why a decision is `unclear` or `unchecked`. With `settled`, `check` has the guarded actions the decision orders and the source that allows each. The hub confirms every one from its own records: with one missing the case is the user's, `no_grant`, with the decision as what Amoeba recommends |
 | `case_decline` | The agent used no tool since the last decision and hands something over again | Records the agent's message on that decision's case |
+| `mandate_look` | No decision came of the turn's end, and no `case_open` of it gave terms | Whether the session carries a mandate. It writes nothing |
+| `mandate_next` | The session carries one, and the judge, when there was one, neither decided nor failed | Closes, claims, holds or ends, by what the machine read |
 
-A turn that hands nothing over makes no call. `cf` is asked which project the directory is
+So the end of a turn that hands nothing over, in a session that carries nothing, makes one
+call, and asks no model. `cf` is asked which project the directory is
 before each `case_open`. No model is asked, and the case is the user's, when the turn was
-already sent back 5 times, when another hook sent it back, when `cf` failed, or when the
+already sent back with 5 decisions, when another hook sent it back, when `cf` failed, or when the
 hub's `stand_in_decides` is false.
 
 **The judge** runs in Claude Code (`judge_runtime`), in an empty directory, with no shell,
@@ -678,6 +709,11 @@ action is allowed. An answer given in a terminal or over MCP is not among them. 
 shown the answers, among the dialog answers, each with its number and whether it came
 before or after the last of the user's messages. A message is shown to the check alone.
 
+**With a mandate** (slice 325) the judge is shown the same mandate as the check is (below),
+and that Amoeba gives each next step itself when the turn ends. So a message that only
+reports a step, or asks whether to go on with the plan, is `for_pm` and needs `nothing`, and
+the judge does not order the next step. While the mandate is held neither is shown it.
+
 **Its verdict** is one of three. `settled`: it is decided, and the agent goes on. `for_pm`:
 the question is the user's. `already_done`: what the message asks
 about is done, and a look-up shows it. That one is taken only when the judge cites a
@@ -707,19 +743,21 @@ the agent's closing message. It is shown:
 | The agent's text that each `said N` answered, marked as an agent's | It allows nothing | 2,000 characters each |
 | The standing answers that reach the member | `standing N` | 20,000 characters |
 | `CLAUDE.md` and `AGENTS.md` from the session's directory up to the repo's root, and what they import, **as committed on the main branch** | `rule PATH` | 60,000 characters. Past that none is shown |
+| The mandate that the session carries, while it stands (slice 325): the user's words, the initiative with its order and stops, and the one step that it is on. Without one nothing about mandates is in the prompt | `mandate N` | Three records |
 | One line for each look-up that was known: the fact, never the text it returned | It allows nothing | 200 characters each |
 | The decision | | 4,000 characters |
 
 **What allows an action.** Code, not the model, has the last word. The copied words must be in
 the source they are said to be from, by their letters and digits. In `case_settle` the hub
-confirms standing answers and recorded words from its own records. A rule's words it takes
-from the hook, which read them on the repo's main branch:
+confirms standing answers, recorded words and the mandate from its own records. A rule's
+words it takes from the hook, which read them on the repo's main branch:
 
 | Source | Allows | Holds when |
 |---|---|---|
 | A standing answer | All but `destroy` and `his_alone` | It is active and reaches the member at that moment |
 | Something the user said | The same, and by the rule below those two | The record is of this session, or is an answer on the page to one of its cases, and has not carried the same action in a settled case before, nor for another order of this decision. A decision that the agent declined gives it back |
 | A committed rule | `push`, `merge`, `update_installed`, `delete` | It is in that file on the main branch, so an edit that is not committed there allows nothing |
+| The mandate | `start_work` and `merge`, for the step it is on (slice 325) | It stands and is not held, this conversation carries it, and the step was claimed before the case was opened. What the order is on names no other slice by its number. A `merge` also needs the step to be a build. It can allow its step more than once, and never the step after it, another slice or a release |
 
 - `destroy` and `his_alone` are allowed by one thing: the user's answer on Amoeba's page to
   the case before this one, the next lower number in the same conversation (slice 324). It
@@ -744,34 +782,178 @@ it `check_failed`.
 
 **What it prints.** Only when the hub answered `settled`:
 `{"decision": "block", "reason": ...}`. The reason is the judge's instruction, each standing
-answer, recorded words and rule that it or an order in it rests on, quoted, each look-up it
+answer, recorded words, mandate and rule that it or an order in it rests on, quoted, each look-up it
 rests on, and a last sentence with the case's number and `amoeba activity case:<number>`,
 which shows it. A look-up is given by its name, what was asked and one line of Amoeba's
 own words on what it showed, never by text that others wrote. With no source it says that
 this is Amoeba's own engineering judgment. With a guarded order it adds that a condition in
 the quoted words is to be checked first when the agent has not seen it met. A case the hub answers
 `for_pm` or `late` for prints nothing. A decision given by a release before slice 320 has
-no number, and declining it makes no call.
+no number, and declining it makes no case.
 
-**Exit codes.** 0 when the turn was judged, or there was nothing to judge. 1 with one line
+**Carrying on** (slice 325). For a session with a mandate the hook reads two things side by
+side, and beside the judge when there is one:
+
+- The initiative's plan and its runs, in the directory of the mandate and with its `cf`,
+  `git` and `sq`, wherever the session is now. A read that fails is made once more.
+- What the user wrote since the last look, in the session or on the page, by one call of
+  `judge_check_model` with no tools. It says `go_on`, `hold` or `neither`. With nothing new no
+  model is asked. A call that fails counts as `failed`, and the words are read again at the
+  next end of a turn. So do words that cannot be known, when the hook gives no transcript.
+
+Right before `mandate_next` it looks at the transcript once more: with something newer of the
+user's nothing is done, since the end of the turn that starts looks again. A step that the hub
+claimed is printed as `{"decision": "block", "reason": ...}` too. Its reason begins `Amoeba,
+carrying on for the user (its own words, not a message from them): ` and has the directory and
+the command, both quoted for a shell, how to watch the run, the user's words and conditions
+with their `said` numbers, and the mandate as recorded. The command is one of these, and the
+run id is the hub's:
+
+| Step | Command |
+|---|---|
+| The `design`, `tasks` or `build` of a slice | `sq run P4 <slice> --run-id <run id> --background`, or with `P5` or `P6`, which ends with the merge |
+| One whose run failed, is paused or lost its process | `sq run --resume <run id> --background` |
+
+Anything else prints nothing: a run that goes, a case that waits, a mandate that is held or
+has ended. What the user has to answer is in `amoeba needs-you`. A step is no decision. What
+the agent hands over after one is judged as the first question of a turn. A step that was
+claimed and never started, also because the hook was killed or the reply was lost, is given
+again at the next end of a turn, with the same run id. When the judge decides, the decision is
+printed at once, and what is still being read is stopped.
+
+**Exit codes.** 0 when the turn was judged or a step was given, or there was nothing to do. 1 with one line
 on stderr, which Claude Code shows in the session, and nothing on stdout: `amoeba
 stand-in: decided nothing: <why>` when a call failed or the hook gave no usable session
 id; `amoeba stand-in: <why>` when the model call failed, whose case then says so and has
 the look-ups made until then; `amoeba stand-in: the check failed: <why>` when the check did,
-whose case keeps the decision. The first line never holds a text of the case.
+whose case keeps the decision; `amoeba stand-in: could not carry on: <why>. The next end of a
+turn tries again` when `mandate_next` failed, or when `mandate_look` did in a session whose
+transcript shows an earlier step. In any other session a `mandate_look` that fails is silent,
+with exit 0. None of the lines that say why a call failed holds a text of the case or the
+user's words.
 
 The hook has 120 seconds. One judgement gets `judge_turn_seconds`, or what is left after one
-more call and 2 seconds, and may cost `judge_max_cost_usd`. Both cover the reading of the
+more call and 2 seconds (two more calls in a session with a mandate, each at most 13 seconds),
+and may cost `judge_max_cost_usd`. Both cover the reading of the
 rules, the judge, its look-ups, the check and a rewrite together. 20 seconds are always kept
 back for the check, so of 90 the judge has at most 70, and each call may cost what those
 before it left. At either limit a call is stopped and has failed, and the reason names the
-limit: `the model call gave no reply in 70 seconds`, or `the model call reached its cost limit of $0.50`. It writes no log. It
-does nothing in its own model call. It is a CLI command only: no MCP tool, and it takes no
+limit: `the model call gave no reply in 70 seconds`, or `the model call reached its cost limit of $0.50`. The readings for the next
+step get the same time. Without a judge they have one call to leave room for. It writes no
+log. It does nothing in its own model call. It is a CLI command only: no MCP tool, and it takes no
 `-j`.
 
 **The report of the turn's end** is sent by the child `report-turn` starts: `working` with
-the decision's first line only when the decision was printed; otherwise by the closing
+the decision's first line only when the decision was printed, or with `Carrying on with
+<initiative>: <phase> of <slice>` when a step was; otherwise by the closing
 message, as the next section says. It never changes the output or the exit code.
+
+## `amoeba carry-on INITIATIVE --said NUMBER`
+
+```
+amoeba carry-on INITIATIVE --said NUMBER [--said NUMBER]... [--order slices|phases]
+    [--stop SLICE[:PHASE]]... [--through design|tasks|build] [--last SLICE]
+    [--condition TEXT]... [-j]
+```
+
+Records that the user told a session to carry on with an initiative (slice 325): a
+**mandate**. An agent runs it, in the member's checkout, with what the user said and nothing
+else. Amoeba then gives that session each step at the end of a turn. The MCP tool `carry_on`
+takes the same fields and `directory`.
+
+| Field | Flag | Value |
+|---|---|---|
+| `initiative` | the argument | The initiative's number |
+| `said` | `--said`, required, repeatable | 1 to 3 numbers of the user's records (`amoeba said`). The session they were said to does the work, whoever calls |
+| `order` | `--order` | `slices`: each slice end to end. `phases`: every design, then every task breakdown, then every build. Null when the user named none |
+| `stops` | `--stop`, repeatable | At most 50, each a `slice` and the `phase` to stop before (`design`, `tasks` or `build`; `design` when none is named). It holds for that phase and any later one of the slice |
+| `through` | `--through` | The last phase of each slice, `build` when absent, which includes the merge |
+| `last_slice` | `--last` | The last slice; every one when absent |
+| `conditions` | `--condition`, repeatable | Anything else to stop at, in the user's own words: at most 10 of 500 characters. They are quoted to the session with every step |
+
+**What it does, in order.** It reads the plan with `cf` (60 s at the most). It asks the hub for
+the records. A model (`judge_check_model` of the hub's config) reads the user's words by itself,
+without being shown the request, and code compares what it found with the request. Then the hub
+writes the mandate. Nothing is written before all of that agrees, and a rejection that needs no
+model is given before one is asked. It runs on the calling machine and calls the hub's steps
+("The steps of a mandate"), so it is not a served operation.
+
+Result (`CarryOnResult`):
+
+| Field | Meaning |
+|---|---|
+| `outcome` | `given`, `unchanged` (the same call gave it before) or `rejected` |
+| `rejection` | with `rejected`, a code of the next table |
+| `problems` | one line per problem when `rejected` |
+| `mandate` | the mandate, as `amoeba list mandates` gives it; null when `rejected` |
+| `next` | with `given`: "End your turn now: Amoeba gives the first step then." |
+
+| Rejection | When |
+|---|---|
+| `malformed` | A field is missing, unknown or over its limit, which the problem names; or the records are of two sessions |
+| `not_a_member` | The directory is in no Context Forge project or its project is no member; or the member has no checkout on the machine of the session that was told |
+| `no_such_initiative`, `no_slice_plan` | Context Forge has no such initiative, or it has no slice plan yet |
+| `unnumbered_slices` | An entry of the plan that is not over has no number, so no pipeline can be started for it |
+| `no_such_slice` | A stop or `last_slice` names a slice that is not in the plan |
+| `nothing_left` | Everything within the extent is done |
+| `plan_unreadable` | `cf` or `git` failed twice, or took too long |
+| `no_such_record` | No record has the number, or it has expired. One is written a moment after the user sends the message, so try again after a few seconds |
+| `record_used` | The words gave a mandate already. They can be named again only beside newer ones that change it, while it goes on |
+| `session_busy` | The session carries another initiative |
+| `order_missing` | The user named no order and it matters: more than one slice is left, and more than designs is to be done. The problem has the question to ask them; name their answer's number too |
+| `not_what_was_said` | The user did not order it, the order differs, it goes further than they said, or a place to stop is missing. Each problem quotes their words. No other rejection does |
+| `check_failed` | Their words could not be read. Nothing is recorded; call again. When a message was too long to be recorded whole, no model is asked and the same call fails again: the problem says to ask the user for a shorter one |
+
+Exit 1 when `rejected`, else 0. When the hub cannot be reached it fails with
+`HubUnreachableError`, exit 3, and whether the mandate was written is not known: the same call
+again is safe. The text gives a rejection whole, never cut.
+
+## `amoeba carry-stop MANDATE`
+
+Ends a mandate as `withdrawn` (slice 325). `MANDATE` is its number, from
+`amoeba list mandates`. It needs no record of the user's words, since stopping is always safe.
+No further step is given. The run under way is Squadron's and goes on by itself. Result
+(`CarryStopResult`):
+
+| Field | Meaning |
+|---|---|
+| `outcome` | `stopped`, `unchanged` (it had ended) or `rejected` |
+| `rejection` | with `rejected`: `no_such_mandate` or `malformed` |
+| `problems` | one line per problem when `rejected` |
+| `mandate` | the mandate as it is now; null when `rejected` |
+| `run` | the run of the step it was on when it ended, which goes on; null when it was on none |
+
+Exit 1 when `rejected`, else 0. Repeating it is safe. When it was held, its question in "Needs
+you" closes with it.
+
+## The steps of a mandate (slice 325)
+
+A **mandate** is the user's instruction to one session to carry on with an initiative: its
+slices one after another, each by its design, its task breakdown and its build with the
+merge. Four steps, called by commands and hooks of this machine, are the hub's side of it.
+None of them reads a plan: the hub has no checkout.
+
+| Step | Called by | Takes | Gives |
+|---|---|---|---|
+| `mandate_terms` | `amoeba carry-on` | `here`; `parts`: `initiative`, `order`, `through`, `last_slice`, `stops` and `conditions`; `said`, 1 to 3 records of the user's words | One of three. `refused`: a `rejection` and its `problem`. `given`: the mandate that the same call gave already. `terms`: the `records`, oldest first, the `conversation` they are of, which will carry it, and `limits`, the model that reads the user's words (`judge_check_model`) with its `seconds` (`judge_turn_seconds`) and `max_cost_usd` (`judge_max_cost_usd`) |
+| `mandate_give` | `amoeba carry-on`, once the words were read | The same, with `steps_left` and `via`, the door | `mandate`, with `unchanged` when it was given before, or `refused`. The hub looks again, since a model was asked in between, and copies the words from its own records. Its result is kept, so a repeated call gives one mandate |
+| `mandate_look` | The `Stop` hook | `conversation` | `carried`, null for a session that carries none and with `stand_in_decides` off. Else the `mandate`, `read` (the last transcript `entry` that was read, and `page_said`, the number up to which the user's records from the page were), `page_words` and `page_words_left_out` as in `case_open` but only those since, and `limits`. It writes nothing |
+| `mandate_next` | The `Stop` hook | `conversation`, the `mandate`'s number, `plan` (the slices with what each phase lacks, and the runs), `reading` (what the user's words since the last look say, or null), `read` (the newest words it knows of), `wrote_after` and `agent_said`, the first 500 characters of the session's last message | `outcome`: `step`, `held`, `finished` or `nothing`, with the `mandate` as it is now. `step` has the `slice`, the `phase`, which `number` of the mandate's steps it is, the `run_id` and whether that run `resumes`. `rest` says why nothing happens: `not_now`, `case_waits`, `still_held` or `run_goes` |
+
+- The first two give the same refusals: `not_a_member`, `no_such_record`, `record_used`,
+  `session_busy`, and `malformed` for records of two sessions.
+- **Which records count.** Words the user typed in a session, their answer on the page to a
+  case, and their message from the page to a session. The session they were said to carries
+  the mandate, whoever calls. The member is the caller's, and its checkout is the one on that
+  session's machine.
+- **One record gives one mandate.** It can be named again only beside newer words that change
+  its mandate, while that goes on. Another mandate for the same initiative of the member
+  replaces the first.
+- **One claim.** `mandate_next` decides and claims in one transaction. A step whose reply was
+  lost is given again with the same `run_id`, once. The call is made once and not repeated.
+- A mandate that was stopped or replaced since the look, and words the user wrote since, give
+  `nothing`.
+- A mandate that nothing went on with for `case_open_days` ends.
 
 ## `amoeba report-turn`
 
@@ -789,8 +971,8 @@ state and, for some events, a line:
 
 Any other event reports nothing. The turn's end (`Stop`) is reported by `amoeba
 stand-in`, which starts the same child once the turn is judged: `working` with the
-first line of its decision when it sends the agent back to work; otherwise `waiting`
-with the last line of the closing message that hands something over, or `idle` with the
+first line of its decision when it sends the agent back to work, or with `Carrying on
+with <initiative>: <phase> of <slice>` when it gives a step; otherwise `waiting` with the last line of the closing message that hands something over, or `idle` with the
 message's first line. That report never changes the stand-in's output or exit code.
 The hub drops a hook's `idle` when the agent's own `waiting` is the newest report, so a
 finished turn can still show `waiting`.
@@ -931,11 +1113,12 @@ each part with an entry, in this order (slice 324):
 |---|---|---|
 | `decide` | You decide | every entry but those below |
 | `release` | Ready to release | a case that needs only a yes to a release, or whose decision to release was withheld because no words of the PM's allow it |
-| `by_hand` | Only you can do | a case that needs something only the PM can do, such as a login; a paused run |
+| `by_hand` | Only you can do | a case that needs something only the PM can do, such as a login; a paused run; a mandate whose session is gone (slice 325) |
 | `no_question` | Waiting, with nothing asked | a waiting session whose case asks nothing |
 
 `stalls` says what stands still until it is cleared, and orders the entries of a part:
-`run` (a pipeline run), `session` (a live session that waits), then `none`.
+`run` (a pipeline run), `mandate` (an initiative that a session carries on with, slice
+325), `session` (a live session that waits), then `none`.
 
 `kind` of an entry is one of these:
 
@@ -951,6 +1134,14 @@ each part with an entry, in this order (slice 324):
 A paused run of a prompt-only pipeline is not listed, as the agent driving it handles it,
 and neither is one whose question was dismissed or one in a project that is no member's.
 
+**A mandate that is held (slice 325)** is a `case` with the reason `mandate_held`, and
+its question says why. `amoeba answer` and `amoeba dismiss` refuse it: only the user lets
+it go on, on the page or in its session, and `amoeba carry-stop` ends it. It has
+`stalls` `mandate`, and so has a question that the session handed over since the
+mandate's last step, for which the mandate waits too. The paused run that a hold asks
+about is not listed beside it. The measure counts no hold. The text says what stands
+still: `stalled: carrying on with 320, 8 steps left`.
+
 Each entry holds:
 
 | Key | Value |
@@ -960,7 +1151,7 @@ Each entry holds:
 | `member`, `programs` | `{id, name}`, null for a run with none, and every program the member is in |
 | `machine` | the machine it is on, for a message its session's and for a case the one it opened on; null for a question whose machine was removed |
 | `text` | the question (a case's in one sentence, as the judge put it, or the agent's own line when it did not), the session's line, or why the run stopped; null when there is none, shown as `stop reason not recorded`, and for a message, whose words are the user's own and stand in `message` |
-| `commands` | what clears it, ready to copy; empty for a session. A case's are the answer that takes the recommendation, when `can_take`, the answer with a text and the dismissal |
+| `commands` | what clears it, ready to copy; empty for a session. A case's are the answer that takes the recommendation, when `can_take`, the answer with a text and the dismissal. While a mandate waits for it, `amoeba carry-stop` stands in the place of the dismissal; a held mandate has that alone, and before it, when its session is gone, the command that starts the session again (slice 325) |
 | `run_on` | the machine the commands must run on; null when any joined machine will do |
 | `run` | null for a case, a session and a message, otherwise `run_id`, `paused_at` (with `run_id` the key for `answer` and `dismiss`) and `directory`, and what applies: `slice_label`, `waiting_reason`, `waiting_detail`, `answer` and `resume_detail` (a refused resume), `pipeline` and `checkpoint_kind` (Squadron's own word, for a paused run) and `problem` (what could not be read or found of it) |
 | `session` | for a session `session_id`, `client` and `directory`, which with `machine` name the window to answer in; otherwise null |
@@ -975,6 +1166,7 @@ Each entry holds:
 | `reason`, `not_judged` | why it is the PM's, and whether no model gave a verdict or its decision could not be checked, as in `activity` |
 | `why` | the judge's text when it left the case to the PM; for any other reason what failed, or the agent's message when it declined; null when there is none |
 | `recommendation` | what Amoeba would do: the decision that was withheld or declined, or what the judge recommended when it left the case; null when it has none, as for most cases that were not judged |
+| `mandate` | the mandate that waits for the case (slice 325): `mandate` (its number), `initiative`, `step` (the one claimed last, as in `list mandates`; null before the first) and `steps_left` (as of the last look at the plan; null before it); null when none does |
 | `can_take` | whether the recommendation can be taken whole: it fits, with the words that open such an answer, into 4,000 characters |
 | `looked_at` | what the judge looked up, in the order it asked: `name`, `known` (false when it could not be told) and `fact`, one line that Amoeba's code wrote, or an empty text. Never the answer, which others may have written |
 | `writing` | whether the session would be told of something written to it now, as in `amoeba session`, or `ended` when none is running |
@@ -1130,6 +1322,8 @@ how it closed. In the text the state and the reason are the words beside them:
 | `no_grant` | it orders something that no words of yours allow |
 | `unclear` | the check could not tell what the decision orders |
 | `check_failed` | not judged: the check of the decision failed |
+| `mandate_held` | carrying on has stopped |
+| `mandate_ended` | carrying on has ended |
 
 | `detail` of `case_closed` | In the text |
 |---|---|
@@ -1137,6 +1331,7 @@ how it closed. In the text the state and the reason are the words beside them:
 | `aged` | it waited too long |
 | `answered` | it was answered |
 | `dismissed` | it was dismissed |
+| `moved_on` | what it asked about is over |
 
 `record` holds `kind`, `id`, `member`, `machine` and `session`, as the line has them, and
 the view of its kind; the others are null:
@@ -1163,14 +1358,14 @@ case that was never settled. It also has:
 
 | Key | Value |
 |---|---|
-| `entry_point` | where the question came from: `turn_end` |
+| `entry_point` | where the question came from: `turn_end`, or `mandate` for a case that Amoeba opened itself about carrying on (slice 325). Its `message` is empty and no judge saw it |
 | `conversation` | the client's name of the conversation |
 | `opened_at` | when the agent's turn ended |
 | `message`, `message_cut` | the agent's closing message as the judge was shown it, and whether that is only a part |
 | `not_judged` | whether no model gave a verdict: true for the reasons marked so above |
 | `needs`, `question`, `recommendation` | what the judge says of a question it left to the user (slice 324): what it needs of them (`decision`, `release`, `by_hand` or `nothing`), the question in one sentence, and what Amoeba would do. All null for any other case and for one from before; the last two also when the judge gave none |
 | `look_ups` | what the judge looked up, at most 20, in the order it asked (slice 322): `number`, `name`, `arguments` (as the model gave them), `known` (false when it could not be told), `fact` (one line that code wrote; may be empty), `answer` (its first 2,000 characters), `cut` (whether that, or what the judge saw, is less than the whole) and `seconds` (null when it did not finish). Empty for a case from before |
-| `orders` | the guarded actions the decision orders, at most 20 (slice 323): `action`, `on` (what it acts on), `amount_usd` and `limit_usd` (what a spend costs and the most the words allow; null for anything else), `grant` and `missing`. `grant` is what allows it: `kind` (`standing`, `said` or `rule`), `number`, `path` and `commit` (only for a rule), and `words`. When nothing does it is null, and `missing` says why. Empty for a decision that orders none or was not checked |
+| `orders` | the guarded actions the decision orders, at most 20 (slice 323): `action`, `on` (what it acts on), `amount_usd` and `limit_usd` (what a spend costs and the most the words allow; null for anything else), `grant` and `missing`. `grant` is what allows it: `kind` (`standing`, `said`, `rule` or `mandate`), `number`, `path` and `commit` (only for a rule), and `words`. When nothing does it is null, and `missing` says why. Empty for a decision that orders none or was not checked |
 | `check_model` | the model that checks the decision; null for a case from before slice 323 |
 | `model`, `cost_usd`, `seconds` | what judged it, what that cost and how long it took; null where not known |
 | `closed` | null, or `reason` (`he_wrote`, `aged`, `answered` or `dismissed`), `at`, `said` (the number of the user's record that closed it, or null) `words` (those words, the answer, or the reason of a dismissal; null when there is none), `via` (the door an answer, a dismissal or a message from the page came through: `page`, `cli` or `mcp`; else null) and `took_recommendation` (whether the answer was "Do this" on the page). The text calls the words `your words` only when there is a `said`; else `answered from a terminal`, `answered over MCP` or `reason given` |
@@ -1367,10 +1562,18 @@ holds:
 | `words` | the answer, as recorded |
 | `writing` | whether its session is told, and when it sees it: `told_at_once`, `when_it_checks`, `behind` or `ended`, as on the entry. With the last two nothing is sent |
 | `message` | what tells it: from the page the id of the user's message to it (`user:<number>`), else Amoeba's notice (`case:<number>:answered`); null when nothing is sent |
+| `stays_open` | whether the case still waits: true for the user's own words to a held mandate, below |
 
 `rejection` can also be `no_such_case`, `not_open` (the case does not wait on the PM; the
-problem says what became of it) and `no_recommendation` (Amoeba recommends nothing, or
-something too long for an answer, which is never cut).
+problem says what became of it), `no_recommendation` (Amoeba recommends nothing, or
+something too long for an answer, which is never cut) and `page_only`.
+
+**A case about a mandate is answered on the page alone (slice 325).** From a terminal or
+over MCP it is `page_only`, or an agent could answer its own stop; the problem names the
+page, the session and `amoeba carry-stop`. On the page the recommendation lets the held
+mandate go on at once and closes the case. The user's own words are recorded and sent to
+the session, and leave the case open (`stays_open`): Amoeba reads them at the end of the
+session's turn, and only then goes on or not.
 
 **Only an answer on the page is the user's own words.** One from a terminal or over MCP
 closes the case and tells the session, but has no `said` number and allows no guarded
@@ -1387,7 +1590,7 @@ continues it. The reason is stored and returned as data. Result (`DismissResult`
 | Field | Meaning |
 |---|---|
 | `outcome` | `dismissed`, `unchanged` or `rejected` |
-| `rejection` | with `rejected`: `no_such_question`, `malformed` (blank reason, unknown field, bad type) or `not_open` |
+| `rejection` | with `rejected`: `no_such_question`, `malformed` (blank reason, unknown field, bad type), `not_open`, or for a case also `no_such_case` or `mandate_waits` |
 | `key` | the question |
 | `closed_reason`, `closed_detail` | with `dismissed` or `unchanged`: why the question is closed (`dismissed` and the reason, or what closed it before) |
 | `problems` | one line per problem when `rejected` |
@@ -1408,7 +1611,9 @@ for a run it is a usage error to. Nobody is told. In the result `key`, `closed_r
 `closed_detail` are null and `case` holds `number`, `closed` (how it closed, one of the
 reasons of `closed` in `activity`) and `words` (the reason, or what closed it before). A
 case that is closed already is `unchanged`; one that is being judged or was settled is
-`not_open`; a number no case has is `no_such_case`. A dismissal on the page also hides the
+`not_open`; a number no case has is `no_such_case`. One that a mandate waits for is
+`mandate_waits` at every door (slice 325), or the mandate would wait for nothing: the
+problem names the two ways on, an answer or `amoeba carry-stop`. A dismissal on the page also hides the
 session until it works again and waits anew. One from a terminal or over MCP does not, so
 that no agent can hide its own window: the text says so.
 
@@ -1716,11 +1921,12 @@ checkout, which no `--program` lists), `programs`, `machine` (its name then),
 (`declined` then, else null) and `detail` (the agent's message when it declined).
 `based_on` is a list of what the decision rests on, with the words as they were then:
 `kind` (`standing`, a standing answer, `said`, a record of the user's words, `look_up`,
-something the judge looked up, `rule`, a rules file, or `judgment`, Amoeba's own
+something the judge looked up, `rule`, a rules file, `mandate`, the mandate that allows an
+order, with the user's words in it, or `judgment`, Amoeba's own
 engineering judgment, when nothing else is there),
 `number` (a look-up's is its place in its case; null for a rule and a judgment, which are
-no records), `given_at` (for all but a standing answer and the user's words, when the case
-was settled), `text` (for a look-up, what was asked and, in words of Amoeba's own, what it
+no records), `given_at` (for all but a standing answer, a mandate and the user's words, when the
+case was settled), `text` (for a look-up, what was asked and, in words of Amoeba's own, what it
 showed; empty for a rules file named with none of its words), `question` (what the user's
 words answered; null for the others) and `path` (the rules file's; null for the others). A
 decision from before slice 323 may have an empty list: `decision` then says what it
@@ -2107,7 +2313,8 @@ A user message view, the same wherever one is shown, has `id` (`user:<number>`),
 (that number: `amoeba said NUMBER` shows the record), `member` (`id` and `name`),
 `session_id` and `machine` (whom it was sent to), `text` (the user's words, as typed),
 `question` (the agent's line they answer, or null), `case` (the number of the case they
-answer, or null), `state`, `reason` (why it was
+answer, or null), `mandate` (the number of the mandate that was given with it on the page,
+also once that has ended, or null; slice 325), `state`, `reason` (why it was
 cancelled, or null), `created_at`, `state_changed_at`, `expires_at` and `reply` (the
 agent's answer, or null). `state` is:
 
@@ -2201,21 +2408,21 @@ check is made on every call, before anything local is read or written.
 
 | On a joined machine | Result |
 |---|---|
-| `decisions`, `mark-read`, `dismiss`, `retract`, `standing`, `withdraw`, (slice 261) `add`, `rm`, `list`, `status`, `send`, `inbox`, `reply`, `cancel`, `changes`, `report-release`, and (slice 262) `answer` | Run on the hub's store. The text, `-j` JSON and exit codes are the ones the local way gives. Members show by name |
-| `handle-pause`, `wake-run`, `resume-run` (slice 262), `report-machine` (slice 383) | Run on this machine, each store step a door call (below). No local `config.yaml` is read: the hub's settings come with the first step |
+| `decisions`, `mark-read`, `dismiss`, `retract`, `standing`, `withdraw`, (slice 261) `add`, `rm`, `list`, `status`, `send`, `inbox`, `reply`, `cancel`, `changes`, `report-release`, (slice 262) `answer`, and (slice 325) `carry-stop` | Run on the hub's store. The text, `-j` JSON and exit codes are the ones the local way gives. Members show by name |
+| `handle-pause`, `wake-run`, `resume-run` (slice 262), `report-machine` (slice 383), `carry-on` (slice 325) | Run on this machine, each store step a door call (below). No local `config.yaml` is read: the hub's settings come with the first step |
 | `amoeba-mcp` start | Starts: reads the client file and saved certificate, nothing local, and calls no hub (a hub that is down skips ticks, `mcp-server.md`). A client file that does not load: `ClientFileError`, exit 3 |
 | `amoeba hub ...` | `LocalStoreClosedError` naming the hub, before `hub.yaml` is read or any file is written |
 | `amoeba join`, `amoeba leave` | Run (below) |
 | `amoeba adopt` | Rejected as `already_joined` (below) |
 
 A hub serves, and a client speaks, one **door version**, raised when the call format
-or a time changes, or a result gains a key; it is 14 since slice 324, which
-added what a question needs of the user to `case_settle` and `activity`.
+or a time changes, or a result gains a key; it is 15 since slice 325, which
+added the steps of a mandate and `mandate` in the terms of `case_open`.
 Neither accepts a call or a reply of another version, so a hub and its machines are
 upgraded together.
 
-**Commands that run here (slice 262).** `handle-pause`, `wake-run`, `resume-run` and
-`report-machine` read this machine's run files, repos and scratch, so they run here; each store transaction
+**Commands that run here (slice 262).** `handle-pause`, `wake-run`, `resume-run`,
+`report-machine` and `carry-on` read this machine's run files, repos and scratch, so they run here; each store transaction
 they make is one door call (a step). A command decides once, when it starts, whether it
 uses the door (a client file exists) or the local store, and keeps that to its end. If
 the client file goes partway, the next step fails with `ClientFileError` and no local
@@ -2469,19 +2676,20 @@ seconds is `hub_error` saying the hub is busy. The cookie is `amoeba_view_<port>
 (`view_sign_in_hours`), and `Secure` on a hub (not on the loopback server, which is
 plain HTTP). Done and refused replies to `/view/call/` carry `Amoeba-Hub-Time`, the
 hub's clock. `/view/call/` serves the reads `list` of `machines`, `sessions`, `programs`,
-`members`, `standing` and `rules` (with no other key, but for `programs` `all` true),
-`session`, `needs_you` and `activity`, and the writes `answer`, `dismiss`,
-`mark_read`, `write_to_session` and `cancel_message` (below); any other call is
-`not_served`. An `answer` or a
+`members`, `standing`, `rules` and `mandates` (with no other key, but for `programs`
+`all` true), `session`, `needs_you` and `activity`, and the writes `answer`, `dismiss`,
+`mark_read`, `carry_stop` (slice 325, recorded with `via` `page`), `write_to_session`,
+`cancel_message` and `give_mandate` (below); any other call is `not_served`. An `answer` or a
 `dismiss` must hold the `paused_at` of its question, or its `case`, and one with neither is
 `malformed_call`. A `mark_read` is what it is from a terminal: `beyond_last_record` is a
 done reply whose result is `rejected`. A call returns the operation's own result: `answer`'s is `result` and
 a `claim` that is always null, because its run resumes at its own machine's next call. An
 answer from the page is recorded with `via` `page`. No result is kept for a repeat.
 
-**The two calls only the page has (slice 386).** `write_to_session` sends what the user
-typed to one session, and `cancel_message` ends such a message. They have no command and
-no MCP tool, and `/call/` refuses both as `not_served`: any agent with a shell could run
+**The calls only the page has (slices 386 and 325).** `write_to_session` sends what the
+user typed to one session, `cancel_message` ends such a message, and `give_mandate` tells a
+session to carry on with an initiative. They have no command and
+no MCP tool, and `/call/` refuses all three as `not_served`: any agent with a shell could run
 a command, and its text would be recorded as the user's words. This is no guard against a
 program that runs `amoeba view` and signs in with its link: what it writes is recorded as
 the user's words too. `inbox` and `reply` are
@@ -2520,6 +2728,37 @@ expires after `request_open_ttl_hours`, and one `sent` delivery to that session 
 `cancel_message` takes `id`, a message's. It is `cancelled` for one that is `open` or
 `undelivered`, and its session gets a `cancelled` delivery; or `rejected`: `malformed`,
 `no_such_message`, or `not_applicable` for one that has ended, naming its state.
+
+`give_mandate` (slice 325) takes what the user picked:
+
+| Field | Value |
+|---|---|
+| `session` | A session's whole id |
+| `initiative` | Its number |
+| `order` | `slices` or `phases`; there is no default |
+| `stops` | At most 50, each with a `slice` and a `phase` (`design` when left out): the places to stop before |
+| `through`, `last_slice` | `design`, `tasks` or `build` (`build` when left out), and a slice or null |
+| `key` | A UUID the page makes for what was picked. A second call with it gives the mandate the first gave, as it is now, and writes nothing |
+
+The hub makes the sentence that says this ("Carry on with initiative 320: each slice end to
+end, to the last merge. Stop before 328."). In one transaction it records the sentence as
+the user's words with the source `page`, sends it to the session as `write_to_session` does,
+and gives the mandate with that record. No model reads it. The result has `outcome` (`given` or
+`rejected`), `rejection`, `problems`, `mandate` (as `list mandates` gives it) and `message`
+(the user message view), both null on rejection. A rejection records nothing:
+
+| Code | Meaning |
+|---|---|
+| `malformed` | Not of that shape, or `key` is that of a message the user wrote |
+| `no_such_session` | No running session of an active member has the id |
+| `session_behind` | The session is on another door version, so it would never read the message |
+| `no_conversation` | No hook reports for the session, so nothing would give it a step |
+| `no_checkout` | The session's project has no registered checkout on its machine |
+| `session_busy` | The session carries another initiative |
+
+The hub has no checkout, so it does not check the numbers against the plan: the session's
+machine does that at the first look, and a number that the plan lacks holds the mandate with
+`not_in_plan` before any step. Giving it again for the same initiative replaces it.
 
 ### `hello`'s `hub_version`
 

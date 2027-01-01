@@ -4,10 +4,12 @@ build, and the text and exit code of a real call (slice 324, D4, D5)."""
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from store.case_support import case_row, insert_case_row
-from store.question_support import seed_members
+from store.mandate_support import another, given, held
+from store.question_support import MEMBER_ID, seed_members
 from store_open import open_local_store
 
 from amoeba.cli.exit_codes import EXIT_OK, EXIT_REJECTED, EXIT_USAGE
@@ -150,3 +152,29 @@ def test_a_dismissal_says_that_the_session_stays_listed(
         "closed": "dismissed",
         "words": "old\x1b[2J",
     }
+
+
+def test_a_held_mandate_is_neither_answered_nor_dismissed_at_a_terminal(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    write_config()
+    with open_local_store(store_path()) as store:
+        seed_members(store)
+        now = datetime.now(UTC)
+        closes_at = now + timedelta(days=1)
+        with store.write() as transaction:
+            mandate = given(
+                transaction, another(member_id=MEMBER_ID), now=now, closes_at=closes_at
+            )
+            number = held(transaction, mandate, now=now, closes_at=closes_at)
+
+    for words in (["--recommended"], ["--text", "Go on."]):
+        assert main(["answer", f"case:{number}", *words]) == EXIT_REJECTED
+        refused = " ".join(capsys.readouterr().out.split())
+        assert refused.startswith("rejected: page_only: only you can answer it")
+        assert "`amoeba view`" in refused
+        assert "`amoeba carry-stop 1`" in refused
+    assert main(["dismiss", f"case:{number}"]) == EXIT_REJECTED
+    refused = " ".join(capsys.readouterr().out.split())
+    assert refused.startswith("rejected: mandate_waits: mandate 1 waits for case")
+    assert "`amoeba carry-stop 1`" in refused

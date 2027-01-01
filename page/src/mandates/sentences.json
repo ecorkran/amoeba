@@ -1,0 +1,123 @@
+[
+  {
+    "parts": {
+      "initiative": 320,
+      "order": "slices",
+      "through": "build",
+      "last_slice": null,
+      "stops": [
+        {
+          "slice": 328,
+          "phase": "design",
+          "passed": false
+        },
+        {
+          "slice": 330,
+          "phase": "design",
+          "passed": false
+        }
+      ]
+    },
+    "sentence": "Carry on with initiative 320: each slice end to end, to the last merge. Stop before 328 and 330.",
+    "line": "each slice end to end, to the last merge · stops before 328 and 330"
+  },
+  {
+    "parts": {
+      "initiative": 320,
+      "order": "phases",
+      "through": "build",
+      "last_slice": null,
+      "stops": []
+    },
+    "sentence": "Carry on with initiative 320: all designs, then all task breakdowns, then all builds, to the last merge.",
+    "line": "all designs, then all task breakdowns, then all builds, to the last merge"
+  },
+  {
+    "parts": {
+      "initiative": 320,
+      "order": "slices",
+      "through": "tasks",
+      "last_slice": 326,
+      "stops": [
+        {
+          "slice": 324,
+          "phase": "design",
+          "passed": false
+        }
+      ]
+    },
+    "sentence": "Carry on with initiative 320: the design and task breakdown of each slice, to the task breakdown of 326. Stop before 324.",
+    "line": "the design and task breakdown of each slice, to the task breakdown of 326 · stops before 324"
+  },
+  {
+    "parts": {
+      "initiative": 320,
+      "order": "phases",
+      "through": "tasks",
+      "last_slice": null,
+      "stops": []
+    },
+    "sentence": "Carry on with initiative 320: all designs, then all task breakdowns, to the last task breakdown.",
+    "line": "all designs, then all task breakdowns, to the last task breakdown"
+  },
+  {
+    "parts": {
+      "initiative": 320,
+      "order": "slices",
+      "through": "design",
+      "last_slice": null,
+      "stops": []
+    },
+    "sentence": "Carry on with initiative 320: the design of each slice, to the last design.",
+    "line": "the design of each slice, to the last design"
+  },
+  {
+    "parts": {
+      "initiative": 320,
+      "order": "phases",
+      "through": "design",
+      "last_slice": 327,
+      "stops": [
+        {
+          "slice": 324,
+          "phase": "design",
+          "passed": false
+        },
+        {
+          "slice": 325,
+          "phase": "design",
+          "passed": false
+        },
+        {
+          "slice": 326,
+          "phase": "design",
+          "passed": false
+        }
+      ]
+    },
+    "sentence": "Carry on with initiative 320: all designs, to the design of 327. Stop before 324, 325 and 326.",
+    "line": "all designs, to the design of 327 · stops before 324, 325 and 326"
+  },
+  {
+    "parts": {
+      "initiative": 320,
+      "order": "slices",
+      "through": "build",
+      "last_slice": 330,
+      "stops": [
+        {
+          "slice": 324,
+          "phase": "build",
+          "passed": false
+        },
+        {
+          "slice": 325,
+          "phase": "design",
+          "passed": true
+        }
+      ]
+    },
+    "sentence": "Carry on with initiative 320: each slice end to end, to the merge of 330. Stop before the build of 324.",
+    "line": "each slice end to end, to the merge of 330 · stops before the build of 324"
+  }
+]

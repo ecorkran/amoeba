@@ -124,6 +124,7 @@ def test_the_operations_that_read_the_config_are_these() -> None:
         "session",
         "needs_you",
         "activity",
+        "carry_stop",
     }
 
 

@@ -9,8 +9,9 @@ holds an open message of the user's, who writes another every second (slice 386)
 session also opens and settles a case every five seconds, over 5,000 stored ones, which
 the page readers read (slice 320), and in a session with 200 settled ones that ordered
 something (slice 323). Each session has answers behind it and reads its inbox whole,
-and a case that waits on the user stands for some of them (slice 324). The bounds are
-the same for both, because no call a session makes may starve its tick.
+and a case that waits on the user stands for some of them (slice 324). Ten carry on with
+an initiative, and ten mandates are held (slice 325). The bounds are the same for both,
+because no call a session makes may starve its tick.
 """
 
 from __future__ import annotations
@@ -69,6 +70,12 @@ from load.door_load_support import (
 )
 from load.known_load import KNOWN_READS_PER_CYCLE, seed_rules_reports
 from load.machine_reports import machine_report_body
+from load.mandate_load import (
+    HELD_MANDATES,
+    hold_turn_bounds,
+    seed_mandates,
+    turn_bodies,
+)
 from load.message_load import sessions_with_an_open_message, writer_body
 from load.page_readers import (
     ACTIVITY_READS_PER_CYCLE,
@@ -128,6 +135,9 @@ class Measured:
     cases: list[float] = field(default_factory=lambda: list[float]())
     #: Each session's reads of its inbox.
     inboxes: list[float] = field(default_factory=lambda: list[float]())
+    #: Each call of a session that carries on, and the steps they claimed.
+    turns: list[float] = field(default_factory=lambda: list[float]())
+    claimed: list[int] = field(default_factory=lambda: list[int]())
     #: The report of each session that a listed case stands for.
     asked: list[float] = field(default_factory=lambda: list[float]())
     #: ``needs_you`` through the door while every session lives, and the statement that
@@ -196,6 +206,8 @@ def _threads(
     work += [(body, seen.activity) for body in readers.activity]
     work += [(body, seen.known) for body in readers.known]
     work += [(body, seen.asked) for body in asking_bodies(hub, seen.runs, stop_at)]
+    turns = turn_bodies(hub, seen.runs, stop_at, seen.claimed)
+    work += [(body, seen.turns) for body in turns]
     work.append((quiet_reader_body(hub, stop_at), seen.door_activity))
     work.append((writer_body(hub, writer_code, seen.runs, stop_at), seen.writes))
     for machine, stored in seen.machine_reports.items():
@@ -230,6 +242,7 @@ def hold_the_bounds(tmp_path: Path, load: SessionLoad) -> None:
             words.extend(seed_cases(store))
             seed_read_session(store)
             seed_windows(store)
+            seed_mandates(store)
 
         hub.seed(seed)
         rules_files = seed_rules_reports(hub)
@@ -251,7 +264,8 @@ def hold_the_bounds(tmp_path: Path, load: SessionLoad) -> None:
             if time.monotonic() > stop_at - SESSION_LOAD_SECONDS + 4:
                 seen.live.append(live_session_rows(hub, STALE_TICKS * load.tick_period))
         wait_until_asked(seen.asked, seen.errors)
-        seen.door_needs_you = read_with_every_window(hub, WAITING_CASES)
+        listed = WAITING_CASES + HELD_MANDATES
+        seen.door_needs_you = read_with_every_window(hub, listed)
         for thread in threads:
             thread.join(120)
         assert not seen.errors, seen.errors
@@ -275,6 +289,8 @@ def _check(load: SessionLoad, seen: Measured) -> None:
         f"calls, slowest {max(seen.cases):.3f}s; {len(seen.needs_you)} needs_you "
         f"reads, slowest {max(seen.needs_you):.3f}s, through the door "
         f"{seen.door_needs_you:.3f}s, its look-ups alone {seen.looked_at:.3f}s; "
+        f"{len(seen.turns)} mandate calls, slowest {max(seen.turns):.3f}s, "
+        f"{len(seen.claimed)} steps claimed; "
         f"{len(seen.inboxes)} inbox reads, slowest {max(seen.inboxes):.3f}s; "
         f"{len(seen.activity)} activity "
         f"reads, slowest {max(seen.activity):.3f}s, {len(seen.door_activity)} through "
@@ -295,6 +311,7 @@ def _check(load: SessionLoad, seen: Measured) -> None:
         assert max(seen.reports) < MAX_CALL_SECONDS
     hold_case_bounds(seen.cases)
     hold_inbox_bounds(seen.inboxes)
+    hold_turn_bounds(seen.turns, seen.claimed)
     assert max(seen.asked) < MAX_CALL_SECONDS
     assert seen.door_needs_you < MAX_CALL_SECONDS
     assert seen.looked_at < MAX_CALL_SECONDS

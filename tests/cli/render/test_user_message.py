@@ -41,6 +41,7 @@ def view(**fields: Any) -> UserMessageView:
         "expires_at": NOW + timedelta(hours=3),
         "reply": None,
         "case": None,
+        "mandate": None,
         **fields,
     }
     return UserMessageView(**values)
@@ -59,6 +60,12 @@ def test_an_answer_to_a_case_says_which() -> None:
     head, *_ = user_message_lines(view(case=12))
 
     assert head.startswith("user:412 · answers case 12 · to amoeba · ")
+
+
+def test_a_message_that_gave_a_mandate_says_which() -> None:
+    head, *_ = user_message_lines(view(mandate=3))
+
+    assert head.startswith("user:412 · gave mandate 3 · to amoeba · ")
 
 
 @pytest.mark.parametrize("state", UserMessageState.ended())

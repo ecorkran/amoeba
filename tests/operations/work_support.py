@@ -10,6 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
+from typing import Protocol
 
 from hub.call_support import machine_with_token
 from report_hold import hold_off_reports
@@ -52,6 +53,15 @@ START_WAIT = timedelta(seconds=CONFIG.answering_wait_seconds)
 
 def key_n(number: int) -> QuestionKey:
     return QuestionKey(f"run-{number}", f"2026-11-10T{number:02d}:00:00+00:00")
+
+
+class AnyRig(Protocol):
+    """What a read or an answer needs of a rig: ``Rig``, and that of the mandates."""
+
+    @property
+    def store(self) -> Store: ...
+    @property
+    def now(self) -> datetime: ...
 
 
 @dataclass

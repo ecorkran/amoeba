@@ -34,9 +34,16 @@ from amoeba.store.machines import (
     act_as_local,
     acting_machine_name,
 )
+from amoeba.store.session_reports import add_report
+from amoeba.store.sessions import get_session
 from amoeba.store.store import Store
 from amoeba.store.user_messages import UserMessage
-from amoeba.store.vocabulary import DeliveryEvent, UserMessageState
+from amoeba.store.vocabulary import (
+    DeliveryEvent,
+    ReportSource,
+    SessionState,
+    UserMessageState,
+)
 from amoeba.wire.times import DOOR_VERSION
 from operations.message_placed import inbox, reply
 from operations.message_support import (
@@ -77,6 +84,22 @@ class UserMessageRig:
             for session_id in sessions:
                 values: dict[str, Any] = {"member_id": RECIPIENT, "now": self.now}
                 beat(transaction, session_id, **(values | fields))
+
+    def reports_from(self, conversation: str, session_id: str = ONE) -> None:
+        """The session's hook has just reported from the conversation."""
+        with self.store.write() as transaction:
+            session = get_session(transaction, session_id)
+            assert session is not None
+            add_report(
+                transaction,
+                session,
+                state=SessionState.WAITING,
+                line=None,
+                source=ReportSource.HOOK,
+                hook_order=1,
+                conversation_id=conversation,
+                now=self.now,
+            )
 
     def write(self, text: str = "Friday", session_id: str = ONE, **fields: Any) -> str:
         """The user's message and its delivery, as the page's call stores them."""
@@ -129,7 +152,7 @@ class UserMessageRig:
             session_id=session_id,
         )
 
-    def _on_page(self, name: str, document: object) -> Any:
+    def on_page(self, name: str, document: object) -> Any:
         """The page's call ``name``, as a sign-in makes it."""
         edges = ServedEdges(self.clock, lambda: CONFIG, DOOR_VERSION)
         return run_page_call(name, self.store, document, edges)
@@ -144,7 +167,7 @@ class UserMessageRig:
             "key": str(uuid4()),
             **fields,
         }
-        result = self._on_page(WRITE_TO_SESSION, document)
+        result = self.on_page(WRITE_TO_SESSION, document)
         assert isinstance(result, WriteToSessionResult)
         return result
 
@@ -157,7 +180,7 @@ class UserMessageRig:
 
     def drop(self, message_id: str) -> CancelMessageResult:
         """``cancel_message``."""
-        result = self._on_page(CANCEL_MESSAGE, {"id": message_id})
+        result = self.on_page(CANCEL_MESSAGE, {"id": message_id})
         assert isinstance(result, CancelMessageResult)
         return result
 

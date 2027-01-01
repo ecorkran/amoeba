@@ -25,6 +25,7 @@ from amoeba.store.row_values import (
     decode_timestamp,
     encode_timestamp,
     integer,
+    optional_integer,
     optional_text,
     optional_timestamp,
     optional_vocabulary,
@@ -59,6 +60,9 @@ class WaitingCase:
     needs: CaseNeeds | None
     question: str | None
     recommendation: str | None
+    #: The mandate that the case is about.
+    mandate_id: int | None
+    opened_at: datetime
 
 
 @dataclass(frozen=True)
@@ -172,6 +176,8 @@ def _waiting(row: tuple[object, ...], now: datetime) -> WaitingCase | None:
         needs=optional_vocabulary(row[12], CaseNeeds, "cases.needs"),
         question=optional_text(row[13], "cases.question"),
         recommendation=optional_text(row[14], "cases.recommendation"),
+        mandate_id=optional_integer(row[15], "cases.mandate_id"),
+        opened_at=decode_timestamp(row[16], "cases.opened_at"),
     )
 
 

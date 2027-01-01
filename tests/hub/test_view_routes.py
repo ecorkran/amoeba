@@ -23,6 +23,7 @@ from amoeba.operations.list_view import ListSubject
 from amoeba.operations.names import OperationName
 from amoeba.operations.page_calls import (
     CANCEL_MESSAGE,
+    GIVE_MANDATE,
     PAGE_CALLS,
     WRITE_TO_SESSION,
 )
@@ -56,6 +57,7 @@ SESSIONS = {"subject": "sessions"}
 PAGE_SUBJECTS = {
     *("machines", "machine", "sessions", "session", "programs", "program"),
     *("members", "member", "standing", "rules", "rule"),
+    *("mandates", "mandate"),
 }
 
 
@@ -128,6 +130,7 @@ PAGE_NAMES = {
     OperationName.NEEDS_YOU,
     OperationName.ANSWER,
     OperationName.DISMISS,
+    OperationName.CARRY_STOP,
     OperationName.ACTIVITY,
     OperationName.MARK_READ,
 }
@@ -139,10 +142,11 @@ def test_the_walk_below_leaves_out_only_the_pages_own_calls() -> None:
         *PAGE_NAMES,
         WRITE_TO_SESSION,
         CANCEL_MESSAGE,
+        GIVE_MANDATE,
     }
 
 
-@pytest.mark.parametrize("name", [WRITE_TO_SESSION, CANCEL_MESSAGE])
+@pytest.mark.parametrize("name", [WRITE_TO_SESSION, CANCEL_MESSAGE, GIVE_MANDATE])
 def test_the_calls_only_the_page_has_are_reached_with_a_sign_in_and_not_without(
     hub: InProcessHub, browser: ViewClient, name: str
 ) -> None:

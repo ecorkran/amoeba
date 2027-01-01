@@ -47,7 +47,7 @@ def test_hello_is_not_an_operation() -> None:
 def test_writing_calls_are_served_and_decisions_is_not_one() -> None:
     assert WRITING_CALLS <= set(SERVED_OPERATIONS)
     assert "decisions" not in WRITING_CALLS
-    assert len(WRITING_CALLS) == 12
+    assert len(WRITING_CALLS) == 13
 
 
 def test_every_writing_call_has_advice() -> None:
@@ -140,7 +140,7 @@ def test_a_machine_name_of_64_characters_is_valid() -> None:
 
 def test_the_step_calls_are_the_step_models_names_and_writing_rows() -> None:
     assert set(STEP_CALLS) == set(STEP_MODELS)
-    assert len(STEP_CALLS) == len(set(STEP_CALLS)) == 28
+    assert len(STEP_CALLS) == len(set(STEP_CALLS)) == 32
     assert {
         name for name, step in STEP_MODELS.items() if step.keeps_result
     } == WRITING_STEPS

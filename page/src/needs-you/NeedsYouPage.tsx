@@ -2,10 +2,12 @@ import type { BoardAddress } from "../address/addresses";
 import { AnswerForm } from "../answer/AnswerForm";
 import { KeptHead, useKeptDrafts } from "../answer/KeptQuestions";
 import { NeedsYouKind, NeedsYouOutcome, NeedsYouPart } from "../data/constants";
+import type { MandatesView } from "../data/mandate-schemas";
 import type { NeedsYouEntry, NeedsYouView } from "../data/needs-you-schemas";
 import type { ReadResult } from "../data/reads";
 import { Card } from "../look/Card";
 import { Section } from "../look/Section";
+import { CarryingOn } from "../mandates/CarryingOn";
 import { useResendPlaces } from "../message/message-drafts";
 import { SendAgain } from "../message/SendAgain";
 import { BackToBoard } from "../panels/BackToBoard";
@@ -19,6 +21,8 @@ import { PART_WORDS } from "./words";
 interface NeedsYouPageProps {
   /** Undefined before the first good read. */
   read: ReadResult<NeedsYouView> | undefined;
+  /** What goes on without them, a read of its own. */
+  mandates: ReadResult<MandatesView> | undefined;
   /** Whether a read failed: then the notice above says why there is nothing here. */
   failed: boolean;
   board: BoardAddress;
@@ -96,7 +100,9 @@ function Entries({ entries, hubNow }: { entries: readonly NeedsYouEntry[]; hubNo
   );
 }
 
-function Body({ read }: { read: ReadResult<NeedsYouView> }): React.JSX.Element {
+type BodyProps = Pick<NeedsYouPageProps, "mandates"> & { read: ReadResult<NeedsYouView> };
+
+function Body({ read, mandates }: BodyProps): React.JSX.Element {
   const { data: view, hubTime } = read;
   if (view.outcome === NeedsYouOutcome.Rejected) return <p className="m-0">{view.problems.join(" ")}</p>;
   return (
@@ -105,6 +111,7 @@ function Body({ read }: { read: ReadResult<NeedsYouView> }): React.JSX.Element {
         {view.notice === null ? null : <p className="text-muted m-0 text-sm">{view.notice}</p>}
         <Entries entries={view.entries} hubNow={hubTime} />
       </Section>
+      {mandates === undefined ? null : <CarryingOn read={mandates} />}
       <Measure periods={view.measure} />
       <ReportedMachines machines={view.machines} hubNow={hubTime} />
     </>
@@ -112,11 +119,11 @@ function Body({ read }: { read: ReadResult<NeedsYouView> }): React.JSX.Element {
 }
 
 /** Everything that waits on the PM, on every machine, and what clears each (383 D1). */
-export function NeedsYouPage({ read, failed, board }: NeedsYouPageProps): React.JSX.Element {
+export function NeedsYouPage({ read, mandates, failed, board }: NeedsYouPageProps): React.JSX.Element {
   return (
     <>
       <BackToBoard board={board} />
-      {read !== undefined ? <Body read={read} /> : failed ? null : <p className="text-muted m-0">Reading…</p>}
+      {read !== undefined ? <Body read={read} mandates={mandates} /> : failed ? null : <p className="text-muted m-0">Reading…</p>}
     </>
   );
 }

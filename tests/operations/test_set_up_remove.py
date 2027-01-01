@@ -7,6 +7,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from store.case_support import OPENED_AT
+from store.mandate_support import another, given, held, read_back
 from store.question_support import NOW, claimed_question, waiting_question
 from store.seed import insert_member
 from store.user_message_support import end_message, write_message
@@ -18,6 +20,9 @@ from amoeba.operations.set_up_models import (
     SetUpResult,
 )
 from amoeba.store.answers import add_pm_answer
+from amoeba.store.case_values import CaseClosedReason
+from amoeba.store.cases import get_case
+from amoeba.store.mandate_values import MandateEnd
 from amoeba.store.models import QuestionKey
 from amoeba.store.programs import get_member_any, get_pair, get_program
 from amoeba.store.questions import insert_question
@@ -313,3 +318,26 @@ def test_a_removed_members_waiting_messages_of_the_users_are_cancelled(
         ("to another", "open", None),
     ]
     assert deliveries == []
+
+
+def test_a_removed_members_mandates_end_and_the_case_of_a_hold_closes(
+    store: Store,
+) -> None:
+    with store.write() as transaction:
+        theirs = given(transaction, another(member_id="consumer-id"))
+        case = held(transaction, theirs)
+        other = given(
+            transaction,
+            another(member_id="provider-id", conversation_id="b", said_ids=(20,)),
+        )
+
+    result = _set_up(store, REMOVE_CONSUMER)
+
+    assert result.changes == ("removed member consumer",)
+    with store.read() as transaction:
+        ended = read_back(transaction, theirs.mandate_id)
+        assert read_back(transaction, other.mandate_id) == other
+        closed = get_case(transaction, case, OPENED_AT)
+    assert ended.end_reason is MandateEnd.MEMBER_REMOVED
+    assert closed is not None
+    assert closed.status.closed_reason is CaseClosedReason.MOVED_ON

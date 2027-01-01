@@ -15,6 +15,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Final
 
+from amoeba.mcp.mandate_tools import MANDATE_TOOLS
 from amoeba.mcp.message_tools import MESSAGE_TOOLS
 from amoeba.mcp.standing_tools import STANDING_TOOLS
 from amoeba.mcp.tool_spec import READ_ADVICE, WRITE_ADVICE, RunMode, ToolSpec
@@ -98,9 +99,10 @@ TOOLS: Final = (
             "`dependencies` show what is registered; `standing` shows the standing "
             "answers (with `all`, withdrawn ones too); `machines` shows who is on the "
             "hub; `sessions` shows every live session of an active member; `rules` "
-            "shows the rules files Amoeba reads in each checkout. What needs "
-            f"the PM is `needs_you`. {QUOTED_DATA_NOTICE} Same request and result as "
-            "`amoeba list -j`."
+            "shows the rules files Amoeba reads in each checkout; `mandates` shows the "
+            "initiatives that sessions carry on with (with `all`, ended ones too). "
+            f"What needs the PM is `needs_you`. {QUOTED_DATA_NOTICE} Same request and "
+            "result as `amoeba list -j`."
         ),
         timeout_advice=READ_ADVICE,
     ),
@@ -160,7 +162,7 @@ TOOLS: Final = (
             "asked is told, and the answer is no precedent. It must be the PM's "
             "decision too. It is not recorded as the PM's own words, so it allows no "
             "guarded action, such as a release or a deletion: the PM gives that answer "
-            "on Amoeba's page."
+            "on Amoeba's page. A case about carrying on is answered there alone."
         ),
         timeout_advice=WRITE_ADVICE,
     ),
@@ -174,7 +176,7 @@ TOOLS: Final = (
             "With `case` in place of `run_id` it closes a question that an agent left "
             "at the end of its turn, with or without a `reason`: only when the PM "
             "asked for it. Nobody is told, and a session that waits stays in "
-            "`needs_you`."
+            "`needs_you`. One that a mandate waits for is refused."
         ),
         timeout_advice=WRITE_ADVICE,
     ),
@@ -306,6 +308,7 @@ TOOLS: Final = (
     ),
     *MESSAGE_TOOLS,
     *STANDING_TOOLS,
+    *MANDATE_TOOLS,
 )
 
 

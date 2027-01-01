@@ -47,6 +47,7 @@ export const ListSubject = {
   Members: "members",
   Standing: "standing",
   Rules: "rules",
+  Mandates: "mandates",
 } as const;
 export type ListSubject = (typeof ListSubject)[keyof typeof ListSubject];
 
@@ -104,6 +105,7 @@ export type AnsweredBy = (typeof AnsweredBy)[keyof typeof AnsweredBy];
 export const NEEDS_YOU_OPERATION = "needs_you";
 export const ANSWER_OPERATION = "answer";
 export const DISMISS_OPERATION = "dismiss";
+export const CARRY_STOP_OPERATION = "carry_stop";
 
 /** What `needs_you` came to (operations/needs_you_models.py: NeedsYouOutcome). */
 export const NeedsYouOutcome = {
@@ -134,6 +136,7 @@ export type NeedsYouPart = (typeof NeedsYouPart)[keyof typeof NeedsYouPart];
 /** What stands still until an entry is cleared, in the order within a part (operations/needs_you_models.py: Stalls). */
 export const Stalls = {
   Run: "run",
+  Mandate: "mandate",
   Session: "session",
   None: "none",
 } as const;
@@ -179,6 +182,52 @@ export const CancelMessageOutcome = {
   Cancelled: "cancelled",
   Rejected: "rejected",
 } as const;
+
+/** What `carry_stop` came to (operations/mandate_models.py: CarryStopOutcome). */
+export const CarryStopOutcome = {
+  Stopped: "stopped",
+  /** It had ended already. */
+  Unchanged: "unchanged",
+  Rejected: "rejected",
+} as const;
+
+/** Gives a mandate to a session, which only the page does in one press (operations/page_calls.py). */
+export const GIVE_MANDATE_OPERATION = "give_mandate";
+
+/** What `give_mandate` came to (operations/page_mandate_models.py: GiveMandateOutcome). */
+export const GiveMandateOutcome = {
+  Given: "given",
+  Rejected: "rejected",
+} as const;
+
+/** In which order the slices of an initiative are done (store/mandate_values.py: WorkOrder). */
+export const WorkOrder = {
+  Slices: "slices",
+  Phases: "phases",
+} as const;
+export type WorkOrder = (typeof WorkOrder)[keyof typeof WorkOrder];
+
+/** What is done of a slice, in order (store/mandate_values.py: StepPhase). */
+export const StepPhase = {
+  Design: "design",
+  Tasks: "tasks",
+  Build: "build",
+} as const;
+export type StepPhase = (typeof StepPhase)[keyof typeof StepPhase];
+
+/** Where a step of a mandate stands (store/mandate_values.py: StepState). */
+export const StepState = {
+  Claimed: "claimed",
+  Done: "done",
+  Failed: "failed",
+  Left: "left",
+} as const;
+export type StepState = (typeof StepState)[keyof typeof StepState];
+
+/** The highest number of an initiative or a slice, and the most places to stop at (operations/mandate_parts.py:
+ * PlanNumber, STOPS_MAX). */
+export const PLAN_NUMBER_MAX = 999999;
+export const STOPS_MAX = 50;
 
 /** What a machine will do at its next call (operations/needs_you_models.py: WaitingWorkKind). */
 export const WaitingWorkKind = {
@@ -285,6 +334,8 @@ export const CaseReason = {
   NoGrant: "no_grant",
   Unclear: "unclear",
   CheckFailed: "check_failed",
+  MandateHeld: "mandate_held",
+  MandateEnded: "mandate_ended",
 } as const;
 export type CaseReason = (typeof CaseReason)[keyof typeof CaseReason];
 
@@ -303,6 +354,7 @@ export const CaseClosedReason = {
   Aged: "aged",
   Answered: "answered",
   Dismissed: "dismissed",
+  MovedOn: "moved_on",
 } as const;
 export type CaseClosedReason = (typeof CaseClosedReason)[keyof typeof CaseClosedReason];
 
@@ -321,6 +373,7 @@ export const BasisKind = {
   LookUp: "look_up",
   Rule: "rule",
   Judgment: "judgment",
+  Mandate: "mandate",
 } as const;
 
 /** What `mark_read` came to (operations/mark_read.py: MarkReadOutcome). */

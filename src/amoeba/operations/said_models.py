@@ -12,6 +12,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Annotated, Final, Self
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
@@ -48,6 +49,14 @@ def is_entry_id(value: str) -> bool:
     return ENTRY_ID_PATTERN.fullmatch(value) is not None
 
 
+def _entry_id(value: str) -> str:
+    if not is_entry_id(value):
+        raise ValueError("not an id of a session or a transcript entry")
+    return value
+
+
+#: A session's id, or a transcript entry's, in a request.
+EntryId = Annotated[str, AfterValidator(_entry_id)]
 #: The largest integer SQLite holds: no record's number is above it.
 _MAX_NUMBER: Final = 2**63 - 1
 #: A record's number as a request gives it: to ``said`` and to ``send``.

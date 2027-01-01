@@ -241,8 +241,8 @@ def register_list(
         "--all",
         action="store_true",
         help=(
-            "also show settled questions, programs with no members and "
-            "withdrawn standing answers"
+            "also show settled questions, programs with no members, "
+            "withdrawn standing answers and mandates that have ended"
         ),
     )
     parser.add_argument("--program", metavar="ID", help="only this program")

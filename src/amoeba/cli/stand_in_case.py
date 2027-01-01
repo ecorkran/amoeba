@@ -65,6 +65,7 @@ class NothingDecidedError(StandInError):
 
     def __init__(self, why: str) -> None:
         super().__init__(f"decided nothing: {why}")
+        self.why = why
 
 
 @dataclass(frozen=True)
@@ -91,10 +92,10 @@ def conversation_of(hook_input: dict[str, Any]) -> str:
     return session
 
 
-def model_seconds(allowed: float, elapsed: float) -> float:
+def model_seconds(allowed: float, elapsed: float, calls: int = 1) -> float:
     """How long the model may take: ``allowed``, or what is left of the hook's own time
-    ``elapsed`` seconds after its start with one more call to the hub to make."""
-    left = STAND_IN_TIMEOUT - elapsed - TICK_BOUND_SECONDS - SPARE_SECONDS
+    ``elapsed`` seconds after its start with ``calls`` more to the hub to make."""
+    left = STAND_IN_TIMEOUT - elapsed - calls * TICK_BOUND_SECONDS - SPARE_SECONDS
     return max(0.0, min(allowed, left))
 
 
@@ -109,7 +110,7 @@ def open_case(
     Raises:
         NothingDecidedError: The case was not recorded, or its reply was lost.
     """
-    return _run(CASE_OPEN, _opening(handed, here, unjudged))
+    return run_step(CASE_OPEN, _opening(handed, here, unjudged))
 
 
 def _opening(
@@ -125,7 +126,7 @@ def _opening(
         "message": handed.message[:MESSAGE_MAX_CHARS],
         "message_cut": len(handed.message) > MESSAGE_MAX_CHARS,
         "requests": tuple(
-            # Not a ``ShownRequest`` yet: ``_run`` validates the whole document.
+            # Not a ``ShownRequest`` yet: ``run_step`` validates the whole document.
             {
                 "entry_uuid": message.entry_uuid,
                 "text": message.words[:REQUEST_MAX_CHARS],
@@ -231,7 +232,7 @@ def _settle(  # noqa: PLR0913 - the step's fields
         "question": question,
         "recommendation": recommendation,
     }
-    return _run(CASE_SETTLE, document).outcome
+    return run_step(CASE_SETTLE, document).outcome
 
 
 def decline_case(case_id: int, conversation: str, message: str) -> None:
@@ -246,24 +247,28 @@ def decline_case(case_id: int, conversation: str, message: str) -> None:
         "conversation": conversation,
         "message": message[:CASE_TEXT_MAX_CHARS],
     }
-    _run(CASE_DECLINE, document)
+    run_step(CASE_DECLINE, document)
 
 
-def _run[Request: StepModel, Reply: StepModel](
+def run_step[Request: StepModel, Reply: StepModel](
     step: Step[Request, Reply], document: Mapping[str, object]
 ) -> Reply:
     """One call of ``step``, one attempt. The steps are opened for this call alone, so
-    the machine's own store is not held while the model is asked."""
+    the machine's own store is not held while the model is asked.
+
+    Raises:
+        NothingDecidedError: It was not made, or its reply was lost.
+    """
     try:
         request = step.request.model_validate(document)
     except ValidationError as error:
         # The fields' names and what is wrong with each: never what they hold.
         wrong = "; ".join(
-            f"{'.'.join(str(part) for part in problem['loc']) or 'the case'}: "
+            f"{'.'.join(str(part) for part in problem['loc']) or 'the request'}: "
             f"{problem['msg']}"
             for problem in error.errors(include_input=False)
         )
-        raise NothingDecidedError(f"the case cannot be sent: {wrong}") from error
+        raise NothingDecidedError(f"the request cannot be sent: {wrong}") from error
     try:
         with steps_for(state_layout(), LastReply(), load_config, TICK_TIMES) as steps:
             return steps.run(step, request)

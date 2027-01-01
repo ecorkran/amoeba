@@ -11,7 +11,12 @@ from amoeba.operations.case_models import BasisView, GrantView, OrderView
 from amoeba.store.case_values import BasisKind
 
 MARKED = "a word of theirs"
-NUMBERED = {BasisKind.STANDING, BasisKind.SAID, BasisKind.LOOK_UP}
+NUMBERED = {
+    BasisKind.STANDING,
+    BasisKind.SAID,
+    BasisKind.LOOK_UP,
+    BasisKind.MANDATE,
+}
 
 
 def _basis(kind: BasisKind, number: int | None, path: str | None) -> BasisView:

@@ -58,6 +58,7 @@ from amoeba.store.store import BUSY_TIMEOUT_SECONDS, Store
 from amoeba.upstream.squadron.launch import LaunchError, LaunchLogs
 from amoeba.wire.protocol import SessionIdentity
 from amoeba.wire.times import DOOR_VERSION, TICK_TIMES, DoorTimes
+from amoeba.wiring_carry import place_carry_on
 from amoeba.wiring_door import (
     joined,
     route,
@@ -188,10 +189,10 @@ def invoke(
     Opens the store, places the arguments exactly as the CLI
     always has, and closes the store whether the operation returns or raises.
     ``directory`` is the caller's checkout: required by ``add``, ``rm``, ``list``,
-    ``status``, ``report_release``, ``changes``, the four message operations and
-    ``said`` with neither a number nor a session, ignored by the others. ``door`` is
-    the interface that carried the call, and ``session_id`` the session that made it
-    when an MCP server did (386 D3).
+    ``status``, ``report_release``, ``changes``, ``carry_on``, the four message
+    operations and ``said`` with neither a number nor a session, ignored by the
+    others. ``door`` is the interface that carried the call, and ``session_id`` the
+    session that made it when an MCP server did (386 D3).
 
     Raises:
         ValueError: ``name`` is ``handle_pause`` (the CLI's own body), or a
@@ -209,6 +210,13 @@ def invoke(
     steps: Steps | None = door_steps
     with ExitStack() as stack:
         try:
+            if name is OperationName.CARRY_ON:
+                # It runs here and calls the steps itself, on a joined machine too.
+                steps = None
+                steps = stack.enter_context(
+                    steps_for(layout, last, load_config, door_times)
+                )
+                return place_carry_on(steps, document, directory, door, deps())
             served = route(
                 name,
                 document,
@@ -303,6 +311,7 @@ def _dispatch(  # noqa: PLR0913 - invoke's arguments and the store it opened
             | OperationName.SESSION
             | OperationName.NEEDS_YOU
             | OperationName.ACTIVITY
+            | OperationName.CARRY_STOP
         ):
             # The client part (a ``cf`` failure raises before any store work), then
             # the hub part in process, as ``run_served`` runs it on the hub too.
@@ -318,6 +327,8 @@ def _dispatch(  # noqa: PLR0913 - invoke's arguments and the store it opened
             )
         case OperationName.HANDLE_PAUSE:
             raise AssertionError("invoke refused handle_pause before the dispatch")
+        case OperationName.CARRY_ON:
+            raise AssertionError("invoke placed carry_on before the dispatch")
         case _:
             assert_never(name)
 

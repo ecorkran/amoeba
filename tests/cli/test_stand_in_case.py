@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import subprocess
+from contextlib import AbstractContextManager, nullcontext
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 import pytest
 from operations.case_steps_support import CaseRig
@@ -29,10 +31,12 @@ from amoeba.operations.stand_in import (
     reason_for,
 )
 from amoeba.operations.stand_in_said import DIALOGS_MAX_CHARS
+from amoeba.operations.steps.model_base import Step
 from amoeba.operations.steps.models_cases import (
     CASE_TEXT_MAX_CHARS,
     SEEN_ENTRIES_MAX,
 )
+from amoeba.operations.steps.models_mandates import MANDATE_LOOK, MandateLookReply
 from amoeba.operations.turn_decisions import MAX_DECISIONS_PER_TURN
 from amoeba.store.case_values import BasisKind, CaseReason, CaseState
 from amoeba.store.vocabulary import StandingReach
@@ -104,35 +108,45 @@ def test_a_settled_hand_off_is_a_case_with_what_it_rests_on(
     assert not (logs_dir() / "stand-in").exists()
 
 
-def test_a_message_that_hands_nothing_over_makes_no_call(
+def test_a_message_that_hands_nothing_over_makes_no_case(
     stop: Stop, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    model = _no_calls(monkeypatch)
+    called, model = _only_looks(monkeypatch)
 
     assert stop(asked(tmp_path), "Done.", cf_run=_never_run) == (0, "", "")
+    assert called == [MANDATE_LOOK.name]
     assert model.prompts == []
 
 
-def test_a_session_he_asked_nothing_of_makes_no_call(
+def test_a_session_he_asked_nothing_of_makes_no_case(
     stop: Stop, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    _no_calls(monkeypatch)
+    called, _ = _only_looks(monkeypatch)
 
     assert stop(session_input(tmp_path, TEXT), cf_run=_never_run) == (0, "", "")
+    assert called == [MANDATE_LOOK.name]
 
 
 def _never_run(*_args: object, **_kw: object) -> subprocess.CompletedProcess[str]:
     raise AssertionError("cf is not asked")
 
 
-def _no_calls(monkeypatch: pytest.MonkeyPatch) -> FakeModel:
-    """The hub, or the machine's own store, must not be called."""
+def _only_looks(monkeypatch: pytest.MonkeyPatch) -> tuple[list[str], FakeModel]:
+    """A hub that has no mandate for the session, and must not be asked for more: the
+    names of the steps it was asked for, and the model."""
+    called: list[str] = []
 
-    def no_steps(*_args: object, **_kw: object) -> None:
-        raise AssertionError("no step is called")
+    class Looks:
+        def run(self, step: Step[Any, Any], _request: object) -> MandateLookReply:
+            called.append(step.name)
+            assert step is MANDATE_LOOK
+            return MandateLookReply(carried=None)
 
-    monkeypatch.setattr(stand_in_case, "steps_for", no_steps)
-    return stub_model(monkeypatch, SETTLES)
+    def steps(*_args: object, **_kw: object) -> AbstractContextManager[Looks]:
+        return nullcontext(Looks())
+
+    monkeypatch.setattr(stand_in_case, "steps_for", steps)
+    return called, stub_model(monkeypatch, SETTLES)
 
 
 def test_long_texts_are_cut_and_say_so(
@@ -326,12 +340,13 @@ def test_a_turn_another_hook_sent_back_goes_to_him_unjudged(
     assert [case.status.reason for case in cases()] == [CaseReason.OTHER_HOOK]
 
 
-def test_a_decision_of_the_release_before_cases_is_declined_with_no_call(
+def test_a_decision_of_the_release_before_cases_is_declined_with_no_case(
     stop: Stop, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    _no_calls(monkeypatch)
+    called, _ = _only_looks(monkeypatch)
     session = session_input(tmp_path, ASKED, TEXT, stand_in_feedback("Run it."), TEXT)
 
     ended = stop({**session, "stop_hook_active": True}, cf_run=_never_run)
 
     assert ended == (0, "", "")
+    assert called == [MANDATE_LOOK.name]

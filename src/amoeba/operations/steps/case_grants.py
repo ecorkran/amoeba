@@ -1,10 +1,10 @@
 """Whether what a decision orders is allowed, by the hub's own rows (slice 323, D4).
 
 ``case_settle`` calls this inside its one transaction. The hub reads for itself that a
-standing answer or a record holds, that the copied words are in it, and whether the user
-wrote since the case was opened, in the session or on the page. What the check was
-shown, whether he said stop, and that a rule's words are on the main branch come from
-the hook.
+standing answer, a record or the session's mandate holds, that the copied words are in
+it, and whether the user wrote since the case was opened, in the session or on the page.
+What the check was shown, whether he said stop, and that a rule's words are on the main
+branch come from the hook.
 """
 
 from __future__ import annotations
@@ -16,6 +16,8 @@ from typing import Final
 
 from amoeba.operations.grants import Confirmed, Facts, Order, Source, confirm
 from amoeba.operations.guarded_actions import GrantKind
+from amoeba.operations.mandate_view import mandate_view
+from amoeba.operations.shown_mandate import ShownMandate, shown_mandate
 from amoeba.operations.steps.context import StepContext
 from amoeba.operations.steps.models_cases import CASE_TEXT_MAX_CHARS, CaseSettleRequest
 from amoeba.operations.steps.page_words import (
@@ -25,6 +27,7 @@ from amoeba.operations.steps.page_words import (
 )
 from amoeba.store.case_orders import CaseOrder, OrderGrant, uses_in
 from amoeba.store.cases import Case
+from amoeba.store.mandates import carried_by
 from amoeba.store.said import SaidRecord, first_said_since
 from amoeba.store.standing import standing_reaching
 
@@ -128,7 +131,23 @@ def _facts(
         reply=reply_to_last_case(context, case),
         wrote_since=typed is not None or wrote_on_page_since(context, case),
         words_left_out=check.words_left_out,
+        mandate=_mandate_then(context, case, request.conversation),
     )
+
+
+def _mandate_then(
+    context: StepContext, case: Case, conversation: str
+) -> ShownMandate | None:
+    """The mandate of the conversation if it stands. A step that was claimed after the
+    case was opened is not the one the check was shown, so it is on none then."""
+    mandate = carried_by(context.transaction, conversation)
+    if mandate is None:
+        return None
+    stale_seconds = context.require_config().session_stale_seconds
+    view = mandate_view(context.transaction, mandate, context.now, stale_seconds)
+    if view.step is not None and view.step.claimed_at > case.opened_at:
+        view = view.model_copy(update={"step": None})
+    return shown_mandate(view)
 
 
 def _stored(confirmed: Confirmed) -> CaseOrder:

@@ -27,6 +27,7 @@ from amoeba.cli.hook_support import REASON_KEY
 from amoeba.cli.record_said_command import RECORD_SAID_COMMAND, SAID_LOG_NAME
 from amoeba.cli.registration_activity import activity_document
 from amoeba.cli.registration_arguments import add_document, list_document, rm_document
+from amoeba.cli.registration_mandates import carry_on_document, carry_stop_document
 from amoeba.cli.registration_messages import (
     cancel_document,
     inbox_document,
@@ -194,6 +195,10 @@ def _document_for(name: OperationName, arguments: argparse.Namespace) -> object:
             return {}
         case OperationName.ACTIVITY:
             return activity_document(arguments)
+        case OperationName.CARRY_ON:
+            return carry_on_document(arguments)
+        case OperationName.CARRY_STOP:
+            return carry_stop_document(arguments)
         case OperationName.HANDLE_PAUSE:
             raise ValueError(f"{name.value} has no request document")
 

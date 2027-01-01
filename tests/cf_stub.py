@@ -13,7 +13,14 @@ observed on Context Forge 0.19.x (20261020), from the directory ``CF_STUB_PLAN_D
   successive calls in order, the last repeating, so a test can change the plan
   between reads. A ``<name>.count`` file in the directory holds the call count.
 
-``config get`` (slice 128) is in ``cf_stub_gates.py``.
+* ``cf list tasks <index> --json`` prints ``tasks-<index>.json`` in the same way, and
+  an empty array when there is none, as the real ``cf`` does (slice 325).
+
+``config get`` (slice 128), ``build`` and ``validate design`` (slice 325) are in
+``cf_stub_gates.py``.
+
+``cf get --json`` prints the project whose id is ``CF_STUB_PROJECT`` (slice 325), and is
+an unexpected invocation without that.
 
 ``CF_STUB_MODE`` selects a failure; ``CF_STUB_LOG`` appends each invocation's
 arguments. ``write_cf_stub`` is the only definition; a test puts the returned
@@ -38,6 +45,7 @@ SLICE_ERROR_FIXTURE = (
 MODE_ENV = "CF_STUB_MODE"
 LOG_ENV = "CF_STUB_LOG"
 PLAN_DIR_ENV = "CF_STUB_PLAN_DIR"
+PROJECT_ENV = "CF_STUB_PROJECT"
 STUB_NAME = "cf"
 
 
@@ -71,12 +79,19 @@ _SCRIPT = textwrap.dedent(
     arguments = sys.argv[1:]
     mode = os.environ.get({mode_env!r}, {good!r})
 
+    project = os.environ.get({project_env!r})
+    if arguments == ["get", "--json"] and project:
+        import json
+
+        print(json.dumps(dict(id=project, name="demo", projectPath=os.getcwd())))
+        sys.exit(0)
     {gate_commands}
     if len(arguments) < 3 or arguments[-2] != "-p" or "--json" not in arguments:
         print("stub cf: unexpected arguments", arguments, file=sys.stderr)
         sys.exit(2)
     is_slices = arguments[:2] == ["list", "slices"]
-    if not is_slices and "-a" not in arguments:
+    is_tasks = arguments[:2] == ["list", "tasks"]
+    if not is_slices and not is_tasks and "-a" not in arguments:
         print("stub cf: initiatives needs -a", arguments, file=sys.stderr)
         sys.exit(2)
     if mode == {fail!r}:
@@ -121,6 +136,8 @@ _SCRIPT = textwrap.dedent(
             )
             sys.exit(1)
         print("[]" if wrong else text)
+    elif is_tasks:
+        print("{{}}" if wrong else plan_text("tasks-" + arguments[2]) or "[]")
     else:
         text = plan_text("initiatives")
         if text is None:
@@ -137,8 +154,9 @@ def write_cf_stub(bin_dir: Path) -> Path:
     script.write_text(
         _SCRIPT.format(
             python=sys.executable,
-            gate_commands=gate_commands_script(),
+            gate_commands=gate_commands_script(PLAN_DIR_ENV, CfMode.GOOD.value),
             log_env=LOG_ENV,
+            project_env=PROJECT_ENV,
             mode_env=MODE_ENV,
             good=CfMode.GOOD.value,
             fail=CfMode.FAIL.value,

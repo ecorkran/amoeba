@@ -1,5 +1,6 @@
-"""A judgement and a check by the starter's models, on an invented session (slices 323
-and 324): the check alone on a decision, and the judge with the check on a turn's end.
+"""A judgement and a check by the starter's models, on an invented session (slices 323,
+324 and 325): the check alone on a decision, and the judge with the check on a turn's
+end. Either can be of a session that carries a mandate.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from amoeba.operations.check_reply import Checked, read_check
 from amoeba.operations.grants import Confirmed, Facts, Missing, confirm
 from amoeba.operations.guarded_actions import GuardedAction
 from amoeba.operations.judge_input import judge_input
+from amoeba.operations.shown_mandate import ShownMandate
 from amoeba.operations.stand_in import StandingAnswer
 from amoeba.operations.stand_in_check import ask_plain, check_prompt
 from amoeba.operations.stand_in_decide import CHECK_SECONDS, Decided, Models, decide
@@ -70,6 +72,7 @@ def read_decision(
         said={each.id: each.text for each in words.records},
         stopped=checked.stopped,
         words_left_out=words.words_left_out,
+        mandate=words.mandate,
     )
     return ReadDecision(checked, confirm(checked.orders, facts))
 
@@ -88,16 +91,30 @@ def page_answer(number: int, at: int, text: str, question: str) -> PageWordsView
     return PageWordsView(record=words, case=number)
 
 
-def words_shown(*words: str, page: Sequence[PageWordsView] = ()) -> CheckInput:
+def words_shown(
+    *words: str,
+    page: Sequence[PageWordsView] = (),
+    mandate: ShownMandate | None = None,
+) -> CheckInput:
     """What the check is shown of a session with these messages, ``said 1`` on, and
     these answers on the page, newest first, in a repo with no rules."""
     records = [record(number, text) for number, text in enumerate(words, start=1)]
     return check_input(
-        typed(*words), records, rules=NO_RULES, root="/repo", page_words=page
+        typed(*words),
+        records,
+        rules=NO_RULES,
+        root="/repo",
+        page_words=page,
+        mandate=mandate,
     )
 
 
-def decided(message: str, *words: str, page: Sequence[PageWordsView] = ()) -> Decided:
+def decided(
+    message: str,
+    *words: str,
+    page: Sequence[PageWordsView] = (),
+    mandate: ShownMandate | None = None,
+) -> Decided:
     """The judgement on a turn that ends on ``message``, in a session with ``words``
     and the answers on the ``page``."""
     records = [record(number, text) for number, text in enumerate(words, start=1)]
@@ -111,10 +128,11 @@ def decided(message: str, *words: str, page: Sequence[PageWordsView] = ()) -> De
         memory="",
         repos=(),
         page_words=page,
+        mandate=mandate,
     )
     return decide(
         known,
-        words_shown(*words, page=page),
+        words_shown(*words, page=page, mandate=mandate),
         MODELS,
         seconds=SECONDS,
         max_cost_usd=COST_USD,

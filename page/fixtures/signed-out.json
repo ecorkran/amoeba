@@ -65,6 +65,7 @@
       }
     }
   },
+  "carryStop": {"byId": {}, "other": {"status": 401, "body": {"outcome": "refused", "code": "signed_out", "message": "sign in with amoeba view"}}},
   "writeToSession": {
     "byId": {},
     "other": {
@@ -86,6 +87,10 @@
         "message": "sign in with amoeba view"
       }
     }
+  },
+  "giveMandate": {
+    "byId": {},
+    "other": {"status": 401, "body": {"outcome": "refused", "code": "signed_out", "message": "sign in with amoeba view"}}
   },
   "programs": {
     "status": 401,
@@ -127,6 +132,7 @@
       "message": "sign in with amoeba view"
     }
   },
+  "mandates": {"status": 401, "body": {"outcome": "refused", "code": "signed_out", "message": "sign in with amoeba view"}},
   "activity": {
     "status": 401,
     "body": {

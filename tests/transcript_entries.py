@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from amoeba.operations.mandate_texts import STEP_PREFIX
 from amoeba.operations.stand_in import REASON_PREFIX, REASON_SUFFIX, reason_for
 
 
@@ -208,6 +209,11 @@ def stand_in_feedback(decision: str, case_id: int | None = None) -> dict[str, An
         else reason_for(decision, case_id)
     )
     return hook_feedback(reason)
+
+
+def step_feedback(rest: str = "The next step of initiative 100.") -> dict[str, Any]:
+    """A step of a mandate as the hook gives it to the agent (slice 325)."""
+    return hook_feedback(f"{STEP_PREFIX}{rest}")
 
 
 PEER_MESSAGE: dict[str, Any] = {

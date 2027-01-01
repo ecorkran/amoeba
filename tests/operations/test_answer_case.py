@@ -69,7 +69,7 @@ def test_an_answer_on_the_page_is_recorded_as_his_and_sent_to_the_session(
 
     done = answered(rig, case=number)
 
-    assert done == AnsweredCase(number, 1, TEXT, Writing.TOLD_AT_ONCE, "user:1")
+    assert done == AnsweredCase(number, 1, TEXT, Writing.TOLD_AT_ONCE, "user:1", False)
     case = case_of(rig, number)
     assert case.status.closed_reason is CaseClosedReason.ANSWERED
     assert (case.closed_said, case.closed_words) == (1, TEXT)
@@ -233,7 +233,9 @@ def test_an_answer_from_elsewhere_is_no_record_and_tells_the_session_by_a_notice
     done = answered(rig, door, case=number)
 
     notice_id = f"case:{number}:answered"
-    assert done == AnsweredCase(number, None, TEXT, Writing.WHEN_IT_CHECKS, notice_id)
+    assert done == AnsweredCase(
+        number, None, TEXT, Writing.WHEN_IT_CHECKS, notice_id, False
+    )
     case = case_of(rig, number)
     assert (case.closed_said, case.closed_words, case.closed_via) == (None, TEXT, door)
     assert count(rig.store, "said_records") == 0

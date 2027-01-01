@@ -127,6 +127,8 @@ TABLES: Final = (
     "cases",
     "machine_runs",
     "machines",
+    "mandate_steps",
+    "mandates",
     "members",
     "memberships",
     "message_rejections",

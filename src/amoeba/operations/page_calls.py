@@ -3,10 +3,12 @@
 ``PAGE_CALLS`` maps an operation's name to a test of its document and says whether it
 writes. It is the one list: the reads are ``list`` for the subjects of
 ``_PAGE_SUBJECTS``, ``session`` (382 D2), ``needs_you`` and ``activity``; the writes are
-``answer``, ``dismiss``, ``mark_read``, ``write_to_session`` and ``cancel_message``. The
-last two are the page's alone (386 D1): no command, tool or machine call has them, so
-no agent is offered a way to write as the user. This is no guard against a program that
-runs ``amoeba view`` and signs in with its link: the calls it makes then are the user's.
+``answer``, ``dismiss``, ``mark_read``, ``carry_stop`` (325, D7), ``write_to_session``,
+``cancel_message`` and ``give_mandate`` (325, D3). The last three are the page's alone
+(386 D1): no command, tool or machine call has them, so no agent is offered a way to
+write as the user. This is no
+guard against a program that runs ``amoeba view`` and signs in with its link: the calls
+it makes then are the user's.
 ``list dependencies``, every step and every admin call is refused as ``not_served``
 before the store is read for it.
 
@@ -14,7 +16,7 @@ before the store is read for it.
 for what the page's list shows with a form: a question that waits on the PM or whose
 last answer was refused, or a case that is the PM's (324). Any other is refused as
 ``not_waiting``, though a terminal may still answer a run's question. ``mark_read``
-names no question and runs as it does from a terminal.
+and ``carry_stop`` name no question and run as they do from a terminal.
 """
 
 from __future__ import annotations
@@ -35,6 +37,8 @@ from amoeba.operations.errors import (
 )
 from amoeba.operations.list_view import SUBJECT_ALIASES, ListSubject
 from amoeba.operations.names import OperationName
+from amoeba.operations.page_mandate import give_mandate
+from amoeba.operations.page_mandate_models import GiveMandateResult
 from amoeba.operations.question_named import CaseNumber
 from amoeba.operations.served import run_served
 from amoeba.operations.served_types import ClientValues, ServedEdges, ServedResult
@@ -50,11 +54,14 @@ from amoeba.store.questions import get_question, latest_answer
 from amoeba.store.store import Store, Transaction
 from amoeba.store.vocabulary import Door, QuestionState, ResumeOutcome
 
-#: The two calls only the page has (386 D1), which are no ``OperationName``.
+#: The calls only the page has (386 D1), which are no ``OperationName``.
 WRITE_TO_SESSION: Final = "write_to_session"
 CANCEL_MESSAGE: Final = "cancel_message"
+GIVE_MANDATE: Final = "give_mandate"
 
-type PageResult = ServedResult | WriteToSessionResult | CancelMessageResult
+type PageResult = (
+    ServedResult | WriteToSessionResult | CancelMessageResult | GiveMandateResult
+)
 
 #: The key every ``list`` document of a page holds.
 _SUBJECT_KEY: Final = "subject"
@@ -69,6 +76,7 @@ _PAGE_SUBJECTS: Final = frozenset(
         ListSubject.MEMBERS,
         ListSubject.STANDING,
         ListSubject.RULES,
+        ListSubject.MANDATES,
     }
 )
 #: Each name a page may give a subject: its own, and the singular that means the same.
@@ -161,12 +169,14 @@ PAGE_CALLS: Final[dict[str, PageCall]] = {
     OperationName.ANSWER: _NAMES_ITS_QUESTION,
     OperationName.DISMISS: _NAMES_ITS_QUESTION,
     OperationName.MARK_READ: PageCall(_is_any, writes=True),
+    OperationName.CARRY_STOP: PageCall(_is_any, writes=True),
     WRITE_TO_SESSION: PageCall(
         _is_any, writes=True, run=write_to_session, needs_config=True
     ),
     CANCEL_MESSAGE: PageCall(
         _is_any, writes=True, run=cancel_message, needs_config=True
     ),
+    GIVE_MANDATE: PageCall(_is_any, writes=True, run=give_mandate, needs_config=True),
 }
 #: The writes for one question, which must still wait on the PM.
 QUESTION_WRITES: Final = frozenset(
@@ -216,8 +226,9 @@ def run_page_write(
     run = page_call(name, document).run
     if run is not None:
         return run(store, document, edges)
+    by_page = ClientValues(via=Door.PAGE)
     if name not in QUESTION_WRITES:
-        return run_served(name, store, document, edges)
+        return run_served(name, store, document, edges, by_page)
     question = _named_question(document)
     if question is None:
         raise CallRefused(MALFORMED_CALL, f"{name} {_NAMES_ITS_QUESTION.message}")
@@ -234,7 +245,7 @@ def run_page_write(
                 f"{shown} does not wait on you: it was answered or closed, or Amoeba "
                 "is working on it",
             )
-        return run_served(name, store, document, edges, ClientValues(via=Door.PAGE))
+        return run_served(name, store, document, edges, by_page)
 
 
 def _case_waits(transaction: Transaction, number: int, edges: ServedEdges) -> bool:

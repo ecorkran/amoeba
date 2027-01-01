@@ -48,6 +48,31 @@ def put_machine_runs(transaction: Transaction, document: str, now: datetime) -> 
     transaction.execute(sql_machine_runs.END_REPORT_CLAIM, (None, acting.machine_id))
 
 
+class ReportedRunning:
+    """Which runs the machines last reported as running, for the life of a transaction.
+
+    A report can be hundreds of kilobytes, so each machine's is read once, when it is
+    first asked for, however many runs are asked about.
+    """
+
+    def __init__(self, transaction: Transaction) -> None:
+        self._transaction = transaction
+        self._of_machine: dict[str, dict[object, datetime]] = {}
+
+    def at(self, machine: str, run_id: str) -> datetime | None:
+        """When the machine with this name last reported, if that report has the run as
+        running; else ``None``."""
+        if machine not in self._of_machine:
+            rows = self._transaction.execute(
+                sql_machine_runs.SELECT_RUNNING, (machine,)
+            ).fetchall()
+            self._of_machine[machine] = {
+                running: decode_timestamp(reported_at, "machine_runs.reported_at")
+                for reported_at, running in rows
+            }
+        return self._of_machine[machine].get(run_id)
+
+
 def report_due(
     transaction: Transaction, machine_id: int, now: datetime, seconds: float
 ) -> bool:

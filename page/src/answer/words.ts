@@ -17,3 +17,10 @@ export const AFTER_WORDS: Record<Writing, string> = {
   [Writing.Behind]: "Nothing was told: the session that asked needs an upgrade. Answer in its window.",
   [Writing.Ended]: "Nothing was told: the session that asked is not running.",
 };
+
+/** What is said beside it when the user's own words leave a held mandate's question open. */
+export function stillOpenWords(writing: Writing): string {
+  return writing === Writing.ToldAtOnce || writing === Writing.WhenItChecks
+    ? "The question stays open until Amoeba has read your words, at the end of that turn."
+    : "The question stays open.";
+}

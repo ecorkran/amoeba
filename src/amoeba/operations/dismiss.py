@@ -71,6 +71,7 @@ class DismissRejection(StrEnum):
     MALFORMED = "malformed"
     NO_SUCH_CASE = CaseRefusal.NO_SUCH_CASE.value
     NOT_OPEN = CaseRefusal.NOT_OPEN.value
+    MANDATE_WAITS = CaseRefusal.MANDATE_WAITS.value
 
 
 @dataclass(frozen=True)
@@ -145,7 +146,7 @@ def dismiss(
 
 def _case_result(done: tuple[bool, ClosedCase] | CaseRefused) -> DismissResult:
     if isinstance(done, CaseRefused):
-        return _rejected(DismissRejection(done.why.value), (done.problem,))
+        return _rejected(DismissRejection(done.why.value), done.problems)
     by_this_call, closed = done
     outcome = DismissOutcome.DISMISSED if by_this_call else DismissOutcome.UNCHANGED
     return DismissResult(outcome, case=closed)

@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Final
 
 from amoeba.operations.case_recommendation import recommendation_of, taken_words
 from amoeba.operations.guarded_actions import GuardedAction
+from amoeba.operations.needs_you_mandates import mandate_shown, start_again_commands
 from amoeba.operations.needs_you_models import (
     LookedAtView,
     NeedsYouCase,
@@ -25,6 +26,7 @@ from amoeba.operations.needs_you_models import (
 )
 from amoeba.operations.shown_commands import (
     answer_case_command,
+    carry_stop_command,
     dismiss_case_command,
     take_recommendation_command,
 )
@@ -40,17 +42,20 @@ from amoeba.store.case_list import (
 )
 from amoeba.store.case_sessions import conversation_of, live_session_of
 from amoeba.store.case_values import (
+    MANDATE_REASONS,
     NOT_JUDGED_REASONS,
     CaseClosedReason,
     CaseNeeds,
     CaseReason,
 )
+from amoeba.store.mandate_waits import mandate_stalled_by
 from amoeba.store.session_reports import waiting_live_sessions
 from amoeba.store.vocabulary import Door
 
 if TYPE_CHECKING:
     from amoeba.config.user_config import UserConfig
     from amoeba.operations.needs_you_members import ShownMembers
+    from amoeba.store.mandate_rows import Mandate
     from amoeba.store.models import Session, SessionReport
     from amoeba.store.store import Transaction
 
@@ -136,32 +141,49 @@ def _case_entry(
     session = live_session_of(
         read.transaction, case.conversation_id, read.now, read.stale_seconds
     )
-    stalls = session is not None and session.session_id in waiting
+    session_waits = session is not None and session.session_id in waiting
     member = None if case.member_id is None else read.members.of(case.member_id)
     shown = _case(case, look_ups, session, read.hub_door_version)
+    mandate = mandate_stalled_by(read.transaction, case, read.now)
+    if mandate is not None:
+        shown = shown.model_copy(
+            update={"mandate": mandate_shown(read.transaction, mandate)}
+        )
+    start_again = start_again_commands(mandate)
     return NeedsYouEntry(
         kind=NeedsYouKind.CASE,
         part=part,
-        stalls=Stalls.SESSION if stalls else Stalls.NONE,
+        stalls=_stalls(mandate, session_waits=session_waits),
         since=case.since,
         member=None if member is None else member.name,
         programs=() if member is None else member.programs,
         machine=case.machine,
         text=case.question or case.asked,
-        commands=_commands(shown),
-        run_on=None,
+        commands=(*start_again, *_commands(shown)),
+        run_on=case.machine if start_again else None,
         case=shown,
     )
 
 
+def _stalls(mandate: Mandate | None, *, session_waits: bool) -> Stalls:
+    if mandate is not None:
+        return Stalls.MANDATE
+    return Stalls.SESSION if session_waits else Stalls.NONE
+
+
 def _commands(case: NeedsYouCase) -> tuple[str, ...]:
-    """What answers or closes the case, from any machine."""
-    taken = (take_recommendation_command(case.case),) if case.can_take else ()
-    return (
-        *taken,
-        answer_case_command(case.case),
-        dismiss_case_command(case.case),
+    """What answers or closes the case, from any machine. One about a mandate is
+    answered on the page alone, and one that a mandate waits for closes unanswered only
+    when that ends (325, D7)."""
+    close = (
+        dismiss_case_command(case.case)
+        if case.mandate is None
+        else carry_stop_command(case.mandate.mandate)
     )
+    if case.reason in MANDATE_REASONS:
+        return (close,)
+    taken = (take_recommendation_command(case.case),) if case.can_take else ()
+    return (*taken, answer_case_command(case.case), close)
 
 
 def _case(
@@ -262,6 +284,8 @@ def _dealt_with(case: EndedCase) -> bool:
         case CaseClosedReason.HE_WROTE:
             # Words typed in the session start a turn, and its next report says so.
             return case.via is Door.PAGE and case.told
+        case CaseClosedReason.MOVED_ON:
+            return False
 
 
 def _window(session: Session) -> NeedsYouSession:

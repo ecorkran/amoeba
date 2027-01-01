@@ -8,6 +8,7 @@ is shown. ``check_reply`` reads what it says.
 from __future__ import annotations
 
 import tempfile
+import threading
 from collections.abc import Iterable, Mapping
 from datetime import UTC
 from pathlib import Path
@@ -17,6 +18,7 @@ from amoeba.look_ups.models import LookUp
 from amoeba.operations.check_input import CheckInput, MainRules, TypedWords
 from amoeba.operations.check_reply import record_name, rule_name, standing_name
 from amoeba.operations.claude_call import NO_TOOLS, call_claude
+from amoeba.operations.shown_mandate import Reader, mandate_part
 from amoeba.operations.stand_in import (
     StandInError,
     StandingAnswer,
@@ -45,10 +47,11 @@ def ask_plain(
     *,
     max_cost_usd: float,
     cwd: Path | None = None,
+    stopped: threading.Event | None = None,
 ) -> CallResult:
     """One call to ``model`` with no tools and no look-ups, for at most ``seconds`` and
     ``max_cost_usd``. With no ``cwd`` it runs in an empty directory that is removed
-    after it.
+    after it. Setting ``stopped`` ends it, and it fails.
 
     Raises:
         StandInError: The call failed or reached a limit. It has the call's cost when
@@ -57,7 +60,12 @@ def ask_plain(
     if cwd is None:
         with tempfile.TemporaryDirectory() as empty:
             return ask_plain(
-                prompt, model, seconds, max_cost_usd=max_cost_usd, cwd=Path(empty)
+                prompt,
+                model,
+                seconds,
+                max_cost_usd=max_cost_usd,
+                cwd=Path(empty),
+                stopped=stopped,
             )
     output = call_claude(
         prompt,
@@ -67,6 +75,7 @@ def ask_plain(
         tools=NO_TOOLS,
         max_cost_usd=max_cost_usd,
         look_ups=None,
+        stopped=stopped,
     )
     try:
         return read_result(output)
@@ -93,8 +102,9 @@ def check_prompt(
     instructions = Path(__file__).with_name(CHECK_INSTRUCTIONS_FILE_NAME)
     return (
         f"{filled_instructions(instructions)}\n"
+        f"{mandate_part(shown.mandate, Reader.CHECK)}"
         "=== Everything the user typed or chose in this session, oldest first ===\n"
-        f"{_words_text(shown)}\n\n"
+        f"{words_text(shown.words, left_out=shown.words_left_out)}\n\n"
         "=== The user's standing answers, given ahead of time ===\n"
         f"{answers or '(none)'}\n\n"
         "=== The rules files on the repo's main branch ===\n"
@@ -106,12 +116,14 @@ def check_prompt(
     )
 
 
-def _words_text(shown: CheckInput) -> str:
+def words_text(typed: Iterable[TypedWords], *, left_out: bool = False) -> str:
+    """The user's words, each after the agent's text it answers, whose lines are marked
+    as the agent's."""
     blocks: list[str] = []
-    if shown.words_left_out:
+    if left_out:
         blocks.append("(Not all of their words are here: some are left out.)")
     unnumbered = 0
-    for words in shown.words:
+    for words in typed:
         if words.number is None:
             unnumbered += 1
             name = f"message {unnumbered}"

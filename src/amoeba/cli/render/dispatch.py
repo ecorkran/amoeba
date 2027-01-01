@@ -8,6 +8,11 @@ from pathlib import Path
 from amoeba.cli.render.activity import render_activity
 from amoeba.cli.render.listing import render_default_list
 from amoeba.cli.render.machines import render_machines
+from amoeba.cli.render.mandates import (
+    render_carry_on,
+    render_carry_stop,
+    render_mandates,
+)
 from amoeba.cli.render.messages import (
     render_cancel,
     render_inbox,
@@ -52,6 +57,11 @@ from amoeba.operations.list_registry import (
 from amoeba.operations.list_rules import RulesView
 from amoeba.operations.list_sessions import SessionsView
 from amoeba.operations.list_view import DefaultListView
+from amoeba.operations.mandate_models import (
+    CarryOnResult,
+    CarryStopResult,
+    MandatesView,
+)
 from amoeba.operations.mark_read import MarkReadResult
 from amoeba.operations.message_results import (
     CancelResult,
@@ -148,3 +158,9 @@ def render_result(
             return render_needs_you(result, now=now, paint=paint)
         case ActivityResult():
             return render_activity(result, paint=paint)
+        case CarryOnResult():
+            return render_carry_on(result)
+        case CarryStopResult():
+            return render_carry_stop(result)
+        case MandatesView():
+            return render_mandates(result, now=now, paint=paint)

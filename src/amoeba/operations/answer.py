@@ -106,6 +106,7 @@ class AnswerRejection(StrEnum):
     NO_SUCH_CASE = CaseRefusal.NO_SUCH_CASE.value
     NOT_OPEN = CaseRefusal.NOT_OPEN.value
     NO_RECOMMENDATION = CaseRefusal.NO_RECOMMENDATION.value
+    PAGE_ONLY = CaseRefusal.PAGE_ONLY.value
 
 
 @dataclass(frozen=True)
@@ -229,7 +230,7 @@ def record_answer(
 
 def _case_result(done: AnsweredCase | CaseRefused) -> AnswerResult:
     if isinstance(done, CaseRefused):
-        return _rejected(AnswerRejection(done.why.value), (done.problem,))
+        return _rejected(AnswerRejection(done.why.value), done.problems)
     return AnswerResult(AnswerOutcome.RECORDED, case=done)
 
 

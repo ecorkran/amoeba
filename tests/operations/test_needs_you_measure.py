@@ -11,9 +11,11 @@ from typing import Any, cast
 import pytest
 
 from amoeba.operations.needs_you_models import NeedsYouPeriod
-from amoeba.store.case_ends import sweep_cases
+from amoeba.operations.sweep_times import sweep_times
 from amoeba.store.case_measure import PERIOD, PERIODS, SELECT_MEASURE
+from amoeba.store.case_sweep import sweep_cases
 from amoeba.store.case_values import (
+    MANDATE_REASONS,
     CaseClosedReason,
     CaseNeeds,
     CaseReason,
@@ -113,9 +115,8 @@ def test_when_cases_are_kept_for_less_than_a_week_older_periods_count_the_kept(
         asks(rig, CONVERSATION, CaseState.SETTLED, decision_no=days, **times)
         if days == 5:  # one that still waits for the user is never deleted
             asks(rig, **times)
-    stale = float(CONFIG.session_stale_seconds)
     with rig.store.write() as transaction:
-        sweep_cases(transaction, rig.now, stale)
+        sweep_cases(transaction, rig.now, sweep_times(CONFIG))
 
     assert _periods(rig) == [SETTLED, SETTLED, NONE, NONE, REACHED, NONE, NONE]
 
@@ -123,7 +124,7 @@ def test_when_cases_are_kept_for_less_than_a_week_older_periods_count_the_kept(
 # --- what each case counts as -------------------------------------------------------
 
 
-@pytest.mark.parametrize("reason", CaseReason)
+@pytest.mark.parametrize("reason", sorted(set(CaseReason) - MANDATE_REASONS))
 def test_a_case_that_is_the_users_reached_them_whatever_the_reason(
     rig: Rig, reason: CaseReason
 ) -> None:
@@ -133,6 +134,15 @@ def test_a_case_that_is_the_users_reached_them_whatever_the_reason(
     asks(rig, reason=reason.value, **columns)
 
     assert _periods(rig)[0] == REACHED
+
+
+@pytest.mark.parametrize("reason", sorted(MANDATE_REASONS))
+def test_what_amoeba_asks_about_a_mandate_is_not_counted(
+    rig: Rig, reason: CaseReason
+) -> None:
+    asks(rig, reason=reason.value, entry_point="mandate", mandate_id=1)
+
+    assert _periods(rig)[0] == NONE
 
 
 @pytest.mark.parametrize("state", [CaseState.FOR_PM, CaseState.CLOSED])
