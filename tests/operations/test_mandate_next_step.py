@@ -4,7 +4,8 @@ stores for each outcome and what it answers."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+import sqlite3
+from collections.abc import Iterator, Sequence
 from datetime import timedelta
 from pathlib import Path
 
@@ -29,7 +30,7 @@ from amoeba.store.mandate_values import (
     StepState,
 )
 from amoeba.store.mandates import set_lost_at
-from amoeba.store.store import Store
+from amoeba.store.store import Store, Transaction
 from amoeba.store.vocabulary import Door
 from operations.case_steps_support import (
     CONFIG,
@@ -114,6 +115,41 @@ def test_the_look_brings_the_mandate_and_what_the_next_one_needs(
     assert [each.record.id for each in looked.page_words] == [second, first]
     assert looked.page_words_left_out is False
     assert looked.limits.model == CONFIG.judge_check_model
+
+
+def test_a_look_reads_by_indexes_alone(
+    rig: MandateRig, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Every session makes this call at each end of a turn."""
+    rig.given()
+    rig.write_on_page("Go on.")
+    rig.next()
+    read: list[tuple[str, Sequence[object]]] = []
+    execute = Transaction.execute
+
+    def noting(
+        transaction: Transaction, statement: str, parameters: Sequence[object] = ()
+    ) -> sqlite3.Cursor:
+        read.append((statement, parameters))
+        return execute(transaction, statement, parameters)
+
+    with monkeypatch.context() as patched:
+        patched.setattr(Transaction, "execute", noting)
+        assert rig.look() is not None
+
+    selects = [each for each in read if each[0].lstrip().startswith(("SELECT", "WITH"))]
+    assert selects
+    with rig.store.read() as transaction:
+        for statement, parameters in selects:
+            plan = [
+                str(row[3])
+                for row in transaction.execute(
+                    f"EXPLAIN QUERY PLAN {statement}", parameters
+                )
+            ]
+            # A subquery's own rows, which an index found, are scanned.
+            scans = {step.split()[1] for step in plan if step.startswith("SCAN ")}
+            assert scans <= {"CONSTANT", "page"}, (statement, plan)
 
 
 def test_the_terms_of_a_case_bring_the_same(rig: MandateRig) -> None:

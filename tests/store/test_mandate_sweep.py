@@ -20,7 +20,7 @@ from amoeba.store.case_values import (
     CaseState,
 )
 from amoeba.store.cases import Case, case_from_row
-from amoeba.store.machine_runs import put_machine_runs, reported_running_at
+from amoeba.store.machine_runs import ReportedRunning, put_machine_runs
 from amoeba.store.machines import LOCAL_MACHINE_NAME
 from amoeba.store.mandate_rows import Mandate
 from amoeba.store.mandate_steps import claim_step, last_step
@@ -353,7 +353,7 @@ def test_a_report_that_cannot_be_read_says_nothing(store: Store, document: str) 
     now = GONE + SILENT
     _report_text(store, document, now)
     with store.read() as transaction:
-        assert reported_running_at(transaction, LOCAL_MACHINE_NAME, run_id) is None
+        assert ReportedRunning(transaction).at(LOCAL_MACHINE_NAME, run_id) is None
 
     _sweep(store, now)
 
@@ -372,7 +372,7 @@ def test_a_run_that_lost_its_process_does_not_go(
     _report(store, run_id, "running", NOW, liveness=liveness)
 
     with store.read() as transaction:
-        found = reported_running_at(transaction, LOCAL_MACHINE_NAME, run_id)
+        found = ReportedRunning(transaction).at(LOCAL_MACHINE_NAME, run_id)
 
     assert found == (NOW if goes else None)
 
@@ -382,9 +382,9 @@ def test_only_the_mandates_own_machine_says_that_its_run_goes(store: Store) -> N
     _report(store, run_id, "running", NOW)
 
     with store.read() as transaction:
-        assert reported_running_at(transaction, LOCAL_MACHINE_NAME, run_id) == NOW
-        assert reported_running_at(transaction, "studio", run_id) is None
-        assert reported_running_at(transaction, LOCAL_MACHINE_NAME, "gone") is None
+        assert ReportedRunning(transaction).at(LOCAL_MACHINE_NAME, run_id) == NOW
+        assert ReportedRunning(transaction).at("studio", run_id) is None
+        assert ReportedRunning(transaction).at(LOCAL_MACHINE_NAME, "gone") is None
 
 
 # --- the statements ---------------------------------------------------------------
@@ -396,7 +396,7 @@ def test_only_the_mandates_own_machine_says_that_its_run_goes(store: Store) -> N
         (sql_mandates.SELECT_OLD_MANDATE, ("t",)),
         (sql_mandates.DELETE_OLD_MANDATES, ("t",)),
         (sql_mandates.DELETE_STEPS_OF_OLD_MANDATES, ("t",)),
-        (sql_machine_runs.SELECT_RUNNING_AT, ("laptop", "run-1")),
+        (sql_machine_runs.SELECT_RUNNING, ("laptop",)),
     ],
 )
 def test_each_statement_searches_an_index(

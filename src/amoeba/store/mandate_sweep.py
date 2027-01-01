@@ -18,7 +18,7 @@ from amoeba.store import sql_mandates
 from amoeba.store.case_sessions import live_session_of
 from amoeba.store.case_values import CaseNeeds, CaseReason
 from amoeba.store.cases import open_mandate_case
-from amoeba.store.machine_runs import reported_running_at
+from amoeba.store.machine_runs import ReportedRunning
 from amoeba.store.mandate_ends import Hold, case_about, end, hold
 from amoeba.store.mandate_steps import claimed_step
 from amoeba.store.mandate_values import HoldReason, MandateEnd, MandateState
@@ -43,8 +43,9 @@ def sweep_mandates(transaction: Transaction, now: datetime, times: SweepTimes) -
     time."""
     closes_at = now + timedelta(days=times.open_days)
     expires_at = now + timedelta(days=times.keep_days)
+    running = ReportedRunning(transaction)
     for mandate in mandates_not_ended(transaction):
-        due = _due(transaction, mandate, now, times)
+        due = _due(transaction, mandate, now, times, running)
         if due is _Act.AGE:
             # At the time it fell due, as a case that ages does.
             end(transaction, mandate, MandateEnd.AGED, mandate.closes_at)
@@ -76,8 +77,9 @@ def sweep_mandates(transaction: Transaction, now: datetime, times: SweepTimes) -
 
 def mandates_due(transaction: Transaction, now: datetime, times: SweepTimes) -> bool:
     """Whether ``sweep_mandates`` has anything to do; reads only."""
+    running = ReportedRunning(transaction)
     if any(
-        _due(transaction, mandate, now, times) != mandate.lost_at
+        _due(transaction, mandate, now, times, running) != mandate.lost_at
         for mandate in mandates_not_ended(transaction)
     ):
         return True
@@ -90,7 +92,11 @@ def mandates_due(transaction: Transaction, now: datetime, times: SweepTimes) -> 
 
 
 def _due(
-    transaction: Transaction, mandate: Mandate, now: datetime, times: SweepTimes
+    transaction: Transaction,
+    mandate: Mandate,
+    now: datetime,
+    times: SweepTimes,
+    running: ReportedRunning,
 ) -> _Act | datetime | None:
     """What is due for one mandate that has not ended: to end it, to hold it, or else
     the ``lost_at`` it should have.
@@ -107,9 +113,7 @@ def _due(
     lost_at = mandate.lost_at or now
     step = claimed_step(transaction, mandate.mandate_id)
     if step is not None:
-        running_at = reported_running_at(
-            transaction, mandate.terms.machine, step.run_id
-        )
+        running_at = running.at(mandate.terms.machine, step.run_id)
         if running_at is not None:
             lost_at = max(lost_at, running_at)
     waited = now - lost_at >= timedelta(seconds=times.silent_seconds)

@@ -56,6 +56,7 @@ from load.door_load_support import (
     session_member,
     wait_for_first_tick,
 )
+from load.mandate_load import check_held, is_hold
 from load.orders_load import (
     FULL_SESSION,
     SETTLED_IN_SESSION,
@@ -193,12 +194,14 @@ def check_cases(shown: dict[str, Any]) -> None:
 
 
 def check_waiting_cases(shown: dict[str, Any]) -> None:
-    """``needs_you`` lists every case that waits, each with all that was looked up."""
+    """``needs_you`` lists every case that waits, each with all that was looked up, and
+    every held mandate."""
     listed = [
         (len(each["case"]["looked_at"]), len(each["case"]["recommendation"]))
         for each in shown["entries"]
-        if each["kind"] == NeedsYouKind.CASE
+        if each["kind"] == NeedsYouKind.CASE and not is_hold(each)
     ]
+    check_held(shown["entries"])
     assert listed == [(LOOK_UPS_MAX, CASE_TEXT_MAX_CHARS)] * WAITING_CASES
 
 

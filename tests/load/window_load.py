@@ -309,7 +309,8 @@ def time_looked_at(store: Store, look_ups_each: int) -> float:
         waiting = [
             int(row[0])
             for row in transaction.execute(
-                "SELECT case_id FROM cases WHERE state = ?", (CaseState.FOR_PM.value,)
+                "SELECT case_id FROM cases WHERE state = ? AND mandate_id IS NULL",
+                (CaseState.FOR_PM.value,),
             )
         ]
         began = time.monotonic()

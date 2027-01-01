@@ -370,8 +370,11 @@ If the third run misses the bar too, the slice cannot have the grant as designed
 
 ## 12. Under load and with real models (Technical Requirements; effort 3)
 
-- [ ] **12.1 The load**: fifty sessions of which ten carry a mandate, each with steps behind it, calling `mandate_look` and `mandate_next` through the door, and `needs_you` with ten holds, in `tests/load/session_load.py` and `case_load.py`, which `test_door_load.py` and `test_door_steps_load.py` run. The new `tests/load/test_mandate_load.py` times `mandate_look`, `mandate_next` and the sweep with 200 mandates by themselves, each under `MAX_CALL_SECONDS`. CI runs it in its group `load`, which takes every `test_*.py` of `tests/load/`
-  - [ ] Success: `uv run pytest tests/load/test_door_load.py tests/load/test_door_steps_load.py tests/load/test_mandate_load.py` passes twice in a row with the bounds as they are, and `mandate_look` reads by its index alone. The figures are noted here. When a bound breaks, find the statement that costs it; do not raise a bound or slow the load
+- [x] **12.1 The load**: fifty sessions of which ten carry a mandate, each with steps behind it, calling `mandate_look` and `mandate_next` through the door, and `needs_you` with ten holds, in `tests/load/session_load.py` and `case_load.py`, which `test_door_load.py` and `test_door_steps_load.py` run. The new `tests/load/test_mandate_load.py` times `mandate_look`, `mandate_next` and the sweep with 200 mandates by themselves, each under `MAX_CALL_SECONDS`. CI runs it in its group `load`, which takes every `test_*.py` of `tests/load/`
+  - [x] Success: `uv run pytest tests/load/test_door_load.py tests/load/test_door_steps_load.py tests/load/test_mandate_load.py` passes twice in a row with the bounds as they are, and `mandate_look` reads by its index alone. The figures are noted here. When a bound breaks, find the statement that costs it; do not raise a bound or slow the load
+  - Figures of two runs on this Mac: a mandate call beside the fifty sessions at most 0.147 s (60 calls, 29 to 30 steps claimed), `needs_you` with ten holds at most 0.286 s and 0.094 s through the door, a tick at most 0.164 s. Among 200 mandates: `mandate_look` at most 0.007 s, `mandate_next` 0.036 s, a sweep 0.026 s
+  - Found and mended: a sweep read the machine's report again for each mandate, 0.8 s with 200 and a full report, in every call that writes. It now reads each machine's once (`ReportedRunning` in `store/machine_runs.py`)
+  - Decided: the carrying sessions are in `tests/load/mandate_load.py`, since `session_load.py` and `case_load.py` are near 300 lines or over. `test_mandate_next_step.py` explains every statement of a look and finds no table scanned
 
 **Commit**: `test: cover mandates under load`
 

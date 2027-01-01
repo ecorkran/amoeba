@@ -156,7 +156,8 @@ def test_fifty_ticking_sessions_beside_the_sixteen_clients(tmp_path: Path) -> No
     second (386). Each session also opens and settles a case every five seconds, beside
     5,000 stored ones, which the activity's readers read (320). 200 of those wait on the
     user, some with one of the sessions behind them, and each session reads its inbox
-    whole every five seconds, with ten notices in it (324).
+    whole every five seconds, with ten notices in it (324). Ten carry on with an
+    initiative and end a turn every five seconds, and ten mandates are held (325).
     Every tick is answered within ``MAX_TICK_SECONDS``, no session goes
     ``MAX_GAP_SECONDS`` between replies, every row stays live, and the sixteen clients
     and the recorders keep 260's bound."""
