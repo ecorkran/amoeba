@@ -18,6 +18,7 @@ from amoeba.look_ups.models import LookUp
 from amoeba.operations.check_input import CheckInput, MainRules, TypedWords
 from amoeba.operations.check_reply import record_name, rule_name, standing_name
 from amoeba.operations.claude_call import NO_TOOLS, call_claude
+from amoeba.operations.shown_mandate import Reader, mandate_part
 from amoeba.operations.stand_in import (
     StandInError,
     StandingAnswer,
@@ -101,6 +102,7 @@ def check_prompt(
     instructions = Path(__file__).with_name(CHECK_INSTRUCTIONS_FILE_NAME)
     return (
         f"{filled_instructions(instructions)}\n"
+        f"{mandate_part(shown.mandate, Reader.CHECK)}"
         "=== Everything the user typed or chose in this session, oldest first ===\n"
         f"{words_text(shown.words, left_out=shown.words_left_out)}\n\n"
         "=== The user's standing answers, given ahead of time ===\n"

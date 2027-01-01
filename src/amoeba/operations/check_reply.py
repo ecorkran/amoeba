@@ -23,6 +23,7 @@ from amoeba.operations.grants import (
     holds_words,
 )
 from amoeba.operations.guarded_actions import GrantKind, GuardedAction
+from amoeba.operations.shown_mandate import mandate_name
 from amoeba.operations.stand_in import StandingAnswer, VerdictError, reply_object
 
 # --- the names of the sources -------------------------------------------------------
@@ -87,7 +88,17 @@ def _sources(
         )
         for file in shown.rules.files
     }
-    return said | answers | rules
+    mandate = shown.mandate
+    mandates = (
+        {}
+        if mandate is None
+        else {
+            mandate_name(mandate.number): _Shown(
+                GrantKind.MANDATE, mandate.words, number=mandate.number
+            )
+        }
+    )
+    return said | answers | rules | mandates
 
 
 # --- the reply ----------------------------------------------------------------------

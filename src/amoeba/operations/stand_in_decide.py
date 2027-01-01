@@ -299,6 +299,7 @@ class _Checking:
             records={record.id: record for record in records},
             look_ups={look_up.number: look_up for look_up in self._reply.look_ups},
             branch=self._shown.rules.branch,
+            mandate=self._shown.mandate,
         )
         return replace(
             judgement, quotes=decision_quotes(judgement, checked.orders, shown)

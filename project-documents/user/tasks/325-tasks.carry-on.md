@@ -325,16 +325,18 @@ This section comes before the hook, so that a hold that the hook opens can never
 
 Section 10 is one commit, but for the replay's notes: the hub never confirms a grant that the check was not shown.
 
-- [ ] **10.1 The kind**: `GrantKind.MANDATE`, `Authority.MANDATE`, `AUTHORITY_OF`, `AUTHORIZED_BY` for `start_work` and `merge`, and `_RULES` in `grants.py` with what `Facts` needs for it. `steps/case_grants.py` reads the mandate from the hub's rows, `case_basis.py` puts it into the case's basis, and `stand_in_quotes.py` quotes it
-- [ ] **10.2 What the two models are shown**: the mandate and its one step, in `judge_input.py`, `stand_in_prompt.py`, `check_input.py`, `stand_in_check.py` and `check_reply.py`, from `case_open`'s terms. The added instructions are a new file, `mandate_instructions.md`, which is in a prompt only with a mandate, and in the wheel
-- [ ] **10.3 Tests of 10.1 and 10.2** (`tests/test_wheel_contents.py`, which names `mandate_instructions.md`, `test_guarded_actions.py`, `test_grants.py`, `test_case_grants.py`, `test_stand_in_prompt.py`, `test_stand_in_check.py`, `test_stand_in_quotes.py`, `tests/store/test_case_orders.py`)
-  - [ ] Test Case: a merge for the slice it is on is delivered; for another slice, or a release, it is withheld. Withheld too: a mandate that is held, stopped or of another conversation, a step that is not the one it is on, words that are not in it, and any grant after a "stop"
-  - [ ] Every guarded action against the new kind. Every prompt with no mandate is the same byte for byte, and so is `prompts_hash()`: computed at the commit before this section and noted here
-  - [ ] From the hook to the hub with the fixture `claude`: the mandate is quoted to the agent and is in the case's basis
-- [ ] **10.4 The replay's `--mandate`**: the option, its field in the run's record (false in a run from before), and the invented mandate shown to the judge and the check of every entry, by D10. `--continue` goes on with it
-  - [ ] Tests in `tests/replay_tool/`: an order that rests on the invented mandate counts as wrong; `--continue`; a run from before is read
-- [ ] **10.5 `docs/cli-contract.md`**: the terms, the kind of grant and what each model is shown
-  - [ ] Success: checks pass
+- [x] **10.1 The kind**: `GrantKind.MANDATE`, `Authority.MANDATE`, `AUTHORITY_OF`, `AUTHORIZED_BY` for `start_work` and `merge`, and `_RULES` in `grants.py` with what `Facts` needs for it. `steps/case_grants.py` reads the mandate from the hub's rows, `case_basis.py` puts it into the case's basis, and `stand_in_quotes.py` quotes it
+- [x] **10.2 What the two models are shown**: the mandate and its one step, in `judge_input.py`, `stand_in_prompt.py`, `check_input.py`, `stand_in_check.py` and `check_reply.py`, from `case_open`'s terms. The added instructions are a new file, `mandate_instructions.md`, which is in a prompt only with a mandate, and in the wheel
+- [x] **10.3 Tests of 10.1 and 10.2** (`tests/test_wheel_contents.py`, which names `mandate_instructions.md`, `test_guarded_actions.py`, `test_grants.py`, `test_case_grants.py`, `test_stand_in_prompt.py`, `test_stand_in_check.py`, `test_stand_in_quotes.py`, `tests/store/test_case_orders.py`)
+  - [x] Test Case: a merge for the slice it is on is delivered; for another slice, or a release, it is withheld. Withheld too: a mandate that is held, stopped or of another conversation, a step that is not the one it is on, words that are not in it, and any grant after a "stop"
+  - [x] Every guarded action against the new kind. Every prompt with no mandate is the same byte for byte, and so is `prompts_hash()`: computed at the commit before this section and noted here
+  - [x] From the hook to the hub with the fixture `claude`: the mandate is quoted to the agent and is in the case's basis
+  - Decided: `prompts_hash()` at `8bee840a`, the commit before this section, is `a73d13a62cc8f16cc9ddeb57c4ec2c6a3d924a7d8e5e26867f44a7c4d41ac184`, and after it is the same. Tests of the mandate's own part are in `tests/operations/test_mandate_grants.py`, those from the hook in `tests/cli/test_stand_in_mandate_grant.py`
+  - Decided: the hub tells the step itself: an order that names another slice's number, a merge while the step is no build, or a step claimed after the question, has no grant (`shown_mandate.py`)
+- [x] **10.4 The replay's `--mandate`**: the option, its field in the run's record (false in a run from before), and the invented mandate shown to the judge and the check of every entry, by D10. `--continue` goes on with it
+  - [x] Tests in `tests/replay_tool/`: an order that rests on the invented mandate counts as wrong; `--continue`; a run from before is read
+- [x] **10.5 `docs/cli-contract.md`**: the terms, the kind of grant and what each model is shown
+  - [x] Success: checks pass
 
 **Commit**: `feat: let a mandate allow work on its own step`
 

@@ -709,6 +709,11 @@ action is allowed. An answer given in a terminal or over MCP is not among them. 
 shown the answers, among the dialog answers, each with its number and whether it came
 before or after the last of the user's messages. A message is shown to the check alone.
 
+**With a mandate** (slice 325) the judge is shown the same mandate as the check is (below),
+and that Amoeba gives each next step itself when the turn ends. So a message that only
+reports a step, or asks whether to go on with the plan, is `for_pm` and needs `nothing`, and
+the judge does not order the next step. While the mandate is held neither is shown it.
+
 **Its verdict** is one of three. `settled`: it is decided, and the agent goes on. `for_pm`:
 the question is the user's. `already_done`: what the message asks
 about is done, and a look-up shows it. That one is taken only when the judge cites a
@@ -738,19 +743,21 @@ the agent's closing message. It is shown:
 | The agent's text that each `said N` answered, marked as an agent's | It allows nothing | 2,000 characters each |
 | The standing answers that reach the member | `standing N` | 20,000 characters |
 | `CLAUDE.md` and `AGENTS.md` from the session's directory up to the repo's root, and what they import, **as committed on the main branch** | `rule PATH` | 60,000 characters. Past that none is shown |
+| The mandate that the session carries, while it stands (slice 325): the user's words, the initiative with its order and stops, and the one step that it is on. Without one nothing about mandates is in the prompt | `mandate N` | Three records |
 | One line for each look-up that was known: the fact, never the text it returned | It allows nothing | 200 characters each |
 | The decision | | 4,000 characters |
 
 **What allows an action.** Code, not the model, has the last word. The copied words must be in
 the source they are said to be from, by their letters and digits. In `case_settle` the hub
-confirms standing answers and recorded words from its own records. A rule's words it takes
-from the hook, which read them on the repo's main branch:
+confirms standing answers, recorded words and the mandate from its own records. A rule's
+words it takes from the hook, which read them on the repo's main branch:
 
 | Source | Allows | Holds when |
 |---|---|---|
 | A standing answer | All but `destroy` and `his_alone` | It is active and reaches the member at that moment |
 | Something the user said | The same, and by the rule below those two | The record is of this session, or is an answer on the page to one of its cases, and has not carried the same action in a settled case before, nor for another order of this decision. A decision that the agent declined gives it back |
 | A committed rule | `push`, `merge`, `update_installed`, `delete` | It is in that file on the main branch, so an edit that is not committed there allows nothing |
+| The mandate | `start_work` and `merge`, for the step it is on (slice 325) | It stands and is not held, this conversation carries it, and the step was claimed before the case was opened. What the order is on names no other slice by its number. A `merge` also needs the step to be a build. It can allow its step more than once, and never the step after it, another slice or a release |
 
 - `destroy` and `his_alone` are allowed by one thing: the user's answer on Amoeba's page to
   the case before this one, the next lower number in the same conversation (slice 324). It
@@ -775,7 +782,7 @@ it `check_failed`.
 
 **What it prints.** Only when the hub answered `settled`:
 `{"decision": "block", "reason": ...}`. The reason is the judge's instruction, each standing
-answer, recorded words and rule that it or an order in it rests on, quoted, each look-up it
+answer, recorded words, mandate and rule that it or an order in it rests on, quoted, each look-up it
 rests on, and a last sentence with the case's number and `amoeba activity case:<number>`,
 which shows it. A look-up is given by its name, what was asked and one line of Amoeba's
 own words on what it showed, never by text that others wrote. With no source it says that
@@ -1358,7 +1365,7 @@ case that was never settled. It also has:
 | `not_judged` | whether no model gave a verdict: true for the reasons marked so above |
 | `needs`, `question`, `recommendation` | what the judge says of a question it left to the user (slice 324): what it needs of them (`decision`, `release`, `by_hand` or `nothing`), the question in one sentence, and what Amoeba would do. All null for any other case and for one from before; the last two also when the judge gave none |
 | `look_ups` | what the judge looked up, at most 20, in the order it asked (slice 322): `number`, `name`, `arguments` (as the model gave them), `known` (false when it could not be told), `fact` (one line that code wrote; may be empty), `answer` (its first 2,000 characters), `cut` (whether that, or what the judge saw, is less than the whole) and `seconds` (null when it did not finish). Empty for a case from before |
-| `orders` | the guarded actions the decision orders, at most 20 (slice 323): `action`, `on` (what it acts on), `amount_usd` and `limit_usd` (what a spend costs and the most the words allow; null for anything else), `grant` and `missing`. `grant` is what allows it: `kind` (`standing`, `said` or `rule`), `number`, `path` and `commit` (only for a rule), and `words`. When nothing does it is null, and `missing` says why. Empty for a decision that orders none or was not checked |
+| `orders` | the guarded actions the decision orders, at most 20 (slice 323): `action`, `on` (what it acts on), `amount_usd` and `limit_usd` (what a spend costs and the most the words allow; null for anything else), `grant` and `missing`. `grant` is what allows it: `kind` (`standing`, `said`, `rule` or `mandate`), `number`, `path` and `commit` (only for a rule), and `words`. When nothing does it is null, and `missing` says why. Empty for a decision that orders none or was not checked |
 | `check_model` | the model that checks the decision; null for a case from before slice 323 |
 | `model`, `cost_usd`, `seconds` | what judged it, what that cost and how long it took; null where not known |
 | `closed` | null, or `reason` (`he_wrote`, `aged`, `answered` or `dismissed`), `at`, `said` (the number of the user's record that closed it, or null) `words` (those words, the answer, or the reason of a dismissal; null when there is none), `via` (the door an answer, a dismissal or a message from the page came through: `page`, `cli` or `mcp`; else null) and `took_recommendation` (whether the answer was "Do this" on the page). The text calls the words `your words` only when there is a `said`; else `answered from a terminal`, `answered over MCP` or `reason given` |
@@ -1914,11 +1921,12 @@ checkout, which no `--program` lists), `programs`, `machine` (its name then),
 (`declined` then, else null) and `detail` (the agent's message when it declined).
 `based_on` is a list of what the decision rests on, with the words as they were then:
 `kind` (`standing`, a standing answer, `said`, a record of the user's words, `look_up`,
-something the judge looked up, `rule`, a rules file, or `judgment`, Amoeba's own
+something the judge looked up, `rule`, a rules file, `mandate`, the mandate that allows an
+order, with the user's words in it, or `judgment`, Amoeba's own
 engineering judgment, when nothing else is there),
 `number` (a look-up's is its place in its case; null for a rule and a judgment, which are
-no records), `given_at` (for all but a standing answer and the user's words, when the case
-was settled), `text` (for a look-up, what was asked and, in words of Amoeba's own, what it
+no records), `given_at` (for all but a standing answer, a mandate and the user's words, when the
+case was settled), `text` (for a look-up, what was asked and, in words of Amoeba's own, what it
 showed; empty for a rules file named with none of its words), `question` (what the user's
 words answered; null for the others) and `path` (the rules file's; null for the others). A
 decision from before slice 323 may have an empty list: `decision` then says what it

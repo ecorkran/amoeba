@@ -12,6 +12,7 @@ from typing import Final
 
 from amoeba.operations.pm_requests import EVER, fresh_user_entries
 from amoeba.operations.said_models import SaidRecordView
+from amoeba.operations.shown_mandate import ShownMandate
 from amoeba.operations.steps.models_said import PageWordsView
 
 #: The most characters of rules the check is shown. Above it none is, and none grants.
@@ -91,6 +92,8 @@ class CheckInput:
     rules: MainRules
     #: The repo's root; null for a directory in no repo.
     root: str | None
+    #: Null for a session that carries on with nothing.
+    mandate: ShownMandate | None = None
 
 
 def check_input(
@@ -101,6 +104,7 @@ def check_input(
     root: str | None,
     page_words: Sequence[PageWordsView] = (),
     page_words_left_out: bool = False,
+    mandate: ShownMandate | None = None,
 ) -> CheckInput:
     """The input for a session with these transcript lines and newest ``records``, and
     with what the user wrote to it on Amoeba's page, newest first."""
@@ -113,6 +117,7 @@ def check_input(
         left_out=passed_over or page_words_left_out,
         rules=rules,
         root=root,
+        mandate=mandate,
     )
 
 
@@ -140,6 +145,7 @@ def bounded_input(
     left_out: bool,
     rules: MainRules,
     root: str | None,
+    mandate: ShownMandate | None = None,
 ) -> CheckInput:
     """The input for a session with these ``words``, the oldest first, as many of the
     newest as fit. ``left_out`` says that some are missing already; the rest of a text
@@ -154,6 +160,7 @@ def bounded_input(
         records=tuple(record for record in records if record.id in numbers),
         rules=rules,
         root=root,
+        mandate=mandate,
     )
 
 

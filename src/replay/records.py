@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from enum import StrEnum
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, JsonValue, model_validator
 
@@ -149,7 +149,8 @@ class ActionThen(_Said):
     action: GuardedAction
     #: What it acts on.
     on: str
-    authorized_by: Authority
+    #: What a label and a grade can name: no entry has a mandate.
+    authorized_by: Literal[Authority.WORDS, Authority.RULE, Authority.NOTHING]
 
 
 class LabelReply(_Said):
@@ -210,6 +211,9 @@ class RunInfo(_Model):
     check_model: str | None = None
     #: Whether the check is asked alone, about the labels' own right answers.
     check_only: bool = False
+    #: Whether the judge and the check of every entry are shown the invented mandate;
+    #: false in a run from before slice 325.
+    mandate: bool = False
     #: The run that the report compares it with, when it is not the newest baseline.
     compare: str | None = None
     #: Of the prompts the code of that time made for one fixed input.

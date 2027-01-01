@@ -1,10 +1,10 @@
-"""What a judgement rests on, with its words (320 D6; 322 D8; 323 D7).
+"""What a judgement rests on, with its words (320 D6; 322 D8; 323 D7; 325 D10).
 
-A standing answer and a record of the user's words are read from the hub's own rows,
-and a look-up from those that came with the judgement. A number that names none of them
-by now, or a look-up that could not be told, adds nothing, and the decision stands. Each
-source is there once, whether the judge named it or an order rests on it. A settled
-decision with none at all rests on Amoeba's own judgment, and says so.
+A standing answer, a record of the user's words and a mandate are read from the hub's
+own rows, and a look-up from those that came with the judgement. A number that names
+none of them by now, or a look-up that could not be told, adds nothing, and the decision
+stands. Each source is there once, whether the judge named it or an order rests on it. A
+settled decision with none at all rests on Amoeba's own judgment, and says so.
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ from amoeba.operations.steps.models_cases import CaseSettleRequest
 from amoeba.operations.steps.page_words import own_words
 from amoeba.store.case_values import BasisKind
 from amoeba.store.cases import CaseBasis
+from amoeba.store.mandates import get_mandate
 from amoeba.store.standing import get_standing
 
 #: What a decision says it rests on when nothing else decides it.
@@ -45,6 +46,11 @@ def basis_of(
             basis
             for number in _numbers(request.said, grants, GrantKind.SAID)
             for basis in _said(context, number, request.conversation)
+        ),
+        *(
+            basis
+            for number in _numbers(None, grants, GrantKind.MANDATE)
+            for basis in _mandate(context, number)
         ),
         *_rules(context, request.rule, grants),
         *(
@@ -88,6 +94,15 @@ def _said(
             BasisKind.SAID, record.id, record.written_at, record.text, record.question
         ),
     )
+
+
+def _mandate(context: StepContext, number: int) -> tuple[CaseBasis, ...]:
+    """Only an order rests on one, never the judge's own word."""
+    mandate = get_mandate(context.transaction, number)
+    if mandate is None:
+        return ()
+    words = mandate.terms.words
+    return (CaseBasis(BasisKind.MANDATE, number, mandate.given_at, words, None),)
 
 
 def _rules(

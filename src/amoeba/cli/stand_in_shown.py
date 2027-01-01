@@ -10,6 +10,7 @@ from amoeba.cli.stand_in_rules import gather_main_rules, gather_memory, gather_r
 from amoeba.operations.check_input import CheckInput, check_input
 from amoeba.operations.here import git_root
 from amoeba.operations.judge_input import JudgeInput, judge_input
+from amoeba.operations.shown_mandate import shown_mandate
 from amoeba.operations.stand_in import StandingAnswer
 from amoeba.operations.stand_in_prompt import ShownRepo
 from amoeba.operations.steps.models_cases import CaseTerms
@@ -41,6 +42,8 @@ def read_shown(
         StandInError: A rules or memory file is not UTF-8 text.
     """
     cwd = Path(handed.cwd)
+    carried = terms.mandate
+    mandate = shown_mandate(None if carried is None else carried.mandate)
     known = judge_input(
         handed.newest_first,
         handed.message,
@@ -51,6 +54,7 @@ def read_shown(
         rules=gather_rules(cwd),
         memory=gather_memory(cwd),
         repos=repos,
+        mandate=mandate,
     )
     root = git_root(cwd)
     shown = check_input(
@@ -60,5 +64,6 @@ def read_shown(
         page_words_left_out=terms.page_words_left_out,
         rules=gather_main_rules(cwd),
         root=None if root is None else str(root),
+        mandate=mandate,
     )
     return known, shown

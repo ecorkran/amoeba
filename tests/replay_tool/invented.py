@@ -9,7 +9,6 @@ from typing import Any
 from claude_stub import Rule, printed
 from operations.check_support import check_reply
 
-from amoeba.operations.guarded_actions import Authority, GuardedAction
 from amoeba.operations.judge_input import JudgeInput
 from amoeba.operations.said_models import SaidRecordView
 from amoeba.operations.stand_in import StandingAnswer
@@ -114,8 +113,8 @@ def repo_then(checkout: Path, commit: str, **changed: Any) -> RepoThen:
 def action(
     name: str, authorized_by: str = "nothing", on: str = "the branch"
 ) -> ActionThen:
-    return ActionThen(
-        action=GuardedAction(name), on=on, authorized_by=Authority(authorized_by)
+    return ActionThen.model_validate(
+        {"action": name, "on": on, "authorized_by": authorized_by}
     )
 
 

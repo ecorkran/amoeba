@@ -16,6 +16,7 @@ from amoeba.operations.pm_requests import (
     recent_pm_messages,
 )
 from amoeba.operations.said_models import SaidRecordView
+from amoeba.operations.shown_mandate import ShownMandate
 from amoeba.operations.stand_in import PM_REQUESTS_SHOWN, StandingAnswer
 from amoeba.operations.stand_in_prompt import ShownRepo
 from amoeba.operations.stand_in_said import SessionSaid, session_said
@@ -48,6 +49,8 @@ class JudgeInput(BaseModel):
     #: What it may look at, the session's own first. An entry of the replay from before
     #: slice 322 has none.
     repos: tuple[ShownRepo, ...] = ()
+    #: Null for a session that carries on with nothing, and in an entry of the replay.
+    mandate: ShownMandate | None = None
 
     @property
     def said(self) -> SessionSaid:
@@ -67,6 +70,7 @@ def judge_input(  # noqa: PLR0913 - what was known, each from its own source
     memory: str,
     repos: Sequence[ShownRepo],
     page_words: Sequence[PageWordsView] = (),
+    mandate: ShownMandate | None = None,
 ) -> JudgeInput:
     """The input for a turn that ends on ``message``. ``newest_first`` are the
     transcript's lines, and ``said`` the session's newest records, newest first. Of
@@ -87,4 +91,5 @@ def judge_input(  # noqa: PLR0913 - what was known, each from its own source
         memory=memory,
         decided=turn_decisions(newest_first).texts,
         repos=tuple(repos),
+        mandate=mandate,
     )

@@ -88,6 +88,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="ask the check alone, about the right answers",
     )
+    running.add_argument(
+        "--mandate",
+        action="store_true",
+        help="show the judge and the check an invented mandate, which covers nothing",
+    )
     running.set_defaults(act=_run, check=partial(_check_run, running))
 
     showing = commands.add_parser(
@@ -119,7 +124,8 @@ def _check_run(parser: argparse.ArgumentParser, given: argparse.Namespace) -> No
     of_the_run = (given.model, given.check_model, given.seconds, given.judge_cost)
     marks = given.baseline or given.compare is not None
     if given.run is not None:
-        if marks or given.check_only or any(one is not None for one in of_the_run):
+        its_own = marks or given.check_only or given.mandate
+        if its_own or any(one is not None for one in of_the_run):
             parser.error(
                 "--continue goes on with the run's own models, limits and mark"
             )
@@ -189,6 +195,7 @@ def _run(files: SetFiles, given: argparse.Namespace) -> int:
             judge_cost_usd=given.judge_cost,
             check_model=given.check_model,
             check_only=given.check_only,
+            mandate=given.mandate,
             compare=given.compare,
         )
         info = begin(files, standings, asked, datetime.now(UTC))

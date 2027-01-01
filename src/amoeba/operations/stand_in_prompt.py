@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Final
 
 from amoeba.operations.guarded_actions import DESCRIPTIONS
+from amoeba.operations.shown_mandate import Reader, ShownMandate, mandate_part
 from amoeba.operations.stand_in import (
     MESSAGE_MAX_CHARS,
     REQUEST_MAX_CHARS,
@@ -160,6 +161,7 @@ def build_prompt(
     dialogs: str,
     decided: Sequence[str],
     repos: Sequence[ShownRepo],
+    mandate: ShownMandate | None = None,
 ) -> str:
     """The one prompt the model is given; each part cut to its bound.
 
@@ -169,7 +171,8 @@ def build_prompt(
     ``dialogs`` is the list of the session's dialog answers, already bounded.
     ``decided`` are the stand-in's own earlier decisions in this turn, oldest first.
     ``standing_left_out`` is how many answers of ``standing`` are cut or missing in it,
-    and ``repos`` are those it may look at, the session's own first.
+    and ``repos`` are those it may look at, the session's own first. ``mandate`` is what
+    the session carries on with, or ``None``.
     """
     rules_text = _cut(rules, RULES_MAX_CHARS) or "(none found)"
     memory_text = _cut(memory, MEMORY_MAX_CHARS) or "(none found)"
@@ -183,6 +186,7 @@ def build_prompt(
     repos_text = "\n".join(map(_repo_line, repos)) or "(none)"
     return (
         f"{instructions()}\n"
+        f"{mandate_part(mandate, Reader.JUDGE)}"
         f"=== The user's last messages, oldest first ===\n"
         f"{requests_text(requests, said_numbers)}\n\n"
         f"=== What the agent said just before their last message ===\n"

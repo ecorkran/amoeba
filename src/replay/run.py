@@ -12,6 +12,7 @@ from replay.calls import CallsMade, run_calls
 from replay.check_count import checked
 from replay.errors import ReplayError
 from replay.files import SetFiles, known_run
+from replay.invented_mandate import INVENTED_MANDATE
 from replay.judging import Job, Terms, judged
 from replay.kept import (
     append_result,
@@ -45,6 +46,8 @@ class Asked:
     check_model: str
     #: Ask the check alone, about the labels' right answers.
     check_only: bool = False
+    #: Show the judge and the check of every entry the invented mandate.
+    mandate: bool = False
     #: The run to compare with; ``None`` for the newest baseline.
     compare: str | None = None
 
@@ -81,8 +84,9 @@ def begin(
         judge_cost_usd=asked.judge_cost_usd,
         check_model=asked.check_model,
         check_only=asked.check_only,
+        mandate=asked.mandate,
         compare=asked.compare,
-        prompts_hash=prompts_hash(),
+        prompts_hash=prompts_hash(mandate=asked.mandate),
         entries={entry_id: _times(usable[entry_id]) for entry_id in ids},
         unlabelled=len(standings.ids_in(EntryState.TO_LABEL)),
     )
@@ -141,7 +145,7 @@ def go_on(
     if not jobs:
         return CallsMade(spent_usd=0, stop=None, last_failure=None)
     terms = _terms(info)
-    if terms is None or prompts_hash() != info.prompts_hash:
+    if terms is None or prompts_hash(mandate=info.mandate) != info.prompts_hash:
         raise ReplayError(
             f"the prompts have changed since run {info.id} began, so it cannot go on; "
             f"`clear --run {info.id} --yes` deletes it"
@@ -164,4 +168,5 @@ def _terms(info: RunInfo) -> Terms | None:
         Models(judge=info.model, check=info.check_model),
         info.seconds,
         info.judge_cost_usd,
+        INVENTED_MANDATE if info.mandate else None,
     )

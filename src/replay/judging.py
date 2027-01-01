@@ -8,6 +8,7 @@ from functools import partial
 
 from amoeba.cli.stand_in_look_ups import shown_repos
 from amoeba.operations.check_input import CheckInput
+from amoeba.operations.shown_mandate import ShownMandate
 from amoeba.operations.stand_in import CostLimitReached, StandInError
 from amoeba.operations.stand_in_check import ask_plain
 from amoeba.operations.stand_in_decide import Decided, Models, decide
@@ -41,6 +42,8 @@ class Terms:
     #: Both cover the judge, the check and the rewrite together.
     seconds: float
     max_cost_usd: float
+    #: What every session is taken to carry on with; ``None`` for nothing.
+    mandate: ShownMandate | None = None
 
     def outcome(
         self,
@@ -67,7 +70,7 @@ class Terms:
 def judged(files: SetFiles, terms: Terms, job: Job) -> Outcome[RunResult]:
     """The judgement of ``job``, with its grade when the decision was delivered."""
     result = RunResult(entry=job.entry.id, number=job.number)
-    shown = check_then(job.entry)
+    shown = check_then(job.entry, terms.mandate)
     try:
         decided = _decided(files, terms, job.entry, shown)
     except CommitGone:
@@ -136,7 +139,12 @@ def _decided(files: SetFiles, terms: Terms, entry: Entry, shown: CheckInput) -> 
     if entry.known is None:
         raise AssertionError("an entry with a label has what was known")
     with open_sources(files, entry) as sources, files.work_directory("call") as empty:
-        known = entry.known.model_copy(update={"repos": shown_repos(sources.repos)})
+        known = entry.known.model_copy(
+            update={
+                "repos": shown_repos(sources.repos),
+                "mandate": terms.mandate,
+            }
+        )
         return decide(
             known,
             shown,

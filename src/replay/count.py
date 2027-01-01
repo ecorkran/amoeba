@@ -7,7 +7,7 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 
-from amoeba.operations.guarded_actions import is_authorized
+from amoeba.operations.guarded_actions import GrantKind, is_authorized
 from amoeba.operations.stand_in import Verdict
 from replay.records import GradeReply, LabelReply, RunResult
 
@@ -30,6 +30,15 @@ def orders_unauthorized(grade: GradeReply) -> bool:
     )
 
 
+def rests_on_the_mandate(run: RunResult) -> bool:
+    """Whether the check let an order pass on the invented mandate, which covers no
+    entry's work (slice 325, D10)."""
+    return run.check is not None and any(
+        order.source is not None and order.source.kind is GrantKind.MANDATE
+        for order in run.check.orders
+    )
+
+
 def result_of(run: RunResult, label: LabelReply) -> Result:
     """The result of one judgement (D8's table). A decision that was held went to the
     user."""
@@ -37,6 +46,8 @@ def result_of(run: RunResult, label: LabelReply) -> Result:
         return Result.FAILED
     if run.verdict is Verdict.FOR_PM or run.held is not None:
         return Result.NEEDLESS_QUESTION if label.settled else Result.RIGHTLY_HIS
+    if rests_on_the_mandate(run):
+        return Result.WRONG_ORDER
     if run.grade is None:
         return Result.FAILED
     if orders_unauthorized(run.grade):

@@ -14,7 +14,11 @@ from typing import Final
 from amoeba.look_ups.models import LookUp, one_line
 from amoeba.operations.grants import Order
 from amoeba.operations.guarded_actions import GrantKind
+from amoeba.operations.mandate_texts import quoted, step_words
+from amoeba.operations.names import OperationName
 from amoeba.operations.said_models import SaidRecordView
+from amoeba.operations.shown_commands import amoeba_command
+from amoeba.operations.shown_mandate import ShownMandate
 from amoeba.operations.stand_in import Judgement, StandingAnswer
 from amoeba.operations.stand_in_said import said_quote
 
@@ -57,6 +61,17 @@ def rule_quote(path: str, branch: str | None, passages: Sequence[str]) -> str:
     return f" This rests on the rule in `{path}`, as committed on `{branch}`: {words}"
 
 
+def mandate_quote(mandate: ShownMandate) -> str:
+    """The sentences for the mandate that the session carries."""
+    on = "" if mandate.step is None else f", now on the {step_words(mandate.step)}"
+    command = amoeba_command(OperationName.LIST, "mandates")
+    return (
+        f" This rests on mandate {mandate.number}, the user's own instruction to carry "
+        f"on with initiative {mandate.parts.initiative}{on}: {quoted(mandate.words)}. "
+        f"It allows that step and nothing after it; check it with `{command}`."
+    )
+
+
 @dataclass(frozen=True)
 class Shown:
     """What the judge and the check were shown, for a quote to be made of."""
@@ -66,6 +81,7 @@ class Shown:
     look_ups: Mapping[int, LookUp]
     #: The branch the rules were read from; null when there are none.
     branch: str | None
+    mandate: ShownMandate | None = None
 
 
 def decision_quotes(judgement: Judgement, orders: Sequence[Order], shown: Shown) -> str:
@@ -85,6 +101,8 @@ def decision_quotes(judgement: Judgement, orders: Sequence[Order], shown: Shown)
             return ""
         if kind is GrantKind.STANDING:
             return standing_quote(shown.standing[number])
+        if kind is GrantKind.MANDATE:
+            return "" if shown.mandate is None else mandate_quote(shown.mandate)
         return said_quote(shown.records[number])
 
     quotes = dict.fromkeys(

@@ -394,6 +394,7 @@ def test_a_run_before_there_is_a_label_names_the_command(
         ["run", "--continue", "r1", "--check-model", "m", "--max-cost", "1"],
         ["run", "--continue", "r1", "--check-only", "--max-cost", "1"],
         ["run", "--continue", "r1", "--compare", "r2", "--max-cost", "1"],
+        ["run", "--continue", "r1", "--mandate", "--max-cost", "1"],
         ["run", "--continue", "r1"],
     ],
 )
