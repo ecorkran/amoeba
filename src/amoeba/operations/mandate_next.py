@@ -96,8 +96,8 @@ def _before(look: Look, mandate: Mandate) -> Before | None:
         if claimed is not None and is_done(plan, _step_of(claimed)):
             return StepDone()
         stands = mandate.state is MandateState.STANDING
-        if stands and mandate.hold_run is not None:
-            if not holds_yet(look, mandate):
+        if stands:
+            if mandate.hold_run is not None and not holds_yet(look, mandate):
                 return RunWentOn()
             still = others_yet(look, mandate)
             if still != mandate.hold_also:

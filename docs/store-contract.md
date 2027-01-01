@@ -508,7 +508,7 @@ removal of a member and the sweep write it ("Mandates and who writes them").
 | `hold_reason` | Why it is held (`HoldReason`, a `CHECK`): `stop`, `he_wrote`, `open_decisions`, `review_failed`, `run_paused`, `not_moved`, `not_started`, `not_in_plan`, `unnumbered`, `unreadable` or `session_ended`. Set exactly when `held`. |
 | `hold_detail` | What the hold is about, in words; may hold the start of an agent's message or a pause's reason. For a `stop` it is the step the mandate stopped before, as `324:design`, which says which stops a lift passes. Only when `held`. |
 | `hold_run` | The run a hold is about, or null. It stays when the user lifts the hold, and through a later hold that is about no run, so that the same pause does not hold the mandate again. |
-| `hold_also` | JSON list of the other stuck runs that the question about `hold_run` named, empty when it is null. The user's answer was given with them before them, so none of them holds the mandate again either, until it was seen in another state. A run that is in neither column holds it. |
+| `hold_also` | JSON list of the other stuck runs that the user was asked about: those the question about `hold_run` named, and those of the holds before it. The user's answer was given with them before them, so none of them holds the mandate again either, until it was seen in another state itself; that `hold_run` went on, was claimed again or became another run changes nothing for them. A run that is in neither column holds it. |
 | `end_reason` | How it ended (`MandateEnd`, a `CHECK`): `finished`, `withdrawn`, `replaced`, `aged` or `member_removed`. Set exactly when `ended`. |
 | `ended_via` | The door it was stopped through; set exactly for `withdrawn`. |
 | `state_changed_at` | When it came to its state. |

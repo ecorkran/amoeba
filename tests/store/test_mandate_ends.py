@@ -248,6 +248,27 @@ def test_a_hold_about_no_run_keeps_the_run_of_the_one_before(store: Store) -> No
         assert (ended.hold_run, ended.hold_also) == (None, ())
 
 
+def test_a_hold_about_another_run_keeps_those_he_was_asked_about(
+    store: Store,
+) -> None:
+    """A step that did not move names its own run alone."""
+    paused = Hold(
+        HoldReason.RUN_PAUSED, "Paused. How?", None, run="run-1", also=("run-2",)
+    )
+    not_moved = Hold(HoldReason.NOT_MOVED, "Not done. How?", None, run="run-3")
+    with store.write() as transaction:
+        mandate = given(transaction)
+        for why in (paused, not_moved, paused):
+            held(transaction, read_back(transaction, mandate.mandate_id), why)
+            after = read_back(transaction, mandate.mandate_id)
+            lift(transaction, after, DO_THIS, now=SOON, closes_at=LATER)
+
+            named = {after.hold_run, *after.hold_also}
+            assert after.hold_run == why.run
+            assert named >= {"run-1", "run-2"}
+            assert len(after.hold_also) == len(named) - 1
+
+
 # --- ending -------------------------------------------------------------------
 
 

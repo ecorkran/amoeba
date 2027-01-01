@@ -80,6 +80,18 @@ def give_mandate(  # noqa: PLR0913 - the terms, their record, what was read, two
     )
 
 
+def _runs_asked_about(
+    mandate: Mandate, why: Hold
+) -> tuple[str | None, tuple[str, ...]]:
+    """The run a hold is about, and the others the user was asked about. Those of the
+    holds before it stay, or they would hold the mandate a second time once it is over.
+    """
+    if why.run is None:
+        return mandate.hold_run, mandate.hold_also
+    others = dict.fromkeys((*why.also, mandate.hold_run, *mandate.hold_also))
+    return why.run, tuple(one for one in others if one and one != why.run)
+
+
 def hold(
     transaction: Transaction,
     mandate: Mandate,
@@ -94,15 +106,14 @@ def hold(
     Raises:
         ValueError: The mandate does not stand.
     """
+    run, also = _runs_asked_about(mandate, why)
     cursor = transaction.execute(
         sql_mandates.HOLD_MANDATE,
         (
             why.reason.value,
             why.detail,
-            # The last hold's runs stay, or they would hold the mandate a second time
-            # once a hold that is about no run is over.
-            mandate.hold_run if why.run is None else why.run,
-            encode_string_list(mandate.hold_also if why.run is None else why.also),
+            run,
+            encode_string_list(also),
             encode_timestamp(now),
             encode_timestamp(closes_at),
             mandate.mandate_id,

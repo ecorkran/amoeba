@@ -95,15 +95,15 @@ def set_steps_left(transaction: Transaction, mandate_id: int, count: int) -> Non
 
 
 def forget_hold_run(transaction: Transaction, mandate_id: int) -> None:
-    """Let the run of the last hold hold the mandate again, since it went on, and with
-    it those that its question named."""
+    """Let the run of the last hold hold the mandate again, since it went on. Those
+    named beside it did not, so they are kept."""
     transaction.execute(sql_mandates.FORGET_HOLD_RUN, (mandate_id,))
 
 
 def set_hold_also(
     transaction: Transaction, mandate_id: int, runs: tuple[str, ...]
 ) -> None:
-    """Keep only these of the other runs that the last question about a run named."""
+    """Keep only these of the other runs that the questions about runs named."""
     parameters = (encode_string_list(runs), mandate_id)
     transaction.execute(sql_mandates.SET_HOLD_ALSO, parameters)
 

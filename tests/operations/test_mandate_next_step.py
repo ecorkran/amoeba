@@ -429,6 +429,32 @@ def test_a_run_named_beside_it_that_went_on_can_hold_it_again(rig: MandateRig) -
     assert rig.mandate().hold_run == "third"
 
 
+@pytest.mark.parametrize("its_own", [True, False])
+def test_a_run_named_beside_it_is_passed_over_though_that_one_went_on(
+    rig: MandateRig, its_own: bool
+) -> None:
+    """Whether the run of the hold is claimed again or goes on by itself."""
+    rig.given()
+    first = rig.step().run_id if its_own else "first"
+    both = [paused(first), paused("other")]
+    _held(rig, rig.next(runs=both))
+    assert (rig.mandate().hold_run, rig.mandate().hold_also) == (first, ("other",))
+
+    rig.step(runs=both, reading=GO_ON)
+    reply = rig.next(runs=[run(first), paused("other")])
+
+    assert _nothing(reply) is Rest.RUN_GOES
+    assert (rig.mandate().hold_run, rig.mandate().hold_also) == (None, ("other",))
+    # Nothing holds it for the other one, until that was seen in another state too.
+    designed = [run(first, "completed"), paused("other")]
+    assert rig.step(ONE_DESIGNED, runs=designed).phase is StepPhase.TASKS
+    assert _nothing(rig.next(ONE_DESIGNED, runs=[run("other")])) is Rest.RUN_GOES
+    assert rig.mandate().hold_also == ()
+    assert _held(rig, rig.next(ONE_DESIGNED, runs=[paused("other")]))[0] is (
+        HoldReason.RUN_PAUSED
+    )
+
+
 def test_a_pause_that_is_over_lifts_its_hold_by_itself(rig: MandateRig) -> None:
     rig.given()
     step = rig.step()

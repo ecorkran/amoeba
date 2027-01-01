@@ -93,8 +93,8 @@ class Mandate:
     hold_detail: str | None
     #: The run the last hold was about. It outlasts the hold.
     hold_run: str | None
-    #: The other runs that the question about ``hold_run`` named. They outlast the hold
-    #: with it.
+    #: The other runs that the user was asked about. Each outlasts the hold, and
+    #: ``hold_run``, until it was seen in another state itself.
     hold_also: tuple[str, ...]
     #: Set exactly when it has ended.
     end_reason: MandateEnd | None

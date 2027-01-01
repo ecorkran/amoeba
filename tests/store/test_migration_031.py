@@ -227,6 +227,8 @@ def test_a_mandate_has_one_open_hold(new: sqlite3.Connection) -> None:
         # What a hold was about stays when the user lifts it.
         (MandateState.STANDING, {"hold_run": "run-1"}),
         (MandateState.STANDING, {"hold_run": "run-1", "hold_also": '["run-2"]'}),
+        # Each is kept until it was seen in another state itself.
+        (MandateState.STANDING, {"hold_also": '["run-2"]'}),
     ],
 )
 def test_each_form_of_a_mandate_is_accepted(
@@ -244,7 +246,6 @@ def test_each_form_of_a_mandate_is_accepted(
         (MandateState.STANDING, {"given_via": "carrier"}),
         (MandateState.STANDING, {"hold_reason": "stop"}),
         (MandateState.STANDING, {"hold_detail": "why"}),
-        (MandateState.STANDING, {"hold_also": '["run-2"]'}),
         (MandateState.STANDING, {"end_reason": "finished"}),
         (MandateState.HELD, {"hold_reason": None}),
         (MandateState.HELD, {"hold_reason": "bored"}),

@@ -93,7 +93,7 @@ class RunWentOn:
 
 @dataclass(frozen=True)
 class OthersWentOn:
-    """Runs that the last question named beside its own were seen in another state, so
+    """Other runs that the user was asked about were seen in another state, so
     each may hold the mandate again. Keep only ``still``, and ask again."""
 
     still: tuple[str, ...]

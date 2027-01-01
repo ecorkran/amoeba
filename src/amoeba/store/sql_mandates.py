@@ -62,9 +62,7 @@ SET_STEPS_LEFT: Final = "UPDATE mandates SET steps_left = ? WHERE mandate_id = ?
 #: Parameters: the stops as JSON, mandate.
 SET_STOPS: Final = "UPDATE mandates SET stops = ? WHERE mandate_id = ?"
 #: Parameter: mandate.
-FORGET_HOLD_RUN: Final = (
-    "UPDATE mandates SET hold_run = NULL, hold_also = '[]' WHERE mandate_id = ?"
-)
+FORGET_HOLD_RUN: Final = "UPDATE mandates SET hold_run = NULL WHERE mandate_id = ?"
 #: Parameters: the other runs as JSON, mandate.
 SET_HOLD_ALSO: Final = "UPDATE mandates SET hold_also = ? WHERE mandate_id = ?"
 #: Parameters: time or null, mandate.
