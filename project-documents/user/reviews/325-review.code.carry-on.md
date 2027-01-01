@@ -14,11 +14,11 @@ recipeComplete: true
 status: complete
 dateCreated: 20261231
 dateUpdated: 20261231
-reviewedSha: 4cf4ffdedf3de9a5262cc1e5158044579237abbe
-reviewedTree: 29a43ea7ba24f56a50aa73ed402a997b79aca97a
+reviewedSha: 31190736fbb37168e173343c475581c9908b0f44
+reviewedTree: 9af9d58c464898f313342f0082bbdd4d61d08a5e
 reviewedBlob: 8b9c7be621ee6c37da8f4bd82e4347c001ce5a87
 reviewedBlobCurrent: true
-revision_number: 2
+revision_number: 1
 injected:
   - key: conventions
     path: "AGENTS.md"
@@ -28,28 +28,32 @@ injected:
 filesRead:
   - "src/amoeba/operations/mandate_next.py"
   - "src/amoeba/operations/mandate_runs.py"
-  - "src/amoeba/operations/mandate_outcomes.py"
-  - "src/amoeba/store/mandate_ends.py"
   - "src/amoeba/operations/steps/mandate_steps.py"
-  - "src/amoeba/store/mandate_waits.py"
-  - "src/amoeba/store/sql_mandates.py"
+  - "src/amoeba/store/mandate_ends.py"
+  - "src/amoeba/operations/carry_on.py"
+  - "src/amoeba/operations/mandate_words.py"
+  - "src/amoeba/operations/plan_gather.py"
+  - "src/amoeba/operations/mandate_questions.py"
+  - "project-documents/user/reviews/325-review.code.carry-on.md"
   - "project-documents/user/slices/325-slice.carry-on.md"
-  - "tests/operations/test_mandate_next_step.py"
-  - "docs/store-contract.md"
 searches:
-  - "grep hold_also|hold_run|forget_hold_run|set_hold_also|OthersWentOn|RunWentOn|holds_yet|others_yet|not_asked_about in /Users/manta/source/repos/manta/amoeba"
-  - "grep hold_also|hold_run|other runs|named beside|went on|passed over|passes over in /Users/manta/source/repos/manta/amoeba/project-documents/user/slices/325-slice.carry-on.md"
-  - "grep 031_mandates|0?31_ in /Users/manta/source/repos/manta/amoeba/src"
-  - "grep live store|amoeba\\.sqlite3|031|schema version|user_version|backup|walkthrough in /Users/manta/source/repos/manta/amoeba/project-documents/user/tasks/325-tasks.carry-on.md"
-  - "grep run_paused|Right after a lift|hold_ in /Users/manta/source/repos/manta/amoeba/project-documents/user/slices/325-slice.carry-on.md"
-  - "grep (named|stuck|hold_also|other runs).{0,200} in /Users/manta/source/repos/manta/amoeba/project-documents/user/slices/325-slice.carry-on.md"
-turns: 18
-promptTokens: 310079
-cachedTokens: 250494
-cacheWriteTokens: 59575
-completionTokens: 13059
-durationSeconds: 86.9
-costUsd: 0.395747
+  - "grep Held\\(|\\.also\\b|also=|hold_also|SET_HOLD_RUN|set_hold_run|forget_hold_run|HOLD_MANDATE|text_cut in /Users/manta/source/repos/manta/amoeba/src"
+  - "grep \\.cut\\b|cut=|_cut in /Users/manta/source/repos/manta/amoeba/src/amoeba/operations"
+  - "grep hold_also|031_mandates|also the other|named beside|run.*was asked|asked about in /Users/manta/source/repos/manta/amoeba"
+  - "grep named|hold_also|hold_run|cut|check_failed|lift in /Users/manta/source/repos/manta/amoeba/project-documents/user/slices/325-slice.carry-on.md"
+  - "grep check_failed|CHECK_FAILED|Call again|call again in /Users/manta/source/repos/manta/amoeba/src/amoeba"
+  - "grep 031 in /Users/manta/source/repos/manta/amoeba/src/amoeba/store/migrations.py"
+  - "grep 031|live store|amoeba\\.sqlite3|schema version in /Users/manta/source/repos/manta/amoeba/project-documents/user/tasks/325-tasks.carry-on.md"
+  - "grep read_order\\(|order_in\\(|only a part of the user in /Users/manta/source/repos/manta/amoeba"
+  - "grep mandates in /Users/manta/source/repos/manta/amoeba/project-documents/user/slices/325-slice.carry-on.md"
+  - "grep hold_run|hold_also in /Users/manta/source/repos/manta/amoeba/tests"
+turns: 21
+promptTokens: 404692
+cachedTokens: 315274
+cacheWriteTokens: 89408
+completionTokens: 11465
+durationSeconds: 75.4
+costUsd: 0.506509
 runId: run-20261231-p456-60cda060
 squadronVersion: 0.26.15
 findings:
@@ -59,9 +63,19 @@ findings:
     summary: "A hold that lifts by itself now passes over runs the user never answered about"
     location: "src/amoeba/store/sql_mandates.py:65"
   - id: F002
-    severity: note
-    category: documentation-drift
-    summary: "The slice design does not describe how long the other runs are passed over"
+    severity: concern
+    category: correctness
+    summary: "A look with no plan forgets every run the user was asked about"
+    location: "src/amoeba/operations/mandate_next.py:95-104"
+  - id: F003
+    severity: pass
+    category: correctness
+    summary: "A cut message is refused before a model is asked"
+    location: "src/amoeba/operations/carry_on.py:271-303"
+  - id: F004
+    severity: pass
+    category: correctness
+    summary: "Runs from earlier holds are carried over and cleared one by one"
     location: "src/amoeba/store/mandate_ends.py:83-92"
 ---
 
@@ -69,7 +83,7 @@ findings:
 
 **Verdict:** CONCERNS
 **Model:** sonnet-high-behavior
-**Earlier findings:** carried 0, new 2, closed 1
+**Earlier findings:** carried 1, new 3, closed 0
 
 ## Recipe
 
@@ -77,19 +91,20 @@ Recipe `sonnet-high-behavior`; complete: yes.
 
 | Stage | Kind | Alias | Answering model | Outcome | Findings | Cost |
 |---|---|---|---|---|---|---|
-| review sonnet-high | review | sonnet-high | claude-sonnet-5-6 | ok | 2 findings | $0.3957 |
+| review sonnet-high | review | sonnet-high | claude-sonnet-5-6 | ok | 3 findings | $0.5065 |
 
 ## Earlier findings
 
-Round diff: f06f0e9d6834627c2a2b41accc24933b44e3ed7a..4cf4ffdedf3de9a5262cc1e5158044579237abbe.
+Round diff: da2159aa697ee84ecf130c9c09ee0396ffb6b37a..9af9d58c464898f313342f0082bbdd4d61d08a5e.
 
 | Id | Severity | Location | Title | Result | Decided by | Note |
 |---|---|---|---|---|---|---|
-| F001 | CONCERN | src/amoeba/store/sql_mandates.py:65-67 | Forgetting `hold_run` also forgets the other runs the question named | closed | judge | — |
+| F001 | CONCERN | src/amoeba/store/sql_mandates.py:65 | A hold that lifts by itself now passes over runs the user never answered about | open | judge | — |
 
 ## Findings
 
 ### [CONCERN] A hold that lifts by itself now passes over runs the user never answered about
+carried-from: 0
 
 `FORGET_HOLD_RUN` now always keeps `hold_also`, whether or not the user ever replied to the question that named those runs.
 
@@ -111,15 +126,44 @@ The reason given for passing runs over is the user's answer: `mandate_next.py:23
 
 Reviewer: sonnet-high
 
-### [NOTE] The slice design does not describe how long the other runs are passed over
+### [CONCERN] A look with no plan forgets every run the user was asked about
 
-`_runs_asked_about` now carries runs over from earlier holds. `project-documents/user/slices/325-slice.carry-on.md:233` still limits the passed-over runs to those "which the question named". The `mandates` column list at line 395 of that file does not mention `hold_also` at all. `docs/store-contract.md:511` has the full rule, so the design can be brought in line with it once the finding above is settled.
+`_before` treats `not plan.unread` as proof that the runs were read, but that doesn't hold when there is no plan. `gather_plan` (`src/amoeba/operations/plan_gather.py:75-77`) then returns a `PlanReport` with `no_plan` set, `unread` empty and no runs.
+
+For a standing mandate, the sequence is:
+
+1. `stuck_runs` is empty.
+2. `RunWentOn` clears `hold_run` (`mandate_next.py:100-101`).
+3. `others_yet` returns `()`, so `OthersWentOn(())` clears `hold_also` (`mandate_next.py:102-104`).
+4. Only then does row 5 hold the mandate as `not_in_plan`.
+
+When the plan is back, that hold lifts by itself. Runs that are still paused, and that the user already answered about, hold the mandate again.
+
+This contradicts the new rule in `docs/store-contract.md:511` and the comment in `mandate_rows.py`: a run is kept until it was seen in another state itself. These runs were never looked at.
+
+A missing plan need not be a lasting one. `_no_plan` reports `NO_SLICE_PLAN` for any Context Forge error document on the slice list when the initiative exists.
+
+**Fix:** forget runs only when they were actually read, by also requiring `plan.no_plan is None` for the `stands` block. Add a case to `test_mandate_next.py` with `hold_run` and `hold_also` set and a report with no plan.
+
+`_run_went_on` (`mandate_next.py:147-148`, unchanged) makes the same assumption, so a `run_paused` hold can also lift on a look that read no runs.
+
+Reviewer: sonnet-high
+
+### [PASS] A cut message is refused before a model is asked
+
+A record with `text_cut` now gets `check_failed` with a way out (a shorter message), instead of a "call again" that would fail the same way every time. `docs/cli-contract.md:905` matches. The test checks that no model is asked, that the user's words aren't quoted, and that a shorter message then works.
+
+Reviewer: sonnet-high
+
+### [PASS] Runs from earlier holds are carried over and cleared one by one
+
+`_runs_asked_about` keeps earlier runs across later holds and removes the duplicate of the current `hold_run`. `forget_hold_run` leaves `hold_also` alone, and `END_MANDATE` resets both. The new column is in `MANDATE_COLUMNS` in the position `mandate_from_row` reads it from. The added store, hub and pure-function tests cover these paths when the plan is present.
 
 Reviewer: sonnet-high
 
 ### Run Digest
 
-- Response length: 2615 chars
+- Response length: 2650 chars
 - Response is newline-free: no
 - Tool calls made: not offered
 - Tool calls failed: not computed
@@ -129,10 +173,10 @@ Reviewer: sonnet-high
 - Settings sources: not computed
 - Reasoning characters: not computed
 - Effort: backend default
-- Turns: 18
-- Tokens — prompt / cached / cache write / completion / reasoning: 310079 / 250494 / 59575 / 13059 / not computed
-- Duration: 86.9 s
-- Cost: $0.40
+- Turns: 21
+- Tokens — prompt / cached / cache write / completion / reasoning: 404692 / 315274 / 89408 / 11465 / not computed
+- Duration: 75.4 s
+- Cost: $0.51
 - `## Summary` located: not computed
 - `## Findings` located: not computed
 - Finding-shaped matches — whole response: not computed
