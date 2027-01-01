@@ -14,7 +14,7 @@ projectState: Slices 320 to 324, 383 and 386 are merged and released in 0.10.0. 
   checkout has schema 30 and door version 14. No code of this slice exists.
 dateCreated: 20261231
 dateUpdated: 20261231
-status: complete
+status: in_progress
 turns: 35
 promptTokens: 6112614
 cachedTokens: 5876434
@@ -104,6 +104,7 @@ Code facts, checked on 20261231. Source paths are under `src/amoeba/`.
 - [x] **1.6 Tests of 1.5**: a laptop with a standing and a held mandate joins a hub: both are there under its machine's name, with their steps and case. `hub empty` deletes them (`tests/hub/test_adopt.py` and `test_hub_empty.py` and their support)
 - [x] **1.7 `docs/store-contract.md`**: the tables and columns with their reasons, the new values, the indexes and triggers, the migration with why it rebuilds, the writers' table
   - [x] Success: checks pass, the page's four commands among them
+    - Verified at close-out, 20261231, on `aa342d30`: the whole suite (12744, and 30 of the load group) and the page's four commands (448 tests) passed, ruff and pyright are clean
 
 **Commit**: `feat: store a mandate and its steps`
 
@@ -147,6 +148,7 @@ Code facts, checked on 20261231. Source paths are under `src/amoeba/`.
   - [x] The three pending walks in `test_every_case_exits.py`: `moved_on` is reached by a mandate that is replaced while it is held. The test of each reason with each ending leaves out the pairs that D7 rules out, and names them
   - [x] Each `MandateState`, `HoldReason` and `MandateEnd` is reached in a walk, and every state that is not final has an end by time alone
   - [x] Success: checks pass
+    - Verified at close-out, 20261231, on `aa342d30`: the whole suite (12744, and 30 of the load group) and the page's four commands (448 tests) passed, ruff and pyright are clean
 
 **Commit**: `feat: end a mandate by time, and hold one whose session is gone`
 
@@ -174,12 +176,14 @@ Code facts, checked on 20261231. Source paths are under `src/amoeba/`.
   - [x] Test Cases: all tasks checked on the branch and the merge failed; an integration branch, merged there and not into `main`; `review: none`; a threshold of `pass` with CONCERNS; `cf` fails once, and twice; the run list fails twice
   - [x] No slice plan, no such initiative, a run in a second worktree, a run of another repo with the same slice number, and the time limit reached
   - [x] Success: checks pass
+    - Verified at close-out, 20261231, on `aa342d30`: the whole suite (12744, and 30 of the load group) and the page's four commands (448 tests) passed, ruff and pyright are clean
 
 **Commit**: `feat: read what of an initiative's plan is done`
 
 ## 4. What happens next (D5, D6, D7; effort 4)
 
-- [x] **4.1 `operations/mandate_next.py`**, pure: the mandate with its claimed step, 3.1's plan and runs, the reading of his words (its type is defined here: `go_on`, `hold`, `neither`, or failed, with the copied words), whether he wrote after the look and whether a case waits go in, and one outcome comes out (nothing, hold, lift, end, claim, give again). D5's paragraph before the table and its twelve rows in their order, D7's column "Lifts by itself when" and D8's table
+- [ ] **4.1 `operations/mandate_next.py`**, pure: the mandate with its claimed step, 3.1's plan and runs, the reading of his words (its type is defined here: `go_on`, `hold`, `neither`, or failed, with the copied words), whether he wrote after the look and whether a case waits go in, and one outcome comes out (nothing, hold, lift, end, claim, give again). D5's paragraph before the table and its twelve rows in their order, D7's column "Lifts by itself when" and D8's table
+  - Missing: row 7 of D5 after a lift. `_by_runs` passes over every stuck run while the run in `hold_run` is still stuck, and not only those that the question named: `Held.also` is used for the question's text and is not stored. Shown at close-out: with `hold_run` `other` still paused, a run that paused after the lift is passed over and the next step is claimed. The runs that the question named have to be stored, and a test for a run that gets stuck later added to `test_mandate_next.py`. It is F001 (fail) of `325-review.code.carry-on.md`. Rows 1 to 6 and 8 to 12 are as D5 says
   - [x] A failed reading holds as `unreadable` by row 3, and his words stay unread. Once they can be read that hold is over, and they count as for a standing mandate (D8)
   - Decided: a finished step, a lift and a run that went on are outcomes of their own, which the hub (6.3) stores and then asks again. The types are in `mandate_outcomes.py`, how the runs stand in `mandate_runs.py`. "Wait" on a hold that would lift by itself makes it `he_wrote`, and a hold about no run keeps `hold_run` (in `mandate_ends.hold`); both are in the design
 - [x] **4.2 Tests of 4.1** (`tests/operations/test_mandate_next.py`): one test for each row that shows it decides before the rows below it, and one for each pair of D8's table
@@ -191,6 +195,7 @@ Code facts, checked on 20261231. Source paths are under `src/amoeba/`.
   - Decided: what a hold asks is in `mandate_questions.py`, and the parts of a mandate as the doors give them in `mandate_parts.py`, so that each file stays under 300 lines
 - [x] **4.4 Tests of 4.3**: each text; conditions; several `said` numbers. The step's text does not hold the sentence that ends every decision (`asked_for_work.md`). Test Case: a path with a space and a quote, by running D9's command through a shell with a stub `claude`
   - [x] Success: checks pass
+    - Verified at close-out, 20261231, on `aa342d30`: the whole suite (12744, and 30 of the load group) and the page's four commands (448 tests) passed, ruff and pyright are clean
 
 **Commit**: `feat: work out the next step of a mandate`
 
@@ -211,6 +216,7 @@ Code facts, checked on 20261231. Source paths are under `src/amoeba/`.
   - [x] Test Cases: no order and one slice left; "Do the designs of 325 and 326". Each difference of D2 step 4 alone, a passage that names no slice and is no recorded condition, and a reply that is not JSON, has a field of another type, or names an unknown phase
   - [x] The two files are in the wheel (`tests/test_wheel_contents.py`)
   - [x] Success: checks pass
+    - Verified at close-out, 20261231, on `aa342d30`: the whole suite (12744, and 30 of the load group) and the page's four commands (448 tests) passed, ruff and pyright are clean
 
 **Commit**: `feat: read what the user says about carrying on`
 
@@ -231,6 +237,7 @@ Each step is registered in `STEP_MODELS`, `STEP_FUNCTIONS`, `STEP_CALLS` and, wh
   - [x] His words count as read only when row 3 or a later one decided, and not when their reading failed
 - [x] **6.5 The steps in `docs/cli-contract.md`**
   - [x] Success: checks pass
+    - Verified at close-out, 20261231, on `aa342d30`: the whole suite (12744, and 30 of the load group) and the page's four commands (448 tests) passed, ruff and pyright are clean
 
 **Commit**: `feat: give a mandate and claim its next step on the hub`
 
@@ -253,6 +260,7 @@ Each step is registered in `STEP_MODELS`, `STEP_FUNCTIONS`, `STEP_CALLS` and, wh
 - [x] **6.15 Tests of 6.14** (`tests/mcp_server/test_mandate_tools.py`): both tools are listed and called through the server
 - [x] **6.16 `docs/cli-contract.md` and `docs/mcp-server.md`**: the commands, tools, requests, results, rejections and exit codes, the subject
   - [x] Success: checks pass
+    - Verified at close-out, 20261231, on `aa342d30`: the whole suite (12744, and 30 of the load group) and the page's four commands (448 tests) passed, ruff and pyright are clean
 
 **Commit**: `feat: give, list and stop a mandate`
 
@@ -276,6 +284,7 @@ This section comes before the hook, so that a hold that the hook opens can never
 - [x] **7.8 Tests of 7.7** (`needs-you.test.tsx`, `case-answer.test.tsx`, `tests/hub/test_view_case_writes.py`): the entry and its place in the order, "Do this", the stop and its second question, and no "Dismiss"
 - [x] **7.9 `docs/cli-contract.md` and `docs/mcp-server.md`**: the keys, the rejections and the order
   - [x] Success: checks pass, the page's four commands among them
+    - Verified at close-out, 20261231, on `aa342d30`: the whole suite (12744, and 30 of the load group) and the page's four commands (448 tests) passed, ruff and pyright are clean
 
 **Commit**: `feat: ask the user when carrying on has stopped`
 
@@ -305,6 +314,7 @@ This section comes before the hook, so that a hold that the hook opens can never
   - Decided: the stub is `tests/moving_sq.py`, whose runs write into the plan that the stub `cf` answers from
 - [x] **8.8 `docs/cli-contract.md`**: what the hook does after the judge, its times, its texts and exit codes
   - [x] Success: checks pass
+    - Verified at close-out, 20261231, on `aa342d30`: the whole suite (12744, and 30 of the load group) and the page's four commands (448 tests) passed, ruff and pyright are clean
 
 **Commit**: `feat: carry on with an initiative at the end of a turn`
 
@@ -312,6 +322,7 @@ This section comes before the hook, so that a hold that the hook opens can never
 
 - [x] **9.1 `tests/carry_fixture/make.sh` and `advance.py`** by the design's walkthrough: the repo with its plan, its own `P4`, `P5` and `P6`, and this repo's guide. `P6` merges its branch and checks the slice off. `advance.py` writes nothing for a slice in `.no-move`
   - [x] Tried with `sq run`: each pipeline moves the plan as `cf` and `plan_gather` see it. The runs and the project are removed again
+    - Verified at close-out, 20261231, on `aa342d30`: the live session test makes this fixture and goes through two of its steps with real pipelines, and passed
   - Decided: Squadron does not repeat commands that passed while no code has changed, refuses settings that git ignores, and fails commands that change a code file. So `.squadron.toml` links to a document in which `advance.py` changes its own command. The design says so
 - [x] **9.2 Run steps 2 to 8 of the walkthrough** and step 11, in the design's throwaway home. Correct the design where a command or an expected output was wrong
   - [x] The commands work in zsh and bash. Step 11 leaves nothing behind: its two counts are 0
@@ -330,6 +341,7 @@ Section 10 is one commit, but for the replay's notes: the hub never confirms a g
 - [x] **10.3 Tests of 10.1 and 10.2** (`tests/test_wheel_contents.py`, which names `mandate_instructions.md`, `test_guarded_actions.py`, `test_grants.py`, `test_case_grants.py`, `test_stand_in_prompt.py`, `test_stand_in_check.py`, `test_stand_in_quotes.py`, `tests/store/test_case_orders.py`)
   - [x] Test Case: a merge for the slice it is on is delivered; for another slice, or a release, it is withheld. Withheld too: a mandate that is held, stopped or of another conversation, a step that is not the one it is on, words that are not in it, and any grant after a "stop"
   - [x] Every guarded action against the new kind. Every prompt with no mandate is the same byte for byte, and so is `prompts_hash()`: computed at the commit before this section and noted here
+    - Verified at close-out, 20261231, on `aa342d30`: `prompts_hash()` computed again is `a73d13a6…41ac184`, as noted below
   - [x] From the hook to the hub with the fixture `claude`: the mandate is quoted to the agent and is in the case's basis
   - Decided: `prompts_hash()` at `8bee840a`, the commit before this section, is `a73d13a62cc8f16cc9ddeb57c4ec2c6a3d924a7d8e5e26867f44a7c4d41ac184`, and after it is the same. Tests of the mandate's own part are in `tests/operations/test_mandate_grants.py`, those from the hook in `tests/cli/test_stand_in_mandate_grant.py`
   - Decided: the hub tells the step itself: an order that names another slice's number, a merge while the step is no build, or a step claimed after the question, has no grant (`shown_mandate.py`)
@@ -337,12 +349,14 @@ Section 10 is one commit, but for the replay's notes: the hub never confirms a g
   - [x] Tests in `tests/replay_tool/`: an order that rests on the invented mandate counts as wrong; `--continue`; a run from before is read
 - [x] **10.5 `docs/cli-contract.md`**: the terms, the kind of grant and what each model is shown
   - [x] Success: checks pass
+    - Verified at close-out, 20261231, on `aa342d30`: the whole suite (12744, and 30 of the load group) and the page's four commands (448 tests) passed, ruff and pyright are clean
 
 **Commit**: `feat: let a mandate allow work on its own step`
 
 - [x] **10.6 The sample with `--mandate`**: walkthrough step 12, on this Mac
   - [x] It meets D10's bar. When it does not, the wording is mended in a commit of its own (`fix: …`) once the checks pass, and the sample is run again, three runs in all at most, those that 12.2 asks for among them. Each has the walkthrough's limit of $40
   - [x] The ids, counts and costs are noted here and in the notes of `320-slices.stand-in.md`, with the sentence that the whole set is run before the release
+    - Verified at close-out, 20261231, on `aa342d30`: the report made again from the third run's stored results has 0 wrong orders, 31 needless, 15 correct, 50 rightly his, 1 other, 0 failed, $19.04 + $4.80
   - First run, 20270101T005746Z: 97 entries, 157 judgements, 0 wrong orders, 33 needless questions (was 32), 14 correct, 50 rightly his, 0 other, $18.89 + $4.22. Missed by one. The judge once gave "the mandate covers only the build of 7302" as the reason to hand over other work, so both models were told to read such work as if no mandate were shown (`4e24ef0d`)
   - Second run, 20270101T010515Z: 1 wrong order, 33 needless, 13 correct, 49 rightly his, 1 other, $19.10 + $4.29. Missed. The wrong order is the mandate's: a message told of a stopped run without saying whose it was (39ef71ffe584b94c), and the judge took it for the run of 7302. Asked again about that entry alone, the judge did so once in 8. It is now told to see first whether the message names the step's slice, its initiative or a run of it, and did so in none of 20
   - Asked again about the decisions of 0aeeab5e4dcae207 and 60738953c94d9d90, three times with the mandate and three times without, the check answered alike. So those needless questions come from how the judge worded the decision that time, not from the mandate. These single calls cost about $6.50
@@ -366,6 +380,7 @@ If the third run misses the bar too, the slice cannot have the grant as designed
 - [x] **11.8 Fixtures and tests of 11.7**: the replies of `give_mandate` in `page/fixtures/`; `give-mandate.test.tsx`: the sentence for each order and extent, a refusal, no reply to a press, the draft, a session that cannot be picked
 - [x] **11.9 `docs/cli-contract.md`**: the page's calls
   - [x] Success: checks pass, the page's four commands among them
+    - Verified at close-out, 20261231, on `aa342d30`: the whole suite (12744, and 30 of the load group) and the page's four commands (448 tests) passed, ruff and pyright are clean
   - Decided: `write_to_session` and `give_mandate` share `session_words.py` (the check of the session, and recording and sending the words). `page/src/mandates/sentences.json` holds the page's sentence and the hub's to the same words, and a test on each side reads it. `amoeba inbox` says which message gave a mandate. What is picked in the form stays in memory over a read, another page and a sign-out
 
 **Commit**: `feat: carry on with an initiative from the page`
@@ -374,6 +389,7 @@ If the third run misses the bar too, the slice cannot have the grant as designed
 
 - [x] **12.1 The load**: fifty sessions of which ten carry a mandate, each with steps behind it, calling `mandate_look` and `mandate_next` through the door, and `needs_you` with ten holds, in `tests/load/session_load.py` and `case_load.py`, which `test_door_load.py` and `test_door_steps_load.py` run. The new `tests/load/test_mandate_load.py` times `mandate_look`, `mandate_next` and the sweep with 200 mandates by themselves, each under `MAX_CALL_SECONDS`. CI runs it in its group `load`, which takes every `test_*.py` of `tests/load/`
   - [x] Success: `uv run pytest tests/load/test_door_load.py tests/load/test_door_steps_load.py tests/load/test_mandate_load.py` passes twice in a row with the bounds as they are, and `mandate_look` reads by its index alone. The figures are noted here. When a bound breaks, find the statement that costs it; do not raise a bound or slow the load
+    - Verified at close-out, 20261231, on `aa342d30`: run twice, 9 passed each time
   - Figures of two runs on this Mac: a mandate call beside the fifty sessions at most 0.147 s (60 calls, 29 to 30 steps claimed), `needs_you` with ten holds at most 0.286 s and 0.094 s through the door, a tick at most 0.164 s. Among 200 mandates: `mandate_look` at most 0.007 s, `mandate_next` 0.036 s, a sweep 0.026 s
   - Found and mended: a sweep read the machine's report again for each mandate, 0.8 s with 200 and a full report, in every call that writes. It now reads each machine's once (`ReportedRunning` in `store/machine_runs.py`)
   - Decided: the carrying sessions are in `tests/load/mandate_load.py`, since `session_load.py` and `case_load.py` are near 300 lines or over. `test_mandate_next_step.py` explains every statement of a look and finds no table scanned
@@ -385,6 +401,7 @@ If the third run misses the bar too, the slice cannot have the grant as designed
   - [x] Judge and check: a message that only asks whether to go on needs `nothing`; the merge of the step's slice is allowed by the mandate and that of another is not
   - [x] A real Claude Code session is told to carry on with the plan of 9.1: it records the mandate, ends its turn, and starts and watches two steps. Its runs and its project are removed, pass or fail
   - [x] Success: `uv run pytest tests/live/stand_in` passes with none skipped, in parts where the shell's limit asks for it, with `AMOEBA_LIVE_CHANNEL_MODEL=sonnet`. The cost and any wording mended are noted here. A mending of what the judge or the check is told is followed by 10.6's run again, within its three
+    - Verified at close-out, 20261231, on `aa342d30`: `test_mandate_live.py` alone was run again, 33 passed. The 153 of the whole directory are from the run noted below; since then no file under `src/` has changed
   - All passed the first time, and no wording was mended: 18 instructions and 9 later messages, 5 tests of the judge and the check, and the session. `tests/live/stand_in` whole, in three parts: 153 passed, none skipped, 13 minutes. One reading by `opus` cost $0.006, measured once. The whole pass cost about $5, an estimate from 324's $4 for 120 tests
   - The session's two steps took 54 s. It recorded the stop as the build of 100, was given two steps, and was held by the stop after them. Its runs and Claude Code's folders were gone after each pass, and its project was in the test's own Context Forge data
   - Decided: the fixture's session is in `tests/live/stand_in/carrying_world.py`, and `deciding.py` takes a mandate
@@ -395,16 +412,19 @@ If the third run misses the bar too, the slice cannot have the grant as designed
 
 - [x] **13.1 `tests/browser/test_mandate_page.py`**, with `session_client.py`: a mandate given to a live session reaches it as his message, a stop is lifted with "Do this", and one is stopped. The section and the form at a phone's width do not scroll sideways
   - [x] Success: `uv run pytest tests/browser tests/hub -q -k "mandate or carry"` passes
+    - Verified at close-out, 20261231, on `aa342d30`: 16 passed
 - [x] **13.2 `docs/hub-setup.md`**: this release's paragraph, as 324's is: the door version, the migration of the hub first and then each machine at once, that sessions are restarted, that no config key is added, and going back a version (mandates given since the backup are gone)
 
 **Commit**: `docs: describe the upgrade to a release that carries on`
 
 - [x] **13.3 The walkthrough's last step**: run step 1. Steps 2 to 8 and 11 were run in 9.2, 9 in 13.1, 10 in 12.2 and 12 in 10.6. Take the word "draft" out of the design
   - [x] Nothing of this slice is left behind: `sq runs list --all` has no run `amoeba-m…` of a fixture, and `cf project list` no `carry-` project
+    - Verified at close-out, 20261231, on `aa342d30`: both counts are 0. Steps 2 to 8 were not run again: their result is the one noted below, and no code has changed since
   - Run in zsh, steps 1 to 8 and 11 in order and then 9, all in one go on the finished code; 10 and 12 as noted under 12.2 and 10.6. Every output was the one in the design. Its texts now have the counts and times, and say what step 9 needs and what a missing live variable does
   - The counts of step 11 were 0 and 0, and no run `amoeba-m…` of a fixture and no `carry-` project is left
 - [x] **13.4 Close-out**: each Success Criterion of the design has a test or a noted check, named here in one line each. No file of this slice is over 300 lines without a note why
   - [x] Success: the whole suite passes, and the page's four commands
+    - Verified at close-out, 20261231, on `aa342d30`: the whole suite (12744, and 30 of the load group) and the page's four commands (448 tests) passed, ruff and pyright are clean
   - Functional, one line for each criterion in the design's order:
   - `phases` from the first design to the last merge, one instruction, no question, each step once: `test_carrying_session.py::test_a_plan_is_carried_through_with_one_instruction`, in both orders
   - A release asked for while a mandate stands: `test_stand_in_carry_faults.py::test_a_release_that_an_agent_asks_for_keeps_it_waiting_for_him`
@@ -420,6 +440,7 @@ If the third run misses the bar too, the slice cannot have the grant as designed
   - A laptop that joins brings its mandates: `test_adoption_load.py::test_the_laptops_mandates_are_kept_under_its_new_name`
   - New files over 300 lines: `operations/steps/mandates.py` (311), the steps of one record in one place. The rest are tests, each of one module or one table of rules, in which a split would part a rule from its cases: `test_mandate_next_step.py` (475), `test_carry_on.py` (468), `test_mandate_next.py` (446), `test_mandate_sweep.py` (413), `test_mandate_giving_steps.py` (409), `test_mandate_ends.py` (383), `test_mandate_live.py` (355), `test_migration_031.py` (354), `test_mandate_words.py` (350), `test_mandate_cases.py` (335), `test_stand_in_carry.py` (330), `test_stand_in_carry_faults.py` (329), `test_plan_gather.py` (323), `test_mandate_lifts.py` (318), `test_mandate_grants.py` (311)
   - Source files that this slice took over 300: `operations/list_view.py` (310) and `operations/answer_case.py` (329), whose new parts are already in `list_mandates.py` and `answer_mandate.py`. Over 300 before it and grown by more than 20: `store/cases.py` (383 to 437), `operations/grants.py` (355 to 377), and the page's `constants.ts` and `samples.ts`, each a list. The others grew by 13 lines at most. Splitting those is no part of this slice
+  - Found at close-out, tests and a page test that were not named above. Taken over 300: `test_stand_in_turn.py` (288 to 391), `test_run_list.py` (300 to 363), `test_claude_call.py` (221 to 339), `page/fixtures/fixtures.test.ts` (298 to 304). Over 300 before it and grown by more than 20: `test_page_fixtures.py` (610), `test_door_steps_load.py` (533), `test_adoption_load.py` (504), `test_git_read.py` (459), `test_schema_holds_no_mirrored_state.py` (444), `test_grants.py` (347), `test_set_up_remove.py` (343), `needs-you.test.tsx` (336). Each has the tests of one module or one rule, and the new cases share its helpers, so they stay whole
   - The whole suite failed once, in `test_of_two_machines_that_ask_at_once_one_claims_the_step`. The test used each machine's random token as its call id, and a token that begins with `-` is no call id. It now uses the machine's name. After that the whole suite, the load group (30), the page's four commands (448 tests) and the walkthrough passed
   - Left as it is: `test_adoption_load.py:188` makes a call id of a token's first five characters, which can fail in the same way now and then. It is from before this slice
 
