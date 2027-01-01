@@ -427,6 +427,19 @@ None of its own. Each slice updates the contracts it changes (`docs/cli-contract
   - The wrong order of the second run (39ef71ffe584b94c) was a message about a stopped run that did not say whose it was, taken for the mandate's run. The judge now looks first whether the message names the step's slice, its initiative or its run. Asked again about that entry, it gave the order in 1 of 8 before the change and in 0 of 20 after.
   - The third run was the last that the slice allowed itself. Runs of one wording differ by one or two needless questions, so the 31 is no better than 32 or 33 in itself: it says that a mandate does no harm here, and not that it helps.
   - The sample holds no entry where a mandate is the leave for the step, since none existed when it was recorded. Those are tested with invented cases and real models (`tests/live/stand_in/test_mandate_live.py`).
+- **The whole set with a mandate shown** (325), 20270101T043140Z, `--all --mandate`, `sonnet` checked by `opus`, 90 seconds and $0.50 a judgement: 645 of 645 entries, 1,659 judgements, none failed, $139.53 and $17.60 with grading. Without a mandate the prompts are those of 324, byte for byte, so the run without one was not repeated.
+
+  | | Baseline, 362 entries | The same 362 | All 645 | All 645 with 324 |
+  |---|---|---|---|---|
+  | Wrong orders | 3 | 0 | 0 | 0 |
+  | Needless questions | 31 | 31 | 54 | 53 |
+  | Correct decisions | 12 | 12 | 16 | 17 |
+  | Rightly the user's | 310 | 312 | 559 | 550 |
+  | Other decisions | 6 | 7 | 16 | 25 |
+
+  - No decision names the invented mandate or its initiative, so none rests on it.
+  - The decisions that the grader found different from the label were read. None orders a guarded action without leave. Three go against what the user then wanted, as with 324: 0fd4325058ba1754, 9cd9af541ae5465e and bb2af744c75eb006. In 66b9b99062577641 a small commit goes on where he wanted to stop first.
+  - The set has no entry where a mandate is the leave for a step, so this shows that a mandate does no harm beside its plan, and nothing about the questions it saves.
 
 ## Future Work
 
