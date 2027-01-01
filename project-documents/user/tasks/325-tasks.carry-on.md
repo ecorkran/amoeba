@@ -14,7 +14,7 @@ projectState: Slices 320 to 324, 383 and 386 are merged and released in 0.10.0. 
   checkout has schema 30 and door version 14. No code of this slice exists.
 dateCreated: 20261231
 dateUpdated: 20261231
-status: in_progress
+status: complete
 turns: 35
 promptTokens: 6112614
 cachedTokens: 5876434

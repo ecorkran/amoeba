@@ -141,7 +141,7 @@ Slice numbers are execution order. The first slice takes the plan's index (320).
    **Risk Level:** Medium
    **Relative Effort:** 3
 
-6. [ ] **(325) Carry On** — He names an initiative once, and the session he told keeps going through its plan.
+6. [x] **(325) Carry On** — He names an initiative once, and the session he told keeps going through its plan.
    - **The mandate.** The member, the initiative, the order, the stops, how far it goes and the session that carries it, with his words. He gives it in a session, where the agent records it by his `said` number, or on the page for a live session he picks. Code checks that the parts exist and the check compares them with his words. If he gives no order he is asked once.
    - **The next step.** When the carrying session's turn ends, code reads the plan, works out the step and claims it on the hub, once. The session is told to start Squadron's pipeline for it in the background.
    - **Stopping.** At each stop he named, at a release, and at a review that failed and could not be fixed. A step that ends without moving the plan holds the mandate. Each of these opens a case, and his answer lifts the hold, on the page or typed in the session and from nowhere else. What he writes in the session is read before the next step, so a "wait" holds it too.
