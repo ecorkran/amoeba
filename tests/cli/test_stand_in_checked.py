@@ -18,7 +18,7 @@ from operations.case_steps_support import CaseRig, settle_document
 from operations.check_support import check_reply, listed
 from transcript_entries import TEXT, pm_prompt
 
-from amoeba.cli import stand_in_command
+from amoeba.cli import stand_in_command, stand_in_shown
 from amoeba.client.errors import HubUnreachableError
 from amoeba.config.home import state_layout
 from amoeba.operations import stand_in_decide
@@ -453,7 +453,7 @@ def test_what_the_reading_takes_is_not_the_judges(
         return MainRules.none("this session is in no git repo")
 
     monkeypatch.setattr(
-        stand_in_command, "gather_main_rules", takes(rules_seconds, no_rules)
+        stand_in_shown, "gather_main_rules", takes(rules_seconds, no_rules)
     )
 
     stop(asked(tmp_path), HANDOFF, cf_run=takes(cf_seconds, NO_PROJECT))

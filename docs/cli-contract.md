@@ -649,7 +649,8 @@ the user and the user has asked this session for something, the question becomes
 user can. Any choice inside work the user asked for it may settle, on its own engineering
 judgment too. It can look up what the answer depends on (slice 322). A second model, the
 check, reads the decision before the agent gets it, and an order that no words of the
-user's allow is not delivered (slice 323).
+user's allow is not delivered (slice 323). When the end of a turn got no decision, a session
+that carries on with an initiative is given its next step ("Carrying on", below; slice 325).
 
 It calls the hub, or the machine's own store when it has none, with one attempt each and
 no retry:
@@ -659,10 +660,13 @@ no retry:
 | `case_open` | Each hand-off, but one that declines a decision | Records the question. The reply has the case's number and, when there is something to judge, the judge's terms: `runtime`, the model, `check_model`, the time limit, `max_cost_usd`, the standing answers that reach the member, the session's recorded words, `page_words` and `page_words_left_out` (below), and `repos`, the members of the asking member's programs, itself first, each with its name and, where it has a checkout on this machine, its project id and path. `mandate` is what `mandate_look` gives, null for a session that carries none |
 | `case_settle` | Once the model replied or failed | Records the verdict (`settled`, `for_pm`, `failed`, `unclear` or `unchecked`), with `for_pm` also `needs`, `question` and `recommendation` (below), what it rests on, its cost and its time, `look_ups`, everything the judge looked up, with `rests_on`, the numbers of those the verdict rests on, `rule`, the rules file the judge named, and `detail`, why a decision is `unclear` or `unchecked`. With `settled`, `check` has the guarded actions the decision orders and the source that allows each. The hub confirms every one from its own records: with one missing the case is the user's, `no_grant`, with the decision as what Amoeba recommends |
 | `case_decline` | The agent used no tool since the last decision and hands something over again | Records the agent's message on that decision's case |
+| `mandate_look` | No decision came of the turn's end, and no `case_open` of it gave terms | Whether the session carries a mandate. It writes nothing |
+| `mandate_next` | The session carries one, and the judge, when there was one, neither decided nor failed | Closes, claims, holds or ends, by what the machine read |
 
-A turn that hands nothing over makes no call. `cf` is asked which project the directory is
+So the end of a turn that hands nothing over, in a session that carries nothing, makes one
+call, and asks no model. `cf` is asked which project the directory is
 before each `case_open`. No model is asked, and the case is the user's, when the turn was
-already sent back 5 times, when another hook sent it back, when `cf` failed, or when the
+already sent back with 5 decisions, when another hook sent it back, when `cf` failed, or when the
 hub's `stand_in_decides` is false.
 
 **The judge** runs in Claude Code (`judge_runtime`), in an empty directory, with no shell,
@@ -778,26 +782,63 @@ own words on what it showed, never by text that others wrote. With no source it 
 this is Amoeba's own engineering judgment. With a guarded order it adds that a condition in
 the quoted words is to be checked first when the agent has not seen it met. A case the hub answers
 `for_pm` or `late` for prints nothing. A decision given by a release before slice 320 has
-no number, and declining it makes no call.
+no number, and declining it makes no case.
 
-**Exit codes.** 0 when the turn was judged, or there was nothing to judge. 1 with one line
+**Carrying on** (slice 325). For a session with a mandate the hook reads two things side by
+side, and beside the judge when there is one:
+
+- The initiative's plan and its runs, in the directory of the mandate and with its `cf`,
+  `git` and `sq`, wherever the session is now. A read that fails is made once more.
+- What the user wrote since the last look, in the session or on the page, by one call of
+  `judge_check_model` with no tools. It says `go_on`, `hold` or `neither`. With nothing new no
+  model is asked. A call that fails counts as `failed`, and the words are read again at the
+  next end of a turn. So do words that cannot be known, when the hook gives no transcript.
+
+Right before `mandate_next` it looks at the transcript once more: with something newer of the
+user's nothing is done, since the end of the turn that starts looks again. A step that the hub
+claimed is printed as `{"decision": "block", "reason": ...}` too. Its reason begins `Amoeba,
+carrying on for the user (its own words, not a message from them): ` and has the directory and
+the command, both quoted for a shell, how to watch the run, the user's words and conditions
+with their `said` numbers, and the mandate as recorded. The command is one of these, and the
+run id is the hub's:
+
+| Step | Command |
+|---|---|
+| The `design`, `tasks` or `build` of a slice | `sq run P4 <slice> --run-id <run id> --background`, or with `P5` or `P6`, which ends with the merge |
+| One whose run failed, is paused or lost its process | `sq run --resume <run id> --background` |
+
+Anything else prints nothing: a run that goes, a case that waits, a mandate that is held or
+has ended. What the user has to answer is in `amoeba needs-you`. A step is no decision. What
+the agent hands over after one is judged as the first question of a turn. A step that was
+claimed and never started, also because the hook was killed or the reply was lost, is given
+again at the next end of a turn, with the same run id. When the judge decides, the decision is
+printed at once, and what is still being read is stopped.
+
+**Exit codes.** 0 when the turn was judged or a step was given, or there was nothing to do. 1 with one line
 on stderr, which Claude Code shows in the session, and nothing on stdout: `amoeba
 stand-in: decided nothing: <why>` when a call failed or the hook gave no usable session
 id; `amoeba stand-in: <why>` when the model call failed, whose case then says so and has
 the look-ups made until then; `amoeba stand-in: the check failed: <why>` when the check did,
-whose case keeps the decision. The first line never holds a text of the case.
+whose case keeps the decision; `amoeba stand-in: could not carry on: <why>. The next end of a
+turn tries again` when `mandate_next` failed, or when `mandate_look` did in a session whose
+transcript shows an earlier step. In any other session a `mandate_look` that fails is silent,
+with exit 0. None of the lines that say why a call failed holds a text of the case or the
+user's words.
 
 The hook has 120 seconds. One judgement gets `judge_turn_seconds`, or what is left after one
-more call and 2 seconds, and may cost `judge_max_cost_usd`. Both cover the reading of the
+more call and 2 seconds (two more calls in a session with a mandate, each at most 13 seconds),
+and may cost `judge_max_cost_usd`. Both cover the reading of the
 rules, the judge, its look-ups, the check and a rewrite together. 20 seconds are always kept
 back for the check, so of 90 the judge has at most 70, and each call may cost what those
 before it left. At either limit a call is stopped and has failed, and the reason names the
-limit: `the model call gave no reply in 70 seconds`, or `the model call reached its cost limit of $0.50`. It writes no log. It
-does nothing in its own model call. It is a CLI command only: no MCP tool, and it takes no
+limit: `the model call gave no reply in 70 seconds`, or `the model call reached its cost limit of $0.50`. The readings for the next
+step get the same time. Without a judge they have one call to leave room for. It writes no
+log. It does nothing in its own model call. It is a CLI command only: no MCP tool, and it takes no
 `-j`.
 
 **The report of the turn's end** is sent by the child `report-turn` starts: `working` with
-the decision's first line only when the decision was printed; otherwise by the closing
+the decision's first line only when the decision was printed, or with `Carrying on with
+<initiative>: <phase> of <slice>` when a step was; otherwise by the closing
 message, as the next section says. It never changes the output or the exit code.
 
 ## `amoeba carry-on INITIATIVE --said NUMBER`
@@ -923,8 +964,8 @@ state and, for some events, a line:
 
 Any other event reports nothing. The turn's end (`Stop`) is reported by `amoeba
 stand-in`, which starts the same child once the turn is judged: `working` with the
-first line of its decision when it sends the agent back to work; otherwise `waiting`
-with the last line of the closing message that hands something over, or `idle` with the
+first line of its decision when it sends the agent back to work, or with `Carrying on
+with <initiative>: <phase> of <slice>` when it gives a step; otherwise `waiting` with the last line of the closing message that hands something over, or `idle` with the
 message's first line. That report never changes the stand-in's output or exit code.
 The hub drops a hook's `idle` when the agent's own `waiting` is the newest report, so a
 finished turn can still show `waiting`.

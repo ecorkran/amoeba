@@ -105,7 +105,7 @@ def check_input(
     """The input for a session with these transcript lines and newest ``records``, and
     with what the user wrote to it on Amoeba's page, newest first."""
     typed, passed_over = typed_words(newest_first, records)
-    words = merge(typed, map(_page_words, reversed(page_words)), key=_written_at)
+    words = merge(typed, map(words_on_page, reversed(page_words)), key=_written_at)
     answers = [each.record for each in page_words if each.case is not None]
     return bounded_input(
         tuple(words),
@@ -116,8 +116,9 @@ def check_input(
     )
 
 
-def _page_words(words: PageWordsView) -> TypedWords:
-    """An answer to a case with its number, which can grant; a message without."""
+def words_on_page(words: PageWordsView) -> TypedWords:
+    """What the user wrote on Amoeba's page, as the check is shown it: an
+    answer to a case with its number, which can grant; a message without."""
     record = words.record
     return TypedWords(
         None if words.case is None else record.id,
@@ -143,7 +144,7 @@ def bounded_input(
     """The input for a session with these ``words``, the oldest first, as many of the
     newest as fit. ``left_out`` says that some are missing already; the rest of a text
     that was cut is missing too."""
-    shown = _within_bound(words)
+    shown = within_bound(words)
     numbers = {each.number for each in shown}
     return CheckInput(
         words=shown,
@@ -168,7 +169,7 @@ def typed_words(
         newest_first, EVER, on_unreadable=lambda: passed_over.append(None)
     ):
         record = by_entry.get(entry.entry_uuid)
-        text, cut = _shown_text(entry.words)
+        text, cut = shown_text(entry.words)
         words.append(
             TypedWords(
                 None,
@@ -190,7 +191,7 @@ def typed_words(
     return tuple(words), bool(passed_over)
 
 
-def _shown_text(words: str) -> tuple[str, bool]:
+def shown_text(words: str) -> tuple[str, bool]:
     """``words`` as the check sees them, and whether some are left out."""
     if len(words) <= TYPED_MESSAGE_MAX_CHARS:
         return words, False
@@ -198,7 +199,7 @@ def _shown_text(words: str) -> tuple[str, bool]:
     return f"{words[:half]}{_LEFT_OUT}{words[-half:]}", True
 
 
-def _within_bound(words: tuple[TypedWords, ...]) -> tuple[TypedWords, ...]:
+def within_bound(words: tuple[TypedWords, ...]) -> tuple[TypedWords, ...]:
     """The newest of ``words`` that fit the bound together, the oldest left out."""
     left = WORDS_MAX_CHARS
     for index in reversed(range(len(words))):

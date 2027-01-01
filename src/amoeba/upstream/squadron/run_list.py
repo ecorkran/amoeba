@@ -33,7 +33,11 @@ from pydantic import (
     ValidationError,
 )
 
-from amoeba.upstream.context_forge.cli_call import OUTPUT_HEAD_CHARS, output_head
+from amoeba.upstream.context_forge.cli_call import (
+    OUTPUT_HEAD_CHARS,
+    CfRun,
+    output_head,
+)
 from amoeba.upstream.squadron.run_outcome import SQ_EXECUTABLE, RunCheckpoint
 
 #: ``sq runs list --json``.
@@ -141,12 +145,14 @@ def _command_text() -> str:
     return " ".join([SQ_EXECUTABLE, *RUNS_LIST_ARGUMENTS, *RUNS_LIST_FLAGS])
 
 
-def list_runs(*, timeout_seconds: float) -> list[ListedRun] | RunListProblem:
+def list_runs(
+    *, timeout_seconds: float, run: CfRun = subprocess.run
+) -> list[ListedRun] | RunListProblem:
     """Every run ``sq runs list --json`` reports, or the problem reading it."""
     command = [SQ_EXECUTABLE, *RUNS_LIST_ARGUMENTS, *RUNS_LIST_FLAGS]
     shown = _command_text()
     try:
-        completed = subprocess.run(
+        completed = run(
             command,
             stdin=subprocess.DEVNULL,
             capture_output=True,

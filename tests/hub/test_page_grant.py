@@ -23,7 +23,7 @@ from hub_fixture import FIRST, SECOND, FixtureHub, two_machine_hub
 from looking_claude import CHECK_PROMPT_FILE
 from process_containment import contained_popen
 from pydantic import BaseModel
-from stand_in_turn import KEPT_IN, Session
+from session_turns import KEPT_IN, Session
 from transcript_entries import pm_prompt
 
 from amoeba.client.call import call

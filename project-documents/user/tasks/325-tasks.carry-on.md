@@ -281,24 +281,30 @@ This section comes before the hook, so that a hold that the hook opens can never
 
 ## 8. The hook (Data Flow, D5, D6, D8; effort 5)
 
-- [ ] **8.1 `operations/turn_decisions.py`**: a step's entry, told by its opening words (4.3), ends the search, and `standing()` gives `JUDGE` for a turn that it began, by D6
-  - [ ] Tests, one of them the Test Case: a hand-off after a step is judged; after another hook's block it is still `other_hook`; five decisions after a step are still the limit; a decision after a step that is only talked about is still declined
-- [ ] **8.2 `cli/stand_in_carry.py`**: the look, the reading of the plan and of his words side by side, and `mandate_next`
-  - [ ] The plan is read in the mandate's directory, whatever the hook's own is. His words are the entries of the transcript after `last_entry` and what the look brought from the page
-  - [ ] The times by D5: `model_seconds` in `cli/stand_in_case.py` leaves room for one more call in a carrying session. Both calls use `TICK_TIMES`
-  - [ ] The command of a step by D6, from `build_argv` or `resume_argv` with `--background`, printed with `shlex.join`
-- [ ] **8.3 Tests of 8.2** (`tests/cli/test_stand_in_carry.py`), with the stubs of `sq` and `cf` and the fixture `claude`: what is asked and what is sent to the hub. The Test Cases that need no hook: `cf` fails once and twice; a path with a space and a quote, by running the printed command through a shell with the stub `sq`
-- [ ] **8.4 `cli/stand_in_command.py`**: carrying on runs when `judge` ended with no decision and no failure, on each of its ways out. With a judgement the two readings start with `case_open`'s terms, and a decision stops the reading of his words
-  - [ ] A step is printed as a `block`, as a decision is. The turn is reported as `working` with the line of 4.3 (`stand_in_report.py`, `turn_events.py`)
-  - [ ] When the hub cannot be reached: nothing on stdout, and one line on stderr with exit 1 only when the transcript shows an earlier step
-- [ ] **8.5 Tests of 8.4** (`tests/cli/test_stand_in_carry_faults.py`), from the hook to the stored rows
-  - [ ] Test Cases: he interrupts and types other work; the session answers the step without starting it, twice; a condition that holds; "stop" typed and the reading of it fails; the hub down at a turn's end, in a carrying session and in another; the hook killed after the claim; `stand_in_decides` off and on again
-  - [ ] An agent asks to release while a mandate stands: a case, and no step until he has dealt with it. The judge decides while his words are read: the decision is printed at once, no process is left, and the next end of a turn reads them
-  - [ ] A session with no mandate asks no model, starts no `cf` or `sq`, and makes one call to the hub more
-- [ ] **8.6 `tests/carrying_session.py`** by the design's walkthrough, with the code of `stand_in_turn.py`, which it shares through a module when that keeps both under 300 lines. `stand_in_turn.py carry` runs `amoeba carry-on`. A run it waits for has a bound, and stopping the script leaves no process
-- [ ] **8.7 Tests of 8.6** (`tests/test_carrying_session.py`), with the stubs: a plan of three slices is carried through in each order, each step started once and no question asked. It stops before a slice and before a phase
-- [ ] **8.8 `docs/cli-contract.md`**: what the hook does after the judge, its times, its texts and exit codes
-  - [ ] Success: checks pass
+- [x] **8.1 `operations/turn_decisions.py`**: a step's entry, told by its opening words (4.3), ends the search, and `standing()` gives `JUDGE` for a turn that it began, by D6
+  - [x] Tests, one of them the Test Case: a hand-off after a step is judged; after another hook's block it is still `other_hook`; five decisions after a step are still the limit; a decision after a step that is only talked about is still declined
+  - Decided: a turn that a step began is judged also when another hook sent it back later: its decisions count as in any turn, so it cannot loop. `was_given_a_step` looks through the whole transcript, and only when the hub cannot be reached
+- [x] **8.2 `cli/stand_in_carry.py`**: the look, the reading of the plan and of his words side by side, and `mandate_next`
+  - [x] The plan is read in the mandate's directory, whatever the hook's own is. His words are the entries of the transcript after `last_entry` and what the look brought from the page
+  - [x] The times by D5: `model_seconds` in `cli/stand_in_case.py` leaves room for one more call in a carrying session. Both calls use `TICK_TIMES`
+  - [x] The command of a step by D6, from `build_argv` or `resume_argv` with `--background`, printed with `shlex.join`
+  - Decided: the parts that need no hook are in `operations/`: `plan_look.py` (the plan, with `cf get` for the project tried twice too), `mandate_since.py` (his words), `step_command.py` and `stoppable_run.py`, with which a decision ends `cf`, `git` and `sq` too. `project_of` takes a time and `list_runs` a `run`. Without a transcript his words count as unread. `_read` of the command moved to `cli/stand_in_shown.py`
+- [x] **8.3 Tests of 8.2** (`tests/cli/test_stand_in_carry.py`), with the stubs of `sq` and `cf` and the fixture `claude`: what is asked and what is sent to the hub. The Test Cases that need no hook: `cf` fails once and twice; a path with a space and a quote, by running the printed command through a shell with the stub `sq`
+- [x] **8.4 `cli/stand_in_command.py`**: carrying on runs when `judge` ended with no decision and no failure, on each of its ways out. With a judgement the two readings start with `case_open`'s terms, and a decision stops the reading of his words
+  - [x] A step is printed as a `block`, as a decision is. The turn is reported as `working` with the line of 4.3 (`stand_in_report.py`, `turn_events.py`)
+  - [x] When the hub cannot be reached: nothing on stdout, and one line on stderr with exit 1 only when the transcript shows an earlier step
+  - Decided: also when the look went well and `mandate_next` failed, since the session is known to carry a mandate then. The design says so
+- [x] **8.5 Tests of 8.4** (`tests/cli/test_stand_in_carry_faults.py`), from the hook to the stored rows
+  - [x] Test Cases: he interrupts and types other work; the session answers the step without starting it, twice; a condition that holds; "stop" typed and the reading of it fails; the hub down at a turn's end, in a carrying session and in another; the hook killed after the claim; `stand_in_decides` off and on again
+  - [x] An agent asks to release while a mandate stands: a case, and no step until he has dealt with it. The judge decides while his words are read: the decision is printed at once, no process is left, and the next end of a turn reads them
+  - [x] A session with no mandate asks no model, starts no `cf` or `sq`, and makes one call to the hub more
+  - Decided: with a question judged it makes none more: `case_open` brings the answer. Three tests of `test_stand_in_case.py` that wanted no call now want the look alone
+- [x] **8.6 `tests/carrying_session.py`** by the design's walkthrough, with the code of `stand_in_turn.py`, which it shares through a module when that keeps both under 300 lines. `stand_in_turn.py carry` runs `amoeba carry-on`. A run it waits for has a bound, and stopping the script leaves no process
+  - Decided: the shared module is `tests/session_turns.py`. `--bound` (300 s) is the bound of a run, and a run is ended by its id in the process list
+- [x] **8.7 Tests of 8.6** (`tests/test_carrying_session.py`), with the stubs: a plan of three slices is carried through in each order, each step started once and no question asked. It stops before a slice and before a phase
+  - Decided: the stub is `tests/moving_sq.py`, whose runs write into the plan that the stub `cf` answers from
+- [x] **8.8 `docs/cli-contract.md`**: what the hook does after the judge, its times, its texts and exit codes
+  - [x] Success: checks pass
 
 **Commit**: `feat: carry on with an initiative at the end of a turn`
 

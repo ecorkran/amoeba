@@ -21,7 +21,7 @@ from live_environment import process_environment
 from look_ups.support import Answer, put_on_path
 from looking_claude import Script, write_looking_claude
 from mcp_server.presence_rig import MEMBER_ID
-from stand_in_turn import KEPT_IN, Session
+from session_turns import KEPT_IN, Session
 from store.message_support import seed_members
 from store.seed import insert_checkout
 from transcript_entries import pm_prompt

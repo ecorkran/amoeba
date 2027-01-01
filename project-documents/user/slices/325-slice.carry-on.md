@@ -245,9 +245,9 @@ The hook's `mandate_look` brought it the mandate, and whether he wrote since; th
 
 **A release.** No step is a release, and a mandate never allows one (D10). When an agent asks for one, that is a case of its session, and row 2 keeps the mandate waiting until he has dealt with it.
 
-**Time.** Every call of the hook to the hub uses `TICK_TIMES`, one attempt and no retry, so it takes 13 seconds at most (`TICK_BOUND_SECONDS`). The plan and his words are read beside the judge when there is a judgement. They get what it gets: `judge_turn_seconds`, or what is left of the hook's 120 less 2 to spare and 13 for each call still to make, of which `mandate_next` is one more in a carrying session. A read of the plan or the runs that fails is made once more before it counts as unreadable. When the judge decides, the turn goes back at once: a reading of his words that still runs is stopped, and they count as unread.
+**Time.** Every call of the hook to the hub uses `TICK_TIMES`, one attempt and no retry, so it takes 13 seconds at most (`TICK_BOUND_SECONDS`). The plan and his words are read beside the judge when there is a judgement. They get what it gets: `judge_turn_seconds`, or what is left of the hook's 120 less 2 to spare and 13 for each call still to make, of which `mandate_next` is one more in a carrying session. A read of the plan or the runs that fails is made once more before it counts as unreadable. When the judge decides, the turn goes back at once: the readings that still run are stopped, `cf` and `sq` too, and his words count as unread. So they do when the hook gives no transcript.
 
-**A session with no mandate** pays one small read at the end of each turn. When the hub cannot be reached that is at most the 3 seconds of a connect and the 10 of a read, and it is silent. It is said on stderr only when the transcript shows an earlier step.
+**A session with no mandate** pays one small read at the end of each turn. When the hub cannot be reached that is at most the 3 seconds of a connect and the 10 of a read, and it is silent. It is said on stderr only when the transcript shows an earlier step, or when the look went well and `mandate_next` then failed: then the session is known to carry one.
 
 ### D6 — What the session is told
 Status: decided
@@ -263,7 +263,7 @@ The step is printed as the reason the turn goes on:
 - With conditions: "They also said: "…". When that holds, start nothing, and say so as you end your turn."
 - The sentence that ends every decision, to leave undone what the user did not ask for, is not in it.
 
-**It begins a turn for `turn_decisions`.** A step is no decision, so it does not count toward the five of a turn. What the agent hands over after it is judged as the first of its turn. Two changes make that so: the transcript's entry with a step's own prefix ends the search for earlier decisions, and `standing()` gives `JUDGE` for a turn that a step began, although Claude Code says that a hook sent it back. Any other turn sent back with no decision in it stays `other_hook`.
+**It begins a turn for `turn_decisions`.** A step is no decision, so it does not count toward the five of a turn. What the agent hands over after it is judged as the first of its turn. Two changes make that so: the transcript's entry with a step's own prefix ends the search for earlier decisions, and `standing()` gives `JUDGE` for a turn that a step began, although Claude Code says that a hook sent it back. Any other turn sent back with no decision in it stays `other_hook`. When another hook sends back a turn that a step began, it is judged: each decision then counts as in any turn, so that cannot loop.
 
 The session is reported as `working`, with the line "Carrying on with 320: tasks of 326".
 

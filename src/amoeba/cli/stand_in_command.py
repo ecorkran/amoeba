@@ -9,6 +9,9 @@ instruction, and the agent keeps working. Otherwise it prints nothing and the tu
 A turn can be sent back more than once, up to ``MAX_DECISIONS_PER_TURN``, and only when
 the agent worked since the last decision (``operations.turn_decisions``).
 
+A session that carries on with an initiative (slice 325) is given its next step in the
+same way when the end of its turn got no decision (``stand_in_carry``).
+
 A failure (no hub, no model, a timeout, an unreadable reply, a check that did not work)
 is one line on stderr and exit 1, which Claude Code shows without stopping the session;
 the turn ends as it would have.
@@ -34,6 +37,7 @@ from pathlib import Path
 from typing import Any, Final
 
 from amoeba.cli.help_format import add_command
+from amoeba.cli.stand_in_carry import Carrying, NextStep
 from amoeba.cli.stand_in_case import (
     HandOff,
     conversation_of,
@@ -46,13 +50,11 @@ from amoeba.cli.stand_in_case import (
 from amoeba.cli.stand_in_input import closing_message, transcript_path
 from amoeba.cli.stand_in_look_ups import repos_here, shown_repos, sources_for
 from amoeba.cli.stand_in_report import TurnEnd, report_turn_end
-from amoeba.cli.stand_in_rules import gather_main_rules, gather_memory, gather_rules
+from amoeba.cli.stand_in_shown import given_answers, read_shown
 from amoeba.config.home import AmoebaHomeError
-from amoeba.operations.check_input import CheckInput, check_input
 from amoeba.operations.client_process import PsRunner, find_client_process
 from amoeba.operations.errors import ContextForgeError
-from amoeba.operations.here import CfRun, gather_caller, git_root
-from amoeba.operations.judge_input import JudgeInput, judge_input
+from amoeba.operations.here import CfRun, gather_caller
 from amoeba.operations.pm_requests import (
     recent_pm_messages,
     transcript_newest_first,
@@ -63,14 +65,12 @@ from amoeba.operations.stand_in import (
     PM_REQUESTS_SHOWN,
     Judgement,
     StandInError,
-    StandingAnswer,
     hands_off,
     reason_for,
 )
 from amoeba.operations.stand_in_check import ask_plain
 from amoeba.operations.stand_in_decide import Models, decide
 from amoeba.operations.stand_in_judge import ask_model
-from amoeba.operations.stand_in_prompt import ShownRepo
 from amoeba.operations.steps.models_cases import (
     CaseSettleOutcome,
     CaseTerms,
@@ -110,12 +110,18 @@ class Decision:
     judgement: Judgement
     case_id: int
 
+    @property
+    def reason(self) -> str:
+        """What the agent is told."""
+        return reason_for(self.judgement.decision, self.case_id)
+
 
 def judge(
-    hook_input: dict[str, Any], started_ns: int, cf_run: CfRun
+    hook_input: dict[str, Any], started_ns: int, cf_run: CfRun, carrying: Carrying
 ) -> Decision | None:
-    """The decision for one turn's end, or ``None`` when the turn ends. Each hand-off
-    is kept as a case, whether or not a model is asked.
+    """The decision for one turn's end, or ``None`` when there is none. Each hand-off
+    is kept as a case, whether or not a model is asked. While one is, ``carrying`` reads
+    what the next step of the session's mandate needs.
 
     Raises:
         StandInError: The judge or the check failed, or the case could not be recorded.
@@ -151,7 +157,7 @@ def judge(
     opened = open_case(handed, here, unjudged)
     if opened.terms is None:
         return None
-    return _decide(handed, opened.case, opened.terms, started_ns)
+    return _decide(handed, opened.case, opened.terms, started_ns, carrying)
 
 
 def _seconds_since(moment_ns: int) -> float:
@@ -159,30 +165,30 @@ def _seconds_since(moment_ns: int) -> float:
 
 
 def _decide(
-    handed: HandOff, case_id: int, terms: CaseTerms, started_ns: int
+    handed: HandOff,
+    case_id: int,
+    terms: CaseTerms,
+    started_ns: int,
+    carrying: Carrying,
 ) -> Decision | None:
     """Judge an open case and settle it; the decision, when it is on record as one. The
     hook started at ``started_ns``, and what is read here is of the judgement's time."""
     opened_ns = time.monotonic_ns()
-    answers = tuple(
-        StandingAnswer(
-            number=answer.number,
-            reach=answer.reach.value,
-            given=f"{answer.given_at:%Y-%m-%d}",
-            text=answer.text,
-        )
-        for answer in terms.standing
-    )
-    cwd = Path(handed.cwd)
+    # ``case_settle``, and what a session with a mandate asks after it.
+    calls = 1 if terms.mandate is None else 2
+    carrying.begin(terms.mandate, calls)
+    answers = given_answers(terms)
     try:
-        repos = repos_here(terms.repos, cwd)
-        known, shown = _read(handed, terms, answers, shown_repos(repos))
+        repos = repos_here(terms.repos, Path(handed.cwd))
+        known, shown = read_shown(handed, terms, answers, shown_repos(repos))
         decided = decide(
             known,
             shown,
             Models(judge=terms.model, check=terms.check_model),
             seconds=model_seconds(
-                terms.seconds - _seconds_since(opened_ns), _seconds_since(started_ns)
+                terms.seconds - _seconds_since(opened_ns),
+                _seconds_since(started_ns),
+                calls,
             ),
             max_cost_usd=terms.max_cost_usd,
             ask=partial(
@@ -206,40 +212,18 @@ def _decide(
     return Decision(decided.judgement, case_id)
 
 
-def _read(
-    handed: HandOff,
-    terms: CaseTerms,
-    answers: tuple[StandingAnswer, ...],
-    repos: tuple[ShownRepo, ...],
-) -> tuple[JudgeInput, CheckInput]:
-    """What the judge and the check are shown, with the files of the session's
-    directory.
+def _answer(
+    hook_input: dict[str, Any], started_ns: int, cf_run: CfRun
+) -> Decision | NextStep | None:
+    """What the turn goes on with: a decision, or the next step of the mandate that the
+    session carries. ``None`` when it ends.
 
     Raises:
-        StandInError: A rules or memory file is not UTF-8 text.
+        StandInError: As ``judge``, or no next step could be given.
     """
-    cwd = Path(handed.cwd)
-    known = judge_input(
-        handed.newest_first,
-        handed.message,
-        handed.cwd,
-        standing=answers,
-        said=terms.said,
-        page_words=terms.page_words,
-        rules=gather_rules(cwd),
-        memory=gather_memory(cwd),
-        repos=repos,
-    )
-    root = git_root(cwd)
-    shown = check_input(
-        handed.newest_first,
-        terms.said,
-        page_words=terms.page_words,
-        page_words_left_out=terms.page_words_left_out,
-        rules=gather_main_rules(cwd),
-        root=None if root is None else str(root),
-    )
-    return known, shown
+    with Carrying(hook_input, started_ns) as carrying:
+        decision = judge(hook_input, started_ns, cf_run, carrying)
+        return carrying.next_step() if decision is None else decision
 
 
 #: What ends the judging but not the turn: one stderr line, and exit 1.
@@ -265,8 +249,8 @@ def run_stand_in(
     ps_runner: PsRunner = subprocess.run,
     cf_run: CfRun = subprocess.run,
 ) -> int:
-    """Read the hook's input, judge, report the turn's end, print the decision; the
-    process exit code."""
+    """Read the hook's input, judge or give the next step, report the turn's end, print
+    what the agent is told; the process exit code."""
     hook_order = time.monotonic_ns()
     if os.environ.get(CHILD_ENV_VAR):
         return EXIT_OK  # the judge's own session ending: never judged
@@ -275,20 +259,23 @@ def run_stand_in(
     except _JUDGING_FAILURES as error:
         return _failed(error)  # no input, so nothing to report either
     end = TurnEnd(hook_order, find_client_process(ps_runner), spawner)
-    decision: Decision | None = None
+    answer: Decision | NextStep | None = None
     failure: Exception | None = None
     try:
-        decision = judge(hook_input, hook_order, cf_run)
+        answer = _answer(hook_input, hook_order, cf_run)
     except _JUDGING_FAILURES as error:
         failure = error
     finally:
         report_turn_end(
-            hook_input, None if decision is None else decision.judgement, end
+            hook_input,
+            answer.judgement if isinstance(answer, Decision) else None,
+            end,
+            answer.report_line if isinstance(answer, NextStep) else None,
         )
     if failure is not None:
         return _failed(failure)
-    if decision is None:
+    if answer is None:
         return EXIT_OK
-    reason = reason_for(decision.judgement.decision, decision.case_id)
+    reason = answer.reason
     sys.stdout.write(json.dumps({"decision": "block", "reason": reason}))
     return EXIT_OK
