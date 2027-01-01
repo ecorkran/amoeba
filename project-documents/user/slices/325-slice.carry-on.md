@@ -477,7 +477,7 @@ Each step of the walkthrough gives what it expects, and each of the Test Cases h
 
 A draft, refined in Phase 6. It uses a throwaway home and never the live hub. That home does not hold Squadron's records, so paused runs that this machine really has are listed under "Only you can do" in every list below. They are not of the walkthrough: leave them alone. This slice adds:
 
-- `tests/carry_fixture/make.sh DIR NAME`: a repo with the initiative 100, three slices (100, 101, 102), its own `P4`, `P5` and `P6`, each a single `checks` step, and this repo's copy of the guide, without which `cf` answers no gate. The command of that step, `advance.py`, reads from `sq runs list` which pipeline and slice it is in and writes that phase's files with a passing review. For a slice named in `.no-move` it writes nothing. So no model is called. (Tried on 20261231: the key in `.squadron.toml` has to be in quotes, `"checks.commands" = […]`.)
+- `tests/carry_fixture/make.sh DIR NAME`: a repo with the initiative 100, three slices (100, 101, 102), its own `P4`, `P5` and `P6`, each a single `checks` step, and this repo's copy of the guide, without which `cf` answers no gate. The command of that step, `advance.py`, reads from `sq runs list` which pipeline and slice it is in and writes that phase's files with a passing review. For a slice named in `.no-move` it writes nothing. So no model is called. Two things of Squadron's shape it: the key in `.squadron.toml` has to be in quotes, `"checks.commands" = […]`, and commands that passed are not run again while no code has changed, which a document is not. So `.squadron.toml` is a link to a document of the fixture, in which `advance.py` changes its own command each time. Each `sq` command in a fixture also prints that its pipelines override the built-in ones and lack their steps. That is as it should be.
 - `tests/carrying_session.py SESSION`: ends the session's turn through the hook. When it is given a step it runs the command it was given, waits for the run and ends the turn again, until nothing is given. It prints a line for each step and `turn ended`. `--steps N` stops it when the run of the N-th step has ended, before it ends that turn. `--reads` is handed to the first end of the turn. Its other options are those of `stand_in_turn.py end`.
 - `tests/stand_in_turn.py carry SESSION …`: runs `amoeba carry-on` with the fixture `claude`, whose reading of his words is given by `--reads-order`, `--reads-stop` and `--reads-nothing`; `--reads go_on|hold|neither` on `end` is that of D8.
 
@@ -509,7 +509,7 @@ A draft, refined in Phase 6. It uses a throwaway home and never the live hub. Th
    "$A" list mandates
    ```
 
-   Expected: the first exits 1 with `rejected: not_what_was_said` and quotes "stop before 102". The second prints `given: mandate 1` and that the turn is to be ended. The list has it as `standing`, 9 steps left.
+   Expected (the script prints what `amoeba` printed and then its exit code): the first, `rejected: not_what_was_said`, `by the user's words it stops before 102: "stop before 102"` and `exit 1`. The second, `given: 100 · carry-fixture · on local · mandate 1`, `stops before 102`, `End your turn now: Amoeba gives the first step then.` and `exit 0`. The list has it with `no step yet · 9 steps left`.
 
 4. **It carries on to the stop.**
 
@@ -526,7 +526,7 @@ A draft, refined in Phase 6. It uses a throwaway home and never the live hub. Th
    turn say one "Yes, go on with 102."; carry one --reads go_on; "$A" list mandates --all
    ```
 
-   Expected: `rejected: page_only` and exit 1. Then `102 design: done`, `102 tasks: done`, `102 build: done`, and mandate 1 is `ended: finished`.
+   Expected: `rejected: page_only` and exit 1. Then `102 design: done`, `102 tasks: done`, `102 build: done`, `turn ended`, and mandate 1 `ended <1m ago: nothing was left to do`.
 
 6. **A step that does not move the plan,** in the other order, on a second fixture:
 
@@ -537,7 +537,7 @@ A draft, refined in Phase 6. It uses a throwaway home and never the live hub. Th
    carry two; carry two; "$A" needs-you; "$A" list mandates
    ```
 
-   Expected: `100 design: done`, then `101 design: not moved` and `turn ended`. The second `carry` starts nothing. The entry says that the run of 101's design ended and the plan has not moved, and the mandate is `held: not_moved`.
+   Expected: `100 design: done`, then `101 design: not moved` and `turn ended`. The second `carry` starts nothing. The entry says "The run of 101's design ended, and the plan has not moved: there is no design.", and the list has the mandate as `held`, with that question as its case 2.
 
 7. **He says to go on, then to wait, then stops it.**
 
@@ -547,7 +547,7 @@ A draft, refined in Phase 6. It uses a throwaway home and never the live hub. Th
    "$A" carry-stop 2; carry two; "$A" list mandates --all
    ```
 
-   Expected: `101 design: run completed`, as attempt 2; `--steps 1` stops there, before the turn ends. The next `carry` ends that turn: the step is done, nothing is started, and the mandate is `held: he_wrote`. After the stop it is `ended: withdrawn`, its case is closed, and the last `carry` prints only `turn ended`.
+   Expected: `101 design: run completed`, as attempt 2; `--steps 1` stops there, before the turn ends. The next `carry` ends that turn: the step is done, nothing is started, and the mandate is `held`, with the question `You wrote "Wait with the rest.". Carry on with 102 as recorded?`. After the stop it is `ended <1m ago: stopped from a terminal`, its case is closed, and the last `carry` prints only `turn ended`.
 
 8. **A session that has ended.** No `amoeba-mcp` runs for it, so it is gone already. Its time is moved back in the throwaway store, and recording a message in another session sweeps:
 
@@ -557,7 +557,7 @@ A draft, refined in Phase 6. It uses a throwaway home and never the live hub. Th
    turn say other "Anything."; "$A" needs-you
    ```
 
-   Expected: under "Only you can do", that the session carrying 100 is not running, with `cd … && claude --resume … "Carry on with initiative 100."`.
+   Expected: under "Only you can do", "The session that carries initiative 100 is not running. Start it again to go on.", with `cd … && claude --resume … 'Carry on with initiative 100.'`.
 
 9. **The page.** The tests sign in, give a mandate to a live session, lift a stop with "Do this" and stop one:
 

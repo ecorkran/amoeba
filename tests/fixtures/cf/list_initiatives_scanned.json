@@ -1,0 +1,13 @@
+[
+  {
+    "index": "100",
+    "baseIndex": 100,
+    "name": "Counter",
+    "archDoc": "counter",
+    "slicePlan": "counter",
+    "progress": "0/3",
+    "completedSlices": 0,
+    "totalSlices": 3,
+    "isActive": false
+  }
+]

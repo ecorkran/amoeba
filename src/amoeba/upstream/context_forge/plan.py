@@ -6,9 +6,10 @@ their models and parsers and nothing else: running ``cf`` belongs to ``cli_call`
 
 Models are lenient where CF varies and strict where the callers rely on a field: an
 unknown extra field is ignored and a missing ``status`` is null (it is only shown;
-``isChecked`` is what decides), but a missing ``index``, ``name`` or ``isChecked`` (or
-``entries``, or a count of tasks) fails the whole read with one
-:class:`PlanParseError`.
+``isChecked`` is what decides), but a missing ``index`` or ``name``, a slice's missing
+``isChecked``, and missing ``entries`` or counts of tasks fail the whole read with one
+:class:`PlanParseError`. In a project with no initiative plan CF lists the initiatives
+it finds among the files, with no ``isChecked`` and ``status``.
 
 The ``error: true`` document CF prints for an initiative without a slice plan is a
 CF answer, not a parse failure; :func:`parse_slice_list` returns it as a
@@ -59,7 +60,6 @@ class CFInitiative(_PlanModel):
 
     index: int
     name: str
-    is_checked: bool = Field(alias="isChecked")
     arch_file: str | None = Field(default=None, alias="archFile")
     #: As CF words it.
     status: str | None = None

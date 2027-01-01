@@ -310,11 +310,14 @@ This section comes before the hook, so that a hold that the hook opens can never
 
 ## 9. A real plan (Verification Walkthrough; effort 3)
 
-- [ ] **9.1 `tests/carry_fixture/make.sh` and `advance.py`** by the design's walkthrough: the repo with its plan, its own `P4`, `P5` and `P6`, and this repo's guide. `P6` merges its branch and checks the slice off. `advance.py` writes nothing for a slice in `.no-move`
-  - [ ] Tried with `sq run`: each pipeline moves the plan as `cf` and `plan_gather` see it. The runs and the project are removed again
-- [ ] **9.2 Run steps 2 to 8 of the walkthrough** and step 11, in the design's throwaway home. Correct the design where a command or an expected output was wrong
-  - [ ] The commands work in zsh and bash. Step 11 leaves nothing behind: its two counts are 0
-  - [ ] What the run showed and the stubs did not is a test in section 8's files before the commit
+- [x] **9.1 `tests/carry_fixture/make.sh` and `advance.py`** by the design's walkthrough: the repo with its plan, its own `P4`, `P5` and `P6`, and this repo's guide. `P6` merges its branch and checks the slice off. `advance.py` writes nothing for a slice in `.no-move`
+  - [x] Tried with `sq run`: each pipeline moves the plan as `cf` and `plan_gather` see it. The runs and the project are removed again
+  - Decided: Squadron does not repeat commands that passed while no code has changed, refuses settings that git ignores, and fails commands that change a code file. So `.squadron.toml` links to a document in which `advance.py` changes its own command. The design says so
+- [x] **9.2 Run steps 2 to 8 of the walkthrough** and step 11, in the design's throwaway home. Correct the design where a command or an expected output was wrong
+  - [x] The commands work in zsh and bash. Step 11 leaves nothing behind: its two counts are 0
+  - [x] What the run showed and the stubs did not is a test in section 8's files before the commit
+  - Decided: it showed one thing. In a project with no initiative plan `cf list initiatives` gives entries with no `isChecked`, and `carry_on` was refused as `plan_unreadable`. Nothing reads that field of an initiative, so `CFInitiative` has it no more. The test is with that output as captured, in `tests/upstream/context_forge/test_plan.py`, where the other captured outputs are
+  - Decided: run whole in zsh and again in bash, 20261231
 
 **Commit**: `test: carry a fixture plan with real pipelines`
 
