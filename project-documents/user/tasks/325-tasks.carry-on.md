@@ -393,9 +393,9 @@ If the third run misses the bar too, the slice cannot have the grant as designed
 
 ## 13. End to end (Verification Walkthrough; effort 3)
 
-- [ ] **13.1 `tests/browser/test_mandate_page.py`**, with `session_client.py`: a mandate given to a live session reaches it as his message, a stop is lifted with "Do this", and one is stopped. The section and the form at a phone's width do not scroll sideways
-  - [ ] Success: `uv run pytest tests/browser tests/hub -q -k "mandate or carry"` passes
-- [ ] **13.2 `docs/hub-setup.md`**: this release's paragraph, as 324's is: the door version, the migration of the hub first and then each machine at once, that sessions are restarted, that no config key is added, and going back a version (mandates given since the backup are gone)
+- [x] **13.1 `tests/browser/test_mandate_page.py`**, with `session_client.py`: a mandate given to a live session reaches it as his message, a stop is lifted with "Do this", and one is stopped. The section and the form at a phone's width do not scroll sideways
+  - [x] Success: `uv run pytest tests/browser tests/hub -q -k "mandate or carry"` passes
+- [x] **13.2 `docs/hub-setup.md`**: this release's paragraph, as 324's is: the door version, the migration of the hub first and then each machine at once, that sessions are restarted, that no config key is added, and going back a version (mandates given since the backup are gone)
 
 **Commit**: `docs: describe the upgrade to a release that carries on`
 

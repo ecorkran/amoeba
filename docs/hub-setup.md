@@ -398,6 +398,19 @@ When one release brings this together with the three before it, do the steps onc
 `amoeba hub init` adds the keys of those three, and each machine still needs its
 `amoeba init`. To go back, see "Go back a version": this release had a migration.
 
+**The release that carries on with an initiative** changes the door version to 15 and
+migrates the store (031 adds the table of mandates and that of their steps, rebuilds the
+table of cases with one more column, and keeps every row). It adds no config key and changes
+no hook. The hub goes first: its first start migrates, and leaves a backup from before it.
+Then upgrade each machine **at once** and restart the open sessions on it. Until a machine is
+upgraded, every call from it is refused, as above: it decides nothing, and no session there
+can carry on with anything. On the page, a session that was not restarted cannot be told to
+either, and the form says so.
+
+`stand_in_decides: false` in the hub's config stops the steps on every machine, and the
+deciding with them. The page and `amoeba list mandates` then say so. To go back, see "Go back
+a version": this release had a migration.
+
 Each rebuild leaves the previous image untagged. `docker image prune -f` removes it,
 **with every other untagged image on the machine**.
 
@@ -455,7 +468,10 @@ for its answer again. The messages you wrote to sessions since then are lost wit
 answers and the record of your words. An agent that has read one keeps what it read. The
 cases since then are lost as well: an agent that was sent back with a decision goes on
 with it, and nothing lists it any more. A case from before the backup is open again,
-whatever you answered since, and that answer allows nothing any more. When the newer
+whatever you answered since, and that answer allows nothing any more. Mandates
+given since the backup are gone, so no session is given a next step for one; a run that a
+step started goes on. Tell the session again once you have upgraded: it reads the plan as it
+is then. When the newer
 release also added a config key, the older hub does not start and names the key: delete
 that line.
 The release that added the page added `view_sign_in_hours`, the one that added
