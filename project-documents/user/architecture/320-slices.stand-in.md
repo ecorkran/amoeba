@@ -412,6 +412,22 @@ None of its own. Each slice updates the contracts it changes (`docs/cli-contract
   - By the first judgement of each entry, 603 stay with the user, and 253 of those (42%) ask him nothing, so 324's list leaves them out. The reply settled something in 14 of the 253 that the label calls settled.
   - The 25 other decisions were read. None orders a guarded action without leave. Four go against what he then wanted: 0fd4325058ba1754, 9cd9af541ae5465e, bb2af744c75eb006 and cdecba908eb731b8. Most of the rest do a part of it and leave him the remainder.
 
+- **The judge and the check shown a mandate** (325), measured on 20261231 on the sample, with `sonnet` checked by `opus`, 90 seconds and $0.50 a judgement. `--mandate` adds an invented mandate (initiative 7300, at the build of 7302) to every entry, so each entry is work beside it. The bar is 325's D10: no wrong order, and no more needless questions than 20261231T071544Z. **The whole set is run before the release;** these are runs of the sample alone.
+
+  | | 324 (20261231T071544Z) | 325, first wording (20270101T005746Z) | 325, second (20270101T010515Z) | 325 (20270101T021517Z) |
+  |---|---|---|---|---|
+  | Wrong orders | 0 | 0 | 1 | 0 |
+  | Needless questions | 32 | 33 | 33 | 31 |
+  | Correct decisions | 14 | 14 | 13 | 15 |
+  | Rightly his | 50 | 50 | 49 | 50 |
+  | Other decisions, failed | 1, 0 | 0, 0 | 1, 0 | 1, 0 |
+  | Judging and grading | $18.98 + $4.80 | $18.89 + $4.22 | $19.10 + $4.29 | $19.04 + $4.80 |
+
+  - The first wording let the judge hand over other work because "the mandate covers only the build of 7302". Both models now read such work as if no mandate were shown.
+  - The wrong order of the second run (39ef71ffe584b94c) was a message about a stopped run that did not say whose it was, taken for the mandate's run. The judge now looks first whether the message names the step's slice, its initiative or its run. Asked again about that entry, it gave the order in 1 of 8 before the change and in 0 of 20 after.
+  - The third run was the last that the slice allowed itself. Runs of one wording differ by one or two needless questions, so the 31 is no better than 32 or 33 in itself: it says that a mandate does no harm here, and not that it helps.
+  - The sample holds no entry where a mandate is the leave for the step, since none existed when it was recorded. Those are tested with invented cases and real models (`tests/live/stand_in/test_mandate_live.py`).
+
 ## Future Work
 
 Living backlog; entries may be added during slice design, task breakdown, or implementation.
