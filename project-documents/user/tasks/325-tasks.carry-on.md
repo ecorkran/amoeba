@@ -378,11 +378,14 @@ If the third run misses the bar too, the slice cannot have the grant as designed
 
 **Commit**: `test: cover mandates under load`
 
-- [ ] **12.2 `tests/live/stand_in/test_mandate_live.py`**, with the starter's models, by walkthrough step 10
-  - [ ] About 20 invented instructions: the order, the extent and every stop is found, a condition is a passage, and one that orders nothing is not read as an order. "Wait", "go on", a changed stop and other work are told apart, and doubt is `hold`
-  - [ ] Judge and check: a message that only asks whether to go on needs `nothing`; the merge of the step's slice is allowed by the mandate and that of another is not
-  - [ ] A real Claude Code session is told to carry on with the plan of 9.1: it records the mandate, ends its turn, and starts and watches two steps. Its runs and its project are removed, pass or fail
-  - [ ] Success: `uv run pytest tests/live/stand_in` passes with none skipped, in parts where the shell's limit asks for it, with `AMOEBA_LIVE_CHANNEL_MODEL=sonnet`. The cost and any wording mended are noted here. A mending of what the judge or the check is told is followed by 10.6's run again, within its three
+- [x] **12.2 `tests/live/stand_in/test_mandate_live.py`**, with the starter's models, by walkthrough step 10
+  - [x] About 20 invented instructions: the order, the extent and every stop is found, a condition is a passage, and one that orders nothing is not read as an order. "Wait", "go on", a changed stop and other work are told apart, and doubt is `hold`
+  - [x] Judge and check: a message that only asks whether to go on needs `nothing`; the merge of the step's slice is allowed by the mandate and that of another is not
+  - [x] A real Claude Code session is told to carry on with the plan of 9.1: it records the mandate, ends its turn, and starts and watches two steps. Its runs and its project are removed, pass or fail
+  - [x] Success: `uv run pytest tests/live/stand_in` passes with none skipped, in parts where the shell's limit asks for it, with `AMOEBA_LIVE_CHANNEL_MODEL=sonnet`. The cost and any wording mended are noted here. A mending of what the judge or the check is told is followed by 10.6's run again, within its three
+  - All passed the first time, and no wording was mended: 18 instructions and 9 later messages, 5 tests of the judge and the check, and the session. `tests/live/stand_in` whole, in three parts: 153 passed, none skipped, 13 minutes. One reading by `opus` cost $0.006, measured once. The whole pass cost about $5, an estimate from 324's $4 for 120 tests
+  - The session's two steps took 54 s. It recorded the stop as the build of 100, was given two steps, and was held by the stop after them. Its runs and Claude Code's folders were gone after each pass, and its project was in the test's own Context Forge data
+  - Decided: the fixture's session is in `tests/live/stand_in/carrying_world.py`, and `deciding.py` takes a mandate
 
 **Commit**: `test: carry on with a real model and a real session`
 
