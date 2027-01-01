@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 
 import { DraftsProvider } from "../answer/drafts";
 import { sessionViewSchema } from "../data/session-schemas";
+import { MandateDraftsProvider } from "../mandates/mandate-drafts";
 import { MessageDraftsProvider } from "../message/message-drafts";
 import {
   endedViewBody,
@@ -25,7 +26,9 @@ function show(body: Record<string, unknown>): void {
   render(
     <DraftsProvider>
       <MessageDraftsProvider>
-        <SessionPage sessionId="session-1" read={read} failed={false} board={{ kind: "board", layout: "program" }} />
+        <MandateDraftsProvider>
+          <SessionPage sessionId="session-1" read={read} failed={false} board={{ kind: "board", layout: "program" }} />
+        </MandateDraftsProvider>
       </MessageDraftsProvider>
     </DraftsProvider>,
   );
@@ -144,6 +147,7 @@ test("a session's box and messages come first under it, newest message first", (
   const headings = within(part("This session")).getAllByRole("heading", { level: 3 });
   expect(headings.map(({ textContent }) => textContent)).toEqual([
     "Write to it",
+    "Carry on with an initiative",
     "Your messages",
     "Reports",
     "Your words",

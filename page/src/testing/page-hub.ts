@@ -1,4 +1,4 @@
-import { CALL_PATH_PREFIX, RefusalCode, SIGN_IN_PATH } from "../data/constants";
+import { CALL_PATH_PREFIX, LIST_OPERATION, RefusalCode, SIGN_IN_PATH, type ListSubject } from "../data/constants";
 import { bySubject, done, refused, stubHub, type RecordedRequest, type Route } from "./fake-hub";
 import { listedBody } from "./activity";
 import {
@@ -6,7 +6,9 @@ import {
   cancelledBody,
   carryStopBody,
   dismissResultBody,
+  givenBody,
   MACHINES_BODY,
+  mandatesBody,
   needsYouBody,
   sentBody,
   SESSIONS_BODY,
@@ -31,6 +33,7 @@ export interface PageHub {
   members: Route;
   standing: Route;
   rules: Route;
+  mandates: Route;
   /** What happened, by the document asked for. */
   activity: (document: Record<string, unknown>) => Route;
   /** What the writes get. */
@@ -40,6 +43,7 @@ export interface PageHub {
   markRead: Route;
   writeToSession: Route;
   cancelMessage: Route;
+  giveMandate: Route;
   requests: RecordedRequest[];
 }
 
@@ -58,6 +62,7 @@ export function stubPageHub(initial: Partial<Omit<PageHub, "requests">> = {}): P
     members: done({ members: [] }),
     standing: done({ standing: [] }),
     rules: done({ rules: [] }),
+    mandates: done(mandatesBody()),
     activity: () => done(listedBody()),
     answer: done(answerRecordedBody()),
     dismiss: done(dismissResultBody()),
@@ -65,6 +70,7 @@ export function stubPageHub(initial: Partial<Omit<PageHub, "requests">> = {}): P
     markRead: done({ outcome: "moved", rejection: null, previous: 0, current: 1, cases_previous: 0, cases_current: 0, problems: [] }),
     writeToSession: done(sentBody()),
     cancelMessage: done(cancelledBody()),
+    giveMandate: done(givenBody()),
     requests: [],
     ...initial,
   };
@@ -87,6 +93,7 @@ export function stubPageHub(initial: Partial<Omit<PageHub, "requests">> = {}): P
     [CALL_PATH_PREFIX + "answer"]: () => (hub.signedIn ? hub.answer : SIGNED_OUT),
     [CALL_PATH_PREFIX + "write_to_session"]: () => (hub.signedIn ? hub.writeToSession : SIGNED_OUT),
     [CALL_PATH_PREFIX + "cancel_message"]: () => (hub.signedIn ? hub.cancelMessage : SIGNED_OUT),
+    [CALL_PATH_PREFIX + "give_mandate"]: () => (hub.signedIn ? hub.giveMandate : SIGNED_OUT),
     [CALL_PATH_PREFIX + "dismiss"]: () => (hub.signedIn ? hub.dismiss : SIGNED_OUT),
     [CALL_PATH_PREFIX + "carry_stop"]: () => (hub.signedIn ? hub.carryStop : SIGNED_OUT),
   });
@@ -98,6 +105,11 @@ export function documentsOf(hub: PageHub, operation: string): Record<string, unk
   return hub.requests
     .filter((request) => request.path === CALL_PATH_PREFIX + operation)
     .map((request) => (request.body as { document: Record<string, unknown> }).document); // the page's own request shape
+}
+
+/** How often `list` was asked for this subject. */
+export function listsOf(hub: PageHub, subject: ListSubject): number {
+  return documentsOf(hub, LIST_OPERATION).filter((document) => document.subject === subject).length;
 }
 
 export function countOf(hub: PageHub, path: string): number {

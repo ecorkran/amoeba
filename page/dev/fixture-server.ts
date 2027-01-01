@@ -20,6 +20,7 @@ const DISMISS_PATH = "/view/call/dismiss";
 const CARRY_STOP_PATH = "/view/call/carry_stop";
 const WRITE_TO_SESSION_PATH = "/view/call/write_to_session";
 const CANCEL_MESSAGE_PATH = "/view/call/cancel_message";
+const GIVE_MANDATE_PATH = "/view/call/give_mandate";
 const ACTIVITY_PATH = "/view/call/activity";
 const MARK_READ_PATH = "/view/call/mark_read";
 const PATHS: readonly (string | undefined)[] = [
@@ -32,6 +33,7 @@ const PATHS: readonly (string | undefined)[] = [
   CARRY_STOP_PATH,
   WRITE_TO_SESSION_PATH,
   CANCEL_MESSAGE_PATH,
+  GIVE_MANDATE_PATH,
   ACTIVITY_PATH,
   MARK_READ_PATH,
 ];
@@ -124,6 +126,7 @@ function listRouteOf(fixture: Fixture, document: Record<string, unknown> | undef
     case "members":
     case "standing":
     case "rules":
+    case "mandates":
       return fixture[document.subject];
     default:
       return undefined;
@@ -155,6 +158,8 @@ export function callRouteOf(
       return byIdOr(fixture.writeToSession.byId, documentText(body, "session"), fixture.writeToSession.other);
     case CANCEL_MESSAGE_PATH:
       return byIdOr(fixture.cancelMessage.byId, documentText(body, "id"), fixture.cancelMessage.other);
+    case GIVE_MANDATE_PATH:
+      return byIdOr(fixture.giveMandate.byId, documentText(body, "session"), fixture.giveMandate.other);
     case ACTIVITY_PATH: {
       const { activity } = fixture;
       if (!("lines" in activity)) return activity;

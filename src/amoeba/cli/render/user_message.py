@@ -28,8 +28,9 @@ def user_message_lines(view: UserMessageView, depth: int = 0) -> list[str]:
     to = f"to {shown.member.name}"
     session = f"session {shown.session_id[:SESSION_SHOWN_CHARS]} on {shown.machine}"
     answers = () if shown.case is None else (f"answers case {shown.case}",)
+    gave = () if shown.mandate is None else (f"gave mandate {shown.mandate}",)
     sent = f"sent {_when(shown.created_at)}"
-    head = (shown.id, *answers, to, session, sent, _state(shown))
+    head = (shown.id, *answers, *gave, to, session, sent, _state(shown))
     texts = (
         (QUESTION_LABEL, shown.question),
         (WORDS_LABEL, shown.text),

@@ -15,6 +15,7 @@ from amoeba.operations.decisions_models import MemberName
 from amoeba.operations.message_models import MAX_BODY_LENGTH, MAX_ID_LENGTH
 from amoeba.operations.set_up_models import FrozenModel
 from amoeba.operations.steps.models_report import REPORT_LINE_MAX_CHARS
+from amoeba.store.mandates import given_with
 from amoeba.store.programs import get_member_any
 from amoeba.store.store import Transaction
 from amoeba.store.user_messages import (
@@ -78,6 +79,9 @@ class UserMessageView(FrozenModel):
     reply: str | None
     #: The number of the case it answers (324, D4); null for one that answers none.
     case: int | None
+    #: The number of the mandate that was given with it (325, D3), also once that has
+    #: ended; null for one that gave none.
+    mandate: int | None
 
 
 def user_message_view(
@@ -87,6 +91,7 @@ def user_message_view(
     member = get_member_any(transaction, message.member_id)
     if member is None:
         raise AssertionError(f"{message.message_id} is to a member with no row")
+    mandate = given_with(transaction, message.said_id)
     return UserMessageView(
         id=message.message_id,
         said=message.said_id,
@@ -102,6 +107,7 @@ def user_message_view(
         expires_at=message.expires_at,
         reply=message.answer,
         case=message.case_id,
+        mandate=None if mandate is None else mandate.mandate_id,
     )
 
 
@@ -135,6 +141,9 @@ _AsTyped = Annotated[
 _Question = Annotated[
     StrictStr, Field(max_length=REPORT_LINE_MAX_CHARS), AfterValidator(_not_blank)
 ]
+#: A session's id, and the page's key for one text: a second press carries the same one.
+WholeSessionId = Annotated[StrictStr, AfterValidator(_whole_session_id)]
+PageKey = Annotated[StrictStr, AfterValidator(_uuid)]
 _MessageId = Annotated[
     StrictStr, Field(max_length=MAX_ID_LENGTH, pattern=f"^{USER_ID_FORM}$")
 ]
@@ -143,12 +152,11 @@ _MessageId = Annotated[
 class WriteToSessionRequest(FrozenModel):
     """What the user typed, and to which session."""
 
-    session: Annotated[StrictStr, AfterValidator(_whole_session_id)]
+    session: WholeSessionId
     text: _AsTyped
     #: The agent's line the page showed above the box; null when the words answer none.
     question: _Question | None = None
-    #: The page's, for this text: a second press of Send carries the same one.
-    key: Annotated[StrictStr, AfterValidator(_uuid)]
+    key: PageKey
     #: The undelivered message this one is sent instead of; it brings its question.
     replaces: _MessageId | None = None
 

@@ -257,6 +257,10 @@
       }
     }
   },
+  "giveMandate": {
+    "byId": {},
+    "other": {"status": 404, "body": {"outcome": "refused", "code": "not_served", "message": "give_mandate is not served to the page"}}
+  },
   "programs": {
     "status": 404,
     "body": {
@@ -297,6 +301,7 @@
       "message": "list is not served to the page"
     }
   },
+  "mandates": {"status": 404, "body": {"outcome": "refused", "code": "not_served", "message": "list is not served to the page"}},
   "activity": {
     "status": 404,
     "body": {

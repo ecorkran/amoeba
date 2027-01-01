@@ -37,7 +37,13 @@ from amoeba.operations.list_sessions import (
     board_key,
     board_state,
 )
-from amoeba.operations.mandate_models import CarryStopOutcome, CarryStopResult
+from amoeba.operations.mandate_models import (
+    CarryStopOutcome,
+    CarryStopResult,
+    MandatesView,
+)
+from amoeba.operations.mandate_parts import MandateParts
+from amoeba.operations.mandate_texts import page_sentence
 from amoeba.operations.mark_read import MarkReadResult
 from amoeba.operations.needs_you_models import (
     NeedsYouKind,
@@ -47,6 +53,11 @@ from amoeba.operations.needs_you_models import (
     WaitingWorkKind,
 )
 from amoeba.operations.needs_you_order import in_order
+from amoeba.operations.page_mandate_models import (
+    GiveMandateOutcome,
+    GiveMandateRejection,
+    GiveMandateResult,
+)
 from amoeba.operations.session_models import SessionOutcome, SessionResult
 from amoeba.operations.user_message_models import (
     CancelMessageOutcome,
@@ -64,6 +75,7 @@ from amoeba.store.case_values import (
     CaseReason,
     CaseState,
 )
+from amoeba.store.mandate_values import MandateState
 from amoeba.store.vocabulary import (
     KIND_OF_EVENT,
     ActivityEvent,
@@ -90,6 +102,7 @@ READS: dict[str, type[BaseModel]] = {
     "members": MembersView,
     "standing": StandingView,
     "rules": RulesView,
+    "mandates": MandatesView,
     "markRead": MarkReadResult,
 }
 #: The writes' fixture keys and what each one's done body is read into.
@@ -99,6 +112,7 @@ WRITES: dict[str, TypeAdapter[Any]] = {
     "carryStop": TypeAdapter(CarryStopResult),
     "writeToSession": TypeAdapter(WriteToSessionResult),
     "cancelMessage": TypeAdapter(CancelMessageResult),
+    "giveMandate": TypeAdapter(GiveMandateResult),
 }
 #: Those of them that are for a question, by its run or its case.
 QUESTION_WRITES = ("answer", "dismiss")
@@ -464,7 +478,8 @@ def test_full_stops_each_mandate_that_waits_for_a_case() -> None:
         if entry.case is not None and entry.case.mandate is not None
     }
 
-    assert set(fixture["carryStop"]["byId"]) == set(waiting)
+    listed = _full_result("mandates", MandatesView).mandates
+    assert set(fixture["carryStop"]["byId"]) == {str(one.mandate) for one in listed}
     # One that is stopped as asked, and one whose session has to be started again.
     assert {entry.run_on for entry in waiting.values()} == {None, "laptop"}
     for number, entry in waiting.items():
@@ -475,6 +490,52 @@ def test_full_stops_each_mandate_that_waits_for_a_case() -> None:
         assert stopped.outcome is CarryStopOutcome.STOPPED
         assert str(stopped.mandate.mandate) == number
         assert stopped.mandate.machine == entry.machine
+
+
+def test_full_lists_the_mandates_as_their_entries_say() -> None:
+    view = _full_result("mandates", MandatesView)
+    entries = {
+        entry.case.case: entry
+        for entry in _full_result("needsYou", NeedsYouResult).entries
+        if entry.case is not None
+    }
+
+    assert view.notice is not None
+    states = [one.state for one in view.mandates]
+    assert states == [MandateState.HELD, MandateState.HELD, MandateState.STANDING]
+    for one in view.mandates:
+        if one.hold is None:
+            continue
+        entry = entries[one.hold.case]
+        assert entry.case is not None and entry.case.mandate is not None
+        assert (entry.text, entry.since) == (one.hold.question, one.state_changed_at)
+        shown = entry.case.mandate
+        assert (shown.mandate, shown.initiative) == (one.mandate, one.parts.initiative)
+        assert (shown.step, shown.steps_left) == (one.step, one.steps_left)
+
+
+def test_full_gives_a_mandate_and_refuses_each_session_that_cannot() -> None:
+    fixture = _fixture(FIXTURE_DIRECTORY / "full.json")
+    given = {
+        session_id: GiveMandateResult.model_validate(route["body"]["result"])
+        for session_id, route in fixture["giveMandate"]["byId"].items()
+    }
+
+    done = given["session-4"]
+    assert done.outcome is GiveMandateOutcome.GIVEN
+    assert done.mandate is not None and done.message is not None
+    parts = MandateParts.model_validate(done.mandate.parts.model_dump())
+    assert done.mandate.words == done.message.text == page_sentence(parts)
+    assert done.mandate.said == (done.message.said,)
+    assert done.message.mandate == done.mandate.mandate
+    assert {one.rejection for one in given.values()} == {
+        None,
+        GiveMandateRejection.SESSION_BUSY,
+        GiveMandateRejection.SESSION_BEHIND,
+        GiveMandateRejection.NO_CONVERSATION,
+    }
+    other = fixture["giveMandate"]["other"]["body"]["result"]
+    assert other["rejection"] == GiveMandateRejection.NO_SUCH_SESSION
 
 
 def test_full_has_a_message_in_every_state_and_a_session_for_each_writing() -> None:

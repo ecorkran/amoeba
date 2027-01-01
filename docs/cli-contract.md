@@ -2313,7 +2313,8 @@ A user message view, the same wherever one is shown, has `id` (`user:<number>`),
 (that number: `amoeba said NUMBER` shows the record), `member` (`id` and `name`),
 `session_id` and `machine` (whom it was sent to), `text` (the user's words, as typed),
 `question` (the agent's line they answer, or null), `case` (the number of the case they
-answer, or null), `state`, `reason` (why it was
+answer, or null), `mandate` (the number of the mandate that was given with it on the page,
+also once that has ended, or null; slice 325), `state`, `reason` (why it was
 cancelled, or null), `created_at`, `state_changed_at`, `expires_at` and `reply` (the
 agent's answer, or null). `state` is:
 
@@ -2675,19 +2676,20 @@ seconds is `hub_error` saying the hub is busy. The cookie is `amoeba_view_<port>
 (`view_sign_in_hours`), and `Secure` on a hub (not on the loopback server, which is
 plain HTTP). Done and refused replies to `/view/call/` carry `Amoeba-Hub-Time`, the
 hub's clock. `/view/call/` serves the reads `list` of `machines`, `sessions`, `programs`,
-`members`, `standing` and `rules` (with no other key, but for `programs` `all` true),
-`session`, `needs_you` and `activity`, and the writes `answer`, `dismiss`,
-`mark_read`, `carry_stop` (slice 325, recorded with `via` `page`), `write_to_session` and `cancel_message` (below); any other call is
-`not_served`. An `answer` or a
+`members`, `standing`, `rules` and `mandates` (with no other key, but for `programs`
+`all` true), `session`, `needs_you` and `activity`, and the writes `answer`, `dismiss`,
+`mark_read`, `carry_stop` (slice 325, recorded with `via` `page`), `write_to_session`,
+`cancel_message` and `give_mandate` (below); any other call is `not_served`. An `answer` or a
 `dismiss` must hold the `paused_at` of its question, or its `case`, and one with neither is
 `malformed_call`. A `mark_read` is what it is from a terminal: `beyond_last_record` is a
 done reply whose result is `rejected`. A call returns the operation's own result: `answer`'s is `result` and
 a `claim` that is always null, because its run resumes at its own machine's next call. An
 answer from the page is recorded with `via` `page`. No result is kept for a repeat.
 
-**The two calls only the page has (slice 386).** `write_to_session` sends what the user
-typed to one session, and `cancel_message` ends such a message. They have no command and
-no MCP tool, and `/call/` refuses both as `not_served`: any agent with a shell could run
+**The calls only the page has (slices 386 and 325).** `write_to_session` sends what the
+user typed to one session, `cancel_message` ends such a message, and `give_mandate` tells a
+session to carry on with an initiative. They have no command and
+no MCP tool, and `/call/` refuses all three as `not_served`: any agent with a shell could run
 a command, and its text would be recorded as the user's words. This is no guard against a
 program that runs `amoeba view` and signs in with its link: what it writes is recorded as
 the user's words too. `inbox` and `reply` are
@@ -2726,6 +2728,37 @@ expires after `request_open_ttl_hours`, and one `sent` delivery to that session 
 `cancel_message` takes `id`, a message's. It is `cancelled` for one that is `open` or
 `undelivered`, and its session gets a `cancelled` delivery; or `rejected`: `malformed`,
 `no_such_message`, or `not_applicable` for one that has ended, naming its state.
+
+`give_mandate` (slice 325) takes what the user picked:
+
+| Field | Value |
+|---|---|
+| `session` | A session's whole id |
+| `initiative` | Its number |
+| `order` | `slices` or `phases`; there is no default |
+| `stops` | At most 50, each with a `slice` and a `phase` (`design` when left out): the places to stop before |
+| `through`, `last_slice` | `design`, `tasks` or `build` (`build` when left out), and a slice or null |
+| `key` | A UUID the page makes for what was picked. A second call with it gives the mandate the first gave, as it is now, and writes nothing |
+
+The hub makes the sentence that says this ("Carry on with initiative 320: each slice end to
+end, to the last merge. Stop before 328."). In one transaction it records the sentence as
+the user's words with the source `page`, sends it to the session as `write_to_session` does,
+and gives the mandate with that record. No model reads it. The result has `outcome` (`given` or
+`rejected`), `rejection`, `problems`, `mandate` (as `list mandates` gives it) and `message`
+(the user message view), both null on rejection. A rejection records nothing:
+
+| Code | Meaning |
+|---|---|
+| `malformed` | Not of that shape, or `key` is that of a message the user wrote |
+| `no_such_session` | No running session of an active member has the id |
+| `session_behind` | The session is on another door version, so it would never read the message |
+| `no_conversation` | No hook reports for the session, so nothing would give it a step |
+| `no_checkout` | The session's project has no registered checkout on its machine |
+| `session_busy` | The session carries another initiative |
+
+The hub has no checkout, so it does not check the numbers against the plan: the session's
+machine does that at the first look, and a number that the plan lacks holds the mandate with
+`not_in_plan` before any step. Giving it again for the same initiative replaces it.
 
 ### `hello`'s `hub_version`
 

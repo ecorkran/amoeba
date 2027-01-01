@@ -163,7 +163,8 @@ test("the five reads repeat every five seconds, and only while this part is on s
   await settle();
   const before = documentsOf(hub, "list").length;
   await elapse(READ_INTERVAL_MS * 3);
-  expect(documentsOf(hub, "list")).toHaveLength(before);
+  const since = documentsOf(hub, "list").slice(before);
+  expect(new Set(since.map(({ subject }) => subject))).toEqual(new Set(["mandates"]));
 });
 
 test("the board makes none of the reads that are only this part's", async () => {

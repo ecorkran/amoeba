@@ -311,6 +311,63 @@ export function carryStopBody(overrides: Record<string, unknown> = {}): Record<s
 }
 
 /** One of the user's messages: open, two minutes old, to session-1, answering no line. */
+/** A mandate that stands, as `list mandates` gives it. */
+export function mandateBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    mandate: 5,
+    member: { id: "member-amoeba", name: "amoeba" },
+    machine: "macbook",
+    directory: "/Users/manta/repos/amoeba",
+    conversation: "conversation-1",
+    parts: {
+      initiative: 320,
+      order: "slices",
+      through: "build",
+      last_slice: null,
+      stops: [{ slice: 328, phase: "design", passed: false }],
+      conditions: [],
+    },
+    said: [412],
+    words: "carry on with 320, each slice end to end, stop before 328",
+    given_via: "mcp",
+    given_at: "2026-12-21T09:00:00Z",
+    state: "standing",
+    hold: null,
+    end_reason: null,
+    ended_via: null,
+    state_changed_at: "2026-12-21T09:00:00Z",
+    closes_at: "2026-12-28T11:19:00Z",
+    steps_left: 8,
+    step: {
+      slice: 326,
+      phase: "build",
+      number: 3,
+      attempt: 1,
+      run_id: "amoeba-m5-326-build-1",
+      state: "claimed",
+      claimed_at: "2026-12-21T11:19:00Z",
+      ended_at: null,
+    },
+    session_lives: true,
+    ...overrides,
+  };
+}
+
+/** `list mandates`, with no mandate unless said. */
+export function mandatesBody(mandates: unknown[] = [], overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return { decides: true, notice: null, mandates, ...overrides };
+}
+
+/** `give_mandate`, done. */
+export function givenBody(): Record<string, unknown> {
+  return { outcome: "given", rejection: null, problems: [], mandate: mandateBody(), message: messageBody({ mandate: 5 }) };
+}
+
+/** `give_mandate`, refused for a reason of the hub's. */
+export function giveRejectedBody(rejection: string, ...problems: string[]): Record<string, unknown> {
+  return { outcome: "rejected", rejection, problems, mandate: null, message: null };
+}
+
 export function messageBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     id: "user:413",
@@ -327,6 +384,7 @@ export function messageBody(overrides: Record<string, unknown> = {}): Record<str
     expires_at: "2026-12-22T11:58:00+00:00",
     reply: null,
     case: null,
+    mandate: null,
     ...overrides,
   };
 }

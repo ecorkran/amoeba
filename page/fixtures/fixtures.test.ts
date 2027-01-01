@@ -16,6 +16,7 @@ import {
 import { machinesViewSchema, programsViewSchema, replyEnvelopeSchema, sessionsViewSchema } from "../src/data/schemas";
 import { membersViewSchema, rulesViewSchema, standingViewSchema } from "../src/data/known-schemas";
 import { needsYouViewSchema } from "../src/data/needs-you-schemas";
+import { giveMandateResultSchema, mandatesViewSchema } from "../src/data/mandate-schemas";
 import { sessionViewSchema } from "../src/data/session-schemas";
 import { EVENTS } from "../src/activity/events";
 import { activityPageSchema, activityRecordSchema } from "../src/data/activity-schemas";
@@ -49,10 +50,11 @@ test("the five sets are there", () => {
 test.each(fixtureNames())("every route of %s is a hub reply or a dropped connection", (name) => {
   const fixture = loadFixture(name);
   const reads = [fixture.machines, fixture.sessions, ...byIdRoutes(fixture.session), fixture.needsYou];
-  reads.push(fixture.programs, fixture.allPrograms, fixture.members, fixture.standing, fixture.rules);
+  reads.push(fixture.programs, fixture.allPrograms, fixture.members, fixture.standing, fixture.rules, fixture.mandates);
   reads.push(activityOf(name, {}), fixture.markRead);
   const writes = [...writeRoutes(fixture.answer), ...writeRoutes(fixture.dismiss)];
   writes.push(...byIdRoutes(fixture.carryStop), ...byIdRoutes(fixture.writeToSession), ...byIdRoutes(fixture.cancelMessage));
+  writes.push(...byIdRoutes(fixture.giveMandate));
   for (const route of [fixture.signIn, ...reads, ...writes]) {
     if ("drop" in route) continue;
     expect(replyEnvelopeSchema.safeParse(route.body).success).toBe(true);
@@ -71,6 +73,7 @@ test.each(fixtureNames())("a done body of %s parses with the app's schemas", (na
     [fixture.members, membersViewSchema],
     [fixture.standing, standingViewSchema],
     [fixture.rules, rulesViewSchema],
+    [fixture.mandates, mandatesViewSchema],
     [activityOf(name, {}), activityPageSchema],
     [activityOf(name, { unread: true }), activityPageSchema],
     [activityOf(name, { record: "said:0" }), activityRecordSchema],
@@ -80,6 +83,7 @@ test.each(fixtureNames())("a done body of %s parses with the app's schemas", (na
     ...byIdRoutes(fixture.carryStop).map((route) => [route, carryStopResultSchema] as const),
     ...byIdRoutes(fixture.writeToSession).map((route) => [route, writeToSessionResultSchema] as const),
     ...byIdRoutes(fixture.cancelMessage).map((route) => [route, cancelMessageResultSchema] as const),
+    ...byIdRoutes(fixture.giveMandate).map((route) => [route, giveMandateResultSchema] as const),
   ] as const;
   for (const [route, schema] of routes) {
     if ("drop" in route) continue;

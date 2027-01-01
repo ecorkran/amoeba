@@ -43,6 +43,10 @@
       "drop": true
     }
   },
+  "giveMandate": {
+    "byId": {},
+    "other": {"drop": true}
+  },
   "programs": {
     "drop": true
   },
@@ -58,6 +62,7 @@
   "rules": {
     "drop": true
   },
+  "mandates": {"drop": true},
   "activity": {
     "drop": true
   },

@@ -29,7 +29,7 @@ function show(body: unknown): void {
     <QueryClientProvider client={createQueryClient()}>
       <DraftsProvider>
         <MessageDraftsProvider>
-          <NeedsYouPage read={read} failed={false} board={{ kind: "board", layout: "program" }} />
+          <NeedsYouPage read={read} mandates={undefined} failed={false} board={{ kind: "board", layout: "program" }} />
         </MessageDraftsProvider>
       </DraftsProvider>
     </QueryClientProvider>,
@@ -299,7 +299,7 @@ test("what became of the questions of each of the last days is below the list, t
   ]);
 });
 
-test("the header links to it, it is read alone every five seconds, and the way back is the board", async () => {
+test("the header links to it, it is read with the mandates alone every five seconds, and the way back is the board", async () => {
   const hub = signedInHub({ needsYou: done(needsYouBody({ entries: [questionEntryBody()] })) });
   open();
   await settle();
@@ -317,8 +317,10 @@ test("the header links to it, it is read alone every five seconds, and the way b
   await settle();
   expect(screen.getByText("Nothing needs you.")).toBeVisible();
   expect(countOf(hub, NEEDS_YOU_PATH)).toBe(2);
-  expect(countOf(hub, LIST_PATH)).toBe(lists);
-  expect(hub.requests.at(-1)?.body).toEqual({ document: {} });
+  // `list mandates`, and no other list.
+  expect(countOf(hub, LIST_PATH)).toBe(lists + 1);
+  const last = hub.requests.slice(-2).map(({ body }) => body);
+  expect(last).toEqual(expect.arrayContaining([{ document: {} }, { document: { subject: "mandates" } }]));
   follow(screen.getByRole("link", { name: "‹ Board" }).getAttribute("href") ?? "");
   await settle();
   expect(screen.getByRole("region", { name: "Sessions" })).toBeVisible();

@@ -61,12 +61,15 @@ export const fixtureSchema = z.object({
   writeToSession: byIdSchema,
   /** By message id. */
   cancelMessage: byIdSchema,
+  /** By session id. */
+  giveMandate: byIdSchema,
   programs: routeSchema,
   /** `list programs` with `all`, and the other lists of how Amoeba is set up. */
   allPrograms: routeSchema,
   members: routeSchema,
   standing: routeSchema,
   rules: routeSchema,
+  mandates: routeSchema,
   activity: z.union([activitySchema, routeSchema]),
   markRead: routeSchema,
 });

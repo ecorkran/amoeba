@@ -32,7 +32,7 @@ type Routes = Record<string, Route | ((body: unknown) => Route)>;
 
 /** What each `list` gets; `allPrograms` is `programs` asked with `all`. */
 export type ListAnswers = Record<"machines" | "sessions", Route> &
-  Partial<Record<"programs" | "allPrograms" | "members" | "standing" | "rules", Route>>;
+  Partial<Record<"programs" | "allPrograms" | "members" | "standing" | "rules" | "mandates", Route>>;
 
 /** A route for `list`, which answers by the subject in the request's document. */
 export function bySubject(answers: ListAnswers): (body: unknown) => Route {

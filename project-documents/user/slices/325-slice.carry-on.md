@@ -196,7 +196,7 @@ Status: decided
 
 **Giving.** A live session's page has "Carry on with an initiative". He types the number and picks the order, the stops and the extent. The page shows the sentence they make, and one press records it as his words, gives the mandate and sends the sentence to the session as his message (386), all three in one transaction under the key of the press. So a press whose reply was lost has done all or nothing, and pressing again finds the first. No model reads it, since code wrote it from what he picked. The session answers the message, its turn ends, and the first step follows.
 
-The hub has no checkout, and so no plan to check the numbers against while he presses. The machine checks them at the first look, before any step is claimed. So the check that the parts exist is made as for a mandate from a session, only later: a mistyped number starts nothing and becomes an entry (`not_in_plan`), and giving the mandate again with the right one replaces it. A session with no known conversation cannot be picked, because it has no hook, and nor can one that is `behind`.
+The hub has no checkout, and so no plan to check the numbers against while he presses. The machine checks them at the first look, before any step is claimed. So the check that the parts exist is made as for a mandate from a session, only later: a mistyped number starts nothing and becomes an entry (`not_in_plan`), and giving the mandate again with the right one replaces it. A session with no known conversation cannot be picked, because it has no hook, and nor can one that is `behind`. Each is a rejection of its own (`no_such_session`, `session_behind`, `no_conversation`, `no_checkout` for a project with none on that machine, `session_busy` for a session that carries another initiative). As any message of his, it closes what waits on him in the session.
 
 **Stopping.** `carry_stop` ends a mandate as `withdrawn` from the page, a terminal or MCP. Stopping is always safe, so it needs no record. The run under way goes on, and the result names it.
 
@@ -431,8 +431,9 @@ Carry on with an initiative
   [ Carry on ]
 ```
 
+- The section is on the page of "Needs you", and is read with it every five seconds. The state of the last step is said as `list mandates` says it ("build of 326 given 41m ago"). What came of a stop stays in the section once the mandate is gone from it.
 - "Stop" asks once more, and says that the run under way goes on.
-- The form is shown as he has filled it in. No order is chosen beforehand, and the button waits for one.
+- The form is shown as he has filled it in. No order is chosen beforehand, and the button waits for one. It has places to stop before a slice only; a stop before a phase of a slice, and a condition, are said in the session. For a session that is behind, or that no hook reports for, the reason stands in its place.
 - The entry of a hold says "stalled: carrying on with 320, 8 steps left".
 
 `amoeba list mandates` prints the same section, and with `--all` the ended ones with how they ended. No initiative is named beside its number: the hub has no plan to know its name from.

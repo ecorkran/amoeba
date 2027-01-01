@@ -6,6 +6,7 @@ import { DraftsProvider } from "./answer/drafts";
 import { KeptQuestions } from "./answer/KeptQuestions";
 import { Board } from "./board/Board";
 import { KnownPage } from "./known/KnownPage";
+import { MandateDraftsProvider } from "./mandates/mandate-drafts";
 import { KeptMessages } from "./message/KeptMessages";
 import { MessageDraftsProvider } from "./message/message-drafts";
 import { NeedsYouPage } from "./needs-you/NeedsYouPage";
@@ -52,7 +53,7 @@ function Shown({ shown, board, activity, state }: ShownProps): React.JSX.Element
     case "session":
       return <SessionPage sessionId={shown.sessionId} read={reads.session.result} failed={failed} board={board} />;
     case "needs_you":
-      return <NeedsYouPage read={reads.needsYou.result} failed={failed} board={board} />;
+      return <NeedsYouPage read={reads.needsYou.result} mandates={reads.mandates.result} failed={failed} board={board} />;
     case "known":
       return <KnownPage reads={reads} failed={failed} board={board} />;
     case "activity":
@@ -81,25 +82,27 @@ export function App({ code, address = window.location.host }: AppProps): React.J
   return (
     <DraftsProvider>
       <MessageDraftsProvider>
-        <main className="mx-auto flex max-w-6xl flex-col gap-6 p-4">
-          <Header shown={shown} state={state} address={address} lastReadAt={lastReadAt} now={now} />
-          {state.kind === "signing_in" ? <SigningInNotice /> : null}
-          {state.kind === "needs_sign_in" ? (
-            <>
-              <SignInNotice reason={state.reason} />
-              <KeptQuestions />
-              <KeptMessages />
-            </>
-          ) : null}
-          {state.kind === "live" ? (
-            <>
-              {state.trouble === null ? null : <TroubleNotice trouble={state.trouble} />}
-              <div className={cn("flex flex-col gap-6", dimmed && "opacity-(--dimmed)")}>
-                <Shown shown={shown} board={board} activity={activity} state={state} />
-              </div>
-            </>
-          ) : null}
-        </main>
+        <MandateDraftsProvider>
+          <main className="mx-auto flex max-w-6xl flex-col gap-6 p-4">
+            <Header shown={shown} state={state} address={address} lastReadAt={lastReadAt} now={now} />
+            {state.kind === "signing_in" ? <SigningInNotice /> : null}
+            {state.kind === "needs_sign_in" ? (
+              <>
+                <SignInNotice reason={state.reason} />
+                <KeptQuestions />
+                <KeptMessages />
+              </>
+            ) : null}
+            {state.kind === "live" ? (
+              <>
+                {state.trouble === null ? null : <TroubleNotice trouble={state.trouble} />}
+                <div className={cn("flex flex-col gap-6", dimmed && "opacity-(--dimmed)")}>
+                  <Shown shown={shown} board={board} activity={activity} state={state} />
+                </div>
+              </>
+            ) : null}
+          </main>
+        </MandateDraftsProvider>
       </MessageDraftsProvider>
     </DraftsProvider>
   );

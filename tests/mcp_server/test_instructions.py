@@ -95,10 +95,11 @@ def test_instructions_give_the_rule_for_the_users_words(sentence: str) -> None:
 
 
 def test_instructions_say_how_to_carry_on_with_an_initiative() -> None:
-    """The paragraph of the design (325), but for its sentence on ``user_messages``."""
+    """The paragraph of the design (325)."""
     assert (
         "find the number of their message with `said` and call `carry_on` with exactly "
         "what they said, every place to stop included, then end your turn. Start no "
-        "step yourself: Amoeba gives each one at the end of a turn. When they change "
+        "step yourself: Amoeba gives each one at the end of a turn. A message under "
+        "`user_messages` with a `mandate` has recorded it already. When they change "
         "it, call `carry_on` again; when they end it, `carry_stop`."
     ) in INSTRUCTIONS

@@ -15,7 +15,7 @@ interface MessageRowProps {
 
 /** Its number, when it was sent, and what became of it since when. */
 function MessageHead({ message, hubNow }: MessageRowProps): React.JSX.Element {
-  const { said, state, reason, created_at: sentAt, state_changed_at: since } = message;
+  const { said, state, reason, mandate, created_at: sentAt, state_changed_at: since } = message;
   return (
     <span className="text-muted min-w-0 text-sm wrap-anywhere">
       said {said} · <Moment at={sentAt} hubNow={hubNow} /> ·{" "}
@@ -29,6 +29,7 @@ function MessageHead({ message, hubNow }: MessageRowProps): React.JSX.Element {
         </>
       )}
       {reason === null ? null : ` · ${reason}`}
+      {mandate === null ? null : ` · gave mandate ${mandate.toString()}`}
     </span>
   );
 }

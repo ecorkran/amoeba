@@ -47,6 +47,7 @@ export const ListSubject = {
   Members: "members",
   Standing: "standing",
   Rules: "rules",
+  Mandates: "mandates",
 } as const;
 export type ListSubject = (typeof ListSubject)[keyof typeof ListSubject];
 
@@ -189,6 +190,44 @@ export const CarryStopOutcome = {
   Unchanged: "unchanged",
   Rejected: "rejected",
 } as const;
+
+/** Gives a mandate to a session, which only the page does in one press (operations/page_calls.py). */
+export const GIVE_MANDATE_OPERATION = "give_mandate";
+
+/** What `give_mandate` came to (operations/page_mandate_models.py: GiveMandateOutcome). */
+export const GiveMandateOutcome = {
+  Given: "given",
+  Rejected: "rejected",
+} as const;
+
+/** In which order the slices of an initiative are done (store/mandate_values.py: WorkOrder). */
+export const WorkOrder = {
+  Slices: "slices",
+  Phases: "phases",
+} as const;
+export type WorkOrder = (typeof WorkOrder)[keyof typeof WorkOrder];
+
+/** What is done of a slice, in order (store/mandate_values.py: StepPhase). */
+export const StepPhase = {
+  Design: "design",
+  Tasks: "tasks",
+  Build: "build",
+} as const;
+export type StepPhase = (typeof StepPhase)[keyof typeof StepPhase];
+
+/** Where a step of a mandate stands (store/mandate_values.py: StepState). */
+export const StepState = {
+  Claimed: "claimed",
+  Done: "done",
+  Failed: "failed",
+  Left: "left",
+} as const;
+export type StepState = (typeof StepState)[keyof typeof StepState];
+
+/** The highest number of an initiative or a slice, and the most places to stop at (operations/mandate_parts.py:
+ * PlanNumber, STOPS_MAX). */
+export const PLAN_NUMBER_MAX = 999999;
+export const STOPS_MAX = 50;
 
 /** What a machine will do at its next call (operations/needs_you_models.py: WaitingWorkKind). */
 export const WaitingWorkKind = {

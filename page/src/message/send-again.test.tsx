@@ -1,11 +1,11 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test } from "vitest";
 
-import { CALL_PATH_PREFIX, READ_INTERVAL_MS } from "../data/constants";
+import { CALL_PATH_PREFIX, ListSubject, READ_INTERVAL_MS } from "../data/constants";
 import { done, refused } from "../testing/fake-hub";
 import { fullList, fullReply } from "../testing/full-lists";
 import { elapse, follow, open, resetPage, settle, signedInHub, startClock } from "../testing/open-page";
-import { countOf, documentsOf, type PageHub } from "../testing/page-hub";
+import { countOf, documentsOf, listsOf, type PageHub } from "../testing/page-hub";
 import {
   messageRejectedBody,
   needsYouBody,
@@ -74,7 +74,7 @@ test("it is sent again to the session picked, with the message it replaces and n
     needsYou: done(needsYouBody({ entries: [undeliveredEntryBody({ question: "Merge now?" })] })),
     writeToSession: done(sentBody({ id: "user:414", said: 414 })),
   });
-  expect(countOf(hub, CALL_PATH_PREFIX + "list")).toBe(0);
+  expect(listsOf(hub, ListSubject.Sessions)).toBe(0);
   await press("Send it again…");
   expect(box()).toHaveValue(TEXT);
   expect(screen.queryByText("Answering:")).toBeNull();
@@ -259,10 +259,10 @@ test("the form is closed with nothing sent, and the sessions are read only while
   const hub = await openNeedsYou();
   await press("Send it again…");
   await nextRead();
-  expect(countOf(hub, CALL_PATH_PREFIX + "list")).toBe(2);
+  expect(listsOf(hub, ListSubject.Sessions)).toBe(2);
   await press("Do not send it");
   await nextRead();
-  expect(countOf(hub, CALL_PATH_PREFIX + "list")).toBe(2);
+  expect(listsOf(hub, ListSubject.Sessions)).toBe(2);
   expect(countOf(hub, CALL_PATH_PREFIX + WRITE)).toBe(0);
   expect(button("Send it again…")).toBeEnabled();
 });

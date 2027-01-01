@@ -137,7 +137,8 @@ test("the menus are read when the part opens and not again", async () => {
   await settle();
   follow(HREF);
   await settle();
-  expect(documentsOf(hub, "list")).toHaveLength(4);
+  const menus = documentsOf(hub, "list").filter(({ subject }) => subject !== "mandates");
+  expect(menus).toHaveLength(4);
 });
 
 test("menus that cannot be read say so beside the list, and are tried again", async () => {

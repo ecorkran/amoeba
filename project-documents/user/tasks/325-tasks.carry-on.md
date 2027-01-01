@@ -354,16 +354,17 @@ If the third run misses the bar too, the slice cannot have the grant as designed
 
 ## 11. The page (D3, UI Specifications; effort 4)
 
-- [ ] **11.1 `give_mandate`** (`operations/page_mandate.py`, in `PAGE_CALLS` with its own function, as `write_to_session` is): the record, the mandate and the message in one transaction under the page's key. The sentence is made on the hub from the parts (4.3). It refuses a session that is not live, is `behind` or has no known conversation, and one that carries another initiative
-- [ ] **11.2 Tests of 11.1** (`tests/operations/test_page_mandate.py`, `tests/hub/test_view_mandates.py`): each refusal. Test Case: pressed twice, one record, one mandate and one message. A mistyped slice is held as `not_in_plan` at the first look, and giving it again replaces it. No machine and no MCP call can reach it (`tests/test_page_only_calls.py`)
-- [ ] **11.3 `UserMessageView.mandate`**, in `inbox`, `session` and `needs_you`, and the sentence on it in `mcp/instructions.py`
-- [ ] **11.4 Tests of 11.3** (`tests/operations/test_inbox_user_messages.py`): the message that gave a mandate, one that did not, and one whose mandate has ended
-- [ ] **11.5 "Carrying on"** (`page/src/mandates/`): the section after "Needs you" by the UI Specifications, with "Stop", which asks once more and says that the run goes on. `list mandates` is read with the board's polling, and `_PAGE_SUBJECTS` gains the subject. It says when decisions are off and when a session is not running
-- [ ] **11.6 Fixtures and tests of 11.5**: a standing, a held and an ended mandate in `page/fixtures/`; `mandates.test.tsx`: each state, the stop, text with markup, a list with none, a session that is not running. Test Case: `stand_in_decides` is off, and the page says so
-- [ ] **11.7 The form** on a live session's page: nothing chosen beforehand but the extent, the button waits for an order, the sentence as the hub makes it, and a draft that a new read does not clear. For a session that cannot be picked it says why
-- [ ] **11.8 Fixtures and tests of 11.7**: the replies of `give_mandate` in `page/fixtures/`; `give-mandate.test.tsx`: the sentence for each order and extent, a refusal, no reply to a press, the draft, a session that cannot be picked
-- [ ] **11.9 `docs/cli-contract.md`**: the page's calls
-  - [ ] Success: checks pass, the page's four commands among them
+- [x] **11.1 `give_mandate`** (`operations/page_mandate.py`, in `PAGE_CALLS` with its own function, as `write_to_session` is): the record, the mandate and the message in one transaction under the page's key. The sentence is made on the hub from the parts (4.3). It refuses a session that is not live, is `behind` or has no known conversation, and one that carries another initiative
+- [x] **11.2 Tests of 11.1** (`tests/operations/test_page_mandate.py`, `tests/hub/test_view_mandates.py`): each refusal. Test Case: pressed twice, one record, one mandate and one message. A mistyped slice is held as `not_in_plan` at the first look, and giving it again replaces it. No machine and no MCP call can reach it (`tests/test_page_only_calls.py`)
+- [x] **11.3 `UserMessageView.mandate`**, in `inbox`, `session` and `needs_you`, and the sentence on it in `mcp/instructions.py`
+- [x] **11.4 Tests of 11.3** (`tests/operations/test_inbox_user_messages.py`): the message that gave a mandate, one that did not, and one whose mandate has ended
+- [x] **11.5 "Carrying on"** (`page/src/mandates/`): the section after "Needs you" by the UI Specifications, with "Stop", which asks once more and says that the run goes on. `list mandates` is read with the board's polling, and `_PAGE_SUBJECTS` gains the subject. It says when decisions are off and when a session is not running
+- [x] **11.6 Fixtures and tests of 11.5**: a standing, a held and an ended mandate in `page/fixtures/`; `mandates.test.tsx`: each state, the stop, text with markup, a list with none, a session that is not running. Test Case: `stand_in_decides` is off, and the page says so
+- [x] **11.7 The form** on a live session's page: nothing chosen beforehand but the extent, the button waits for an order, the sentence as the hub makes it, and a draft that a new read does not clear. For a session that cannot be picked it says why
+- [x] **11.8 Fixtures and tests of 11.7**: the replies of `give_mandate` in `page/fixtures/`; `give-mandate.test.tsx`: the sentence for each order and extent, a refusal, no reply to a press, the draft, a session that cannot be picked
+- [x] **11.9 `docs/cli-contract.md`**: the page's calls
+  - [x] Success: checks pass, the page's four commands among them
+  - Decided: `write_to_session` and `give_mandate` share `session_words.py` (the check of the session, and recording and sending the words). `page/src/mandates/sentences.json` holds the page's sentence and the hub's to the same words, and a test on each side reads it. `amoeba inbox` says which message gave a mandate. What is picked in the form stays in memory over a read, another page and a sign-out
 
 **Commit**: `feat: carry on with an initiative from the page`
 
