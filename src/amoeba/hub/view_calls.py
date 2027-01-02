@@ -98,7 +98,7 @@ def _serve(name: str, post: ViewPost, edges: PageEdges) -> CallReply:
             config = edges.load_config()
             edges = replace(edges, load_config=lambda: config)
         if call.writes:
-            with CALL_ORDER, edges.open_write_store() as store:
+            with edges.open_write_store() as store, CALL_ORDER:
                 return _run(name, document, post, store, refuser, edges)
         with edges.open_read_store() as store:
             return _run(name, document, post, store, refuser, edges)
