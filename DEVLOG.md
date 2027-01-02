@@ -3,12 +3,18 @@ docType: devlog
 project: amoeba
 layer: project
 dateCreated: 20261009
-dateUpdated: 20261231
+dateUpdated: 20270102
 ---
 
 # Development Log
 
 ---
+
+## 20270102
+
+### Release 0.11.0
+
+Slice 325, carry on: a session told once to carry on with an initiative gets its next step from the plan until the stop he named. Door version 15, migration 031.
 
 ## 20261231
 

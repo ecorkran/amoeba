@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2027-01-02
+
 ### Added
 
 - Tell a session once to carry on with an initiative ("carry on with 320, each slice end to end, stop before 324") and it goes through the plan. At the end of each turn Amoeba reads the plan and gives it the next step: a slice's design, its tasks, or its build with the merge. It ends where you said, or when the plan is done.
