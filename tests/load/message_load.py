@@ -44,7 +44,8 @@ def _write(page: PageReader, number: int) -> float:
 def writer_body(
     hub: FixtureHub, code: str, runs: Sequence[SessionRun], stop_at: float
 ) -> Callable[[], list[float]]:
-    """The page that writes, until ``stop_at``; the seconds each of its writes took."""
+    """The page that writes, until ``stop_at``, and at least once more after the first
+    round, however late that ends; the seconds each of its writes took."""
 
     def writing() -> list[float]:
         page = PageReader(hub, code)
@@ -54,11 +55,12 @@ def writer_body(
             wait_for_first_tick(run, stop_at)
             seconds.append(_write(page, number))
         due = time.monotonic()
-        while time.monotonic() < stop_at:
+        while True:
             seconds.append(_write(page, READ_SESSION))
             due += WRITE_PERIOD_SECONDS
+            if time.monotonic() >= stop_at:
+                return seconds
             time.sleep(max(0.0, due - time.monotonic()))
-        return seconds
 
     return writing
 

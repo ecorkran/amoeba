@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The hub answers sooner when many sessions call it at once: a call opens the store before it waits its turn, so the others no longer wait for that too.
+
 ## [0.11.0] - 2027-01-02
 
 ### Added

@@ -374,6 +374,8 @@ def _serve(  # noqa: PLR0913 - one call's parts
 #: time whatever is done here. They wait on this lock, not on SQLite's busy handler:
 #: that one sleeps up to 100 ms between tries, hands the lock over slowly and starves a
 #: waiter for seconds once dozens of sessions tick every half second (263 D18).
+#: Take it after the store is open: opening reads the whole schema and takes no write
+#: lock, and it was a third of the time that every other call had to wait.
 CALL_ORDER: Final = threading.Lock()
 
 BAD_TOKEN_MESSAGE: Final = (
@@ -403,7 +405,7 @@ def handle_call(
     """
     refuser = Refuser(clock, request.peer)
     try:
-        with CALL_ORDER, open_store() as store:
+        with open_store() as store, CALL_ORDER:
             reply, committed = _serve(
                 store, request, refuser, clock, load_config, door_version, adoption
             )

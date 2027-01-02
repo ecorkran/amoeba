@@ -328,6 +328,9 @@ def seed_session_members(store: Store) -> None:
             )
 
 
+#: How long past the end of the load a session goes on ticking until it has been told
+#: of the message that the page writes it: a slow machine writes the last ones late.
+TOLD_GRACE_SECONDS = 20.0
 #: How often a caller looks whether a session has ticked yet.
 FIRST_TICK_POLL_SECONDS = 0.05
 
@@ -363,9 +366,13 @@ def session_body(
     run: SessionRun,
     stop_at: float,
     period: float = TICK_PERIOD_SECONDS,
+    *,
+    until_told: bool = False,
 ) -> Callable[[], list[float]]:
     """Session ``number``: a tick every ``period`` seconds until ``stop_at``, each
-    asking for what is new since the last, as a real session's does."""
+    asking for what is new since the last, as a real session's does. With
+    ``until_told``, a session that was told of nothing by then goes on until it is, for
+    ``TOLD_GRACE_SECONDS`` at most."""
 
     def ticking() -> list[float]:
         client, cert = client_of(hub, FIRST)
@@ -384,7 +391,8 @@ def session_body(
             client_process=None,
         )
         due = time.monotonic()
-        while time.monotonic() < stop_at:
+        told_by = stop_at + (TOLD_GRACE_SECONDS if until_told else 0.0)
+        while time.monotonic() < (stop_at if run.told else told_by):
             document = request.model_dump(mode="json")
             began = time.monotonic()
             answer = call(

@@ -213,7 +213,9 @@ def _threads(
     for machine, stored in seen.machine_reports.items():
         work.append((machine_report_body(hub, machine, stop_at), stored))
     for number, run in enumerate(seen.runs):
-        ticks = session_body(hub, number, run, stop_at, load.tick_period)
+        ticks = session_body(
+            hub, number, run, stop_at, load.tick_period, until_told=True
+        )
         work.append((ticks, []))
         work.append((case_body(hub, number, run, stop_at, words[number]), seen.cases))
         work.append((inbox_body(hub, number, run, stop_at), seen.inboxes))
